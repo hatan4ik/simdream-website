@@ -183,7 +183,8 @@ describe('buildWixConsentNote (the Wix cart note)', () => {
     expect(note).toContain(LEGAL_DOCUMENT_VERSION);
     expect(note).toContain('page language he');
     expect(note).toContain(at);
-    expect(note).toContain('clause 14 media release & waiver = accepted');
+    expect(note).toContain('terms, cancellation & refund policy and privacy policy = accepted');
+    expect(note).not.toContain('media release');
     expect(note).not.toContain('birthday');
   });
 

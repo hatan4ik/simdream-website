@@ -1,0 +1,1205 @@
+{
+  "sections": [
+    {
+      "id": "definitions",
+      "clauses": [
+        {
+          "number": "1.1",
+          "text": "Simulation Systems (Israel) Sim Dream LTD, company registration no. 516651031, a company registered in Israel, operating the SimDream Israel centre, its facilities, systems, services and websites.",
+          "term": "The Company / Centre —"
+        },
+        {
+          "number": "1.2",
+          "text": "These Terms govern dealings with the Company, including purchases of services, bookings, gift vouchers, subscriptions, packages, professional services, private and corporate events, and use of the Company's facilities and websites.",
+          "term": "Scope —"
+        },
+        {
+          "number": "1.3",
+          "text": "All websites, booking systems, digital sales interfaces and communication channels operated by or on behalf of the Company.",
+          "term": "Company websites —"
+        },
+        {
+          "number": "1.4",
+          "text": "A simulation system comprising hardware, software, display, motion, control and monitoring systems that simulates an aviation, driving or other environment.",
+          "term": "Simulator —"
+        },
+        {
+          "number": "1.5",
+          "text": "A one-off leisure, entertainment and enrichment service involving use of a simulator in accordance with the purchased package. A recreational activity is not an actual flight and does not in itself confer recognised flight hours, a pilot licence, professional certification or recognition by any aviation authority.",
+          "term": "Recreational activity —"
+        },
+        {
+          "number": "1.6",
+          "text": "Instruction, practice, preparation for selection tests or aviation assessments, professional simulator use or another professional service, in accordance with the conditions presented when the agreement was concluded.",
+          "term": "Professional service —"
+        },
+        {
+          "number": "1.7",
+          "text": "The period purchased and allocated to the customer for receiving the service, including the components of the purchased package, such as briefing, practice, simulator use and debriefing, as applicable.",
+          "term": "Session / appointment —"
+        },
+        {
+          "number": "1.8",
+          "text": "A physical or digital voucher entitling its holder to a specified service, subject to the type and duration of the activity and the purchase conditions.",
+          "term": "Specific-service voucher —"
+        },
+        {
+          "number": "1.9",
+          "text": "A voucher entitling its holder to purchase services or products up to the amount stated on it, subject to its legal classification and applicable law.",
+          "term": "Monetary-value voucher —"
+        },
+        {
+          "number": "1.10",
+          "text": "A voucher issued, marketed or sold through a third party, including consumer clubs, employers, companies, organisations, distributors and external suppliers.",
+          "term": "Third-party voucher —"
+        },
+        {
+          "number": "1.11",
+          "text": "A voucher issued to a customer in connection with cancellation of a transaction or another arrangement, subject to its conditions and applicable law.",
+          "term": "Credit voucher —"
+        },
+        {
+          "number": "1.12",
+          "text": "An agreement entitling the customer to a number of services or sessions over a fixed or indefinite period, subject to the transaction terms and legal classification.",
+          "term": "Subscription / multi-session package —"
+        },
+        {
+          "number": "1.13",
+          "text": "A person or legal entity contracting with the Company to purchase a service, product, subscription, voucher or entitlement to a service.",
+          "term": "Customer / purchaser —"
+        },
+        {
+          "number": "1.14",
+          "text": "As defined in the Israeli Consumer Protection Law, 5741–1981.",
+          "term": "Consumer —"
+        },
+        {
+          "number": "1.15",
+          "text": "A person actually receiving a service from the Company, whether purchased personally or on their behalf.",
+          "term": "Participant —"
+        },
+        {
+          "number": "1.16",
+          "text": "Anyone present on the Company's premises, including participants, accompanying persons, family members and guests.",
+          "term": "Visitor —"
+        },
+        {
+          "number": "1.17",
+          "text": "Allocation of a specific date and time in the Company's calendar for provision of a service.",
+          "term": "Reservation —"
+        },
+        {
+          "number": "1.18",
+          "text": "Commencement of actual receipt of the service. Issuing or sending a voucher, entering its code or reserving a future appointment does not in itself constitute actual provision of the service.",
+          "term": "Actual redemption —"
+        },
+        {
+          "number": "1.19",
+          "text": "A transaction meeting the definition of a distance-selling transaction under the Consumer Protection Law.",
+          "term": "Distance-selling transaction —"
+        },
+        {
+          "number": "1.20",
+          "text": "All mandatory laws, regulations and legal provisions applicable to the agreement.",
+          "term": "Applicable law —"
+        }
+      ]
+    },
+    {
+      "id": "principles",
+      "clauses": [
+        {
+          "number": "2.1",
+          "text": "The transaction terms and these Terms shall be made available to the customer before purchase is completed, in accordance with applicable law."
+        },
+        {
+          "number": "2.2",
+          "text": "Completing a purchase after the contractual terms have been presented and accepted constitutes agreement to the terms presented."
+        },
+        {
+          "number": "2.3",
+          "text": "Acceptance of these Terms does not waive any non-waivable legal right or establish a conclusive presumption that every provision has been read or understood."
+        },
+        {
+          "number": "2.4",
+          "text": "A specific term expressly agreed for a particular transaction shall prevail over a general provision of these Terms, subject to applicable law."
+        },
+        {
+          "number": "2.5",
+          "text": "Purchases through third parties are also subject to the terms agreed with those parties, in accordance with the allocation of responsibility and applicable law."
+        },
+        {
+          "number": "2.6",
+          "text": "A commercial agreement with a company, institution, organisation or business customer may be governed by a quotation, work order or separate agreement."
+        },
+        {
+          "number": "2.7",
+          "text": "In the event of a conflict between a specific commercial agreement and these Terms, the specific agreement shall prevail, subject to mandatory law."
+        },
+        {
+          "number": "2.8",
+          "text": "Special conditions regarding packages, participant numbers, activity duration, restrictions or price shall be specified in the service offer before purchase."
+        },
+        {
+          "number": "2.9",
+          "text": "The Company's failure to exercise a right in a particular instance does not in itself constitute a waiver of that right in future instances."
+        }
+      ]
+    },
+    {
+      "id": "booking",
+      "clauses": [
+        {
+          "number": "3.1",
+          "text": "Independent purchases require the customer to be at least 18 years old and legally capable of entering into the transaction. Purchases for minors shall be made with the lawful consent of a parent or guardian.",
+          "term": "Age and legal capacity:"
+        },
+        {
+          "number": "3.2",
+          "text": "The binding price is the price presented and confirmed for the transaction, subject to applicable law. Prices presented to consumers include VAT and all mandatory charges applicable to the transaction. The Company may update prices for future transactions.",
+          "term": "Prices:"
+        },
+        {
+          "number": "3.3",
+          "text": "After purchase, the customer shall receive a transaction disclosure document containing the information required by law, including service details, price, payment terms and the applicable cancellation policy.",
+          "term": "Transaction confirmation:"
+        },
+        {
+          "number": "3.4",
+          "text": "A transaction for which payment has not been approved or completed does not confer entitlement to the service unless otherwise agreed. The Company may release an unpaid reservation in accordance with the booking conditions, after giving notice where required.",
+          "term": "Payment approval:"
+        },
+        {
+          "number": "3.5",
+          "text": "Purchase of a gift voucher, subscription or service entitlement does not guarantee availability on a specific date or at a specific time. Activities require advance coordination, subject to reasonable calendar availability, package conditions and validity of the entitlement. The Company shall act to enable purchased entitlements to be used during their validity period.",
+          "term": "Availability and reservations:"
+        },
+        {
+          "number": "3.6",
+          "text": "When booking with a voucher, the customer must enter or provide its complete and accurate number. The Company may verify the voucher automatically. A booking made with a missing, incorrect, cancelled, already redeemed, lawfully expired or incompatible voucher may be cancelled after verification and subject to notice to the customer. Cancellation of a reservation because of a technical error does not in itself extinguish rights arising from a valid voucher.",
+          "term": "Voucher verification:"
+        },
+        {
+          "number": "3.7",
+          "text": "Service commences when a substantive component of the booked activity actually begins, according to the nature of the package. For a standard recreational activity, this will generally be when the participant is seated in the simulator cockpit and the instructor starts the briefing. Briefing and debriefing time, where included in the package, forms part of the purchased service duration.",
+          "term": "Commencement of service:"
+        },
+        {
+          "number": "3.8",
+          "text": "Participants must arrive at least five minutes before the scheduled activity. Lateness exceeding ten minutes that is not attributable to the Company may result in a shorter session, according to the time remaining, or prevent the activity from taking place where it cannot be conducted safely or operationally. Subject to applicable law, the Company is not required to extend a session at the expense of other customers' bookings or refund payment for time made available but lost due to the customer's lateness.",
+          "term": "Arrival and lateness:"
+        },
+        {
+          "number": "3.9",
+          "text": "The permitted number of participants and accompanying persons is determined by package conditions, facility capacity and safety requirements. Rotation of participants during the activity shall take place within the purchased time and in accordance with the instructor's directions.",
+          "term": "Participant numbers:"
+        },
+        {
+          "number": "3.10",
+          "text": "Participation in the simulator is permitted from age ten. Participants aged 10–15 must be accompanied by an adult.",
+          "term": "Participant ages:"
+        },
+        {
+          "number": "3.11",
+          "text": "The customer must provide accurate and current contact details. The Company shall not be liable for damage caused solely by incorrect details supplied by the customer, provided the Company has fulfilled its legal obligations.",
+          "term": "Contact details:"
+        },
+        {
+          "number": "3.12",
+          "text": "The Company may make reasonable adjustments to service delivery, simulation scenarios and activity sequence for safety, maintenance or operational reasons, provided the booked service is not materially diminished. Material changes shall be handled in accordance with the transaction terms and applicable law.",
+          "term": "Operational adjustments:"
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "clauses": [
+        {
+          "number": "4.1",
+          "text": "The Company's cancellation policy is based on the Consumer Protection Law, 5741–1981, the Consumer Protection (Cancellation of Transactions) Regulations, 5771–2010, Israeli contract law and other applicable legal provisions. Except where expressly agreed for a particular transaction, the Company grants no cancellation or refund rights beyond those conferred by law. Cancellation of a transaction, cancellation of a reservation, rescheduling, non-attendance, interruption of service and voucher redemption are distinct matters.",
+          "term": "General cancellation policy:"
+        },
+        {
+          "number": "4.2",
+          "text": "In a distance-selling transaction for a specific-service voucher, insofar as the cancellation provisions for the purchase of services apply, the transaction may be cancelled for change of mind within 14 days of the transaction or receipt of the transaction disclosure document required by section 14C(b) of the Consumer Protection Law, whichever is later, subject to statutory exceptions. Where a service date has been set, the applicable timing restrictions also apply. Once the statutory cancellation right has expired, no change-of-mind refund will be granted, even if the voucher has not been used. The voucher remains redeemable subject to its validity and conditions.",
+          "term": "Cancellation of an unredeemed specific-service gift voucher:"
+        },
+        {
+          "number": "4.3",
+          "text": "The Company's recreational and entertainment activities are offered as one-off leisure services. Insofar as the activity qualifies as a leisure service under section 14C(d)(2) of the Consumer Protection Law, the cancellation right under sections 14C(c) and 14C1(c) does not apply where notice of cancellation is given within the seven days that are not statutory rest days preceding the scheduled service. This exception applies even if 14 days have not yet elapsed since the transaction and even if the purchase was made shortly before the activity. Applicability depends on the actual nature of the transaction and applicable law.",
+          "term": "Cancellation of direct bookings for leisure activities purchased remotely:"
+        },
+        {
+          "number": "4.4",
+          "text": "Reservation using a voucher does not in itself constitute actual redemption. Once an activity is scheduled, the cancellation and rescheduling conditions applicable to the service and the nature of the agreement apply. Cancellation of an activity reservation does not necessarily cancel the original voucher purchase and does not automatically entitle the customer to a monetary refund.",
+          "term": "Activities reserved with a gift voucher:"
+        },
+        {
+          "number": "4.5",
+          "text": "For a distance-selling purchase of a one-off service not classified as leisure, where section 14C(c)(2) of the Consumer Protection Law applies, the cancellation right is conditional upon notice within the statutory cancellation period and at least two days that are not statutory rest days before the scheduled provision of the service. Professional services, instruction and other packages are subject to the provisions applicable to their actual legal classification.",
+          "term": "One-off services other than leisure services:"
+        },
+        {
+          "number": "4.6",
+          "text": "Transactions other than distance-selling transactions are governed by the Consumer Protection (Cancellation of Transactions) Regulations, insofar as applicable, and other applicable law. For leisure services purchased on the premises, where regulation 2(3) applies, cancellation is conditional upon notice within 14 days of concluding the agreement and at least 14 days that are not statutory rest days before the start of the service. The distance-selling cancellation policy does not automatically confer identical rights on purchases made at the premises.",
+          "term": "Transactions concluded at the business premises:"
+        },
+        {
+          "number": "4.7",
+          "text": "After a one-off service has been supplied in full in accordance with the transaction, the customer is not entitled to a refund solely for change of mind, even if fewer than 14 days have elapsed since purchase, unless the law provides otherwise. The Company is not required to refund a service lawfully delivered simply because the customer subsequently changes their mind. This provision does not affect rights arising from defects, non-conformity, misleading representations or breach of the agreement.",
+          "term": "Services delivered and vouchers redeemed:"
+        },
+        {
+          "number": "4.8",
+          "text": "Where a one-off activity has lawfully begun and the purchased service has been made available, interruption, shortening or voluntary foregoing of part of it for reasons not attributable to the Company does not in itself confer a right to a full or proportionate refund. This also applies when the participant chooses not to use all the purchased time. Statutory cancellation and restitution rights remain unaffected.",
+          "term": "Interruption at the participant's initiative:"
+        },
+        {
+          "number": "4.9",
+          "text": "Where a service is delivered as presented and agreed, dissatisfaction based solely on personal preference, subjective feelings or an expectation not promised in the transaction does not itself confer a right to a refund. This does not preclude a claim that the service delivered failed to conform to what was presented or promised.",
+          "term": "Subjective dissatisfaction:"
+        },
+        {
+          "number": "4.10",
+          "text": "For cancellation for change of mind, the Company shall charge the maximum cancellation fee permitted by law. Where section 14E(b) of the Consumer Protection Law applies, the fee is 5% of the transaction price or NIS 100, whichever is lower. No additional handling, voucher issuance, administrative or other fees prohibited by law shall be charged.",
+          "term": "Cancellation fees:"
+        },
+        {
+          "number": "4.11",
+          "text": "Where the customer is entitled to cancel because of a defect, non-conformity, misleading representation, failure to supply the service at the agreed time or another breach by the Company, the refund shall be made in accordance with applicable law. No cancellation fee shall be charged where prohibited by law.",
+          "term": "Cancellation due to breach by the Company:"
+        },
+        {
+          "number": "4.12",
+          "text": "Rescheduling may be requested free of charge provided the request is received at least 24 hours before the original appointment, subject to calendar availability and validity of the entitlement. Rescheduling requires Company approval. Until approval is received, the original appointment remains in effect insofar as reasonable in the circumstances, taking into account when the request was submitted.",
+          "term": "Free rescheduling:"
+        },
+        {
+          "number": "4.13",
+          "text": "A rescheduling request received less than 24 hours before the original appointment is subject to a NIS 150 rescheduling fee, availability and approval. The fee shall be disclosed before the change is approved. It shall not be charged for exercise of a statutory cancellation right or where the change is required because of the Company's breach of its obligations.",
+          "term": "Rescheduling with less than 24 hours' notice:"
+        },
+        {
+          "number": "4.14",
+          "text": "Rescheduling within the original transaction does not itself constitute a new purchase, restart the statutory cancellation period or confer an independent refund right. If a new transaction has in fact been formed, the relevant legal provisions apply. Rescheduling does not extinguish a cancellation right available under applicable law.",
+          "term": "Rescheduling is not a new transaction:"
+        },
+        {
+          "number": "4.15",
+          "text": "The Company may refuse repeated and unreasonable rescheduling requests where accommodating them would materially impair resource allocation, availability or operations. Such decisions shall be made in good faith, in accordance with the circumstances and terms presented when the contract was concluded, and shall not be used to deny statutory rights.",
+          "term": "Repeated rescheduling requests:"
+        },
+        {
+          "number": "4.16",
+          "text": "Reservations involve allocation of simulator time, instructors, equipment and operational resources. Where a customer cancels after the statutory cancellation right has expired or fails to attend, and the Company was ready to provide the agreed service, there is no automatic right to a refund. The Company may exercise its contractual rights, including the right to compensation for breach, insofar as legally permitted. Its entitlement to retain all or part of the payment shall depend on the transaction terms, loss sustained, the duty to mitigate loss where applicable, and other legal provisions. Non-attendance does not itself constitute actual service delivery for the purpose of denying statutory consumer rights.",
+          "term": "Late cancellation and non-attendance:"
+        },
+        {
+          "number": "4.17",
+          "text": "Changes of personal plans, work commitments, transportation difficulties, travel, illness, personal impediments, inability of a gift recipient to attend or other personal circumstances do not themselves confer refund rights beyond those provided by law. The Company may offer another appointment or service solution according to the circumstances.",
+          "term": "Personal circumstances:"
+        },
+        {
+          "number": "4.18",
+          "text": "Statutory cancellation rights apply to discounted and promotional purchases. Where a refund is due, it is calculated on the amount actually paid, less deductions permitted by law. A free coupon, discount or benefit for which no consideration was paid does not in itself confer a right to its cash value.",
+          "term": "Promotions, discounts and coupons:"
+        },
+        {
+          "number": "4.19",
+          "text": "Cancellation of the original voucher purchase must be distinguished from cancellation of a transaction paid for with that voucher. Where regulation 6(c) of the Consumer Protection (Cancellation of Transactions) Regulations applies, the exception concerning purchases paid for with shopping vouchers, gift vouchers or reloadable magnetic cards applies. This does not extinguish cancellation or restitution rights arising under another legal provision. Restitution for a voucher-funded purchase shall comply with the legal classification of the payment instrument and applicable law, including restoration of balances or redemption rights where required.",
+          "term": "Cancellation of a transaction paid for with a voucher:"
+        },
+        {
+          "number": "4.20",
+          "text": "The Company shall honour the special cancellation rights granted to senior citizens, persons with disabilities and new immigrants under section 14C1 of the Consumer Protection Law. An eligible distance-selling transaction may carry a cancellation period of up to four months where the transaction included a conversation between the Company and consumer, including via electronic communication. The Company may request a certificate establishing eligibility as permitted by law and shall not require additional evidence that the law does not permit. Statutory exceptions applicable to the transaction and service, including the leisure-service exception, continue to apply in accordance with the law.",
+          "term": "Extended cancellation rights:"
+        },
+        {
+          "number": "4.21",
+          "text": "Where a cancellation right exists, it may be exercised by the legally prescribed methods, including telephone: 055-5071307; email: desk@simdream.co.il; registered mail: 36 Gershon Shatz Street, Tel Aviv-Yafo; a dedicated cancellation link on the Company's website for transactions that can be completed online; oral notice at the business premises as permitted by law; fax where the Company has an active fax number; and any additional method required by law. The notice shall contain the customer's name, identity number and any other details required by law. Including the booking or voucher number is recommended to help identify the transaction. Its absence does not itself extinguish a cancellation right where the transaction can be identified. The Company shall not make exercise of a statutory cancellation right conditional on a physical visit, exclusive form or prior approval where another cancellation method is permitted by law.",
+          "term": "How to give notice of cancellation:",
+          "action": {
+            "href": "/refund",
+            "label": "Open the online cancellation link"
+          }
+        },
+        {
+          "number": "4.22",
+          "text": "The time of delivery of a cancellation notice is determined according to the method of delivery and applicable law. Customer service opening hours do not diminish the consumer's right to submit notice through a legally required channel. The Company may not reject a notice given in time merely because it was processed later.",
+          "term": "Timing of notice:"
+        },
+        {
+          "number": "4.23",
+          "text": "A lawful distance-selling refund shall be processed within 14 days of receipt of the cancellation notice, in accordance with the law. For other transactions, the statutory refund period applies, including no later than seven business days where regulation 4(a) of the Consumer Protection (Cancellation of Transactions) Regulations applies, subject to its provisions and exceptions. The Company shall cancel charges and provide documentation as required by law. Refunds shall be made in the legally prescribed manner, taking account of the transaction and payment instrument. The Company may reasonably verify transaction details and the identity of the person entitled to restitution, provided this does not delay or frustrate a statutory right.",
+          "term": "Processing refunds:"
+        },
+        {
+          "number": "4.24",
+          "text": "A customer who has received a refund or had a charge lawfully reversed is not entitled to receive the same amount again. A cancelled voucher for which payment has been refunded shall be invalidated to the extent of the refunded entitlement. This does not affect any separate right to compensation or other relief under law.",
+          "term": "Prevention of duplicate refunds:"
+        },
+        {
+          "number": "4.25",
+          "text": "Where no legal refund obligation exists, the Company may, exercising reasonable discretion and with the customer's agreement, offer rescheduling, validity extensions, credit vouchers or benefits. An exceptional solution in one case does not itself create a contractual right to an identical solution in other cases. Decisions shall be made in good faith, without unlawful discrimination and in accordance with applicable law. A service solution shall not replace a statutory monetary refund without the customer's legally valid consent.",
+          "term": "Discretionary goodwill solutions:"
+        },
+        {
+          "number": "4.26",
+          "text": "Nothing in this chapter derogates from any non-waivable right, obligation or remedy under law. The Company reserves its contractual and legal rights in relation to unfounded refund demands.",
+          "term": "Reservation of rights:"
+        }
+      ]
+    },
+    {
+      "id": "refunds",
+      "clauses": [
+        {
+          "number": "5.1",
+          "text": "For transparency and clarity, the following scenarios set out the Company's cancellation and refund policy. They are subject to Chapter 4, the legal classification of the transaction, special consumer rights and all other applicable law. The Company grants no rights beyond those conferred by law, unless expressly agreed for the transaction.",
+          "term": "Cancellation and refund policy by scenario:",
+          "items": [
+            "A. Purchase, cancellation and redemption of gift vouchers",
+            "1. An unredeemed gift voucher, with no appointment reserved, cancelled within the statutory cancellation period. — Company policy: Refund less a cancellation fee of 5% of the transaction price or NIS 100, whichever is lower, where permitted by law.",
+            "2. An unredeemed gift voucher after expiry of the statutory cancellation right. — Company policy: No change-of-mind refund. The voucher remains available for redemption subject to its validity and conditions.",
+            "3. A gift voucher unused for several months but still valid. — Company policy: The voucher may be redeemed according to its terms. No change-of-mind refund after expiry of the statutory cancellation right.",
+            "4. A gift voucher that has lawfully expired. — Company policy: No refund solely for non-use, subject to statutory renewal and extension rights.",
+            "5. A gift voucher fully redeemed within 14 days of purchase. — Company policy: No change-of-mind refund for a service delivered in full as agreed.",
+            "6. A gift voucher fully redeemed more than 14 days after purchase. — Company policy: No change-of-mind refund.",
+            "7. The gift recipient does not want the activity after the statutory cancellation period. — Company policy: No change-of-mind refund. The voucher may be transferred to another person subject to its conditions and applicable law.",
+            "8. The gift recipient received another or identical voucher. — Company policy: No additional refund right beyond applicable law.",
+            "9. Request to convert a gift voucher to cash. — Company policy: No cash conversion after expiry of the statutory cancellation right, except where the law confers a conversion or restitution right.",
+            "10. Cancellation of an activity reservation made using a gift voucher. — Company policy: Cancelling the reservation does not necessarily cancel the voucher purchase or automatically entitle the customer to a monetary refund.",
+            "B. Cancellation of bookings and activities",
+            "11. Cancellation of a remotely purchased leisure activity within the statutory cancellation period and outside the seven-day period excluding statutory rest days before the activity. — Company policy: Refund less the lawful cancellation fee, if all other statutory conditions are met.",
+            "12. Cancellation of a leisure activity within seven days that are not statutory rest days before the activity. — Company policy: No change-of-mind refund where the exception in section 14C(d)(2) of the Consumer Protection Law applies.",
+            "13. Purchase of a leisure activity for an imminent date, including the same or next day. — Company policy: No change-of-mind refund where the statutory leisure-service exception applies, even if 14 days have not elapsed since purchase.",
+            "14. Cancellation of a one-off service not classified as leisure. — Company policy: According to the statutory cancellation period and exceptions applicable to the type of service.",
+            "15. Cancellation on the day of the activity, not caused by a breach by the Company. — Company policy: Generally no change-of-mind refund, subject to applicable law.",
+            "16. Non-attendance (no-show). — Company policy: No automatic refund right. The Company may retain all or part of the payment in accordance with its contractual rights, section 4.16 and applicable law.",
+            "17. Customer lateness resulting in a shorter activity. — Company policy: No refund for time made available and lost due to the customer's lateness, subject to applicable law.",
+            "18. Voluntary interruption or shortening of an activity after it has begun. — Company policy: Generally no full or proportionate refund for unused time where the purchased service was made available and interruption was not caused by the Company's breach.",
+            "19. The participant did not enjoy the activity, although the service was delivered in full as agreed. — Company policy: Subjective dissatisfaction alone does not confer a refund right.",
+            "C. Cancellation due to personal circumstances",
+            "20. Changes to the customer's personal plans. — Company policy: No independent refund right beyond applicable law.",
+            "21. The customer found an alternative or cheaper activity. — Company policy: No additional cancellation or refund right beyond applicable law.",
+            "22. Work commitments, traffic congestion, transportation difficulties or travel. — Company policy: These circumstances do not themselves confer refund rights beyond applicable law.",
+            "23. Illness, injury or personal impediment of the customer or participant. — Company policy: No automatic refund right. The request shall be assessed according to the circumstances and applicable law. The Company may offer another appointment where possible.",
+            "24. The customer did not read the booking confirmation or messages sent to them. — Company policy: Failure to read messages does not itself confer a refund right where the Company has fulfilled its legal disclosure, delivery and notification obligations.",
+            "D. Rescheduling of activity dates",
+            "25. Rescheduling request at least 24 hours before the activity. — Company policy: Free of charge, subject to calendar availability, validity of entitlement and approval.",
+            "26. Rescheduling request less than 24 hours before the activity. — Company policy: Approved rescheduling is subject to a NIS 150 fee, subject to applicable law. No fee where the change results from the Company's breach or exercise of a statutory cancellation right.",
+            "27. The customer rescheduled and subsequently requested cancellation and refund. — Company policy: Rescheduling within the original transaction does not itself create a new transaction, restart the statutory cancellation period or confer an independent refund right.",
+            "E. Promotions, discounts and coupons",
+            "28. Cancellation of a promotional, discounted or coupon-based purchase. — Company policy: Statutory cancellation rights apply. Any refund is based on the amount actually paid, less deductions permitted by law.",
+            "29. Refund request for a free coupon or promotional benefit. — Company policy: No refund of the value of a benefit for which no consideration was paid, unless required by law.",
+            "F. Participant safety and conduct",
+            "30. Arrival under the influence of alcohol, drugs or substances impairing safe participation. — Company policy: The Company may refuse participation for safety reasons. No automatic refund right; entitlement depends on the circumstances and applicable law.",
+            "31. Activity stopped due to violence, threats, intentional damage or material breach of safety instructions. — Company policy: No automatic refund right. The Company reserves the right to seek compensation for damage in accordance with law.",
+            "G. Professional services, training and fear of flying",
+            "32. Failure to pass an airline selection test after professional preparation. — Company policy: Failure to pass or obtain airline employment does not itself confer a refund right where the service was delivered in accordance with the Company's obligations.",
+            "33. Continuing fear of flying after the activity. — Company policy: Failure to achieve the desired personal outcome does not itself confer a refund right where the agreed service was delivered.",
+            "H. Subscriptions, multi-session packages and corporate customers",
+            "34. The customer used some subscription sessions and requests cancellation of the remainder. — Company policy: Entitlement and calculation depend on the subscription's legal classification, transaction terms, Chapter 7 and applicable law.",
+            "35. Cancellation of a subscription more than 14 days after purchase. — Company policy: According to statutory rights applicable to the subscription, including provisions governing ongoing and fixed-term transactions.",
+            "36. Cancellation of a corporate event or business activity by a company, organisation or business customer. — Company policy: Cancellation conditions, deposits, agreed damages and other terms of the approved commercial agreement or quotation apply, subject to applicable law.",
+            "I. Exceptions, special rights and prevention of duplicate refunds",
+            "37. Request for an additional refund of an amount already returned. — Company policy: No duplicate refund of the same consideration, including amounts returned through a card issuer or payment service provider. Separate legal remedies remain unaffected.",
+            "38. Cancellation due to defect, non-conformity, misleading representation or breach by the Company. — Company policy: Where a statutory cancellation right exists, a refund shall be made according to law, without a cancellation fee where such a fee is prohibited.",
+            "39. A fault attributable to the Company prevented delivery of the service. — Company policy: Refund or alternative solution according to the circumstances and the customer's rights. An alternative shall not be imposed on a customer legally entitled to a monetary refund.",
+            "40. Cancellation due to war, Home Front Command instructions, emergency or force majeure. — Company policy: Individual assessment based on the circumstances, the Company's ability to deliver the service and applicable law, including temporary legislation where applicable.",
+            "41. A consumer eligible for an extended statutory cancellation period. — Company policy: Special rights under section 14C1 of the Consumer Protection Law apply, including up to four months where the statutory conditions are met, subject to exceptions applicable to the transaction type."
+          ]
+        },
+        {
+          "number": "5.2",
+          "text": "Where no refund is stated to be available, this means no entitlement in the specified circumstances where no other statutory right or express contractual commitment exists. The Company grants no cancellation or refund rights beyond those required by law, unless expressly agreed in the transaction terms.",
+          "term": "Scope of the policy:"
+        },
+        {
+          "number": "5.3",
+          "text": "Cancellation periods are calculated in accordance with the law applicable to the transaction, including receipt of the transaction disclosure document or receipt of the goods, as applicable. For a distance-selling service transaction under section 14C(c)(2), the ordinary period runs from the transaction or receipt of the legally required disclosure document, whichever is later. Calendar days, business days and days that are not statutory rest days must be distinguished in accordance with applicable law.",
+          "term": "Calculation of cancellation periods:"
+        },
+        {
+          "number": "5.4",
+          "text": "Where no legal obligation to refund exists, the Company may, exercising reasonable discretion and with the customer's consent, offer rescheduling, voucher validity extensions, credits or other benefits. An exceptional solution or goodwill refund does not itself create a commitment to offer an identical solution in other cases or a contractual refund right for future transactions. Decisions shall be taken in good faith, without unlawful discrimination and in accordance with applicable law.",
+          "term": "Discretionary goodwill solutions:"
+        },
+        {
+          "number": "5.5",
+          "text": "This chapter forms an integral part of these Terms and the contractual conditions. It does not derogate from consumer rights arising from defects, non-conformity, misleading representations, breach, failure to supply the service, or any other ground entitling the customer to cancellation, restitution or compensation under law. Special cancellation rights, rights applicable to ongoing transactions and all other non-waivable rights remain unaffected. In case of conflict, mandatory law shall prevail.",
+          "term": "Reservation of rights and precedence of law:"
+        }
+      ]
+    },
+    {
+      "id": "vouchers",
+      "clauses": [
+        {
+          "number": "6.1",
+          "text": "Vouchers shall be issued according to purchase details and sent using the contact information provided by the customer. They shall include the entitlement, validity details and other information required by law.",
+          "term": "Issuance:"
+        },
+        {
+          "number": "6.2",
+          "text": "Rights arising from a voucher depend on its actual substance and conditions, not its commercial title alone. Specific-service vouchers, monetary-value vouchers, shopping vouchers and credit vouchers must be distinguished.",
+          "term": "Classification:"
+        },
+        {
+          "number": "6.3",
+          "text": "The voucher shall be valid for the period presented at purchase, which shall not be shorter than the statutory minimum for that voucher. Without derogating from longer periods promised by the Company: Applicable transitional provisions govern vouchers issued before new provisions came into force.",
+          "term": "Validity periods:",
+          "items": [
+            "(a) A voucher for a specified service without a stated monetary value, purchased for more than NIS 50, shall be valid for at least two years where the relevant Payment Services Regulations apply.",
+            "(b) A monetary-value voucher subject to Payment Services Regulations requiring a five-year minimum validity period shall be valid for at least five years.",
+            "(c) A shopping voucher as defined in section 14H of the Consumer Protection Law shall be valid for the period prescribed therein.",
+            "(d) A credit voucher subject to section 14G of the Consumer Protection Law shall be valid for at least two years, or longer where required by law."
+          ]
+        },
+        {
+          "number": "6.4",
+          "text": "Where the Payment Services (Exemption from Provisions of the Law) Regulations apply, the Company shall comply with relevant duties regarding renewal, notifications, balance information and redemption. For payment instruments eligible for renewal, the Company shall permit renewal for the periods and under the conditions prescribed by law, including five or ten years depending on the type of instrument and accumulated balance, insofar as these provisions apply.",
+          "term": "Renewal and holder notifications:"
+        },
+        {
+          "number": "6.5",
+          "text": "Following lawful expiry, subject to applicable renewal or extension rights, the Company is not required to refund solely because the voucher was unused. If the Company prevented reasonable redemption during the validity period, the customer's rights shall be assessed according to the circumstances and applicable law.",
+          "term": "Expiry:"
+        },
+        {
+          "number": "6.6",
+          "text": "Validity is the period during which the voucher entitlement may be redeemed in accordance with its conditions and law. It is not a monetary cancellation period and does not confer a change-of-mind refund right throughout the validity period.",
+          "term": "Validity versus cancellation:"
+        },
+        {
+          "number": "6.7",
+          "text": "A voucher intended as a gift may be transferred in accordance with its conditions and law. Transfer does not itself create a new cancellation period or alter validity.",
+          "term": "Transfer:"
+        },
+        {
+          "number": "6.8",
+          "text": "Holders must safeguard the voucher code and prevent unauthorised use. In case of loss, theft or suspected misuse, the Company may be contacted for investigation. The Company may temporarily suspend a voucher where reasonable suspicion exists, for the reasonable time required to investigate. Statutory rights to restore balances or replace payment instruments shall be honoured.",
+          "term": "Safeguarding voucher codes:"
+        },
+        {
+          "number": "6.9",
+          "text": "A voucher cannot be reused after its entitlement has been fully exhausted. Partial use of a monetary-value voucher shall be recorded according to the remaining balance and law.",
+          "term": "Prevention of repeat use:"
+        },
+        {
+          "number": "6.10",
+          "text": "Monetary-value vouchers, gift vouchers and credit vouchers shall be redeemed in accordance with statutory rules on partial redemption, balances and change. Where section 14G(c) of the Consumer Protection Law applies, the consumer is entitled to receive cash change if the difference does not exceed 5% of the voucher's face value or NIS 100, whichever is lower.",
+          "term": "Balances and change:"
+        },
+        {
+          "number": "6.11",
+          "text": "A voucher cannot be converted into cash after expiry of the original transaction's cancellation right, except to the extent the law confers a right to conversion, restitution or change.",
+          "term": "Cash conversion:"
+        },
+        {
+          "number": "6.12",
+          "text": "A holder of a valid specific-service voucher shall not be charged extra for the same service merely because its price has increased since purchase. Upgrades, additional services or selection of a different service require payment of the difference disclosed and approved in advance.",
+          "term": "Price changes:"
+        },
+        {
+          "number": "6.13",
+          "text": "Cancellation of a purchase made through a third party shall be handled according to the identity of the contracting party, transaction terms and legal allocation of responsibility. This does not relieve the Company of obligations imposed on it as service provider or voucher issuer.",
+          "term": "Third-party vouchers:"
+        },
+        {
+          "number": "6.14",
+          "text": "Vouchers subject to section 14G of the Consumer Protection Law shall not be subject to redemption restrictions prohibited by that section, including prohibited restrictions on use during promotions or requirements to present an original invoice.",
+          "term": "Credit vouchers and promotions:"
+        }
+      ]
+    },
+    {
+      "id": "subscriptions",
+      "clauses": [
+        {
+          "number": "7.1",
+          "text": "The subscription price, number and duration of sessions, validity, usage terms and termination arrangements shall be presented before purchase.",
+          "term": "Subscription conditions:"
+        },
+        {
+          "number": "7.2",
+          "text": "Cancellation rights are determined by the substance and legal classification of the agreement, including whether it is an ongoing transaction, fixed-term transaction or defined service package. The title 'subscription' or 'multi-session package' does not itself determine its classification.",
+          "term": "Classification:"
+        },
+        {
+          "number": "7.3",
+          "text": "Use of some sessions does not automatically extinguish a statutory cancellation right. Where section 14E(b1) of the Consumer Protection Law applies, the customer shall pay the proportionate consideration for the service provided.",
+          "term": "Cancellation after service begins:"
+        },
+        {
+          "number": "7.4",
+          "text": "Where a subscription refund is due, it shall be calculated according to the type of transaction, amount paid, services delivered and lawful deductions. No deduction shall be made for an undelivered service where prohibited by law.",
+          "term": "Refund calculation:"
+        },
+        {
+          "number": "7.5",
+          "text": "The Company may offer discounted packages under commercial conditions presented before purchase. Where the law permits taking into account a benefit expressly conditional on full use of the package, calculation shall be based on the terms and prices documented at purchase. Discounts shall not be retrospectively withdrawn where this would amount to a prohibited cancellation fee, unreasonable charge or violation of a statutory cancellation right. Where the law requires proportionate consideration based on the transaction, the calculation shall follow that requirement.",
+          "term": "Conditional package discounts:"
+        },
+        {
+          "number": "7.6",
+          "text": "Where the law permits use of an individual session price in calculating refunds, the applicable price shall be the price presented and agreed when the subscription was purchased. Subsequent price updates shall not increase retrospective charges.",
+          "term": "Base price:"
+        },
+        {
+          "number": "7.7",
+          "text": "Where section 13D of the Consumer Protection Law applies, the agreement shall terminate within three business days of delivery of cancellation notice or within six business days of dispatch by registered mail, as applicable, unless the consumer specifies a later date, in accordance with law. The consumer shall not be charged for services provided after termination, in accordance with law.",
+          "term": "Termination of ongoing transactions:"
+        },
+        {
+          "number": "7.8",
+          "text": "Reserved subscription sessions are subject to arrival, rescheduling and safety conditions in these Terms. Deduction of a session because of non-attendance or late cancellation shall comply with the terms presented in advance, their enforceability and the circumstances. No unlawful duplicate charge or deduction shall be imposed for the same incident.",
+          "term": "Session reservations under subscriptions:"
+        },
+        {
+          "number": "7.9",
+          "text": "Subscriptions may be used during the period defined at purchase, subject to law. Expiry does not derogate from rights that the law requires to be honoured after expiry.",
+          "term": "Subscription validity:"
+        },
+        {
+          "number": "7.10",
+          "text": "Renewal or continued billing after the contractual period shall comply with transaction terms and statutory provisions governing fixed-term and ongoing transactions. There shall be no automatic renewal where express consent is required but has not been given.",
+          "term": "Renewal:"
+        },
+        {
+          "number": "7.11",
+          "text": "Professional subscriptions, including aviation assessment preparation packages, are governed by their purchased package terms and applicable law. A recreational subscription does not confer entitlement to professional services at recreational prices where this distinction was presented before purchase.",
+          "term": "Professional subscriptions:"
+        }
+      ]
+    },
+    {
+      "id": "pro-services",
+      "clauses": [
+        {
+          "number": "8.1",
+          "text": "Airline selection preparation, assessments, flight practice and professional instruction are intended to provide practice and preparation in accordance with the purchased package."
+        },
+        {
+          "number": "8.2",
+          "text": "The Company does not guarantee passing an assessment, employment with an airline, obtaining a licence or certification, or any particular professional outcome."
+        },
+        {
+          "number": "8.3",
+          "text": "The simulator and professional activities do not themselves confer recognised flight or instruction hours from any aviation authority unless appropriate approval exists and has been expressly disclosed."
+        },
+        {
+          "number": "8.4",
+          "text": "Failure to achieve the desired outcome does not itself confer a refund right where the service was delivered in accordance with the Company's commitments."
+        },
+        {
+          "number": "8.5",
+          "text": "The customer shall select a package suitable for their needs and disclose any special professional requirements in advance."
+        },
+        {
+          "number": "8.6",
+          "text": "Specific scenarios, airports, procedures, exercises and professional content shall be provided according to system capabilities and agreed conditions."
+        },
+        {
+          "number": "8.7",
+          "text": "Use of an external instructor, additional crew member or personal equipment is subject to advance coordination, package terms and safety requirements."
+        },
+        {
+          "number": "8.8",
+          "text": "Professional services are subject to cancellation rights appropriate to their legal classification."
+        }
+      ]
+    },
+    {
+      "id": "fear-of-flying",
+      "clauses": [
+        {
+          "number": "9.1",
+          "text": "These activities are intended to familiarise participants with the flight environment, aircraft systems, flight procedures and related sensations through explanations and simulator practice."
+        },
+        {
+          "number": "9.2",
+          "text": "Unless expressly stated otherwise, the activity is not medical treatment, psychological therapy, medical diagnosis or a substitute for qualified professional advice."
+        },
+        {
+          "number": "9.3",
+          "text": "The Company does not guarantee any particular reduction in anxiety, cure or medical or psychological outcome."
+        },
+        {
+          "number": "9.4",
+          "text": "Failure to achieve a change in the participant's feelings does not itself confer a refund right where the service was delivered as agreed."
+        },
+        {
+          "number": "9.5",
+          "text": "Participants may request that the activity stop at any time. Entitlement to a refund for an interrupted activity shall be assessed according to the circumstances, reason for interruption and applicable law."
+        },
+        {
+          "number": "9.6",
+          "text": "Cancellation rights depend on actual classification of the service. The service title does not extinguish statutory rights."
+        }
+      ]
+    },
+    {
+      "id": "corporate",
+      "clauses": [
+        {
+          "number": "10.1",
+          "text": "Agreements with companies, organisations, institutions, employers and commercial customers may be governed by a quotation, work order or separate agreement."
+        },
+        {
+          "number": "10.2",
+          "text": "Special conditions may include deposits and advance payments; commitments concerning participant numbers; allocation of instructors and staff; exclusive facility reservations; customised content and instruction; commitments to external suppliers; cancellation and rescheduling dates; and agreed damages."
+        },
+        {
+          "number": "10.3",
+          "text": "Commercial terms shall be presented to the purchaser before the agreement is approved."
+        },
+        {
+          "number": "10.4",
+          "text": "Agreed damages for cancellation shall be reasonable in relation to the loss foreseeable at contract formation and in accordance with the Contracts (Remedies for Breach of Contract) Law."
+        },
+        {
+          "number": "10.5",
+          "text": "The Company may claim compensation for proven loss resulting from breach, including reasonable expenses and commitments to suppliers, subject to law and prevention of double recovery."
+        },
+        {
+          "number": "10.6",
+          "text": "Changes to participant numbers do not necessarily reduce the price where it was agreed in advance that the price reflected allocation of facilities, staff or a minimum quantity commitment."
+        },
+        {
+          "number": "10.7",
+          "text": "A purchase by a company or organisation shall not automatically be treated as non-consumer where the circumstances and law provide otherwise."
+        },
+        {
+          "number": "10.8",
+          "text": "This chapter does not derogate from mandatory consumer rights where applicable."
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "clauses": [
+        {
+          "number": "11.1",
+          "text": "Participants and visitors must comply with the staff's safety and operational instructions."
+        },
+        {
+          "number": "11.2",
+          "text": "Operating equipment, motion systems, computers, control panels, switches or facilities contrary to staff instructions is prohibited."
+        },
+        {
+          "number": "11.3",
+          "text": "Entry to equipment rooms, technical areas, offices and non-public areas without authorisation is prohibited."
+        },
+        {
+          "number": "11.4",
+          "text": "Participation under the influence of alcohol, drugs or substances impairing safe participation is prohibited."
+        },
+        {
+          "number": "11.5",
+          "text": "The Company may refuse or stop participation where reasonable and genuine concern exists for the safety of participants, visitors, staff or equipment."
+        },
+        {
+          "number": "11.6",
+          "text": "The Company may stop activities in cases of violence, threats, harassment, intentional damage or material breaches of safety instructions."
+        },
+        {
+          "number": "11.7",
+          "text": "Where an activity is stopped because of participant conduct, refund entitlement depends on the circumstances, the parties' responsibilities and applicable law."
+        },
+        {
+          "number": "11.8",
+          "text": "Anyone who damages Company property through negligence, intentional acts or unauthorised use shall be liable for damage caused by their actions in accordance with law."
+        },
+        {
+          "number": "11.9",
+          "text": "The Company may claim compensation for proven damage to equipment, facilities or systems, including repair, replacement and loss of use insofar as recoverable under law."
+        },
+        {
+          "number": "11.10",
+          "text": "Such claims shall be based on documentation of the damage, responsibility of the relevant party and causation."
+        },
+        {
+          "number": "11.11",
+          "text": "These Terms do not authorise unilateral charging of a payment instrument for damage without appropriate authorisation or legal basis."
+        },
+        {
+          "number": "11.12",
+          "text": "A parent's or guardian's liability for damage caused by a minor shall be determined according to law and the circumstances."
+        }
+      ]
+    },
+    {
+      "id": "medical",
+      "clauses": [
+        {
+          "number": "12.1",
+          "text": "Activities may involve visual stimuli, changing lighting, noise, sensations of motion and physical movement of the system depending on the facility and activity."
+        },
+        {
+          "number": "12.2",
+          "text": "Activities may be unsuitable for some people with balance disorders, motion sensitivity, heart disease, severe hypertension, visual stimulus sensitivity, advanced pregnancy or other medical limitations."
+        },
+        {
+          "number": "12.3",
+          "text": "If in doubt about suitability, participants are advised to consult a qualified medical professional before participating."
+        },
+        {
+          "number": "12.4",
+          "text": "Participants are requested to inform staff of relevant limitations to the extent necessary for safe participation."
+        },
+        {
+          "number": "12.5",
+          "text": "The Company may make safety adjustments, including reducing effects, stopping a motion system or adapting the activity as necessary and appropriate."
+        },
+        {
+          "number": "12.6",
+          "text": "Participants may request that the activity stop at any time."
+        },
+        {
+          "number": "12.7",
+          "text": "Restrictions on participation shall be based on relevant, proportionate safety considerations and comply with accessibility and non-discrimination obligations."
+        },
+        {
+          "number": "12.8",
+          "text": "Participation does not waive rights relating to personal injury or relieve the Company of liability imposed by law."
+        }
+      ]
+    },
+    {
+      "id": "liability",
+      "clauses": [
+        {
+          "number": "13.1",
+          "text": "The Company shall act to provide the booked service in accordance with its terms and scheduled time, while observing relevant safety requirements."
+        },
+        {
+          "number": "13.2",
+          "text": "In the event of technical failure, delay or temporary impediment, the Company may offer completion of the service, an extension or a new appointment."
+        },
+        {
+          "number": "13.3",
+          "text": "An alternative solution does not derogate from any statutory cancellation or restitution right."
+        },
+        {
+          "number": "13.4",
+          "text": "Where service is not delivered due to the Company's breach, refund or other remedies shall depend on the extent of the breach and applicable law."
+        },
+        {
+          "number": "13.5",
+          "text": "Where service is partially delivered, the nature of the breach, portion delivered and legal rights of the parties shall be taken into account."
+        },
+        {
+          "number": "13.6",
+          "text": "The Company shall not be liable for damage caused solely by a participant's act or omission, provided no duty imposed on the Company has been breached."
+        },
+        {
+          "number": "13.7",
+          "text": "Liability for loss and expenses shall be determined under law, including proof of loss, causation, foreseeability and mitigation where applicable."
+        },
+        {
+          "number": "13.8",
+          "text": "Participants and visitors are requested to safeguard personal belongings. The Company shall not be liable for loss or theft where no legal duty of the Company has been breached."
+        },
+        {
+          "number": "13.9",
+          "text": "The Company does not guarantee personal, medical or professional results not expressly promised in the transaction."
+        },
+        {
+          "number": "13.10",
+          "text": "The existence of insurance cover, if any, does not derogate from the parties' legal responsibilities or itself establish entitlement to compensation."
+        },
+        {
+          "number": "13.11",
+          "text": "Nothing in this chapter exempts the Company from liability for personal injury, wilful misconduct or any liability that cannot lawfully be excluded or limited."
+        }
+      ]
+    },
+    {
+      "id": "intellectual-property",
+      "clauses": [
+        {
+          "number": "14.1",
+          "text": "Rights in the SimDream trade name, original content, designs, instructional materials, photographs, videos and marketing materials belong to the Company or relevant rights holders."
+        },
+        {
+          "number": "14.2",
+          "text": "Rights in simulation software, equipment, hardware systems and trademarks of external suppliers and manufacturers belong to their respective rights holders."
+        },
+        {
+          "number": "14.3",
+          "text": "Purchase of services does not confer ownership, a commercial licence or independent rights to use Company or third-party intellectual property."
+        },
+        {
+          "number": "14.4",
+          "text": "Copying, reproducing, distributing, selling, republishing or commercially using protected content without appropriate authorisation is prohibited except for uses permitted by law."
+        },
+        {
+          "number": "14.5",
+          "text": "Unauthorised access to Company systems, copying protected software or commercial information, disrupting systems, bypassing security measures or unlawfully taking information is prohibited."
+        },
+        {
+          "number": "14.6",
+          "text": "Protected technical information, internal administration screens, confidential documents or systems not intended for customer access may not be photographed or copied without authorisation."
+        },
+        {
+          "number": "14.7",
+          "text": "Private photography of the activity is permitted in accordance with staff instructions, subject to safety, the privacy of others and intellectual property rights."
+        },
+        {
+          "number": "14.8",
+          "text": "Commercial photography, production of advertising content or use of the premises for commercial production requires advance coordination and approval, except for uses permitted by law."
+        },
+        {
+          "number": "14.9",
+          "text": "References to aircraft manufacturers, aircraft models and trademarks, including Boeing and 737 MAX, are made to describe the simulation environment and relevant services. They do not imply sponsorship, partnership, certification or official endorsement by the trademark owner unless such approval actually exists."
+        },
+        {
+          "number": "14.10",
+          "text": "The Company reserves its right to take legal action to protect its intellectual property, assets and commercial information in accordance with law."
+        }
+      ]
+    },
+    {
+      "id": "media-release",
+      "clauses": [
+        {
+          "number": "15.1",
+          "text": "The Company may record activities for security, safety, incident investigation and quality control, subject to notification requirements, proportionality and applicable law."
+        },
+        {
+          "number": "15.2",
+          "text": "Commercial or promotional use of an identifiable participant's likeness, image or voice is subject to legally required consent."
+        },
+        {
+          "number": "15.3",
+          "text": "Consent to photography does not itself constitute consent to commercial publication."
+        },
+        {
+          "number": "15.4",
+          "text": "Marketing consent shall be obtained separately and clearly, in accordance with the purposes disclosed to the participant."
+        },
+        {
+          "number": "15.5",
+          "text": "Photography and promotional use of a minor's likeness shall comply with law, including parental or guardian consent where required."
+        },
+        {
+          "number": "15.6",
+          "text": "Refusal to participate in promotional photography shall not deprive the customer of the purchased service."
+        },
+        {
+          "number": "15.7",
+          "text": "The Company may be contacted to request withdrawal of consent for future use of recorded materials. Requests shall be handled according to law and the circumstances of use."
+        },
+        {
+          "number": "15.8",
+          "text": "Participants taking photographs on the premises must respect the privacy of other participants, visitors and staff."
+        }
+      ]
+    },
+    {
+      "id": "promotions",
+      "clauses": [
+        {
+          "number": "16.1",
+          "text": "Promotions and discounts may be offered under conditions published before purchase."
+        },
+        {
+          "number": "16.2",
+          "text": "Promotions, discounts, coupons and benefits may not be combined unless expressly stated otherwise or required by law."
+        },
+        {
+          "number": "16.3",
+          "text": "Promotions may be limited by period, quantity, type of service or eligible group, subject to applicable law."
+        },
+        {
+          "number": "16.4",
+          "text": "The Company may change or discontinue promotions for future transactions only."
+        },
+        {
+          "number": "16.5",
+          "text": "Ending a promotion shall not affect an entitlement already acquired through a lawfully completed transaction."
+        },
+        {
+          "number": "16.6",
+          "text": "Free coupons or promotional benefits for which no consideration was paid cannot be converted to cash except where required by law."
+        },
+        {
+          "number": "16.7",
+          "text": "The Company may prevent use of a coupon obtained fraudulently, unlawfully duplicated or used contrary to conditions disclosed in advance."
+        },
+        {
+          "number": "16.8",
+          "text": "Promotional conditions do not derogate from statutory consumer cancellation rights."
+        },
+        {
+          "number": "16.9",
+          "text": "This chapter does not restrict gift voucher or credit voucher redemption rights where such restrictions are prohibited by law."
+        }
+      ]
+    },
+    {
+      "id": "website",
+      "clauses": [
+        {
+          "number": "17.1",
+          "text": "Company websites may be used for lawful purposes in accordance with these Terms."
+        },
+        {
+          "number": "17.2",
+          "text": "False bookings, impersonation, unauthorised payment instrument use, unlawful exploitation of voucher codes and disruption of Company systems are prohibited."
+        },
+        {
+          "number": "17.3",
+          "text": "Where reasonable suspicion of fraud, theft or unauthorised use arises, the Company may delay a transaction or redemption for the reasonable time needed to investigate."
+        },
+        {
+          "number": "17.4",
+          "text": "The Company may take reasonable measures to protect its systems, property, customers and staff."
+        },
+        {
+          "number": "17.5",
+          "text": "In the event of duplicate charging or payment error, the Company shall act to correct the charge in accordance with law."
+        },
+        {
+          "number": "17.6",
+          "text": "In the event of an error in displayed prices, package details or transaction terms, the parties' rights shall be determined according to contract law, the Consumer Protection Law and the circumstances."
+        },
+        {
+          "number": "17.7",
+          "text": "The Company shall act to maintain its websites but does not guarantee continuous availability or uninterrupted operation. This does not relieve the Company of obligations under completed contracts or liabilities imposed by law."
+        },
+        {
+          "number": "17.8",
+          "text": "The Company may retain and disclose to authorised parties records required to investigate suspected fraud or protect its rights, subject to privacy legislation and applicable law."
+        }
+      ]
+    },
+    {
+      "id": "privacy-appendix",
+      "clauses": [
+        {
+          "number": "18.1",
+          "text": "The Company shall process personal information in accordance with the Protection of Privacy Law, 5741–1981, as amended, its regulations and other applicable legal provisions."
+        },
+        {
+          "number": "18.2",
+          "text": "Personal information may be collected for purchases, voucher issuance, booking management, service delivery, customer support, accounting, security, fraud prevention and compliance with legal obligations."
+        },
+        {
+          "number": "18.3",
+          "text": "At the time of collection, legally required information shall be provided, including the identity and contact details of the data controller; purposes of collection; whether provision of information is legally required or voluntary; possible consequences of not providing it; recipients and purposes of disclosure; and statutory access and correction rights."
+        },
+        {
+          "number": "18.4",
+          "text": "Information may be disclosed to payment processors, booking systems, customer management systems, hosting, communications and technology providers to the extent necessary for service delivery and in accordance with law."
+        },
+        {
+          "number": "18.5",
+          "text": "Transfers of information outside Israel, where undertaken, shall comply with the applicable legal provisions."
+        },
+        {
+          "number": "18.6",
+          "text": "The Company shall implement information security measures according to its statutory obligations and the risks involved in processing information."
+        },
+        {
+          "number": "18.7",
+          "text": "Information shall be retained according to the purposes of collection, legitimate legal and business needs and statutory retention periods."
+        },
+        {
+          "number": "18.8",
+          "text": "Advertising messages shall be sent in accordance with section 30A of the Communications (Telecommunications and Broadcasting) Law, 5742–1982, and applicable law."
+        },
+        {
+          "number": "18.9",
+          "text": "Customers may unsubscribe from marketing communications using legally prescribed methods."
+        },
+        {
+          "number": "18.10",
+          "text": "Company websites may use cookies and similar technologies for operational, measurement, security and marketing purposes in accordance with the privacy policy and law."
+        },
+        {
+          "number": "18.11",
+          "text": "Requests to exercise personal information rights may be sent to desk@simdream.co.il."
+        },
+        {
+          "number": "18.12",
+          "text": "This chapter supplements the Company's full privacy policy and does not replace disclosure and notification duties at the time of collection.",
+          "action": {
+            "href": "/privacy-policy",
+            "label": "Read the full privacy policy"
+          }
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "clauses": [
+        {
+          "number": "19.1",
+          "text": "The Company shall act in accordance with the Equal Rights for Persons with Disabilities Law, 5758–1998, accessibility regulations and relevant legal provisions."
+        },
+        {
+          "number": "19.2",
+          "text": "The Company shall act to make accessibility adjustments required by the nature of the service and applicable law."
+        },
+        {
+          "number": "19.3",
+          "text": "Suitability for participation shall be determined by relevant and proportionate safety considerations, not unlawful discrimination."
+        },
+        {
+          "number": "19.4",
+          "text": "Accessibility enquiries may be directed to desk@simdream.co.il or 055-5071307."
+        },
+        {
+          "number": "19.5",
+          "text": "This chapter applies alongside the Company's accessibility statement."
+        }
+      ]
+    },
+    {
+      "id": "force-majeure",
+      "clauses": [
+        {
+          "number": "20.1",
+          "text": "Events beyond the Company's control, including war, Home Front Command instructions, natural disasters, pandemics, general strikes, infrastructure outages or restrictions imposed by a competent authority, may affect service delivery."
+        },
+        {
+          "number": "20.2",
+          "text": "Where such an event prevents or requires postponement of an activity, the Company shall act to notify affected customers and offer a reasonable solution according to the circumstances."
+        },
+        {
+          "number": "20.3",
+          "text": "The Company may offer another appointment, validity extension or other operational solution."
+        },
+        {
+          "number": "20.4",
+          "text": "Where the conditions of section 18 of the Contracts (Remedies for Breach of Contract) Law, 5731–1970, are satisfied, its provisions apply."
+        },
+        {
+          "number": "20.5",
+          "text": "The occurrence of an external event does not automatically exempt the Company from restitution or performance of its commitments to customers."
+        },
+        {
+          "number": "20.6",
+          "text": "Where the Company can lawfully deliver the service as agreed and non-attendance results from the customer's personal circumstances, cancellation or refund rights shall be assessed according to law and the circumstances."
+        },
+        {
+          "number": "20.7",
+          "text": "Special legislation, including temporary provisions on validity extensions, transaction cancellation or emergency rights, shall apply where relevant."
+        }
+      ]
+    },
+    {
+      "id": "consent",
+      "clauses": [
+        {
+          "number": "21.1",
+          "text": "The Company uses email and other communications channels to send purchase confirmations, vouchers, booking confirmations and service updates."
+        },
+        {
+          "number": "21.2",
+          "text": "Customers must provide correct details and review transaction-related messages."
+        },
+        {
+          "number": "21.3",
+          "text": "If a booking confirmation or voucher is not received within the period presented at purchase, the customer is advised to contact the Company."
+        },
+        {
+          "number": "21.4",
+          "text": "Failure to read messages, spam filtering or an external system fault does not itself confer additional refund rights where the Company has fulfilled its obligations."
+        },
+        {
+          "number": "21.5",
+          "text": "This does not relieve the Company of statutory delivery, disclosure or notification obligations."
+        },
+        {
+          "number": "21.6",
+          "text": "The Company may retain records of transactions, versions of these Terms, booking confirmations, payments, vouchers, cancellation notices, correspondence, service delivery and refund documentation, in accordance with law."
+        },
+        {
+          "number": "21.7",
+          "text": "Company records may constitute evidence of the agreement and the parties' conduct without precluding the customer's right to present other evidence."
+        },
+        {
+          "number": "21.8",
+          "text": "The Company may present relevant evidence to card issuers, payment service providers, competent authorities or courts for dispute resolution and protection of its rights, subject to law."
+        },
+        {
+          "number": "21.9",
+          "text": "These Terms do not prevent customers from contacting card issuers or payment service providers to exercise statutory rights."
+        },
+        {
+          "number": "21.10",
+          "text": "Proceedings with a card issuer or payment processor do not confer a right to duplicate recovery of the same sum."
+        },
+        {
+          "number": "21.11",
+          "text": "The Company reserves its right to defend itself against unfounded monetary demands and claim amounts lawfully due to it."
+        }
+      ]
+    },
+    {
+      "id": "disputes",
+      "clauses": [
+        {
+          "number": "22.1",
+          "text": "These Terms and agreements are governed by Israeli law, subject to any other mandatory legal provisions that apply."
+        },
+        {
+          "number": "22.2",
+          "text": "In the event of a dispute, the parties are encouraged to seek a direct solution in good faith."
+        },
+        {
+          "number": "22.3",
+          "text": "Enquiries may be sent to desk@simdream.co.il."
+        },
+        {
+          "number": "22.4",
+          "text": "Prior contact with the Company is not a condition for exercising cancellation rights, filing a complaint with a competent authority or applying to a court, unless mandatory law provides otherwise."
+        },
+        {
+          "number": "22.5",
+          "text": "Territorial and subject-matter jurisdiction shall be determined in accordance with law."
+        },
+        {
+          "number": "22.6",
+          "text": "Nothing in these Terms restricts access to courts or requires arbitration not lawfully agreed to."
+        },
+        {
+          "number": "22.7",
+          "text": "The Company reserves all remedies and rights available under law."
+        }
+      ]
+    },
+    {
+      "id": "amendments",
+      "clauses": [
+        {
+          "number": "23.1",
+          "text": "The Company may amend these Terms for future transactions."
+        },
+        {
+          "number": "23.2",
+          "text": "Amendments shall not apply retroactively to a customer's detriment or extinguish rights acquired under earlier transactions."
+        },
+        {
+          "number": "23.3",
+          "text": "If a provision is found invalid or unenforceable, the remaining provisions continue to apply insofar as possible and in accordance with law."
+        },
+        {
+          "number": "23.4",
+          "text": "Where a provision conflicts with a non-waivable legal requirement, the legal requirement shall prevail."
+        },
+        {
+          "number": "23.5",
+          "text": "Translations are intended to make the contractual terms accessible in different languages. Conflicts between language versions shall be assessed according to the terms presented to the consumer, the circumstances of the agreement and applicable law, and shall not be used to deny a right presented or promised to the consumer."
+        },
+        {
+          "number": "23.6",
+          "text": "These Terms enter into force upon publication and apply to new transactions concluded thereafter."
+        }
+      ]
+    }
+  ]
+}

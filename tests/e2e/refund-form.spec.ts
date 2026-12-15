@@ -50,18 +50,19 @@ async function declare(page: Page) {
 }
 
 test.describe('refund request form', () => {
-  test('is unlisted: noindex, no link from the site, not in the sitemap, robots.txt or llms.txt', async ({ page, request }, testInfo) => {
+  test('is noindex/nofollow, excluded from header/sitemap/robots/llms.txt, and surfaced in the Footer (§14ט(ב)(4))', async ({ page, request }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Unlisted route & HTTP sitemap/robots/llms sweep runs on Chromium.');
     await openForm(page);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /nofollow/);
-    await expect(page.locator('a[href="/refund"], a[href^="/refund?"], a[href^="/refund#"]')).toHaveCount(0);
+    await expect(page.locator('header a[href="/refund"], nav a[href="/refund"]')).toHaveCount(0);
 
-    // The rules page may link here (its refund clause is the one intended entry point), so it is not scanned.
+    // Every public page surfaces the §14ט(ב)(4) statutory cancellation link in the Footer, never in header/main navigation.
     for (const route of ['/', '/privacy-policy', '/contact', '/book', '/gifts']) {
       await page.goto(route);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-      await expect(page.locator('a[href^="/refund"], a[href*="simdream.co.il/refund"]')).toHaveCount(0);
+      await expect(page.locator('header a[href^="/refund"], main a[href^="/refund"]')).toHaveCount(0);
+      await expect(page.locator('footer a[href="/refund"]').first()).toBeVisible();
     }
     for (const path of ['/sitemap.xml', '/robots.txt', '/llms.txt']) {
       const response = await request.get(path);
@@ -72,7 +73,7 @@ test.describe('refund request form', () => {
 
   test('explains itself, and tells the customer to add a session date before it estimates anything', async ({ page }) => {
     await openForm(page);
-    await expect(page.getByText('Refunds are requested only through this form.')).toBeVisible();
+    await expect(page.getByText(/dedicated online cancellation link \(Clause 4\.21\)/)).toBeVisible();
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'pending');
     await expect(panel(page).getByText('Add your session date to see what the rules say.')).toBeVisible();
     await expect(panel(page).getByText(/not a decision/i).first()).toBeVisible();
@@ -101,12 +102,12 @@ test.describe('refund request form', () => {
 
   test('submits an order the store cannot verify, shows the likely outcome, and returns a reference (unverified path)', async ({ page }) => {
     await openForm(page);
-    await fillOrder(page, { reference: 'WIX-77231', email: 'dana@example.com', sessionDate: israelDate(10) });
+    await fillOrder(page, { reference: 'WIX-77231', email: 'dana@example.com', sessionDate: israelDate(14) });
 
     // The estimate appears as soon as there is a session date.
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
-    await expect(panel(page).getByRole('status')).toHaveText('A full refund looks possible');
-    await expect(panel(page).getByText('Rules, clause 4.3, 4.1')).toBeVisible();
+    await expect(panel(page).getByRole('status')).toHaveText('A statutory refund looks possible');
+    await expect(panel(page).getByText('Rules, clause 4.3, 4.12')).toBeVisible();
 
     await next(page).click();
     await expect(page.locator('[data-refund-verification="unverified"]')).toContainText('We could not confirm this order automatically');
@@ -123,7 +124,7 @@ test.describe('refund request form', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Review and send' })).toBeFocused();
     await expect(page.getByText('WIX-77231')).toBeVisible();
     await expect(page.getByText('To be checked by the team')).toBeVisible();
-    await expect(page.getByRole('link', { name: /Read the refund rules/ })).toHaveAttribute('href', '/rules#refunds');
+    await expect(page.getByRole('link', { name: /Read the refund rules/ })).toHaveAttribute('href', '/rules#changes');
     await expect(page.getByRole('link', { name: /Privacy policy/ })).toHaveAttribute('href', '/privacy-policy');
     await submit(page).click();
     await expect(page.getByText('Please confirm to continue.').first()).toBeVisible();
@@ -144,7 +145,7 @@ test.describe('refund request form', () => {
     // The test server has no email transport, so the page must not claim an email went out.
     await expect(page.getByText('We could not email you a copy, so please keep this reference.')).toBeVisible();
     await expect(page.getByText(/We emailed a copy/)).toHaveCount(0);
-    await expect(page.getByText('The rules (clause 12.1) allow up to 14 days to reply to a written request.')).toBeVisible();
+    await expect(page.getByText('The rules (clause 4.23) allow up to 14 days to reply to a written request.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy reference' })).toBeVisible();
   });
@@ -156,21 +157,21 @@ test.describe('refund request form', () => {
 
     await expect(page.locator('[data-refund-verification="unverified"]')).toBeVisible();
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'manual_review');
-    await expect(panel(page)).toContainText('The rules do not describe gift voucher refunds separately');
+    await expect(panel(page)).toContainText('Clause 4.2 and Chapter 6');
     await expect(page.getByRole('radio', { name: /A gift voucher/ })).toBeVisible();
     // A voucher offers voucher reasons, not flight reasons.
     await expect(page.getByRole('radio', { name: /My plans changed/ })).toHaveCount(0);
   });
 
   test('says no refund is likely on the day of the session, and offers a paid move', async ({ page }) => {
-    // The 23:30 session must still be ahead: after 23:30 Israel time the rules treat it as started and drop the paid move (4.2).
+    // The 23:30 session must still be ahead: after 23:30 Israel time the rules treat it as started and drop the paid move (4.13).
     await page.clock.setFixedTime(new Date(`${israelDate(0)}T09:00:00Z`));
     await openForm(page);
     await fillOrder(page, { reference: 'WIX-1', email: 'dana@example.com', sessionDate: israelDate(0), sessionTime: '23:30' });
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'no_refund_window');
     await expect(panel(page).getByRole('status')).toHaveText('A refund is unlikely');
     await expect(panel(page)).toContainText('₪150');
-    await expect(panel(page)).toContainText('Rules, clause 4.4, 4.2');
+    await expect(panel(page)).toContainText('Rules, clause 4.16, 4.13');
   });
 
   test('advances with the Enter key and keeps keyboard focus on each new step heading', async ({ page }) => {

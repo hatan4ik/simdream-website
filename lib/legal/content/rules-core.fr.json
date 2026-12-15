@@ -1,0 +1,1205 @@
+{
+  "sections": [
+    {
+      "id": "definitions",
+      "clauses": [
+        {
+          "number": "1.1",
+          "text": "Simulation Systems (Israel) Sim Dream LTD, numéro d'immatriculation 516651031, société immatriculée en Israël exploitant le centre SimDream Israel, ses installations, ses systèmes, ses services et ses sites web.",
+          "term": "La Société / le Centre —"
+        },
+        {
+          "number": "1.2",
+          "text": "Les présentes Conditions régissent les relations avec la Société, y compris les achats de services, les réservations, les bons cadeaux, les abonnements, les forfaits, les prestations professionnelles, les événements privés et d'entreprise, ainsi que l'utilisation des installations et des sites web de la Société.",
+          "term": "Champ d'application —"
+        },
+        {
+          "number": "1.3",
+          "text": "L'ensemble des sites web, systèmes de réservation, interfaces de vente numériques et canaux de communication exploités par la Société ou pour son compte.",
+          "term": "Sites web de la Société —"
+        },
+        {
+          "number": "1.4",
+          "text": "Un système de simulation comprenant des équipements matériels, logiciels, systèmes d'affichage, de mouvement, de commande et de contrôle reproduisant un environnement aéronautique, routier ou autre.",
+          "term": "Simulateur —"
+        },
+        {
+          "number": "1.5",
+          "text": "Une prestation ponctuelle de loisirs, de divertissement et de découverte incluant l'utilisation d'un simulateur conformément au forfait acheté. Une activité de loisirs ne constitue pas un vol réel et ne confère en soi ni heures de vol reconnues, ni licence de pilote, ni certification professionnelle, ni reconnaissance de la part d'une quelconque autorité aéronautique.",
+          "term": "Activité de loisirs —"
+        },
+        {
+          "number": "1.6",
+          "text": "Une instruction, un entraînement, une préparation aux tests de sélection ou aux évaluations aéronautiques, une utilisation professionnelle du simulateur ou toute autre prestation professionnelle, conformément aux conditions présentées lors de la conclusion du contrat.",
+          "term": "Prestation professionnelle —"
+        },
+        {
+          "number": "1.7",
+          "text": "La période achetée et attribuée au client pour bénéficier du service, incluant les composantes du forfait acheté telles que le briefing, la pratique, l'utilisation du simulateur et le débriefing, selon le cas.",
+          "term": "Séance / rendez-vous —"
+        },
+        {
+          "number": "1.8",
+          "text": "Un bon physique ou numérique donnant droit à son titulaire à une prestation déterminée, sous réserve du type et de la durée de l'activité ainsi que des conditions d'achat.",
+          "term": "Bon pour une prestation déterminée —"
+        },
+        {
+          "number": "1.9",
+          "text": "Un bon donnant droit à son titulaire d'acheter des services ou des produits à concurrence du montant qui y est indiqué, sous réserve de sa qualification juridique et du droit applicable.",
+          "term": "Bon d'une valeur monétaire —"
+        },
+        {
+          "number": "1.10",
+          "text": "Un bon émis, commercialisé ou vendu par l'intermédiaire d'un tiers, notamment des clubs de consommateurs, employeurs, sociétés, organisations, distributeurs et fournisseurs externes.",
+          "term": "Bon émis par un tiers —"
+        },
+        {
+          "number": "1.11",
+          "text": "Un bon délivré au client dans le cadre de l'annulation d'une transaction ou d'un autre arrangement, sous réserve de ses conditions et du droit applicable.",
+          "term": "Avoir —"
+        },
+        {
+          "number": "1.12",
+          "text": "Un contrat donnant droit au client à un certain nombre de services ou de séances sur une période déterminée ou indéterminée, sous réserve des conditions de la transaction et de sa qualification juridique.",
+          "term": "Abonnement / forfait multi-séances —"
+        },
+        {
+          "number": "1.13",
+          "text": "Toute personne physique ou morale contractant avec la Société pour acheter un service, un produit, un abonnement, un bon ou un droit à un service.",
+          "term": "Client / acheteur —"
+        },
+        {
+          "number": "1.14",
+          "text": "Au sens de la loi israélienne sur la protection des consommateurs, 5741–1981.",
+          "term": "Consommateur —"
+        },
+        {
+          "number": "1.15",
+          "text": "Toute personne recevant effectivement un service de la Société, qu'elle l'ait acheté personnellement ou qu'il ait été acheté pour son compte.",
+          "term": "Participant —"
+        },
+        {
+          "number": "1.16",
+          "text": "Toute personne présente dans les locaux de la Société, y compris les participants, les accompagnateurs, les membres de la famille et les invités.",
+          "term": "Visiteur —"
+        },
+        {
+          "number": "1.17",
+          "text": "L'attribution d'une date et d'un horaire précis dans le calendrier de la Société pour la fourniture d'un service.",
+          "term": "Réservation —"
+        },
+        {
+          "number": "1.18",
+          "text": "Le début de la réception effective du service. L'émission ou l'envoi d'un bon, la saisie de son code ou la réservation d'un rendez-vous ultérieur ne constituent pas en soi la fourniture effective du service.",
+          "term": "Utilisation effective —"
+        },
+        {
+          "number": "1.19",
+          "text": "Toute transaction répondant à la définition d'une transaction conclue à distance au sens de la loi sur la protection des consommateurs.",
+          "term": "Transaction conclue à distance —"
+        },
+        {
+          "number": "1.20",
+          "text": "L'ensemble des lois, règlements et dispositions juridiques impératives applicables au contrat.",
+          "term": "Droit applicable —"
+        }
+      ]
+    },
+    {
+      "id": "principles",
+      "clauses": [
+        {
+          "number": "2.1",
+          "text": "Les conditions de la transaction ainsi que les présentes Conditions sont mises à la disposition du client avant la finalisation de l'achat, conformément au droit applicable."
+        },
+        {
+          "number": "2.2",
+          "text": "La finalisation d'un achat après présentation et acceptation des conditions contractuelles vaut accord sur les conditions ainsi présentées."
+        },
+        {
+          "number": "2.3",
+          "text": "L'acceptation des présentes Conditions n'emporte renonciation à aucun droit légal auquel il ne peut être renoncé et n'établit pas une présomption irréfragable selon laquelle chaque disposition aurait été lue ou comprise."
+        },
+        {
+          "number": "2.4",
+          "text": "Toute condition particulière expressément convenue pour une transaction déterminée prévaut sur une disposition générale des présentes Conditions, sous réserve du droit applicable."
+        },
+        {
+          "number": "2.5",
+          "text": "Les achats effectués par l'intermédiaire de tiers sont également soumis aux conditions convenues avec ces tiers, conformément à la répartition des responsabilités et au droit applicable."
+        },
+        {
+          "number": "2.6",
+          "text": "Tout accord commercial conclu avec une société, une institution, une organisation ou un client professionnel peut être régi par un devis, un bon de commande ou un contrat distinct."
+        },
+        {
+          "number": "2.7",
+          "text": "En cas de contradiction entre un contrat commercial spécifique et les présentes Conditions, le contrat spécifique prévaut, sous réserve du droit impératif."
+        },
+        {
+          "number": "2.8",
+          "text": "Les conditions particulières relatives aux forfaits, au nombre de participants, à la durée de l'activité, aux restrictions ou au prix sont précisées dans l'offre de service avant l'achat."
+        },
+        {
+          "number": "2.9",
+          "text": "Le fait pour la Société de ne pas exercer un droit dans un cas particulier ne constitue pas en soi une renonciation à exercer ce droit ultérieurement."
+        }
+      ]
+    },
+    {
+      "id": "booking",
+      "clauses": [
+        {
+          "number": "3.1",
+          "text": "Tout achat effectué de manière autonome requiert que le client soit âgé d'au moins 18 ans et dispose de la capacité juridique de contracter. Les achats destinés à des mineurs doivent être effectués avec le consentement légal d'un parent ou d'un tuteur.",
+          "term": "Âge et capacité juridique :"
+        },
+        {
+          "number": "3.2",
+          "text": "Le prix engageant les parties est celui présenté et confirmé pour la transaction, sous réserve du droit applicable. Les prix présentés aux consommateurs incluent la TVA ainsi que tous les frais obligatoires applicables à la transaction. La Société peut modifier ses tarifs pour les transactions futures.",
+          "term": "Tarifs :"
+        },
+        {
+          "number": "3.3",
+          "text": "Après l'achat, le client reçoit un document récapitulatif de la transaction contenant les informations exigées par la loi, notamment les détails du service, le prix, les modalités de paiement et la politique d'annulation applicable.",
+          "term": "Confirmation de transaction :"
+        },
+        {
+          "number": "3.4",
+          "text": "Une transaction dont le paiement n'a pas été approuvé ou finalisé ne confère aucun droit au service, sauf accord contraire. La Société peut libérer une réservation impayée conformément aux conditions de réservation, après en avoir avisé le client lorsque la loi l'exige.",
+          "term": "Validation du paiement :"
+        },
+        {
+          "number": "3.5",
+          "text": "L'achat d'un bon cadeau, d'un abonnement ou d'un droit à un service ne garantit pas la disponibilité à une date ou à un horaire précis. Les activités nécessitent une coordination préalable, sous réserve d'une disponibilité raisonnable du calendrier, des conditions du forfait et de la validité du droit acquis. La Société agit de manière à permettre l'utilisation des droits achetés pendant leur période de validité.",
+          "term": "Disponibilité et réservations :"
+        },
+        {
+          "number": "3.6",
+          "text": "Lors d'une réservation à l'aide d'un bon, le client doit saisir ou communiquer son numéro complet et exact. La Société peut vérifier le bon de manière automatisée. Une réservation effectuée avec un bon manquant, inexact, annulé, déjà utilisé, légalement expiré ou incompatible peut être annulée après vérification et sous réserve d'en aviser le client. L'annulation d'une réservation à la suite d'une erreur technique n'éteint pas en soi les droits attachés à un bon valide.",
+          "term": "Vérification des bons :"
+        },
+        {
+          "number": "3.7",
+          "text": "Le service débute lorsqu'une composante essentielle de l'activité réservée commence effectivement, selon la nature du forfait. Pour une activité de loisirs standard, cela correspond généralement au moment où le participant prend place dans le cockpit du simulateur et où l'instructeur entame le briefing. Le temps de briefing et de débriefing, lorsqu'il est inclus dans le forfait, fait partie intégrante de la durée du service acheté.",
+          "term": "Début du service :"
+        },
+        {
+          "number": "3.8",
+          "text": "Les participants doivent se présenter au moins cinq minutes avant l'heure prévue de l'activité. Un retard supérieur à 10 minutes non imputable à la Société peut entraîner une réduction de la durée de la séance, en fonction du temps restant, ou empêcher la tenue de l'activité si celle-ci ne peut être conduite en toute sécurité ou sur le plan opérationnel. Sous réserve du droit applicable, la Société n'est pas tenue de prolonger une séance au détriment des réservations d'autres clients ni de rembourser le temps mis à disposition mais perdu du fait du retard du client.",
+          "term": "Arrivée et retard :"
+        },
+        {
+          "number": "3.9",
+          "text": "Le nombre autorisé de participants et d'accompagnateurs est déterminé par les conditions du forfait, la capacité des installations et les exigences de sécurité. L'alternance des participants durant l'activité s'effectue dans la limite du temps acheté et conformément aux consignes de l'instructeur.",
+          "term": "Nombre de participants :"
+        },
+        {
+          "number": "3.10",
+          "text": "La participation au simulateur est autorisée dès l'âge de 10 ans. Les participants âgés de 10–15 ans doivent être accompagnés d'un adulte.",
+          "term": "Âge des participants :"
+        },
+        {
+          "number": "3.11",
+          "text": "Le client doit fournir des coordonnées exactes et à jour. La Société ne saurait être tenue responsable d'un préjudice résultant exclusivement de coordonnées erronées communiquées par le client, pour autant que la Société ait rempli ses obligations légales.",
+          "term": "Coordonnées :"
+        },
+        {
+          "number": "3.12",
+          "text": "La Société peut apporter des ajustements raisonnables à l'exécution du service, aux scénarios de simulation et au déroulement de l'activité pour des raisons de sécurité, de maintenance ou d'exploitation, à condition que le service réservé ne soit pas substantiellement amoindri. Toute modification substantielle est traitée conformément aux conditions de la transaction et au droit applicable.",
+          "term": "Ajustements opérationnels :"
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "clauses": [
+        {
+          "number": "4.1",
+          "text": "La politique d'annulation de la Société repose sur la loi sur la protection des consommateurs, 5741–1981, le règlement sur la protection des consommateurs (annulation de transactions), 5771–2010, le droit israélien des contrats et les autres dispositions légales applicables. Sauf accord exprès pour une transaction déterminée, la Société n'accorde aucun droit d'annulation ou de remboursement au-delà de ceux conférés par la loi. L'annulation d'une transaction, l'annulation d'une réservation, le report, la non-présentation, l'interruption du service et l'utilisation d'un bon constituent des situations juridiques distinctes.",
+          "term": "Politique générale d'annulation :"
+        },
+        {
+          "number": "4.2",
+          "text": "Dans le cadre d'une transaction conclue à distance portant sur un bon pour une prestation déterminée, dans la mesure où s'appliquent les dispositions relatives à l'annulation d'un achat de services, la transaction peut être annulée pour changement d'avis dans un délai de 14 jours à compter de la date de la transaction ou de la réception du document récapitulatif de la transaction prévu à l'article 14C(b) de la loi sur la protection des consommateurs, selon la date la plus tardive, sous réserve des exceptions légales. Lorsqu'une date d'activité a été fixée, les restrictions de délai applicables s'appliquent également. Une fois le droit légal d'annulation expiré, aucun remboursement pour changement d'avis n'est accordé, même si le bon n'a pas été utilisé. Le bon demeure utilisable sous réserve de sa validité et de ses conditions.",
+          "term": "Annulation d'un bon cadeau non utilisé pour une prestation déterminée :"
+        },
+        {
+          "number": "4.3",
+          "text": "Les activités de loisirs et de divertissement de la Société sont proposées en tant que services de loisirs ponctuels. Dans la mesure où l'activité relève d'un service de loisirs au sens de l'article 14C(d)(2) de la loi sur la protection des consommateurs, le droit d'annulation prévu aux articles 14C(c) et 14C1(c) ne s'applique pas lorsque l'avis d'annulation est donné dans les 7 jours qui ne sont pas des jours de repos légaux précédant la date prévue du service. Cette exception s'applique même si un délai de 14 jours ne s'est pas encore écoulé depuis la transaction et même si l'achat a été effectué peu de temps avant l'activité. L'applicabilité de cette exception dépend de la nature réelle de la transaction et du droit applicable.",
+          "term": "Annulation de réservations directes d'activités de loisirs achetées à distance :"
+        },
+        {
+          "number": "4.4",
+          "text": "La réservation effectuée au moyen d'un bon ne constitue pas en soi une utilisation effective. Une fois l'activité planifiée, les conditions d'annulation et de report applicables au service ainsi qu'à la nature du contrat s'appliquent. L'annulation d'une réservation d'activité n'entraîne pas nécessairement l'annulation de l'achat initial du bon et n'ouvre pas automatiquement droit à un remboursement monétaire.",
+          "term": "Activités réservées avec un bon cadeau :"
+        },
+        {
+          "number": "4.5",
+          "text": "Pour l'achat à distance d'une prestation ponctuelle non qualifiée de service de loisirs, lorsque l'article 14C(c)(2) de la loi sur la protection des consommateurs s'applique, le droit d'annulation est subordonné à un avis donné dans le délai légal d'annulation et au moins 2 jours qui ne sont pas des jours de repos légaux avant la date prévue de fourniture du service. Les prestations professionnelles, les séances d'instruction et les autres forfaits sont soumis aux dispositions correspondant à leur qualification juridique effective.",
+          "term": "Prestations ponctuelles autres que les services de loisirs :"
+        },
+        {
+          "number": "4.6",
+          "text": "Les transactions autres que les transactions conclues à distance sont régies par le règlement sur la protection des consommateurs (annulation de transactions), dans la mesure où il s'applique, ainsi que par les autres dispositions légales applicables. Pour les services de loisirs achetés sur place, lorsque le règlement 2(3) s'applique, l'annulation est subordonnée à un avis donné dans les 14 jours suivant la conclusion du contrat et au moins 14 jours qui ne sont pas des jours de repos légaux avant le début du service. La politique d'annulation des transactions conclues à distance ne confère pas automatiquement des droits identiques aux achats effectués dans les locaux.",
+          "term": "Transactions conclues dans les locaux de la Société :"
+        },
+        {
+          "number": "4.7",
+          "text": "Une fois qu'une prestation ponctuelle a été intégralement fournie conformément à la transaction, le client ne dispose pas d'un droit au remboursement pour simple changement d'avis, même si moins de 14 jours se sont écoulés depuis l'achat, sauf disposition légale contraire. La Société n'est pas tenue de rembourser un service légalement fourni au seul motif que le client change ultérieurement d'avis. La présente disposition n'affecte pas les droits découlant d'un défaut, d'une non-conformité, d'une présentation trompeuse ou d'un manquement au contrat.",
+          "term": "Services fournis et bons utilisés :"
+        },
+        {
+          "number": "4.8",
+          "text": "Lorsqu'une activité ponctuelle a légalement commencé et que le service acheté a été mis à disposition, son interruption, son raccourcissement ou la renonciation volontaire à une partie de la séance pour des motifs non imputables à la Société ne confère pas en soi un droit à un remboursement intégral ou proportionnel. Il en va de même lorsque le participant choisit de ne pas utiliser l'intégralité du temps acheté. Les droits légaux d'annulation et de restitution demeurent inchangés.",
+          "term": "Interruption à l'initiative du participant :"
+        },
+        {
+          "number": "4.9",
+          "text": "Lorsqu'un service est fourni tel qu'il a été présenté et convenu, une insatisfaction fondée uniquement sur des préférences personnelles, un ressenti subjectif ou une attente non promise dans le cadre de la transaction n'ouvre pas en soi droit à un remboursement. Cela n'empêche pas de faire valoir que le service fourni n'était pas conforme à ce qui avait été présenté ou promis.",
+          "term": "Insatisfaction subjective :"
+        },
+        {
+          "number": "4.10",
+          "text": "En cas d'annulation pour changement d'avis, la Société perçoit les frais d'annulation maximaux autorisés par la loi. Lorsque l'article 14E(b) de la loi sur la protection des consommateurs s'applique, ces frais s'élèvent à 5% du prix de la transaction ou à 100 ₪, selon le montant le moins élevé. Aucuns frais supplémentaires de traitement, d'émission de bon, administratifs ou autres interdits par la loi ne sont facturés.",
+          "term": "Frais d'annulation :"
+        },
+        {
+          "number": "4.11",
+          "text": "Lorsque le client est en droit d'annuler la transaction en raison d'un défaut, d'une non-conformité, d'une présentation trompeuse, d'un défaut de fourniture du service à la date convenue ou de tout autre manquement de la Société, le remboursement s'effectue conformément au droit applicable. Aucuns frais d'annulation ne sont perçus lorsque la loi l'interdit.",
+          "term": "Annulation pour manquement de la Société :"
+        },
+        {
+          "number": "4.12",
+          "text": "Un report de date peut être demandé sans frais à condition que la demande soit reçue au moins 24 heures avant le rendez-vous initial, sous réserve de la disponibilité du calendrier et de la validité du droit acquis. Tout report requiert l'approbation de la Société. Tant que cette approbation n'a pas été reçue, le rendez-vous initial reste en vigueur dans la mesure raisonnable compte tenu des circonstances et du moment où la demande a été soumise.",
+          "term": "Report sans frais :"
+        },
+        {
+          "number": "4.13",
+          "text": "Toute demande de report reçue moins de 24 heures avant le rendez-vous initial est soumise à des frais de report de 150 ₪, sous réserve de disponibilité et d'approbation. Ces frais sont portés à la connaissance du client avant la validation du changement. Ils ne sont pas facturés en cas d'exercice d'un droit légal d'annulation ou lorsque le changement résulte d'un manquement de la Société à ses obligations.",
+          "term": "Report avec un préavis inférieur à 24 heures :"
+        },
+        {
+          "number": "4.14",
+          "text": "Un report effectué dans le cadre de la transaction initiale ne constitue pas en soi un nouvel achat, ne fait pas courir un nouveau délai légal d'annulation et ne confère aucun droit autonome au remboursement. Si une nouvelle transaction a effectivement été conclue, les dispositions légales pertinentes s'appliquent. Un report n'éteint pas un droit d'annulation existant en vertu du droit applicable.",
+          "term": "Le report ne constitue pas une nouvelle transaction :"
+        },
+        {
+          "number": "4.15",
+          "text": "La Société peut refuser des demandes de report répétées et déraisonnables lorsque leur acceptation porterait substantiellement atteinte à l'allocation des ressources, à la disponibilité ou au bon fonctionnement opérationnel. Ces décisions sont prises de bonne foi, compte tenu des circonstances et des conditions présentées lors de la conclusion du contrat, et ne peuvent servir à priver le client de droits légaux.",
+          "term": "Demandes de report répétées :"
+        },
+        {
+          "number": "4.16",
+          "text": "Les réservations impliquent la mobilisation du temps de simulateur, d'instructeurs, d'équipements et de ressources opérationnelles. Lorsqu'un client annule après l'expiration du droit légal d'annulation ou ne se présente pas, alors que la Société était prête à fournir le service convenu, il n'existe aucun droit automatique au remboursement. La Société peut exercer ses droits contractuels, y compris son droit à indemnisation pour rupture de contrat, dans la mesure autorisée par la loi. Son droit de conserver tout ou partie du paiement dépend des conditions de la transaction, du préjudice subi, de l'obligation de limiter le préjudice le cas échéant et des autres dispositions légales. La non-présentation ne constitue pas en soi une fourniture effective du service permettant d'écarter les droits légaux des consommateurs.",
+          "term": "Annulation tardive et non-présentation :"
+        },
+        {
+          "number": "4.17",
+          "text": "Un changement de projets personnels, des obligations professionnelles, des difficultés de transport, un voyage, une maladie, un empêchement personnel, l'impossibilité pour le bénéficiaire d'un bon cadeau de se présenter ou d'autres circonstances personnelles ne confèrent pas en soi de droits au remboursement au-delà de ceux prévus par la loi. La Société peut proposer un autre rendez-vous ou une solution de service selon les circonstances.",
+          "term": "Circonstances personnelles :"
+        },
+        {
+          "number": "4.18",
+          "text": "Les droits légaux d'annulation s'appliquent aux achats effectués à tarif réduit ou dans le cadre d'une promotion. Lorsqu'un remboursement est dû, il est calculé sur la base du montant effectivement payé, déduction faite des retenues autorisées par la loi. Un code promotionnel gratuit, une remise ou un avantage obtenu sans contrepartie financière ne donne pas en soi droit à sa contre-valeur en espèces.",
+          "term": "Promotions, remises et codes promotionnels :"
+        },
+        {
+          "number": "4.19",
+          "text": "L'annulation de l'achat initial d'un bon doit être distinguée de l'annulation d'une transaction réglée au moyen de ce bon. Lorsque le règlement 6(c) du règlement sur la protection des consommateurs (annulation de transactions) s'applique, l'exception relative aux achats payés au moyen de bons d'achat, de bons cadeaux ou de cartes magnétiques rechargeables s'applique. Cela n'éteint pas les droits d'annulation ou de restitution fondés sur une autre disposition légale. La restitution relative à un achat réglé par bon respecte la qualification juridique du moyen de paiement et le droit applicable, y compris la restauration du solde ou des droits d'utilisation lorsque la loi l'exige.",
+          "term": "Annulation d'une transaction payée au moyen d'un bon :"
+        },
+        {
+          "number": "4.20",
+          "text": "La Société respecte les droits d'annulation particuliers accordés aux personnes âgées, aux personnes en situation de handicap et aux nouveaux immigrants en vertu de l'article 14C1 de la loi sur la protection des consommateurs. Une transaction conclue à distance éligible peut bénéficier d'un délai d'annulation allant jusqu'à quatre mois lorsque la transaction a comporté une conversation entre la Société et le consommateur, y compris par voie électronique. La Société peut demander un justificatif attestant l'éligibilité conformément à la loi et n'exigera aucune preuve supplémentaire non autorisée par la loi. Les exceptions légales applicables à la transaction et au service, y compris l'exception relative aux services de loisirs, demeurent applicables conformément à la loi.",
+          "term": "Droits d'annulation étendus :"
+        },
+        {
+          "number": "4.21",
+          "text": "Lorsqu'un droit d'annulation existe, il peut être exercé selon les modalités prévues par la loi, notamment par téléphone : 055-5071307 ; par courriel : desk@simdream.co.il ; par courrier recommandé : 36 Gershon Shatz Street, Tel Aviv-Yafo ; via un lien d'annulation dédié sur le site web de la Société pour les transactions pouvant être conclues en ligne ; par notification orale dans les locaux de la Société dans les cas autorisés par la loi ; par télécopie lorsque la Société dispose d'un numéro de télécopie actif ; et par tout autre moyen requis par la loi. L'avis doit indiquer le nom du client, son numéro d'identité ainsi que toute autre information exigée par la loi. Il est recommandé de mentionner le numéro de réservation ou de bon afin de faciliter l'identification de la transaction. Son absence n'éteint pas en soi le droit d'annulation dès lors que la transaction peut être identifiée. La Société ne subordonne pas l'exercice d'un droit légal d'annulation à un déplacement physique, à un formulaire exclusif ou à une approbation préalable lorsqu'un autre mode d'annulation est autorisé par la loi.",
+          "term": "Modalités de notification d'annulation :",
+          "action": {
+            "href": "/refund",
+            "label": "Ouvrir le lien d'annulation en ligne"
+          }
+        },
+        {
+          "number": "4.22",
+          "text": "Le moment de la remise d'un avis d'annulation est déterminé en fonction du mode de transmission et du droit applicable. Les horaires d'ouverture du service client ne réduisent pas le droit du consommateur de transmettre un avis par un canal prévu par la loi. La Société ne peut rejeter un avis envoyé dans les délais au seul motif qu'il a été traité ultérieurement.",
+          "term": "Date et heure de l'avis :"
+        },
+        {
+          "number": "4.23",
+          "text": "Tout remboursement légal au titre d'une transaction conclue à distance est effectué dans les 14 jours suivant la réception de l'avis d'annulation, conformément à la loi. Pour les autres transactions, le délai légal de remboursement s'applique, notamment au plus tard dans les 7 jours ouvrables lorsque le règlement 4(a) du règlement sur la protection des consommateurs (annulation de transactions) s'applique, sous réserve de ses dispositions et exceptions. La Société annule les débits et fournit les justificatifs requis par la loi. Les remboursements sont effectués selon les modalités prescrites par la loi, en tenant compte de la transaction et du moyen de paiement. La Société peut raisonnablement vérifier les détails de la transaction et l'identité de la personne ayant droit à la restitution, sans que cela ne retarde ni ne compromette l'exercice d'un droit légal.",
+          "term": "Traitement des remboursements :"
+        },
+        {
+          "number": "4.24",
+          "text": "Un client ayant déjà reçu un remboursement ou bénéficié d'une annulation régulière de débit n'a pas droit au versement de la même somme une seconde fois. Un bon annulé dont le paiement a été remboursé est invalidé à hauteur du droit remboursé. Cette disposition n'affecte aucun droit distinct à indemnisation ou autre recours prévu par la loi.",
+          "term": "Prévention des remboursements en double :"
+        },
+        {
+          "number": "4.25",
+          "text": "Lorsqu'il n'existe aucune obligation légale de remboursement, la Société peut, en exerçant une appréciation raisonnable et avec l'accord du client, proposer un report, une prolongation de validité, un avoir ou d'autres avantages. Une solution exceptionnelle accordée dans un cas donné ne crée pas en soi un droit contractuel à une solution identique dans d'autres cas. Les décisions sont prises de bonne foi, sans discrimination illicite et conformément au droit applicable. Une solution commerciale ne remplace pas un remboursement monétaire légal sans le consentement juridiquement valable du client.",
+          "term": "Solutions commerciales à titre gracieux :"
+        },
+        {
+          "number": "4.26",
+          "text": "Aucune disposition du présent chapitre ne porte atteinte à un droit, une obligation ou un recours impératif prévu par la loi. La Société se réserve tous ses droits contractuels et légaux face aux demandes de remboursement infondées.",
+          "term": "Réserve de droits :"
+        }
+      ]
+    },
+    {
+      "id": "refunds",
+      "clauses": [
+        {
+          "number": "5.1",
+          "text": "Par souci de transparence et de clarté, les scénarios ci-dessous présentent la politique d'annulation et de remboursement de la Société. Ils sont soumis au chapitre 4, à la qualification juridique de la transaction, aux droits particuliers des consommateurs et à l'ensemble du droit applicable. La Société n'accorde aucun droit au-delà de ceux conférés par la loi, sauf accord exprès pour la transaction.",
+          "term": "Politique d'annulation et de remboursement par scénario :",
+          "items": [
+            "A. Achat, annulation et utilisation des bons cadeaux",
+            "1. Bon cadeau non utilisé, sans rendez-vous réservé, annulé dans le délai légal d'annulation. — Politique de la Société : Remboursement déduction faite de frais d'annulation de 5% du prix de la transaction ou de 100 ₪, selon le montant le moins élevé, lorsque la loi l'autorise.",
+            "2. Bon cadeau non utilisé après l'expiration du droit légal d'annulation. — Politique de la Société : Aucun remboursement pour changement d'avis. Le bon demeure utilisable sous réserve de sa validité et de ses conditions.",
+            "3. Bon cadeau inutilisé pendant plusieurs mois mais toujours valide. — Politique de la Société : Le bon peut être utilisé conformément à ses conditions. Aucun remboursement pour changement d'avis après l'expiration du droit légal d'annulation.",
+            "4. Bon cadeau ayant légalement expiré. — Politique de la Société : Aucun remboursement du seul fait de sa non-utilisation, sous réserve des droits légaux de renouvellement et de prolongation.",
+            "5. Bon cadeau intégralement utilisé dans les 14 jours suivant l'achat. — Politique de la Société : Aucun remboursement pour changement d'avis pour un service intégralement fourni conformément à ce qui a été convenu.",
+            "6. Bon cadeau intégralement utilisé plus de 14 jours après l'achat. — Politique de la Société : Aucun remboursement pour changement d'avis.",
+            "7. Le bénéficiaire du bon cadeau ne souhaite pas participer à l'activité après l'expiration du délai légal d'annulation. — Politique de la Société : Aucun remboursement pour changement d'avis. Le bon peut être transféré à une autre personne sous réserve de ses conditions et du droit applicable.",
+            "8. Le bénéficiaire du bon cadeau a reçu un autre bon ou un bon identique. — Politique de la Société : Aucun droit au remboursement supplémentaire au-delà du droit applicable.",
+            "9. Demande de conversion d'un bon cadeau en espèces. — Politique de la Société : Aucune conversion en espèces après l'expiration du droit légal d'annulation, sauf lorsque la loi confère un droit de conversion ou de restitution.",
+            "10. Annulation d'une réservation d'activité effectuée avec un bon cadeau. — Politique de la Société : L'annulation de la réservation n'annule pas nécessairement l'achat du bon et n'ouvre pas automatiquement droit à un remboursement monétaire.",
+            "B. Annulation des réservations et des activités",
+            "11. Annulation d'une activité de loisirs achetée à distance, effectuée dans le délai légal d'annulation et en dehors de la période de 7 jours qui ne sont pas des jours de repos légaux précédant l'activité. — Politique de la Société : Remboursement déduction faite des frais d'annulation légaux, si toutes les autres conditions légales sont réunies.",
+            "12. Annulation d'une activité de loisirs dans les 7 jours qui ne sont pas des jours de repos légaux précédant l'activité. — Politique de la Société : Aucun remboursement pour changement d'avis lorsque s'applique l'exception prévue à l'article 14C(d)(2) de la loi sur la protection des consommateurs.",
+            "13. Achat d'une activité de loisirs pour une date imminente, y compris le jour même ou le lendemain. — Politique de la Société : Aucun remboursement pour changement d'avis lorsque s'applique l'exception légale relative aux services de loisirs, même si 14 jours ne se sont pas écoulés depuis l'achat.",
+            "14. Annulation d'une prestation ponctuelle non qualifiée de service de loisirs. — Politique de la Société : Conformément au délai légal d'annulation et aux exceptions applicables à ce type de prestation.",
+            "15. Annulation le jour de l'activité, non causée par un manquement de la Société. — Politique de la Société : En principe aucun remboursement pour changement d'avis, sous réserve du droit applicable.",
+            "16. Non-présentation (no-show). — Politique de la Société : Aucun droit automatique au remboursement. La Société peut conserver tout ou partie du paiement conformément à ses droits contractuels, à l'article 4.16 et au droit applicable.",
+            "17. Retard du client entraînant une activité écourtée. — Politique de la Société : Aucun remboursement pour le temps mis à disposition et perdu du fait du retard du client, sous réserve du droit applicable.",
+            "18. Interruption ou raccourcissement volontaire d'une activité après son début. — Politique de la Société : En principe aucun remboursement intégral ou proportionnel pour le temps non utilisé lorsque le service acheté a été mis à disposition et que l'interruption ne résulte pas d'un manquement de la Société.",
+            "19. Le participant n'a pas apprécié l'activité, bien que le service ait été intégralement fourni conformément à ce qui a été convenu. — Politique de la Société : L'insatisfaction subjective seule ne confère aucun droit au remboursement.",
+            "C. Annulation pour circonstances personnelles",
+            "20. Changement dans les projets personnels du client. — Politique de la Société : Aucun droit autonome au remboursement au-delà du droit applicable.",
+            "21. Le client a trouvé une activité alternative ou moins chère. — Politique de la Société : Aucun droit d'annulation ou de remboursement supplémentaire au-delà du droit applicable.",
+            "22. Obligations professionnelles, embouteillages, difficultés de transport ou voyage. — Politique de la Société : Ces circonstances ne confèrent pas en soi de droits au remboursement au-delà du droit applicable.",
+            "23. Maladie, blessure ou empêchement personnel du client ou du participant. — Politique de la Société : Aucun droit automatique au remboursement. La demande est examinée selon les circonstances et le droit applicable. La Société peut proposer un autre rendez-vous dans la mesure du possible.",
+            "24. Le client n'a pas lu la confirmation de réservation ou les messages qui lui ont été envoyés. — Politique de la Société : Le défaut de lecture des messages ne confère pas en soi un droit au remboursement lorsque la Société a rempli ses obligations légales d'information, de transmission et de notification.",
+            "D. Report des dates d'activité",
+            "25. Demande de report formulée au moins 24 heures avant l'activité. — Politique de la Société : Sans frais, sous réserve de la disponibilité du calendrier, de la validité du droit et de l'approbation de la Société.",
+            "26. Demande de report formulée moins de 24 heures avant l'activité. — Politique de la Société : Tout report approuvé est soumis à des frais de 150 ₪, sous réserve du droit applicable. Aucuns frais ne sont dus lorsque le changement résulte d'un manquement de la Société ou de l'exercice d'un droit légal d'annulation.",
+            "27. Le client a reporté sa séance puis demandé une annulation et un remboursement. — Politique de la Société : Un report dans le cadre de la transaction initiale ne crée pas en soi une nouvelle transaction, ne fait pas courir un nouveau délai légal d'annulation et ne confère aucun droit autonome au remboursement.",
+            "E. Promotions, remises et codes promotionnels",
+            "28. Annulation d'un achat effectué en promotion, à tarif réduit ou avec un code promotionnel. — Politique de la Société : Les droits légaux d'annulation s'appliquent. Tout remboursement est calculé sur le montant effectivement payé, déduction faite des retenues autorisées par la loi.",
+            "29. Demande de remboursement d'un code promotionnel gratuit ou d'un avantage promotionnel. — Politique de la Société : Aucun remboursement de la valeur d'un avantage obtenu sans contrepartie financière, sauf exigence légale.",
+            "F. Sécurité et comportement des participants",
+            "30. Arrivée sous l'influence de l'alcool, de stupéfiants ou de substances altérant la sécurité de la participation. — Politique de la Société : La Société peut refuser la participation pour des raisons de sécurité. Aucun droit automatique au remboursement ; le droit éventuel dépend des circonstances et du droit applicable.",
+            "31. Activité interrompue en raison de violences, de menaces, de dégradations volontaires ou d'un manquement grave aux consignes de sécurité. — Politique de la Société : Aucun droit automatique au remboursement. La Société se réserve le droit de demander réparation des dommages conformément à la loi.",
+            "G. Prestations professionnelles, formation et peur de l'avion",
+            "32. Échec à un test de sélection d'une compagnie aérienne après une préparation professionnelle. — Politique de la Société : Le fait de ne pas réussir le test ou de ne pas être recruté par une compagnie aérienne ne confère pas en soi un droit au remboursement lorsque le service a été fourni conformément aux engagements de la Société.",
+            "33. Persistance de la peur de l'avion après l'activité. — Politique de la Société : L'absence d'obtention du résultat personnel souhaité ne confère pas en soi un droit au remboursement lorsque le service convenu a été fourni.",
+            "H. Abonnements, forfaits multi-séances et clients professionnels",
+            "34. Le client a utilisé certaines séances d'un abonnement et demande l'annulation du solde. — Politique de la Société : Le droit au remboursement et son calcul dépendent de la qualification juridique de l'abonnement, des conditions de la transaction, du chapitre 7 et du droit applicable.",
+            "35. Annulation d'un abonnement plus de 14 jours après l'achat. — Politique de la Société : Conformément aux droits légaux applicables à l'abonnement, y compris les dispositions régissant les transactions à exécution continue et à durée déterminée.",
+            "36. Annulation d'un événement d'entreprise ou d'une activité professionnelle par une société, une organisation ou un client professionnel. — Politique de la Société : Les conditions d'annulation, acomptes, indemnités forfaitaires convenues et autres clauses du contrat commercial ou du devis approuvé s'appliquent, sous réserve du droit applicable.",
+            "I. Exceptions, droits particuliers et prévention des remboursements en double",
+            "37. Demande de remboursement supplémentaire portant sur un montant déjà restitué. — Politique de la Société : Aucun double remboursement d'une même contrepartie, y compris pour les montants restitués par un émetteur de carte ou un prestataire de services de paiement. Les recours juridiques distincts demeurent inchangés.",
+            "38. Annulation pour défaut, non-conformité, présentation trompeuse ou manquement de la Société. — Politique de la Société : Lorsqu'un droit légal d'annulation existe, un remboursement est effectué conformément à la loi, sans frais d'annulation lorsque ceux-ci sont interdits.",
+            "39. Une défaillance imputable à la Société a empêché la fourniture du service. — Politique de la Société : Remboursement ou solution alternative selon les circonstances et les droits du client. Une solution alternative ne peut être imposée à un client ayant légalement droit à un remboursement monétaire.",
+            "40. Annulation en raison d'une guerre, d'instructions du Commandement du front intérieur, d'une situation d'urgence ou d'un cas de force majeure. — Politique de la Société : Examen au cas par cas selon les circonstances, la capacité de la Société à fournir le service et le droit applicable, y compris les législations temporaires le cas échéant.",
+            "41. Consommateur éligible à un délai légal d'annulation étendu. — Politique de la Société : Les droits particuliers prévus à l'article 14C1 de la loi sur la protection des consommateurs s'appliquent, y compris un délai allant jusqu'à quatre mois lorsque les conditions légales sont réunies, sous réserve des exceptions applicables au type de transaction."
+          ]
+        },
+        {
+          "number": "5.2",
+          "text": "Lorsqu'il est indiqué qu'aucun remboursement n'est accordé, cela signifie l'absence de droit au remboursement dans les circonstances visées lorsqu'il n'existe aucun autre droit légal ni engagement contractuel exprès. La Société n'accorde aucun droit d'annulation ou de remboursement au-delà de ce qu'exige la loi, sauf stipulation expresse dans les conditions de la transaction.",
+          "term": "Portée de la politique :"
+        },
+        {
+          "number": "5.3",
+          "text": "Les délais d'annulation sont calculés conformément au droit applicable à la transaction, en tenant compte notamment de la réception du document récapitulatif de la transaction ou de la réception des biens, selon le cas. Pour une transaction à distance portant sur un service visée à l'article 14C(c)(2), le délai ordinaire court à compter de la date de la transaction ou de la réception du document d'information légalement requis, selon la date la plus tardive. Les jours calendaires, les jours ouvrables et les jours qui ne sont pas des jours de repos légaux doivent être distingués conformément au droit applicable.",
+          "term": "Calcul des délais d'annulation :"
+        },
+        {
+          "number": "5.4",
+          "text": "Lorsqu'il n'existe aucune obligation légale de remboursement, la Société peut, en exerçant une appréciation raisonnable et avec l'accord du client, proposer un report, une prolongation de validité d'un bon, un avoir ou d'autres avantages. Une solution exceptionnelle ou un remboursement à titre gracieux ne crée pas en soi d'engagement à proposer une solution identique dans d'autres cas ni de droit contractuel au remboursement pour des transactions futures. Les décisions sont prises de bonne foi, sans discrimination illicite et conformément au droit applicable.",
+          "term": "Solutions commerciales à titre gracieux :"
+        },
+        {
+          "number": "5.5",
+          "text": "Le présent chapitre fait partie intégrante des présentes Conditions et des stipulations contractuelles. Il ne porte pas atteinte aux droits des consommateurs découlant de défauts, de non-conformités, de présentations trompeuses, d'un manquement, d'une inexécution du service ou de tout autre motif ouvrant droit à annulation, restitution ou indemnisation en vertu de la loi. Les droits d'annulation particuliers, les droits applicables aux transactions à exécution continue et tous les autres droits impératifs demeurent pleinement applicables. En cas de contradiction, le droit impératif prévaut.",
+          "term": "Réserve de droits et primauté de la loi :"
+        }
+      ]
+    },
+    {
+      "id": "vouchers",
+      "clauses": [
+        {
+          "number": "6.1",
+          "text": "Les bons sont émis conformément aux détails de l'achat et transmis aux coordonnées fournies par le client. Ils mentionnent le droit conféré, les informations de validité ainsi que toute autre indication exigée par la loi.",
+          "term": "Émission :"
+        },
+        {
+          "number": "6.2",
+          "text": "Les droits attachés à un bon dépendent de sa substance réelle et de ses conditions, et non de sa seule dénomination commerciale. Il convient de distinguer les bons pour une prestation déterminée, les bons d'une valeur monétaire, les bons d'achat et les avoirs.",
+          "term": "Qualification :"
+        },
+        {
+          "number": "6.3",
+          "text": "Le bon est valable pour la durée présentée lors de l'achat, laquelle ne saurait être inférieure au minimum légal applicable à ce type de bon. Sans préjudice de durées plus longues promises par la Société : les dispositions transitoires applicables régissent les bons émis avant l'entrée en vigueur de nouvelles dispositions.",
+          "term": "Durées de validité :",
+          "items": [
+            "(a) Un bon pour une prestation déterminée sans valeur monétaire indiquée, acheté pour un montant supérieur à 50 ₪, est valable au moins 2 ans lorsque le règlement pertinent sur les services de paiement s'applique.",
+            "(b) Un bon d'une valeur monétaire soumis au règlement sur les services de paiement imposant une durée minimale de validité de 5 ans est valable au moins 5 ans.",
+            "(c) Un bon d'achat tel que défini à l'article 14H de la loi sur la protection des consommateurs est valable pour la durée qui y est prescrite.",
+            "(d) Un avoir soumis à l'article 14G de la loi sur la protection des consommateurs est valable au moins 2 ans, ou plus longtemps lorsque la loi l'exige."
+          ]
+        },
+        {
+          "number": "6.4",
+          "text": "Lorsque le règlement sur les services de paiement (exemption des dispositions de la loi) s'applique, la Société respecte les obligations pertinentes en matière de renouvellement, de notifications, d'information sur le solde et d'utilisation. Pour les instruments de paiement éligibles au renouvellement, la Société permet leur renouvellement pour les durées et selon les conditions prescrites par la loi, notamment 5 ou 10 ans selon le type d'instrument et le solde accumulé, dans la mesure où ces dispositions s'appliquent.",
+          "term": "Renouvellement et notifications aux titulaires :"
+        },
+        {
+          "number": "6.5",
+          "text": "Après expiration légale, et sous réserve des droits de renouvellement ou de prolongation applicables, la Société n'est pas tenue de procéder à un remboursement au seul motif que le bon n'a pas été utilisé. Si la Société a empêché une utilisation raisonnable pendant la période de validité, les droits du client sont appréciés selon les circonstances et le droit applicable.",
+          "term": "Expiration :"
+        },
+        {
+          "number": "6.6",
+          "text": "La durée de validité correspond à la période durant laquelle le droit attaché au bon peut être utilisé conformément à ses conditions et à la loi. Elle ne constitue pas un délai d'annulation monétaire et ne confère pas un droit au remboursement pour changement d'avis pendant toute la durée de validité.",
+          "term": "Validité et annulation :"
+        },
+        {
+          "number": "6.7",
+          "text": "Un bon destiné à être offert peut être transféré conformément à ses conditions et à la loi. Le transfert ne crée pas en soi un nouveau délai d'annulation et ne modifie pas la durée de validité.",
+          "term": "Transfert :"
+        },
+        {
+          "number": "6.8",
+          "text": "Le titulaire doit conserver le code du bon en lieu sûr et empêcher toute utilisation non autorisée. En cas de perte, de vol ou de suspicion d'utilisation abusive, la Société peut être contactée aux fins de vérification. La Société peut suspendre temporairement un bon lorsqu'il existe un soupçon raisonnable, pendant le délai raisonnable nécessaire aux vérifications. Les droits légaux relatifs à la restitution de soldes ou au remplacement d'instruments de paiement sont respectés.",
+          "term": "Protection des codes de bon :"
+        },
+        {
+          "number": "6.9",
+          "text": "Un bon ne peut être réutilisé une fois le droit qu'il confère entièrement épuisé. L'utilisation partielle d'un bon d'une valeur monétaire est enregistrée selon le solde restant et conformément à la loi.",
+          "term": "Prévention de la réutilisation :"
+        },
+        {
+          "number": "6.10",
+          "text": "Les bons d'une valeur monétaire, bons cadeaux et avoirs sont utilisés conformément aux règles légales relatives à l'utilisation partielle, aux soldes et au rendu de monnaie. Lorsque l'article 14G(c) de la loi sur la protection des consommateurs s'applique, le consommateur a droit au rendu de monnaie en espèces si la différence n'excède pas 5% de la valeur nominale du bon ou 100 ₪, selon le montant le moins élevé.",
+          "term": "Soldes et rendu de monnaie :"
+        },
+        {
+          "number": "6.11",
+          "text": "Un bon ne peut être converti en espèces après l'expiration du droit d'annulation de la transaction initiale, sauf dans la mesure où la loi confère un droit de conversion, de restitution ou de rendu de monnaie.",
+          "term": "Conversion en espèces :"
+        },
+        {
+          "number": "6.12",
+          "text": "Aucun supplément n'est exigé du titulaire d'un bon valide pour une prestation déterminée au seul motif que le tarif de cette prestation a augmenté depuis l'achat. Les surclassements, prestations additionnelles ou choix d'un autre service requièrent le paiement de la différence préalablement communiquée et approuvée.",
+          "term": "Évolution des tarifs :"
+        },
+        {
+          "number": "6.13",
+          "text": "L'annulation d'un achat effectué par l'intermédiaire d'un tiers est traitée selon l'identité de la partie contractante, les conditions de la transaction et la répartition légale des responsabilités. Cela ne dispense pas la Société des obligations qui lui incombent en tant que prestataire de services ou émetteur du bon.",
+          "term": "Bons émis par des tiers :"
+        },
+        {
+          "number": "6.14",
+          "text": "Les bons soumis à l'article 14G de la loi sur la protection des consommateurs ne peuvent faire l'objet de restrictions d'utilisation interdites par cet article, notamment des restrictions prohibées d'utilisation pendant les promotions ou l'exigence de présenter une facture originale.",
+          "term": "Avoirs et promotions :"
+        }
+      ]
+    },
+    {
+      "id": "subscriptions",
+      "clauses": [
+        {
+          "number": "7.1",
+          "text": "Le prix de l'abonnement, le nombre et la durée des séances, la durée de validité, les conditions d'utilisation et les modalités de résiliation sont présentés avant l'achat.",
+          "term": "Conditions d'abonnement :"
+        },
+        {
+          "number": "7.2",
+          "text": "Les droits d'annulation sont déterminés par la substance et la qualification juridique du contrat, notamment selon qu'il s'agit d'une transaction à exécution continue, d'une transaction à durée déterminée ou d'un forfait de services défini. L'intitulé « abonnement » ou « forfait multi-séances » ne détermine pas à lui seul sa qualification.",
+          "term": "Qualification :"
+        },
+        {
+          "number": "7.3",
+          "text": "L'utilisation de certaines séances n'éteint pas automatiquement un droit légal d'annulation. Lorsque l'article 14E(b1) de la loi sur la protection des consommateurs s'applique, le client règle la contrepartie proportionnelle correspondant au service fourni.",
+          "term": "Annulation après le début du service :"
+        },
+        {
+          "number": "7.4",
+          "text": "Lorsqu'un remboursement d'abonnement est dû, il est calculé selon le type de transaction, le montant payé, les services fournis et les retenues autorisées par la loi. Aucune retenue n'est opérée pour un service non fourni lorsque la loi l'interdit.",
+          "term": "Calcul du remboursement :"
+        },
+        {
+          "number": "7.5",
+          "text": "La Société peut proposer des forfaits à tarif réduit selon des conditions commerciales présentées avant l'achat. Lorsque la loi permet de tenir compte d'un avantage expressément subordonné à l'utilisation intégrale du forfait, le calcul s'appuie sur les conditions et tarifs consignés lors de l'achat. Une remise ne peut être retirée rétroactivement lorsque cela équivaudrait à des frais d'annulation prohibés, à une charge déraisonnable ou à une atteinte à un droit légal d'annulation. Lorsque la loi exige un calcul proportionnel fondé sur la transaction, le calcul suit cette exigence.",
+          "term": "Remises conditionnelles sur forfaits :"
+        },
+        {
+          "number": "7.6",
+          "text": "Lorsque la loi autorise le recours au tarif d'une séance individuelle pour le calcul d'un remboursement, le tarif applicable est celui présenté et convenu lors de l'achat de l'abonnement. Les révisions tarifaires ultérieures ne peuvent majorer les sommes retenues rétroactivement.",
+          "term": "Tarif de référence :"
+        },
+        {
+          "number": "7.7",
+          "text": "Lorsque l'article 13D de la loi sur la protection des consommateurs s'applique, le contrat prend fin dans un délai de trois jours ouvrables à compter de la remise de l'avis d'annulation ou de six jours ouvrables à compter de son envoi par courrier recommandé, selon le cas, sauf si le consommateur indique une date ultérieure, conformément à la loi. Le consommateur n'est facturé pour aucun service fourni après la résiliation, conformément à la loi.",
+          "term": "Résiliation des transactions à exécution continue :"
+        },
+        {
+          "number": "7.8",
+          "text": "Les séances réservées au titre d'un abonnement sont soumises aux conditions d'arrivée, de report et de sécurité des présentes Conditions. La déduction d'une séance en raison d'une non-présentation ou d'une annulation tardive respecte les conditions présentées à l'avance, leur caractère exécutoire et les circonstances. Aucune double facturation ni double déduction illicite n'est appliquée pour un même incident.",
+          "term": "Réservation de séances dans le cadre d'un abonnement :"
+        },
+        {
+          "number": "7.9",
+          "text": "Les abonnements peuvent être utilisés pendant la période définie lors de l'achat, sous réserve de la loi. L'expiration ne porte pas atteinte aux droits que la loi impose de respecter après l'échéance.",
+          "term": "Validité des abonnements :"
+        },
+        {
+          "number": "7.10",
+          "text": "Le renouvellement ou la poursuite de la facturation après la période contractuelle respecte les conditions de la transaction ainsi que les dispositions légales régissant les transactions à durée déterminée et à exécution continue. Aucun renouvellement automatique n'intervient lorsqu'un consentement exprès est requis et n'a pas été donné.",
+          "term": "Renouvellement :"
+        },
+        {
+          "number": "7.11",
+          "text": "Les abonnements professionnels, y compris les forfaits de préparation aux évaluations aéronautiques, sont régis par les conditions du forfait acheté et le droit applicable. Un abonnement de loisirs ne donne pas droit à des prestations professionnelles aux tarifs de loisirs lorsque cette distinction a été présentée avant l'achat.",
+          "term": "Abonnements professionnels :"
+        }
+      ]
+    },
+    {
+      "id": "pro-services",
+      "clauses": [
+        {
+          "number": "8.1",
+          "text": "La préparation aux sélections des compagnies aériennes, les évaluations, l'entraînement en vol et l'instruction professionnelle visent à offrir une pratique et une préparation conformes au forfait acheté."
+        },
+        {
+          "number": "8.2",
+          "text": "La Société ne garantit ni la réussite à une évaluation, ni le recrutement par une compagnie aérienne, ni l'obtention d'une licence ou d'une certification, ni aucun résultat professionnel particulier."
+        },
+        {
+          "number": "8.3",
+          "text": "Le simulateur et les activités professionnelles ne confèrent pas en soi d'heures de vol ou d'instruction reconnues par une autorité aéronautique, sauf agrément approprié existant et expressément communiqué."
+        },
+        {
+          "number": "8.4",
+          "text": "Le fait de ne pas atteindre le résultat souhaité n'ouvre pas en soi droit à un remboursement dès lors que le service a été fourni conformément aux engagements de la Société."
+        },
+        {
+          "number": "8.5",
+          "text": "Il appartient au client de choisir un forfait adapté à ses besoins et de communiquer à l'avance toute exigence professionnelle particulière."
+        },
+        {
+          "number": "8.6",
+          "text": "Les scénarios spécifiques, aéroports, procédures, exercices et contenus professionnels sont fournis selon les capacités du système et les conditions convenues."
+        },
+        {
+          "number": "8.7",
+          "text": "Le recours à un instructeur externe, à un membre d'équipage supplémentaire ou à un équipement personnel est soumis à une coordination préalable, aux conditions du forfait et aux exigences de sécurité."
+        },
+        {
+          "number": "8.8",
+          "text": "Les prestations professionnelles sont soumises aux droits d'annulation correspondant à leur qualification juridique."
+        }
+      ]
+    },
+    {
+      "id": "fear-of-flying",
+      "clauses": [
+        {
+          "number": "9.1",
+          "text": "Ces activités visent à familiariser les participants avec l'environnement de vol, les systèmes de l'appareil, les procédures de vol et les sensations associées grâce à des explications et à une pratique sur simulateur."
+        },
+        {
+          "number": "9.2",
+          "text": "Sauf mention expresse contraire, l'activité ne constitue ni un traitement médical, ni une thérapie psychologique, ni un diagnostic médical, ni un substitut à l'avis d'un professionnel qualifié."
+        },
+        {
+          "number": "9.3",
+          "text": "La Société ne garantit aucune réduction déterminée de l'anxiété, aucune guérison ni aucun résultat médical ou psychologique."
+        },
+        {
+          "number": "9.4",
+          "text": "L'absence d'évolution du ressenti du participant ne confère pas en soi un droit au remboursement lorsque le service a été fourni conformément à ce qui a été convenu."
+        },
+        {
+          "number": "9.5",
+          "text": "Les participants peuvent demander l'arrêt de l'activité à tout moment. Le droit à un remboursement en cas d'activité interrompue est apprécié selon les circonstances, le motif de l'interruption et le droit applicable."
+        },
+        {
+          "number": "9.6",
+          "text": "Les droits d'annulation dépendent de la qualification réelle du service. L'intitulé du service n'éteint pas les droits légaux."
+        }
+      ]
+    },
+    {
+      "id": "corporate",
+      "clauses": [
+        {
+          "number": "10.1",
+          "text": "Les accords conclus avec des sociétés, organisations, institutions, employeurs et clients commerciaux peuvent être régis par un devis, un bon de commande ou un contrat distinct."
+        },
+        {
+          "number": "10.2",
+          "text": "Des conditions particulières peuvent porter sur les acomptes et paiements anticipés, les engagements relatifs au nombre de participants, l'affectation d'instructeurs et de personnel, la privatisation des installations, les contenus et formations sur mesure, les engagements envers des prestataires externes, les délais d'annulation et de report, ainsi que les indemnités forfaitaires convenues."
+        },
+        {
+          "number": "10.3",
+          "text": "Les conditions commerciales sont présentées à l'acheteur avant la validation du contrat."
+        },
+        {
+          "number": "10.4",
+          "text": "Les indemnités forfaitaires convenues en cas d'annulation doivent être raisonnables au regard du préjudice prévisible lors de la formation du contrat et conformes à la loi sur les contrats (recours en cas de rupture de contrat)."
+        },
+        {
+          "number": "10.5",
+          "text": "La Société peut réclamer réparation du préjudice prouvé résultant d'un manquement, y compris les frais raisonnables et les engagements pris envers des prestataires, sous réserve de la loi et de l'interdiction de double indemnisation."
+        },
+        {
+          "number": "10.6",
+          "text": "Une modification du nombre de participants n'entraîne pas nécessairement une réduction du prix lorsqu'il a été convenu à l'avance que le tarif reflétait la mobilisation des installations, du personnel ou un engagement de quantité minimale."
+        },
+        {
+          "number": "10.7",
+          "text": "Un achat effectué par une société ou une organisation n'est pas automatiquement considéré comme non-consommateur lorsque les circonstances et la loi en disposent autrement."
+        },
+        {
+          "number": "10.8",
+          "text": "Le présent chapitre ne porte pas atteinte aux droits impératifs des consommateurs lorsqu'ils sont applicables."
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "clauses": [
+        {
+          "number": "11.1",
+          "text": "Les participants et les visiteurs doivent se conformer aux consignes de sécurité et d'exploitation du personnel."
+        },
+        {
+          "number": "11.2",
+          "text": "Il est interdit de manipuler les équipements, les systèmes de mouvement, les ordinateurs, les panneaux de commande, les interrupteurs ou les installations en violation des consignes du personnel."
+        },
+        {
+          "number": "11.3",
+          "text": "L'accès sans autorisation aux locaux techniques, salles d'équipement, bureaux et zones non ouvertes au public est interdit."
+        },
+        {
+          "number": "11.4",
+          "text": "Il est interdit de participer sous l'influence de l'alcool, de stupéfiants ou de substances altérant la sécurité de la participation."
+        },
+        {
+          "number": "11.5",
+          "text": "La Société peut refuser ou interrompre la participation lorsqu'il existe un motif raisonnable et sérieux de craindre pour la sécurité des participants, des visiteurs, du personnel ou des équipements."
+        },
+        {
+          "number": "11.6",
+          "text": "La Société peut mettre fin à une activité en cas de violence, de menaces, de harcèlement, de dégradations volontaires ou de manquement grave aux consignes de sécurité."
+        },
+        {
+          "number": "11.7",
+          "text": "Lorsqu'une activité est interrompue en raison du comportement d'un participant, le droit éventuel au remboursement dépend des circonstances, des responsabilités respectives des parties et du droit applicable."
+        },
+        {
+          "number": "11.8",
+          "text": "Toute personne qui endommage les biens de la Société par négligence, acte intentionnel ou utilisation non autorisée est responsable du préjudice causé par ses actes conformément à la loi."
+        },
+        {
+          "number": "11.9",
+          "text": "La Société peut réclamer réparation des dommages prouvés causés aux équipements, installations ou systèmes, y compris les frais de réparation, de remplacement et la perte d'exploitation dans la mesure réparable en vertu de la loi."
+        },
+        {
+          "number": "11.10",
+          "text": "De telles réclamations reposent sur la documentation du dommage, la responsabilité de la partie concernée et le lien de causalité."
+        },
+        {
+          "number": "11.11",
+          "text": "Les présentes Conditions n'autorisent aucun débit unilatéral d'un moyen de paiement au titre de dommages sans autorisation appropriée ni fondement légal."
+        },
+        {
+          "number": "11.12",
+          "text": "La responsabilité d'un parent ou d'un tuteur pour les dommages causés par un mineur est déterminée conformément à la loi et aux circonstances."
+        }
+      ]
+    },
+    {
+      "id": "medical",
+      "clauses": [
+        {
+          "number": "12.1",
+          "text": "Selon l'installation et l'activité, les séances peuvent impliquer des stimuli visuels, des variations lumineuses, du bruit, des sensations de mouvement et des déplacements physiques du système."
+        },
+        {
+          "number": "12.2",
+          "text": "Les activités peuvent ne pas convenir à certaines personnes souffrant de troubles de l'équilibre, de sensibilité au mouvement, de maladies cardiaques, d'hypertension sévère, de sensibilité aux stimuli visuels, d'une grossesse avancée ou d'autres contre-indications médicales."
+        },
+        {
+          "number": "12.3",
+          "text": "En cas de doute quant à leur aptitude, les participants sont invités à consulter un professionnel de santé qualifié avant de participer."
+        },
+        {
+          "number": "12.4",
+          "text": "Les participants sont priés d'informer le personnel de toute limitation pertinente dans la mesure nécessaire pour garantir une participation en toute sécurité."
+        },
+        {
+          "number": "12.5",
+          "text": "La Société peut procéder à des ajustements de sécurité, notamment réduire les effets, désactiver le système de mouvement ou adapter l'activité lorsque cela est nécessaire et approprié."
+        },
+        {
+          "number": "12.6",
+          "text": "Les participants peuvent demander l'arrêt de l'activité à tout moment."
+        },
+        {
+          "number": "12.7",
+          "text": "Les restrictions de participation reposent sur des considérations de sécurité pertinentes et proportionnées et respectent les obligations en matière d'accessibilité et de non-discrimination."
+        },
+        {
+          "number": "12.8",
+          "text": "La participation n'emporte aucune renonciation aux droits relatifs aux dommages corporels et n'exonère pas la Société de toute responsabilité imposée par la loi."
+        }
+      ]
+    },
+    {
+      "id": "liability",
+      "clauses": [
+        {
+          "number": "13.1",
+          "text": "La Société s'emploie à fournir le service réservé conformément à ses conditions et à l'horaire prévu, dans le respect des exigences de sécurité applicables."
+        },
+        {
+          "number": "13.2",
+          "text": "En cas de panne technique, de retard ou d'empêchement temporaire, la Société peut proposer la poursuite du service, une prolongation ou un nouveau rendez-vous."
+        },
+        {
+          "number": "13.3",
+          "text": "Une solution alternative ne porte atteinte à aucun droit légal d'annulation ou de restitution."
+        },
+        {
+          "number": "13.4",
+          "text": "Lorsque le service n'est pas fourni en raison d'un manquement de la Société, le remboursement ou les autres recours dépendent de l'étendue du manquement et du droit applicable."
+        },
+        {
+          "number": "13.5",
+          "text": "En cas d'exécution partielle du service, il est tenu compte de la nature du manquement, de la partie exécutée et des droits légaux des parties."
+        },
+        {
+          "number": "13.6",
+          "text": "La Société n'est pas responsable d'un dommage causé exclusivement par un acte ou une omission d'un participant, pour autant qu'aucune obligation incombant à la Société n'ait été violée."
+        },
+        {
+          "number": "13.7",
+          "text": "La responsabilité au titre des pertes et dépenses est déterminée conformément à la loi, y compris la preuve du préjudice, le lien de causalité, la prévisibilité et l'obligation de limiter le préjudice le cas échéant."
+        },
+        {
+          "number": "13.8",
+          "text": "Les participants et visiteurs sont invités à veiller sur leurs effets personnels. La Société n'est pas responsable des pertes ou vols lorsqu'aucune obligation légale de la Société n'a été méconnue."
+        },
+        {
+          "number": "13.9",
+          "text": "La Société ne garantit aucun résultat personnel, médical ou professionnel qui n'a pas été expressément promis dans le cadre de la transaction."
+        },
+        {
+          "number": "13.10",
+          "text": "L'existence éventuelle d'une couverture d'assurance ne modifie pas les responsabilités légales des parties et n'établit pas en soi un droit à indemnisation."
+        },
+        {
+          "number": "13.11",
+          "text": "Aucune disposition du présent chapitre n'exonère la Société de sa responsabilité en cas de dommage corporel, de faute intentionnelle ou de toute responsabilité ne pouvant légalement être exclue ou limitée."
+        }
+      ]
+    },
+    {
+      "id": "intellectual-property",
+      "clauses": [
+        {
+          "number": "14.1",
+          "text": "Les droits sur le nom commercial SimDream, les contenus originaux, créations graphiques, supports pédagogiques, photographies, vidéos et supports marketing appartiennent à la Société ou aux titulaires de droits concernés."
+        },
+        {
+          "number": "14.2",
+          "text": "Les droits sur les logiciels de simulation, équipements, systèmes matériels et marques des fournisseurs et fabricants externes appartiennent à leurs titulaires respectifs."
+        },
+        {
+          "number": "14.3",
+          "text": "L'achat de services ne confère aucun droit de propriété, aucune licence commerciale ni aucun droit autonome d'utilisation de la propriété intellectuelle de la Société ou de tiers."
+        },
+        {
+          "number": "14.4",
+          "text": "Il est interdit de copier, reproduire, diffuser, vendre, republier ou exploiter à des fins commerciales des contenus protégés sans autorisation appropriée, sauf exceptions autorisées par la loi."
+        },
+        {
+          "number": "14.5",
+          "text": "Il est interdit d'accéder sans autorisation aux systèmes de la Société, de copier des logiciels protégés ou des informations commerciales, de perturber les systèmes, de contourner les mesures de sécurité ou de soustraire illégalement des informations."
+        },
+        {
+          "number": "14.6",
+          "text": "Les informations techniques protégées, écrans d'administration interne, documents confidentiels ou systèmes non destinés à l'accès des clients ne peuvent être photographiés ni copiés sans autorisation."
+        },
+        {
+          "number": "14.7",
+          "text": "La prise de photographies privées durant l'activité est autorisée conformément aux consignes du personnel, sous réserve des impératifs de sécurité, de la vie privée d'autrui et des droits de propriété intellectuelle."
+        },
+        {
+          "number": "14.8",
+          "text": "La photographie commerciale, la production de contenus publicitaires ou l'utilisation des locaux à des fins de production commerciale requièrent une coordination et une approbation préalables, sauf usages autorisés par la loi."
+        },
+        {
+          "number": "14.9",
+          "text": "Les références aux constructeurs aéronautiques, modèles d'aéronefs et marques déposées, notamment Boeing et 737 MAX, servent à décrire l'environnement de simulation et les services correspondants. Elles n'impliquent aucun parrainage, partenariat, certification ni approbation officielle du titulaire de la marque, sauf si une telle approbation existe effectivement."
+        },
+        {
+          "number": "14.10",
+          "text": "La Société se réserve le droit d'engager toute action en justice afin de protéger sa propriété intellectuelle, ses actifs et ses informations commerciales conformément à la loi."
+        }
+      ]
+    },
+    {
+      "id": "media-release",
+      "clauses": [
+        {
+          "number": "15.1",
+          "text": "La Société peut enregistrer les activités à des fins de sécurité, de sûreté, d'enquête sur incident et de contrôle qualité, dans le respect des obligations d'information, du principe de proportionnalité et du droit applicable."
+        },
+        {
+          "number": "15.2",
+          "text": "L'utilisation commerciale ou promotionnelle de l'image, de la ressemblance ou de la voix d'un participant identifiable est subordonnée au consentement exigé par la loi."
+        },
+        {
+          "number": "15.3",
+          "text": "Le consentement à la prise de vue ne vaut pas en soi consentement à une publication commerciale."
+        },
+        {
+          "number": "15.4",
+          "text": "Le consentement à des fins marketing est recueilli séparément et clairement, conformément aux finalités portées à la connaissance du participant."
+        },
+        {
+          "number": "15.5",
+          "text": "La photographie et l'utilisation promotionnelle de l'image d'un mineur respectent la loi, y compris le consentement parental ou du tuteur lorsqu'il est requis."
+        },
+        {
+          "number": "15.6",
+          "text": "Le refus de participer à des prises de vue promotionnelles ne prive en aucun cas le client du service acheté."
+        },
+        {
+          "number": "15.7",
+          "text": "La Société peut être contactée afin de demander le retrait du consentement pour toute utilisation future des contenus enregistrés. Les demandes sont traitées conformément à la loi et aux circonstances d'utilisation."
+        },
+        {
+          "number": "15.8",
+          "text": "Les participants prenant des photographies dans les locaux doivent respecter la vie privée des autres participants, des visiteurs et du personnel."
+        }
+      ]
+    },
+    {
+      "id": "promotions",
+      "clauses": [
+        {
+          "number": "16.1",
+          "text": "Des promotions et remises peuvent être proposées selon des conditions publiées avant l'achat."
+        },
+        {
+          "number": "16.2",
+          "text": "Les promotions, remises, codes promotionnels et avantages ne sont pas cumulables, sauf mention expresse contraire ou obligation légale."
+        },
+        {
+          "number": "16.3",
+          "text": "Les promotions peuvent être limitées dans le temps, en quantité, par type de service ou par catégorie de bénéficiaires, sous réserve du droit applicable."
+        },
+        {
+          "number": "16.4",
+          "text": "La Société peut modifier ou interrompre des promotions uniquement pour les transactions futures."
+        },
+        {
+          "number": "16.5",
+          "text": "La fin d'une promotion n'affecte pas un droit déjà acquis dans le cadre d'une transaction légalement conclue."
+        },
+        {
+          "number": "16.6",
+          "text": "Les codes promotionnels gratuits ou avantages promotionnels obtenus sans contrepartie financière ne peuvent être convertis en espèces, sauf exigence légale."
+        },
+        {
+          "number": "16.7",
+          "text": "La Société peut empêcher l'utilisation d'un code promotionnel obtenu frauduleusement, dupliqué illégalement ou utilisé en violation des conditions communiquées à l'avance."
+        },
+        {
+          "number": "16.8",
+          "text": "Les conditions promotionnelles ne portent pas atteinte aux droits légaux d'annulation des consommateurs."
+        },
+        {
+          "number": "16.9",
+          "text": "Le présent chapitre ne restreint pas les droits d'utilisation des bons cadeaux ou des avoirs lorsque de telles restrictions sont interdites par la loi."
+        }
+      ]
+    },
+    {
+      "id": "website",
+      "clauses": [
+        {
+          "number": "17.1",
+          "text": "Les sites web de la Société doivent être utilisés à des fins licites conformément aux présentes Conditions."
+        },
+        {
+          "number": "17.2",
+          "text": "Les fausses réservations, l'usurpation d'identité, l'utilisation non autorisée de moyens de paiement, l'exploitation illicite de codes de bons et la perturbation des systèmes de la Société sont interdites."
+        },
+        {
+          "number": "17.3",
+          "text": "En cas de soupçon raisonnable de fraude, de vol ou d'utilisation non autorisée, la Société peut suspendre une transaction ou l'utilisation d'un bon pendant le délai raisonnable nécessaire aux vérifications."
+        },
+        {
+          "number": "17.4",
+          "text": "La Société peut prendre des mesures raisonnables afin de protéger ses systèmes, ses biens, ses clients et son personnel."
+        },
+        {
+          "number": "17.5",
+          "text": "En cas de double facturation ou d'erreur de paiement, la Société procède à la régularisation du débit conformément à la loi."
+        },
+        {
+          "number": "17.6",
+          "text": "En cas d'erreur portant sur les prix affichés, les détails d'un forfait ou les conditions d'une transaction, les droits des parties sont déterminés conformément au droit des contrats, à la loi sur la protection des consommateurs et aux circonstances."
+        },
+        {
+          "number": "17.7",
+          "text": "La Société s'efforce d'assurer la maintenance de ses sites web sans toutefois garantir une disponibilité continue ni un fonctionnement ininterrompu. Cette stipulation ne dispense pas la Société des obligations résultant des contrats conclus ni des responsabilités imposées par la loi."
+        },
+        {
+          "number": "17.8",
+          "text": "La Société peut conserver et communiquer aux parties autorisées les enregistrements nécessaires pour enquêter sur une suspicion de fraude ou défendre ses droits, dans le respect de la législation sur la vie privée et du droit applicable."
+        }
+      ]
+    },
+    {
+      "id": "privacy-appendix",
+      "clauses": [
+        {
+          "number": "18.1",
+          "text": "La Société traite les données personnelles conformément à la loi sur la protection de la vie privée, 5741–1981, telle que modifiée, à ses règlements d'application et aux autres dispositions légales applicables."
+        },
+        {
+          "number": "18.2",
+          "text": "Les données personnelles peuvent être collectées pour les achats, l'émission de bons, la gestion des réservations, la fourniture des services, l'assistance clientèle, la comptabilité, la sécurité, la prévention de la fraude et le respect des obligations légales."
+        },
+        {
+          "number": "18.3",
+          "text": "Au moment de la collecte, les informations exigées par la loi sont communiquées, notamment l'identité et les coordonnées du responsable du traitement, les finalités de la collecte, le caractère légalement obligatoire ou facultatif de la communication des données, les conséquences éventuelles d'un défaut de communication, les destinataires et finalités des transmissions, ainsi que les droits légaux d'accès et de rectification."
+        },
+        {
+          "number": "18.4",
+          "text": "Les données peuvent être communiquées à des prestataires de paiement, systèmes de réservation, systèmes de gestion de la relation client, hébergeurs, prestataires de communication et fournisseurs technologiques dans la mesure nécessaire à la fourniture du service et conformément à la loi."
+        },
+        {
+          "number": "18.5",
+          "text": "Tout transfert de données hors d'Israël, le cas échéant, est effectué conformément aux dispositions légales applicables."
+        },
+        {
+          "number": "18.6",
+          "text": "La Société met en œuvre des mesures de sécurité de l'information conformes à ses obligations légales et adaptées aux risques liés au traitement des données."
+        },
+        {
+          "number": "18.7",
+          "text": "Les données sont conservées conformément aux finalités de la collecte, aux besoins juridiques et commerciaux légitimes ainsi qu'aux durées légales de conservation."
+        },
+        {
+          "number": "18.8",
+          "text": "Les messages publicitaires sont envoyés conformément à l'article 30A de la loi sur les communications (télécommunications et radiodiffusion), 5742–1982, et au droit applicable."
+        },
+        {
+          "number": "18.9",
+          "text": "Les clients peuvent se désinscrire des communications marketing selon les modalités prévues par la loi."
+        },
+        {
+          "number": "18.10",
+          "text": "Les sites web de la Société peuvent utiliser des cookies et technologies similaires à des fins opérationnelles, de mesure d'audience, de sécurité et de marketing, conformément à la politique de confidentialité et à la loi."
+        },
+        {
+          "number": "18.11",
+          "text": "Les demandes d'exercice des droits relatifs aux données personnelles peuvent être adressées à desk@simdream.co.il."
+        },
+        {
+          "number": "18.12",
+          "text": "Le présent chapitre complète la politique de confidentialité intégrale de la Société et ne remplace pas les obligations d'information et de notification au moment de la collecte.",
+          "action": {
+            "href": "/privacy-policy",
+            "label": "Lire la politique de confidentialité complète"
+          }
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "clauses": [
+        {
+          "number": "19.1",
+          "text": "La Société agit conformément à la loi sur l'égalité des droits des personnes en situation de handicap, 5758–1998, aux règlements sur l'accessibilité et aux dispositions légales pertinentes."
+        },
+        {
+          "number": "19.2",
+          "text": "La Société s'emploie à réaliser les aménagements d'accessibilité requis par la nature du service et le droit applicable."
+        },
+        {
+          "number": "19.3",
+          "text": "L'aptitude à participer est appréciée selon des considérations de sécurité pertinentes et proportionnées, et jamais sur le fondement d'une discrimination illicite."
+        },
+        {
+          "number": "19.4",
+          "text": "Les demandes relatives à l'accessibilité peuvent être adressées à desk@simdream.co.il ou au 055-5071307."
+        },
+        {
+          "number": "19.5",
+          "text": "Le présent chapitre s'applique conjointement avec la déclaration d'accessibilité de la Société."
+        }
+      ]
+    },
+    {
+      "id": "force-majeure",
+      "clauses": [
+        {
+          "number": "20.1",
+          "text": "Des événements indépendants de la volonté de la Société, notamment une guerre, des instructions du Commandement du front intérieur, des catastrophes naturelles, des pandémies, des grèves générales, des pannes d'infrastructures ou des restrictions imposées par une autorité compétente, peuvent affecter la fourniture des services."
+        },
+        {
+          "number": "20.2",
+          "text": "Lorsqu'un tel événement empêche la tenue d'une activité ou impose son report, la Société s'efforce d'en informer les clients concernés et de proposer une solution raisonnable compte tenu des circonstances."
+        },
+        {
+          "number": "20.3",
+          "text": "La Société peut proposer un autre rendez-vous, une prolongation de validité ou une autre solution opérationnelle."
+        },
+        {
+          "number": "20.4",
+          "text": "Lorsque les conditions de l'article 18 de la loi sur les contrats (recours en cas de rupture de contrat), 5731–1970, sont réunies, ses dispositions s'appliquent."
+        },
+        {
+          "number": "20.5",
+          "text": "La survenance d'un événement extérieur n'exonère pas automatiquement la Société de ses obligations de restitution ou d'exécution envers ses clients."
+        },
+        {
+          "number": "20.6",
+          "text": "Lorsque la Société est légalement en mesure de fournir le service convenu et que la non-présentation résulte de circonstances personnelles propres au client, les droits d'annulation ou de remboursement sont appréciés conformément à la loi et aux circonstances."
+        },
+        {
+          "number": "20.7",
+          "text": "Les législations spéciales, y compris les dispositions temporaires relatives aux prolongations de validité, à l'annulation de transactions ou aux droits en situation d'urgence, s'appliquent lorsqu'elles sont pertinentes."
+        }
+      ]
+    },
+    {
+      "id": "consent",
+      "clauses": [
+        {
+          "number": "21.1",
+          "text": "La Société utilise le courrier électronique et d'autres canaux de communication pour transmettre les confirmations d'achat, les bons, les confirmations de réservation et les informations relatives aux services."
+        },
+        {
+          "number": "21.2",
+          "text": "Les clients doivent fournir des coordonnées exactes et consulter les messages relatifs à leurs transactions."
+        },
+        {
+          "number": "21.3",
+          "text": "Si une confirmation de réservation ou un bon n'est pas reçu dans le délai indiqué lors de l'achat, le client est invité à contacter la Société."
+        },
+        {
+          "number": "21.4",
+          "text": "Le défaut de lecture des messages, le filtrage anti-spam ou la défaillance d'un système externe ne confère pas en soi de droits au remboursement supplémentaires lorsque la Société a rempli ses obligations."
+        },
+        {
+          "number": "21.5",
+          "text": "Cette stipulation ne dispense pas la Société de ses obligations légales de transmission, d'information ou de notification."
+        },
+        {
+          "number": "21.6",
+          "text": "La Société peut conserver les registres des transactions, les versions des présentes Conditions, les confirmations de réservation, les paiements, les bons, les avis d'annulation, les correspondances, les justificatifs d'exécution des services et les documents de remboursement, conformément à la loi."
+        },
+        {
+          "number": "21.7",
+          "text": "Les registres de la Société peuvent constituer des éléments de preuve du contrat et du comportement des parties, sans priver le client du droit de présenter d'autres moyens de preuve."
+        },
+        {
+          "number": "21.8",
+          "text": "La Société peut présenter les éléments de preuve pertinents aux émetteurs de cartes, prestataires de services de paiement, autorités compétentes ou juridictions aux fins de règlement des litiges et de défense de ses droits, sous réserve de la loi."
+        },
+        {
+          "number": "21.9",
+          "text": "Les présentes Conditions n'empêchent pas les clients de contacter les émetteurs de cartes ou prestataires de services de paiement pour exercer leurs droits légaux."
+        },
+        {
+          "number": "21.10",
+          "text": "Une procédure engagée auprès d'un émetteur de carte ou d'un prestataire de paiement ne confère aucun droit à un double recouvrement d'une même somme."
+        },
+        {
+          "number": "21.11",
+          "text": "La Société se réserve le droit de se défendre contre toute demande financière infondée et de réclamer les montants qui lui sont légalement dus."
+        }
+      ]
+    },
+    {
+      "id": "disputes",
+      "clauses": [
+        {
+          "number": "22.1",
+          "text": "Les présentes Conditions et les contrats sont régis par le droit israélien, sous réserve de toute autre disposition légale impérative applicable."
+        },
+        {
+          "number": "22.2",
+          "text": "En cas de litige, les parties sont encouragées à rechercher une solution amiable directe de bonne foi."
+        },
+        {
+          "number": "22.3",
+          "text": "Les demandes peuvent être adressées à desk@simdream.co.il."
+        },
+        {
+          "number": "22.4",
+          "text": "Un contact préalable avec la Société ne constitue pas une condition préalable à l'exercice des droits d'annulation, au dépôt d'une plainte auprès d'une autorité compétente ou à la saisine d'une juridiction, sauf disposition légale impérative contraire."
+        },
+        {
+          "number": "22.5",
+          "text": "La compétence territoriale et matérielle des juridictions est déterminée conformément à la loi."
+        },
+        {
+          "number": "22.6",
+          "text": "Aucune disposition des présentes Conditions ne restreint l'accès aux tribunaux ni n'impose un arbitrage non légalement convenu."
+        },
+        {
+          "number": "22.7",
+          "text": "La Société se réserve tous les recours et droits dont elle dispose en vertu de la loi."
+        }
+      ]
+    },
+    {
+      "id": "amendments",
+      "clauses": [
+        {
+          "number": "23.1",
+          "text": "La Société peut modifier les présentes Conditions pour les transactions futures."
+        },
+        {
+          "number": "23.2",
+          "text": "Les modifications ne s'appliquent pas rétroactivement au détriment d'un client et n'éteignent aucun droit acquis au titre de transactions antérieures."
+        },
+        {
+          "number": "23.3",
+          "text": "Si une disposition est déclarée invalide ou inapplicable, les autres dispositions demeurent en vigueur dans toute la mesure possible et conformément à la loi."
+        },
+        {
+          "number": "23.4",
+          "text": "En cas de contradiction entre une disposition et une exigence légale impérative, cette dernière prévaut."
+        },
+        {
+          "number": "23.5",
+          "text": "Les traductions visent à rendre les conditions contractuelles accessibles en différentes langues. Toute divergence entre les versions linguistiques est appréciée selon les conditions présentées au consommateur, les circonstances du contrat et le droit applicable, et ne peut être invoquée pour priver le consommateur d'un droit qui lui a été présenté ou promis."
+        },
+        {
+          "number": "23.6",
+          "text": "Les présentes Conditions entrent en vigueur dès leur publication et s'appliquent aux nouvelles transactions conclues ultérieurement."
+        }
+      ]
+    }
+  ]
+}

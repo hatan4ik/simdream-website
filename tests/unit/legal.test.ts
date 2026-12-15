@@ -7,15 +7,21 @@ import { RulesHeader, RulesHighlights, RulesNotice, RulesSections, RulesToc } fr
 import { LegalContactBox } from '@/components/legal/shared/LegalPagePrimitives';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { LEGAL_PATHS, RULES_EXTRA_SECTION_IDS, RULES_SECTIONS } from '@/lib/legal/anchors';
-import { CONSENT_COPY } from '@/lib/legal/consent-copy';
+import { CONSENT_COPY, CONSENT_LINKS, splitConsentLabel } from '@/lib/legal/consent-copy';
 import { loadPrivacyHe, loadRulesCoreHe, loadRulesExtraHe, memoLoad } from '@/lib/legal/loaders';
 import { loadPrivacyIntl, loadRulesCoreIntl, loadRulesExtraIntl } from '@/lib/legal/loaders-intl';
 import { PRIVACY_PAGE_COPY, RULES_PAGE_COPY } from '@/lib/legal/page-copy';
 import {
+  CANCELLATION_FEE_CAP_ILS,
+  CANCELLATION_FEE_PERCENT,
+  EXTENDED_REFUND_WINDOW_MONTHS,
   FREE_RESCHEDULE_NOTICE_HOURS,
+  MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS,
+  REFUND_LEISURE_MIN_NON_REST_DAYS,
   REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION,
   REFUND_WINDOW_DAYS,
   RESCHEDULE_FEE_ILS,
+  SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS,
   SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS,
 } from '@/lib/legal/policy-constants';
 import { RULES_HEADINGS } from '@/lib/legal/rules-headings';
@@ -34,24 +40,8 @@ import {
 } from './_support/legal-fixtures';
 
 // ---------------------------------------------------------------------------
-// Legal content: clauses 1-16, anchors, privacy policy, script purity
+// Legal content: 2026.12 23-chapter Terms + Chapter 24 Crew Club (238 clauses)
 // ---------------------------------------------------------------------------
-
-/** The clause numbers of the owner's original rules (https://www.simdream.co.il/rules). */
-const ORIGINAL_CLAUSE_NUMBERS = [
-  ...Array.from({ length: 12 }, (_, i) => `1.${i + 1}`),
-  ...['2.1', '2.2', '2.3'],
-  ...Array.from({ length: 7 }, (_, i) => `3.${i + 1}`),
-  ...Array.from({ length: 6 }, (_, i) => `4.${i + 1}`),
-  ...Array.from({ length: 5 }, (_, i) => `5.${i + 1}`),
-  ...Array.from({ length: 4 }, (_, i) => `6.${i + 1}`),
-  ...Array.from({ length: 8 }, (_, i) => `7.${i + 1}`),
-  '8.1',
-  ...['9.1', '9.2', '9.3'],
-  '10.1',
-  '11.1',
-  '12.1',
-];
 
 const numbersOf = (body: { sections: ReadonlyArray<{ clauses: ReadonlyArray<{ number?: string }> }> }) =>
   body.sections.flatMap((section) => section.clauses.map((clause) => clause.number).filter((n): n is string => Boolean(n)));
@@ -62,86 +52,69 @@ const clauseText = (body: Parameters<typeof allClauses>[0], number: string) => {
   return [clause.term, clause.text, ...(clause.items ?? [])].filter(Boolean).join(' ');
 };
 
-describe('rules: faithful port of the original numbering (clauses 1 to 12) in all seven languages', () => {
-  it.each(LANGUAGES)('keeps every original clause number, in order, in %s', (language) => {
-    expect(numbersOf(RULES_CORE[language])).toEqual(ORIGINAL_CLAUSE_NUMBERS);
+describe('rules: 2026.12 23-chapter Terms in all seven languages', () => {
+  it('has 23 chapters and 233 clauses in Hebrew core, plus 5 Crew Club clauses = 238 total', () => {
+    expect(RULES_CORE.he.sections).toHaveLength(23);
+    expect(allClauses(RULES_CORE.he)).toHaveLength(233);
+    expect(allClauses(RULES_EXTRA.he)).toHaveLength(5);
+    expect(allClauses(RULES_CORE.he).length + allClauses(RULES_EXTRA.he).length).toBe(238);
   });
 
-  it('keeps the privacy appendix as three unnumbered paragraphs in all seven languages', () => {
-    for (const language of LANGUAGES) {
-      const appendix = RULES_CORE[language].sections.find((section) => section.id === 'privacy-appendix');
-      expect(appendix?.clauses).toHaveLength(3);
-      expect(appendix?.clauses.every((clause) => clause.number === undefined)).toBe(true);
-    }
-  });
-
-  it.each(LANGUAGES)('gives %s the same section ids, clause counts and list sizes as Hebrew', (language) => {
+  it.each(LANGUAGES)('gives %s the exact same section ids, clause numbers, list sizes and actions as Hebrew', (language) => {
     const shape = (body: (typeof RULES_CORE)['he']) =>
-      body.sections.map((section) => [section.id, section.clauses.map((clause) => clause.items?.length ?? 0)]);
+      body.sections.map((section) => [
+        section.id,
+        section.clauses.map((clause) => [clause.number ?? '', clause.items?.length ?? 0, clause.action?.href ?? null]),
+      ]);
     expect(shape(RULES_CORE[language])).toEqual(shape(RULES_CORE.he));
   });
 
-  it('keeps the contractual figures of clauses 3 to 4 exactly as the owner wrote them in all seven languages', () => {
+  it.each(LANGUAGES)('pins 50 items in clause 5.1, 4 items in clause 6.3, and actions on 4.21 & 18.12 in %s', (language) => {
+    const core = RULES_CORE[language];
+    const c51 = allClauses(core).find((c) => c.number === '5.1');
+    const c63 = allClauses(core).find((c) => c.number === '6.3');
+    const c421 = allClauses(core).find((c) => c.number === '4.21');
+    const c1812 = allClauses(core).find((c) => c.number === '18.12');
+
+    expect(c51?.items).toHaveLength(50);
+    expect(c63?.items).toHaveLength(4);
+    expect(c421?.action?.href).toBe(LEGAL_PATHS.refundForm);
+    expect(c421?.action?.label.trim()).not.toBe('');
+    expect(c1812?.action?.href).toBe(LEGAL_PATHS.privacyPolicy);
+    expect(c1812?.action?.label.trim()).not.toBe('');
+  });
+
+  it('pins all statutory policy constants and verifies key figures in all seven languages', () => {
     expect(REFUND_WINDOW_DAYS).toBe(14);
+    expect(REFUND_LEISURE_MIN_NON_REST_DAYS).toBe(7);
     expect(REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION).toBe(2);
+    expect(CANCELLATION_FEE_PERCENT).toBe(5);
+    expect(CANCELLATION_FEE_CAP_ILS).toBe(100);
+    expect(EXTENDED_REFUND_WINDOW_MONTHS).toBe(4);
     expect(FREE_RESCHEDULE_NOTICE_HOURS).toBe(24);
     expect(RESCHEDULE_FEE_ILS).toBe(150);
-    expect(SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS).toEqual({ 30: 450, 60: 650, 90: 850 });
+    expect(SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS).toBe(2);
+    expect(MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS).toBe(5);
+    expect(SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS).toEqual({ 30: 450, 60: 690, 90: 850 });
 
     for (const language of LANGUAGES) {
       const core = RULES_CORE[language];
-      expect(clauseText(core, '4.2'), language).toContain('150');
-      expect(clauseText(core, '4.3'), language).toContain('14');
-      expect(clauseText(core, '4.3'), language).toMatch(/\b2\b/);
-      expect(clauseText(core, '4.3'), language).toContain('100%');
-      const rates = allClauses(core).find((clause) => clause.number === '4.6')?.items ?? [];
-      expect(rates, language).toHaveLength(3);
-      expect(rates.join('|'), language).toContain('450');
-      expect(rates.join('|'), language).toContain('650');
-      expect(rates.join('|'), language).toContain('850');
-    }
-  });
-
-  it('carries the clauses the previous page version had dropped: 3.2 voucher entry, 6.4 opt-out, 7.8 commercial use, 9.3 cookies', () => {
-    const he = RULES_CORE.he;
-    expect(clauseText(he, '3.2')).toContain('שובר');
-    expect(clauseText(he, '3.2')).toContain('תבוטל באופן אוטומטי');
-    expect(clauseText(he, '6.4')).toContain('Opt-out');
-    expect(clauseText(he, '7.8')).toContain('שימוש מסחרי, פרסומי ופרסומי־תדמית');
-    expect(clauseText(he, '9.3')).toContain('Cookies');
-    const en = RULES_CORE.en;
-    expect(clauseText(en, '3.2')).toContain('cancelled automatically');
-    expect(clauseText(en, '6.4')).toContain('Opt-out');
-    expect(clauseText(en, '7.8')).toContain('commercial, advertising and image-promotion use');
-    expect(clauseText(en, '9.3')).toContain('Cookies');
-    for (const language of LANGUAGES) {
-      expect(clauseText(RULES_CORE[language], '6.4'), language).toContain('Opt-out');
-      expect(clauseText(RULES_CORE[language], '9.3'), language).toMatch(/cookies/i);
-    }
-  });
-
-  it('takes company number, address, e-mail and the age and timing rules from the facility registry in all seven languages', () => {
-    for (const language of LANGUAGES) {
-      const core = RULES_CORE[language];
+      expect(clauseText(core, '4.10'), language).toMatch(/5\s*%/);
+      expect(clauseText(core, '4.10'), language).toContain('100');
+      expect(clauseText(core, '4.12'), language).toContain('24');
+      expect(clauseText(core, '4.13'), language).toContain('150');
+      expect(clauseText(core, '4.21'), language).toContain(FACILITY_INFO.contact.email);
       expect(clauseText(core, '1.1'), language).toContain(FACILITY_INFO.companyRegistrationNumber);
-      expect(clauseText(core, '10.1'), language).toContain(FACILITY_INFO.contact.email);
-      expect(clauseText(core, '3.5'), language).toContain(String(FACILITY_INFO.requirements.arriveEarlyMinutes));
-      expect(clauseText(core, '3.5'), language).toContain(String(FACILITY_INFO.requirements.lateThresholdMinutes));
-      expect(clauseText(core, '3.6'), language).toContain(String(FACILITY_INFO.requirements.minimumAgeYears));
-      expect(clauseText(core, '3.1'), language).toContain(String(FACILITY_INFO.requirements.minBookingCustomerAgeYears));
     }
   });
 });
 
-describe('rules: new clauses 13 to 16 in seven languages', () => {
-  it('numbers the new clauses 13 to 16 without touching the original numbers', () => {
+describe('rules: Chapter 24 (SimDream Crew Club & Wingman Referrals) in seven languages', () => {
+  it('numbers Chapter 24 clauses 24.1 to 24.5 under the loyalty anchor', () => {
+    expect(RULES_EXTRA_SECTION_IDS).toEqual(['loyalty']);
     for (const language of LANGUAGES) {
-      expect(numbersOf(RULES_EXTRA[language])).toEqual([
-        '13.1', '13.2', '13.3', '13.4',
-        '14.1', '14.2', '14.3', '14.4', '14.5', '14.6', '14.7',
-        '15.1', '15.2', '15.3', '15.4',
-        '16.1', '16.2', '16.3', '16.4', '16.5',
-      ]);
+      expect(RULES_EXTRA[language].sections.map((section) => section.id)).toEqual(['loyalty']);
+      expect(numbersOf(RULES_EXTRA[language])).toEqual(['24.1', '24.2', '24.3', '24.4', '24.5']);
     }
   });
 
@@ -149,100 +122,46 @@ describe('rules: new clauses 13 to 16 in seven languages', () => {
     const shape = (body: (typeof RULES_EXTRA)['en']) =>
       body.sections.map((section) => ({
         id: section.id,
-        intro: Boolean(section.intro),
         clauses: section.clauses.map((clause) => ({
           number: clause.number,
-          term: Boolean(clause.term),
           items: clause.items?.length ?? 0,
           action: clause.action?.href ?? null,
           added: clause.added ?? false,
-          review: clause.needsLegalReview ?? false,
         })),
       }));
     expect(shape(RULES_EXTRA[language])).toEqual(shape(RULES_EXTRA.en));
   });
 
-  it('exposes the four stable anchors', () => {
-    expect(RULES_EXTRA_SECTION_IDS).toEqual(['refunds', 'media-release', 'consent', 'loyalty']);
-    for (const language of LANGUAGES) {
-      expect(RULES_EXTRA[language].sections.map((section) => section.id)).toEqual([
-        'refunds', 'media-release', 'consent', 'loyalty',
-      ]);
-    }
-  });
-
-  it.each(LANGUAGES)('links clause 16.1 to /crew-club and covers Crew Club & Wingman rules in %s', (language) => {
-    const c1 = allClauses(RULES_EXTRA[language]).find((candidate) => candidate.number === '16.1');
+  it.each(LANGUAGES)('links clause 24.1 to /crew-club and references clauses 16.2 & 16.9 in %s', (language) => {
+    const c1 = allClauses(RULES_EXTRA[language]).find((candidate) => candidate.number === '24.1');
     expect(c1?.action?.href).toBe('/crew-club');
     expect(c1?.action?.label.trim()).not.toBe('');
-    expect(clauseText(RULES_EXTRA[language], '16.1')).toContain('24');
-    expect(clauseText(RULES_EXTRA[language], '16.1')).toContain('90');
-    expect(clauseText(RULES_EXTRA[language], '16.2')).toContain('8.1');
-    const c3 = clauseText(RULES_EXTRA[language], '16.3');
+    expect(clauseText(RULES_EXTRA[language], '24.1')).toContain('24');
+    expect(clauseText(RULES_EXTRA[language], '24.1')).toContain('90');
+    const c2 = clauseText(RULES_EXTRA[language], '24.2');
+    expect(c2).toContain('16.2');
+    expect(c2).toContain('16.9');
+    const c3 = clauseText(RULES_EXTRA[language], '24.3');
     for (const figure of ['25', '30', '50', '200', '300', '450', '800', '2,500']) expect(c3).toContain(figure);
-    const c4 = clauseText(RULES_EXTRA[language], '16.4');
+    const c4 = clauseText(RULES_EXTRA[language], '24.4');
     for (const figure of ['50', '60', '24', '100', '10']) expect(c4).toContain(figure);
-    const c5 = clauseText(RULES_EXTRA[language], '16.5');
+    const c5 = clauseText(RULES_EXTRA[language], '24.5');
     expect(c5).toContain('/rules#loyalty');
     expect(c5).toContain('/crew-club');
-  });
-
-  it.each(LANGUAGES)('links clause 13.1 to the unlisted refund form in %s', (language) => {
-    const clause = allClauses(RULES_EXTRA[language]).find((candidate) => candidate.number === '13.1');
-    expect(clause?.action?.href).toBe('/refund');
-    expect(clause?.action?.href).toBe(LEGAL_PATHS.refundForm);
-    expect(clause?.action?.label.trim()).not.toBe('');
-  });
-
-  it.each(LANGUAGES)('restates clauses 4.1 to 4.6 by reference and quotes the registry figures in %s', (language) => {
-    const text = clauseText(RULES_EXTRA[language], '13.2');
-    for (const figure of [REFUND_WINDOW_DAYS, REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION, FREE_RESCHEDULE_NOTICE_HOURS, RESCHEDULE_FEE_ILS]) {
-      expect(text).toContain(String(figure));
-    }
-    for (const reference of ['4.1', '4.2', '4.3', '4.4', '4.6']) expect(text).toContain(reference);
-  });
-
-  it.each(LANGUAGES)('covers every point of the media release form in %s', (language) => {
-    const section = RULES_EXTRA[language].sections.find((candidate) => candidate.id === 'media-release');
-    expect(section?.intro?.length).toBeGreaterThan(100);
-    const purposes = section?.clauses.find((clause) => clause.number === '14.2');
-    expect(purposes?.items).toHaveLength(3);
-    const joined = stringLeaves(section).map(([, text]) => text).join(' ');
-    for (const platform of ['Facebook', 'Instagram', 'TikTok', 'YouTube']) expect(joined).toContain(platform);
-    // Privacy Protection Law 5741-1981 and the defamation law 5725-1965 are named in the waiver of claims.
-    expect(joined).toContain('1981');
-    expect(joined).toContain('1965');
-    // Adult declaration and parent or guardian approval for minors.
-    expect(joined).toContain('18');
-    expect(section?.clauses.map((clause) => clause.number)).toContain('14.6');
-    // The written opt-out of clause 6.4 survives.
-    expect(clauseText(RULES_EXTRA[language], '14.7')).toContain('6.4');
-  });
-
-  it('marks clauses that are not in the original text as added, and keeps the waiver text unmarked', () => {
-    const extra = allClauses(RULES_EXTRA.en);
-    expect(extra.filter((clause) => clause.added).map((clause) => clause.number)).toEqual([
-      '13.1', '13.2', '13.3', '13.4', '14.7', '15.1', '15.2', '15.3', '15.4',
-      '16.1', '16.2', '16.3', '16.4', '16.5',
-    ]);
-    expect(extra.filter((clause) => clause.needsLegalReview).map((clause) => clause.number)).toEqual([
-      '13.4', '14.7', '15.2', '15.3', '15.4',
-    ]);
+    expect(c5).toContain('24');
   });
 });
 
-describe('headings and anchors', () => {
-  it('has a non-empty heading for every rules section in every language', () => {
+describe('headings, anchors, page copy & checkout consent (zero media bundling)', () => {
+  it('has a non-empty heading for every 24 rules chapters in every language', () => {
+    expect(RULES_SECTIONS).toHaveLength(24);
+    expect(RULES_SECTIONS.map((section) => section.number)).toEqual(
+      Array.from({ length: 24 }, (_, i) => String(i + 1))
+    );
     for (const language of LANGUAGES) {
       expect(Object.keys(RULES_HEADINGS[language]).sort()).toEqual(RULES_SECTIONS.map((section) => section.id).sort());
       expect(Object.values(RULES_HEADINGS[language]).filter((heading) => heading.trim() === '')).toEqual([]);
     }
-  });
-
-  it('numbers the rules sections 1 to 16 plus an unnumbered appendix', () => {
-    expect(RULES_SECTIONS.map((section) => section.number)).toEqual([
-      '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '',
-    ]);
   });
 
   it('renders every anchor the rest of the site links to', () => {
@@ -253,6 +172,38 @@ describe('headings and anchors', () => {
     expect([...rendered].sort()).toEqual(RULES_SECTIONS.map((section) => section.id).sort());
     for (const anchorPath of [LEGAL_PATHS.refunds, LEGAL_PATHS.mediaRelease, LEGAL_PATHS.consent, LEGAL_PATHS.loyalty]) {
       expect(rendered.has(anchorPath.split('#')[1])).toBe(true);
+    }
+    expect(LEGAL_PATHS.refunds).toBe('/rules#changes');
+  });
+
+  it('lists official domains www.simdream.co.il & gift.simdream.co.il (no simdream.aero) and Clause 23.5 notice', () => {
+    for (const language of LANGUAGES) {
+      expect(RULES_PAGE_COPY[language].address, language).toContain('www.simdream.co.il');
+      expect(RULES_PAGE_COPY[language].address, language).toContain('gift.simdream.co.il');
+      expect(RULES_PAGE_COPY[language].address, language).not.toContain('simdream.aero');
+    }
+    expect(RULES_PAGE_COPY.he.translationNotice).toBeNull();
+    for (const language of ['en', 'ru', 'fr', 'ar', 'es', 'de'] as const) {
+      const notice = RULES_PAGE_COPY[language].translationNotice;
+      expect(notice, language).toBeTruthy();
+      expect(notice, language).toContain('23.5');
+      expect(renderToStaticMarkup(React.createElement(RulesNotice, { text: notice! }))).toContain('role="note"');
+    }
+  });
+
+  it('never bundles {media} into checkout consent and splits the 3 mandatory tokens across all 7 languages', () => {
+    expect(Object.keys(CONSENT_LINKS).sort()).toEqual(['privacy', 'refunds', 'rules']);
+    expect(CONSENT_LINKS.refunds).toBe('/rules#changes');
+    for (const language of LANGUAGES) {
+      const copy = CONSENT_COPY[language].rules;
+      expect(copy.label, language).not.toContain('{media}');
+      const keys = splitConsentLabel(copy)
+        .filter((part): part is { type: 'link'; key: 'rules' | 'refunds' | 'privacy'; text: string } => part.type === 'link')
+        .map((part) => part.key);
+      expect(keys, language).toEqual(['rules', 'refunds', 'privacy']);
+      expect(copy.summary, language).toContain('15.4');
+      expect(copy.summary, language).toContain('4.21');
+      expect(copy.summary, language).toContain('055-507-1307');
     }
   });
 });
@@ -290,29 +241,33 @@ describe('privacy policy', () => {
   it.each(LANGUAGES)('describes the new data points, cookies and local storage honestly in %s', (language) => {
     const checkout = PRIVACY[language].sections.find((section) => section.id === 'checkout-data');
     expect(checkout?.clauses).toHaveLength(5);
-    // The Ground School request clause (added with #114) is the last one; translations are flagged for review.
     expect(checkout?.clauses[4].term).toBeTruthy();
     if (language !== 'he' && language !== 'en') expect(checkout?.clauses[4].needsLegalReview).toBe(true);
     const cookies = PRIVACY[language].sections.find((section) => section.id === 'cookies');
     expect(cookies?.clauses).toHaveLength(3);
-    // Google / Meta tools are mentioned only as consent-gated; the statistics clause is flagged for review.
     expect(cookies?.clauses[2].needsLegalReview).toBe(true);
     expect(PRIVACY[language].sections.find((section) => section.id === 'version')?.clauses).toHaveLength(1);
   });
 });
 
-describe('no cross-script contamination in any legal text (AGENTS.md section 5)', () => {
+describe('script purity, zero Wix leaks, zero Eastern Arabic-Indic digits & zero soft hyphens', () => {
   type Document = [name: string, body: unknown, language: (typeof LANGUAGES)[number]];
   const documents: Document[] = [
     ...LANGUAGES.map((language): Document => [`rules-core.${language}`, RULES_CORE[language], language]),
     ...LANGUAGES.map((language): Document => [`rules-extra.${language}`, RULES_EXTRA[language], language]),
     ...LANGUAGES.map((language): Document => [`privacy.${language}`, PRIVACY[language], language]),
+    ...LANGUAGES.map((language): Document => [`consent.${language}`, CONSENT_COPY[language], language]),
+    ...LANGUAGES.map((language): Document => [`headings.${language}`, RULES_HEADINGS[language], language]),
   ];
 
-  it.each(documents)('%s uses only its own script', (_name, body, language) => {
-    const violations = stringLeaves(body).flatMap(([leafPath, text]) =>
-      FORBIDDEN_SCRIPTS[language].filter(({ pattern }) => pattern.test(text)).map(({ name }) => `${leafPath}: ${name}`)
-    );
+  it.each(documents)('%s uses only its own script and clean digits/punctuation', (name, body, language) => {
+    const leaves = stringLeaves(body);
+    const violations = leaves.flatMap(([leafPath, text]) => [
+      ...FORBIDDEN_SCRIPTS[language].filter(({ pattern }) => pattern.test(text)).map(({ name: s }) => `${leafPath}: ${s}`),
+      ...(/[\u0660-\u0669]/.test(text) ? [`${leafPath}: Eastern Arabic-Indic digit`] : []),
+      ...(/\u00AD/.test(text) ? [`${leafPath}: soft hyphen`] : []),
+      ...(!name.startsWith('privacy.') && /\bwix\b/i.test(text) ? [`${leafPath}: Wix leak`] : []),
+    ]);
     expect(violations).toEqual([]);
   });
 
@@ -338,37 +293,33 @@ const privacyHtml = (language: LegalLanguage) =>
 const textOf = (html: string) => html.replace(/<[^>]+>/g, ' ');
 
 describe('rules page rendering', () => {
-  it.each(LANGUAGES)('renders all seventeen sections with their anchors in %s', (language) => {
+  it.each(LANGUAGES)('renders all 24 chapters and key clause anchors in %s', (language) => {
     const html = rulesHtml(language);
     for (const { id } of RULES_SECTIONS) expect(html).toContain(`id="${id}"`);
-    // Clause deep links: new clauses and the original ones that were dropped before.
     for (const clauseId of [
-      'clause-3-2', 'clause-4-6', 'clause-6-4', 'clause-7-8', 'clause-9-3',
-      'clause-13-1', 'clause-14-1', 'clause-15-2', 'clause-16-1', 'clause-16-5',
+      'clause-1-1', 'clause-4-3', 'clause-4-10', 'clause-4-21', 'clause-5-1',
+      'clause-6-3', 'clause-15-4', 'clause-16-2', 'clause-18-12', 'clause-23-5',
+      'clause-24-1', 'clause-24-5',
     ]) {
       expect(html).toContain(`id="${clauseId}"`);
     }
   });
 
-  it.each(LANGUAGES)('renders the new clauses 13 to 16 in the page language %s and the refund and Crew Club links', (language) => {
+  it.each(LANGUAGES)('renders /refund (4.21), /privacy-policy (18.12) and /crew-club (24.1) actions in %s', (language) => {
     const html = rulesHtml(language);
     expect(html).toContain('href="/refund"');
-    expect(html).toContain(RULES_EXTRA[language].sections[0].clauses[0].action!.label);
+    expect(html).toContain('href="/privacy-policy"');
     expect(html).toContain('href="/crew-club"');
-    expect(html).toContain(RULES_EXTRA[language].sections[3].clauses[0].action!.label);
+    expect(html).toContain(RULES_EXTRA[language].sections[0].clauses[0].action!.label);
     expect(html).toContain('data-button-variant="outline"');
-    // Clause 14.1 text is present in the page language.
-    const grant = RULES_EXTRA[language].sections[1].clauses[0].text;
-    expect(html).toContain(grant.slice(0, 40).replace(/&/g, '&amp;'));
   });
 
-  it('renders clauses 1 to 12 (#definitions onward) in the page language for all seven languages without English fallback', () => {
+  it('renders Chapters 1 to 23 in the page language for all seven languages without English fallback', () => {
     for (const language of LANGUAGES) {
       const html = rulesHtml(language);
       expect(html, language).not.toContain('lang="en" dir="ltr"');
       const defTerm = RULES_CORE[language].sections[0].clauses[0].term!;
       expect(html, language).toContain(defTerm);
-      if (language !== 'he') expect(html, language).toContain('Simulation Systems (Israel) Sim Dream LTD');
     }
   });
 
@@ -379,7 +330,7 @@ describe('rules page rendering', () => {
     }
   });
 
-  it('renders the table of contents with an anchor link for every section, titled in the page language', () => {
+  it('renders the table of contents with an anchor link for every chapter, titled in the page language', () => {
     for (const language of LANGUAGES) {
       const html = renderToStaticMarkup(React.createElement(RulesToc, { language, label: RULES_PAGE_COPY[language].tocLabel }));
       for (const { id } of RULES_SECTIONS) expect(html).toContain(`href="#${id}"`);
@@ -393,7 +344,7 @@ describe('rules page rendering', () => {
   });
 
   it('puts clause numbers in left-to-right spans so RTL pages keep them readable', () => {
-    expect(rulesHtml('ar')).toContain('<span dir="ltr" class="inline-block font-mono font-semibold text-sky-400">14.1</span>');
+    expect(rulesHtml('ar')).toContain('<span dir="ltr" class="inline-block font-mono font-semibold text-sky-400">24.1</span>');
   });
 
   it.each(LANGUAGES)('shows the document version in the %s header', (language) => {
@@ -403,7 +354,7 @@ describe('rules page rendering', () => {
     expect(html).toContain(RULES_PAGE_COPY[language].versionLabel);
   });
 
-  it.each(LANGUAGES)('keeps the %s header in the script of its language (the Hebrew company name only on the Hebrew page)', (language) => {
+  it.each(LANGUAGES)('keeps the %s header in the script of its language (Hebrew company name only on Hebrew page)', (language) => {
     const text = textOf(renderToStaticMarkup(React.createElement(RulesHeader, { copy: RULES_PAGE_COPY[language] })));
     for (const { pattern, name } of FORBIDDEN_SCRIPTS[language]) {
       expect({ language, name, found: pattern.test(text) }).toEqual({ language, name, found: false });
@@ -415,16 +366,6 @@ describe('rules page rendering', () => {
   it('keeps the English page title that the navigation tests expect', () => {
     expect(RULES_PAGE_COPY.en.title).toMatch(/^Facility Rules, Terms & Conditions/);
     expect(PRIVACY_PAGE_COPY.en.title).toMatch(/^Privacy & Cookie Policy/);
-  });
-
-  it('shows the translation notice for all five translated non-Hebrew/non-English languages', () => {
-    expect(RULES_PAGE_COPY.he.translationNotice).toBeNull();
-    expect(RULES_PAGE_COPY.en.translationNotice).toBeNull();
-    for (const language of ['ru', 'fr', 'ar', 'es', 'de'] as const) {
-      const notice = RULES_PAGE_COPY[language].translationNotice;
-      expect(notice, language).toBeTruthy();
-      expect(renderToStaticMarkup(React.createElement(RulesNotice, { text: notice! }))).toContain('role="note"');
-    }
   });
 
   it.each(LANGUAGES)('renders the highlight cards and the contact box in %s', (language) => {
@@ -444,7 +385,6 @@ describe('privacy policy rendering', () => {
     for (const section of PRIVACY[language].sections) {
       expect(html).toContain(`id="${section.id}"`);
       expect(html).toContain(`href="#${section.id}"`);
-      // The number sits in its own left-to-right span, so an RTL page never reorders "13." around the title.
       expect(html).toContain(`<span dir="ltr" class="shrink-0">${section.number}.</span><span>${section.title.replace(/&/g, '&amp;')}</span>`);
     }
   });
@@ -492,12 +432,12 @@ describe('Hebrew loaders (server-reachable)', () => {
 });
 
 describe('client-only loaders (English, Russian, French, Arabic, Spanish, German)', () => {
-  it.each(INTL)('resolve rules clauses 1 to 12 and appendix in %s', async (language) => {
+  it.each(INTL)('resolve rules chapters 1 to 23 in %s', async (language) => {
     expect(await loadRulesCoreIntl(language)).toBe(RULES_CORE[language]);
     expect(loadRulesCoreIntl(language)).toBe(loadRulesCoreIntl(language));
   });
 
-  it.each(INTL)('resolve the rules extras and the privacy policy in %s', async (language) => {
+  it.each(INTL)('resolve chapter 24 extras and the privacy policy in %s', async (language) => {
     expect(await loadRulesExtraIntl(language)).toBe(RULES_EXTRA[language]);
     expect(await loadPrivacyIntl(language)).toBe(PRIVACY[language]);
     expect(loadRulesExtraIntl(language)).toBe(loadRulesExtraIntl(language));
@@ -529,13 +469,13 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = '0ca1a87f35c9a803';
-const CONSENT_DIGEST = '0ee4e3baab0cce66';
+const LEGAL_DOCUMENT_DIGEST = '339a2b7d2198f264';
+const CONSENT_DIGEST = 'c0ce1d24a95c508c';
 
 describe('legal versions', () => {
   it('pins the current version constants', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-13');
-    expect(CONSENT_VERSION).toBe('2026-12-13.1');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-14');
+    expect(CONSENT_VERSION).toBe('2026-12-14.1');
   });
 
   it('uses a calendar date for the document version and date.revision for the consent version', () => {
@@ -547,14 +487,17 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-13', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-14', digest: LEGAL_DOCUMENT_DIGEST });
   });
 
-  it('fails when the checkout consent wording changes without a new CONSENT_VERSION', () => {
-    const mediaRelease = Object.fromEntries(
-      Object.entries(RULES_EXTRA).map(([language, body]) => [language, body.sections.filter((section) => section.id !== 'refunds')])
+  it('fails when the checkout consent or media/consent chapters change without a new CONSENT_VERSION', () => {
+    const consentChapters = Object.fromEntries(
+      Object.entries(RULES_CORE).map(([language, body]) => [
+        language,
+        body.sections.filter((section) => section.id === 'media-release' || section.id === 'consent'),
+      ])
     );
-    const current = digest({ copy: CONSENT_COPY, mediaRelease });
-    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-13.1', digest: CONSENT_DIGEST });
+    const current = digest({ copy: CONSENT_COPY, consentChapters });
+    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-14.1', digest: CONSENT_DIGEST });
   });
 });

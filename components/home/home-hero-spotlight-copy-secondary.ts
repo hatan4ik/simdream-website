@@ -57,7 +57,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       cta: 'Lire le récit',
     },
     'gifts-vouchers': {
-      tag: 'Cadeau infaillible · Valable 12 mois',
+      tag: 'Cadeau infaillible · Valable 2–5 ans',
       headline: 'Le cadeau impossible à rater — offrez les commandes d’un Boeing 737 MAX',
       subline:
         'Certificats de vol ou cartes cadeaux digitales ({giftMin}–{giftMax}) livrés à l’instant, avec {guestSeats} sièges observateurs offerts pour les voir poser l’avion.',
@@ -115,7 +115,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       cta: 'اقرأ القصة الكاملة',
     },
     'gifts-vouchers': {
-      tag: 'هدية لا تُخطئ · صالحة 12 شهراً',
+      tag: 'هدية لا تُخطئ · صالحة 2–5 سنوات',
       headline: 'الهدية التي لا تخيّب — ضعهم في قيادة Boeing 737 MAX حقيقية',
       subline:
         'شهادة طيران أو بطاقة هدية رقمية ({giftMin}–{giftMax}) بتسليم فوري، ومع {guestSeats} مقاعد مراقب مجانية لتشاهدهم وهم يهبطون.',
@@ -173,7 +173,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       cta: 'Leer desde cabina',
     },
     'gifts-vouchers': {
-      tag: 'Regalo infalible · Válido 12 meses',
+      tag: 'Regalo infalible · Válido 2–5 años',
       headline: 'El regalo con el que no puedes fallar — ponlos al mando de un Boeing 737 MAX',
       subline:
         'Certificados de vuelo o tarjetas digitales ({giftMin}–{giftMax}) al instante, con {guestSeats} asientos de observador gratis para verlos aterrizar.',
@@ -231,7 +231,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       cta: 'Beitrag lesen',
     },
     'gifts-vouchers': {
-      tag: 'Treffsicheres Geschenk · 12 Monate gültig',
+      tag: 'Treffsicheres Geschenk · 2–5 Jahre gültig',
       headline: 'Das Geschenk, mit dem Sie nicht danebenliegen — am Steuer einer Boeing 737 MAX',
       subline:
         'Sofort gelieferte Flug-Geschenkzertifikate oder digitale Geschenkkarten ({giftMin}–{giftMax}) — inklusive {guestSeats} Gratis-Jumpseats, um live zuzusehen.',

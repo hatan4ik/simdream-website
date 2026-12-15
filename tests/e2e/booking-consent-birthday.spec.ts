@@ -183,7 +183,7 @@ for (const view of ['wizard', 'storefront'] as const) {
 }
 
 test.describe('the unified checkout consent in checkout', () => {
-  test('links rules, refunds, privacy policy and clause 14 media release in a new tab while keeping the booking draft', async ({
+  test('links rules, cancellation & refund policy and privacy policy in a new tab while keeping the booking draft (no media-release bundling)', async ({
     page,
     booking,
     schedule,
@@ -198,19 +198,19 @@ test.describe('the unified checkout consent in checkout', () => {
     const rules = page.locator('[data-consent-agreement="rules"]');
     await expect(rules).toContainText(CONSENT.rules.summary);
 
-    // All four links open in a new tab in order; the draft stays where it is.
+    // All three links open in a new tab in order; the draft stays where it is; media release is not bundled.
     for (const [key, href] of [
       ['rules', '/rules'],
-      ['refunds', '/rules#refunds'],
+      ['refunds', '/rules#changes'],
       ['privacy', '/privacy-policy'],
-      ['media', '/rules#media-release'],
     ] as const) {
       const link = rules.locator(`[data-consent-link="${key}"]`);
       await expect(link).toHaveAttribute('href', href);
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noopener/);
     }
-    const [popup] = await Promise.all([page.waitForEvent('popup'), rules.locator('[data-consent-link="media"]').click()]);
+    await expect(rules.locator('[data-consent-link="media"]')).toHaveCount(0);
+    const [popup] = await Promise.all([page.waitForEvent('popup'), rules.locator('[data-consent-link="refunds"]').click()]);
     await popup.waitForLoadState('domcontentloaded');
     expect(new URL(popup.url()).pathname).toBe('/rules');
     await popup.close();

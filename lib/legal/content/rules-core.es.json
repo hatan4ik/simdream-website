@@ -1,0 +1,1205 @@
+{
+  "sections": [
+    {
+      "id": "definitions",
+      "clauses": [
+        {
+          "number": "1.1",
+          "text": "Simulation Systems (Israel) Sim Dream LTD, número de registro societario 516651031, sociedad constituida en Israel que opera el centro SimDream Israel, sus instalaciones, sistemas, servicios y sitios web.",
+          "term": "La Compañía / el Centro —"
+        },
+        {
+          "number": "1.2",
+          "text": "Los presentes Términos regulan las relaciones con la Compañía, incluidas las compras de servicios, reservas, bonos de regalo, suscripciones, paquetes, servicios profesionales, eventos privados y corporativos, así como el uso de las instalaciones y los sitios web de la Compañía.",
+          "term": "Ámbito de aplicación —"
+        },
+        {
+          "number": "1.3",
+          "text": "Todos los sitios web, sistemas de reservas, interfaces digitales de venta y canales de comunicación operados por la Compañía o en su nombre.",
+          "term": "Sitios web de la Compañía —"
+        },
+        {
+          "number": "1.4",
+          "text": "Un sistema de simulación compuesto por hardware, software, sistemas de visualización, movimiento, control y monitoreo que simula un entorno de aviación, conducción u otro entorno.",
+          "term": "Simulador —"
+        },
+        {
+          "number": "1.5",
+          "text": "Un servicio puntual de ocio, entretenimiento y divulgación que implica el uso de un simulador conforme al paquete adquirido. Una actividad recreativa no constituye un vuelo real ni confiere por sí misma horas de vuelo reconocidas, licencia de piloto, certificación profesional ni reconocimiento ante ninguna autoridad aeronáutica.",
+          "term": "Actividad recreativa —"
+        },
+        {
+          "number": "1.6",
+          "text": "Instrucción, práctica, preparación para pruebas de selección o evaluaciones aeronáuticas, uso profesional del simulador u otro servicio profesional, conforme a las condiciones presentadas al celebrarse el contrato.",
+          "term": "Servicio profesional —"
+        },
+        {
+          "number": "1.7",
+          "text": "El período adquirido y asignado al cliente para recibir el servicio, incluidos los componentes del paquete contratado, como briefing, práctica, uso del simulador y debriefing, según corresponda.",
+          "term": "Sesión / cita —"
+        },
+        {
+          "number": "1.8",
+          "text": "Un bono físico o digital que otorga a su titular el derecho a un servicio determinado, sujeto al tipo y duración de la actividad y a las condiciones de compra.",
+          "term": "Bono de servicio específico —"
+        },
+        {
+          "number": "1.9",
+          "text": "Un bono que otorga a su titular el derecho a adquirir servicios o productos hasta el importe indicado en él, sujeto a su calificación jurídica y a la legislación aplicable.",
+          "term": "Bono de valor monetario —"
+        },
+        {
+          "number": "1.10",
+          "text": "Un bono emitido, comercializado o vendido a través de un tercero, incluidos clubes de consumidores, empleadores, empresas, organizaciones, distribuidores y proveedores externos.",
+          "term": "Bono de terceros —"
+        },
+        {
+          "number": "1.11",
+          "text": "Un bono emitido a favor de un cliente en relación con la cancelación de una transacción u otro acuerdo, sujeto a sus condiciones y a la legislación aplicable.",
+          "term": "Bono de crédito —"
+        },
+        {
+          "number": "1.12",
+          "text": "Un acuerdo que otorga al cliente el derecho a un número determinado de servicios o sesiones durante un plazo fijo o indefinido, sujeto a las condiciones de la transacción y a su calificación jurídica.",
+          "term": "Suscripción / paquete multisesión —"
+        },
+        {
+          "number": "1.13",
+          "text": "Toda persona física o jurídica que contrata con la Compañía la compra de un servicio, producto, suscripción, bono o derecho a un servicio.",
+          "term": "Cliente / comprador —"
+        },
+        {
+          "number": "1.14",
+          "text": "Según la definición establecida en la Ley de Protección al Consumidor de Israel, 5741–1981.",
+          "term": "Consumidor —"
+        },
+        {
+          "number": "1.15",
+          "text": "Toda persona que recibe efectivamente un servicio de la Compañía, ya sea adquirido personalmente o en su nombre.",
+          "term": "Participante —"
+        },
+        {
+          "number": "1.16",
+          "text": "Toda persona presente en las instalaciones de la Compañía, incluidos participantes, acompañantes, familiares e invitados.",
+          "term": "Visitante —"
+        },
+        {
+          "number": "1.17",
+          "text": "La asignación de una fecha y hora específicas en el calendario de la Compañía para la prestación de un servicio.",
+          "term": "Reserva —"
+        },
+        {
+          "number": "1.18",
+          "text": "El inicio de la recepción efectiva del servicio. La emisión o envío de un bono, el ingreso de su código o la reserva de una cita futura no constituyen por sí mismos la prestación efectiva del servicio.",
+          "term": "Canje efectivo —"
+        },
+        {
+          "number": "1.19",
+          "text": "Una transacción que cumple con la definición de transacción a distancia conforme a la Ley de Protección al Consumidor.",
+          "term": "Transacción a distancia —"
+        },
+        {
+          "number": "1.20",
+          "text": "Todas las leyes imperativas, reglamentos y disposiciones legales aplicables al acuerdo.",
+          "term": "Legislación aplicable —"
+        }
+      ]
+    },
+    {
+      "id": "principles",
+      "clauses": [
+        {
+          "number": "2.1",
+          "text": "Las condiciones de la transacción y los presentes Términos se pondrán a disposición del cliente antes de completar la compra, conforme a la legislación aplicable."
+        },
+        {
+          "number": "2.2",
+          "text": "Completar una compra una vez presentadas y aceptadas las condiciones contractuales constituye la aceptación de los términos presentados."
+        },
+        {
+          "number": "2.3",
+          "text": "La aceptación de estos Términos no supone la renuncia a ningún derecho legal irrenunciable ni establece una presunción irrefutable de que todas las disposiciones hayan sido leídas o comprendidas."
+        },
+        {
+          "number": "2.4",
+          "text": "Toda condición específica pactada expresamente para una transacción particular prevalecerá sobre las disposiciones generales de estos Términos, con sujeción a la legislación aplicable."
+        },
+        {
+          "number": "2.5",
+          "text": "Las compras efectuadas a través de terceros también están sujetas a las condiciones acordadas con dichos terceros, conforme al reparto de responsabilidades y a la legislación aplicable."
+        },
+        {
+          "number": "2.6",
+          "text": "Todo acuerdo comercial con una empresa, institución, organización o cliente corporativo podrá regirse por una cotización, orden de trabajo o contrato independiente."
+        },
+        {
+          "number": "2.7",
+          "text": "En caso de conflicto entre un acuerdo comercial específico y estos Términos, prevalecerá el acuerdo específico, con sujeción a la normativa imperativa."
+        },
+        {
+          "number": "2.8",
+          "text": "Las condiciones especiales relativas a paquetes, número de participantes, duración de la actividad, restricciones o precio se especificarán en la oferta del servicio antes de la compra."
+        },
+        {
+          "number": "2.9",
+          "text": "El hecho de que la Compañía no ejerza un derecho en un caso concreto no constituye por sí mismo una renuncia a dicho derecho en casos futuros."
+        }
+      ]
+    },
+    {
+      "id": "booking",
+      "clauses": [
+        {
+          "number": "3.1",
+          "text": "Para comprar de forma independiente, el cliente debe tener al menos 18 años de edad y plena capacidad legal para celebrar la transacción. Las compras destinadas a menores deberán efectuarse con el consentimiento legal de uno de los progenitores o del tutor.",
+          "term": "Edad y capacidad legal:"
+        },
+        {
+          "number": "3.2",
+          "text": "El precio vinculante es el presentado y confirmado para la transacción, con sujeción a la legislación aplicable. Los precios mostrados a consumidores incluyen el IVA y todos los cargos obligatorios aplicables a la transacción. La Compañía podrá actualizar los precios para transacciones futuras.",
+          "term": "Precios:"
+        },
+        {
+          "number": "3.3",
+          "text": "Tras la compra, el cliente recibirá un documento de divulgación de la transacción con la información exigida por la ley, incluidos los detalles del servicio, el precio, las condiciones de pago y la política de cancelación aplicable.",
+          "term": "Confirmación de la transacción:"
+        },
+        {
+          "number": "3.4",
+          "text": "Una transacción cuyo pago no haya sido aprobado o completado no otorga derecho al servicio, salvo acuerdo en contrario. La Compañía podrá liberar una reserva impaga conforme a las condiciones de reserva, previa notificación cuando corresponda.",
+          "term": "Aprobación del pago:"
+        },
+        {
+          "number": "3.5",
+          "text": "La compra de un bono de regalo, una suscripción o un derecho de servicio no garantiza disponibilidad en una fecha u hora determinadas. Las actividades requieren coordinación previa, sujeta a una disponibilidad razonable de agenda, a las condiciones del paquete y a la vigencia del derecho. La Compañía actuará para permitir que los derechos adquiridos puedan utilizarse dentro de su período de vigencia.",
+          "term": "Disponibilidad y reservas:"
+        },
+        {
+          "number": "3.6",
+          "text": "Al reservar con un bono, el cliente deberá ingresar o facilitar su número completo y exacto. La Compañía podrá verificar el bono de forma automática. Toda reserva efectuada con un bono incompleto, incorrecto, cancelado, ya canjeado, legalmente caducado o incompatible podrá ser cancelada tras su verificación y previa notificación al cliente. La cancelación de una reserva por un error técnico no extingue por sí misma los derechos derivados de un bono válido.",
+          "term": "Verificación de bonos:"
+        },
+        {
+          "number": "3.7",
+          "text": "El servicio comienza cuando se inicia efectivamente un componente sustancial de la actividad reservada, según la naturaleza del paquete. En una actividad recreativa estándar, esto ocurre por lo general cuando el participante toma asiento en la cabina del simulador y el instructor inicia el briefing. El tiempo de briefing y debriefing, cuando está incluido en el paquete, forma parte de la duración del servicio contratado.",
+          "term": "Inicio del servicio:"
+        },
+        {
+          "number": "3.8",
+          "text": "Los participantes deben llegar al menos 5 minutos antes de la hora programada. Un retraso superior a 10 minutos no imputable a la Compañía puede conllevar una reducción de la sesión conforme al tiempo restante, o impedir la celebración de la actividad cuando no sea posible llevarla a cabo de forma segura u operativa. Con sujeción a la legislación aplicable, la Compañía no está obligada a prolongar una sesión a expensas de las reservas de otros clientes ni a reembolsar el importe correspondiente al tiempo puesto a disposición pero perdido por el retraso del cliente.",
+          "term": "Llegada y retrasos:"
+        },
+        {
+          "number": "3.9",
+          "text": "El número permitido de participantes y acompañantes se determina según las condiciones del paquete, la capacidad de las instalaciones y los requisitos de seguridad. La rotación de participantes durante la actividad se llevará a cabo dentro del tiempo contratado y conforme a las instrucciones del instructor.",
+          "term": "Número de participantes:"
+        },
+        {
+          "number": "3.10",
+          "text": "La participación en el simulador está permitida a partir de los 10 años de edad. Los participantes de 10–15 años deben acudir acompañados por un adulto.",
+          "term": "Edades de los participantes:"
+        },
+        {
+          "number": "3.11",
+          "text": "El cliente debe facilitar datos de contacto exactos y actualizados. La Compañía no será responsable de los daños causados únicamente por datos incorrectos proporcionados por el cliente, siempre que la Compañía haya cumplido con sus obligaciones legales.",
+          "term": "Datos de contacto:"
+        },
+        {
+          "number": "3.12",
+          "text": "La Compañía podrá introducir ajustes razonables en la prestación del servicio, los escenarios de simulación y la secuencia de la actividad por motivos de seguridad, mantenimiento u operación, siempre que no se menoscabe sustancialmente el servicio reservado. Los cambios sustanciales se gestionarán conforme a las condiciones de la transacción y a la legislación aplicable.",
+          "term": "Ajustes operativos:"
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "clauses": [
+        {
+          "number": "4.1",
+          "text": "La política de cancelación de la Compañía se basa en la Ley de Protección al Consumidor, 5741–1981, el Reglamento de Protección al Consumidor (Cancelación de Transacciones), 5771–2010, el derecho contractual israelí y demás disposiciones legales aplicables. Salvo pacto expreso para una transacción concreta, la Compañía no concede derechos de cancelación ni de reembolso más allá de los conferidos por la ley. La cancelación de una transacción, la cancelación de una reserva, la reprogramación, la inasistencia, la interrupción del servicio y el canje de un bono constituyen supuestos distintos.",
+          "term": "Política general de cancelación:"
+        },
+        {
+          "number": "4.2",
+          "text": "En una transacción a distancia correspondiente a un bono de servicio específico, en la medida en que resulten aplicables las disposiciones sobre cancelación de compra de servicios, la transacción podrá cancelarse por cambio de opinión dentro de los 14 días siguientes a la transacción o a la recepción del documento de divulgación de la transacción exigido por el artículo 14C(b) de la Ley de Protección al Consumidor, lo que ocurra más tarde, con sujeción a las excepciones legales. Cuando se haya fijado una fecha para el servicio, también regirán las restricciones temporales aplicables. Una vez vencido el derecho legal de cancelación, no se concederá reembolso por cambio de opinión, aunque el bono no se haya utilizado. El bono seguirá siendo canjeable conforme a su vigencia y condiciones.",
+          "term": "Cancelación de un bono de regalo de servicio específico no canjeado:"
+        },
+        {
+          "number": "4.3",
+          "text": "Las actividades recreativas y de entretenimiento de la Compañía se ofrecen como servicios de ocio puntuales. En la medida en que la actividad reúna los requisitos de un servicio de ocio conforme al artículo 14C(d)(2) de la Ley de Protección al Consumidor, el derecho de cancelación previsto en los artículos 14C(c) y 14C1(c) no se aplica cuando la notificación de cancelación se curse dentro de los 7 días que no sean días de descanso legales previos a la fecha programada del servicio. Esta excepción rige incluso si aún no han transcurrido 14 días desde la transacción y aunque la compra se haya efectuado poco antes de la actividad. Su aplicabilidad depende de la naturaleza real de la transacción y de la legislación aplicable.",
+          "term": "Cancelación de reservas directas de actividades de ocio adquiridas a distancia:"
+        },
+        {
+          "number": "4.4",
+          "text": "Reservar una cita mediante un bono no constituye por sí mismo su canje efectivo. Una vez programada la actividad, se aplican las condiciones de cancelación y reprogramación correspondientes al servicio y a la naturaleza del acuerdo. La cancelación de la reserva de una actividad no implica necesariamente la cancelación de la compra original del bono ni da derecho automático al cliente a recibir un reembolso monetario.",
+          "term": "Actividades reservadas con un bono de regalo:"
+        },
+        {
+          "number": "4.5",
+          "text": "En la compra a distancia de un servicio puntual no clasificado como servicio de ocio, cuando resulte aplicable el artículo 14C(c)(2) de la Ley de Protección al Consumidor, el derecho de cancelación queda condicionado a que la notificación se curse dentro del plazo legal de cancelación y con al menos 2 días que no sean días de descanso legales antes de la prestación programada del servicio. Los servicios profesionales, la instrucción y otros paquetes se rigen por las disposiciones correspondientes a su calificación jurídica efectiva.",
+          "term": "Servicios puntuales distintos de los servicios de ocio:"
+        },
+        {
+          "number": "4.6",
+          "text": "Las transacciones que no sean a distancia se rigen por el Reglamento de Protección al Consumidor (Cancelación de Transacciones), en la medida en que sea aplicable, y por la demás legislación vigente. Para servicios de ocio adquiridos en las instalaciones, cuando resulte aplicable el artículo 2(3) del Reglamento, la cancelación requiere notificación dentro de los 14 días siguientes a la celebración del acuerdo y con al menos 14 días que no sean días de descanso legales antes del inicio del servicio. La política de cancelación para transacciones a distancia no confiere automáticamente derechos idénticos a las compras efectuadas en las instalaciones.",
+          "term": "Transacciones celebradas en las instalaciones comerciales:"
+        },
+        {
+          "number": "4.7",
+          "text": "Una vez que un servicio puntual se haya prestado íntegramente conforme a la transacción, el cliente no tendrá derecho a reembolso únicamente por cambio de opinión, aunque hayan transcurrido menos de 14 días desde la compra, salvo que la ley disponga lo contrario. La Compañía no está obligada a reembolsar un servicio debidamente prestado por el mero hecho de que el cliente cambie posteriormente de opinión. Esta disposición no afecta los derechos derivados de defectos, falta de conformidad, declaraciones engañosas o incumplimiento del contrato.",
+          "term": "Servicios prestados y bonos canjeados:"
+        },
+        {
+          "number": "4.8",
+          "text": "Cuando una actividad puntual haya comenzado legítimamente y el servicio contratado haya sido puesto a disposición del cliente, la interrupción, reducción o renuncia voluntaria a una parte de la misma por motivos no imputables a la Compañía no confiere por sí misma derecho a un reembolso total ni proporcional. Esto rige también cuando el participante decida no utilizar la totalidad del tiempo adquirido. Los derechos legales de cancelación y restitución permanecen intactos.",
+          "term": "Interrupción por iniciativa del participante:"
+        },
+        {
+          "number": "4.9",
+          "text": "Cuando el servicio se preste tal como fue presentado y acordado, la insatisfacción basada únicamente en preferencias personales, sensaciones subjetivas o expectativas no prometidas en la transacción no confiere por sí misma derecho a reembolso. Esto no impide reclamar cuando el servicio prestado no se ajuste a lo presentado o prometido.",
+          "term": "Insatisfacción subjetiva:"
+        },
+        {
+          "number": "4.10",
+          "text": "En caso de cancelación por cambio de opinión, la Compañía cobrará el cargo máximo de cancelación permitido por la ley. Cuando sea aplicable el artículo 14E(b) de la Ley de Protección al Consumidor, dicho cargo será del 5% del precio de la transacción o 100 ₪, lo que resulte menor. No se cobrarán gastos adicionales de gestión, emisión de bonos, cargos administrativos ni otros importes prohibidos por la ley.",
+          "term": "Cargos por cancelación:"
+        },
+        {
+          "number": "4.11",
+          "text": "Cuando el cliente tenga derecho a cancelar por defecto, falta de conformidad, declaración engañosa, falta de prestación del servicio en el plazo acordado u otro incumplimiento de la Compañía, el reembolso se efectuará conforme a la legislación aplicable. No se aplicará ningún cargo de cancelación cuando la ley lo prohíba.",
+          "term": "Cancelación por incumplimiento de la Compañía:"
+        },
+        {
+          "number": "4.12",
+          "text": "Se podrá solicitar una reprogramación sin costo siempre que la solicitud se reciba al menos 24 horas antes de la cita original, sujeta a la disponibilidad del calendario y a la vigencia del derecho. Toda reprogramación requiere la aprobación de la Compañía. Hasta recibir dicha aprobación, la cita original permanece vigente en la medida en que resulte razonable según las circunstancias y el momento en que se presentó la solicitud.",
+          "term": "Reprogramación gratuita:"
+        },
+        {
+          "number": "4.13",
+          "text": "Toda solicitud de reprogramación recibida con menos de 24 horas de antelación respecto de la cita original está sujeta a un cargo de reprogramación de 150 ₪, a la disponibilidad y a la aprobación de la Compañía. El cargo se informará antes de aprobar el cambio. No se cobrará en caso de ejercicio de un derecho legal de cancelación ni cuando el cambio sea necesario por incumplimiento de las obligaciones de la Compañía.",
+          "term": "Reprogramación con menos de 24 horas de antelación:"
+        },
+        {
+          "number": "4.14",
+          "text": "La reprogramación dentro de la transacción original no constituye por sí misma una nueva compra, no reinicia el plazo legal de cancelación ni confiere un derecho independiente de reembolso. Si efectivamente se ha formalizado una nueva transacción, se aplicarán las disposiciones legales pertinentes. La reprogramación no extingue ningún derecho de cancelación disponible conforme a la legislación aplicable.",
+          "term": "La reprogramación no constituye una nueva transacción:"
+        },
+        {
+          "number": "4.15",
+          "text": "La Compañía podrá denegar solicitudes reiteradas e irrazonables de reprogramación cuando atenderlas perjudique de manera sustancial la asignación de recursos, la disponibilidad o la operación. Estas decisiones se adoptarán de buena fe, conforme a las circunstancias y a los términos presentados al celebrarse el contrato, y no se utilizarán para denegar derechos legales.",
+          "term": "Solicitudes reiteradas de reprogramación:"
+        },
+        {
+          "number": "4.16",
+          "text": "Las reservas implican la asignación de tiempo de simulador, instructores, equipamiento y recursos operativos. Cuando un cliente cancele después de haber vencido el derecho legal de cancelación o no se presente, habiendo estado la Compañía en condiciones de prestar el servicio acordado, no existirá un derecho automático a reembolso. La Compañía podrá ejercer sus derechos contractuales, incluido el derecho a indemnización por incumplimiento, en la medida permitida por la ley. Su derecho a retener la totalidad o parte del pago dependerá de las condiciones de la transacción, del perjuicio sufrido, del deber de mitigar daños cuando corresponda y de las demás disposiciones legales. La inasistencia no constituye por sí misma prestación efectiva del servicio a los efectos de denegar derechos legales del consumidor.",
+          "term": "Cancelación tardía e inasistencia:"
+        },
+        {
+          "number": "4.17",
+          "text": "Los cambios en planes personales, compromisos laborales, dificultades de transporte, viajes, enfermedades, impedimentos personales, imposibilidad de asistencia del destinatario de un regalo u otras circunstancias personales no confieren por sí mismos derechos de reembolso adicionales a los previstos por la ley. La Compañía podrá ofrecer otra cita o solución de servicio según las circunstancias.",
+          "term": "Circunstancias personales:"
+        },
+        {
+          "number": "4.18",
+          "text": "Los derechos legales de cancelación se aplican a compras con descuento o en promoción. Cuando corresponda un reembolso, se calculará sobre el importe efectivamente abonado, menos las deducciones permitidas por la ley. Un cupón gratuito, descuento o beneficio por el cual no se abonó contraprestación no otorga por sí mismo derecho a percibir su equivalente en efectivo.",
+          "term": "Promociones, descuentos y cupones:"
+        },
+        {
+          "number": "4.19",
+          "text": "Debe distinguirse entre la cancelación de la compra original de un bono y la cancelación de una transacción abonada mediante dicho bono. Cuando resulte aplicable el artículo 6(c) del Reglamento de Protección al Consumidor (Cancelación de Transacciones), regirá la excepción relativa a compras abonadas con bonos de compra, bonos de regalo o tarjetas magnéticas recargables. Esto no extingue los derechos de cancelación o restitución derivados de otra norma legal. La restitución correspondiente a una compra pagada con bono se ajustará a la calificación jurídica del instrumento de pago y a la legislación aplicable, incluida la restitución de saldos o derechos de canje cuando corresponda.",
+          "term": "Cancelación de una transacción pagada con un bono:"
+        },
+        {
+          "number": "4.20",
+          "text": "La Compañía respetará los derechos especiales de cancelación otorgados a adultos mayores, personas con discapacidad y nuevos inmigrantes conforme al artículo 14C1 de la Ley de Protección al Consumidor. Una transacción a distancia elegible puede contar con un plazo de cancelación de hasta cuatro meses cuando la transacción haya incluido una conversación entre la Compañía y el consumidor, incluso por medios electrónicos. La Compañía podrá solicitar el certificado que acredite la elegibilidad según lo permitido por la ley y no exigirá pruebas adicionales no autorizadas legalmente. Las excepciones legales aplicables a la transacción y al servicio, incluida la excepción de servicios de ocio, siguen vigentes conforme a la ley.",
+          "term": "Derechos ampliados de cancelación:"
+        },
+        {
+          "number": "4.21",
+          "text": "Cuando exista derecho de cancelación, podrá ejercerse por los medios legalmente establecidos, incluidos: teléfono: 055-5071307; correo electrónico: desk@simdream.co.il; correo certificado: 36 Gershon Shatz Street, Tel Aviv-Yafo; un enlace dedicado de cancelación en el sitio web de la Compañía para las transacciones que puedan completarse en línea; notificación verbal en las instalaciones comerciales según lo permitido por la ley; fax cuando la Compañía disponga de un número activo; y cualquier otro medio exigido por la ley. La notificación deberá indicar el nombre del cliente, su número de documento de identidad y cualquier otro dato exigido legalmente. Se recomienda incluir el número de reserva o de bono para facilitar la identificación de la transacción; no obstante, su omisión no extingue por sí misma el derecho de cancelación cuando la transacción pueda identificarse. La Compañía no supeditará el ejercicio de un derecho legal de cancelación a una visita presencial, a un formulario exclusivo ni a una aprobación previa cuando la ley autorice otro medio de notificación.",
+          "term": "Cómo notificar una cancelación:",
+          "action": {
+            "href": "/refund",
+            "label": "Abrir el enlace de cancelación en línea"
+          }
+        },
+        {
+          "number": "4.22",
+          "text": "El momento de entrega de una notificación de cancelación se determina según el medio de envío utilizado y la legislación aplicable. El horario de atención al cliente no restringe el derecho del consumidor a presentar la notificación por un canal legalmente exigido. La Compañía no podrá rechazar una notificación presentada en plazo por el solo hecho de haberse tramitado posteriormente.",
+          "term": "Momento de la notificación:"
+        },
+        {
+          "number": "4.23",
+          "text": "Todo reembolso legal derivado de una transacción a distancia se tramitará en un plazo máximo de 14 días desde la recepción de la notificación de cancelación, conforme a la ley. Para las demás transacciones regirá el plazo legal de reembolso, incluido un máximo de 7 días hábiles cuando resulte aplicable el artículo 4(a) del Reglamento de Protección al Consumidor (Cancelación de Transacciones), con sujeción a sus disposiciones y excepciones. La Compañía anulará los cargos y entregará la documentación exigida por la ley. Los reembolsos se efectuarán del modo legalmente prescrito, teniendo en cuenta la transacción y el medio de pago. La Compañía podrá verificar razonablemente los datos de la transacción y la identidad de la persona con derecho a la restitución, siempre que ello no retrase ni frustre un derecho legal.",
+          "term": "Tramitación de reembolsos:"
+        },
+        {
+          "number": "4.24",
+          "text": "El cliente que ya haya recibido un reembolso o cuya operación haya sido revertida legalmente no tiene derecho a percibir nuevamente el mismo importe. Todo bono cancelado cuyo pago haya sido reembolsado quedará anulado en la medida del derecho reembolsado. Esto no afecta ningún derecho independiente a indemnización u otro recurso previsto en la ley.",
+          "term": "Prevención de reembolsos duplicados:"
+        },
+        {
+          "number": "4.25",
+          "text": "Cuando no exista obligación legal de reembolso, la Compañía podrá, ejerciendo una discrecionalidad razonable y con el acuerdo del cliente, ofrecer una reprogramación, ampliación de vigencia, bonos de crédito o beneficios. Una solución excepcional en un caso concreto no crea por sí misma un derecho contractual a obtener una solución idéntica en otros casos. Las decisiones se adoptarán de buena fe, sin discriminación ilícita y conforme a la legislación aplicable. Ninguna solución de servicio sustituirá a un reembolso monetario legalmente exigible sin el consentimiento jurídicamente válido del cliente.",
+          "term": "Soluciones discrecionales de cortesía:"
+        },
+        {
+          "number": "4.26",
+          "text": "Nada de lo dispuesto en este capítulo menoscaba ningún derecho, obligación o recurso irrenunciable establecido por la ley. La Compañía se reserva sus derechos contractuales y legales frente a solicitudes de reembolso infundadas.",
+          "term": "Reserva de derechos:"
+        }
+      ]
+    },
+    {
+      "id": "refunds",
+      "clauses": [
+        {
+          "number": "5.1",
+          "text": "En aras de la transparencia y la claridad, los siguientes supuestos exponen la política de cancelación y reembolso de la Compañía. Quedan sujetos al Capítulo 4, a la calificación jurídica de la transacción, a los derechos especiales del consumidor y a toda otra normativa aplicable. La Compañía no concede derechos adicionales a los otorgados por la ley, salvo pacto expreso en la transacción.",
+          "term": "Política de cancelación y reembolso por supuestos:",
+          "items": [
+            "A. Compra, cancelación y canje de bonos de regalo",
+            "1. Bono de regalo no canjeado, sin cita reservada, cancelado dentro del plazo legal de cancelación. — Política de la Compañía: Reembolso menos un cargo por cancelación del 5% del precio de la transacción o 100 ₪, lo que sea menor, cuando la ley lo permita.",
+            "2. Bono de regalo no canjeado tras el vencimiento del derecho legal de cancelación. — Política de la Compañía: Sin reembolso por cambio de opinión. El bono sigue disponible para su canje conforme a su vigencia y condiciones.",
+            "3. Bono de regalo no utilizado durante varios meses pero aún vigente. — Política de la Compañía: El bono puede canjearse según sus condiciones. Sin reembolso por cambio de opinión tras el vencimiento del derecho legal de cancelación.",
+            "4. Bono de regalo que ha caducado legalmente. — Política de la Compañía: Sin reembolso únicamente por falta de uso, con sujeción a los derechos legales de renovación y ampliación.",
+            "5. Bono de regalo canjeado íntegramente dentro de los 14 días posteriores a la compra. — Política de la Compañía: Sin reembolso por cambio de opinión por un servicio prestado íntegramente según lo acordado.",
+            "6. Bono de regalo canjeado íntegramente pasados más de 14 días desde la compra. — Política de la Compañía: Sin reembolso por cambio de opinión.",
+            "7. El destinatario del regalo no desea la actividad una vez vencido el plazo legal de cancelación. — Política de la Compañía: Sin reembolso por cambio de opinión. El bono podrá transferirse a otra persona conforme a sus condiciones y a la legislación aplicable.",
+            "8. El destinatario del regalo recibió otro bono o uno idéntico. — Política de la Compañía: Sin derecho adicional de reembolso más allá de la legislación aplicable.",
+            "9. Solicitud de convertir un bono de regalo en efectivo. — Política de la Compañía: Sin conversión en efectivo una vez vencido el derecho legal de cancelación, salvo cuando la ley confiera un derecho de conversión o restitución.",
+            "10. Cancelación de una reserva de actividad efectuada con un bono de regalo. — Política de la Compañía: Cancelar la reserva no implica necesariamente cancelar la compra del bono ni da derecho automático a un reembolso monetario.",
+            "B. Cancelación de reservas y actividades",
+            "11. Cancelación de una actividad de ocio adquirida a distancia dentro del plazo legal de cancelación y fuera del período de 7 días que no sean días de descanso legales previos a la actividad. — Política de la Compañía: Reembolso menos el cargo legal por cancelación, siempre que se cumplan las demás condiciones legales.",
+            "12. Cancelación de una actividad de ocio dentro de los 7 días que no sean días de descanso legales previos a la actividad. — Política de la Compañía: Sin reembolso por cambio de opinión cuando resulte aplicable la excepción del artículo 14C(d)(2) de la Ley de Protección al Consumidor.",
+            "13. Compra de una actividad de ocio para una fecha inminente, incluido el mismo día o el día siguiente. — Política de la Compañía: Sin reembolso por cambio de opinión cuando resulte aplicable la excepción legal para servicios de ocio, aunque no hayan transcurrido 14 días desde la compra.",
+            "14. Cancelación de un servicio puntual no clasificado como servicio de ocio. — Política de la Compañía: Conforme al plazo legal de cancelación y a las excepciones aplicables al tipo de servicio.",
+            "15. Cancelación el mismo día de la actividad, no originada por incumplimiento de la Compañía. — Política de la Compañía: Por lo general sin reembolso por cambio de opinión, con sujeción a la legislación aplicable.",
+            "16. Inasistencia (no-show). — Política de la Compañía: Sin derecho automático a reembolso. La Compañía podrá retener la totalidad o parte del pago conforme a sus derechos contractuales, la cláusula 4.16 y la legislación aplicable.",
+            "17. Retraso del cliente que reduzca la duración de la actividad. — Política de la Compañía: Sin reembolso por el tiempo puesto a disposición y perdido por el retraso del cliente, con sujeción a la legislación aplicable.",
+            "18. Interrupción o acortamiento voluntario de una actividad una vez iniciada. — Política de la Compañía: Por lo general sin reembolso total ni proporcional por el tiempo no utilizado cuando el servicio contratado estuvo disponible y la interrupción no se debió a incumplimiento de la Compañía.",
+            "19. El participante no disfrutó la actividad, aunque el servicio se prestó íntegramente según lo acordado. — Política de la Compañía: La insatisfacción subjetiva por sí sola no confiere derecho a reembolso.",
+            "C. Cancelación por circunstancias personales",
+            "20. Cambios en los planes personales del cliente. — Política de la Compañía: Sin derecho independiente de reembolso más allá de la legislación aplicable.",
+            "21. El cliente encontró una actividad alternativa o más económica. — Política de la Compañía: Sin derecho adicional de cancelación ni reembolso más allá de la legislación aplicable.",
+            "22. Compromisos laborales, congestión de tráfico, dificultades de transporte o viajes. — Política de la Compañía: Estas circunstancias no confieren por sí mismas derechos de reembolso más allá de la legislación aplicable.",
+            "23. Enfermedad, lesión o impedimento personal del cliente o participante. — Política de la Compañía: Sin derecho automático a reembolso. La solicitud se evaluará según las circunstancias y la legislación aplicable. La Compañía podrá ofrecer otra cita cuando sea posible.",
+            "24. El cliente no leyó la confirmación de reserva ni los mensajes enviados. — Política de la Compañía: La falta de lectura de los mensajes no confiere por sí misma derecho a reembolso cuando la Compañía haya cumplido con sus obligaciones legales de divulgación, entrega y notificación.",
+            "D. Reprogramación de fechas de actividad",
+            "25. Solicitud de reprogramación con al menos 24 horas de antelación respecto de la actividad. — Política de la Compañía: Sin costo, sujeta a disponibilidad de calendario, vigencia del derecho y aprobación.",
+            "26. Solicitud de reprogramación con menos de 24 horas de antelación respecto de la actividad. — Política de la Compañía: La reprogramación aprobada está sujeta a un cargo de 150 ₪, conforme a la legislación aplicable. Sin cargo cuando el cambio resulte de incumplimiento de la Compañía o del ejercicio de un derecho legal de cancelación.",
+            "27. El cliente reprogramó la cita y posteriormente solicitó la cancelación y el reembolso. — Política de la Compañía: La reprogramación dentro de la transacción original no crea por sí misma una nueva transacción, no reinicia el plazo legal de cancelación ni confiere un derecho independiente de reembolso.",
+            "E. Promociones, descuentos y cupones",
+            "28. Cancelación de una compra promocional, con descuento o con cupón. — Política de la Compañía: Rigen los derechos legales de cancelación. Todo reembolso se calcula sobre el importe efectivamente pagado, menos las deducciones permitidas por la ley.",
+            "29. Solicitud de reembolso por un cupón gratuito o beneficio promocional. — Política de la Compañía: Sin reembolso del valor de un beneficio por el cual no se pagó contraprestación, salvo exigencia legal.",
+            "F. Seguridad y conducta del participante",
+            "30. Llegada bajo los efectos del alcohol, drogas o sustancias que impidan una participación segura. — Política de la Compañía: La Compañía podrá denegar la participación por motivos de seguridad. Sin derecho automático a reembolso; el derecho dependerá de las circunstancias y de la legislación aplicable.",
+            "31. Actividad interrumpida por violencia, amenazas, daños intencionados o incumplimiento grave de las instrucciones de seguridad. — Política de la Compañía: Sin derecho automático a reembolso. La Compañía se reserva el derecho a reclamar indemnización por daños conforme a la ley.",
+            "G. Servicios profesionales, entrenamiento y miedo a volar",
+            "32. No superar una prueba de selección de aerolínea tras la preparación profesional. — Política de la Compañía: No superar la evaluación ni obtener empleo en una aerolínea no confiere por sí mismo derecho a reembolso cuando el servicio se prestó conforme a las obligaciones de la Compañía.",
+            "33. Persistencia del miedo a volar tras la actividad. — Política de la Compañía: No alcanzar el resultado personal deseado no confiere por sí mismo derecho a reembolso cuando el servicio acordado fue prestado.",
+            "H. Suscripciones, paquetes multisesión y clientes corporativos",
+            "34. El cliente utilizó algunas sesiones de una suscripción y solicita cancelar el resto. — Política de la Compañía: El derecho y el cálculo dependen de la calificación jurídica de la suscripción, las condiciones de la transacción, el Capítulo 7 y la legislación aplicable.",
+            "35. Cancelación de una suscripción pasados más de 14 días desde la compra. — Política de la Compañía: Conforme a los derechos legales aplicables a la suscripción, incluidas las disposiciones que regulan las transacciones continuas y de plazo fijo.",
+            "36. Cancelación de un evento corporativo o actividad empresarial por una empresa, organización o cliente corporativo. — Política de la Compañía: Rigen las condiciones de cancelación, depósitos, indemnizaciones pactadas y demás cláusulas del acuerdo comercial o la cotización aprobada, con sujeción a la legislación aplicable.",
+            "I. Excepciones, derechos especiales y prevención de reembolsos duplicados",
+            "37. Solicitud de un reembolso adicional sobre un importe ya devuelto. — Política de la Compañía: Sin reembolso duplicado de la misma contraprestación, incluidos los importes devueltos a través de un emisor de tarjeta o proveedor de servicios de pago. Los recursos legales independientes permanecen intactos.",
+            "38. Cancelación por defecto, falta de conformidad, declaración engañosa o incumplimiento de la Compañía. — Política de la Compañía: Cuando exista derecho legal de cancelación, el reembolso se efectuará conforme a la ley, sin cargo por cancelación cuando dicho cargo esté prohibido.",
+            "39. Un fallo imputable a la Compañía impidió la prestación del servicio. — Política de la Compañía: Reembolso o solución alternativa según las circunstancias y los derechos del cliente. No se impondrá una alternativa a un cliente legalmente con derecho a un reembolso monetario.",
+            "40. Cancelación por guerra, instrucciones del Comando del Frente Interno, emergencia o fuerza mayor. — Política de la Compañía: Evaluación individual basada en las circunstancias, la capacidad de la Compañía para prestar el servicio y la legislación aplicable, incluida la legislación transitoria cuando corresponda.",
+            "41. Consumidor con derecho a un plazo legal de cancelación ampliado. — Política de la Compañía: Se aplican los derechos especiales del artículo 14C1 de la Ley de Protección al Consumidor, incluido un plazo de hasta cuatro meses cuando se cumplan las condiciones legales, con sujeción a las excepciones aplicables al tipo de transacción."
+          ]
+        },
+        {
+          "number": "5.2",
+          "text": "Cuando se indique que no corresponde reembolso, ello significa que no existe derecho en las circunstancias especificadas siempre que no concurra otro derecho legal ni un compromiso contractual expreso. La Compañía no concede derechos de cancelación ni de reembolso adicionales a los exigidos por la ley, salvo pacto expreso en las condiciones de la transacción.",
+          "term": "Alcance de la política:"
+        },
+        {
+          "number": "5.3",
+          "text": "Los plazos de cancelación se calculan conforme a la ley aplicable a la transacción, incluida la recepción del documento de divulgación de la transacción o la recepción del bien, según corresponda. En una transacción de servicios a distancia regida por el artículo 14C(c)(2), el plazo ordinario corre desde la transacción o desde la recepción del documento de divulgación exigido legalmente, lo que ocurra más tarde. Deben distinguirse los días calendario, los días hábiles y los días que no sean días de descanso legales conforme a la legislación aplicable.",
+          "term": "Cómputo de los plazos de cancelación:"
+        },
+        {
+          "number": "5.4",
+          "text": "Cuando no exista obligación legal de reembolso, la Compañía podrá, ejerciendo una discrecionalidad razonable y con el consentimiento del cliente, ofrecer una reprogramación, ampliaciones de vigencia de bonos, créditos u otros beneficios. Una solución excepcional o un reembolso de cortesía no genera por sí mismo un compromiso de ofrecer una solución idéntica en otros casos ni un derecho contractual de reembolso para transacciones futuras. Las decisiones se adoptarán de buena fe, sin discriminación ilícita y conforme a la legislación aplicable.",
+          "term": "Soluciones discrecionales de cortesía:"
+        },
+        {
+          "number": "5.5",
+          "text": "Este capítulo forma parte integrante de estos Términos y de las condiciones contractuales. No menoscaba los derechos del consumidor derivados de defectos, falta de conformidad, declaraciones engañosas, incumplimiento, falta de prestación del servicio ni ninguna otra causa que faculte al cliente a cancelar, obtener restitución o reclamar indemnización conforme a la ley. Los derechos especiales de cancelación, los derechos aplicables a transacciones continuas y todos los demás derechos irrenunciables permanecen vigentes. En caso de conflicto, prevalecerá la normativa imperativa.",
+          "term": "Reserva de derechos y primacía de la ley:"
+        }
+      ]
+    },
+    {
+      "id": "vouchers",
+      "clauses": [
+        {
+          "number": "6.1",
+          "text": "Los bonos se emitirán conforme a los detalles de la compra y se enviarán a los datos de contacto proporcionados por el cliente. Incluirán el derecho conferido, los datos de vigencia y demás información exigida por la ley.",
+          "term": "Emisión:"
+        },
+        {
+          "number": "6.2",
+          "text": "Los derechos derivados de un bono dependen de su naturaleza efectiva y sus condiciones, no únicamente de su denominación comercial. Deben distinguirse los bonos de servicio específico, los bonos de valor monetario, los bonos de compra y los bonos de crédito.",
+          "term": "Clasificación:"
+        },
+        {
+          "number": "6.3",
+          "text": "El bono tendrá la vigencia presentada al momento de la compra, la cual no podrá ser inferior al mínimo legal establecido para dicho bono. Sin perjuicio de plazos más amplios prometidos por la Compañía, las disposiciones transitorias aplicables rigen para los bonos emitidos antes de la entrada en vigor de nuevas disposiciones:",
+          "term": "Períodos de vigencia:",
+          "items": [
+            "(a) Un bono para un servicio específico sin valor monetario indicado, adquirido por más de 50 ₪, tendrá una vigencia mínima de 2 años cuando resulte aplicable el Reglamento de Servicios de Pago pertinente.",
+            "(b) Un bono de valor monetario sujeto al Reglamento de Servicios de Pago que exige un período mínimo de vigencia de cinco años tendrá una vigencia mínima de cinco años.",
+            "(c) Un bono de compra según la definición del artículo 14H de la Ley de Protección al Consumidor tendrá la vigencia prescrita en dicho artículo.",
+            "(d) Un bono de crédito sujeto al artículo 14G de la Ley de Protección al Consumidor tendrá una vigencia mínima de 2 años, o superior cuando la ley así lo exija."
+          ]
+        },
+        {
+          "number": "6.4",
+          "text": "Cuando resulte aplicable el Reglamento de Servicios de Pago (Exención de Disposiciones de la Ley), la Compañía cumplirá los deberes pertinentes sobre renovación, notificaciones, información de saldos y canje. Para los instrumentos de pago elegibles para renovación, la Compañía permitirá la renovación por los períodos y bajo las condiciones prescritas por la ley, incluidos cinco o diez años según el tipo de instrumento y el saldo acumulado, en la medida en que estas disposiciones resulten aplicables.",
+          "term": "Renovación y notificaciones al titular:"
+        },
+        {
+          "number": "6.5",
+          "text": "Tras la caducidad legal, con sujeción a los derechos de renovación o ampliación aplicables, la Compañía no está obligada a efectuar un reembolso por el solo hecho de que el bono no haya sido utilizado. Si la Compañía impidió un canje razonable durante el período de vigencia, los derechos del cliente se evaluarán conforme a las circunstancias y a la legislación aplicable.",
+          "term": "Caducidad:"
+        },
+        {
+          "number": "6.6",
+          "text": "La vigencia es el período durante el cual el derecho incorporado en el bono puede canjearse conforme a sus condiciones y a la ley. No constituye un plazo de cancelación monetaria ni confiere derecho a reembolso por cambio de opinión durante todo el período de vigencia.",
+          "term": "Vigencia frente a cancelación:"
+        },
+        {
+          "number": "6.7",
+          "text": "Un bono destinado a regalo podrá transferirse conforme a sus condiciones y a la ley. La transferencia no genera por sí misma un nuevo plazo de cancelación ni altera su vigencia.",
+          "term": "Transferencia:"
+        },
+        {
+          "number": "6.8",
+          "text": "Los titulares deben custodiar el código del bono y evitar su uso no autorizado. En caso de extravío, robo o sospecha de uso indebido, podrá contactarse a la Compañía para su investigación. La Compañía podrá suspender temporalmente un bono cuando exista una sospecha razonable, durante el tiempo razonable necesario para investigar. Se respetarán los derechos legales a restituir saldos o reemplazar instrumentos de pago.",
+          "term": "Custodia de códigos de bonos:"
+        },
+        {
+          "number": "6.9",
+          "text": "Un bono no puede reutilizarse una vez agotado íntegramente su derecho. El uso parcial de un bono de valor monetario se registrará conforme al saldo restante y a la ley.",
+          "term": "Prevención de reutilización:"
+        },
+        {
+          "number": "6.10",
+          "text": "Los bonos de valor monetario, bonos de regalo y bonos de crédito se canjearán conforme a las normas legales sobre canje parcial, saldos y cambio. Cuando resulte aplicable el artículo 14G(c) de la Ley de Protección al Consumidor, el consumidor tendrá derecho a recibir cambio en efectivo si la diferencia no excede el 5% del valor nominal del bono o 100 ₪, lo que resulte menor.",
+          "term": "Saldos y cambio:"
+        },
+        {
+          "number": "6.11",
+          "text": "Un bono no puede convertirse en efectivo una vez vencido el derecho de cancelación de la transacción original, salvo en la medida en que la ley confiera un derecho de conversión, restitución o cambio.",
+          "term": "Conversión en efectivo:"
+        },
+        {
+          "number": "6.12",
+          "text": "No se cobrará ningún importe adicional al titular de un bono de servicio específico vigente por el mismo servicio únicamente porque su precio haya aumentado desde la compra. Las mejoras de paquete, los servicios adicionales o la elección de un servicio distinto requieren el pago de la diferencia informada y aprobada previamente.",
+          "term": "Cambios de precio:"
+        },
+        {
+          "number": "6.13",
+          "text": "La cancelación de una compra efectuada a través de un tercero se gestionará según la identidad de la parte contratante, las condiciones de la transacción y la asignación legal de responsabilidades. Esto no exime a la Compañía de las obligaciones que le incumben como prestadora del servicio o emisora del bono.",
+          "term": "Bonos de terceros:"
+        },
+        {
+          "number": "6.14",
+          "text": "Los bonos sujetos al artículo 14G de la Ley de Protección al Consumidor no estarán sometidos a restricciones de canje prohibidas por dicho artículo, incluidas las restricciones prohibidas sobre uso durante promociones o la exigencia de presentar una factura original.",
+          "term": "Bonos de crédito y promociones:"
+        }
+      ]
+    },
+    {
+      "id": "subscriptions",
+      "clauses": [
+        {
+          "number": "7.1",
+          "text": "El precio de la suscripción, el número y duración de las sesiones, la vigencia, las condiciones de uso y las modalidades de terminación se presentarán antes de la compra.",
+          "term": "Condiciones de la suscripción:"
+        },
+        {
+          "number": "7.2",
+          "text": "Los derechos de cancelación se determinan según la naturaleza efectiva y la calificación jurídica del acuerdo, incluido si se trata de una transacción continua, una transacción de plazo fijo o un paquete definido de servicios. La denominación «suscripción» o «paquete multisesión» no determina por sí sola su calificación.",
+          "term": "Clasificación:"
+        },
+        {
+          "number": "7.3",
+          "text": "El uso de algunas sesiones no extingue automáticamente un derecho legal de cancelación. Cuando resulte aplicable el artículo 14E(b1) de la Ley de Protección al Consumidor, el cliente abonará la contraprestación proporcional por el servicio ya prestado.",
+          "term": "Cancelación tras el inicio del servicio:"
+        },
+        {
+          "number": "7.4",
+          "text": "Cuando corresponda un reembolso de suscripción, se calculará conforme al tipo de transacción, el importe pagado, los servicios prestados y las deducciones legales permitidas. No se efectuará ninguna deducción por un servicio no prestado cuando la ley lo prohíba.",
+          "term": "Cálculo del reembolso:"
+        },
+        {
+          "number": "7.5",
+          "text": "La Compañía podrá ofrecer paquetes con descuento bajo condiciones comerciales presentadas antes de la compra. Cuando la ley permita tener en cuenta un beneficio expresamente condicionado al uso íntegro del paquete, el cálculo se basará en las condiciones y los precios documentados al momento de la compra. No se retirarán descuentos de forma retroactiva cuando ello equivalga a un cargo de cancelación prohibido, un cobro irrazonable o una vulneración de un derecho legal de cancelación. Cuando la ley exija una contraprestación proporcional basada en la transacción, el cálculo se ajustará a dicha exigencia.",
+          "term": "Descuentos condicionales en paquetes:"
+        },
+        {
+          "number": "7.6",
+          "text": "Cuando la ley permita utilizar el precio de una sesión individual para calcular reembolsos, el precio aplicable será el presentado y acordado al adquirirse la suscripción. Las actualizaciones de precios posteriores no incrementarán los cargos retroactivos.",
+          "term": "Precio base:"
+        },
+        {
+          "number": "7.7",
+          "text": "Cuando resulte aplicable el artículo 13D de la Ley de Protección al Consumidor, el acuerdo finalizará en un plazo de tres días hábiles desde la entrega de la notificación de cancelación o de seis días hábiles desde su envío por correo certificado, según corresponda, salvo que el consumidor especifique una fecha posterior conforme a la ley. No se cobrarán al consumidor servicios prestados con posterioridad a la terminación, conforme a la ley.",
+          "term": "Terminación de transacciones continuas:"
+        },
+        {
+          "number": "7.8",
+          "text": "Las sesiones reservadas dentro de una suscripción están sujetas a las condiciones de llegada, reprogramación y seguridad de estos Términos. El descuento de una sesión por inasistencia o cancelación tardía deberá ajustarse a las condiciones informadas previamente, a su validez jurídica y a las circunstancias del caso. No se impondrá ningún cobro ni descuento duplicado ilícito por un mismo incidente.",
+          "term": "Reservas de sesiones bajo suscripciones:"
+        },
+        {
+          "number": "7.9",
+          "text": "Las suscripciones podrán utilizarse durante el período definido en el momento de la compra, con sujeción a la ley. La caducidad no menoscaba los derechos que la ley exige respetar tras el vencimiento.",
+          "term": "Vigencia de la suscripción:"
+        },
+        {
+          "number": "7.10",
+          "text": "La renovación o continuidad de la facturación tras el período contractual deberá cumplir las condiciones de la transacción y las disposiciones legales que rigen las transacciones de plazo fijo y continuas. No habrá renovación automática cuando la ley exija consentimiento expreso y este no haya sido otorgado.",
+          "term": "Renovación:"
+        },
+        {
+          "number": "7.11",
+          "text": "Las suscripciones profesionales, incluidos los paquetes de preparación para evaluaciones aeronáuticas, se rigen por las condiciones del paquete adquirido y por la legislación aplicable. Una suscripción recreativa no confiere derecho a servicios profesionales a tarifas recreativas cuando esta distinción haya sido informada antes de la compra.",
+          "term": "Suscripciones profesionales:"
+        }
+      ]
+    },
+    {
+      "id": "pro-services",
+      "clauses": [
+        {
+          "number": "8.1",
+          "text": "La preparación para procesos de selección de aerolíneas, las evaluaciones, la práctica de vuelo y la instrucción profesional tienen por objeto brindar entrenamiento y preparación conforme al paquete adquirido."
+        },
+        {
+          "number": "8.2",
+          "text": "La Compañía no garantiza la superación de una evaluación, la contratación por una aerolínea, la obtención de una licencia o certificación ni ningún resultado profesional concreto."
+        },
+        {
+          "number": "8.3",
+          "text": "El simulador y las actividades profesionales no confieren por sí mismos horas de vuelo ni de instrucción reconocidas por ninguna autoridad aeronáutica, salvo que exista la aprobación correspondiente y se haya informado expresamente."
+        },
+        {
+          "number": "8.4",
+          "text": "No alcanzar el resultado deseado no confiere por sí mismo derecho a reembolso cuando el servicio se haya prestado conforme a los compromisos asumidos por la Compañía."
+        },
+        {
+          "number": "8.5",
+          "text": "El cliente deberá elegir un paquete adecuado a sus necesidades y comunicar con antelación cualquier requerimiento profesional especial."
+        },
+        {
+          "number": "8.6",
+          "text": "Los escenarios específicos, aeropuertos, procedimientos, ejercicios y contenidos profesionales se proporcionarán según las capacidades del sistema y las condiciones acordadas."
+        },
+        {
+          "number": "8.7",
+          "text": "La intervención de un instructor externo, de un tripulante adicional o el uso de equipamiento personal están sujetos a coordinación previa, a las condiciones del paquete y a los requisitos de seguridad."
+        },
+        {
+          "number": "8.8",
+          "text": "Los servicios profesionales están sujetos a los derechos de cancelación correspondientes a su calificación jurídica."
+        }
+      ]
+    },
+    {
+      "id": "fear-of-flying",
+      "clauses": [
+        {
+          "number": "9.1",
+          "text": "Estas actividades tienen como finalidad familiarizar a los participantes con el entorno de vuelo, los sistemas de la aeronave, los procedimientos de vuelo y las sensaciones asociadas mediante explicaciones y práctica en el simulador."
+        },
+        {
+          "number": "9.2",
+          "text": "Salvo indicación expresa en contrario, la actividad no constituye tratamiento médico, terapia psicológica, diagnóstico clínico ni sustituto del asesoramiento profesional cualificado."
+        },
+        {
+          "number": "9.3",
+          "text": "La Compañía no garantiza una reducción determinada de la ansiedad, una curación ni ningún resultado médico o psicológico específico."
+        },
+        {
+          "number": "9.4",
+          "text": "El hecho de no lograr un cambio en las sensaciones del participante no confiere por sí mismo derecho a reembolso cuando el servicio se haya prestado conforme a lo acordado."
+        },
+        {
+          "number": "9.5",
+          "text": "Los participantes pueden solicitar detener la actividad en cualquier momento. El derecho a reembolso por una actividad interrumpida se evaluará según las circunstancias, el motivo de la interrupción y la legislación aplicable."
+        },
+        {
+          "number": "9.6",
+          "text": "Los derechos de cancelación dependen de la calificación real del servicio. La denominación del servicio no extingue los derechos legales."
+        }
+      ]
+    },
+    {
+      "id": "corporate",
+      "clauses": [
+        {
+          "number": "10.1",
+          "text": "Los acuerdos con empresas, organizaciones, instituciones, empleadores y clientes comerciales podrán regirse por una cotización, orden de trabajo o contrato independiente."
+        },
+        {
+          "number": "10.2",
+          "text": "Las condiciones especiales podrán incluir depósitos y pagos anticipados; compromisos sobre el número de participantes; asignación de instructores y personal; reservas exclusivas de instalaciones; contenido e instrucción a medida; compromisos con proveedores externos; plazos de cancelación y reprogramación; e indemnizaciones pactadas."
+        },
+        {
+          "number": "10.3",
+          "text": "Las condiciones comerciales se presentarán al comprador antes de la aprobación del acuerdo."
+        },
+        {
+          "number": "10.4",
+          "text": "Las indemnizaciones pactadas por cancelación deberán ser razonables en relación con el daño previsible al momento de celebrarse el contrato y conformes a la Ley de Contratos (Recursos por Incumplimiento Contractual)."
+        },
+        {
+          "number": "10.5",
+          "text": "La Compañía podrá reclamar indemnización por pérdidas probadas derivadas del incumplimiento, incluidos gastos razonables y compromisos con proveedores, con sujeción a la ley y a la prohibición de doble compensación."
+        },
+        {
+          "number": "10.6",
+          "text": "Las variaciones en el número de participantes no reducen necesariamente el precio cuando se haya acordado previamente que este responde a la asignación de instalaciones, personal o a un compromiso mínimo de participantes."
+        },
+        {
+          "number": "10.7",
+          "text": "Una compra efectuada por una empresa u organización no se considerará automáticamente no sujeta al régimen de consumo cuando las circunstancias y la ley dispongan lo contrario."
+        },
+        {
+          "number": "10.8",
+          "text": "Este capítulo no menoscaba los derechos imperativos del consumidor cuando resulten aplicables."
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "clauses": [
+        {
+          "number": "11.1",
+          "text": "Los participantes y visitantes deben acatar las instrucciones de seguridad y operación impartidas por el personal."
+        },
+        {
+          "number": "11.2",
+          "text": "Se prohíbe operar equipos, sistemas de movimiento, computadoras, paneles de control, interruptores o instalaciones en contra de las instrucciones del personal."
+        },
+        {
+          "number": "11.3",
+          "text": "Se prohíbe el acceso sin autorización a salas de equipos, áreas técnicas, oficinas y zonas no abiertas al público."
+        },
+        {
+          "number": "11.4",
+          "text": "Se prohíbe participar bajo la influencia del alcohol, drogas o sustancias que impidan una participación segura."
+        },
+        {
+          "number": "11.5",
+          "text": "La Compañía podrá denegar o detener la participación cuando exista una preocupación razonable y fundada por la seguridad de los participantes, visitantes, personal o equipamiento."
+        },
+        {
+          "number": "11.6",
+          "text": "La Compañía podrá interrumpir las actividades en casos de violencia, amenazas, acoso, daños intencionados o incumplimientos graves de las instrucciones de seguridad."
+        },
+        {
+          "number": "11.7",
+          "text": "Cuando una actividad se interrumpa debido a la conducta de un participante, el derecho a reembolso dependerá de las circunstancias, la responsabilidad de las partes y la legislación aplicable."
+        },
+        {
+          "number": "11.8",
+          "text": "Quien cause daños a los bienes de la Compañía por negligencia, actos intencionados o uso no autorizado será responsable de los daños ocasionados por sus actos conforme a la ley."
+        },
+        {
+          "number": "11.9",
+          "text": "La Compañía podrá reclamar indemnización por daños probados a equipos, instalaciones o sistemas, incluida su reparación, sustitución y pérdida de uso en la medida en que sea indemnizable conforme a la ley."
+        },
+        {
+          "number": "11.10",
+          "text": "Dichas reclamaciones deberán basarse en la documentación del daño, la responsabilidad de la persona implicada y la relación de causalidad."
+        },
+        {
+          "number": "11.11",
+          "text": "Estos Términos no autorizan el cobro unilateral en un medio de pago por concepto de daños sin la debida autorización o fundamento legal."
+        },
+        {
+          "number": "11.12",
+          "text": "La responsabilidad de un progenitor o tutor por daños causados por un menor se determinará conforme a la ley y a las circunstancias del caso."
+        }
+      ]
+    },
+    {
+      "id": "medical",
+      "clauses": [
+        {
+          "number": "12.1",
+          "text": "Las actividades pueden conllevar estímulos visuales, cambios de iluminación, ruido, sensaciones de movimiento y desplazamiento físico del sistema según la instalación y la actividad."
+        },
+        {
+          "number": "12.2",
+          "text": "Las actividades pueden no resultar adecuadas para algunas personas con trastornos del equilibrio, sensibilidad al movimiento, enfermedades cardíacas, hipertensión grave, sensibilidad a estímulos visuales, embarazo avanzado u otras limitaciones médicas."
+        },
+        {
+          "number": "12.3",
+          "text": "En caso de duda sobre su aptitud, se recomienda a los participantes consultar a un profesional médico cualificado antes de participar."
+        },
+        {
+          "number": "12.4",
+          "text": "Se solicita a los participantes informar al personal sobre cualquier limitación pertinente en la medida necesaria para garantizar una participación segura."
+        },
+        {
+          "number": "12.5",
+          "text": "La Compañía podrá efectuar ajustes de seguridad, como reducir efectos, desactivar el sistema de movimiento o adaptar la actividad según resulte necesario y apropiado."
+        },
+        {
+          "number": "12.6",
+          "text": "Los participantes pueden solicitar detener la actividad en cualquier momento."
+        },
+        {
+          "number": "12.7",
+          "text": "Las restricciones de participación se basarán en criterios de seguridad pertinentes y proporcionados, respetando las obligaciones de accesibilidad y no discriminación."
+        },
+        {
+          "number": "12.8",
+          "text": "La participación no implica la renuncia a derechos relativos a lesiones personales ni exime a la Compañía de la responsabilidad impuesta por la ley."
+        }
+      ]
+    },
+    {
+      "id": "liability",
+      "clauses": [
+        {
+          "number": "13.1",
+          "text": "La Compañía actuará para prestar el servicio reservado conforme a sus condiciones y en el horario programado, observando los requisitos de seguridad pertinentes."
+        },
+        {
+          "number": "13.2",
+          "text": "En caso de fallo técnico, retraso o impedimento temporal, la Compañía podrá ofrecer la finalización del servicio, una prolongación o una nueva cita."
+        },
+        {
+          "number": "13.3",
+          "text": "Una solución alternativa no menoscaba ningún derecho legal de cancelación o restitución."
+        },
+        {
+          "number": "13.4",
+          "text": "Cuando el servicio no se preste por incumplimiento de la Compañía, el reembolso u otros recursos dependerán del alcance del incumplimiento y de la legislación aplicable."
+        },
+        {
+          "number": "13.5",
+          "text": "Cuando el servicio se preste parcialmente, se tendrán en cuenta la naturaleza del incumplimiento, la parte efectivamente prestada y los derechos legales de las partes."
+        },
+        {
+          "number": "13.6",
+          "text": "La Compañía no será responsable de los daños causados únicamente por un acto u omisión de un participante, siempre que la Compañía no haya incumplido ningún deber que le incumba."
+        },
+        {
+          "number": "13.7",
+          "text": "La responsabilidad por pérdidas y gastos se determinará conforme a la ley, incluidos la prueba del daño, la causalidad, la previsibilidad y la mitigación cuando corresponda."
+        },
+        {
+          "number": "13.8",
+          "text": "Se solicita a los participantes y visitantes cuidar sus pertenencias personales. La Compañía no será responsable por extravíos o robos cuando no haya incumplido ningún deber legal."
+        },
+        {
+          "number": "13.9",
+          "text": "La Compañía no garantiza resultados personales, médicos ni profesionales que no hayan sido prometidos expresamente en la transacción."
+        },
+        {
+          "number": "13.10",
+          "text": "La existencia de una cobertura de seguro, si la hubiere, no modifica las responsabilidades legales de las partes ni establece por sí misma derecho a indemnización."
+        },
+        {
+          "number": "13.11",
+          "text": "Nada de lo dispuesto en este capítulo exime a la Compañía de responsabilidad por lesiones personales, dolo ni de ninguna responsabilidad que legalmente no pueda excluirse ni limitarse."
+        }
+      ]
+    },
+    {
+      "id": "intellectual-property",
+      "clauses": [
+        {
+          "number": "14.1",
+          "text": "Los derechos sobre el nombre comercial SimDream, los contenidos originales, diseños, materiales instructivos, fotografías, videos y materiales de marketing pertenecen a la Compañía o a los respectivos titulares de derechos."
+        },
+        {
+          "number": "14.2",
+          "text": "Los derechos sobre el software de simulación, los equipos, los sistemas de hardware y las marcas registradas de proveedores y fabricantes externos pertenecen a sus respectivos titulares."
+        },
+        {
+          "number": "14.3",
+          "text": "La compra de servicios no confiere titularidad, licencia comercial ni derechos independientes de uso sobre la propiedad intelectual de la Compañía o de terceros."
+        },
+        {
+          "number": "14.4",
+          "text": "Se prohíbe copiar, reproducir, distribuir, vender, volver a publicar o utilizar comercialmente contenidos protegidos sin la autorización correspondiente, salvo los usos permitidos por la ley."
+        },
+        {
+          "number": "14.5",
+          "text": "Se prohíbe el acceso no autorizado a los sistemas de la Compañía, la copia de software protegido o información comercial, la interrupción de sistemas, la elusión de medidas de seguridad o la sustracción ilícita de información."
+        },
+        {
+          "number": "14.6",
+          "text": "No se podrá fotografiar ni copiar sin autorización información técnica protegida, pantallas internas de administración, documentos confidenciales ni sistemas que no estén destinados al acceso de los clientes."
+        },
+        {
+          "number": "14.7",
+          "text": "La fotografía privada de la actividad está permitida conforme a las instrucciones del personal, con sujeción a la seguridad, a la privacidad de terceros y a los derechos de propiedad intelectual."
+        },
+        {
+          "number": "14.8",
+          "text": "La fotografía comercial, la producción de contenidos publicitarios o el uso de las instalaciones para producciones comerciales requieren coordinación y aprobación previas, salvo los usos permitidos por la ley."
+        },
+        {
+          "number": "14.9",
+          "text": "Las referencias a fabricantes de aeronaves, modelos de aeronaves y marcas registradas, incluidos Boeing y 737 MAX, se emplean para describir el entorno de simulación y los servicios pertinentes. No implican patrocinio, asociación, certificación ni respaldo oficial del titular de la marca, salvo que dicha aprobación exista efectivamente."
+        },
+        {
+          "number": "14.10",
+          "text": "La Compañía se reserva el derecho a emprender acciones legales para proteger su propiedad intelectual, activos e información comercial conforme a la ley."
+        }
+      ]
+    },
+    {
+      "id": "media-release",
+      "clauses": [
+        {
+          "number": "15.1",
+          "text": "La Compañía podrá grabar las actividades por motivos de seguridad, investigación de incidentes y control de calidad, con sujeción a los requisitos de notificación, proporcionalidad y legislación aplicable."
+        },
+        {
+          "number": "15.2",
+          "text": "El uso comercial o promocional de la imagen, apariencia o voz de un participante identificable requiere el consentimiento exigido por la ley."
+        },
+        {
+          "number": "15.3",
+          "text": "El consentimiento para ser fotografiado no constituye por sí mismo consentimiento para la publicación comercial."
+        },
+        {
+          "number": "15.4",
+          "text": "El consentimiento para fines de marketing se recabará de forma separada y clara, de acuerdo con las finalidades informadas al participante."
+        },
+        {
+          "number": "15.5",
+          "text": "La fotografía y el uso promocional de la imagen de un menor deberán ajustarse a la ley, incluido el consentimiento de uno de los progenitores o del tutor cuando corresponda."
+        },
+        {
+          "number": "15.6",
+          "text": "La negativa a participar en fotografías promocionales no privará al cliente del servicio adquirido."
+        },
+        {
+          "number": "15.7",
+          "text": "Se podrá contactar a la Compañía para solicitar la retirada del consentimiento respecto del uso futuro de materiales grabados. Las solicitudes se tramitarán conforme a la ley y a las circunstancias del uso."
+        },
+        {
+          "number": "15.8",
+          "text": "Los participantes que tomen fotografías en las instalaciones deberán respetar la privacidad de otros participantes, visitantes y del personal."
+        }
+      ]
+    },
+    {
+      "id": "promotions",
+      "clauses": [
+        {
+          "number": "16.1",
+          "text": "Las promociones y descuentos podrán ofrecerse bajo las condiciones publicadas antes de la compra."
+        },
+        {
+          "number": "16.2",
+          "text": "Las promociones, descuentos, cupones y beneficios no son acumulables salvo que se indique expresamente lo contrario o lo exija la ley."
+        },
+        {
+          "number": "16.3",
+          "text": "Las promociones podrán limitarse por período, cantidad, tipo de servicio o colectivo elegible, con sujeción a la legislación aplicable."
+        },
+        {
+          "number": "16.4",
+          "text": "La Compañía podrá modificar o finalizar promociones únicamente respecto de transacciones futuras."
+        },
+        {
+          "number": "16.5",
+          "text": "La finalización de una promoción no afectará ningún derecho ya adquirido mediante una transacción legalmente completada."
+        },
+        {
+          "number": "16.6",
+          "text": "Los cupones gratuitos o beneficios promocionales por los cuales no se haya abonado contraprestación no pueden convertirse en efectivo, salvo cuando la ley lo exija."
+        },
+        {
+          "number": "16.7",
+          "text": "La Compañía podrá impedir el uso de cualquier cupón obtenido fraudulentamente, duplicado de forma ilícita o utilizado en contravención de las condiciones informadas previamente."
+        },
+        {
+          "number": "16.8",
+          "text": "Las condiciones promocionales no menoscaban los derechos legales de cancelación del consumidor."
+        },
+        {
+          "number": "16.9",
+          "text": "Este capítulo no restringe los derechos de canje de bonos de regalo ni de bonos de crédito cuando tales restricciones estén prohibidas por la ley."
+        }
+      ]
+    },
+    {
+      "id": "website",
+      "clauses": [
+        {
+          "number": "17.1",
+          "text": "Los sitios web de la Compañía solo podrán utilizarse con fines lícitos y conforme a estos Términos."
+        },
+        {
+          "number": "17.2",
+          "text": "Se prohíben las reservas falsas, la suplantación de identidad, el uso no autorizado de medios de pago, la explotación ilícita de códigos de bonos y la perturbación de los sistemas de la Compañía."
+        },
+        {
+          "number": "17.3",
+          "text": "Cuando surja una sospecha razonable de fraude, robo o uso no autorizado, la Compañía podrá demorar una transacción o un canje durante el tiempo razonable necesario para su investigación."
+        },
+        {
+          "number": "17.4",
+          "text": "La Compañía podrá adoptar medidas razonables para proteger sus sistemas, bienes, clientes y personal."
+        },
+        {
+          "number": "17.5",
+          "text": "En caso de cobro duplicado o error de pago, la Compañía actuará para corregir el cargo conforme a la ley."
+        },
+        {
+          "number": "17.6",
+          "text": "En caso de error en los precios mostrados, en los detalles del paquete o en las condiciones de la transacción, los derechos de las partes se determinarán conforme al derecho contractual, a la Ley de Protección al Consumidor y a las circunstancias del caso."
+        },
+        {
+          "number": "17.7",
+          "text": "La Compañía velará por el mantenimiento de sus sitios web, pero no garantiza una disponibilidad continua ni un funcionamiento ininterrumpido. Esto no exime a la Compañía de las obligaciones derivadas de contratos celebrados ni de las responsabilidades impuestas por la ley."
+        },
+        {
+          "number": "17.8",
+          "text": "La Compañía podrá conservar y revelar a las partes autorizadas los registros necesarios para investigar sospechas de fraude o proteger sus derechos, con sujeción a la legislación de privacidad y a la normativa aplicable."
+        }
+      ]
+    },
+    {
+      "id": "privacy-appendix",
+      "clauses": [
+        {
+          "number": "18.1",
+          "text": "La Compañía tratará la información personal conforme a la Ley de Protección de la Privacidad, 5741–1981, en su versión modificada, sus reglamentos y demás disposiciones legales aplicables."
+        },
+        {
+          "number": "18.2",
+          "text": "La información personal podrá recopilarse para compras, emisión de bonos, gestión de reservas, prestación de servicios, atención al cliente, contabilidad, seguridad, prevención del fraude y cumplimiento de obligaciones legales."
+        },
+        {
+          "number": "18.3",
+          "text": "En el momento de la recopilación se proporcionará la información exigida por la ley, incluida la identidad y los datos de contacto del responsable del tratamiento; las finalidades de la recopilación; si la entrega de los datos es obligatoria por ley o voluntaria; las posibles consecuencias de no suministrarlos; los destinatarios y finalidades de su divulgación; y los derechos legales de acceso y rectificación."
+        },
+        {
+          "number": "18.4",
+          "text": "La información podrá compartirse con procesadores de pagos, sistemas de reservas, sistemas de gestión de clientes y proveedores de alojamiento, comunicaciones y tecnología, en la medida necesaria para prestar el servicio y conforme a la ley."
+        },
+        {
+          "number": "18.5",
+          "text": "Las transferencias de información fuera de Israel, cuando se lleven a cabo, cumplirán las disposiciones legales aplicables."
+        },
+        {
+          "number": "18.6",
+          "text": "La Compañía aplicará medidas de seguridad de la información conforme a sus obligaciones legales y a los riesgos propios del tratamiento de datos."
+        },
+        {
+          "number": "18.7",
+          "text": "La información se conservará conforme a las finalidades de su recopilación, a las necesidades jurídicas y comerciales legítimas y a los plazos legales de conservación."
+        },
+        {
+          "number": "18.8",
+          "text": "Los mensajes publicitarios se enviarán conforme al artículo 30A de la Ley de Comunicaciones (Telecomunicaciones y Radiodifusión), 5742–1982, y a la legislación aplicable."
+        },
+        {
+          "number": "18.9",
+          "text": "Los clientes podrán darse de baja de las comunicaciones de marketing utilizando los medios legalmente establecidos."
+        },
+        {
+          "number": "18.10",
+          "text": "Los sitios web de la Compañía podrán utilizar cookies y tecnologías similares con fines operativos, de medición, seguridad y marketing, conforme a la política de privacidad y a la ley."
+        },
+        {
+          "number": "18.11",
+          "text": "Las solicitudes para ejercer derechos relativos a la información personal pueden enviarse a desk@simdream.co.il."
+        },
+        {
+          "number": "18.12",
+          "text": "Este capítulo complementa la política de privacidad completa de la Compañía y no sustituye los deberes de información y notificación en el momento de la recopilación.",
+          "action": {
+            "href": "/privacy-policy",
+            "label": "Leer la política de privacidad completa"
+          }
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "clauses": [
+        {
+          "number": "19.1",
+          "text": "La Compañía actuará conforme a la Ley de Igualdad de Derechos para las Personas con Discapacidad, 5758–1998, los reglamentos de accesibilidad y demás disposiciones legales pertinentes."
+        },
+        {
+          "number": "19.2",
+          "text": "La Compañía procurará efectuar los ajustes de accesibilidad exigidos por la naturaleza del servicio y la legislación aplicable."
+        },
+        {
+          "number": "19.3",
+          "text": "La aptitud para participar se determinará con base en criterios de seguridad pertinentes y proporcionados, nunca por discriminación ilícita."
+        },
+        {
+          "number": "19.4",
+          "text": "Las consultas sobre accesibilidad pueden dirigirse a desk@simdream.co.il o al 055-5071307."
+        },
+        {
+          "number": "19.5",
+          "text": "Este capítulo se aplica junto con la declaración de accesibilidad de la Compañía."
+        }
+      ]
+    },
+    {
+      "id": "force-majeure",
+      "clauses": [
+        {
+          "number": "20.1",
+          "text": "Acontecimientos ajenos al control de la Compañía, incluidos guerra, instrucciones del Comando del Frente Interno, desastres naturales, pandemias, huelgas generales, interrupciones de infraestructura o restricciones impuestas por una autoridad competente, pueden afectar la prestación del servicio."
+        },
+        {
+          "number": "20.2",
+          "text": "Cuando un acontecimiento de esta índole impida una actividad o exija su aplazamiento, la Compañía procurará notificar a los clientes afectados y ofrecer una solución razonable según las circunstancias."
+        },
+        {
+          "number": "20.3",
+          "text": "La Compañía podrá ofrecer otra cita, una ampliación de vigencia u otra solución operativa."
+        },
+        {
+          "number": "20.4",
+          "text": "Cuando concurran las condiciones del artículo 18 de la Ley de Contratos (Recursos por Incumplimiento Contractual), 5731–1970, se aplicarán sus disposiciones."
+        },
+        {
+          "number": "20.5",
+          "text": "La ocurrencia de un acontecimiento externo no exime automáticamente a la Compañía de restituir importes ni de cumplir sus compromisos frente a los clientes."
+        },
+        {
+          "number": "20.6",
+          "text": "Cuando la Compañía pueda prestar legalmente el servicio según lo acordado y la inasistencia obedezca a circunstancias personales del cliente, los derechos de cancelación o reembolso se evaluarán conforme a la ley y a las circunstancias."
+        },
+        {
+          "number": "20.7",
+          "text": "La legislación especial, incluidas las disposiciones transitorias sobre ampliaciones de vigencia, cancelación de transacciones o derechos en situaciones de emergencia, se aplicará cuando resulte pertinente."
+        }
+      ]
+    },
+    {
+      "id": "consent",
+      "clauses": [
+        {
+          "number": "21.1",
+          "text": "La Compañía utiliza el correo electrónico y otros canales de comunicación para enviar confirmaciones de compra, bonos, confirmaciones de reserva y actualizaciones del servicio."
+        },
+        {
+          "number": "21.2",
+          "text": "Los clientes deben proporcionar datos correctos y revisar los mensajes relacionados con sus transacciones."
+        },
+        {
+          "number": "21.3",
+          "text": "Si no se recibe una confirmación de reserva o un bono dentro del plazo indicado al momento de la compra, se recomienda al cliente ponerse en contacto con la Compañía."
+        },
+        {
+          "number": "21.4",
+          "text": "La falta de lectura de mensajes, el filtrado como correo no deseado o un fallo de un sistema externo no confieren por sí mismos derechos adicionales de reembolso cuando la Compañía haya cumplido sus obligaciones."
+        },
+        {
+          "number": "21.5",
+          "text": "Esto no exime a la Compañía de sus obligaciones legales de entrega, divulgación o notificación."
+        },
+        {
+          "number": "21.6",
+          "text": "La Compañía podrá conservar registros de transacciones, versiones de estos Términos, confirmaciones de reserva, pagos, bonos, notificaciones de cancelación, correspondencia, prestación de servicios y documentación de reembolsos, conforme a la ley."
+        },
+        {
+          "number": "21.7",
+          "text": "Los registros de la Compañía podrán constituir prueba del acuerdo y de la conducta de las partes, sin menoscabar el derecho del cliente a presentar otras pruebas."
+        },
+        {
+          "number": "21.8",
+          "text": "La Compañía podrá presentar pruebas pertinentes ante emisores de tarjetas, proveedores de servicios de pago, autoridades competentes o tribunales para la resolución de controversias y la protección de sus derechos, con sujeción a la ley."
+        },
+        {
+          "number": "21.9",
+          "text": "Estos Términos no impiden a los clientes dirigirse a emisores de tarjetas o proveedores de servicios de pago para ejercer sus derechos legales."
+        },
+        {
+          "number": "21.10",
+          "text": "Los trámites ante un emisor de tarjeta o procesador de pagos no confieren derecho a obtener una recuperación duplicada de la misma suma."
+        },
+        {
+          "number": "21.11",
+          "text": "La Compañía se reserva el derecho de defenderse frente a reclamaciones monetarias infundadas y reclamar los importes que se le adeuden legalmente."
+        }
+      ]
+    },
+    {
+      "id": "disputes",
+      "clauses": [
+        {
+          "number": "22.1",
+          "text": "Los presentes Términos y los acuerdos correspondientes se rigen por la legislación de Israel, con sujeción a cualquier otra normativa imperativa que resulte aplicable."
+        },
+        {
+          "number": "22.2",
+          "text": "En caso de controversia, se insta a las partes a procurar una solución directa de buena fe."
+        },
+        {
+          "number": "22.3",
+          "text": "Las consultas pueden enviarse a desk@simdream.co.il."
+        },
+        {
+          "number": "22.4",
+          "text": "El contacto previo con la Compañía no es requisito para ejercer derechos de cancelación, presentar una denuncia ante una autoridad competente ni acudir a los tribunales, salvo que una norma imperativa disponga lo contrario."
+        },
+        {
+          "number": "22.5",
+          "text": "La competencia territorial y material se determinará conforme a la ley."
+        },
+        {
+          "number": "22.6",
+          "text": "Nada de lo dispuesto en estos Términos restringe el acceso a los tribunales ni impone un arbitraje que no haya sido legalmente acordado."
+        },
+        {
+          "number": "22.7",
+          "text": "La Compañía se reserva todos los recursos y derechos disponibles conforme a la ley."
+        }
+      ]
+    },
+    {
+      "id": "amendments",
+      "clauses": [
+        {
+          "number": "23.1",
+          "text": "La Compañía podrá modificar estos Términos para transacciones futuras."
+        },
+        {
+          "number": "23.2",
+          "text": "Las modificaciones no se aplicarán de manera retroactiva en perjuicio del cliente ni extinguirán derechos adquiridos en virtud de transacciones anteriores."
+        },
+        {
+          "number": "23.3",
+          "text": "Si alguna disposición fuese declarada inválida o inaplicable, las demás disposiciones continuarán vigentes en la medida de lo posible y conforme a la ley."
+        },
+        {
+          "number": "23.4",
+          "text": "Cuando una disposición entre en conflicto con un requisito legal irrenunciable, prevalecerá dicho requisito legal."
+        },
+        {
+          "number": "23.5",
+          "text": "Las traducciones tienen por objeto facilitar el acceso a las condiciones contractuales en distintos idiomas. Las discrepancias entre versiones lingüísticas se evaluarán según las condiciones presentadas al consumidor, las circunstancias del acuerdo y la legislación aplicable, y no podrán utilizarse para denegar un derecho presentado o prometido al consumidor."
+        },
+        {
+          "number": "23.6",
+          "text": "Estos Términos entran en vigor a partir de su publicación y se aplican a las nuevas transacciones celebradas con posterioridad."
+        }
+      ]
+    }
+  ]
+}

@@ -134,7 +134,7 @@ function judgeUpcomingFlight(facts: RefundFacts): Verdict {
 
 function judge(input: RefundEligibilityInput, facts: RefundFacts): Verdict {
   const { reason, productKind } = input;
-  const { noRefund, endedEarly, subscription, centreFault, fullRefund, freeReschedule } = REFUND_POLICY;
+  const { noRefund, endedEarly, voucher, subscription, centreFault, fullRefund, freeReschedule } = REFUND_POLICY;
 
   if (reason === 'centre_fault') {
     return { outcome: 'centre_fault_review', clauses: [...centreFault.clauses], coverage: 'explicit', amounts: { refundPercent: fullRefund.percent } };
@@ -153,7 +153,7 @@ function judge(input: RefundEligibilityInput, facts: RefundFacts): Verdict {
     };
   }
   if (productKind === 'voucher') {
-    return { outcome: 'manual_review', clauses: [], coverage: 'none', flags: ['voucher_not_covered_by_rules'] };
+    return { outcome: 'manual_review', clauses: [...voucher.clauses], coverage: 'partial', flags: ['voucher_not_covered_by_rules'] };
   }
 
   if (facts.sessionDate === null) {
@@ -181,7 +181,7 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
   const daysSinceOrder = orderDate ? calendarDaysBetween(orderDate, requestedOn) : null;
   const orderWithinRefundWindow = daysSinceOrder === null ? null : daysSinceOrder <= fullRefund.maxDaysSinceOrder;
   const hoursUntil = session ? (session.instant.getTime() - requestedAt.getTime()) / HOUR_MS : null;
-  const lastBusinessDayToCancel = session ? subtractBusinessDays(session.date, fullRefund.minBusinessDaysBeforeSession) : null;
+  const lastBusinessDayToCancel = session ? subtractBusinessDays(session.date, fullRefund.leisureMinNonRestDays) : null;
   const orderLimit = orderDate ? addDaysToYmd(orderDate, fullRefund.maxDaysSinceOrder) : null;
   const sessionStarted = hoursUntil !== null && hoursUntil <= 0;
 

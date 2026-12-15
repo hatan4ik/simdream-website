@@ -55,11 +55,11 @@ const makeSubmission = (overrides: Partial<Parameters<typeof submitRefundRequest
   ...overrides,
 });
 
-describe('flight sessions: the timing rules (4.1 to 4.4)', () => {
-  it('offers full refund (4.3) with free reschedule alternative when recent and >= 2 business days remain', () => {
+describe('flight sessions: the timing rules (Chapter 4)', () => {
+  it('offers statutory refund (4.3) with free reschedule alternative (4.12) when recent and >= 7 non-rest days remain', () => {
     const res = flight({ requestedAt: at('2026-12-07') });
     expect(res).toMatchObject({
-      outcome: 'full_refund_possible', alsoPossible: ['reschedule_free'], clauses: ['4.3', '4.1'],
+      outcome: 'full_refund_possible', alsoPossible: ['reschedule_free'], clauses: ['4.3', '4.12'],
       amounts: { refundPercent: 100 }, coverage: 'explicit', needsStaffConfirmation: true,
       facts: { daysSinceOrder: 6, orderWithinRefundWindow: true, meetsBusinessDayNotice: true, freeRescheduleUntil: '2026-12-16T08:00:00.000Z' },
     });
@@ -76,17 +76,17 @@ describe('flight sessions: the timing rules (4.1 to 4.4)', () => {
     expect(res.refundBlockers).toEqual(within ? [] : ['order_older_than_14_days']);
   });
 
-  it('reads late-night UTC orderDate on Israel calendar and uses earlier of 14-day vs 2-business-day deadline', () => {
+  it('reads late-night UTC orderDate on Israel calendar and uses earlier of 14-day vs 7-non-rest-day deadline', () => {
     expect(flight({ requestedAt: at('2026-12-15'), orderDate: '2026-11-30T22:30:00Z', sessionDateTime: '2026-12-31T10:00' }).facts.daysSinceOrder).toBe(14);
     expect(flight({ requestedAt: at('2026-12-07'), sessionDateTime: '2026-12-31T10:00' }).facts.fullRefundDeadline).toBe('2026-12-15');
   });
 
   it.each([
-    ['exact 24h free', '2026-12-08', '2026-12-09T10:00', at('2026-12-08'), 24, 'reschedule_free', '4.1'],
-    ['23h59m fee', '2026-12-08', '2026-12-09T10:00', at('2026-12-08', '10:01'), 23.98, 'reschedule_fee', '4.2'],
-    ['autumn DST 25h free', '2026-10-20', '2026-10-25T12:00', new Date('2026-10-24T12:00:00+03:00'), 25, 'reschedule_free', '4.1'],
-    ['autumn DST 23.5h fee', '2026-10-20', '2026-10-25T12:00', new Date('2026-10-24T13:30:00+03:00'), 23.5, 'reschedule_fee', '4.2'],
-    ['spring DST 23h fee', '2026-03-20', '2026-03-27T12:00', new Date('2026-03-26T12:00:00+02:00'), 23, 'reschedule_fee', '4.2'],
+    ['exact 24h free', '2026-12-08', '2026-12-09T10:00', at('2026-12-08'), 24, 'reschedule_free', '4.12'],
+    ['23h59m fee', '2026-12-08', '2026-12-09T10:00', at('2026-12-08', '10:01'), 23.98, 'reschedule_fee', '4.13'],
+    ['autumn DST 25h free', '2026-10-20', '2026-10-25T12:00', new Date('2026-10-24T12:00:00+03:00'), 25, 'reschedule_free', '4.12'],
+    ['autumn DST 23.5h fee', '2026-10-20', '2026-10-25T12:00', new Date('2026-10-24T13:30:00+03:00'), 23.5, 'reschedule_fee', '4.13'],
+    ['spring DST 23h fee', '2026-03-20', '2026-03-27T12:00', new Date('2026-03-26T12:00:00+02:00'), 23, 'reschedule_fee', '4.13'],
   ] as const)('24-hour line (%s)', (_label, orderDate, sessionDateTime, requestedAt, expectedHours, outcome, clause) => {
     const res = flight({ orderDate, sessionDateTime, requestedAt });
     expect(res.outcome).toBe(outcome);
@@ -102,11 +102,11 @@ describe('flight sessions: the timing rules (4.1 to 4.4)', () => {
   });
 
   it.each([
-    ['Sunday session', '2026-12-13T10:00', at('2026-12-09', '23:30'), at('2026-12-10', '09:00'), '2026-12-09'],
-    ['Monday session', '2026-12-14T10:00', at('2026-12-10'), at('2026-12-11'), '2026-12-10'],
-    ['Thursday session', '2026-12-10T10:00', at('2026-12-08', '23:00'), at('2026-12-09'), '2026-12-08'],
-    ['weekend request', '2026-12-15T10:00', at('2026-12-12'), at('2026-12-14'), '2026-12-13'],
-  ] as const)('2 business days cutoff (%s)', (_label, sessionDateTime, inTime, tooLate, deadline) => {
+    ['Sunday session', '2026-12-13T10:00', at('2026-12-02', '23:30'), at('2026-12-03', '09:00'), '2026-12-02'],
+    ['Monday session', '2026-12-14T10:00', at('2026-12-03'), at('2026-12-06'), '2026-12-03'],
+    ['Thursday session', '2026-12-17T10:00', at('2026-12-08', '23:00'), at('2026-12-09'), '2026-12-08'],
+    ['weekend request', '2026-12-15T10:00', at('2026-12-05'), at('2026-12-07'), '2026-12-06'],
+  ] as const)('7 non-rest days leisure cutoff (Clause 4.3, %s)', (_label, sessionDateTime, inTime, tooLate, deadline) => {
     const ok = flight({ sessionDateTime, requestedAt: inTime });
     expect(ok.outcome).toBe('full_refund_possible');
     expect(ok.facts.fullRefundDeadline).toBe(deadline);
@@ -117,7 +117,7 @@ describe('flight sessions: the timing rules (4.1 to 4.4)', () => {
 
   it('handles session day, exact start, no-show, past "other", bare/offset/Date inputs, missing dates, and illness', () => {
     expect(flight({ requestedAt: at('2026-12-09', '08:00'), sessionDateTime: '2026-12-09T18:00' })).toMatchObject({
-      outcome: 'no_refund_window', clauses: ['4.4', '4.2'], alsoPossible: ['reschedule_fee'],
+      outcome: 'no_refund_window', clauses: ['4.16', '4.13'], alsoPossible: ['reschedule_fee'],
       amounts: { rescheduleFeeIls: 150 }, facts: { sessionIsToday: true },
     });
 
@@ -130,7 +130,7 @@ describe('flight sessions: the timing rules (4.1 to 4.4)', () => {
     });
 
     expect(flight({ requestedAt: at('2026-12-12'), sessionDateTime: '2026-12-09T18:00', reason: 'other' })).toMatchObject({
-      outcome: 'manual_review', clauses: ['4.4', '4.5'], coverage: 'partial',
+      outcome: 'manual_review', clauses: ['4.16', '4.8'], coverage: 'partial',
     });
 
     const bare = flight({ requestedAt: at('2026-12-07'), sessionDateTime: '2026-12-17' });
@@ -163,7 +163,7 @@ describe('other products, staff priority, input handling & invariants', () => {
   it('routes centre faults, subscriptions, gift vouchers, and duplicate payments accurately', () => {
     for (const requestedAt of [at('2026-12-07'), at('2026-12-09', '19:00')]) {
       expect(flight({ requestedAt, reason: 'centre_fault', sessionDateTime: '2026-12-09T18:00' })).toMatchObject({
-        outcome: 'centre_fault_review', clauses: ['5.1', '5.2'], amounts: { refundPercent: 100 },
+        outcome: 'centre_fault_review', clauses: ['4.11', '13.4'], amounts: { refundPercent: 100 },
       });
     }
 
@@ -171,7 +171,7 @@ describe('other products, staff priority, input handling & invariants', () => {
       productKind: 'subscription', reason: 'subscription', requestedAt: at('2026-12-07'),
       subscription: { paidIls: 4_000, usedSessions: { 60: 1, 90: 1 } },
     });
-    expect(subKnown).toMatchObject({ outcome: 'subscription_prorata', clauses: ['4.6'], amounts: { subscription: { usedValueIls: 1_500, refundIls: 2_500 } } });
+    expect(subKnown).toMatchObject({ outcome: 'subscription_prorata', clauses: ['7.4'], amounts: { subscription: { usedValueIls: 1_540, refundIls: 2_460 } } });
     expect(subKnown.staff.flags).not.toContain('subscription_check_used_sessions');
 
     const subUnknown = evaluateRefundEligibility({ productKind: 'subscription', reason: 'subscription', requestedAt: at('2026-12-07') });
@@ -179,7 +179,7 @@ describe('other products, staff priority, input handling & invariants', () => {
     expect(subUnknown.staff.flags).toContain('subscription_check_used_sessions');
 
     const voucher = evaluateRefundEligibility({ productKind: 'voucher', reason: 'gift_voucher', orderDate: '2026-12-01', requestedAt: at('2026-12-20') });
-    expect(voucher).toMatchObject({ outcome: 'manual_review', coverage: 'none', clauses: [], facts: { orderWithinRefundWindow: false } });
+    expect(voucher).toMatchObject({ outcome: 'manual_review', coverage: 'partial', clauses: ['4.2', '6.3'], facts: { orderWithinRefundWindow: false } });
     expect(voucher.staff.flags).toContain('voucher_not_covered_by_rules');
 
     const dup = flight({ requestedAt: at('2026-12-07'), reason: 'duplicate_payment' });
@@ -350,7 +350,7 @@ describe('Israel wall-clock, business days, subscription refund & policy constan
   });
 
   it.each<[Parameters<typeof computeSubscriptionRefund>[0], ReturnType<typeof computeSubscriptionRefund>]>([
-    [{ paidIls: 4_000, usedSessions: { 60: 2, 90: 1 } }, { usedValueIls: 2_150, refundIls: 1_850 }],
+    [{ paidIls: 4_000, usedSessions: { 60: 2, 90: 1 } }, { usedValueIls: 2_230, refundIls: 1_770 }],
     [{ paidIls: 2_000, usedSessions: { 30: 1 } }, { usedValueIls: 450, refundIls: 1_550 }],
     [{ paidIls: 1_000, usedSessions: {} }, { usedValueIls: 0, refundIls: 1_000 }],
     [{ paidIls: 500, usedSessions: { 90: 1 } }, { usedValueIls: 850, refundIls: 0 }],
@@ -367,25 +367,38 @@ describe('Israel wall-clock, business days, subscription refund & policy constan
     expect(computeSubscriptionRefund(input)).toEqual(expected);
   });
 
-  it('matches owner rules constants and 30m/90m catalog prices', () => {
-    expect(REFUND_POLICY.freeReschedule).toMatchObject({ clause: '4.1', minHoursBeforeSession: 24 });
-    expect(REFUND_POLICY.rescheduleFee).toMatchObject({ clause: '4.2', amountIls: 150 });
-    expect(REFUND_POLICY.fullRefund).toMatchObject({ clause: '4.3', percent: 100, maxDaysSinceOrder: 14, minBusinessDaysBeforeSession: 2 });
-    expect(REFUND_POLICY.noRefund.clause).toBe('4.4');
-    expect(REFUND_POLICY.subscription.fullSessionPriceIls).toEqual({ 30: 450, 60: 650, 90: 850 });
-    expect(REFUND_POLICY.response).toMatchObject({ clause: '12.1', days: 14 });
+  it('matches 2026.12 rules constants and 30m/60m/90m catalog prices', () => {
+    expect(REFUND_POLICY.rulesPath).toBe('/rules#changes');
+    expect(REFUND_POLICY.freeReschedule).toMatchObject({ clause: '4.12', minHoursBeforeSession: 24 });
+    expect(REFUND_POLICY.rescheduleFee).toMatchObject({ clause: '4.13', amountIls: 150 });
+    expect(REFUND_POLICY.fullRefund).toMatchObject({
+      clause: '4.3',
+      percent: 100,
+      maxDaysSinceOrder: 14,
+      leisureMinNonRestDays: 7,
+      minBusinessDaysBeforeSession: 2,
+      cancellationFeePercent: 5,
+      cancellationFeeCapIls: 100,
+      extendedWindowMonths: 4,
+    });
+    expect(REFUND_POLICY.noRefund.clause).toBe('4.16');
+    expect(REFUND_POLICY.subscription.clause).toBe('7.4');
+    expect(REFUND_POLICY.subscription.fullSessionPriceIls).toEqual({ 30: 450, 60: 690, 90: 850 });
+    expect(REFUND_POLICY.centreFault.clauses).toEqual(['4.11', '13.4']);
+    expect(REFUND_POLICY.response).toMatchObject({ clause: '4.23', days: 14 });
 
     const price = (m: number) =>
       SIMULATOR_PACKAGES.find((p) => p.durationMinutes === m && !p.id.includes('pro') && !p.id.includes('fear'))?.priceIls;
     expect(REFUND_POLICY.subscription.fullSessionPriceIls[30]).toBe(price(30));
+    expect(REFUND_POLICY.subscription.fullSessionPriceIls[60]).toBe(price(60));
     expect(REFUND_POLICY.subscription.fullSessionPriceIls[90]).toBe(price(90));
   });
 });
 
-describe('the /refund page is unlisted & refund copy is cached', () => {
+describe('the /refund page is noindex/nofollow, surfaced in Footer (§14ט(ב)(4)) & refund copy is cached', () => {
   const readRepoFile = (file: string) => readFileSync(path.join(REPO_ROOT, file), 'utf8');
 
-  it('enforces noindex/nofollow, excludes /refund from sitemap/llms/robots/navigation, and keeps API no-store', async () => {
+  it('enforces noindex/nofollow, excludes /refund from sitemap/llms/robots/header, allows statutory Footer link, and keeps API no-store', async () => {
     expect(readRepoFile('app/(public)/refund/layout.tsx')).toMatch(/robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/);
     expect(PUBLIC_SITE_ROUTES.map((r) => r.path)).not.toContain('/refund');
     expect(sitemap().map((e) => e.url).filter((u) => /\/refund/.test(u))).toEqual([]);
@@ -401,7 +414,10 @@ describe('the /refund page is unlisted & refund copy is cached', () => {
       .map((f) => path.relative(REPO_ROOT, f))
       .filter((f) => !/^(components\/refund|lib\/refund|app\/\(public\)\/refund|app\/api\/refund-requests)\//.test(f))
       .filter((f) => /['"`]\/refund(?:['"`/?#])/.test(readRepoFile(f)));
-    expect(linkers.filter((f) => !/^(components\/legal\/RulesContentView\.tsx|lib\/legal\/anchors\.ts)$/.test(f))).toEqual([]);
+    expect(
+      linkers.filter((f) => !/^(components\/layout\/Footer\.tsx|components\/legal\/RulesContentView\.tsx|lib\/legal\/anchors\.ts)$/.test(f))
+    ).toEqual([]);
+    expect(linkers).toContain('components/layout/Footer.tsx');
 
     const he = refundCopyFor('he');
     expect(he.header.title).not.toBe(refundCopyFor('en').header.title);

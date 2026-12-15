@@ -218,7 +218,7 @@ export function VoucherLivePreview({
             <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
               <span>{t.vouchers.cardRedeemableNote}</span>
               <span className="text-emerald-400 font-mono font-semibold shrink-0 ms-2">
-                {t.vouchers.validityPeriod}
+                {t.vouchers.giftCardValidityPeriod}
               </span>
             </div>
           </div>

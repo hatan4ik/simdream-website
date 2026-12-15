@@ -3,7 +3,7 @@ import type { LegalLanguage } from './types';
 
 /**
  * Interface copy of the `/rules` and `/privacy-policy` pages (header, highlight cards, notices,
- * table-of-contents label, contact box) in all six languages. The long clause text is not here:
+ * table-of-contents label, contact box) in all seven languages. The long clause text is not here:
  * it lives in `lib/legal/content/*` and is loaded per language.
  */
 
@@ -16,7 +16,7 @@ export interface RulesPageCopy {
   versionLabel: string;
   tocLabel: string;
   loading: string;
-  /** Shown to translated non-Hebrew/non-English visitors noting that the Hebrew original prevails legally. */
+  /** Shown to non-Hebrew visitors explaining Clause 23.5 on how language versions are construed. */
   translationNotice: string | null;
   ageBadge: string;
   ageTitle: string;
@@ -61,11 +61,12 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     badge: 'OFFICIAL FACILITY RULES & TERMS OF USE',
     title: 'Facility Rules, Terms & Conditions — Sim Dream Israel',
     legalLine: LEGAL_LINES.en,
-    address: `Facility Address: ${address.streetEn}, ${address.cityEn} | Official Domains: simdream.co.il, simdream.aero`,
+    address: `Facility Address: ${address.streetEn}, ${address.cityEn} | Official Domains: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Version',
     tocLabel: 'Contents',
     loading: 'Loading the full text…',
-    translationNotice: null,
+    translationNotice:
+      'This English version makes our contractual terms accessible. Under Clause 23.5, any conflict between language versions is assessed according to the terms presented to the consumer, the circumstances of the agreement and applicable law, and shall never be used to deny a right presented or promised to the consumer.',
     ageBadge: 'Age Requirements',
     ageTitle: 'Simulator Entry: Age 10+',
     ageDesc: 'Participants aged 10–15 require adult supervision. Online booking & payment require age 18+.',
@@ -74,9 +75,9 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     arrivalDesc:
       'Delays over 10 minutes may result in a shortened session (without refund for lost time) or rescheduling fees.',
     natureBadge: 'Nature of Service',
-    natureTitle: 'Experiential Facility & Briefing',
+    natureTitle: 'Experiential & Training Simulator Facility',
     natureDesc:
-      'Session duration includes pre-flight briefing. The simulator is an entertainment facility, not for official licensing.',
+      'Session duration includes pre-flight briefing. The facility provides recreational experiences and professional simulator preparation; it does not grant aviation authority flight hours or pilot licensing.',
     contactQuestion: 'Questions Regarding Facility Rules or an Existing Booking?',
     privacyLink: 'View Privacy Policy →',
   },
@@ -84,7 +85,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     badge: 'תקנון ותנאי שימוש רשמיים • SIM DREAM ISRAEL',
     title: 'תקנון ותנאי שימוש – סימדרים ישראל',
     legalLine: LEGAL_LINES.he,
-    address: `כתובת המרכז: ${address.streetHe}, ${address.cityHe} | אתרים רשמיים: simdream.co.il, simdream.aero`,
+    address: `כתובת המרכז: ${address.streetHe}, ${address.cityHe} | אתרים רשמיים: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'גרסה',
     tocLabel: 'תוכן העניינים',
     loading: 'טוען את הנוסח המלא…',
@@ -97,9 +98,9 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     arrivalDesc:
       'איחור העולה על 10 דקות עלול לגרור קיצור של זמן הסשן (ללא החזר כספי) או דחיית המועד בכפוף לדמי שינוי.',
     natureBadge: 'אופי השירות והתדריך',
-    natureTitle: 'מתקן חוויה ובידור בליווי מדריך',
+    natureTitle: 'מרכז סימולציית טיסה חווייתי ומקצועי',
     natureDesc:
-      'משך השירות כולל תדריך מקדים בתא הטייס. הסימולטור הוא מתקן בידור ואינו מיועד להכשרה מקצועית או רישוי.',
+      'משך השירות כולל תדריך מקדים בתא הטייס. המרכז מספק חוויות טיסה והכנה מקצועית בסימולטור, ואינו מעניק שעות טיסה מוכרות או רישוי תעופתי.',
     contactQuestion: 'שאלות לגבי התקנון או הזמנה קיימת?',
     privacyLink: 'למדיניות הפרטיות ←',
   },
@@ -107,12 +108,12 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     badge: 'ОФИЦИАЛЬНЫЙ РЕГЛАМЕНТ И ПРАВИЛА • SIM DREAM ISRAEL',
     title: 'Правила и условия посещения — Sim Dream Israel',
     legalLine: LEGAL_LINES.ru,
-    address: `Адрес: ${address.streetEn}, Тель-Авив | Официальные сайты: simdream.co.il, simdream.aero`,
+    address: `Адрес: ${address.streetEn}, Тель-Авив | Официальные сайты: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Версия',
     tocLabel: 'Содержание',
     loading: 'Загрузка полного текста…',
     translationNotice:
-      'Настоящие правила переведены на русский язык для вашего удобства. Официальной и юридически превалирующей версией в соответствии с законодательством Государства Израиль является оригинал на иврите.',
+      'Настоящий перевод предназначен для удобного ознакомления с условиями договора. Согласно пункту 23.5, любые расхождения между языковыми версиями оцениваются с учётом условий, представленных потребителю, обстоятельств заключения договора и применимого права, и не могут использоваться для лишения потребителя права, которое было ему представлено или обещано.',
     ageBadge: 'Возрастные ограничения',
     ageTitle: 'Вход в симулятор: от 10 лет и старше',
     ageDesc: 'Посетители от 10 до 15 лет допускаются в сопровождении взрослого. Онлайн-бронирование — с 18 лет.',
@@ -121,9 +122,9 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     arrivalDesc:
       'Опоздание более чем на 10 минут может привести к сокращению времени сессии или переносу слота.',
     natureBadge: 'Формат услуги',
-    natureTitle: 'Интерактивный опыт с пилотом-инструктором',
+    natureTitle: 'Центр развлекательной и профессиональной симуляции',
     natureDesc:
-      'Включает предполетный брифинг. Симулятор является развлекательным комплексом и не выдает лицензий.',
+      'Включает предполётный брифинг. Центр предлагает развлекательные полёты и профессиональную подготовку на симуляторе, но не засчитывает лётные часы и не выдаёт авиационных лицензий.',
     contactQuestion: 'Вопросы по регламенту посещения или существующей брони?',
     privacyLink: 'Политика конфиденциальности →',
   },
@@ -131,12 +132,12 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     badge: 'RÈGLEMENT OFFICIEL DU CENTRE • SIM DREAM ISRAEL',
     title: 'Règlement Intérieur et Conditions Générales — Sim Dream Israel',
     legalLine: LEGAL_LINES.fr,
-    address: `Adresse : ${address.streetEn}, Tel Aviv | Domaines officiels : simdream.co.il, simdream.aero`,
+    address: `Adresse : ${address.streetEn}, Tel Aviv | Domaines officiels : www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Version',
     tocLabel: 'Sommaire',
     loading: 'Chargement du texte complet…',
     translationNotice:
-      'Ce règlement est traduit en français pour votre commodité. Conformément à la législation israélienne, la version originale en hébreu fait juridiquement foi en cas de divergence.',
+      'Cette version française vise à rendre nos conditions contractuelles accessibles. Conformément à l’article 23.5, toute divergence entre versions linguistiques est appréciée selon les conditions présentées au consommateur, les circonstances du contrat et le droit applicable, et ne peut jamais priver le consommateur d’un droit qui lui a été présenté ou promis.',
     ageBadge: 'Conditions d’âge',
     ageTitle: 'Accès au simulateur : dès 10 ans et plus',
     ageDesc: 'Les participants de 10 à 15 ans doivent être accompagnés d’un adulte. Réservation dès 18 ans.',
@@ -145,9 +146,9 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     arrivalDesc:
       'Tout retard supérieur à 10 minutes peut entraîner l’écourtement de la session ou des frais de report.',
     natureBadge: 'Nature du service',
-    natureTitle: 'Centre expérientiel avec instructeur',
+    natureTitle: 'Centre de simulation récréative et professionnelle',
     natureDesc:
-      'La durée inclut le briefing en cabine. Le simulateur est une expérience de divertissement sans visée de brevet officiel.',
+      'La durée inclut le briefing en cabine. Le centre propose des vols d’expérience et une préparation professionnelle sur simulateur ; il ne délivre ni heures de vol homologuées ni licence aéronautique.',
     contactQuestion: 'Des questions concernant le règlement ou une réservation ?',
     privacyLink: 'Politique de Confidentialité →',
   },
@@ -155,12 +156,12 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     badge: 'اللائحة الرسمية وشروط الاستخدام • SIM DREAM ISRAEL',
     title: 'شروط الاستخدام واللوائح الرسمية — سيم دريم إسرائيل',
     legalLine: LEGAL_LINES.ar,
-    address: `العنوان: ${address.streetEn}، تل أبيب | المواقع الرسمية: simdream.co.il, simdream.aero`,
+    address: `العنوان: ${address.streetEn}، تل أبيب | المواقع الرسمية: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'الإصدار',
     tocLabel: 'المحتويات',
     loading: 'جارٍ تحميل النص الكامل…',
     translationNotice:
-      'تُعرض هذه اللائحة الكاملة مترجمة إلى اللغة العربية لتسهيل القراءة. وبموجب القانون الإسرائيلي، تسري النسخة الأصلية باللغة العبرية وتكون هي المعتمدة قانونياً عند أي تعارض.',
+      'تُعرض هذه النسخة العربية لتسهيل الوصول إلى الشروط التعاقدية. ووفقاً للبند 23.5، يُقيَّم أي تعارض بين النسخ اللغوية وفق الشروط التي عُرضت على المستهلك وظروف التعاقد والقانون الواجب التطبيق، ولا يجوز استخدامه لحرمان المستهلك من أي حق عُرض عليه أو وُعد به.',
     ageBadge: 'شروط العمر والمرافقة',
     ageTitle: 'دخول قمرة المحاكاة: من عمر 10 سنوات فما فوق',
     ageDesc: 'المشاركون بين 10 و15 عاماً يشترط مرافقة شخص بالغ. الحجز والدفع متاحان لمن هم في سن 18 فما فوق.',
@@ -169,9 +170,9 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     arrivalDesc:
       'التأخير لأكثر من 10 دقائق قد يؤدي إلى تقليص وقت الجلسة دون تعويض أو إعادة جدولتها برسوم.',
     natureBadge: 'طبيعة الخدمة',
-    natureTitle: 'تجربة طيران ترفيهية بإشراف مدرب',
+    natureTitle: 'مركز محاكاة طيران ترفيهي ومهني',
     natureDesc:
-      'تشمل مدة الجلسة إيجازاً تعريفياً مسبقاً. المحاكي مخصص للتجربة والترفيه ولا يعد ترخيصاً رسمياً.',
+      'تشمل مدة الجلسة إيجازاً تعريفياً مسبقاً. يقدّم المركز تجارب طيران ترفيهية وإعداداً مهنياً على المحاكي، ولا يمنح ساعات طيران معتمدة أو ترخيص طيار رسمياً.',
     contactQuestion: 'هل لديك استفسارات بخصوص اللائحة أو حجز قائم؟',
     privacyLink: 'سياسة الخصوصية ←',
   },
@@ -179,12 +180,12 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     badge: 'NORMAS OFICIALES Y CONDICIONES DE USO • SIM DREAM ISRAEL',
     title: 'Normas del centro y condiciones de uso — Sim Dream Israel',
     legalLine: LEGAL_LINES.es,
-    address: `Dirección del centro: ${address.streetEn}, ${address.cityEn} | Dominios oficiales: simdream.co.il, simdream.aero`,
+    address: `Dirección del centro: ${address.streetEn}, ${address.cityEn} | Dominios oficiales: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Versión',
     tocLabel: 'Contenido',
     loading: 'Cargando el texto completo…',
     translationNotice:
-      'Estas normas completas se ofrecen traducidas al español para tu comodidad. Conforme a la legislación israelí, la versión original en hebreo prevalece a efectos legales en caso de discrepancia.',
+      'Esta versión en español facilita el acceso a nuestras condiciones contractuales. Conforme a la cláusula 23.5, cualquier discrepancia entre versiones lingüísticas se evaluará según las condiciones presentadas al consumidor, las circunstancias del contrato y la legislación aplicable, y nunca se utilizará para privar al consumidor de un derecho que se le haya presentado o prometido.',
     ageBadge: 'Requisitos de edad',
     ageTitle: 'Acceso al simulador a partir de 10 años',
     ageDesc: 'Las personas de 10 a 15 años deben estar acompañadas por un adulto. La reserva y el pago online requieren ser mayor de 18 años.',
@@ -192,8 +193,8 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     arrivalTitle: 'Llega 5 minutos antes de tu sesión',
     arrivalDesc: 'Los retrasos de más de 10 minutos pueden acortar la sesión sin reembolso del tiempo perdido o requerir costes de cambio.',
     natureBadge: 'Naturaleza del servicio',
-    natureTitle: 'Centro de experiencias y briefing',
-    natureDesc: 'La duración incluye el briefing previo al vuelo. El simulador es una experiencia de entretenimiento y no otorga una licencia oficial.',
+    natureTitle: 'Centro de simulación recreativa y profesional',
+    natureDesc: 'La duración incluye el briefing previo al vuelo. El centro ofrece experiencias recreativas y preparación profesional en simulador; no otorga horas de vuelo oficiales ni licencias aeronáuticas.',
     contactQuestion: '¿Tienes preguntas sobre las normas o una reserva existente?',
     privacyLink: 'Ver política de privacidad →',
   },
@@ -201,12 +202,12 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     badge: 'OFFIZIELLE NUTZUNGSBEDINGUNGEN & REGELN • SIM DREAM ISRAEL',
     title: 'Hausordnung & Nutzungsbedingungen — Sim Dream Israel',
     legalLine: LEGAL_LINES.de,
-    address: `Adresse des Zentrums: ${address.streetEn}, ${address.cityEn} | Offizielle Domains: simdream.co.il, simdream.aero`,
+    address: `Adresse des Zentrums: ${address.streetEn}, ${address.cityEn} | Offizielle Domains: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Version',
     tocLabel: 'Inhalt',
     loading: 'Vollständiger Text wird geladen…',
     translationNotice:
-      'Diese vollständige Hausordnung wird zu Ihrer Information auf Deutsch bereitgestellt. Gemäß israelischem Recht ist im Zweifelsfall die hebräische Originalfassung rechtlich maßgeblich.',
+      'Diese deutsche Fassung macht unsere Vertragsbedingungen zugänglich. Gemäß Ziffer 23.5 wird jede Abweichung zwischen Sprachfassungen anhand der dem Verbraucher vorgelegten Bedingungen, der Umstände des Vertragsschlusses und des geltenden Rechts beurteilt und darf niemals dazu genutzt werden, dem Verbraucher ein vorgelegtes oder zugesichertes Recht zu entziehen.',
     ageBadge: 'Altersvorgaben',
     ageTitle: 'Simulator-Zutritt: Ab 10 Jahren',
     ageDesc: 'Teilnehmer von 10–15 Jahren benötigen die Begleitung eines Erwachsenen. Online-Buchung & Zahlung ab 18 Jahren.',
@@ -214,8 +215,8 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     arrivalTitle: '5 Minuten vor dem Termin erscheinen',
     arrivalDesc: 'Verspätungen über 10 Minuten können zu einer verkürzten Session (ohne Erstattung) oder Umbuchungsgebühren führen.',
     natureBadge: 'Art der Leistung',
-    natureTitle: 'Erlebniszentrum & Briefing',
-    natureDesc: 'Die Dauer beinhaltet das Briefing im Cockpit. Der Simulator ist eine Erlebnis- und Trainingsanlage, keine Lizenzierungsstelle.',
+    natureTitle: 'Erlebnis- und Trainings-Simulatorzentrum',
+    natureDesc: 'Die Dauer beinhaltet das Briefing im Cockpit. Das Zentrum bietet Freizeit-Flugerlebnisse und professionelle Simulator-Vorbereitung, verleiht jedoch keine anerkannten Flugstunden oder Pilotenlizenzen.',
     contactQuestion: 'Fragen zu den Regeln oder zu einer bestehenden Buchung?',
     privacyLink: 'Datenschutzerklärung ansehen →',
   },

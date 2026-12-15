@@ -134,7 +134,7 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
   vouchers: {
     title: 'Cadeaux et cartes cadeaux simulateur Boeing 737 MAX | Sim Dream Tel-Aviv',
     description:
-      `Offrez un vol en simulateur Boeing 737 MAX à Tel-Aviv : certificats cadeaux de vol (${F.discovery30Price}–${F.pro120Price}) ou cartes cadeaux numériques (${F.giftCardMin}–${F.giftCardMax}), envoyés immédiatement par e-mail. Valables 12 mois, date libre.`,
+      `Offrez un vol en simulateur Boeing 737 MAX à Tel-Aviv : certificats cadeaux de vol (${F.discovery30Price}–${F.pro120Price}, valables 2 ans) ou cartes cadeaux numériques (${F.giftCardMin}–${F.giftCardMax}, valables 5 ans), envoyés immédiatement par e-mail. Date libre.`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'certificat cadeau simulateur de vol Israël',

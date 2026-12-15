@@ -38,12 +38,12 @@ const PRIVACY_LOADERS: Record<LegalIntlLanguage, ModuleLoader<PrivacyBody>> = {
   de: () => import('./content/privacy.de'),
 };
 
-/** Rules clauses 1 to 12 and the privacy appendix in the page language. */
+/** Rules chapters 1 to 23 (2026.12 Terms) in the page language. */
 export function loadRulesCoreIntl(language: LegalIntlLanguage): Promise<LegalBody> {
   return memoLoad(`rules-core:${language}`, RULES_CORE_LOADERS[language]);
 }
 
-/** Rules clauses 13 to 15 in the page language. */
+/** Rules chapter 24 (SimDream Crew Club & Wingman Referrals) in the page language. */
 export function loadRulesExtraIntl(language: LegalIntlLanguage): Promise<LegalBody> {
   return memoLoad(`rules-extra:${language}`, RULES_EXTRA_LOADERS[language]);
 }

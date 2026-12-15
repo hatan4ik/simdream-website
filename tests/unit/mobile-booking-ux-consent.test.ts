@@ -129,7 +129,7 @@ describe('ConsentBlock unified checkout consent', () => {
   };
 
   it.each(ALL_LANGUAGES)(
-    'renders exactly one unchecked checkbox with rules, refunds, privacy and media links in order (%s)',
+    'renders exactly one unchecked checkbox with rules, refunds and privacy links in order without media-release bundling (%s)',
     (language) => {
       const html = renderInLanguage(
         language,
@@ -142,22 +142,24 @@ describe('ConsentBlock unified checkout consent', () => {
       expect(html).not.toContain('data-consent-agreement="media"');
       expect(html).not.toContain('checked=""');
 
-      // All 4 links appear in order: rules -> refunds -> privacy -> media (/rules#media-release).
+      // All 3 links appear in order: rules -> refunds (/rules#changes) -> privacy; zero {media} bundling (Clauses 15.3–15.6).
       const linkKeys = [...html.matchAll(/data-consent-link="([^"]+)"/g)].map((match) => match[1]);
-      expect(linkKeys).toEqual(['rules', 'refunds', 'privacy', 'media']);
+      expect(linkKeys).toEqual(['rules', 'refunds', 'privacy']);
 
-      expect(html).toContain('href="/rules#media-release"');
+      expect(html).toContain('href="/rules#changes"');
+      expect(html).not.toContain('href="/rules#media-release"');
     }
   );
 
-  it('maps CONSENT_LINKS.media to /rules#media-release and splits all four tokens in every locale', () => {
-    expect(CONSENT_LINKS.media).toBe('/rules#media-release');
+  it('maps CONSENT_LINKS.refunds to /rules#changes and splits all three tokens in every locale', () => {
+    expect(CONSENT_LINKS.refunds).toBe('/rules#changes');
+    expect('media' in CONSENT_LINKS).toBe(false);
     for (const language of ALL_LANGUAGES) {
       const parts = splitConsentLabel(CONSENT_COPY[language].rules);
       const keys = parts
-        .filter((part): part is { type: 'link'; key: 'rules' | 'refunds' | 'privacy' | 'media'; text: string } => part.type === 'link')
+        .filter((part): part is { type: 'link'; key: 'rules' | 'refunds' | 'privacy'; text: string } => part.type === 'link')
         .map((part) => part.key);
-      expect(keys, language).toEqual(['rules', 'refunds', 'privacy', 'media']);
+      expect(keys, language).toEqual(['rules', 'refunds', 'privacy']);
     }
   });
 });

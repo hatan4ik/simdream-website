@@ -1,0 +1,1205 @@
+{
+  "sections": [
+    {
+      "id": "definitions",
+      "clauses": [
+        {
+          "number": "1.1",
+          "text": "Simulation Systems (Israel) Sim Dream LTD, Handelsregisternummer 516651031, eine in Israel eingetragene Gesellschaft, die das Zentrum SimDream Israel sowie dessen Einrichtungen, Systeme, Leistungen und Websites betreibt.",
+          "term": "Das Unternehmen / Zentrum –"
+        },
+        {
+          "number": "1.2",
+          "text": "Diese Allgemeinen Geschäftsbedingungen regeln die Vertragsbeziehungen mit dem Unternehmen, einschließlich des Erwerbs von Leistungen, Buchungen, Geschenkgutscheinen, Abonnements, Paketen, professionellen Leistungen, privaten und geschäftlichen Veranstaltungen sowie der Nutzung der Einrichtungen und Websites des Unternehmens.",
+          "term": "Geltungsbereich –"
+        },
+        {
+          "number": "1.3",
+          "text": "Alle Websites, Buchungssysteme, digitalen Vertriebsschnittstellen und Kommunikationskanäle, die vom Unternehmen oder in dessen Auftrag betrieben werden.",
+          "term": "Websites des Unternehmens –"
+        },
+        {
+          "number": "1.4",
+          "text": "Eine Simulationsanlage aus Hardware-, Software-, Anzeige-, Bewegungs-, Steuerungs- und Überwachungssystemen, die eine Luftfahrt-, Fahr- oder sonstige Umgebung nachbildet.",
+          "term": "Simulator –"
+        },
+        {
+          "number": "1.5",
+          "text": "Eine einmalige Freizeit-, Unterhaltungs- und Erlebnisleistung mit Nutzung eines Simulators gemäß dem erworbenen Paket. Eine Freizeitaktivität ist kein realer Flug und vermittelt für sich genommen weder anerkannte Flugstunden noch eine Pilotenlizenz, eine berufliche Zertifizierung oder eine Anerkennung durch eine Luftfahrtbehörde.",
+          "term": "Freizeitaktivität –"
+        },
+        {
+          "number": "1.6",
+          "text": "Einweisung, Training, Vorbereitung auf Auswahlverfahren oder Luftfahrt-Assessments, professionelle Simulatornutzung oder sonstige professionelle Leistungen gemäß den bei Vertragsschluss dargestellten Bedingungen.",
+          "term": "Professionelle Leistung –"
+        },
+        {
+          "number": "1.7",
+          "text": "Der vom Kunden erworbene und ihm zugewiesene Zeitraum zur Inanspruchnahme der Leistung, einschließlich der Bestandteile des gebuchten Pakets wie Briefing, Training, Simulatornutzung und Debriefing, soweit jeweils anwendbar.",
+          "term": "Session / Termin –"
+        },
+        {
+          "number": "1.8",
+          "text": "Ein physischer oder digitaler Gutschein, der den Inhaber zu einer bestimmten Leistung berechtigt, vorbehaltlich der Art und Dauer der Aktivität sowie der Kaufbedingungen.",
+          "term": "Leistungsbezogener Gutschein –"
+        },
+        {
+          "number": "1.9",
+          "text": "Ein Gutschein, der den Inhaber zum Erwerb von Leistungen oder Produkten bis zu dem darauf angegebenen Betrag berechtigt, vorbehaltlich seiner rechtlichen Einordnung und des geltenden Rechts.",
+          "term": "Wertgutschein –"
+        },
+        {
+          "number": "1.10",
+          "text": "Ein Gutschein, der über einen Dritten ausgegeben, vermarktet oder verkauft wird, einschließlich Verbraucherclubs, Arbeitgebern, Unternehmen, Organisationen, Vertriebspartnern und externen Anbietern.",
+          "term": "Drittanbieter-Gutschein –"
+        },
+        {
+          "number": "1.11",
+          "text": "Ein Gutschein, der einem Kunden im Zusammenhang mit der Stornierung eines Geschäfts oder einer anderen Vereinbarung ausgestellt wird, vorbehaltlich seiner Bedingungen und des geltenden Rechts.",
+          "term": "Gutschriftgutschein –"
+        },
+        {
+          "number": "1.12",
+          "text": "Eine Vereinbarung, die den Kunden zu einer bestimmten Anzahl von Leistungen oder Sessions über einen befristeten oder unbefristeten Zeitraum berechtigt, vorbehaltlich der Transaktionsbedingungen und der rechtlichen Einordnung.",
+          "term": "Abonnement / Mehrfachpaket –"
+        },
+        {
+          "number": "1.13",
+          "text": "Eine natürliche oder juristische Person, die mit dem Unternehmen einen Vertrag über den Erwerb einer Leistung, eines Produkts, eines Abonnements, eines Gutscheins oder eines Leistungsanspruchs abschließt.",
+          "term": "Kunde / Käufer –"
+        },
+        {
+          "number": "1.14",
+          "text": "Im Sinne der Definition des israelischen Verbraucherschutzgesetzes (Consumer Protection Law, 5741–1981).",
+          "term": "Verbraucher –"
+        },
+        {
+          "number": "1.15",
+          "text": "Eine Person, die eine Leistung des Unternehmens tatsächlich in Anspruch nimmt, unabhängig davon, ob sie diese selbst erworben hat oder ob sie für sie erworben wurde.",
+          "term": "Teilnehmer –"
+        },
+        {
+          "number": "1.16",
+          "text": "Jede Person, die sich auf dem Gelände des Unternehmens aufhält, einschließlich Teilnehmern, Begleitpersonen, Familienangehörigen und Gästen.",
+          "term": "Besucher –"
+        },
+        {
+          "number": "1.17",
+          "text": "Die Zuweisung eines bestimmten Datums und einer bestimmten Uhrzeit im Kalender des Unternehmens zur Erbringung einer Leistung.",
+          "term": "Terminreservierung –"
+        },
+        {
+          "number": "1.18",
+          "text": "Der Beginn der tatsächlichen Inanspruchnahme der Leistung. Das Ausstellen oder Versenden eines Gutscheins, die Eingabe seines Codes oder die Reservierung eines künftigen Termins stellt für sich genommen noch keine tatsächliche Leistungserbringung dar.",
+          "term": "Tatsächliche Einlösung –"
+        },
+        {
+          "number": "1.19",
+          "text": "Ein Rechtsgeschäft, das die Definition eines Fernabsatzgeschäfts nach dem Verbraucherschutzgesetz erfüllt.",
+          "term": "Fernabsatzgeschäft –"
+        },
+        {
+          "number": "1.20",
+          "text": "Alle zwingenden Gesetze, Verordnungen und Rechtsvorschriften, die auf das Vertragsverhältnis anwendbar sind.",
+          "term": "Geltendes Recht –"
+        }
+      ]
+    },
+    {
+      "id": "principles",
+      "clauses": [
+        {
+          "number": "2.1",
+          "text": "Die Transaktionsbedingungen und diese Allgemeinen Geschäftsbedingungen werden dem Kunden gemäß geltendem Recht vor Abschluss des Kaufs zur Verfügung gestellt."
+        },
+        {
+          "number": "2.2",
+          "text": "Der Abschluss eines Kaufs nach Darstellung und Annahme der Vertragsbedingungen begründet die Zustimmung zu den dargestellten Bedingungen."
+        },
+        {
+          "number": "2.3",
+          "text": "Die Zustimmung zu diesen Bedingungen stellt keinen Verzicht auf unabdingbare gesetzliche Rechte dar und begründet keine unwiderlegbare Vermutung, dass jede einzelne Bestimmung gelesen oder verstanden wurde."
+        },
+        {
+          "number": "2.4",
+          "text": "Eine für eine bestimmte Transaktion ausdrücklich vereinbarte Sonderbedingung hat vorbehaltlich des geltenden Rechts Vorrang vor einer allgemeinen Bestimmung dieser Bedingungen."
+        },
+        {
+          "number": "2.5",
+          "text": "Käufe über Dritte unterliegen zusätzlich den mit diesen Dritten vereinbarten Bedingungen entsprechend der Verantwortungsverteilung und dem geltenden Recht."
+        },
+        {
+          "number": "2.6",
+          "text": "Ein Geschäftsvertrag mit einem Unternehmen, einer Institution, einer Organisation oder einem Geschäftskunden kann durch ein Angebot, einen Arbeitsauftrag oder eine gesonderte Vereinbarung geregelt werden."
+        },
+        {
+          "number": "2.7",
+          "text": "Bei Widersprüchen zwischen einer gesonderten Geschäftsvereinbarung und diesen Bedingungen hat vorbehaltlich zwingenden Rechts die gesonderte Vereinbarung Vorrang."
+        },
+        {
+          "number": "2.8",
+          "text": "Besondere Bedingungen zu Paketen, Teilnehmerzahlen, Aktivitätsdauer, Einschränkungen oder Preisen werden vor dem Kauf im Leistungsangebot angegeben."
+        },
+        {
+          "number": "2.9",
+          "text": "Macht das Unternehmen in einem Einzelfall von einem Recht keinen Gebrauch, stellt dies für sich genommen keinen Verzicht auf dieses Recht in künftigen Fällen dar."
+        }
+      ]
+    },
+    {
+      "id": "booking",
+      "clauses": [
+        {
+          "number": "3.1",
+          "text": "Für eigenständige Käufe muss der Kunde mindestens 18 Jahre alt und rechtlich geschäftsfähig sein. Käufe für Minderjährige erfolgen mit der rechtmäßigen Zustimmung eines Elternteils oder Erziehungsberechtigten.",
+          "term": "Alter und Geschäftsfähigkeit:"
+        },
+        {
+          "number": "3.2",
+          "text": "Verbindlich ist der für die jeweilige Transaktion angezeigte und bestätigte Preis, vorbehaltlich des geltenden Rechts. Gegenüber Verbrauchern angezeigte Preise verstehen sich einschließlich MwSt. und aller gesetzlich vorgeschriebenen Abgaben für die Transaktion. Das Unternehmen kann Preise für künftige Transaktionen anpassen.",
+          "term": "Preise:"
+        },
+        {
+          "number": "3.3",
+          "text": "Nach dem Kauf erhält der Kunde ein gesetzlich vorgeschriebenes Transaktionsdokument mit den rechtlich erforderlichen Angaben, einschließlich Leistungsdetails, Preis, Zahlungsbedingungen und geltender Stornierungsregelung.",
+          "term": "Transaktionsbestätigung:"
+        },
+        {
+          "number": "3.4",
+          "text": "Eine Transaktion, deren Zahlung nicht genehmigt oder abgeschlossen wurde, begründet ohne abweichende Vereinbarung keinen Anspruch auf die Leistung. Das Unternehmen darf eine unbezahlte Reservierung gemäß den Buchungsbedingungen und nach entsprechender Mitteilung, soweit erforderlich, wieder freigeben.",
+          "term": "Zahlungsgenehmigung:"
+        },
+        {
+          "number": "3.5",
+          "text": "Der Kauf eines Geschenkgutscheins, eines Abonnements oder eines Leistungsanspruchs garantiert keine Verfügbarkeit an einem bestimmten Datum oder zu einer bestimmten Uhrzeit. Aktivitäten erfordern eine vorherige Terminabstimmung vorbehaltlich angemessener Kalenderverfügbarkeit, der Paketbedingungen und der Gültigkeit des Anspruchs. Das Unternehmen wirkt darauf hin, dass erworbene Ansprüche innerhalb ihrer Gültigkeitsdauer eingelöst werden können.",
+          "term": "Verfügbarkeit und Terminreservierungen:"
+        },
+        {
+          "number": "3.6",
+          "text": "Bei einer Buchung mit Gutschein muss der Kunde dessen vollständige und genaue Nummer eingeben oder angeben. Das Unternehmen kann den Gutschein automatisch prüfen. Eine Buchung mit fehlendem, fehlerhaftem, storniertem, bereits eingelöstem, rechtmäßig abgelaufenem oder nicht passendem Gutschein kann nach Prüfung und unter Benachrichtigung des Kunden storniert werden. Die Stornierung einer Terminreservierung wegen eines technischen Fehlers lässt Ansprüche aus einem gültigen Gutschein für sich genommen nicht erlöschen.",
+          "term": "Gutscheinprüfung:"
+        },
+        {
+          "number": "3.7",
+          "text": "Die Leistung beginnt, sobald ein wesentlicher Bestandteil der gebuchten Aktivität entsprechend der Art des Pakets tatsächlich einsetzt. Bei einer regulären Freizeitaktivität ist dies regelmäßig der Zeitpunkt, zu dem der Teilnehmer im Simulator-Cockpit Platz nimmt und der Instruktor das Briefing beginnt. Briefing- und Debriefing-Zeiten sind, soweit im Paket enthalten, Bestandteil der erworbenen Leistungsdauer.",
+          "term": "Leistungsbeginn:"
+        },
+        {
+          "number": "3.8",
+          "text": "Teilnehmer müssen mindestens 5 Minuten vor der vereinbarten Aktivität eintreffen. Eine nicht vom Unternehmen zu vertretende Verspätung von mehr als 10 Minuten kann je nach verbleibender Zeit zu einer Verkürzung der Session führen oder verhindern, dass die Aktivität stattfindet, wenn sie sicherheits- oder betriebstechnisch nicht mehr ordnungsgemäß durchgeführt werden kann. Vorbehaltlich des geltenden Rechts ist das Unternehmen nicht verpflichtet, eine Session zulasten von Buchungen anderer Kunden zu verlängern oder Zahlungen für bereitgestellte, aber durch Verspätung des Kunden verlorene Zeit zu erstatten.",
+          "term": "Ankunft und Verspätung:"
+        },
+        {
+          "number": "3.9",
+          "text": "Die zulässige Anzahl an Teilnehmern und Begleitpersonen richtet sich nach den Paketbedingungen, der Kapazität der Einrichtung und den Sicherheitsanforderungen. Ein Wechsel zwischen Teilnehmern während der Aktivität erfolgt innerhalb der gebuchten Zeit und nach den Anweisungen des Instruktors.",
+          "term": "Teilnehmerzahl:"
+        },
+        {
+          "number": "3.10",
+          "text": "Die Teilnahme im Simulator ist ab 10 Jahren gestattet. Teilnehmer im Alter von 10–15 Jahren müssen von einer erwachsenen Person begleitet werden.",
+          "term": "Mindestalter der Teilnehmer:"
+        },
+        {
+          "number": "3.11",
+          "text": "Der Kunde muss richtige und aktuelle Kontaktdaten angeben. Das Unternehmen haftet nicht für Schäden, die ausschließlich durch unrichtige Angaben des Kunden entstehen, sofern das Unternehmen seinen gesetzlichen Pflichten nachgekommen ist.",
+          "term": "Kontaktdaten:"
+        },
+        {
+          "number": "3.12",
+          "text": "Das Unternehmen darf aus Sicherheits-, Wartungs- oder Betriebsgründen angemessene Anpassungen bei Leistungserbringung, Simulationsszenarien und Ablauf vornehmen, sofern die gebuchte Leistung dadurch nicht wesentlich gemindert wird. Wesentliche Änderungen werden gemäß den Transaktionsbedingungen und dem geltenden Recht behandelt.",
+          "term": "Betriebliche Anpassungen:"
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "clauses": [
+        {
+          "number": "4.1",
+          "text": "Die Stornierungsregelung des Unternehmens beruht auf dem israelischen Verbraucherschutzgesetz (Consumer Protection Law, 5741–1981), der Verordnung über die Stornierung von Geschäften (Consumer Protection (Cancellation of Transactions) Regulations, 5771–2010), dem israelischen Vertragsrecht sowie sonstigen anwendbaren Rechtsvorschriften. Sofern für eine bestimmte Transaktion nicht ausdrücklich etwas anderes vereinbart wurde, gewährt das Unternehmen keine über das Gesetz hinausgehenden Stornierungs- oder Erstattungsrechte. Zwischen der Stornierung eines Geschäfts, der Stornierung einer Terminreservierung, einer Umbuchung, dem Nichterscheinen, einer Unterbrechung der Leistung und der Einlösung eines Gutscheins ist zu unterscheiden.",
+          "term": "Allgemeine Stornierungsregelung:"
+        },
+        {
+          "number": "4.2",
+          "text": "Bei einem Fernabsatzgeschäft über einen leistungsbezogenen Gutschein kann das Geschäft – soweit die Stornierungsbestimmungen für den Erwerb von Dienstleistungen Anwendung finden – wegen Sinneswandels innerhalb von 14 Tagen ab Abschluss der Transaktion oder ab Erhalt des nach § 14C(b) des Verbraucherschutzgesetzes vorgeschriebenen Transaktionsdokuments storniert werden, je nachdem, welcher Zeitpunkt später liegt, vorbehaltlich gesetzlicher Ausnahmen. Wurde ein Leistungstermin festgelegt, gelten zusätzlich die einschlägigen Fristbeschränkungen. Nach Ablauf des gesetzlichen Stornierungsrechts wird keine Rückerstattung wegen Sinneswandels gewährt, auch wenn der Gutschein nicht genutzt wurde. Der Gutschein bleibt im Rahmen seiner Gültigkeit und Bedingungen einlösbar.",
+          "term": "Stornierung eines nicht eingelösten leistungsbezogenen Geschenkgutscheins:"
+        },
+        {
+          "number": "4.3",
+          "text": "Die Freizeit- und Unterhaltungsaktivitäten des Unternehmens werden als einmalige Freizeitleistungen angeboten. Soweit die Aktivität als Freizeitleistung im Sinne von § 14C(d)(2) des Verbraucherschutzgesetzes einzustufen ist, besteht kein Stornierungsrecht nach § 14C(c) und § 14C1(c), wenn die Stornierungsmitteilung innerhalb der 7 Tage vor dem vereinbarten Leistungstermin erfolgt, die keine gesetzlichen Ruhetage sind. Diese Ausnahme gilt auch dann, wenn seit dem Abschluss der Transaktion noch keine 14 Tage vergangen sind und der Kauf kurzfristig vor der Aktivität erfolgte. Die Anwendbarkeit richtet sich nach der tatsächlichen Natur der Transaktion und dem geltenden Recht.",
+          "term": "Stornierung direkt gebuchter Freizeitaktivitäten im Fernabsatz:"
+        },
+        {
+          "number": "4.4",
+          "text": "Die Reservierung eines Termins mit einem Gutschein stellt für sich genommen noch keine tatsächliche Einlösung dar. Sobald eine Aktivität terminiert ist, gelten die für die jeweilige Leistung und Vertragsart maßgeblichen Stornierungs- und Umbuchungsbedingungen. Die Stornierung einer Terminreservierung hebt nicht zwingend den ursprünglichen Gutscheinkauf auf und begründet nicht automatisch einen Anspruch auf Gelderstattung.",
+          "term": "Mit einem Geschenkgutschein reservierte Aktivitäten:"
+        },
+        {
+          "number": "4.5",
+          "text": "Beim Erwerb einer einmaligen Dienstleistung im Fernabsatz, die nicht als Freizeitleistung einzustufen ist, setzt das Stornierungsrecht – soweit § 14C(c)(2) des Verbraucherschutzgesetzes Anwendung findet – voraus, dass die Stornierung innerhalb der gesetzlichen Frist und mindestens 2 Tage, die keine gesetzlichen Ruhetage sind, vor dem vereinbarten Leistungstermin mitgeteilt wird. Professionelle Leistungen, Schulungen und sonstige Pakete unterliegen den Bestimmungen entsprechend ihrer tatsächlichen rechtlichen Einordnung.",
+          "term": "Einmalige Dienstleistungen außerhalb von Freizeitleistungen:"
+        },
+        {
+          "number": "4.6",
+          "text": "Geschäfte, die keine Fernabsatzgeschäfte sind, unterliegen der Stornierungsverordnung, soweit anwendbar, sowie dem übrigen geltenden Recht. Bei vor Ort erworbenen Freizeitleistungen setzt die Stornierung – soweit Regelung 2(3) Anwendung findet – eine Mitteilung innerhalb von 14 Tagen ab Vertragsschluss und mindestens 14 Tage, die keine gesetzlichen Ruhetage sind, vor Leistungsbeginn voraus. Die Fernabsatz-Stornierungsregelung begründet nicht automatisch identische Rechte für Käufe in den Geschäftsräumen.",
+          "term": "In den Geschäftsräumen abgeschlossene Geschäfte:"
+        },
+        {
+          "number": "4.7",
+          "text": "Nachdem eine einmalige Leistung vertragsgemäß vollständig erbracht wurde, besteht allein wegen Sinneswandels kein Anspruch auf Rückerstattung – selbst wenn seit dem Kauf weniger als 14 Tage vergangen sind –, sofern das Gesetz nichts anderes vorsieht. Das Unternehmen ist nicht verpflichtet, eine ordnungsgemäß erbrachte Leistung allein deshalb zu erstatten, weil der Kunde nachträglich seine Meinung ändert. Ansprüche wegen Mängeln, Vertragswidrigkeit, Irreführung oder Vertragsverletzung bleiben unberührt.",
+          "term": "Erbrachte Leistungen und eingelöste Gutscheine:"
+        },
+        {
+          "number": "4.8",
+          "text": "Hat eine einmalige Aktivität rechtmäßig begonnen und wurde die gebuchte Leistung bereitgestellt, begründet eine Unterbrechung, Verkürzung oder ein freiwilliger Verzicht auf einen Teil der Leistung aus Gründen, die das Unternehmen nicht zu vertreten hat, für sich genommen keinen Anspruch auf vollständige oder anteilige Rückerstattung. Dies gilt auch, wenn der Teilnehmer die gebuchte Zeit nicht vollständig nutzt. Gesetzliche Stornierungs- und Rückabwicklungsrechte bleiben unberührt.",
+          "term": "Abbruch auf Initiative des Teilnehmers:"
+        },
+        {
+          "number": "4.9",
+          "text": "Wurde eine Leistung wie dargestellt und vereinbart erbracht, begründet Unzufriedenheit aufgrund rein persönlicher Vorlieben, subjektiven Empfindens oder einer im Vertrag nicht zugesicherten Erwartung für sich genommen keinen Erstattungsanspruch. Ein Anspruch wegen Abweichung der erbrachten Leistung vom Dargestellten oder Vereinbarten bleibt davon unberührt.",
+          "term": "Subjektive Unzufriedenheit:"
+        },
+        {
+          "number": "4.10",
+          "text": "Bei einer Stornierung wegen Sinneswandels erhebt das Unternehmen die gesetzlich zulässige Höchstgebühr. Soweit § 14E(b) des Verbraucherschutzgesetzes Anwendung findet, beträgt die Stornierungsgebühr 5 % des Transaktionspreises oder 100 ₪, je nachdem, welcher Betrag niedriger ist. Gesetzlich unzulässige Bearbeitungs-, Gutscheinausstellungs-, Verwaltungs- oder sonstige Gebühren werden nicht erhoben.",
+          "term": "Stornierungsgebühren:"
+        },
+        {
+          "number": "4.11",
+          "text": "Ist der Kunde wegen eines Mangels, einer Vertragswidrigkeit, einer Irreführung, der Nichterbringung zum vereinbarten Termin oder einer sonstigen Vertragsverletzung des Unternehmens zur Stornierung berechtigt, erfolgt die Rückerstattung nach geltendem Recht. Soweit gesetzlich unzulässig, wird keine Stornierungsgebühr erhoben.",
+          "term": "Stornierung wegen Vertragsverletzung des Unternehmens:"
+        },
+        {
+          "number": "4.12",
+          "text": "Eine kostenfreie Umbuchung kann beantragt werden, sofern der Antrag mindestens 24 Stunden vor dem ursprünglichen Termin eingeht, vorbehaltlich der Kalenderverfügbarkeit und der Gültigkeit des Anspruchs. Eine Umbuchung bedarf der Zustimmung des Unternehmens. Bis zur Bestätigung bleibt der ursprüngliche Termin bestehen, soweit dies unter den Umständen und unter Berücksichtigung des Zeitpunkts der Antragstellung angemessen ist.",
+          "term": "Kostenfreie Umbuchung:"
+        },
+        {
+          "number": "4.13",
+          "text": "Für einen Umbuchungsantrag, der weniger als 24 Stunden vor dem ursprünglichen Termin eingeht, fällt eine Umbuchungsgebühr von 150 ₪ an, vorbehaltlich der Verfügbarkeit und Genehmigung. Die Gebühr wird vor Bestätigung der Änderung mitgeteilt. Sie wird nicht erhoben bei Ausübung eines gesetzlichen Stornierungsrechts oder wenn die Änderung auf eine Pflichtverletzung des Unternehmens zurückzuführen ist.",
+          "term": "Umbuchung weniger als 24 Stunden vor dem Termin:"
+        },
+        {
+          "number": "4.14",
+          "text": "Eine Umbuchung innerhalb der ursprünglichen Transaktion stellt für sich genommen keinen neuen Kauf dar, setzt keine neue gesetzliche Stornierungsfrist in Gang und begründet kein eigenständiges Rückerstattungsrecht. Kommt tatsächlich ein neues Geschäft zustande, gelten die hierfür maßgeblichen gesetzlichen Vorschriften. Eine Umbuchung lässt bestehende gesetzliche Stornierungsrechte unberührt.",
+          "term": "Umbuchung begründet kein neues Geschäft:"
+        },
+        {
+          "number": "4.15",
+          "text": "Das Unternehmen kann wiederholte und unangemessene Umbuchungsanträge ablehnen, wenn deren Erfüllung die Ressourcenplanung, Verfügbarkeit oder den Betrieb erheblich beeinträchtigen würde. Solche Entscheidungen erfolgen nach Treu und Glauben, entsprechend den Umständen und den bei Vertragsschluss dargestellten Bedingungen, und dürfen nicht zur Versagung gesetzlicher Rechte genutzt werden.",
+          "term": "Wiederholte Umbuchungsanträge:"
+        },
+        {
+          "number": "4.16",
+          "text": "Terminreservierungen sind mit der verbindlichen Zuweisung von Simulatorzeit, Instruktoren, Ausrüstung und betrieblichen Ressourcen verbunden. Storniert ein Kunde nach Ablauf des gesetzlichen Stornierungsrechts oder erscheint er nicht zum Termin, obwohl das Unternehmen zur Erbringung der vereinbarten Leistung bereit war, besteht kein automatischer Anspruch auf Rückerstattung. Das Unternehmen kann seine vertraglichen Rechte einschließlich etwaiger Schadensersatzansprüche wegen Vertragsbruchs im gesetzlich zulässigen Umfang geltend machen. Ob das Unternehmen die Zahlung ganz oder teilweise einbehalten darf, richtet sich nach den Transaktionsbedingungen, dem entstandenen Schaden, einer etwaigen Schadensminderungspflicht sowie weiteren gesetzlichen Vorschriften. Nichterscheinen stellt für sich genommen keine tatsächliche Leistungserbringung dar, die gesetzliche Verbraucherrechte ausschließt.",
+          "term": "Verspätete Stornierung und Nichterscheinen:"
+        },
+        {
+          "number": "4.17",
+          "text": "Änderungen persönlicher Pläne, berufliche Verpflichtungen, Verkehrs- oder Anreiseschwierigkeiten, Reisen, Krankheit, persönliche Hinderungsgründe, Verhinderung eines Gutscheinempfängers oder sonstige persönliche Umstände begründen für sich genommen keine über das Gesetz hinausgehenden Erstattungsrechte. Das Unternehmen kann je nach den Umständen einen Ersatztermin oder eine Servicelösung anbieten.",
+          "term": "Persönliche Umstände:"
+        },
+        {
+          "number": "4.18",
+          "text": "Gesetzliche Stornierungsrechte gelten auch für reduzierte und rabattierte Käufe sowie Aktionsangebote. Besteht ein Anspruch auf Rückerstattung, bemisst sich dieser nach dem tatsächlich gezahlten Betrag abzüglich gesetzlich zulässiger Abzüge. Ein kostenloser Gutscheincode, Rabatt oder Vorteil ohne Gegenleistung begründet für sich genommen keinen Anspruch auf Auszahlung seines Gegenwerts.",
+          "term": "Aktionen, Rabatte und Gutscheincodes:"
+        },
+        {
+          "number": "4.19",
+          "text": "Die Stornierung des ursprünglichen Gutscheinkaufs ist von der Stornierung eines mit diesem Gutschein bezahlten Geschäfts zu unterscheiden. Soweit Regelung 6(c) der Stornierungsverordnung Anwendung findet, gilt die Ausnahme für Käufe, die mit Einkaufsgutscheinen, Geschenkgutscheinen oder wiederaufladbaren Magnetkarten bezahlt wurden. Stornierungs- oder Rückabwicklungsrechte aus anderen Rechtsvorschriften bleiben unberührt. Die Rückabwicklung eines mit einem Gutschein bezahlten Geschäfts erfolgt entsprechend der rechtlichen Einordnung des Zahlungsmittels und dem geltenden Recht, einschließlich der Wiederherstellung von Guthaben oder Einlöserechten, soweit erforderlich.",
+          "term": "Stornierung eines mit Gutschein bezahlten Geschäfts:"
+        },
+        {
+          "number": "4.20",
+          "text": "Das Unternehmen wahrt die besonderen Stornierungsrechte für Senioren, Menschen mit Behinderungen und Neueinwanderer nach § 14C1 des Verbraucherschutzgesetzes. Bei einem entsprechenden Fernabsatzgeschäft kann eine Stornierungsfrist von bis zu 4 Monaten gelten, sofern im Rahmen der Transaktion ein Gespräch zwischen dem Unternehmen und dem Verbraucher stattfand, einschließlich elektronischer Kommunikation. Das Unternehmen darf im gesetzlich zulässigen Umfang einen Nachweis über die Anspruchsberechtigung verlangen, jedoch keine gesetzlich nicht vorgesehenen Zusatzbelege fordern. Gesetzliche Ausnahmen für die jeweilige Transaktions- und Leistungsart, einschließlich der Ausnahme für Freizeitleistungen, bleiben nach Maßgabe des Gesetzes anwendbar.",
+          "term": "Erweiterte Stornierungsrechte:"
+        },
+        {
+          "number": "4.21",
+          "text": "Besteht ein Stornierungsrecht, kann es auf den gesetzlich vorgesehenen Wegen ausgeübt werden, darunter telefonisch unter 055-5071307, per E-Mail an desk@simdream.co.il, per Einschreiben an 36 Gershon Shatz Street, Tel Aviv-Yafo, über einen eigenen Stornierungslink auf der Website des Unternehmens für online abschließbare Geschäfte, durch mündliche Mitteilung in den Geschäftsräumen im gesetzlich zulässigen Umfang, per Fax, sofern das Unternehmen eine aktive Faxnummer unterhält, sowie auf jedem weiteren gesetzlich vorgesehenen Weg. Die Mitteilung hat den Namen des Kunden, seine Ausweisnummer und weitere gesetzlich vorgeschriebene Angaben zu enthalten. Die Angabe der Buchungs- oder Gutscheinnummer wird zur leichteren Zuordnung empfohlen; ihr Fehlen lässt das Stornierungsrecht jedoch nicht entfallen, sofern die Transaktion identifizierbar ist. Das Unternehmen macht die Ausübung eines gesetzlichen Stornierungsrechts nicht von einem persönlichen Erscheinen, einem ausschließlichen Formular oder einer vorherigen Genehmigung abhängig, wenn das Gesetz andere Mitteilungswege zulässt.",
+          "term": "Form der Stornierungsmitteilung:",
+          "action": {
+            "href": "/refund",
+            "label": "Online-Stornierungslink öffnen"
+          }
+        },
+        {
+          "number": "4.22",
+          "text": "Der Zeitpunkt des Zugangs einer Stornierungsmitteilung richtet sich nach dem gewählten Übermittlungsweg und dem geltenden Recht. Die Öffnungszeiten des Kundenservice schränken das Recht des Verbrauchers nicht ein, eine Mitteilung über einen gesetzlich vorgesehenen Kanal einzureichen. Das Unternehmen darf eine fristgerecht abgegebene Mitteilung nicht allein deshalb zurückweisen, weil sie erst später bearbeitet wurde.",
+          "term": "Zeitpunkt der Mitteilung:"
+        },
+        {
+          "number": "4.23",
+          "text": "Eine rechtmäßige Rückerstattung bei einem Fernabsatzgeschäft wird gemäß dem Gesetz innerhalb von 14 Tagen nach Eingang der Stornierungsmitteilung bearbeitet. Für andere Geschäfte gilt die jeweils gesetzliche Erstattungsfrist, einschließlich spätestens 7 Werktagen bei Anwendbarkeit von Regelung 4(a) der Stornierungsverordnung, vorbehaltlich deren Bestimmungen und Ausnahmen. Das Unternehmen storniert Belastungen und stellt die gesetzlich vorgeschriebenen Nachweise aus. Rückerstattungen erfolgen in der gesetzlich vorgeschriebenen Weise unter Berücksichtigung der Transaktion und des Zahlungsmittels. Das Unternehmen darf Transaktionsdaten und die Identität der erstattungsberechtigten Person in angemessenem Umfang prüfen, sofern dadurch ein gesetzliches Recht weder verzögert noch vereitelt wird.",
+          "term": "Bearbeitung von Rückerstattungen:"
+        },
+        {
+          "number": "4.24",
+          "text": "Ein Kunde, der bereits eine Rückerstattung erhalten hat oder bei dem eine Belastung rechtmäßig rückgängig gemacht wurde, hat keinen Anspruch auf nochmalige Auszahlung desselben Betrags. Ein stornierter Gutschein, für den die Zahlung erstattet wurde, wird im Umfang des erstatteten Anspruchs entwertet. Gesonderte gesetzliche Ansprüche auf Schadensersatz oder sonstige Rechtsbehelfe bleiben unberührt.",
+          "term": "Verhinderung doppelter Rückerstattungen:"
+        },
+        {
+          "number": "4.25",
+          "text": "Besteht keine gesetzliche Erstattungspflicht, kann das Unternehmen nach billigem Ermessen und mit Zustimmung des Kunden eine Umbuchung, eine Verlängerung der Gültigkeit, Gutschriftgutscheine oder sonstige Vergünstigungen anbieten. Eine Kulanzlösung im Einzelfall begründet für sich genommen keinen vertraglichen Anspruch auf eine identische Lösung in anderen Fällen. Entscheidungen werden nach Treu und Glauben, ohne unzulässige Diskriminierung und im Einklang mit dem geltenden Recht getroffen. Eine Servicelösung ersetzt eine gesetzlich geschuldete Gelderstattung nicht ohne rechtswirksame Zustimmung des Kunden.",
+          "term": "Kulanzlösungen nach Ermessen:"
+        },
+        {
+          "number": "4.26",
+          "text": "Keine Bestimmung dieses Kapitels schränkt unabdingbare gesetzliche Rechte, Pflichten oder Rechtsbehelfe ein. Das Unternehmen behält sich seine vertraglichen und gesetzlichen Rechte gegenüber unbegründeten Erstattungsforderungen vor.",
+          "term": "Rechtsvorbehalt:"
+        }
+      ]
+    },
+    {
+      "id": "refunds",
+      "clauses": [
+        {
+          "number": "5.1",
+          "text": "Aus Gründen der Transparenz und Klarheit stellen die folgenden Fallgruppen die Stornierungs- und Erstattungsrichtlinie des Unternehmens dar. Sie gelten vorbehaltlich des Kapitels 4, der rechtlichen Einordnung der jeweiligen Transaktion, besonderer Verbraucherrechte und des gesamten geltenden Rechts. Das Unternehmen gewährt keine über das Gesetz hinausgehenden Rechte, sofern dies nicht ausdrücklich für die Transaktion vereinbart wurde.",
+          "term": "Stornierungs- und Erstattungsrichtlinie nach Fallgruppen:",
+          "items": [
+            "A. Kauf, Stornierung und Einlösung von Geschenkgutscheinen",
+            "1. Ein nicht eingelöster Geschenkgutschein ohne reservierten Termin, der innerhalb der gesetzlichen Stornierungsfrist storniert wird. – Unternehmensrichtlinie: Rückerstattung abzüglich einer Stornierungsgebühr von 5 % des Transaktionspreises oder 100 ₪, je nachdem, welcher Betrag niedriger ist, soweit gesetzlich zulässig.",
+            "2. Ein nicht eingelöster Geschenkgutschein nach Ablauf des gesetzlichen Stornierungsrechts. – Unternehmensrichtlinie: Keine Rückerstattung wegen Sinneswandels. Der Gutschein bleibt im Rahmen seiner Gültigkeit und Bedingungen einlösbar.",
+            "3. Ein Geschenkgutschein, der mehrere Monate nicht genutzt wurde, aber noch gültig ist. – Unternehmensrichtlinie: Der Gutschein kann gemäß seinen Bedingungen eingelöst werden. Keine Rückerstattung wegen Sinneswandels nach Ablauf des gesetzlichen Stornierungsrechts.",
+            "4. Ein rechtmäßig abgelaufener Geschenkgutschein. – Unternehmensrichtlinie: Keine Rückerstattung allein wegen Nichtnutzung, vorbehaltlich gesetzlicher Verlängerungs- und Erneuerungsrechte.",
+            "5. Ein Geschenkgutschein, der innerhalb von 14 Tagen nach dem Kauf vollständig eingelöst wurde. – Unternehmensrichtlinie: Keine Rückerstattung wegen Sinneswandels für eine vereinbarungsgemäß vollständig erbrachte Leistung.",
+            "6. Ein Geschenkgutschein, der mehr als 14 Tage nach dem Kauf vollständig eingelöst wurde. – Unternehmensrichtlinie: Keine Rückerstattung wegen Sinneswandels.",
+            "7. Der beschenkte Empfänger wünscht die Aktivität nach Ablauf der gesetzlichen Stornierungsfrist nicht. – Unternehmensrichtlinie: Keine Rückerstattung wegen Sinneswandels. Der Gutschein kann vorbehaltlich seiner Bedingungen und des geltenden Rechts auf eine andere Person übertragen werden.",
+            "8. Der beschenkte Empfänger hat einen weiteren oder identischen Gutschein erhalten. – Unternehmensrichtlinie: Kein zusätzliches Rückerstattungsrecht über das geltende Recht hinaus.",
+            "9. Antrag auf Auszahlung eines Geschenkgutscheins in Bargeld. – Unternehmensrichtlinie: Keine Barauszahlung nach Ablauf des gesetzlichen Stornierungsrechts, es sei denn, das Gesetz gewährt einen Umwandlungs- oder Erstattungsanspruch.",
+            "10. Stornierung einer Terminreservierung, die mit einem Geschenkgutschein vorgenommen wurde. – Unternehmensrichtlinie: Die Stornierung der Terminreservierung hebt nicht zwingend den Gutscheinkauf auf und begründet nicht automatisch einen Anspruch auf Gelderstattung.",
+            "B. Stornierung von Buchungen und Aktivitäten",
+            "11. Stornierung einer im Fernabsatz erworbenen Freizeitaktivität innerhalb der gesetzlichen Stornierungsfrist und außerhalb der Frist von 7 Tagen vor der Aktivität, die keine gesetzlichen Ruhetage sind. – Unternehmensrichtlinie: Rückerstattung abzüglich der gesetzlichen Stornierungsgebühr, sofern alle übrigen gesetzlichen Voraussetzungen erfüllt sind.",
+            "12. Stornierung einer Freizeitaktivität innerhalb von 7 Tagen vor der Aktivität, die keine gesetzlichen Ruhetage sind. – Unternehmensrichtlinie: Keine Rückerstattung wegen Sinneswandels, soweit die Ausnahme des § 14C(d)(2) des Verbraucherschutzgesetzes Anwendung findet.",
+            "13. Kauf einer Freizeitaktivität für einen kurzfristigen Termin, einschließlich desselben oder des folgenden Tages. – Unternehmensrichtlinie: Keine Rückerstattung wegen Sinneswandels bei Anwendbarkeit der gesetzlichen Ausnahme für Freizeitleistungen, auch wenn seit dem Kauf noch keine 14 Tage vergangen sind.",
+            "14. Stornierung einer einmaligen Dienstleistung, die nicht als Freizeitleistung einzustufen ist. – Unternehmensrichtlinie: Nach Maßgabe der für diese Leistungsart geltenden gesetzlichen Stornierungsfrist und Ausnahmen.",
+            "15. Stornierung am Tag der Aktivität ohne Vertragsverletzung des Unternehmens. – Unternehmensrichtlinie: Grundsätzlich keine Rückerstattung wegen Sinneswandels, vorbehaltlich des geltenden Rechts.",
+            "16. Nichterscheinen (No-Show). – Unternehmensrichtlinie: Kein automatischer Erstattungsanspruch. Das Unternehmen kann die Zahlung gemäß seinen vertraglichen Rechten, Ziffer 4.16 und dem geltenden Recht ganz oder teilweise einbehalten.",
+            "17. Verspätung des Kunden, die zu einer verkürzten Aktivität führt. – Unternehmensrichtlinie: Keine Rückerstattung für bereitgestellte Zeit, die durch Verspätung des Kunden verloren ging, vorbehaltlich des geltenden Rechts.",
+            "18. Freiwilliger Abbruch oder Verkürzung einer bereits begonnenen Aktivität. – Unternehmensrichtlinie: Grundsätzlich keine vollständige oder anteilige Rückerstattung für ungenutzte Zeit, wenn die gebuchte Leistung bereitgestellt wurde und der Abbruch nicht auf einer Vertragsverletzung des Unternehmens beruht.",
+            "19. Die Aktivität hat dem Teilnehmer nicht gefallen, obwohl die Leistung vereinbarungsgemäß vollständig erbracht wurde. – Unternehmensrichtlinie: Subjektive Unzufriedenheit allein begründet keinen Erstattungsanspruch.",
+            "C. Stornierung aus persönlichen Gründen",
+            "20. Änderungen der persönlichen Pläne des Kunden. – Unternehmensrichtlinie: Kein eigenständiger Erstattungsanspruch über das geltende Recht hinaus.",
+            "21. Der Kunde hat eine andere oder günstigere Aktivität gefunden. – Unternehmensrichtlinie: Kein zusätzliches Stornierungs- oder Erstattungsrecht über das geltende Recht hinaus.",
+            "22. Berufliche Verpflichtungen, Verkehrsstau, Transportschwierigkeiten oder Reisen. – Unternehmensrichtlinie: Diese Umstände begründen für sich genommen keine über das geltende Recht hinausgehenden Erstattungsrechte.",
+            "23. Krankheit, Verletzung oder persönliche Verhinderung des Kunden oder Teilnehmers. – Unternehmensrichtlinie: Kein automatischer Erstattungsanspruch. Der Antrag wird nach den Umständen und dem geltenden Recht geprüft. Das Unternehmen kann nach Möglichkeit einen Ersatztermin anbieten.",
+            "24. Der Kunde hat die Buchungsbestätigung oder zugesandte Mitteilungen nicht gelesen. – Unternehmensrichtlinie: Das Nichtlesen von Mitteilungen begründet für sich genommen keinen Erstattungsanspruch, sofern das Unternehmen seinen gesetzlichen Informations-, Übermittlungs- und Mitteilungspflichten nachgekommen ist.",
+            "D. Umbuchung von Aktivitätsterminen",
+            "25. Umbuchungsantrag mindestens 24 Stunden vor der Aktivität. – Unternehmensrichtlinie: Kostenfrei, vorbehaltlich Kalenderverfügbarkeit, Gültigkeit des Anspruchs und Bestätigung.",
+            "26. Umbuchungsantrag weniger als 24 Stunden vor der Aktivität. – Unternehmensrichtlinie: Eine genehmigte Umbuchung unterliegt vorbehaltlich des geltenden Rechts einer Gebühr von 150 ₪. Keine Gebühr bei einer Pflichtverletzung des Unternehmens oder bei Ausübung eines gesetzlichen Stornierungsrechts.",
+            "27. Der Kunde bucht um und beantragt anschließend Stornierung und Rückerstattung. – Unternehmensrichtlinie: Eine Umbuchung innerhalb der ursprünglichen Transaktion begründet für sich genommen kein neues Geschäft, setzt keine neue gesetzliche Stornierungsfrist in Gang und schafft keinen eigenständigen Erstattungsanspruch.",
+            "E. Aktionen, Rabatte und Gutscheincodes",
+            "28. Stornierung eines Kaufs mit Aktion, Rabatt oder Gutscheincode. – Unternehmensrichtlinie: Gesetzliche Stornierungsrechte bleiben anwendbar. Eine etwaige Rückerstattung richtet sich nach dem tatsächlich gezahlten Betrag abzüglich gesetzlich zulässiger Abzüge.",
+            "29. Erstattungsantrag für einen kostenlosen Gutscheincode oder Aktionsvorteil. – Unternehmensrichtlinie: Keine Auszahlung des Werts eines Vorteils ohne Gegenleistung, sofern nicht gesetzlich vorgeschrieben.",
+            "F. Sicherheit und Verhalten der Teilnehmer",
+            "30. Erscheinen unter dem Einfluss von Alkohol, Drogen oder Substanzen, die eine sichere Teilnahme beeinträchtigen. – Unternehmensrichtlinie: Das Unternehmen kann die Teilnahme aus Sicherheitsgründen verweigern. Kein automatischer Erstattungsanspruch; ein etwaiger Anspruch richtet sich nach den Umständen und dem geltenden Recht.",
+            "31. Abbruch der Aktivität wegen Gewalt, Drohungen, vorsätzlicher Sachbeschädigung oder schwerwiegenden Verstoßes gegen Sicherheitsanweisungen. – Unternehmensrichtlinie: Kein automatischer Erstattungsanspruch. Das Unternehmen behält sich vor, Schadensersatz nach geltendem Recht zu verlangen.",
+            "G. Professionelle Leistungen, Training und Flugangst",
+            "32. Nichtbestehen eines Auswahlverfahrens einer Fluggesellschaft nach professioneller Vorbereitung. – Unternehmensrichtlinie: Das Nichtbestehen oder eine ausbleibende Einstellung bei einer Fluggesellschaft begründet für sich genommen keinen Erstattungsanspruch, wenn die Leistung gemäß den Pflichten des Unternehmens erbracht wurde.",
+            "33. Fortbestehende Flugangst nach der Aktivität. – Unternehmensrichtlinie: Das Ausbleiben des gewünschten persönlichen Ergebnisses begründet für sich genommen keinen Erstattungsanspruch, wenn die vereinbarte Leistung erbracht wurde.",
+            "H. Abonnements, Mehrfachpakete und Geschäftskunden",
+            "34. Der Kunde hat einen Teil der Abonnement-Sessions genutzt und beantragt die Stornierung des Rests. – Unternehmensrichtlinie: Anspruch und Berechnung richten sich nach der rechtlichen Einordnung des Abonnements, den Transaktionsbedingungen, Kapitel 7 und dem geltenden Recht.",
+            "35. Stornierung eines Abonnements mehr als 14 Tage nach dem Kauf. – Unternehmensrichtlinie: Nach Maßgabe der für das Abonnement geltenden gesetzlichen Rechte, einschließlich der Vorschriften für Dauerschuldverhältnisse und befristete Verträge.",
+            "36. Stornierung einer Firmenveranstaltung oder geschäftlichen Aktivität durch ein Unternehmen, eine Organisation oder einen Geschäftskunden. – Unternehmensrichtlinie: Es gelten die Stornierungsbedingungen, Anzahlungen, vereinbarten pauschalen Schadensersatzregelungen und sonstigen Bestimmungen der bestätigten Geschäftsvereinbarung oder des Angebots, vorbehaltlich des geltenden Rechts.",
+            "I. Ausnahmen, Sonderrechte und Verhinderung doppelter Rückerstattungen",
+            "37. Antrag auf nochmalige Erstattung eines bereits zurückgezahlten Betrags. – Unternehmensrichtlinie: Keine doppelte Rückerstattung derselben Gegenleistung, einschließlich über einen Kartenaussteller oder Zahlungsdienstleister erstatteter Beträge. Gesonderte gesetzliche Rechtsbehelfe bleiben unberührt.",
+            "38. Stornierung wegen eines Mangels, einer Vertragswidrigkeit, einer Irreführung oder einer Vertragsverletzung des Unternehmens. – Unternehmensrichtlinie: Besteht ein gesetzliches Stornierungsrecht, erfolgt die Rückerstattung nach dem Gesetz und ohne Stornierungsgebühr, soweit eine solche unzulässig ist.",
+            "39. Eine vom Unternehmen zu vertretende Störung hat die Leistungserbringung verhindert. – Unternehmensrichtlinie: Rückerstattung oder Ersatzlösung nach den Umständen und den Rechten des Kunden. Einem Kunden mit gesetzlichem Anspruch auf Gelderstattung darf keine Ersatzlösung aufgezwungen werden.",
+            "40. Stornierung aufgrund von Krieg, Anweisungen des Heimatfrontkommandos (Home Front Command), Notlagen oder höherer Gewalt. – Unternehmensrichtlinie: Einzelfallprüfung nach den Umständen, der Leistungsfähigkeit des Unternehmens und dem geltenden Recht, einschließlich etwaiger Übergangs- oder Notstandsgesetze.",
+            "41. Verbraucher mit Anspruch auf eine verlängerte gesetzliche Stornierungsfrist. – Unternehmensrichtlinie: Es gelten die Sonderrechte nach § 14C1 des Verbraucherschutzgesetzes, einschließlich einer Frist von bis zu 4 Monaten bei Vorliegen der gesetzlichen Voraussetzungen, vorbehaltlich der für die jeweilige Transaktionsart geltenden Ausnahmen."
+          ]
+        },
+        {
+          "number": "5.2",
+          "text": "Soweit angegeben ist, dass keine Rückerstattung gewährt wird, bedeutet dies, dass unter den beschriebenen Umständen kein Anspruch besteht, sofern kein sonstiges gesetzliches Recht und keine ausdrückliche vertragliche Zusage vorliegt. Das Unternehmen gewährt keine über das Gesetz hinausgehenden Stornierungs- oder Erstattungsrechte, sofern dies in den Transaktionsbedingungen nicht ausdrücklich vereinbart wurde.",
+          "term": "Reichweite der Richtlinie:"
+        },
+        {
+          "number": "5.3",
+          "text": "Stornierungsfristen werden gemäß dem auf die Transaktion anwendbaren Recht berechnet, einschließlich des Zugangs des gesetzlich vorgeschriebenen Transaktionsdokuments oder des Erhalts der Ware, soweit anwendbar. Bei einem Fernabsatz-Dienstleistungsvertrag nach § 14C(c)(2) beginnt die reguläre Frist ab Abschluss der Transaktion oder ab Erhalt des gesetzlich vorgeschriebenen Transaktionsdokuments, je nachdem, welcher Zeitpunkt später liegt. Kalendertage, Werktage und Tage, die keine gesetzlichen Ruhetage sind, werden nach Maßgabe des geltenden Rechts unterschieden.",
+          "term": "Berechnung von Stornierungsfristen:"
+        },
+        {
+          "number": "5.4",
+          "text": "Besteht keine gesetzliche Erstattungspflicht, kann das Unternehmen nach billigem Ermessen und mit Zustimmung des Kunden eine Umbuchung, eine Verlängerung der Gutscheingültigkeit, Gutschriften oder andere Vergünstigungen anbieten. Eine Ausnahmelösung oder Kulanzrückerstattung begründet für sich genommen weder eine Verpflichtung zu einer gleichartigen Lösung in anderen Fällen noch ein vertragliches Erstattungsrecht für künftige Geschäfte. Entscheidungen werden nach Treu und Glauben, ohne unzulässige Diskriminierung und im Einklang mit dem geltenden Recht getroffen.",
+          "term": "Kulanzlösungen nach Ermessen:"
+        },
+        {
+          "number": "5.5",
+          "text": "Dieses Kapitel ist integraler Bestandteil dieser Allgemeinen Geschäftsbedingungen und der Vertragsbedingungen. Es schränkt Verbraucherrechte wegen Mängeln, Vertragswidrigkeit, Irreführung, Vertragsbruch, Nichterbringung der Leistung oder aus jedem anderen gesetzlichen Grund für Stornierung, Rückabwicklung oder Schadensersatz nicht ein. Besondere Stornierungsrechte, Rechte bei Dauerschuldverhältnissen sowie alle übrigen unabdingbaren Rechte bleiben unberührt. Im Konfliktfall hat zwingendes Recht Vorrang.",
+          "term": "Rechtsvorbehalt und Vorrang des Gesetzes:"
+        }
+      ]
+    },
+    {
+      "id": "vouchers",
+      "clauses": [
+        {
+          "number": "6.1",
+          "text": "Gutscheine werden entsprechend den Kaufdaten ausgestellt und über die vom Kunden angegebenen Kontaktdaten übermittelt. Sie enthalten Angaben zum Leistungsanspruch, zur Gültigkeit sowie alle weiteren gesetzlich vorgeschriebenen Informationen.",
+          "term": "Ausstellung:"
+        },
+        {
+          "number": "6.2",
+          "text": "Die Rechte aus einem Gutschein richten sich nach seinem tatsächlichen Inhalt und seinen Bedingungen, nicht allein nach seiner geschäftlichen Bezeichnung. Zwischen leistungsbezogenen Gutscheinen, Wertgutscheinen, Einkaufsgutscheinen und Gutschriftgutscheinen ist zu unterscheiden.",
+          "term": "Einordnung:"
+        },
+        {
+          "number": "6.3",
+          "text": "Der Gutschein gilt für den beim Kauf angegebenen Zeitraum, der die gesetzliche Mindestgültigkeit für diesen Gutscheintyp nicht unterschreiten darf. Unbeschadet längerer vom Unternehmen zugesagter Fristen gilt (für vor dem Inkrafttreten neuer Vorschriften ausgestellte Gutscheine gelten die jeweiligen Übergangsbestimmungen):",
+          "term": "Gültigkeitszeiträume:",
+          "items": [
+            "(a) Ein Gutschein über eine bestimmte Leistung ohne ausgewiesenen Geldwert, der für mehr als 50 ₪ erworben wurde, ist mindestens 2 Jahre gültig, soweit die einschlägige Zahlungsdiensteverordnung Anwendung findet.",
+            "(b) Ein Wertgutschein, der einer Zahlungsdiensteverordnung mit fünfjähriger Mindestgültigkeit unterliegt, ist mindestens 5 Jahre gültig.",
+            "(c) Ein Einkaufsgutschein im Sinne von § 14H des Verbraucherschutzgesetzes ist für die dort vorgeschriebene Dauer gültig.",
+            "(d) Ein Gutschriftgutschein nach § 14G des Verbraucherschutzgesetzes ist mindestens 2 Jahre gültig oder länger, soweit gesetzlich vorgeschrieben."
+          ]
+        },
+        {
+          "number": "6.4",
+          "text": "Soweit die Zahlungsdiensteverordnung (Payment Services (Exemption from Provisions of the Law) Regulations) Anwendung findet, erfüllt das Unternehmen die einschlägigen Pflichten zu Verlängerung, Benachrichtigungen, Guthabenauskunft und Einlösung. Bei verlängerungsfähigen Zahlungsinstrumenten ermöglicht das Unternehmen die Verlängerung für die gesetzlich vorgesehenen Zeiträume und Bedingungen, einschließlich 5 oder 10 Jahren je nach Art des Instruments und angesammeltem Guthaben, soweit diese Vorschriften anwendbar sind.",
+          "term": "Verlängerung und Benachrichtigung der Inhaber:"
+        },
+        {
+          "number": "6.5",
+          "text": "Nach rechtmäßigem Ablauf ist das Unternehmen vorbehaltlich anwendbarer Verlängerungs- oder Erneuerungsrechte nicht verpflichtet, eine Rückerstattung allein deshalb vorzunehmen, weil der Gutschein nicht genutzt wurde. Hat das Unternehmen eine zumutbare Einlösung während der Gültigkeitsdauer verhindert, werden die Rechte des Kunden nach den Umständen und dem geltenden Recht beurteilt.",
+          "term": "Ablauf:"
+        },
+        {
+          "number": "6.6",
+          "text": "Die Gültigkeit ist der Zeitraum, innerhalb dessen der Gutscheinanspruch gemäß seinen Bedingungen und dem Gesetz eingelöst werden kann. Sie stellt keine Frist zur Stornierung gegen Gelderstattung dar und begründet kein Recht auf Rückerstattung wegen Sinneswandels während der gesamten Gültigkeitsdauer.",
+          "term": "Gültigkeit im Unterschied zur Stornierung:"
+        },
+        {
+          "number": "6.7",
+          "text": "Ein als Geschenk bestimmter Gutschein kann im Rahmen seiner Bedingungen und des Gesetzes übertragen werden. Eine Übertragung begründet für sich genommen keine neue Stornierungsfrist und ändert die Gültigkeitsdauer nicht.",
+          "term": "Übertragung:"
+        },
+        {
+          "number": "6.8",
+          "text": "Inhaber müssen den Gutscheincode sicher aufbewahren und vor unbefugter Nutzung schützen. Bei Verlust, Diebstahl oder Verdacht auf Missbrauch kann das Unternehmen zur Überprüfung kontaktiert werden. Bei begründetem Verdacht darf das Unternehmen einen Gutschein für den zur Prüfung angemessenen Zeitraum vorübergehend sperren. Gesetzliche Rechte auf Wiederherstellung von Guthaben oder Ersatz von Zahlungsinstrumenten bleiben gewahrt.",
+          "term": "Aufbewahrung von Gutscheincodes:"
+        },
+        {
+          "number": "6.9",
+          "text": "Ein Gutschein kann nicht erneut verwendet werden, nachdem sein Anspruch vollständig ausgeschöpft wurde. Eine Teilnutzung eines Wertgutscheins wird entsprechend dem verbleibenden Guthaben und dem Gesetz verbucht.",
+          "term": "Verhinderung mehrfacher Nutzung:"
+        },
+        {
+          "number": "6.10",
+          "text": "Wertgutscheine, Geschenkgutscheine und Gutschriftgutscheine werden gemäß den gesetzlichen Vorschriften über Teileinlösung, Restguthaben und Wechselgeld eingelöst. Soweit § 14G(c) des Verbraucherschutzgesetzes Anwendung findet, hat der Verbraucher Anspruch auf Barauszahlung des Restbetrags, wenn die Differenz 5 % des Gutschein-Nennwerts oder 100 ₪ nicht übersteigt, je nachdem, welcher Betrag niedriger ist.",
+          "term": "Restguthaben und Wechselgeld:"
+        },
+        {
+          "number": "6.11",
+          "text": "Ein Gutschein kann nach Ablauf des Stornierungsrechts für die ursprüngliche Transaktion nicht in Bargeld umgewandelt werden, es sei denn, das Gesetz gewährt einen Anspruch auf Auszahlung, Rückabwicklung oder Wechselgeld.",
+          "term": "Barauszahlung:"
+        },
+        {
+          "number": "6.12",
+          "text": "Vom Inhaber eines gültigen leistungsbezogenen Gutscheins wird für dieselbe Leistung kein Aufpreis allein deshalb erhoben, weil sich deren Preis seit dem Kauf erhöht hat. Upgrades, Zusatzleistungen oder die Wahl einer anderen Leistung erfordern die Zahlung der zuvor offengelegten und bestätigten Preisdifferenz.",
+          "term": "Preisänderungen:"
+        },
+        {
+          "number": "6.13",
+          "text": "Die Stornierung eines über einen Dritten getätigten Kaufs richtet sich nach der Identität des Vertragspartners, den Transaktionsbedingungen und der gesetzlichen Verantwortungsverteilung. Gesetzliche Pflichten, die das Unternehmen als Leistungserbringer oder Gutscheinaussteller treffen, bleiben davon unberührt.",
+          "term": "Drittanbieter-Gutscheine:"
+        },
+        {
+          "number": "6.14",
+          "text": "Gutscheine, die § 14G des Verbraucherschutzgesetzes unterliegen, dürfen keinen nach dieser Vorschrift unzulässigen Einlösebeschränkungen unterworfen werden, einschließlich unzulässiger Einschränkungen bei Aktionen oder der Pflicht zur Vorlage einer Originalrechnung.",
+          "term": "Gutschriftgutscheine und Aktionen:"
+        }
+      ]
+    },
+    {
+      "id": "subscriptions",
+      "clauses": [
+        {
+          "number": "7.1",
+          "text": "Der Abonnementpreis, die Anzahl und Dauer der Sessions, die Gültigkeit, die Nutzungsbedingungen sowie die Kündigungsregelungen werden vor dem Kauf dargestellt.",
+          "term": "Abonnementbedingungen:"
+        },
+        {
+          "number": "7.2",
+          "text": "Stornierungs- und Kündigungsrechte bestimmen sich nach dem tatsächlichen Inhalt und der rechtlichen Einordnung der Vereinbarung, einschließlich der Frage, ob ein Dauerschuldverhältnis, ein befristeter Vertrag oder ein festgelegtes Leistungspaket vorliegt. Die Bezeichnung „Abonnement“ oder „Mehrfachpaket“ allein bestimmt die rechtliche Einordnung nicht.",
+          "term": "Einordnung:"
+        },
+        {
+          "number": "7.3",
+          "text": "Die Nutzung einzelner Sessions lässt ein gesetzliches Stornierungsrecht nicht automatisch erlöschen. Soweit § 14E(b1) des Verbraucherschutzgesetzes Anwendung findet, zahlt der Kunde das anteilige Entgelt für die bereits erbrachte Leistung.",
+          "term": "Stornierung nach Leistungsbeginn:"
+        },
+        {
+          "number": "7.4",
+          "text": "Besteht ein Anspruch auf Rückerstattung aus einem Abonnement, berechnet sich dieser nach Art der Transaktion, gezahltem Betrag, erbrachten Leistungen und zulässigen Abzügen. Für eine nicht erbrachte Leistung erfolgt kein Abzug, soweit dies gesetzlich unzulässig ist.",
+          "term": "Berechnung der Rückerstattung:"
+        },
+        {
+          "number": "7.5",
+          "text": "Das Unternehmen kann rabattierte Pakete zu vor dem Kauf dargestellten geschäftlichen Bedingungen anbieten. Soweit das Gesetz die Berücksichtigung eines Vorteils zulässt, der ausdrücklich an die vollständige Nutzung des Pakets geknüpft ist, erfolgt die Berechnung auf Grundlage der beim Kauf dokumentierten Bedingungen und Preise. Rabatte werden nicht rückwirkend aberkannt, wenn dies auf eine unzulässige Stornierungsgebühr, eine unangemessene Belastung oder eine Verletzung eines gesetzlichen Stornierungsrechts hinausliefe. Schreibt das Gesetz eine anteilige Vergütung auf Grundlage der Transaktion vor, richtet sich die Berechnung nach dieser Vorgabe.",
+          "term": "Bedingte Paketrabatte:"
+        },
+        {
+          "number": "7.6",
+          "text": "Soweit das Gesetz bei der Berechnung von Rückerstattungen die Heranziehung eines Einzelsession-Preises zulässt, ist der beim Kauf des Abonnements angezeigte und vereinbarte Preis maßgeblich. Spätere Preisänderungen erhöhen rückwirkende Abrechnungen nicht.",
+          "term": "Basispreis:"
+        },
+        {
+          "number": "7.7",
+          "text": "Soweit § 13D des Verbraucherschutzgesetzes Anwendung findet, endet die Vereinbarung gemäß dem Gesetz innerhalb von 3 Werktagen nach Zugang der Kündigungsmitteilung bzw. innerhalb von 6 Werktagen nach Versand per Einschreiben, sofern der Verbraucher keinen späteren Zeitpunkt angibt. Für Leistungen, die nach Vertragsbeendigung erbracht werden, erfolgt gemäß dem Gesetz keine Berechnung.",
+          "term": "Beendigung von Dauerschuldverhältnissen:"
+        },
+        {
+          "number": "7.8",
+          "text": "Reservierte Abonnement-Sessions unterliegen den Bestimmungen dieser Bedingungen zu Ankunft, Umbuchung und Sicherheit. Der Abzug einer Session wegen Nichterscheinens oder verspäteter Stornierung richtet sich nach den vorab dargestellten Bedingungen, deren Durchsetzbarkeit und den Umständen. Für denselben Vorfall erfolgt weder eine unzulässige Doppelbelastung noch ein unzulässiger doppelter Abzug.",
+          "term": "Terminreservierungen im Rahmen von Abonnements:"
+        },
+        {
+          "number": "7.9",
+          "text": "Abonnements können vorbehaltlich des Gesetzes innerhalb des beim Kauf festgelegten Zeitraums genutzt werden. Der Ablauf berührt keine Rechte, die nach dem Gesetz auch nach Fristablauf zu wahren sind.",
+          "term": "Gültigkeit von Abonnements:"
+        },
+        {
+          "number": "7.10",
+          "text": "Eine Verlängerung oder fortgesetzte Abrechnung nach Ablauf der Vertragslaufzeit richtet sich nach den Transaktionsbedingungen sowie den gesetzlichen Vorschriften für befristete Verträge und Dauerschuldverhältnisse. Eine automatische Verlängerung findet nicht statt, wenn hierfür eine ausdrückliche Zustimmung gesetzlich erforderlich ist und nicht erteilt wurde.",
+          "term": "Verlängerung:"
+        },
+        {
+          "number": "7.11",
+          "text": "Professionelle Abonnements, einschließlich Paketen zur Vorbereitung auf Luftfahrt-Assessments, unterliegen den Bedingungen des jeweiligen erworbenen Pakets und dem geltenden Recht. Ein Freizeitabonnement begründet keinen Anspruch auf professionelle Leistungen zu Freizeitpreisen, sofern diese Unterscheidung vor dem Kauf dargestellt wurde.",
+          "term": "Professionelle Abonnements:"
+        }
+      ]
+    },
+    {
+      "id": "pro-services",
+      "clauses": [
+        {
+          "number": "8.1",
+          "text": "Vorbereitung auf Auswahlverfahren von Fluggesellschaften, Assessments, Flugtraining und professionelle Einweisungen dienen dem Training und der Vorbereitung gemäß dem erworbenen Paket."
+        },
+        {
+          "number": "8.2",
+          "text": "Das Unternehmen garantiert weder das Bestehen eines Assessments noch eine Einstellung bei einer Fluggesellschaft, den Erwerb einer Lizenz oder Zertifizierung oder ein bestimmtes berufliches Ergebnis."
+        },
+        {
+          "number": "8.3",
+          "text": "Der Simulator und professionelle Aktivitäten vermitteln für sich genommen keine von einer Luftfahrtbehörde anerkannten Flug- oder Ausbildungsstunden, es sei denn, eine entsprechende behördliche Zulassung liegt vor und wurde ausdrücklich offengelegt."
+        },
+        {
+          "number": "8.4",
+          "text": "Das Nichterreichen des gewünschten Ergebnisses begründet für sich genommen keinen Erstattungsanspruch, wenn die Leistung gemäß den Verpflichtungen des Unternehmens erbracht wurde."
+        },
+        {
+          "number": "8.5",
+          "text": "Der Kunde wählt ein seinen Anforderungen entsprechendes Paket und teilt besondere fachliche Anforderungen im Voraus mit."
+        },
+        {
+          "number": "8.6",
+          "text": "Bestimmte Szenarien, Flughäfen, Verfahren, Übungen und fachliche Inhalte werden im Rahmen der technischen Systemmöglichkeiten und der vereinbarten Bedingungen bereitgestellt."
+        },
+        {
+          "number": "8.7",
+          "text": "Die Einbindung eines externen Instruktors, eines weiteren Besatzungsmitglieds oder persönlicher Ausrüstung bedarf der vorherigen Abstimmung sowie der Einhaltung der Paketbedingungen und Sicherheitsanforderungen."
+        },
+        {
+          "number": "8.8",
+          "text": "Professionelle Leistungen unterliegen den Stornierungsrechten entsprechend ihrer rechtlichen Einordnung."
+        }
+      ]
+    },
+    {
+      "id": "fear-of-flying",
+      "clauses": [
+        {
+          "number": "9.1",
+          "text": "Diese Aktivitäten dienen dazu, Teilnehmer durch Erklärungen und praktisches Training im Simulator mit der Flugumgebung, den Flugzeugsystemen, Flugverfahren und den damit verbundenen Eindrücken vertraut zu machen."
+        },
+        {
+          "number": "9.2",
+          "text": "Sofern nicht ausdrücklich etwas anderes angegeben ist, stellt die Aktivität weder eine medizinische Behandlung noch eine psychologische Therapie, eine ärztliche Diagnose oder einen Ersatz für qualifizierte fachliche Beratung dar."
+        },
+        {
+          "number": "9.3",
+          "text": "Das Unternehmen garantiert weder eine bestimmte Angstminderung noch eine Heilung oder ein medizinisches oder psychologisches Ergebnis."
+        },
+        {
+          "number": "9.4",
+          "text": "Bleibt eine Veränderung des persönlichen Empfindens des Teilnehmers aus, begründet dies für sich genommen keinen Erstattungsanspruch, wenn die Leistung wie vereinbart erbracht wurde."
+        },
+        {
+          "number": "9.5",
+          "text": "Teilnehmer können jederzeit verlangen, dass die Aktivität beendet wird. Ein etwaiger Erstattungsanspruch bei abgebrochener Aktivität wird nach den Umständen, dem Grund des Abbruchs und dem geltenden Recht beurteilt."
+        },
+        {
+          "number": "9.6",
+          "text": "Stornierungsrechte richten sich nach der tatsächlichen rechtlichen Einordnung der Leistung. Die Bezeichnung der Leistung lässt gesetzliche Rechte nicht entfallen."
+        }
+      ]
+    },
+    {
+      "id": "corporate",
+      "clauses": [
+        {
+          "number": "10.1",
+          "text": "Vereinbarungen mit Unternehmen, Organisationen, Institutionen, Arbeitgebern und Geschäftskunden können durch ein Angebot, einen Arbeitsauftrag oder eine gesonderte Vereinbarung geregelt werden."
+        },
+        {
+          "number": "10.2",
+          "text": "Besondere Bedingungen können Anzahlungen und Vorauszahlungen, verbindliche Teilnehmerzahlen, die Bereitstellung von Instruktoren und Personal, die exklusive Buchung der Einrichtung, maßgeschneiderte Inhalte und Einweisungen, Verpflichtungen gegenüber externen Lieferanten, Stornierungs- und Umbuchungsfristen sowie vereinbarten pauschalen Schadensersatz umfassen."
+        },
+        {
+          "number": "10.3",
+          "text": "Geschäftliche Konditionen werden dem Auftraggeber vor Bestätigung der Vereinbarung vorgelegt."
+        },
+        {
+          "number": "10.4",
+          "text": "Ein vereinbarter pauschaler Schadensersatz bei Stornierung muss in einem angemessenen Verhältnis zu dem bei Vertragsschluss vorhersehbaren Schaden stehen und dem israelischen Vertragsgesetz über Rechtsbehelfe bei Vertragsbruch (Contracts (Remedies for Breach of Contract) Law) entsprechen."
+        },
+        {
+          "number": "10.5",
+          "text": "Das Unternehmen kann Ersatz nachgewiesener Schäden aus einer Vertragsverletzung verlangen, einschließlich angemessener Aufwendungen und Verpflichtungen gegenüber Lieferanten, vorbehaltlich des Gesetzes und des Verbots der Doppelentschädigung."
+        },
+        {
+          "number": "10.6",
+          "text": "Änderungen der Teilnehmerzahl führen nicht zwingend zu einer Preisreduzierung, wenn vorab vereinbart wurde, dass der Preis auf der Bereitstellung von Einrichtungen, Personal oder einer Mindestabnahme beruht."
+        },
+        {
+          "number": "10.7",
+          "text": "Ein Erwerb durch ein Unternehmen oder eine Organisation gilt nicht automatisch als Nicht-Verbrauchergeschäft, sofern die Umstände und das Gesetz etwas anderes vorsehen."
+        },
+        {
+          "number": "10.8",
+          "text": "Dieses Kapitel schränkt zwingende Verbraucherrechte, soweit anwendbar, nicht ein."
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "clauses": [
+        {
+          "number": "11.1",
+          "text": "Teilnehmer und Besucher müssen den Sicherheits- und Betriebsanweisungen des Personals Folge leisten."
+        },
+        {
+          "number": "11.2",
+          "text": "Die Bedienung von Geräten, Bewegungssystemen, Computern, Bedienfeldern, Schaltern oder Einrichtungen entgegen den Anweisungen des Personals ist untersagt."
+        },
+        {
+          "number": "11.3",
+          "text": "Das unbefugte Betreten von Technikräumen, technischen Bereichen, Büros und nicht öffentlichen Bereichen ist untersagt."
+        },
+        {
+          "number": "11.4",
+          "text": "Die Teilnahme unter dem Einfluss von Alkohol, Drogen oder Substanzen, die eine sichere Teilnahme beeinträchtigen, ist untersagt."
+        },
+        {
+          "number": "11.5",
+          "text": "Das Unternehmen kann die Teilnahme verweigern oder eine Aktivität abbrechen, wenn begründete und ernsthafte Bedenken hinsichtlich der Sicherheit von Teilnehmern, Besuchern, Personal oder Ausrüstung bestehen."
+        },
+        {
+          "number": "11.6",
+          "text": "Das Unternehmen kann Aktivitäten bei Gewalt, Drohungen, Belästigung, vorsätzlicher Sachbeschädigung oder schwerwiegenden Verstößen gegen Sicherheitsanweisungen abbrechen."
+        },
+        {
+          "number": "11.7",
+          "text": "Wird eine Aktivität aufgrund des Verhaltens eines Teilnehmers abgebrochen, richtet sich ein etwaiger Erstattungsanspruch nach den Umständen, der Verantwortlichkeit der Parteien und dem geltenden Recht."
+        },
+        {
+          "number": "11.8",
+          "text": "Wer Eigentum des Unternehmens fahrlässig, vorsätzlich oder durch unbefugte Nutzung beschädigt, haftet nach dem Gesetz für den durch sein Handeln verursachten Schaden."
+        },
+        {
+          "number": "11.9",
+          "text": "Das Unternehmen kann Ersatz für nachgewiesene Schäden an Ausrüstung, Einrichtungen oder Systemen verlangen, einschließlich Reparatur, Ersatzbeschaffung und Nutzungsausfall, soweit nach dem Gesetz erstattungsfähig."
+        },
+        {
+          "number": "11.10",
+          "text": "Solche Ansprüche stützen sich auf eine Dokumentation des Schadens, die Verantwortlichkeit der jeweiligen Person sowie die Kausalität."
+        },
+        {
+          "number": "11.11",
+          "text": "Diese Bedingungen berechtigen nicht zur einseitigen Belastung eines Zahlungsmittels für Schäden ohne entsprechende Ermächtigung oder Rechtsgrundlage."
+        },
+        {
+          "number": "11.12",
+          "text": "Die Haftung von Eltern oder Erziehungsberechtigten für Schäden, die von Minderjährigen verursacht werden, richtet sich nach dem Gesetz und den Umständen des Einzelfalls."
+        }
+      ]
+    },
+    {
+      "id": "medical",
+      "clauses": [
+        {
+          "number": "12.1",
+          "text": "Aktivitäten können je nach Anlage und gebuchtem Programm visuelle Reize, wechselnde Lichtverhältnisse, Geräusche, Bewegungsempfindungen sowie physische Bewegungen des Systems beinhalten."
+        },
+        {
+          "number": "12.2",
+          "text": "Aktivitäten können für bestimmte Personen mit Gleichgewichtsstörungen, Bewegungsempfindlichkeit, Herzerkrankungen, schwerem Bluthochdruck, Empfindlichkeit gegenüber visuellen Reizen, fortgeschrittener Schwangerschaft oder anderen medizinischen Einschränkungen ungeeignet sein."
+        },
+        {
+          "number": "12.3",
+          "text": "Bei Zweifeln an der gesundheitlichen Eignung wird Teilnehmern empfohlen, vor der Teilnahme qualifizierten ärztlichen Rat einzuholen."
+        },
+        {
+          "number": "12.4",
+          "text": "Teilnehmer werden gebeten, das Personal über relevante Einschränkungen zu informieren, soweit dies für eine sichere Teilnahme erforderlich ist."
+        },
+        {
+          "number": "12.5",
+          "text": "Das Unternehmen kann Sicherheitsanpassungen vornehmen, einschließlich der Reduzierung von Effekten, des Abschaltens eines Bewegungssystems oder einer geeigneten Anpassung der Aktivität, soweit erforderlich und zweckmäßig."
+        },
+        {
+          "number": "12.6",
+          "text": "Teilnehmer können jederzeit verlangen, dass die Aktivität beendet wird."
+        },
+        {
+          "number": "12.7",
+          "text": "Teilnahmebeschränkungen müssen auf sachlichen, verhältnismäßigen Sicherheitserwägungen beruhen und den Pflichten zur Barrierefreiheit und Nichtdiskriminierung entsprechen."
+        },
+        {
+          "number": "12.8",
+          "text": "Die Teilnahme stellt keinen Verzicht auf Ansprüche wegen Personenschäden dar und befreit das Unternehmen nicht von einer gesetzlich auferlegten Haftung."
+        }
+      ]
+    },
+    {
+      "id": "liability",
+      "clauses": [
+        {
+          "number": "13.1",
+          "text": "Das Unternehmen wirkt darauf hin, die gebuchte Leistung gemäß ihren Bedingungen und zum vereinbarten Termin unter Einhaltung der einschlägigen Sicherheitsanforderungen zu erbringen."
+        },
+        {
+          "number": "13.2",
+          "text": "Bei einer technischen Störung, Verzögerung oder vorübergehenden Verhinderung kann das Unternehmen die Nachholung der Leistung, eine Verlängerung oder einen Ersatztermin anbieten."
+        },
+        {
+          "number": "13.3",
+          "text": "Eine angebotene Ersatzlösung schränkt gesetzliche Stornierungs- oder Rückabwicklungsrechte nicht ein."
+        },
+        {
+          "number": "13.4",
+          "text": "Wird eine Leistung infolge einer Vertragsverletzung des Unternehmens nicht erbracht, richten sich Rückerstattung und sonstige Rechtsbehelfe nach dem Ausmaß der Verletzung und dem geltenden Recht."
+        },
+        {
+          "number": "13.5",
+          "text": "Wird eine Leistung teilweise erbracht, werden die Art der Vertragsverletzung, der erbrachte Leistungsanteil und die gesetzlichen Rechte der Parteien berücksichtigt."
+        },
+        {
+          "number": "13.6",
+          "text": "Das Unternehmen haftet nicht für Schäden, die ausschließlich durch ein Handeln oder Unterlassen eines Teilnehmers verursacht werden, sofern keine Pflicht des Unternehmens verletzt wurde."
+        },
+        {
+          "number": "13.7",
+          "text": "Die Haftung für Schäden und Aufwendungen bestimmt sich nach dem Gesetz, einschließlich Schadensnachweis, Kausalität, Vorhersehbarkeit und Schadensminderung, soweit anwendbar."
+        },
+        {
+          "number": "13.8",
+          "text": "Teilnehmer und Besucher werden gebeten, auf persönliche Gegenstände zu achten. Das Unternehmen haftet nicht für Verlust oder Diebstahl, sofern keine gesetzliche Pflicht des Unternehmens verletzt wurde."
+        },
+        {
+          "number": "13.9",
+          "text": "Das Unternehmen garantiert keine persönlichen, medizinischen oder beruflichen Ergebnisse, die nicht ausdrücklich in der Transaktion zugesichert wurden."
+        },
+        {
+          "number": "13.10",
+          "text": "Das Bestehen eines etwaigen Versicherungsschutzes ändert nichts an der gesetzlichen Verantwortlichkeit der Parteien und begründet für sich genommen keinen Anspruch auf Entschädigung."
+        },
+        {
+          "number": "13.11",
+          "text": "Keine Bestimmung dieses Kapitels befreit das Unternehmen von der Haftung für Personenschäden, Vorsatz oder von einer Haftung, die gesetzlich nicht ausgeschlossen oder beschränkt werden darf."
+        }
+      ]
+    },
+    {
+      "id": "intellectual-property",
+      "clauses": [
+        {
+          "number": "14.1",
+          "text": "Alle Rechte am Handelsnamen SimDream sowie an eigenen Inhalten, Designs, Schulungsmaterialien, Fotografien, Videos und Marketingmaterialien stehen dem Unternehmen oder den jeweiligen Rechteinhabern zu."
+        },
+        {
+          "number": "14.2",
+          "text": "Rechte an Simulationssoftware, Ausrüstung, Hardwaresystemen und Marken externer Lieferanten und Hersteller stehen den jeweiligen Rechteinhabern zu."
+        },
+        {
+          "number": "14.3",
+          "text": "Der Erwerb von Leistungen überträgt weder Eigentum noch eine gewerbliche Lizenz oder eigenständige Nutzungsrechte an geistigem Eigentum des Unternehmens oder Dritter."
+        },
+        {
+          "number": "14.4",
+          "text": "Das Kopieren, Vervielfältigen, Verbreiten, Verkaufen, erneute Veröffentlichen oder die gewerbliche Nutzung geschützter Inhalte ohne entsprechende Genehmigung ist untersagt, soweit keine gesetzlich zulässige Nutzung vorliegt."
+        },
+        {
+          "number": "14.5",
+          "text": "Der unbefugte Zugriff auf Systeme des Unternehmens, das Kopieren geschützter Software oder geschäftlicher Informationen, das Stören von Systemen, das Umgehen von Sicherheitsmaßnahmen oder das unrechtmäßige Entwenden von Informationen sind untersagt."
+        },
+        {
+          "number": "14.6",
+          "text": "Geschützte technische Informationen, interne Verwaltungsbildschirme, vertrauliche Dokumente sowie Systeme, die nicht für den Kundenzugang bestimmt sind, dürfen ohne Genehmigung weder fotografiert noch kopiert werden."
+        },
+        {
+          "number": "14.7",
+          "text": "Private Foto- und Videoaufnahmen der Aktivität sind gemäß den Anweisungen des Personals gestattet, vorbehaltlich der Sicherheit, der Privatsphäre anderer Personen und der Rechte am geistigen Eigentum."
+        },
+        {
+          "number": "14.8",
+          "text": "Gewerbliche Aufnahmen, die Produktion von Werbeinhalten oder die Nutzung der Räumlichkeiten für kommerzielle Produktionen bedürfen der vorherigen Abstimmung und Genehmigung, soweit keine gesetzlich zulässige Nutzung vorliegt."
+        },
+        {
+          "number": "14.9",
+          "text": "Verweise auf Flugzeughersteller, Flugzeugmodelle und Marken, einschließlich Boeing und 737 MAX, dienen der Beschreibung der Simulationsumgebung und der jeweiligen Leistungen. Sie implizieren weder Sponsoring noch Partnerschaft, Zertifizierung oder offizielle Billigung durch den Markeninhaber, sofern eine solche Genehmigung nicht tatsächlich besteht."
+        },
+        {
+          "number": "14.10",
+          "text": "Das Unternehmen behält sich vor, rechtliche Schritte zum Schutz seines geistigen Eigentums, seiner Vermögenswerte und seiner geschäftlichen Informationen nach geltendem Recht einzuleiten."
+        }
+      ]
+    },
+    {
+      "id": "media-release",
+      "clauses": [
+        {
+          "number": "15.1",
+          "text": "Das Unternehmen kann Aktivitäten zu Zwecken der Sicherheit, der Unfall- und Vorfalluntersuchung sowie der Qualitätskontrolle aufzeichnen, vorbehaltlich gesetzlicher Hinweispflichten, der Verhältnismäßigkeit und des geltenden Rechts."
+        },
+        {
+          "number": "15.2",
+          "text": "Die gewerbliche oder werbliche Nutzung von Abbildungen, Bildnissen oder Stimmaufnahmen eines identifizierbaren Teilnehmers bedarf der gesetzlich erforderlichen Einwilligung."
+        },
+        {
+          "number": "15.3",
+          "text": "Die Einwilligung in Aufnahmen stellt für sich genommen noch keine Einwilligung in eine gewerbliche Veröffentlichung dar."
+        },
+        {
+          "number": "15.4",
+          "text": "Eine Einwilligung zu Marketingzwecken wird gesondert, klar und entsprechend den dem Teilnehmer offengelegten Zwecken eingeholt."
+        },
+        {
+          "number": "15.5",
+          "text": "Aufnahmen und werbliche Nutzungen von Abbildungen Minderjähriger erfolgen im Einklang mit dem Gesetz, einschließlich der erforderlichen Einwilligung eines Elternteils oder Erziehungsberechtigten."
+        },
+        {
+          "number": "15.6",
+          "text": "Die Ablehnung werblicher Aufnahmen führt nicht zum Verlust des Anspruchs auf die erworbene Leistung."
+        },
+        {
+          "number": "15.7",
+          "text": "Sie können das Unternehmen kontaktieren, um den Widerruf einer Einwilligung für die künftige Nutzung aufgezeichneter Materialien zu beantragen. Entsprechende Anträge werden nach dem Gesetz und den Umständen der Nutzung bearbeitet."
+        },
+        {
+          "number": "15.8",
+          "text": "Teilnehmer, die auf dem Gelände Aufnahmen anfertigen, müssen die Privatsphäre anderer Teilnehmer, Besucher und Mitarbeitender achten."
+        }
+      ]
+    },
+    {
+      "id": "promotions",
+      "clauses": [
+        {
+          "number": "16.1",
+          "text": "Aktionen und Rabatte können zu vor dem Kauf veröffentlichten Bedingungen angeboten werden."
+        },
+        {
+          "number": "16.2",
+          "text": "Aktionen, Rabatte, Gutscheincodes und Vergünstigungen sind nicht miteinander kombinierbar, sofern nicht ausdrücklich etwas anderes angegeben oder gesetzlich vorgeschrieben ist."
+        },
+        {
+          "number": "16.3",
+          "text": "Aktionen können vorbehaltlich des geltenden Rechts zeitlich, mengenmäßig, nach Leistungsart oder nach berechtigter Personengruppe begrenzt sein."
+        },
+        {
+          "number": "16.4",
+          "text": "Das Unternehmen kann Aktionen ausschließlich für künftige Transaktionen ändern oder beenden."
+        },
+        {
+          "number": "16.5",
+          "text": "Die Beendigung einer Aktion berührt keinen Anspruch, der bereits durch eine rechtmäßig abgeschlossene Transaktion erworben wurde."
+        },
+        {
+          "number": "16.6",
+          "text": "Kostenlose Gutscheincodes oder Aktionsvorteile, für die keine Gegenleistung erbracht wurde, können nicht in Bargeld umgewandelt werden, sofern das Gesetz nichts anderes vorschreibt."
+        },
+        {
+          "number": "16.7",
+          "text": "Das Unternehmen kann die Nutzung eines Gutscheincodes unterbinden, der betrügerisch erlangt, unrechtmäßig vervielfältigt oder entgegen den vorab offengelegten Bedingungen verwendet wird."
+        },
+        {
+          "number": "16.8",
+          "text": "Aktionsbedingungen schränken gesetzliche Stornierungsrechte von Verbrauchern nicht ein."
+        },
+        {
+          "number": "16.9",
+          "text": "Dieses Kapitel schränkt Einlöserechte für Geschenkgutscheine oder Gutschriftgutscheine nicht ein, soweit solche Einschränkungen gesetzlich unzulässig sind."
+        }
+      ]
+    },
+    {
+      "id": "website",
+      "clauses": [
+        {
+          "number": "17.1",
+          "text": "Die Websites des Unternehmens dürfen für rechtmäßige Zwecke im Einklang mit diesen Bedingungen genutzt werden."
+        },
+        {
+          "number": "17.2",
+          "text": "Scheinbuchungen, Identitätstäuschung, die unbefugte Nutzung von Zahlungsmitteln, die rechtswidrige Ausnutzung von Gutscheincodes sowie die Störung von Systemen des Unternehmens sind untersagt."
+        },
+        {
+          "number": "17.3",
+          "text": "Bei begründetem Verdacht auf Betrug, Diebstahl oder unbefugte Nutzung kann das Unternehmen eine Transaktion oder Einlösung für den zur Prüfung angemessenen Zeitraum zurückstellen."
+        },
+        {
+          "number": "17.4",
+          "text": "Das Unternehmen kann angemessene Maßnahmen zum Schutz seiner Systeme, seines Eigentums, seiner Kunden und seiner Mitarbeitenden ergreifen."
+        },
+        {
+          "number": "17.5",
+          "text": "Bei einer Doppelbelastung oder einem Zahlungsfehler sorgt das Unternehmen gemäß dem Gesetz für die Berichtigung der Belastung."
+        },
+        {
+          "number": "17.6",
+          "text": "Bei Fehlern in angezeigten Preisen, Paketdetails oder Transaktionsbedingungen bestimmen sich die Rechte der Parteien nach dem Vertragsrecht, dem Verbraucherschutzgesetz und den Umständen des Einzelfalls."
+        },
+        {
+          "number": "17.7",
+          "text": "Das Unternehmen bemüht sich um den fortlaufenden Betrieb seiner Websites, garantiert jedoch keine ununterbrochene Verfügbarkeit oder fehlerfreie Funktion. Verpflichtungen aus abgeschlossenen Verträgen oder gesetzliche Haftungspflichten bleiben hiervon unberührt."
+        },
+        {
+          "number": "17.8",
+          "text": "Das Unternehmen darf Aufzeichnungen aufbewahren und an befugte Stellen weitergeben, soweit dies zur Untersuchung eines Betrugsverdachts oder zur Wahrung seiner Rechte erforderlich ist, vorbehaltlich des Datenschutzrechts und des geltenden Rechts."
+        }
+      ]
+    },
+    {
+      "id": "privacy-appendix",
+      "clauses": [
+        {
+          "number": "18.1",
+          "text": "Das Unternehmen verarbeitet personenbezogene Daten im Einklang mit dem israelischen Datenschutzgesetz (Protection of Privacy Law, 5741–1981) in seiner jeweils geltenden Fassung, den zugehörigen Verordnungen sowie sonstigen anwendbaren Rechtsvorschriften."
+        },
+        {
+          "number": "18.2",
+          "text": "Personenbezogene Daten können für Käufe, Gutscheinausstellung, Buchungsverwaltung, Leistungserbringung, Kundenbetreuung, Buchhaltung, Sicherheit, Betrugsprävention und zur Erfüllung gesetzlicher Pflichten erhoben werden."
+        },
+        {
+          "number": "18.3",
+          "text": "Zum Zeitpunkt der Datenerhebung werden die gesetzlich vorgeschriebenen Informationen bereitgestellt, einschließlich Identität und Kontaktdaten des Verantwortlichen, Zwecken der Erhebung, Angabe, ob die Bereitstellung gesetzlich vorgeschrieben oder freiwillig ist, möglicher Folgen einer Nichtbereitstellung, Empfängern und Zwecken einer Weitergabe sowie gesetzlicher Auskunfts- und Berichtigungsrechte."
+        },
+        {
+          "number": "18.4",
+          "text": "Daten können an Zahlungsdienstleister, Buchungssysteme, Kundenverwaltungssysteme sowie Hosting-, Kommunikations- und Technologieanbieter weitergegeben werden, soweit dies für die Leistungserbringung erforderlich und gesetzlich zulässig ist."
+        },
+        {
+          "number": "18.5",
+          "text": "Übermittlungen von Daten außerhalb Israels erfolgen, sofern sie stattfinden, im Einklang mit den anwendbaren gesetzlichen Vorschriften."
+        },
+        {
+          "number": "18.6",
+          "text": "Das Unternehmen trifft Maßnahmen zur Informationssicherheit entsprechend seinen gesetzlichen Pflichten und den mit der Datenverarbeitung verbundenen Risiken."
+        },
+        {
+          "number": "18.7",
+          "text": "Daten werden entsprechend den Zwecken der Erhebung, berechtigten rechtlichen und geschäftlichen Erfordernissen sowie gesetzlichen Aufbewahrungsfristen gespeichert."
+        },
+        {
+          "number": "18.8",
+          "text": "Werbemitteilungen werden gemäß § 30A des israelischen Kommunikationsgesetzes (Communications (Telecommunications and Broadcasting) Law, 5742–1982) und dem geltenden Recht versandt."
+        },
+        {
+          "number": "18.9",
+          "text": "Kunden können sich von Marketingmitteilungen auf den gesetzlich vorgesehenen Wegen abmelden."
+        },
+        {
+          "number": "18.10",
+          "text": "Die Websites des Unternehmens können Cookies und ähnliche Technologien für Betriebs-, Mess-, Sicherheits- und Marketingzwecke im Einklang mit der Datenschutzerklärung und dem Gesetz einsetzen."
+        },
+        {
+          "number": "18.11",
+          "text": "Anträge auf Ausübung von Rechten in Bezug auf personenbezogene Daten können an desk@simdream.co.il gerichtet werden."
+        },
+        {
+          "number": "18.12",
+          "text": "Dieses Kapitel ergänzt die vollständige Datenschutzerklärung des Unternehmens und ersetzt nicht die gesetzlichen Informations- und Hinweispflichten bei der Datenerhebung.",
+          "action": {
+            "href": "/privacy-policy",
+            "label": "Vollständige Datenschutzerklärung lesen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "clauses": [
+        {
+          "number": "19.1",
+          "text": "Das Unternehmen handelt im Einklang mit dem israelischen Gesetz über die Gleichberechtigung von Menschen mit Behinderungen (Equal Rights for Persons with Disabilities Law, 5758–1998), den Barrierefreiheitsverordnungen und den einschlägigen Rechtsvorschriften."
+        },
+        {
+          "number": "19.2",
+          "text": "Das Unternehmen wirkt darauf hin, die nach der Art der Leistung und dem geltenden Recht erforderlichen Vorkehrungen zur Barrierefreiheit zu treffen."
+        },
+        {
+          "number": "19.3",
+          "text": "Die Eignung zur Teilnahme richtet sich nach sachlichen und verhältnismäßigen Sicherheitserwägungen und nicht nach unzulässiger Diskriminierung."
+        },
+        {
+          "number": "19.4",
+          "text": "Anfragen zur Barrierefreiheit können an desk@simdream.co.il oder telefonisch unter 055-5071307 gerichtet werden."
+        },
+        {
+          "number": "19.5",
+          "text": "Dieses Kapitel gilt ergänzend zur Erklärung zur Barrierefreiheit des Unternehmens."
+        }
+      ]
+    },
+    {
+      "id": "force-majeure",
+      "clauses": [
+        {
+          "number": "20.1",
+          "text": "Ereignisse außerhalb der Kontrolle des Unternehmens, darunter Krieg, Anweisungen des Heimatfrontkommandos, Naturkatastrophen, Pandemien, Generalstreiks, Infrastrukturausfälle oder behördliche Beschränkungen, können die Leistungserbringung beeinträchtigen."
+        },
+        {
+          "number": "20.2",
+          "text": "Verhindert ein solches Ereignis eine Aktivität oder macht deren Verschiebung erforderlich, bemüht sich das Unternehmen, betroffene Kunden zu benachrichtigen und eine den Umständen angemessene Lösung anzubieten."
+        },
+        {
+          "number": "20.3",
+          "text": "Das Unternehmen kann einen Ersatztermin, eine Verlängerung der Gültigkeit oder eine andere betriebliche Lösung anbieten."
+        },
+        {
+          "number": "20.4",
+          "text": "Liegen die Voraussetzungen von § 18 des israelischen Vertragsgesetzes über Rechtsbehelfe bei Vertragsbruch (Contracts (Remedies for Breach of Contract) Law, 5731–1970) vor, finden dessen Bestimmungen Anwendung."
+        },
+        {
+          "number": "20.5",
+          "text": "Der Eintritt eines äußeren Ereignisses befreit das Unternehmen nicht automatisch von der Rückabwicklung oder Erfüllung seiner Verpflichtungen gegenüber Kunden."
+        },
+        {
+          "number": "20.6",
+          "text": "Kann das Unternehmen die Leistung rechtmäßig wie vereinbart erbringen und beruht das Nichterscheinen auf persönlichen Umständen des Kunden, werden Stornierungs- oder Erstattungsrechte nach dem Gesetz und den Umständen beurteilt."
+        },
+        {
+          "number": "20.7",
+          "text": "Sondergesetze, einschließlich vorübergehender Vorschriften über Gültigkeitsverlängerungen, Geschäftsstornierungen oder Notstandsrechte, finden Anwendung, soweit sie einschlägig sind."
+        }
+      ]
+    },
+    {
+      "id": "consent",
+      "clauses": [
+        {
+          "number": "21.1",
+          "text": "Das Unternehmen nutzt E-Mail und weitere Kommunikationskanäle zum Versand von Kaufbestätigungen, Gutscheinen, Buchungsbestätigungen und Leistungsmitteilungen."
+        },
+        {
+          "number": "21.2",
+          "text": "Kunden müssen korrekte Angaben machen und transaktionsbezogene Mitteilungen prüfen."
+        },
+        {
+          "number": "21.3",
+          "text": "Geht eine Buchungsbestätigung oder ein Gutschein nicht innerhalb des beim Kauf angegebenen Zeitraums ein, wird dem Kunden empfohlen, das Unternehmen zu kontaktieren."
+        },
+        {
+          "number": "21.4",
+          "text": "Das Nichtlesen von Mitteilungen, eine Spam-Filterung oder eine Störung externer Systeme begründet für sich genommen keine zusätzlichen Erstattungsrechte, sofern das Unternehmen seinen Pflichten nachgekommen ist."
+        },
+        {
+          "number": "21.5",
+          "text": "Gesetzliche Übermittlungs-, Informations- oder Mitteilungspflichten des Unternehmens bleiben hiervon unberührt."
+        },
+        {
+          "number": "21.6",
+          "text": "Das Unternehmen darf Nachweise über Transaktionen, Fassungen dieser Bedingungen, Buchungsbestätigungen, Zahlungen, Gutscheine, Stornierungsmitteilungen, Korrespondenz, Leistungserbringung und Erstattungsunterlagen gemäß dem Gesetz aufbewahren."
+        },
+        {
+          "number": "21.7",
+          "text": "Aufzeichnungen des Unternehmens können als Beweis für die Vereinbarung und das Verhalten der Parteien dienen, ohne das Recht des Kunden auszuschließen, andere Beweismittel vorzulegen."
+        },
+        {
+          "number": "21.8",
+          "text": "Das Unternehmen darf einschlägige Nachweise gegenüber Kartenausstellern, Zahlungsdienstleistern, zuständigen Behörden oder Gerichten zur Streitbeilegung und Wahrung seiner Rechte vorlegen, vorbehaltlich des Gesetzes."
+        },
+        {
+          "number": "21.9",
+          "text": "Diese Bedingungen hindern Kunden nicht daran, sich zur Ausübung gesetzlicher Rechte an Kartenaussteller oder Zahlungsdienstleister zu wenden."
+        },
+        {
+          "number": "21.10",
+          "text": "Verfahren gegenüber einem Kartenaussteller oder Zahlungsdienstleister begründen keinen Anspruch auf doppelte Erlangung desselben Betrags."
+        },
+        {
+          "number": "21.11",
+          "text": "Das Unternehmen behält sich das Recht vor, sich gegen unbegründete Geldforderungen zu verteidigen und ihm rechtmäßig zustehende Beträge geltend zu machen."
+        }
+      ]
+    },
+    {
+      "id": "disputes",
+      "clauses": [
+        {
+          "number": "22.1",
+          "text": "Diese Bedingungen und die darunter geschlossenen Vereinbarungen unterliegen israelischem Recht, vorbehaltlich sonstiger zwingend anwendbarer Rechtsvorschriften."
+        },
+        {
+          "number": "22.2",
+          "text": "Im Streitfall werden die Parteien ermutigt, nach Treu und Glauben eine direkte Lösung zu suchen."
+        },
+        {
+          "number": "22.3",
+          "text": "Anfragen können an desk@simdream.co.il gerichtet werden."
+        },
+        {
+          "number": "22.4",
+          "text": "Eine vorherige Kontaktaufnahme mit dem Unternehmen ist keine Voraussetzung für die Ausübung von Stornierungsrechten, die Einreichung einer Beschwerde bei einer zuständigen Behörde oder die Anrufung eines Gerichts, sofern zwingendes Recht nichts anderes vorsieht."
+        },
+        {
+          "number": "22.5",
+          "text": "Die örtliche und sachliche Zuständigkeit bestimmt sich nach dem Gesetz."
+        },
+        {
+          "number": "22.6",
+          "text": "Keine Bestimmung dieser Bedingungen beschränkt den Zugang zu den Gerichten oder schreibt ein Schiedsverfahren vor, dem nicht rechtswirksam zugestimmt wurde."
+        },
+        {
+          "number": "22.7",
+          "text": "Das Unternehmen behält sich alle gesetzlich vorgesehenen Rechte und Rechtsbehelfe vor."
+        }
+      ]
+    },
+    {
+      "id": "amendments",
+      "clauses": [
+        {
+          "number": "23.1",
+          "text": "Das Unternehmen kann diese Bedingungen für künftige Transaktionen ändern."
+        },
+        {
+          "number": "23.2",
+          "text": "Änderungen gelten nicht rückwirkend zum Nachteil eines Kunden und lassen Rechte aus früheren Transaktionen nicht erlöschen."
+        },
+        {
+          "number": "23.3",
+          "text": "Sollte eine Bestimmung unwirksam oder undurchsetzbar sein, bleiben die übrigen Bestimmungen im größtmöglichen Umfang und nach Maßgabe des Gesetzes wirksam."
+        },
+        {
+          "number": "23.4",
+          "text": "Steht eine Bestimmung im Widerspruch zu einer unabdingbaren gesetzlichen Vorgabe, hat die gesetzliche Vorgabe Vorrang."
+        },
+        {
+          "number": "23.5",
+          "text": "Übersetzungen dienen dazu, die Vertragsbedingungen in verschiedenen Sprachen zugänglich zu machen. Abweichungen zwischen Sprachfassungen werden nach den dem Verbraucher dargestellten Bedingungen, den Umständen des Vertragsschlusses und dem geltenden Recht beurteilt und dürfen nicht dazu verwendet werden, dem Verbraucher ein dargestelltes oder zugesichertes Recht zu versagen."
+        },
+        {
+          "number": "23.6",
+          "text": "Diese Bedingungen treten mit ihrer Veröffentlichung in Kraft und gelten für alle danach abgeschlossenen neuen Transaktionen."
+        }
+      ]
+    }
+  ]
+}

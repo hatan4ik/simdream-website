@@ -3,7 +3,7 @@
     "header": {
       "eyebrow": "Refund request",
       "title": "Ask for a refund",
-      "intro": "Refunds are requested only through this form. Tell us about your order and what happened. It takes about two minutes, and a member of the team reads every request."
+      "intro": "This is SimDream’s dedicated online cancellation link (Clause 4.21). You may also submit cancellation notice by phone (055-5071307), email (desk@simdream.co.il), registered mail (36 Gershon Shatz St, Tel Aviv-Yafo), or on premises. It takes about two minutes, and a member of the team reads every request."
     },
     "stepper": {
       "label": "Progress",
@@ -111,8 +111,8 @@
       "pending": "Add your session date to see what the rules say.",
       "outcomes": {
         "full_refund_possible": {
-          "headline": "A full refund looks possible",
-          "body": "Your request fits the rule for a full (100%) refund: no more than {days} days since the order, and at least {businessDays} business days before the session."
+          "headline": "A statutory refund looks possible",
+          "body": "Your request fits the statutory cancellation window: within {days} days of purchase and more than {leisureDays} non-rest days before a leisure session (or at least {proDays} non-rest days for PRO services; up to {extMonths} months for protected groups under §14C1), subject to the statutory {feePct}% or ₪{feeCap} cancellation fee (whichever is lower, Clause 4.10)."
         },
         "reschedule_free": {
           "headline": "Moving your session is free",
@@ -141,12 +141,12 @@
       },
       "blockers": {
         "order_older_than_14_days": "The order is more than {days} days old.",
-        "less_than_2_business_days": "Fewer than {businessDays} business days remain before the session.",
+        "less_than_2_business_days": "Fewer than {leisureDays} non-rest days remain before a leisure session (or fewer than {proDays} for a PRO service).",
         "session_day_or_later": "The session is today or has passed.",
         "session_time_unknown": "The session time is not known."
       },
       "manual": {
-        "voucher": "The rules do not describe gift voucher refunds separately, so the team reviews each one.",
+        "voucher": "Gift voucher and credit voucher cancellations are governed by Clause 4.2 and Chapter 6 (including 2-year minimum validity for specific-service vouchers and 5-year minimum validity for monetary gift cards). The team reviews each request in accordance with applicable law.",
         "duplicate": "A double charge is not a cancellation. The team checks the payment records.",
         "noDate": "Add the session date and we can show you what the rules say.",
         "sessionOver": "The session date has passed. If you attended and ended early, the rules work out any refund from the time delivered."
@@ -236,7 +236,7 @@
     "header": {
       "eyebrow": "Запрос на возврат",
       "title": "Запросить возврат средств",
-      "intro": "Возврат оформляется только через эту форму. Расскажите о заказе и о том, что произошло. Это займёт около двух минут, и каждый запрос читает сотрудник команды."
+      "intro": "Это выделенная онлайн-ссылка SimDream для отмены сделки и запроса возврата (пункт 4.21 Правил). Уведомление об отмене можно также подать по телефону (055-5071307), по email (desk@simdream.co.il), заказным письмом (36 Gershon Shatz St, Tel Aviv-Yafo) или лично в центре. Заполнение занимает около двух минут, и каждый запрос читает сотрудник команды."
     },
     "stepper": {
       "label": "Прогресс",
@@ -344,8 +344,8 @@
       "pending": "Укажите дату сессии, чтобы увидеть, что говорят правила.",
       "outcomes": {
         "full_refund_possible": {
-          "headline": "Полный возврат выглядит возможным",
-          "body": "Ваш запрос соответствует правилу о полном (100%) возврате: с даты заказа прошло не более {days} дн., а до сессии остаётся не менее {businessDays} раб. дн."
+          "headline": "Возврат по закону выглядит возможным",
+          "body": "Ваш запрос укладывается в установленные законом сроки: не более {days} дн. с даты покупки и более {leisureDays} невыходных дней до развлекательного сеанса (или не менее {proDays} невыходных дней для PRO-услуг; до {extMonths} мес. для льготных категорий по ст. 14C1) с удержанием установленного законом сбора {feePct}% или ₪{feeCap} (меньшая из сумм, пункт 4.10)."
         },
         "reschedule_free": {
           "headline": "Перенос сессии бесплатный",
@@ -374,12 +374,12 @@
       },
       "blockers": {
         "order_older_than_14_days": "С даты заказа прошло более {days} дн.",
-        "less_than_2_business_days": "До сессии осталось менее {businessDays} раб. дн.",
+        "less_than_2_business_days": "До развлекательного сеанса осталось {leisureDays} невыходных дней или меньше (либо менее {proDays} для PRO-услуги).",
         "session_day_or_later": "Сессия сегодня или уже прошла.",
         "session_time_unknown": "Время сессии неизвестно."
       },
       "manual": {
-        "voucher": "Правила не описывают возврат за подарочные сертификаты отдельно, поэтому команда рассматривает каждый такой запрос.",
+        "voucher": "Отмена и возврат подарочных сертификатов и сертификатов на сумму возврата регулируются пунктом 4.2 и главой 6 Правил (включая минимальный срок действия 2 года для сертификатов на конкретную услугу и 5 лет для денежных карт). Команда рассматривает каждый запрос по закону.",
         "duplicate": "Двойное списание не является отменой заказа. Команда проверит записи об оплате.",
         "noDate": "Укажите дату сессии, и мы покажем, что говорят правила.",
         "sessionOver": "Дата сессии уже прошла. Если вы пришли и прервали сессию раньше времени, по правилам возврат, если он будет, считается по фактически проведённому времени."
@@ -469,7 +469,7 @@
     "header": {
       "eyebrow": "Demande de remboursement",
       "title": "Demander un remboursement",
-      "intro": "Les remboursements se demandent uniquement avec ce formulaire. Parlez-nous de votre commande et de ce qui s’est passé. Cela prend environ deux minutes et un membre de l’équipe lit chaque demande."
+      "intro": "Voici le lien dédié d’annulation en ligne de SimDream (article 4.21 du règlement). Vous pouvez également notifier une annulation par téléphone (055-5071307), par e-mail (desk@simdream.co.il), par courrier recommandé (36 Gershon Shatz St, Tel Aviv-Yafo) ou sur place. Cela prend environ deux minutes et un membre de l’équipe lit chaque demande."
     },
     "stepper": {
       "label": "Progression",
@@ -577,8 +577,8 @@
       "pending": "Ajoutez la date de la séance pour voir ce que prévoit le règlement.",
       "outcomes": {
         "full_refund_possible": {
-          "headline": "Un remboursement intégral semble possible",
-          "body": "Votre demande remplit la condition du remboursement intégral (100 %) : pas plus de {days} jours depuis la commande, et annulation au moins {businessDays} jours ouvrés avant la séance."
+          "headline": "Un remboursement légal semble possible",
+          "body": "Votre demande respecte le délai légal : dans les {days} jours suivant l’achat et plus de {leisureDays} jours non chômés avant une séance de loisirs (ou au moins {proDays} jours non chômés pour une prestation PRO ; jusqu’à {extMonths} mois pour les groupes protégés selon l’art. 14C1), sous réserve des frais légaux de {feePct} % ou ₪{feeCap} (le montant le plus bas, article 4.10)."
         },
         "reschedule_free": {
           "headline": "Le report de votre séance est gratuit",
@@ -607,12 +607,12 @@
       },
       "blockers": {
         "order_older_than_14_days": "La commande date de plus de {days} jours.",
-        "less_than_2_business_days": "Il reste moins de {businessDays} jours ouvrés avant la séance.",
+        "less_than_2_business_days": "Il reste {leisureDays} jours non chômés ou moins avant une séance de loisirs (ou moins de {proDays} pour une prestation PRO).",
         "session_day_or_later": "La séance a lieu aujourd’hui ou est passée.",
         "session_time_unknown": "L’heure de la séance n’est pas connue."
       },
       "manual": {
-        "voucher": "Le règlement ne décrit pas séparément le remboursement des bons cadeaux : l’équipe examine chaque demande.",
+        "voucher": "L’annulation et le remboursement des bons cadeaux et avoirs sont régis par l’article 4.2 et le chapitre 6 du règlement (y compris la validité minimale de 2 ans pour les bons de prestation et de 5 ans pour les cartes monétaires). L’équipe examine chaque demande conformément à la loi.",
         "duplicate": "Un double débit n’est pas une annulation. L’équipe vérifie les enregistrements de paiement.",
         "noDate": "Ajoutez la date de la séance et nous pourrons vous montrer ce que prévoit le règlement.",
         "sessionOver": "La date de la séance est passée. Si vous êtes venu et avez mis fin à la séance plus tôt, le règlement calcule tout remboursement d’après le temps effectivement fourni."
@@ -702,7 +702,7 @@
     "header": {
       "eyebrow": "طلب استرداد",
       "title": "اطلبوا استرداد المبلغ",
-      "intro": "يُطلب استرداد المبلغ من خلال هذا النموذج فقط. أخبرونا عن الطلب وما حدث. يستغرق الأمر نحو دقيقتين، ويقرأ أحد أفراد الفريق كل طلب."
+      "intro": "هذا هو رابط الإلغاء الإلكتروني المخصّص لدى SimDream لإلغاء المعاملات وطلب الاسترداد (البند 4.21 من اللائحة). يمكنكم أيضاً تقديم إشعار الإلغاء عبر الهاتف (055-5071307) أو البريد الإلكتروني (desk@simdream.co.il) أو البريد المسجل (36 Gershon Shatz St, Tel Aviv-Yafo) أو في مقر المركز. يستغرق الأمر نحو دقيقتين، ويقرأ أحد أفراد الفريق كل طلب."
     },
     "stepper": {
       "label": "مراحل الطلب",
@@ -810,8 +810,8 @@
       "pending": "أضيفوا تاريخ الجلسة لتروا ما تنص عليه اللوائح.",
       "outcomes": {
         "full_refund_possible": {
-          "headline": "يبدو أن الاسترداد الكامل ممكن",
-          "body": "طلبكم يستوفي شرط الاسترداد الكامل (100%): لم يمضِ أكثر من {days} يومًا على تاريخ الطلب، وسيتم الإلغاء قبل موعد الجلسة بـ {businessDays} من أيام العمل على الأقل."
+          "headline": "يبدو أن الاسترداد القانوني ممكن",
+          "body": "طلبكم يستوفي شروط الإلغاء القانونية: خلال {days} يوماً من تاريخ الشراء وقبل أكثر من {leisureDays} أيام ليست أيام راحة من موعد جلسة ترفيهية (أو قبل {proDays} أيام ليست أيام راحة على الأقل للخدمات المهنية؛ وحتى {extMonths} أشهر للفئات المحمية وفق المادة 14C1)، مع رسوم الإلغاء القانونية بواقع {feePct}% أو ₪{feeCap} أيهما أقل (البند 4.10)."
         },
         "reschedule_free": {
           "headline": "تغيير موعد الجلسة مجاني",
@@ -840,12 +840,12 @@
       },
       "blockers": {
         "order_older_than_14_days": "مضى على الطلب أكثر من {days} يومًا.",
-        "less_than_2_business_days": "يتبقى أقل من {businessDays} من أيام العمل قبل الجلسة.",
+        "less_than_2_business_days": "يتبقى {leisureDays} أيام ليست أيام راحة أو أقل قبل الجلسة الترفيهية (أو أقل من {proDays} للخدمة المهنية).",
         "session_day_or_later": "الجلسة اليوم أو انتهت.",
         "session_time_unknown": "وقت الجلسة غير معروف."
       },
       "manual": {
-        "voucher": "لا تتناول اللوائح استرداد قسائم الهدايا بشكل منفصل، لذلك يراجع الفريق كل طلب على حدة.",
+        "voucher": "تخضع طلبات إلغاء واسترداد قسائم الهدايا وقسائم الائتمان للبند 4.2 والفصل 6 من اللائحة (بما في ذلك الحد الأدنى للصلاحية وهو سنتان لقسيمة خدمة محددة و5 سنوات لبطاقة القيمة المالية)، ويراجع الفريق كل طلب وفقاً للقانون.",
         "duplicate": "الخصم المزدوج ليس إلغاءً للطلب. سيتحقق الفريق من سجلات الدفع.",
         "noDate": "أضيفوا تاريخ الجلسة لنتمكن من إظهار ما تنص عليه اللوائح.",
         "sessionOver": "انقضى تاريخ الجلسة. إذا حضرتم وأنهيتم الجلسة مبكرًا، فتحسب اللوائح أي استرداد بحسب الوقت الذي قُدِّم فعليًا."
@@ -935,7 +935,7 @@
     "header": {
       "eyebrow": "Solicitud de reembolso",
       "title": "Solicitar un reembolso",
-      "intro": "Los reembolsos se solicitan solo mediante este formulario. Cuéntenos sobre su pedido y lo que ocurrió. Lleva unos dos minutos y una persona del equipo lee cada solicitud."
+      "intro": "Este es el enlace dedicado en línea de SimDream para cancelar una transacción y solicitar un reembolso (cláusula 4.21). También puede enviar un aviso de cancelación por teléfono (055-5071307), correo electrónico (desk@simdream.co.il), correo certificado (36 Gershon Shatz St, Tel Aviv-Yafo) o en el centro. Lleva unos dos minutos y una persona del equipo lee cada solicitud."
     },
     "stepper": {
       "label": "Progreso",
@@ -1043,8 +1043,8 @@
       "pending": "Añada la fecha de la sesión para ver qué dicen las normas.",
       "outcomes": {
         "full_refund_possible": {
-          "headline": "Un reembolso total parece posible",
-          "body": "Su solicitud cumple la norma del reembolso total (100 %): no han pasado más de {days} días desde el pedido y faltan al menos {businessDays} días hábiles para la sesión."
+          "headline": "Un reembolso legal parece posible",
+          "body": "Su solicitud cumple el plazo legal de cancelación: dentro de los {days} días desde la compra y con más de {leisureDays} días no festivos antes de una sesión de ocio (o al menos {proDays} días no festivos en servicios PRO; hasta {extMonths} meses para grupos protegidos conforme al art. 14C1), sujeto a la tarifa legal de cancelación del {feePct} % o ₪{feeCap} (lo que sea menor, cláusula 4.10)."
         },
         "reschedule_free": {
           "headline": "Cambiar la fecha de su sesión es gratis",
@@ -1073,12 +1073,12 @@
       },
       "blockers": {
         "order_older_than_14_days": "El pedido tiene más de {days} días.",
-        "less_than_2_business_days": "Faltan menos de {businessDays} días hábiles para la sesión.",
+        "less_than_2_business_days": "Faltan {leisureDays} días no festivos o menos para la sesión de ocio (o menos de {proDays} para un servicio PRO).",
         "session_day_or_later": "La sesión es hoy o ya pasó.",
         "session_time_unknown": "No se conoce la hora de la sesión."
       },
       "manual": {
-        "voucher": "Las normas no describen por separado el reembolso de vales de regalo, así que el equipo revisa cada caso.",
+        "voucher": "La cancelación y el reembolso de bonos de regalo y bonos de crédito se rigen por la cláusula 4.2 y el capítulo 6 de las normas (incluida la vigencia mínima de 2 años para bonos de servicio y 5 años para tarjetas de saldo). El equipo revisa cada solicitud conforme a la ley.",
         "duplicate": "Un cobro doble no es una cancelación. El equipo comprueba los registros de pago.",
         "noDate": "Añada la fecha de la sesión y podremos mostrarle qué dicen las normas.",
         "sessionOver": "La fecha de la sesión ya pasó. Si asistió y terminó antes la sesión, las normas calculan cualquier reembolso según el tiempo realmente prestado."
@@ -1168,7 +1168,7 @@
     "header": {
       "eyebrow": "Erstattungsantrag",
       "title": "Erstattung beantragen",
-      "intro": "Erstattungen werden ausschließlich über dieses Formular beantragt. Schildern Sie uns kurz Ihre Bestellung und den Grund. Es dauert etwa zwei Minuten, und ein Teammitglied prüft jeden Antrag persönlich."
+      "intro": "Dies ist der dedizierte Online-Stornierungslink von SimDream (Ziffer 4.21 der Nutzungsbedingungen). Sie können eine Stornierung auch telefonisch (055-5071307), per E-Mail (desk@simdream.co.il), per Einschreiben (36 Gershon Shatz St, Tel Aviv-Yafo) oder vor Ort erklären. Es dauert etwa zwei Minuten, und ein Teammitglied prüft jeden Antrag persönlich."
     },
     "stepper": {
       "label": "Fortschritt",
@@ -1276,8 +1276,8 @@
       "pending": "Geben Sie Ihr Session-Datum an, um zu sehen, was die Regeln vorsehen.",
       "outcomes": {
         "full_refund_possible": {
-          "headline": "Eine vollständige Erstattung erscheint möglich",
-          "body": "Ihr Antrag erfüllt die Regel für eine volle (100 %) Erstattung: höchstens {days} Tage seit Bestellung und mindestens {businessDays} Werktage vor der Session."
+          "headline": "Eine gesetzliche Erstattung erscheint möglich",
+          "body": "Ihr Antrag liegt innerhalb der gesetzlichen Frist: innerhalb von {days} Tagen ab Kauf und mehr als {leisureDays} Nicht-Ruhetage vor einer Freizeit-Session (oder mindestens {proDays} Nicht-Ruhetage für PRO-Leistungen; bis zu {extMonths} Monate für geschützte Gruppen nach §14C1), vorbehaltlich der gesetzlichen Stornogebühr von {feePct} % oder ₪{feeCap} (der niedrigere Betrag, Ziffer 4.10)."
         },
         "reschedule_free": {
           "headline": "Eine Umbuchung Ihrer Session ist kostenlos",
@@ -1306,12 +1306,12 @@
       },
       "blockers": {
         "order_older_than_14_days": "Die Bestellung liegt mehr als {days} Tage zurück.",
-        "less_than_2_business_days": "Bis zur Session verbleiben weniger als {businessDays} Werktage.",
+        "less_than_2_business_days": "Bis zur Freizeit-Session verbleiben {leisureDays} Nicht-Ruhetage oder weniger (bzw. weniger als {proDays} bei PRO-Leistungen).",
         "session_day_or_later": "Die Session ist heute oder liegt bereits in der Vergangenheit.",
         "session_time_unknown": "Die Uhrzeit der Session ist nicht bekannt."
       },
       "manual": {
-        "voucher": "Die Regeln beschreiben Gutschein-Erstattungen nicht gesondert, daher prüft das Team jeden Fall einzeln.",
+        "voucher": "Stornierung und Erstattung von Geschenkgutscheinen und Gutschriftgutscheinen richten sich nach Ziffer 4.2 und Kapitel 6 (einschließlich der Mindestgültigkeit von 2 Jahren für Leistungsgutscheine und 5 Jahren für Geldwert-Geschenkkarten). Das Team prüft jeden Antrag nach geltendem Recht.",
         "duplicate": "Eine Doppelbelastung ist keine Stornierung. Das Team prüft die Zahlungsbelege.",
         "noDate": "Geben Sie das Datum der Session an, damit wir Ihnen die geltende Regel zeigen können.",
         "sessionOver": "Das Datum der Session ist verstrichen. Falls Sie teilgenommen haben und vorzeitig beendet wurde, berechnet sich eine etwaige Erstattung nach der erbrachten Zeit."

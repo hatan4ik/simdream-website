@@ -86,7 +86,7 @@ describe('POST /api/refund-requests', () => {
     expect(response.body).toMatchObject({
       duplicate: false,
       acknowledged: false,
-      evaluation: { outcome: 'full_refund_possible', clauses: ['4.3', '4.1'], alsoPossible: ['reschedule_free'], urgent: false },
+      evaluation: { outcome: 'full_refund_possible', clauses: ['4.3', '4.12'], alsoPossible: ['reschedule_free'], urgent: false },
     });
   });
 

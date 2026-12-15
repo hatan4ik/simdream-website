@@ -3,14 +3,22 @@ import {
   Accessibility,
   AlertTriangle,
   Award,
+  Briefcase,
+  Building2,
   Camera,
   CheckSquare,
   Clock,
   CloudLightning,
+  Copyright,
+  FileEdit,
   FileText,
   Gavel,
+  Gift,
   Globe,
+  HeartHandshake,
+  HeartPulse,
   Info,
+  Layers,
   Lock,
   RotateCcw,
   Scale,
@@ -33,19 +41,26 @@ const RULES_SECTION_ICONS: Record<RulesSectionId, LucideIcon> = {
   principles: Scale,
   booking: Clock,
   changes: Ticket,
-  liability: Scale,
+  refunds: RotateCcw,
+  vouchers: Gift,
+  subscriptions: Layers,
+  'pro-services': Briefcase,
+  'fear-of-flying': HeartHandshake,
+  corporate: Building2,
   safety: AlertTriangle,
-  disclaimer: ShieldCheck,
+  medical: HeartPulse,
+  liability: ShieldCheck,
+  'intellectual-property': Copyright,
+  'media-release': Camera,
   promotions: Tag,
   website: Globe,
+  'privacy-appendix': Lock,
   accessibility: Accessibility,
   'force-majeure': CloudLightning,
-  disputes: Gavel,
-  refunds: RotateCcw,
-  'media-release': Camera,
   consent: CheckSquare,
+  disputes: Gavel,
+  amendments: FileEdit,
   loyalty: Award,
-  'privacy-appendix': Lock,
 };
 
 const EXTRA_IDS: ReadonlySet<string> = new Set(RULES_EXTRA_SECTION_IDS);
@@ -98,7 +113,7 @@ export function RulesHighlights({ copy }: { copy: RulesPageCopy }) {
   );
 }
 
-/** Explains which parts of the rules are shown in the official English text (ru, fr, ar, es, de). */
+/** Explains how translated language versions are construed alongside the Hebrew original (Clause 23.5). */
 export function RulesNotice({ text }: { text: string }) {
   return (
     <div
@@ -120,17 +135,17 @@ export function RulesToc({ language, label }: { language: LegalLanguage; label: 
 
 interface RulesSectionsProps {
   language: LegalLanguage;
-  /** Clauses 1 to 12 and the appendix, in `coreLanguage`. */
+  /** Chapters 1 to 23 (2026.12 Terms), in `coreLanguage`. */
   core: LegalBody;
   coreLanguage: LegalLanguage;
-  /** Clauses 13 to 16, in the page language. */
+  /** Chapter 24 (SimDream Crew Club), in the page language. */
   extra: LegalBody;
 }
 
 /**
- * The rules in section order. Clause groups 1 to 12 and the appendix are rendered from the long
- * body; 13 to 16 from the per-language extras. The numbering and ids come from `RULES_SECTIONS`,
- * so they match the original rules and the anchors other modules link to.
+ * The rules in chapter order (Chapters 1 to 23 from the 2026.12 Terms body; Chapter 24 from the
+ * per-language extras). The numbering and ids come from `RULES_SECTIONS`, matching every anchor
+ * other modules link to.
  */
 export function RulesSections({ language, core, coreLanguage, extra }: RulesSectionsProps) {
   const headings = RULES_HEADINGS[language];

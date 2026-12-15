@@ -12,9 +12,9 @@ interface ConsentBlockProps {
 }
 
 /**
- * The checkout consent checkbox label with its real links (rules, refund-by-form rule, privacy policy,
- * and clause 14 media release). Each link opens in a new tab so the booking draft stays in this tab,
- * and says so to screen readers.
+ * The checkout consent checkbox label with its real links (terms, cancellation & refund policy,
+ * and privacy policy). Commercial filming consent is strictly separate and optional (Clauses 15.3–15.6).
+ * Each link opens in a new tab so the booking draft stays in this tab, and says so to screen readers.
  */
 function ConsentRulesLabel({ copy, newTabHint }: { copy: ConsentCopy['rules']; newTabHint: string }) {
   const localHref = useLocalizedInternalHref();
@@ -42,9 +42,9 @@ function ConsentRulesLabel({ copy, newTabHint }: { copy: ConsentCopy['rules']; n
 }
 
 /**
- * The single mandatory checkout confirmation before payment (rules clause 15): links the rules,
- * the clause 13 refund-by-form rule, the privacy policy, and the clause 14 media release and
- * waiver of claims. Starts unchecked. Copy comes from `CONSENT_COPY` in `lib/legal`.
+ * The single mandatory checkout confirmation before payment (Chapter 21): links the terms,
+ * the Chapter 4 cancellation & refund policy, and the privacy policy. Starts unchecked.
+ * Copy comes from `CONSENT_COPY` in `lib/legal`.
  */
 export function ConsentBlock({ consent }: ConsentBlockProps) {
   const { language } = useLanguage();

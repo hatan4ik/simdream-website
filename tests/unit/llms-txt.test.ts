@@ -11,9 +11,14 @@ import {
   BIRTHDAY_DISCOUNT_PERCENT,
 } from '@/lib/discounts/birthday/constants';
 import {
+  CANCELLATION_FEE_CAP_ILS,
+  CANCELLATION_FEE_PERCENT,
   FREE_RESCHEDULE_NOTICE_HOURS,
+  MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS,
+  REFUND_LEISURE_MIN_NON_REST_DAYS,
   REFUND_WINDOW_DAYS,
   RESCHEDULE_FEE_ILS,
+  SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS,
 } from '@/lib/legal/policy-constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
@@ -105,6 +110,7 @@ describe('public/llms.txt is generated from the registries', () => {
       ...SUBSCRIPTION_PASSES.flatMap((p) => [p.priceIls, getSubscriptionPassFinancials(p).savingsIls]),
       ...GIFT_CARD_DESIGNS.map((d) => d.amountIls),
       RESCHEDULE_FEE_ILS,
+      CANCELLATION_FEE_CAP_ILS,
       1, // SimDream Crew Club ₪1 spent = 1 Flight Point & 10 pts = ₪1 rate
     ]);
     const printedPrices = [...generated.matchAll(/₪([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
@@ -121,6 +127,10 @@ describe('public/llms.txt is generated from the registries', () => {
     expect(generated).toContain(`${BIRTHDAY_DISCOUNT_PERCENT}%`);
     expect(generated).toContain(`${FREE_RESCHEDULE_NOTICE_HOURS} hours`);
     expect(generated).toContain(`${REFUND_WINDOW_DAYS} days`);
+    expect(generated).toContain(`${REFUND_LEISURE_MIN_NON_REST_DAYS} non-rest days`);
+    expect(generated).toContain(`${CANCELLATION_FEE_PERCENT}%`);
+    expect(generated).toContain(`valid ${SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS} years`);
+    expect(generated).toContain(`valid ${MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS} years`);
     expect(generated).toContain('## SimDream Crew Club (Loyalty & Referrals)');
     expect(generated).toContain(`${base}/crew-club`);
     expect(generated).toContain('₪1 spent = 1 Flight Point');
