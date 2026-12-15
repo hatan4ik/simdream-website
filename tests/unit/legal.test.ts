@@ -295,7 +295,13 @@ describe('script purity, zero Wix leaks, zero Eastern Arabic-Indic digits & zero
 
 const rulesHtml = (language: LegalLanguage) =>
   renderToStaticMarkup(
-    React.createElement(RulesSections, { language, core: RULES_CORE[language], coreLanguage: language, extra: RULES_EXTRA[language] })
+    React.createElement(RulesSections, {
+      language,
+      core: RULES_CORE[language],
+      coreLanguage: language,
+      extra: RULES_EXTRA[language],
+      headings: RULES_HEADINGS[language],
+    })
   );
 const privacyHtml = (language: LegalLanguage) =>
   renderToStaticMarkup(React.createElement(PrivacySections, { language, body: PRIVACY[language], tocLabel: PRIVACY_PAGE_COPY[language].tocLabel }));
@@ -333,7 +339,10 @@ describe('rules page rendering', () => {
   });
 
   it.each(LANGUAGES)('keeps %s pages free of foreign-script letters in the rendered text', (language) => {
-    const text = textOf(rulesHtml(language) + renderToStaticMarkup(React.createElement(RulesToc, { language, label: 'x' })));
+    const text = textOf(
+      rulesHtml(language) +
+        renderToStaticMarkup(React.createElement(RulesToc, { label: 'x', headings: RULES_HEADINGS[language] }))
+    );
     for (const { pattern, name } of FORBIDDEN_SCRIPTS[language]) {
       expect({ language, name, found: pattern.test(text) }).toEqual({ language, name, found: false });
     }
@@ -341,13 +350,15 @@ describe('rules page rendering', () => {
 
   it('renders the table of contents with an anchor link for every chapter, titled in the page language', () => {
     for (const language of LANGUAGES) {
-      const html = renderToStaticMarkup(React.createElement(RulesToc, { language, label: RULES_PAGE_COPY[language].tocLabel }));
+      const html = renderToStaticMarkup(
+        React.createElement(RulesToc, { label: RULES_PAGE_COPY[language].tocLabel, headings: RULES_HEADINGS[language] })
+      );
       for (const { id } of RULES_SECTIONS) expect(html).toContain(`href="#${id}"`);
       expect(html).toContain(`aria-label="${RULES_PAGE_COPY[language].tocLabel}"`);
     }
-    const hebrewToc = renderToStaticMarkup(React.createElement(RulesToc, { language: 'he', label: 'x' }));
+    const hebrewToc = renderToStaticMarkup(React.createElement(RulesToc, { label: 'x' }));
     expect(hebrewToc).toMatch(HEBREW);
-    const arabicToc = renderToStaticMarkup(React.createElement(RulesToc, { language: 'ar', label: 'x' }));
+    const arabicToc = renderToStaticMarkup(React.createElement(RulesToc, { label: 'x', headings: RULES_HEADINGS.ar }));
     expect(arabicToc).toMatch(ARABIC);
     expect(arabicToc).not.toMatch(HEBREW);
   });

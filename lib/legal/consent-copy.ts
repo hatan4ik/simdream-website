@@ -1,5 +1,10 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { LEGAL_PATHS } from './anchors';
+import {
+  CONSENT_COPY_HE,
+  CONSENT_LINKS,
+  splitConsentLabel,
+  type ConsentCopy,
+} from './consent-copy-he';
 import {
   CANCELLATION_FEE_CAP_ILS as FEE_CAP,
   CANCELLATION_FEE_PERCENT as FEE_PCT,
@@ -10,6 +15,8 @@ import {
 } from './policy-constants';
 import type { LegalLanguage } from './types';
 
+export { CONSENT_LINKS, splitConsentLabel, type ConsentCopy };
+
 /**
  * Checkout consent copy: the single mandatory confirmation the checkout step renders before
  * payment, in all seven languages.
@@ -19,58 +26,10 @@ import type { LegalLanguage } from './types';
  * consent is strictly separate and optional and is never bundled into checkout acceptance.
  *
  * Bump `CONSENT_VERSION` (./versions) whenever any string here changes.
+ *
+ * Client components must NEVER import this 7-locale table directly; use
+ * `useNamespaceCopy('legal-consent', 'he', CONSENT_COPY_HE)` from `./consent-copy-he`.
  */
-
-export interface ConsentCopy {
-  heading: string;
-  intro: string;
-  rules: {
-    /** Checkbox label containing the `{rules}`, `{refunds}` and `{privacy}` tokens. */
-    label: string;
-    linkRules: string;
-    linkRefunds: string;
-    linkPrivacy: string;
-    /** Plain summary under the checkbox (statutory cancellation windows, channels, 18+ confirmation, optional filming notice). */
-    summary: string;
-    /** Accessible name of the checkbox (read by screen readers instead of the visual label). */
-    ariaLabel: string;
-    error: string;
-  };
-  /** One line explaining that the version and time of the confirmation are stored with the order. */
-  recordNote: string;
-}
-
-type ConsentLinkKey = 'rules' | 'refunds' | 'privacy';
-
-/** Where each token of the checkout consent checkbox label points. */
-export const CONSENT_LINKS: Record<ConsentLinkKey, string> = {
-  rules: LEGAL_PATHS.rules,
-  refunds: LEGAL_PATHS.refunds,
-  privacy: LEGAL_PATHS.privacyPolicy,
-};
-
-type ConsentLabelPart = { type: 'text'; text: string } | { type: 'link'; key: ConsentLinkKey; text: string };
-
-/**
- * Splits a consent checkbox label into text and link parts, so the checkout can render real links
- * inside the label. Unknown tokens stay as plain text.
- */
-export function splitConsentLabel(copy: ConsentCopy['rules']): ConsentLabelPart[] {
-  const linkText: Record<ConsentLinkKey, string> = {
-    rules: copy.linkRules,
-    refunds: copy.linkRefunds,
-    privacy: copy.linkPrivacy,
-  };
-  return copy.label
-    .split(/(\{(?:rules|refunds|privacy)\})/)
-    .filter((part) => part !== '')
-    .map((part): ConsentLabelPart => {
-      const token = /^\{(rules|refunds|privacy)\}$/.exec(part);
-      if (!token) return { type: 'text', text: part };
-      const key = token[1] as ConsentLinkKey;
-      return { type: 'link', key, text: linkText[key] };
-    });
-}
 
 const PHONE = FACILITY_INFO.contact.phoneDisplay;
 
@@ -89,20 +48,7 @@ export const CONSENT_COPY: Record<LegalLanguage, ConsentCopy> = {
     },
     recordNote: 'We record the version and time of your confirmation with your order.',
   },
-  he: {
-    heading: 'לפני התשלום',
-    intro: 'נדרש אישור קצר אחד להשלמת ההזמנה.',
-    rules: {
-      label: 'אני מאשר/ת את {rules}, את {refunds} ואת {privacy}.',
-      linkRules: 'התקנון ותנאי השימוש',
-      linkRefunds: 'מדיניות הביטולים וההחזרים',
-      linkPrivacy: 'מדיניות הפרטיות',
-      summary: `בעסקת מכר מרחוק לשירותי בילוי ופנאי ניתן לבטל תוך ${WINDOW} ימים ממועד העסקה אם הודעת הביטול נמסרה מעל ${LEISURE_DAYS} ימים שאינם ימי מנוחה לפני מועד השירות (בשירות שאינו פנאי/מקצועי: לפחות ${PRO_DAYS} ימים שאינם ימי מנוחה; לאוכלוסיות מוגנות לפי סעיף 14ג1: עד ${EXT_MONTHS} חודשים), בכפוף לדמי ביטול סטטוטוריים של ${FEE_PCT}% או ₪${FEE_CAP} לפי הנמוך (פרק 4). הודעת ביטול ניתן למסור בקישור הייעודי באתר, בטלפון (${PHONE}), בדוא״ל, בדואר רשום או במקום העסק (סעיף 4.21). בסימון התיבה אני מאשר/ת שאני מעל גיל 18 (או הורה/אפוטרופוס בשם קטין). צילום למטרות שיווקיות טעון הסכמה נפרדת ואינו חובה (סעיף 15.4).`,
-      ariaLabel: 'אישור התקנון ותנאי השימוש, מדיניות הביטולים וההחזרים ומדיניות הפרטיות',
-      error: 'יש לאשר את התקנון, מדיניות הביטולים וההחזרים ומדיניות הפרטיות כדי להמשיך.',
-    },
-    recordNote: 'גרסת ההסכמה ומועדה נשמרים עם ההזמנה.',
-  },
+  he: CONSENT_COPY_HE,
   ru: {
     heading: 'Перед оплатой',
     intro: 'Для завершения бронирования нужно одно короткое подтверждение.',
@@ -174,7 +120,3 @@ export const CONSENT_COPY: Record<LegalLanguage, ConsentCopy> = {
     recordNote: 'Wir speichern die Version und den Zeitpunkt Ihrer Bestätigung zusammen mit Ihrer Bestellung.',
   },
 };
-
-export function getConsentCopy(language: string): ConsentCopy {
-  return CONSENT_COPY[language as LegalLanguage] ?? CONSENT_COPY.en;
-}

@@ -30,8 +30,8 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { RULES_EXTRA_SECTION_IDS, RULES_SECTIONS, type RulesSectionId } from '@/lib/legal/anchors';
-import type { RulesPageCopy } from '@/lib/legal/page-copy';
-import { RULES_HEADINGS } from '@/lib/legal/rules-headings';
+import type { RulesPageCopy } from '@/lib/legal/page-copy-he';
+import { RULES_HEADINGS_HE, type RulesHeadings } from '@/lib/legal/rules-headings-he';
 import type { LegalBody, LegalLanguage, LegalSectionBody } from '@/lib/legal/types';
 import { LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { LegalDocumentHeader, LegalSectionCard, LegalToc } from '../shared/LegalPagePrimitives';
@@ -127,8 +127,13 @@ export function RulesNotice({ text }: { text: string }) {
 }
 
 /** Table of contents of the rules: all sections, titled in the visitor's language. */
-export function RulesToc({ language, label }: { language: LegalLanguage; label: string }) {
-  const headings = RULES_HEADINGS[language];
+export function RulesToc({
+  label,
+  headings = RULES_HEADINGS_HE,
+}: {
+  label: string;
+  headings?: RulesHeadings;
+}) {
   const items = RULES_SECTIONS.map(({ id, number }) => ({ id, number, title: headings[id] }));
   return <LegalToc label={label} items={items} />;
 }
@@ -140,6 +145,8 @@ interface RulesSectionsProps {
   coreLanguage: LegalLanguage;
   /** Chapter 24 (SimDream Crew Club), in the page language. */
   extra: LegalBody;
+  /** Localized 24-chapter headings (defaults to Hebrew for SSR `RulesBodyHebrew`). */
+  headings?: RulesHeadings;
 }
 
 /**
@@ -147,8 +154,13 @@ interface RulesSectionsProps {
  * per-language extras). The numbering and ids come from `RULES_SECTIONS`, matching every anchor
  * other modules link to.
  */
-export function RulesSections({ language, core, coreLanguage, extra }: RulesSectionsProps) {
-  const headings = RULES_HEADINGS[language];
+export function RulesSections({
+  language,
+  core,
+  coreLanguage,
+  extra,
+  headings = RULES_HEADINGS_HE,
+}: RulesSectionsProps) {
   const byId = new Map<string, { section: LegalSectionBody; bodyLanguage: LegalLanguage }>();
   for (const section of core.sections) byId.set(section.id, { section, bodyLanguage: coreLanguage });
   for (const section of extra.sections) byId.set(section.id, { section, bodyLanguage: language });

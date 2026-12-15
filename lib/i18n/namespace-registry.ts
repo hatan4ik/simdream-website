@@ -10,6 +10,13 @@ import { HOME_READOUTS_COPY } from '@/components/home/home-readouts-copy';
 import type { HomeReadoutsNamespaceCopy } from '@/components/home/home-readouts-he';
 import { PRO_COPY, type ProCopy } from '@/components/pro/pro-copy';
 import { GROUND_SCHOOL_COPY, type GroundSchoolCopy } from '@/lib/ground-school/copy';
+import {
+  CONSENT_COPY as LEGAL_CONSENT_COPY,
+  type ConsentCopy as LegalConsentCopy,
+} from '@/lib/legal/consent-copy';
+import { PRIVACY_PAGE_COPY, RULES_PAGE_COPY } from '@/lib/legal/page-copy';
+import type { LegalPagesNamespaceCopy } from '@/lib/legal/page-copy-he';
+import { RULES_HEADINGS } from '@/lib/legal/rules-headings';
 import { EXPERIENCES_NAMESPACE_COPY } from '@/lib/data/experience-routes-namespace';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
 import { SUBSCRIPTION_PAGE_COPY, type SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
@@ -61,6 +68,8 @@ export interface NamespaceCopyMap {
   contact: ContactCopy;
   'home-readouts': HomeReadoutsNamespaceCopy;
   'ground-school': GroundSchoolCopy;
+  'legal-consent': LegalConsentCopy;
+  'legal-pages': LegalPagesNamespaceCopy;
 }
 
 export type CopyNamespace = keyof NamespaceCopyMap;
@@ -82,6 +91,12 @@ const BLOG_CTA_NAMESPACE_COPY = buildPerLanguage<BlogCtaNamespaceCopy>((lang) =>
 const HOME_READOUTS_NAMESPACE_COPY = buildPerLanguage<HomeReadoutsNamespaceCopy>((lang) => ({
   readouts: HOME_READOUTS_COPY[lang],
   crewClubPromo: CREW_CLUB_PROMO_COPY[lang],
+}));
+
+const LEGAL_PAGES_NAMESPACE_COPY = buildPerLanguage<LegalPagesNamespaceCopy>((lang) => ({
+  rulesPage: RULES_PAGE_COPY[lang],
+  privacyPage: PRIVACY_PAGE_COPY[lang],
+  rulesHeadings: RULES_HEADINGS[lang],
 }));
 
 const NAMESPACE_REGISTRY: {
@@ -107,6 +122,8 @@ const NAMESPACE_REGISTRY: {
   contact: CONTACT_COPY,
   'home-readouts': HOME_READOUTS_NAMESPACE_COPY,
   'ground-school': GROUND_SCHOOL_COPY,
+  'legal-consent': LEGAL_CONSENT_COPY,
+  'legal-pages': LEGAL_PAGES_NAMESPACE_COPY,
 };
 
 export const COPY_NAMESPACES = Object.keys(NAMESPACE_REGISTRY) as readonly CopyNamespace[];

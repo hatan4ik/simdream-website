@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
-import { useLanguage } from '@/lib/i18n/language-context';
-import { getConsentCopy } from '@/lib/legal';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { CONSENT_COPY_HE } from '@/lib/legal/consent-copy-he';
 import {
   STEP_DATE_SLOT,
   STEP_PILOT,
@@ -121,12 +121,11 @@ export type PilotDetails = ReturnType<typeof usePilotDetails>;
  * localized message for the page's live region.
  */
 export function useBookingConsent() {
-  const { language } = useLanguage();
   const baseId = useId();
   const id = `${baseId}-consent-rules`;
   const [checked, setChecked] = useState(false);
   const [showError, setShowError] = useState(false);
-  const copy = getConsentCopy(language);
+  const copy = useNamespaceCopy('legal-consent', 'he', CONSENT_COPY_HE);
 
   const error = showError && !checked ? copy.rules.error : '';
 

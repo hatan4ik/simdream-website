@@ -1,6 +1,6 @@
 import React from 'react';
 import { loadPrivacyHe } from '@/lib/legal/loaders';
-import { PRIVACY_PAGE_COPY } from '@/lib/legal/page-copy';
+import { PRIVACY_PAGE_COPY_HE } from '@/lib/legal/page-copy-he';
 import { LegalHashScroll } from '../shared/LegalHashScroll';
 import { PrivacySections } from './PrivacySections';
 
@@ -13,7 +13,7 @@ export async function PrivacyBodyHebrew() {
   const body = await loadPrivacyHe();
   return (
     <>
-      <PrivacySections language="he" body={body} tocLabel={PRIVACY_PAGE_COPY.he.tocLabel} />
+      <PrivacySections language="he" body={body} tocLabel={PRIVACY_PAGE_COPY_HE.tocLabel} />
       <LegalHashScroll />
     </>
   );

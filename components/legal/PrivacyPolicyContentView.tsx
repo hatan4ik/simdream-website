@@ -4,14 +4,14 @@ import React, { Suspense, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { PRIVACY_PAGE_COPY } from '@/lib/legal/page-copy';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { LEGAL_PAGES_COPY_HE } from '@/lib/legal/page-copy-he';
 import { LegalContactBox, LegalLoadingFallback } from './shared/LegalPagePrimitives';
 import { PrivacyHeader } from './privacy/PrivacySections';
 
 function PrivacyBodyLoading() {
-  const { language } = useLanguage();
-  const copy = PRIVACY_PAGE_COPY[language] || PRIVACY_PAGE_COPY.en;
-  return <LegalLoadingFallback label={copy.loading} />;
+  const { privacyPage } = useNamespaceCopy('legal-pages', 'he', LEGAL_PAGES_COPY_HE);
+  return <LegalLoadingFallback label={privacyPage.loading} />;
 }
 
 // The server renders Hebrew only, so the other six languages' policy text is client-only.
@@ -25,7 +25,7 @@ const PrivacyBodyIntl = dynamic(() => import('./privacy/PrivacyBodyIntl'), { ssr
 export function PrivacyPolicyContentView({ hebrewBody }: { hebrewBody: ReactNode }) {
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = PRIVACY_PAGE_COPY[language] || PRIVACY_PAGE_COPY.en;
+  const { privacyPage: copy } = useNamespaceCopy('legal-pages', 'he', LEGAL_PAGES_COPY_HE);
 
   return (
     <div className="flex-1 w-full min-w-0 py-14 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-10">

@@ -5,7 +5,7 @@ import { resolveRequestLanguage } from '@/lib/seo/request-locale';
 
 export default async function HomePage() {
   const initialLanguage = await resolveRequestLanguage();
-  const initialHeroSpotlightCopy = getServerNamespaceCopy('hero-spotlight', initialLanguage);
+  const initialHeroSpotlightCopy = await getServerNamespaceCopy('hero-spotlight', initialLanguage);
   return (
     <HomePageView
       initialLanguage={initialLanguage}
