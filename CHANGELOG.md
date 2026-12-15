@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.78.1](https://github.com/hatan4ik/simdream-website/compare/v1.78.0...v1.78.1) (2026-12-15)
+
+
+### Performance Improvements
+
+* **worker:** offload blog slug map & Hebrew legal JSONs and harden static loader SSRF ([#700](https://github.com/hatan4ik/simdream-website/issues/700)) ([85da02b](https://github.com/hatan4ik/simdream-website/commit/85da02b9902db8f03d3a0a24acfc9113a16b5455))
+
 ## [1.78.0](https://github.com/hatan4ik/simdream-website/compare/v1.77.1...v1.78.0) (2026-12-15)
 
 
