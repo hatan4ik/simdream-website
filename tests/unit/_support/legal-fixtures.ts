@@ -1,10 +1,10 @@
-import RULES_CORE_AR from '@/lib/legal/content/rules-core.ar';
-import RULES_CORE_DE from '@/lib/legal/content/rules-core.de';
-import RULES_CORE_EN from '@/lib/legal/content/rules-core.en';
-import RULES_CORE_ES from '@/lib/legal/content/rules-core.es';
-import RULES_CORE_FR from '@/lib/legal/content/rules-core.fr';
-import RULES_CORE_HE from '@/lib/legal/content/rules-core.he';
-import RULES_CORE_RU from '@/lib/legal/content/rules-core.ru';
+import RULES_CORE_AR from '@/lib/legal/content/rules-core.ar.json';
+import RULES_CORE_DE from '@/lib/legal/content/rules-core.de.json';
+import RULES_CORE_EN from '@/lib/legal/content/rules-core.en.json';
+import RULES_CORE_ES from '@/lib/legal/content/rules-core.es.json';
+import RULES_CORE_FR from '@/lib/legal/content/rules-core.fr.json';
+import RULES_CORE_HE from '@/lib/legal/content/rules-core.he.json';
+import RULES_CORE_RU from '@/lib/legal/content/rules-core.ru.json';
 import RULES_EXTRA_AR from '@/lib/legal/content/rules-extra.ar';
 import RULES_EXTRA_DE from '@/lib/legal/content/rules-extra.de';
 import RULES_EXTRA_EN from '@/lib/legal/content/rules-extra.en';
@@ -24,13 +24,13 @@ import type { LegalBody, LegalClause, LegalLanguage, PrivacyBody } from '@/lib/l
 export const LANGUAGES: readonly LegalLanguage[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
 export const RULES_CORE: Record<LegalLanguage, LegalBody> = {
-  he: RULES_CORE_HE,
-  en: RULES_CORE_EN,
-  ru: RULES_CORE_RU,
-  fr: RULES_CORE_FR,
-  ar: RULES_CORE_AR,
-  es: RULES_CORE_ES,
-  de: RULES_CORE_DE,
+  he: RULES_CORE_HE as LegalBody,
+  en: RULES_CORE_EN as LegalBody,
+  ru: RULES_CORE_RU as LegalBody,
+  fr: RULES_CORE_FR as LegalBody,
+  ar: RULES_CORE_AR as LegalBody,
+  es: RULES_CORE_ES as LegalBody,
+  de: RULES_CORE_DE as LegalBody,
 };
 
 export const RULES_EXTRA: Record<LegalLanguage, LegalBody> = {

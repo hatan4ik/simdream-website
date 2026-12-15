@@ -1,11 +1,7 @@
 import { FACILITY_INFO } from './config/facility-info';
-import { escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from './sendgrid-transport';
+import { defaultSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from './sendgrid-transport';
 
 export { isSendgridConfiguredNow };
-
-function getSenderEmail(): string {
-  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || 'info@simdream.co.il';
-}
 
 function getContactInquiryRecipient(): string {
   return process.env.CONTACT_INQUIRY_RECIPIENT?.trim() || FACILITY_INFO.contact.email;
@@ -47,7 +43,7 @@ export async function sendContactInquiryEmail(inquiry: ContactInquiryEmail): Pro
   try {
     await sendSendgridMail({
       to: getContactInquiryRecipient(),
-      from: getSenderEmail(),
+      from: defaultSenderEmail(),
       subject: `[SimDream Dispatch] ${inquiry.subject}`,
       text,
       html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Dispatch inquiry</h1><p><strong>Subject:</strong> ${safeSubject}</p><p><strong>Name:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}</p><p><strong>Message</strong><br>${safeMessage}</p></div>`,
@@ -101,7 +97,7 @@ export async function sendWorkshopInquiryEmail(
   try {
     await sendSendgridMail({
       to: getContactInquiryRecipient(),
-      from: getSenderEmail(),
+      from: defaultSenderEmail(),
       subject: `[SimDream Workshops] ${inquiry.companyName} (${inquiry.teamSize} pax)`,
       text,
       html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Corporate Workshop Inquiry</h1><p><strong>Company:</strong> ${safeCompany}<br><strong>Contact:</strong> ${safeContact}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}<br><strong>Team Size:</strong> ${escapeHtml(inquiry.teamSize)}<br><strong>Target Date:</strong> ${safeDate}<br><strong>Goal:</strong> ${safeGoal}</p><p><strong>Notes</strong><br>${safeMessage}</p></div>`,
@@ -150,7 +146,7 @@ export async function sendGroundSchoolInquiryEmail(
   try {
     await sendSendgridMail({
       to: getContactInquiryRecipient(),
-      from: getSenderEmail(),
+      from: defaultSenderEmail(),
       subject: `[SimDream Ground School] ${inquiry.pathway.toUpperCase()} — ${inquiry.fullName}`,
       text,
       html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Ground School Inquiry</h1><p><strong>Candidate:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}<br><strong>Pathway:</strong> ${safePathway}<br><strong>Format:</strong> ${safeModality}</p><p><strong>Focus Topics</strong><br>${safeTopics}</p></div>`,

@@ -1,8 +1,12 @@
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { getBlogPostBySlug, loadBlogPosts, type BlogPost, type BlogContentNode } from '@/lib/data/blog-posts';
-import blogSlugMapData from '@/lib/data/blog-slug-map.json';
 import { resolveShortSlug } from '@/lib/data/blog-short-slugs';
-import { getShortSlugMatch } from '@/lib/data/blog-legacy-slugs';
+import {
+  getShortSlugMatch,
+  loadBlogSlugMap,
+  type BlogGroupMeta,
+  type BlogSlugMap,
+} from '@/lib/data/blog-legacy-slugs';
 import { blogPostPath } from '@/lib/seo/site-routes';
 import { isWixConfigured } from './config';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
@@ -25,17 +29,7 @@ export type { WixBlogPost };
 const WIX_BLOG_QUERY_POSTS_URL = 'https://www.wixapis.com/blog/v3/posts/query';
 const DEFAULT_BLOG_COVER = 'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp';
 
-interface BlogSlugMapEntry { translationId: string; language: string; }
-interface BlogGroupMeta {
-  localSlug?: string;
-  category?: BlogPost['category'];
-  coverImage?: string;
-  ctaTarget?: BlogPost['ctaTarget'];
-  [key: string]: unknown;
-}
-interface BlogSlugMap { bySlug: Record<string, BlogSlugMapEntry>; byTranslationId: Record<string, BlogGroupMeta>; }
-
-const blogSlugMap: BlogSlugMap = blogSlugMapData as unknown as BlogSlugMap;
+const EMPTY_BLOG_SLUG_MAP: BlogSlugMap = { bySlug: {}, byTranslationId: {} };
 
 interface WixBlogListOptions { limit?: number; language?: string; }
 
@@ -188,6 +182,7 @@ export async function listWixBlogPosts(
       if (pageResult.truncated) incomplete = true;
       const posts = explicitLimit !== undefined ? pageResult.items.slice(0, explicitLimit) : pageResult.items;
       if (posts.length > 0) {
+        const blogSlugMap = (await loadBlogSlugMap()) ?? EMPTY_BLOG_SLUG_MAP;
         const needsLocalFallback = posts.some((p) => {
           const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : undefined;
           return Boolean(
@@ -228,7 +223,9 @@ export async function listWixBlogPosts(
     warnBlogFallback('list', targetLang, fallbackReason);
   }
 
-  const localPosts = (await loadBlogPosts()).toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
+  const [rawLocalPosts, loadedSlugMap] = await Promise.all([loadBlogPosts(), loadBlogSlugMap()]);
+  const blogSlugMap = loadedSlugMap ?? EMPTY_BLOG_SLUG_MAP;
+  const localPosts = rawLocalPosts.toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
   return localPosts.map((p) => {
     const entry = blogSlugMap.bySlug[p.slug];
     const group = entry ? blogSlugMap.byTranslationId[entry.translationId] : undefined;
@@ -252,8 +249,9 @@ export async function listWixBlogPosts(
  */
 export async function resolveBlogPost(slug: string, requestedLang?: string): Promise<BlogPost | undefined> {
   const decoded = safeDecodeURIComponent(slug).trim().toLowerCase();
+  const blogSlugMap = (await loadBlogSlugMap()) ?? EMPTY_BLOG_SLUG_MAP;
   const slugEntry = blogSlugMap.bySlug[decoded] || blogSlugMap.bySlug[slug];
-  const slugMatch = getShortSlugMatch(slug);
+  const slugMatch = await getShortSlugMatch(slug, blogSlugMap);
   const targetLang = requestedLang || slugMatch?.language || slugEntry?.language || 'he';
   const matchedTid = slugMatch?.translationId || slugEntry?.translationId;
   const matchedGroup = matchedTid ? blogSlugMap.byTranslationId[matchedTid] : undefined;

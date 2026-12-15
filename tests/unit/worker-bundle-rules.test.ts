@@ -352,6 +352,30 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
     }
   });
 
+  it('keeps blog-slug-map.json and Hebrew legal content bodies out of Worker-bundled modules', () => {
+    const runtimeFiles = [...sourceFiles('app'), ...sourceFiles('components'), ...sourceFiles('lib')];
+
+    const blogSlugMapOffenders = runtimeFiles
+      .filter((file) =>
+        importsValueFrom(file, (specifier) => /(^|\/)blog-slug-map(\.json)?$/.test(specifier))
+      )
+      .map(relative);
+    expect(blogSlugMapOffenders).toEqual([]);
+
+    const legalLoadersFile = path.join(REPO_ROOT, 'lib/legal/loaders.ts');
+    const legalLoadersSource = readFileSync(legalLoadersFile, 'utf8');
+    expect(legalLoadersSource).not.toMatch(/['"]\.\/content\//);
+    expect(
+      importsValueFrom(legalLoadersFile, (specifier) => /(^|\/)content\//.test(specifier))
+    ).toBe(false);
+
+    const rulesCoreJsonOffenders = runtimeFiles
+      .filter((file) => !isClientOnly(file))
+      .filter((file) => /rules-core\.[a-z]{2}\.json/.test(readFileSync(file, 'utf8')) && relative(file) !== 'lib/legal/loaders.ts')
+      .map(relative);
+    expect(rulesCoreJsonOffenders).toEqual([]);
+  });
+
   it('keeps Ground School checkout off lib/wix/gift-cards.ts', () => {
     for (const file of ['app/api/ground-school/checkout/route.ts', 'lib/wix/ground-school.ts']) {
       expect(importsValueFrom(path.join(REPO_ROOT, file), (specifier) => /(^|\/)gift-cards$/.test(specifier)), file).toBe(false);
@@ -470,8 +494,9 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://www.simdream.co.il');
 
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      // workerd rejects cache: 'force-cache' — verify it is never sent
+      // workerd rejects cache: 'force-cache' — verify it is never sent and redirects are blocked
       expect(init?.cache).toBeUndefined();
+      expect(init?.redirect).toBe('error');
       if (url === 'https://q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/i18n/ns/hero-spotlight/he.json') {
         return Response.json({ controls: { carouselLabel: 'PREVIEW OK' } });
       }

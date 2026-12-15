@@ -1,23 +1,43 @@
-import { type ModuleLoader, memoLoad } from './loaders';
 import type { LegalBody, LegalIntlLanguage, PrivacyBody } from './types';
 
 /**
  * Loaders for the long legal text in English, Russian, French, Arabic, Spanish and German. CLIENT-ONLY:
  * the server renders Hebrew, so these bodies must stay out of the Wix worker. Only modules that
  * are themselves reached through `next/dynamic(() => import(...), { ssr: false })` may import this
- * file (`RulesBodyIntl`, `PrivacyBodyIntl`); the Hebrew loaders are in
- * `./loaders`. `tests/unit/worker-bundle-rules.test.ts` fails when a server-reachable file imports it.
+ * file (`RulesBodyIntl`, `PrivacyBodyIntl`); the Hebrew server loaders are in `./loaders`.
+ * `tests/unit/worker-bundle-rules.test.ts` fails when a server-reachable file imports it.
  *
- * Per-language modules and memoisation behave exactly as in `./loaders`.
+ * Each document and language is its own module, reached only through a dynamic `import()`. Each
+ * loader is memoised on the client so React's `use()` reads a stable thenable; a failed load is
+ * forgotten so the next call retries.
  */
 
+type ModuleLoader<T> = () => Promise<{ default: T }>;
+
+const memo = new Map<string, Promise<unknown>>();
+
+/** Runs `loader` once per key and shares the client promise; a rejected load is dropped so it can be retried. */
+export function memoLoad<T>(key: string, loader: ModuleLoader<T>): Promise<T> {
+  const cached = memo.get(key);
+  if (cached) return cached as Promise<T>;
+  const promise = loader().then(
+    (module) => module.default,
+    (error: unknown) => {
+      memo.delete(key);
+      throw error;
+    }
+  );
+  memo.set(key, promise);
+  return promise;
+}
+
 const RULES_CORE_LOADERS: Record<LegalIntlLanguage, ModuleLoader<LegalBody>> = {
-  en: () => import('./content/rules-core.en'),
-  ru: () => import('./content/rules-core.ru'),
-  fr: () => import('./content/rules-core.fr'),
-  ar: () => import('./content/rules-core.ar'),
-  es: () => import('./content/rules-core.es'),
-  de: () => import('./content/rules-core.de'),
+  en: () => import('./content/rules-core.en.json') as Promise<{ default: LegalBody }>,
+  ru: () => import('./content/rules-core.ru.json') as Promise<{ default: LegalBody }>,
+  fr: () => import('./content/rules-core.fr.json') as Promise<{ default: LegalBody }>,
+  ar: () => import('./content/rules-core.ar.json') as Promise<{ default: LegalBody }>,
+  es: () => import('./content/rules-core.es.json') as Promise<{ default: LegalBody }>,
+  de: () => import('./content/rules-core.de.json') as Promise<{ default: LegalBody }>,
 };
 
 const RULES_EXTRA_LOADERS: Record<LegalIntlLanguage, ModuleLoader<LegalBody>> = {
