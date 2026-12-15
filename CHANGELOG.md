@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.76.0](https://github.com/hatan4ik/simdream-website/compare/v1.75.0...v1.76.0) (2026-12-15)
+
+
+### Features
+
+* **ground-school:** add 7-locale Why Study With Us 5-pillar section ([#685](https://github.com/hatan4ik/simdream-website/issues/685)) ([b78f822](https://github.com/hatan4ik/simdream-website/commit/b78f82297bccab1586308d0131b81f9b7d124e3c))
+* **refund:** upgrade /refund cancellation flow to /rules Chapter 4 engine ([#686](https://github.com/hatan4ik/simdream-website/issues/686)) ([e02b827](https://github.com/hatan4ik/simdream-website/commit/e02b827b190eee2d7ad390c52731fe34276c4248))
+
+
+### Bug Fixes
+
+* **legal,refund:** align privacy policy, checkout validation, /gifts validity, refund rules, and staging legal check ([#684](https://github.com/hatan4ik/simdream-website/issues/684)) ([2924929](https://github.com/hatan4ik/simdream-website/commit/2924929b6c4dc98aeaf4207024eac3b0d7e54f17))
+
+
+### Performance Improvements
+
+* **worker:** load SSR i18n namespaces from static assets and split legal UI copy into JSON namespaces ([#683](https://github.com/hatan4ik/simdream-website/issues/683)) ([bf495dc](https://github.com/hatan4ik/simdream-website/commit/bf495dcd7eb6ef7cbd0e9fc04eebbb42be32d1cc))
+
 ## [1.75.0](https://github.com/hatan4ik/simdream-website/compare/v1.74.0...v1.75.0) (2026-12-15)
 
 
