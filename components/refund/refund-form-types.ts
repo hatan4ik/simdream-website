@@ -1,10 +1,11 @@
-import type { FieldErrorCode, RefundProductKind, RefundReason } from '@/lib/refund';
+import type { FieldErrorCode, RefundProductKind, RefundReason, RefundServiceTier } from '@/lib/refund';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 
 export type RefundStep = 1 | 2 | 3;
 
 export interface RefundFormValues {
   productKind: RefundProductKind;
+  serviceTier: RefundServiceTier;
   orderReference: string;
   email: string;
   name: string;
@@ -39,6 +40,7 @@ export type BannerKind = 'network' | 'server' | 'rateLimited' | 'invalid' | null
 
 export const EMPTY_VALUES: RefundFormValues = {
   productKind: 'flight',
+  serviceTier: 'leisure',
   orderReference: '',
   email: '',
   name: '',

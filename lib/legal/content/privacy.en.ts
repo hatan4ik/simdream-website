@@ -115,7 +115,7 @@ const PRIVACY_EN: PrivacyBody = {
         },
         {
           term: 'Consent record:',
-          text: 'When the consents at checkout are ticked (the rules, the privacy policy and the media release), a record is kept with the order of the versions shown, the time they were ticked and the consents given (see clause 15 of the rules). The record serves as proof of consent.',
+          text: 'When you tick the checkout confirmation (the Terms of Service, the Cancellation and Refund Policy in chapter 4, and this Privacy Policy), a record is kept with the order of the document versions shown, the time of confirmation and the acceptance given (see chapter 21, clauses 21.6–21.7 of the Terms). Promotional filming or photography consent is strictly separate and optional and is never bundled with checkout (see chapter 15, clauses 15.3–15.6).',
           added: true,
         },
         {
@@ -124,8 +124,8 @@ const PRIVACY_EN: PrivacyBody = {
           added: true,
         },
         {
-          term: 'Ground School requests:',
-          text: 'When you request Ground School enrollment details, we also collect the theory pathway, study format and topics you ask for help with. This is used only to reply to your request about cohort details; a request is not an enrollment or a payment.',
+          term: 'Ground School inquiries and registration:',
+          text: 'When you submit a Ground School inquiry, we collect your contact details, chosen theory pathway, study format and topics you want help with solely to reply with cohort details; an inquiry itself is not an enrollment or payment. When you complete online Ground School registration and tuition checkout, we also collect your participant details, course selection and checkout confirmation record, and transfer payment processing to Wix Stores hosted checkout and our payment providers to fulfill your enrollment.',
           added: true,
         },
       ],
@@ -137,7 +137,7 @@ const PRIVACY_EN: PrivacyBody = {
       added: true,
       clauses: [
         {
-          text: 'The rules (clauses 6.4, 7.8 and 14) describe filming and the use of the Materials at the Center. Photos, video and audio recordings in which a person appears are personal information, and they are used for the purposes in clause 14.2 of the rules. You can ask in writing not to be filmed (clause 6.4 of the rules) and exercise the rights in section 5 above by contacting us.',
+          text: 'Chapter 15 of the Terms (clauses 15.1–15.8) governs photography, recording and use of participant likeness at the Center. Photos, video and audio recordings in which an identifiable person appears are personal information: operational recording may occur for security, safety, incident investigation and quality control (clause 15.1), while any commercial or promotional use requires separate, clear and optional consent that is never bundled with checkout (clauses 15.2–15.6). You may decline promotional photography without affecting your purchased service (clause 15.6), request withdrawal of consent for future use (clause 15.7), and exercise your privacy rights under section 5 above by contacting us.',
           added: true,
         },
       ],

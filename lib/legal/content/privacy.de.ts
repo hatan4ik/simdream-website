@@ -113,7 +113,7 @@ const PRIVACY_DE: PrivacyBody = {
         },
         {
           term: 'Einwilligungsnachweis:',
-          text: 'Beim Ankreuzen der Einwilligungen im Checkout (Regeln, Datenschutzerklärung und Medienfreigabe) wird bei der Bestellung gespeichert, welche Versionen angezeigt wurden, wann sie angekreuzt wurden und welche Einwilligungen erteilt wurden (siehe Ziffer 15 der Regeln).',
+          text: 'Wenn Sie beim Checkout die Bestätigung ankreuzen (Nutzungsbedingungen und Regeln, Stornierungs- und Erstattungsrichtlinie in Kapitel 4 sowie diese Datenschutzerklärung), wird bei der Bestellung gespeichert, welche Dokumentversionen angezeigt wurden, wann sie bestätigt wurden und welche Zustimmung erteilt wurde (siehe Kapitel 21, Ziffern 21.6–21.7 der Regeln). Eine Einwilligung in Werbeaufnahmen ist strikt gesondert und freiwillig und wird niemals mit dem Checkout gekoppelt (siehe Kapitel 15, Ziffern 15.3–15.6).',
           added: true,
         },
         {
@@ -122,8 +122,8 @@ const PRIVACY_DE: PrivacyBody = {
           added: true,
         },
         {
-          term: 'Anfragen zum Theoriekurs (Ground School):',
-          text: 'Wenn Sie Informationen zur Anmeldung für die Ground School anfordern, erfassen wir zudem den gewählten Theoriepfad, das Lernformat und gewünschte Themen. Dies dient nur zur Beantwortung Ihrer Anfrage; eine Anfrage ist weder eine Anmeldung noch eine Zahlung.',
+          term: 'Anfragen und Anmeldung zum Theoriekurs (Ground School):',
+          text: 'Wenn Sie eine unverbindliche Anfrage zur Ground School senden, erfassen wir Ihre Kontaktdaten, den gewählten Theoriepfad, das Lernformat und gewünschte Themen ausschließlich zur Beantwortung Ihrer Anfrage; eine Anfrage ist weder eine Anmeldung noch eine Zahlung. Wenn Sie die Online-Anmeldung und Zahlung der Kursgebühr für die Ground School abschließen, erheben wir zudem Ihre Teilnehmerdaten, die Kursauswahl sowie den Bestätigungsnachweis und leiten die Zahlungsabwicklung zur Durchführung Ihrer Anmeldung an den gehosteten Checkout von Wix Stores und unsere Zahlungsdienstleister weiter.',
           added: true,
           needsLegalReview: true,
         },
@@ -136,7 +136,7 @@ const PRIVACY_DE: PrivacyBody = {
       added: true,
       clauses: [
         {
-          text: 'Die Regeln (Ziffern 6.4, 7.8 und 14) beschreiben Filmaufnahmen und die Nutzung der Materialien im Zentrum. Fotos, Videos und Audioaufnahmen, auf denen eine Person erscheint, sind personenbezogene Daten und werden für die Zwecke gemäß Ziffer 14.2 der Regeln genutzt. Sie können gemäß Ziffer 6.4 schriftlich darum bitten, nicht gefilmt zu werden, und die Rechte aus Abschnitt 5 oben ausüben.',
+          text: 'Kapitel 15 der Regeln (Ziffern 15.1–15.8) regelt Foto- und Videoaufnahmen sowie die Nutzung von Teilnehmerabbildungen im Zentrum. Fotos, Videos und Audioaufnahmen, auf denen eine identifizierbare Person erscheint, sind personenbezogene Daten: Betriebliche Aufzeichnungen können zu Sicherheits-, Unfallklärungs- und Qualitätskontrollzwecken erfolgen (Ziffer 15.1), während jede kommerzielle oder werbliche Nutzung eine gesonderte, klare und freiwillige Einwilligung erfordert, die niemals mit dem Checkout gekoppelt wird (Ziffern 15.2–15.6). Sie können Werbeaufnahmen ablehnen, ohne Ihren Anspruch auf die gebuchte Leistung zu verlieren (Ziffer 15.6), den Widerruf für künftige Nutzungen verlangen (Ziffer 15.7) und Ihre Datenschutzrechte aus Abschnitt 5 oben bei uns geltend machen.',
           added: true,
         },
       ],

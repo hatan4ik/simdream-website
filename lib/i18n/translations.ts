@@ -473,7 +473,7 @@ const baseTranslations = {
       giftTeaserBadge: 'BOEING 737 MAX GIFT • TEL AVIV',
       giftTeaserTitle: 'Give the Ultimate Flight Experience',
       giftTeaserDesc:
-        'Give the left seat of a Boeing 737 MAX in Tel Aviv. Choose a flight session and receive a personalized digital boarding pass straight to your inbox — valid for one full year, regardless of future price changes.',
+        'Give the Captain’s seat of a Boeing 737 MAX in Tel Aviv. Choose a Flight Gift Certificate (valid for 2 years, regardless of future price changes) or a Digital Gift Card (valid for 5 years) — delivered straight to your inbox as a personalized digital boarding pass.',
       customizeVoucher: 'Personalize Your Gift',
       tier1Label: '30-Min Discovery Flight',
       tier2Label: "60-Min Captain's Command (Popular)",
@@ -1218,7 +1218,7 @@ const baseTranslations = {
       giftTeaserBadge: 'מתנת טיסה ב-737 MAX • תל אביב',
       giftTeaserTitle: 'העניקו את חוויית הטיסה האולטימטיבית',
       giftTeaserDesc:
-        'העניקו את מושב הקברניט בבואינג 737 MAX בתל אביב. בחרו טיסה מהמגוון שלנו וקבלו כרטיס עלייה למטוס מעוצב ישירות למייל — קל לרכוש, פשוט לממש ותקף לשנה שלמה ללא תלות בשינויי מחירים.',
+        'העניקו את מושב הקברניט בבואינג 737 MAX בתל אביב. בחרו שובר טיסה אישי (בתוקף לשנתיים, ללא תלות בשינויי מחירים) או גיפט קארד דיגיטלי (בתוקף ל-5 שנים) — כרטיס עלייה למטוס מעוצב ישירות למייל.',
       customizeVoucher: 'התאמת המתנה שלכם',
       tier1Label: 'טיסת היכרות 30 דקות',
       tier2Label: 'טיסת קברניט 60 דקות (הפופולרית ביותר)',
@@ -1963,7 +1963,7 @@ const baseTranslations = {
       giftTeaserBadge: 'ПОДАРОК BOEING 737 MAX • ТЕЛЬ-АВИВ',
       giftTeaserTitle: 'Подарите ощущение настоящего полета',
       giftTeaserDesc:
-        'Подарите место в кресле командира Boeing 737 MAX в Тель-Авиве. Выберите полёт — и оформленный посадочный талон сразу придёт на вашу почту. Легко купить, просто использовать — действует целый год, независимо от изменения цен.',
+        'Подарите место в кресле командира Boeing 737 MAX в Тель-Авиве. Выберите сертификат на полёт (действует 2 года, независимо от изменения цен) или цифровую подарочную карту (действует 5 лет) — оформленный посадочный талон сразу придёт на вашу почту.',
       customizeVoucher: 'Оформить подарок',
       tier1Label: '30 мин — Ознакомительный полёт',
       tier2Label: '60 мин — Командирский полёт (Популярный)',
@@ -2709,7 +2709,7 @@ const baseTranslations = {
       giftTeaserBadge: 'CADEAU BOEING 737 MAX • TEL AVIV',
       giftTeaserTitle: 'Offrez l’Expérience de Vol Ultime',
       giftTeaserDesc:
-        'Offrez le siège du commandant d’un Boeing 737 MAX à Tel Aviv. Choisissez une session et recevez une carte d’embarquement numérique personnalisée directement par email — valable un an, quelle que soit l’évolution de nos prix.',
+        'Offrez le siège du commandant d’un Boeing 737 MAX à Tel Aviv. Choisissez un certificat cadeau de vol (valable 2 ans, quelle que soit l’évolution de nos prix) ou une carte cadeau numérique (valable 5 ans) — carte d’embarquement numérique personnalisée livrée directement par e-mail.',
       customizeVoucher: 'Personnaliser votre cadeau',
       tier1Label: 'Vol Découverte 30 min',
       tier2Label: 'Vol Commandant 60 min (Le plus demandé)',
@@ -3454,7 +3454,7 @@ const baseTranslations = {
       giftTeaserBadge: 'هدية بوينغ 737 MAX • تل أبيب',
       giftTeaserTitle: 'امنح تجربة الطيران الاستثنائية',
       giftTeaserDesc:
-        'أهدِ مقعد القبطان في قمرة بوينغ 737 MAX في تل أبيب. اختر الرحلة المناسبة لتصلك بطاقة صعود رقمية مخصصة فوراً عبر البريد الإلكتروني — سهلة الشراء وبسيطة الاستخدام، وصالحة لمدة عام كامل بغض النظر عن أي تغييرات مستقبلية في الأسعار.',
+        'أهدِ مقعد القبطان في قمرة بوينغ 737 MAX في تل أبيب. اختر شهادة هدية طيران (صالحة لمدة سنتين بغض النظر عن أي تغييرات مستقبلية في الأسعار) أو بطاقة هدية رقمية (صالحة لمدة 5 سنوات) — تصل فوراً إلى بريدك الإلكتروني كبطاقة صعود رقمية مخصصة.',
       customizeVoucher: 'خصّص هديتك',
       tier1Label: 'رحلة استكشافية 30 دقيقة',
       tier2Label: 'رحلة القبطان 60 دقيقة (الأكثر طلباً)',
@@ -4129,7 +4129,8 @@ const spanishTranslations = {
   vouchers: {
     giftTeaserBadge: 'REGALO BOEING 737 MAX • TEL AVIV',
     giftTeaserTitle: 'Regala la experiencia de vuelo definitiva',
-    giftTeaserDesc: 'Regala el asiento del comandante en un Boeing 737 MAX en Tel Aviv. Elige una experiencia de vuelo y recibe al instante una tarjeta de embarque digital personalizada en tu correo — válida durante un año completo, con independencia de futuros cambios de precios.',
+    giftTeaserDesc:
+      'Regala el asiento del comandante en un Boeing 737 MAX en Tel Aviv. Elige un certificado de regalo de vuelo (válido durante 2 años, con independencia de futuros cambios de precios) o una tarjeta regalo digital (válida durante 5 años) — con entrega instantánea en tu correo como tarjeta de embarque digital personalizada.',
     customizeVoucher: 'Personalizar tu regalo',
     tier1Label: 'Vuelo de Descubrimiento 30 min',
     tier2Label: 'Mando del Comandante 60 min (Popular)',

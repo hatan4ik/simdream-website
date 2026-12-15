@@ -1,5 +1,5 @@
 import React from 'react';
-import { REFUND_PRODUCT_KINDS, type RefundCopy, type FieldErrorCode } from '@/lib/refund';
+import { REFUND_PRODUCT_KINDS, REFUND_SERVICE_TIERS, type RefundCopy, type FieldErrorCode } from '@/lib/refund';
 import { ChoiceCard } from './ChoiceCard';
 import { FormField, inputClassName, withLtrTokens } from './FormField';
 import type { RefundForm } from './use-refund-form';
@@ -133,42 +133,60 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
       </div>
 
       {values.productKind === 'flight' && (
-        <div className="grid gap-6 sm:grid-cols-2">
-          <FormField
-            id={`${idBase}-session-date`}
-            label={copy.order.sessionDateLabel}
-            optional={copy.labels.optional}
-            hint={copy.order.sessionHint}
-            error={e('sessionDate')}
-          >
-            {({ id, describedBy, invalid }) => (
-              <input
-                id={id}
-                type="date"
-                dir="ltr"
-                aria-invalid={invalid}
-                aria-describedby={describedBy}
-                value={values.sessionDate}
-                onChange={(event) => setField('sessionDate', event.target.value)}
-                className={inputClassName}
-              />
-            )}
-          </FormField>
-          <FormField id={`${idBase}-session-time`} label={copy.order.sessionTimeLabel} optional={copy.labels.optional} error={e('sessionTime')}>
-            {({ id, describedBy, invalid }) => (
-              <input
-                id={id}
-                type="time"
-                dir="ltr"
-                aria-invalid={invalid}
-                aria-describedby={describedBy}
-                value={values.sessionTime}
-                onChange={(event) => setField('sessionTime', event.target.value)}
-                className={inputClassName}
-              />
-            )}
-          </FormField>
-        </div>
+        <>
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold text-slate-200">{copy.order.serviceTierLegend}</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {REFUND_SERVICE_TIERS.map((tier) => (
+                <ChoiceCard
+                  key={tier}
+                  name={`${idBase}-tier`}
+                  value={tier}
+                  checked={values.serviceTier === tier}
+                  onSelect={() => setField('serviceTier', tier)}
+                  title={copy.order.serviceTiers[tier].title}
+                  hint={copy.order.serviceTiers[tier].hint}
+                />
+              ))}
+            </div>
+          </fieldset>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <FormField
+              id={`${idBase}-session-date`}
+              label={copy.order.sessionDateLabel}
+              optional={copy.labels.optional}
+              hint={copy.order.sessionHint}
+              error={e('sessionDate')}
+            >
+              {({ id, describedBy, invalid }) => (
+                <input
+                  id={id}
+                  type="date"
+                  dir="ltr"
+                  aria-invalid={invalid}
+                  aria-describedby={describedBy}
+                  value={values.sessionDate}
+                  onChange={(event) => setField('sessionDate', event.target.value)}
+                  className={inputClassName}
+                />
+              )}
+            </FormField>
+            <FormField id={`${idBase}-session-time`} label={copy.order.sessionTimeLabel} optional={copy.labels.optional} error={e('sessionTime')}>
+              {({ id, describedBy, invalid }) => (
+                <input
+                  id={id}
+                  type="time"
+                  dir="ltr"
+                  aria-invalid={invalid}
+                  aria-describedby={describedBy}
+                  value={values.sessionTime}
+                  onChange={(event) => setField('sessionTime', event.target.value)}
+                  className={inputClassName}
+                />
+              )}
+            </FormField>
+          </div>
+        </>
       )}
     </div>
   );

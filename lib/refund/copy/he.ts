@@ -19,6 +19,11 @@ export const HE: RefundCopy = {
       voucher: { title: 'שובר מתנה', hint: 'שובר או כרטיס מתנה שרכשתם' },
       subscription: { title: 'מסלול טיסות', hint: 'מסלול של כמה סשנים' },
     },
+    serviceTierLegend: 'סוג הסשן',
+    serviceTiers: {
+      leisure: { title: 'טיסת חוויה / פנאי', hint: 'טיסת סימולטור לחוויה או מתנה (סעיף 4.3)' },
+      pro: { title: 'אימון מקצועי (PRO)', hint: 'הכנה למיונים או אימון טייסים (סעיף 4.5)' },
+    },
     referenceLabel: 'מספר הזמנה, קוד שובר או מספר רכישה',
     referenceHints: {
       flight: 'מאישור ההזמנה במייל. הקידומת SD-737- מופיעה בהזמנות שבוצעו באתר שלנו.',
@@ -111,7 +116,7 @@ export const HE: RefundCopy = {
       assumedTime: 'השעה משוערת. הוסיפו אותה לתשובה מדויקת.',
       orderAge: 'ימים מאז ההזמנה: {days}',
       freeUntil: 'שינוי מועד ללא עלות עד {until}',
-      fullRefundUntil: 'היום האחרון להחזר מלא: {deadline}',
+      fullRefundUntil: 'היום האחרון לביטול עסקה לפי חוק (בכפוף לדמי ביטול של {feePct}% או ₪{feeCap}): {deadline}',
       clauses: 'התקנון, סעיף {clauses}',
     },
     nudge: {

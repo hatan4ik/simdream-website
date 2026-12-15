@@ -114,8 +114,9 @@ export function usePilotDetails() {
 export type PilotDetails = ReturnType<typeof usePilotDetails>;
 
 /**
- * The single mandatory checkout confirmation (rules, clause 13 refund-by-form rule, privacy policy,
- * and clause 14 media release & waiver). Starts unchecked. The error stays hidden until the visitor
+ * The single mandatory checkout confirmation (Terms of Service, Cancellation & Refund Policy in
+ * Chapter 4, and Privacy Policy; promotional photography consent is separate and optional under
+ * Chapter 15, Clauses 15.3–15.6). Starts unchecked. The error stays hidden until the visitor
  * tries to submit; a failed `validate()` shows it, moves focus to the checkbox and returns the
  * localized message for the page's live region.
  */

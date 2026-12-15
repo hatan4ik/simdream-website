@@ -114,7 +114,7 @@ const PRIVACY_ES: PrivacyBody = {
         },
         {
           term: 'Registro del consentimiento:',
-          text: 'Cuando se marcan los consentimientos al pagar (las Normas, la Política de privacidad y la autorización de imagen), se guarda junto con la reserva un registro de las versiones mostradas, del momento en que se marcaron y de los consentimientos otorgados (véase la cláusula 15 de las Normas). Este registro sirve como prueba del consentimiento.',
+          text: 'Cuando marcas la confirmación al pagar (las Normas y condiciones de uso, la Política de cancelación y reembolso del capítulo 4 y esta Política de privacidad), se guarda junto con la reserva un registro de las versiones mostradas, la hora de confirmación y la aceptación otorgada (véase el capítulo 21, cláusulas 21.6–21.7 de las Normas). El consentimiento para grabación o fotografía promocional es estrictamente separado y opcional y nunca se incluye en la confirmación de pago (véase el capítulo 15, cláusulas 15.3–15.6).',
           added: true,
         },
         {
@@ -123,8 +123,8 @@ const PRIVACY_ES: PrivacyBody = {
           added: true,
         },
         {
-          term: 'Solicitudes de la Escuela en tierra:',
-          text: 'Cuando solicitas los detalles de inscripción a la Escuela en tierra, también recogemos la vía teórica, el formato de estudio y los temas en los que quieres ayuda. Estos datos se usan solo para responder a tu solicitud sobre la cohorte; una solicitud no es una inscripción ni un pago.',
+          term: 'Consultas e inscripción en la Escuela en tierra:',
+          text: 'Cuando envías una consulta sobre la Escuela en tierra, recogemos tus datos de contacto, la vía teórica elegida, el formato de estudio y los temas en los que buscas ayuda únicamente para responder con información sobre la cohorte; una consulta no constituye inscripción ni pago. Cuando realizas la inscripción y el pago en línea de la matrícula de la Escuela en tierra, también recogemos los datos del participante, el curso seleccionado y el registro de confirmación, y remitimos el cobro a la pasarela de pago alojada de Wix Stores y a nuestros proveedores de pago para formalizar tu inscripción.',
           added: true,
           needsLegalReview: true,
         },
@@ -137,7 +137,7 @@ const PRIVACY_ES: PrivacyBody = {
       added: true,
       clauses: [
         {
-          text: 'Las Normas (cláusulas 6.4, 7.8 y 14) describen la grabación y el uso de los Materiales en el Centro. Las fotos, los vídeos y las grabaciones de audio en los que aparece una persona son datos personales y se utilizan para los fines de la cláusula 14.2 de las Normas. Puedes pedir por escrito que no se te grabe (cláusula 6.4 de las Normas) y ejercer los derechos de la sección 5 anterior poniéndote en contacto con nosotros.',
+          text: 'El capítulo 15 de las Normas (cláusulas 15.1–15.8) regula la fotografía, la grabación y el uso de la imagen de los participantes en el Centro. Las fotos, los vídeos y las grabaciones de audio en los que aparece una persona identificable son datos personales: puede realizarse grabación operativa con fines de seguridad, investigación de incidentes y control de calidad (cláusula 15.1), mientras que cualquier uso comercial o promocional requiere un consentimiento separado, claro y opcional que nunca se agrupa con el pago (cláusulas 15.2–15.6). Puedes rechazar la grabación promocional sin que ello afecte al servicio contratado (cláusula 15.6), solicitar la retirada del consentimiento para usos futuros (cláusula 15.7) y ejercer tus derechos de la sección 5 anterior poniéndote en contacto con nosotros.',
           added: true,
         },
       ],
