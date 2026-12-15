@@ -26,13 +26,14 @@ const giftCardDesignIds = GIFT_CARD_DESIGNS.map((design) => design.id) as unknow
 export const CHECKOUT_CONSENT_LANGUAGES = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const satisfies readonly SupportedLanguage[];
 
 /**
- * The single mandatory confirmation of `/gifts` checkout (rules clause 15: rules, refund-by-form
- * rule, privacy policy and clause 14 media release & waiver).
+ * The single mandatory checkout confirmation (Terms of Service `/rules`, Cancellation & Refund
+ * Policy `/rules#changes`, and Privacy Policy `/privacy-policy` under Chapter 21; filming/media
+ * consent is separate and optional under Chapter 15, Clauses 15.3–15.6).
  */
 export const voucherConsentSchema = z.object({
   rulesAccepted: z.literal(
     true,
-    'Accept the rules, the refund rule, the privacy policy and the media release to continue.'
+    'Accept the Terms of Service, Cancellation & Refund Policy, and Privacy Policy to continue.'
   ),
   legalVersion: z.literal(LEGAL_DOCUMENT_VERSION),
   consentVersion: z.literal(CONSENT_VERSION),

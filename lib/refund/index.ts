@@ -5,9 +5,11 @@
 export {
   REFUND_POLICY,
   REFUND_PRODUCT_KINDS,
+  REFUND_SERVICE_TIERS,
   type RefundEvaluation,
   type RefundProductKind,
   type RefundReason,
+  type RefundServiceTier,
 } from './policy';
 export { evaluateRefundEligibility } from './eligibility';
 export {

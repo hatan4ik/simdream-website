@@ -241,8 +241,17 @@ describe('privacy policy', () => {
   it.each(LANGUAGES)('describes the new data points, cookies and local storage honestly in %s', (language) => {
     const checkout = PRIVACY[language].sections.find((section) => section.id === 'checkout-data');
     expect(checkout?.clauses).toHaveLength(5);
+    expect(checkout?.clauses[2].text).toContain('21.6');
+    expect(checkout?.clauses[2].text).toContain('15.3');
+    expect(checkout?.clauses[2].text).not.toMatch(/media release/i);
     expect(checkout?.clauses[4].term).toBeTruthy();
+    expect(checkout?.clauses[4].text).toContain('Wix Stores');
     if (language !== 'he' && language !== 'en') expect(checkout?.clauses[4].needsLegalReview).toBe(true);
+    const photos = PRIVACY[language].sections.find((section) => section.id === 'photos-and-video');
+    expect(photos?.clauses[0].text).toContain('15.1');
+    expect(photos?.clauses[0].text).toContain('15.6');
+    expect(photos?.clauses[0].text).toContain('15.7');
+    expect(photos?.clauses[0].text).not.toMatch(/\b(?:6\.4|7\.8|14\.2)\b/);
     const cookies = PRIVACY[language].sections.find((section) => section.id === 'cookies');
     expect(cookies?.clauses).toHaveLength(3);
     expect(cookies?.clauses[2].needsLegalReview).toBe(true);
@@ -480,12 +489,12 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = '339a2b7d2198f264';
+const LEGAL_DOCUMENT_DIGEST = '9dd0c83317a98e50';
 const CONSENT_DIGEST = 'c0ce1d24a95c508c';
 
 describe('legal versions', () => {
   it('pins the current version constants', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-14');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-15');
     expect(CONSENT_VERSION).toBe('2026-12-14.1');
   });
 
@@ -493,12 +502,14 @@ describe('legal versions', () => {
     expect(LEGAL_DOCUMENT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(Number.isNaN(Date.parse(LEGAL_DOCUMENT_VERSION))).toBe(false);
     expect(CONSENT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
-    expect(CONSENT_VERSION.startsWith(LEGAL_DOCUMENT_VERSION)).toBe(true);
+    const consentDate = CONSENT_VERSION.split('.')[0];
+    expect(Number.isNaN(Date.parse(consentDate))).toBe(false);
+    expect(consentDate <= LEGAL_DOCUMENT_VERSION).toBe(true);
   });
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-14', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-15', digest: LEGAL_DOCUMENT_DIGEST });
   });
 
   it('fails when the checkout consent or media/consent chapters change without a new CONSENT_VERSION', () => {

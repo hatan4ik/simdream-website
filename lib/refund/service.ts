@@ -17,11 +17,13 @@ import {
   REFUND_POLICY,
   REFUND_PRODUCT_KINDS,
   REFUND_REASONS,
+  REFUND_SERVICE_TIERS,
   type RefundEvaluation,
   type RefundLanguage,
   type RefundPriority,
   type RefundProductKind,
   type RefundReason,
+  type RefundServiceTier,
 } from './policy';
 import {
   REFUND_FIELD_LIMITS as L,
@@ -56,6 +58,7 @@ export const refundSubmissionSchema = z
     clientRequestId: z.uuid(),
     language: z.string().refine(isSupportedLanguage, 'Unsupported language.'),
     productKind: z.enum(REFUND_PRODUCT_KINDS),
+    serviceTier: z.enum(REFUND_SERVICE_TIERS).optional(),
     orderReference: z
       .string()
       .transform(normalizeOrderReference)
@@ -93,6 +96,7 @@ export interface StoredRefundRequest {
   reference: string;
   clientRequestId: string;
   productKind: RefundProductKind;
+  serviceTier: RefundServiceTier;
   reason: RefundReason;
   orderReference: string;
   contactName: string;
@@ -173,7 +177,7 @@ function staffNoticeHtml(request: StoredRefundRequest): string {
     row('Priority', escapeHtml(request.priority.toUpperCase())),
     row('Likely outcome', `${escapeHtml(evaluation.outcome)} (rules ${escapeHtml(evaluation.clauses.join(', ') || 'none')}; ${escapeHtml(evaluation.coverage)} coverage)`),
     row('Order check', 'NOT verified, check the order by hand'),
-    row('Product', escapeHtml(request.productKind)),
+    row('Product', escapeHtml(request.productKind === 'flight' ? `${request.productKind} (${request.serviceTier})` : request.productKind)),
     row('Order reference', escapeHtml(request.orderReference)),
     row('Order date', 'unknown'),
     row('Session', escapeHtml(session)),
@@ -246,8 +250,10 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
 
   const sessionDate = submission.sessionDate ?? null;
   const sessionTime = submission.sessionTime ?? null;
+  const serviceTier: RefundServiceTier = submission.serviceTier ?? 'leisure';
   const evaluation = evaluateRefundEligibility({
     productKind: submission.productKind,
+    serviceTier,
     reason: submission.reason,
     orderDate: null,
     sessionDateTime: sessionDate ? (sessionTime ? `${sessionDate}T${sessionTime}` : sessionDate) : null,
@@ -279,6 +285,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     reference,
     clientRequestId: submission.clientRequestId,
     productKind: submission.productKind,
+    serviceTier,
     reason: submission.reason,
     orderReference: submission.orderReference,
     contactName: submission.contactName,

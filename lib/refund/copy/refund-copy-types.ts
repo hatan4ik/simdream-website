@@ -1,4 +1,4 @@
-import type { RefundBlocker, RefundOutcome, RefundProductKind, RefundReason } from '../refund-types';
+import type { RefundBlocker, RefundOutcome, RefundProductKind, RefundReason, RefundServiceTier } from '../refund-types';
 
 /**
  * Every customer-visible string of the refund form. One object per language
@@ -18,6 +18,8 @@ export interface RefundCopy {
     intro: string;
     kindLegend: string;
     kinds: Record<RefundProductKind, { title: string; hint: string }>;
+    serviceTierLegend: string;
+    serviceTiers: Record<RefundServiceTier, { title: string; hint: string }>;
     referenceLabel: string;
     referenceHints: Record<RefundProductKind, string>;
     emailLabel: string;

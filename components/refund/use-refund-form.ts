@@ -125,12 +125,13 @@ export function useRefundForm(language: string) {
     const time = checkSessionTime(values.sessionTime) === null ? values.sessionTime : '';
     return evaluateRefundEligibility({
       productKind: kind,
+      serviceTier: kind === 'flight' ? values.serviceTier : undefined,
       reason,
       orderDate: null,
       sessionDateTime: hasDate ? (time ? `${values.sessionDate}T${time}` : values.sessionDate) : null,
       requestedAt: now,
     });
-  }, [now, values.productKind, values.reason, values.sessionDate, values.sessionTime]);
+  }, [now, values.productKind, values.serviceTier, values.reason, values.sessionDate, values.sessionTime]);
 
   const goBack = useCallback(() => setStep((current) => (current > 1 ? ((current - 1) as RefundStep) : current)), []);
 
@@ -173,6 +174,7 @@ export function useRefundForm(language: string) {
           clientRequestId: requestId.current,
           language,
           productKind: values.productKind,
+          serviceTier: values.productKind === 'flight' ? values.serviceTier : undefined,
           orderReference: normalizeOrderReference(values.orderReference),
           contactName: values.name.trim(),
           email: values.email.trim(),

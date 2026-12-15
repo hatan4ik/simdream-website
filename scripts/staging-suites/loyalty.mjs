@@ -168,8 +168,8 @@ async function checkPublicPlacementAndLegal(base, browser, logResult) {
       const text = (await heading.innerText().catch(() => '')).trim();
       logResult(
         'loyalty-ui',
-        `GET ${path} (Clause 16 #loyalty heading)`,
-        status === 200 && visible && /16/.test(text) && consoleErrors.length === 0 && pageErrors.length === 0,
+        `GET ${path} (Chapter 24 #loyalty heading)`,
+        status === 200 && visible && /24/.test(text) && consoleErrors.length === 0 && pageErrors.length === 0,
         `HTTP ${status}, visible=${visible}, heading="${text.slice(0, 40)}", err=${consoleErrors.length}/${pageErrors.length}`
       );
     }

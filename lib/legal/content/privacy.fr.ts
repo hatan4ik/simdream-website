@@ -114,7 +114,7 @@ const PRIVACY_FR: PrivacyBody = {
         },
         {
           term: 'Enregistrement du consentement :',
-          text: 'Lorsque les consentements sont cochés au paiement (le Règlement, la Politique de confidentialité et l’autorisation de captation d’images), un enregistrement est conservé avec la commande : versions présentées, moment où les cases ont été cochées et consentements donnés (voir l’article 15 du Règlement). Cet enregistrement sert de preuve du consentement.',
+          text: 'Lorsque vous cochez la confirmation au paiement (le Règlement et les conditions d’utilisation, la Politique d’annulation et de remboursement au chapitre 4 et la présente Politique de confidentialité), un enregistrement est conservé avec la commande : versions des documents présentées, heure de confirmation et acceptation donnée (voir le chapitre 21, articles 21.6–21.7 du Règlement). Tout consentement à la captation promotionnelle est distinct et facultatif et n’est jamais inclus dans la validation du paiement (voir le chapitre 15, articles 15.3–15.6).',
           added: true,
         },
         {
@@ -123,8 +123,8 @@ const PRIVACY_FR: PrivacyBody = {
           added: true,
         },
         {
-          term: 'Demandes pour l’École au sol :',
-          text: 'Lorsque vous demandez les détails d’inscription à l’École au sol, nous recueillons aussi le parcours théorique, le format d’étude et les sujets pour lesquels vous souhaitez de l’aide. Ces données servent uniquement à répondre à votre demande d’informations sur la session ; une demande n’est ni une inscription ni un paiement.',
+          term: 'Demandes et inscription à l’École au sol :',
+          text: 'Lorsque vous envoyez une demande d’informations sur l’École au sol, nous recueillons vos coordonnées, le parcours théorique, le format d’étude et les sujets souhaités uniquement pour vous répondre sur la session ; une demande n’est ni une inscription ni un paiement. Lorsque vous effectuez une inscription et un paiement en ligne pour l’École au sol, nous collectons également les données du participant, le cours choisi et l’enregistrement de confirmation, et transmettons le traitement du paiement à la page de paiement hébergée de Wix Stores ainsi qu’à nos prestataires de paiement pour finaliser votre inscription.',
           added: true,
           needsLegalReview: true,
         },
@@ -137,7 +137,7 @@ const PRIVACY_FR: PrivacyBody = {
       added: true,
       clauses: [
         {
-          text: 'Le Règlement (articles 6.4, 7.8 et 14) décrit la captation d’images et l’utilisation des Contenus au Centre. Les photos, vidéos et enregistrements sonores sur lesquels une personne apparaît sont des données personnelles et sont utilisés aux fins prévues à l’article 14.2 du Règlement. Vous pouvez demander par écrit à ne pas être filmé (article 6.4 du Règlement) et exercer les droits de la section 5 ci-dessus en nous contactant.',
+          text: 'Le chapitre 15 du Règlement (articles 15.1–15.8) régit la photographie, l’enregistrement et l’utilisation de l’image des participants au Centre. Les photos, vidéos et enregistrements sonores sur lesquels une personne identifiable apparaît constituent des données personnelles : des enregistrements opérationnels peuvent être effectués à des fins de sécurité, de sûreté, d’enquête sur incident et de contrôle qualité (article 15.1), tandis que toute utilisation commerciale ou promotionnelle nécessite un consentement distinct, clair et facultatif jamais couplé au paiement (articles 15.2–15.6). Vous pouvez refuser la captation promotionnelle sans compromettre la prestation achetée (article 15.6), demander le retrait de votre consentement pour toute utilisation future (article 15.7) et exercer les droits de la section 5 ci-dessus en nous contactant.',
           added: true,
         },
       ],

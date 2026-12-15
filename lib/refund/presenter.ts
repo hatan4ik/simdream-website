@@ -113,7 +113,13 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
   }
   if (until) details.push(fillTemplate(factCopy.freeUntil, { until }));
   if (evaluation.outcome === 'full_refund_possible' && facts.fullRefundDeadline) {
-    details.push(fillTemplate(factCopy.fullRefundUntil, { deadline: formatSessionDate(language, facts.fullRefundDeadline) }));
+    details.push(
+      fillTemplate(factCopy.fullRefundUntil, {
+        deadline: formatSessionDate(language, facts.fullRefundDeadline),
+        feePct: fullRefund.cancellationFeePercent,
+        feeCap: fullRefund.cancellationFeeCapIls,
+      })
+    );
   }
 
   const nudged =

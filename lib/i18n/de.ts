@@ -495,7 +495,7 @@ export const germanTranslations = {
     giftTeaserBadge: 'BOEING 737 MAX GESCHENK • TEL AVIV',
     giftTeaserTitle: 'Verschenken Sie das ultimative Flugerlebnis',
     giftTeaserDesc:
-      'Verschenken Sie den Kapitänssitz einer Boeing 737 MAX in Tel Aviv. Wählen Sie das gewünschte Flugpaket und erhalten Sie eine personalisierte digitale Bordkarte direkt per E-Mail — ein volles Jahr gültig, unabhängig von künftigen Preisänderungen.',
+      'Verschenken Sie den Kapitänssitz einer Boeing 737 MAX in Tel Aviv. Wählen Sie ein Flug-Geschenkzertifikat (2 Jahre gültig, unabhängig von künftigen Preisänderungen) oder eine digitale Geschenkkarte (5 Jahre gültig) — direkt als personalisierte digitale Bordkarte per E-Mail.',
     customizeVoucher: 'Geschenk gestalten',
     tier1Label: '30-Min.-Entdeckerflug',
     tier2Label: '60-Min.-Captain’s Command (Beliebt)',

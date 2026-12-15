@@ -38,7 +38,7 @@ export { assertStagingUrl };
 export const LANGUAGES = ['he', 'en', 'ru', 'fr', 'es', 'ar', 'de'];
 export const DEFAULT_ARTICLES = ['does-autopilot-land-alone', 'boeing-737-simulator-beginners'];
 export const LEGAL_PAGES = [
-  { path: '/rules', id: 'refunds' },
+  { path: '/rules', id: 'changes' },
   { path: '/privacy-policy', id: 'cookies' },
 ];
 
@@ -196,7 +196,21 @@ async function checkLegal(base, browser, language, { path, id }, { stall = false
   );
   const page = await context.newPage();
   await open(base, page, `${path}#${id}`);
-  await page.waitForTimeout(3000);
+  await page
+    .waitForFunction(
+      (expectedLang) => {
+        if (document.documentElement.lang !== expectedLang) return false;
+        if (document.querySelector('[role="status"]')) return false;
+        const main = document.querySelector('main')?.innerText ?? '';
+        if (expectedLang === 'en') return !/[\u0590-\u05FF]/.test(main);
+        if (expectedLang === 'ar') return /[\u0600-\u06FF]/.test(main) && !/[\u0590-\u05FF]/.test(main);
+        return true;
+      },
+      language,
+      { timeout: 10_000 }
+    )
+    .catch(() => undefined);
+  await page.waitForTimeout(300);
   const info = await page.evaluate((target) => {
     const main = document.querySelector('main')?.innerText ?? '';
     const element = document.getElementById(target);
@@ -218,7 +232,12 @@ async function checkLegal(base, browser, language, { path, id }, { stall = false
     info.duplicates.length === 0 && info.maxTarget <= 1 && info.count === 1 && !info.fallback &&
     info.top !== null && info.top >= 0 && info.top < info.viewport && info.overflow <= 0 && info.lang === language && scriptOk;
   const variant = `${language}${stall ? ', rAF +800ms' : ''}${width < 500 ? `, ${width}px` : ''}`;
-  record('legal', `${path}#${id} (${variant})`, ok, `duplicates [${info.duplicates.join(',')}], #${id} max ${info.maxTarget} final ${info.count}, fallback ${info.fallback}, top ${Math.round(info.top ?? -1)}px, overflow ${info.overflow}px`);
+  record(
+    'legal',
+    `${path}#${id} (${variant})`,
+    ok,
+    `duplicates [${info.duplicates.join(',')}], #${id} max ${info.maxTarget} final ${info.count}, fallback ${info.fallback}, top ${Math.round(info.top ?? -1)}px, overflow ${info.overflow}px, lang=${info.lang}, hebrew=${info.hebrew}, arabic=${info.arabic}`
+  );
   await context.close();
 }
 

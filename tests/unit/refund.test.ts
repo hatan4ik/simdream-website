@@ -7,6 +7,7 @@ import sitemap from '@/app/sitemap';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { loadRefundCopy, refundCopyFor } from '@/lib/refund/copy';
 import { evaluateRefundEligibility } from '@/lib/refund/eligibility';
+import { describeEvaluation } from '@/lib/refund/presenter';
 import {
   computeSubscriptionRefund,
   isBusinessDay,
@@ -56,13 +57,14 @@ const makeSubmission = (overrides: Partial<Parameters<typeof submitRefundRequest
 });
 
 describe('flight sessions: the timing rules (Chapter 4)', () => {
-  it('offers statutory refund (4.3) with free reschedule alternative (4.12) when recent and >= 7 non-rest days remain', () => {
+  it('offers statutory cancellation (4.3, subject to 5% / ₪100 fee) with free reschedule alternative (4.12) when recent and > 7 non-rest days remain', () => {
     const res = flight({ requestedAt: at('2026-12-07') });
     expect(res).toMatchObject({
       outcome: 'full_refund_possible', alsoPossible: ['reschedule_free'], clauses: ['4.3', '4.12'],
-      amounts: { refundPercent: 100 }, coverage: 'explicit', needsStaffConfirmation: true,
+      amounts: { cancellationFeePercent: 5, cancellationFeeCapIls: 100 }, coverage: 'explicit', needsStaffConfirmation: true,
       facts: { daysSinceOrder: 6, orderWithinRefundWindow: true, meetsBusinessDayNotice: true, freeRescheduleUntil: '2026-12-16T08:00:00.000Z' },
     });
+    expect(res.amounts.refundPercent).toBeUndefined();
   });
 
   it.each([
@@ -102,17 +104,58 @@ describe('flight sessions: the timing rules (Chapter 4)', () => {
   });
 
   it.each([
-    ['Sunday session', '2026-12-13T10:00', at('2026-12-02', '23:30'), at('2026-12-03', '09:00'), '2026-12-02'],
-    ['Monday session', '2026-12-14T10:00', at('2026-12-03'), at('2026-12-06'), '2026-12-03'],
-    ['Thursday session', '2026-12-17T10:00', at('2026-12-08', '23:00'), at('2026-12-09'), '2026-12-08'],
-    ['weekend request', '2026-12-15T10:00', at('2026-12-05'), at('2026-12-07'), '2026-12-06'],
-  ] as const)('7 non-rest days leisure cutoff (Clause 4.3, %s)', (_label, sessionDateTime, inTime, tooLate, deadline) => {
+    // Sun Dec 13: 7 non-rest days (Sat skipped, Fri counted) = Fri 11..Sun 06, Fri 04 (day 7) -> last eligible = Thu Dec 03
+    ['Sunday session (day 8 ok, exact day 7 rejected)', '2026-12-13T10:00', at('2026-12-03', '23:30'), at('2026-12-04', '09:00'), '2026-12-03'],
+    // Mon Dec 14: 7 non-rest days = Sun 13, Fri 11..Sun 06 (day 7) -> last eligible = Sat Dec 05 (strictly before day 7)
+    ['Monday session (Sat before day 7 ok, exact day 7 Sun rejected)', '2026-12-14T10:00', at('2026-12-05'), at('2026-12-06'), '2026-12-05'],
+    // Thu Dec 17: 7 non-rest days = Wed 16, Tue 15, Mon 14, Sun 13, (Sat 12 skip), Fri 11, Thu 10, Wed 09 (day 7) -> last eligible = Tue Dec 08 (day 8)
+    ['Thursday session (day 8 Tue ok, exact day 7 Wed rejected)', '2026-12-17T10:00', at('2026-12-08', '23:00'), at('2026-12-09', '09:00'), '2026-12-08'],
+    // Tue Dec 15: 7 non-rest days = Mon 14, Sun 13, (Sat 12 skip), Fri 11, Thu 10, Wed 09, Tue 08, Mon 07 (day 7) -> last eligible = Sun Dec 06
+    ['Tuesday session (Sun day 8 ok, Mon day 7 rejected)', '2026-12-15T10:00', at('2026-12-06'), at('2026-12-07'), '2026-12-06'],
+  ] as const)('strict > 7 non-rest days leisure cutoff (Clause 4.3, %s)', (_label, sessionDateTime, inTime, tooLate, deadline) => {
     const ok = flight({ sessionDateTime, requestedAt: inTime });
     expect(ok.outcome).toBe('full_refund_possible');
+    expect(ok.clauses).toEqual(['4.3', '4.12']);
     expect(ok.facts.fullRefundDeadline).toBe(deadline);
     const late = flight({ sessionDateTime, requestedAt: tooLate });
     expect(late.outcome).toBe('reschedule_free');
+    expect(late.clauses).toEqual(['4.12', '4.3']);
     expect(late.refundBlockers).toEqual(['less_than_2_business_days']);
+  });
+
+  it.each([
+    // Thu Dec 17: 2 non-rest days before = Wed 16 (1), Tue 15 (2) -> Tue Dec 15 eligible, Wed Dec 16 blocked
+    ['Thursday PRO session', '2026-12-17T10:00', at('2026-12-15', '18:00'), at('2026-12-16', '09:00'), '2026-12-15'],
+    // Mon Dec 14: Sun 13 (1), Sat 12 skipped, Fri 11 (2) -> Fri Dec 11 eligible, Sat Dec 12 blocked
+    ['Monday PRO session (counts Friday, skips Saturday)', '2026-12-14T10:00', at('2026-12-11', '12:00'), at('2026-12-12', '09:00'), '2026-12-11'],
+    // Sun Dec 13: Sat 12 skipped, Fri 11 (1), Thu 10 (2) -> Thu Dec 10 eligible, Fri Dec 11 blocked
+    ['Sunday PRO session', '2026-12-13T10:00', at('2026-12-10', '20:00'), at('2026-12-11', '09:00'), '2026-12-10'],
+  ] as const)('PRO 2 non-rest days cutoff (Clause 4.5, %s)', (_label, sessionDateTime, inTime, tooLate, deadline) => {
+    const ok = flight({ serviceTier: 'pro', orderDate: '2026-12-05', sessionDateTime, requestedAt: inTime });
+    expect(ok.outcome).toBe('full_refund_possible');
+    expect(ok.clauses).toEqual(['4.5', '4.12']);
+    expect(ok.amounts).toEqual({ cancellationFeePercent: 5, cancellationFeeCapIls: 100 });
+    expect(ok.facts.fullRefundDeadline).toBe(deadline);
+    const late = flight({ serviceTier: 'pro', orderDate: '2026-12-05', sessionDateTime, requestedAt: tooLate });
+    expect(late.outcome).toBe('reschedule_free');
+    expect(late.clauses).toEqual(['4.12', '4.5']);
+    expect(late.refundBlockers).toEqual(['less_than_2_business_days']);
+  });
+
+  it('presents Clause 4.10 fee wording (never misleading "full refund") and aligned English "7 or fewer" blocker across all 7 locales', () => {
+    const eligible = flight({ requestedAt: at('2026-12-07') });
+    const blocked = flight({ requestedAt: at('2026-12-09') });
+    for (const language of ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const) {
+      const copy = refundCopyFor(language);
+      const okView = describeEvaluation(eligible, copy, language);
+      const deadlineLine = okView.details.at(-1) ?? '';
+      expect(deadlineLine, language).toMatch(/5\s*%/);
+      expect(deadlineLine, language).toContain('100');
+      expect(deadlineLine, language).not.toMatch(/full refund|החזר מלא|полного возврата|remboursement intégral|الاسترداد الكامل|reembolso total|volle Erstattung/i);
+      const blockedView = describeEvaluation(blocked, copy, language);
+      expect(blockedView.blockers).toHaveLength(1);
+      if (language === 'en') expect(blockedView.blockers[0]).toContain('7 or fewer');
+    }
   });
 
   it('handles session day, exact start, no-show, past "other", bare/offset/Date inputs, missing dates, and illness', () => {
@@ -337,12 +380,13 @@ describe('Israel wall-clock, business days, subscription refund & policy constan
     expect(['2026-12-31', '2026-02-29', '2026-13-01', '12/31/2026'].map(isCalendarDate)).toEqual([true, false, false, false]);
   });
 
-  it('treats Sun–Thu as business days and counts back over weekends accurately', () => {
+  it('treats Sun–Fri as statutory non-rest days (Saturday skipped) and counts back accurately', () => {
+    // 2026-12-06..12 = Sun, Mon, Tue, Wed, Thu, Fri (non-rest), Sat (rest)
     expect(['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'].map(isBusinessDay))
-      .toEqual([true, true, true, true, true, false, false]);
+      .toEqual([true, true, true, true, true, true, false]);
     for (const [date, days, expected] of [
-      ['2026-12-10', 2, '2026-12-08'], ['2026-12-14', 2, '2026-12-10'], ['2026-12-13', 2, '2026-12-09'],
-      ['2026-12-12', 2, '2026-12-09'], ['2026-12-11', 2, '2026-12-09'], ['2026-12-08', 2, '2026-12-06'],
+      ['2026-12-10', 2, '2026-12-08'], ['2026-12-14', 2, '2026-12-11'], ['2026-12-13', 2, '2026-12-10'],
+      ['2026-12-12', 2, '2026-12-10'], ['2026-12-11', 2, '2026-12-09'], ['2026-12-08', 2, '2026-12-06'],
       ['2026-12-10', 0, '2026-12-10'],
     ] as const) {
       expect(subtractBusinessDays(date, days)).toBe(expected);
@@ -373,7 +417,7 @@ describe('Israel wall-clock, business days, subscription refund & policy constan
     expect(REFUND_POLICY.rescheduleFee).toMatchObject({ clause: '4.13', amountIls: 150 });
     expect(REFUND_POLICY.fullRefund).toMatchObject({
       clause: '4.3',
-      percent: 100,
+      proClause: '4.5',
       maxDaysSinceOrder: 14,
       leisureMinNonRestDays: 7,
       minBusinessDaysBeforeSession: 2,
@@ -381,10 +425,11 @@ describe('Israel wall-clock, business days, subscription refund & policy constan
       cancellationFeeCapIls: 100,
       extendedWindowMonths: 4,
     });
+    expect(REFUND_POLICY.businessWeek.weekendDays).toEqual([6]);
     expect(REFUND_POLICY.noRefund.clause).toBe('4.16');
     expect(REFUND_POLICY.subscription.clause).toBe('7.4');
     expect(REFUND_POLICY.subscription.fullSessionPriceIls).toEqual({ 30: 450, 60: 690, 90: 850 });
-    expect(REFUND_POLICY.centreFault.clauses).toEqual(['4.11', '13.4']);
+    expect(REFUND_POLICY.centreFault).toEqual({ clauses: ['4.11', '13.4'], refundPercent: 100 });
     expect(REFUND_POLICY.response).toMatchObject({ clause: '4.23', days: 14 });
 
     const price = (m: number) =>

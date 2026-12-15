@@ -44,6 +44,17 @@
           "hint": "A multi-session track"
         }
       },
+      "serviceTierLegend": "Session type",
+      "serviceTiers": {
+        "leisure": {
+          "title": "Leisure / experience flight",
+          "hint": "Recreational or gift simulator flight (Clause 4.3)"
+        },
+        "pro": {
+          "title": "PRO / pilot training",
+          "hint": "Airline prep or professional training (Clause 4.5)"
+        }
+      },
       "referenceLabel": "Booking reference, voucher code or order number",
       "referenceHints": {
         "flight": "From your confirmation email. Bookings made on our website start with SD-737-.",
@@ -141,7 +152,7 @@
       },
       "blockers": {
         "order_older_than_14_days": "The order is more than {days} days old.",
-        "less_than_2_business_days": "Fewer than {leisureDays} non-rest days remain before a leisure session (or fewer than {proDays} for a PRO service).",
+        "less_than_2_business_days": "{leisureDays} or fewer non-rest days remain before a leisure session (or fewer than {proDays} for a PRO service).",
         "session_day_or_later": "The session is today or has passed.",
         "session_time_unknown": "The session time is not known."
       },
@@ -156,7 +167,7 @@
         "assumedTime": "The time is assumed. Add it for a precise answer.",
         "orderAge": "Days since the order: {days}",
         "freeUntil": "Free to move until {until}",
-        "fullRefundUntil": "Last day for a full refund: {deadline}",
+        "fullRefundUntil": "Last day for statutory cancellation (subject to {feePct}% / ₪{feeCap} fee): {deadline}",
         "clauses": "Rules, clause {clauses}"
       },
       "nudge": {
@@ -277,6 +288,17 @@
           "hint": "Пакет из нескольких сессий"
         }
       },
+      "serviceTierLegend": "Тип сеанса",
+      "serviceTiers": {
+        "leisure": {
+          "title": "Развлекательный полёт",
+          "hint": "Ознакомительный или подарочный полёт (пункт 4.3)"
+        },
+        "pro": {
+          "title": "Профессиональный (PRO)",
+          "hint": "Подготовка пилотов и тренажёр PRO (пункт 4.5)"
+        }
+      },
       "referenceLabel": "Номер бронирования, код сертификата или номер заказа",
       "referenceHints": {
         "flight": "Из письма с подтверждением. Бронирования на нашем сайте имеют префикс SD-737-.",
@@ -389,7 +411,7 @@
         "assumedTime": "Время предположительное. Укажите его для точного ответа.",
         "orderAge": "Дней с момента заказа: {days}",
         "freeUntil": "Перенос бесплатно до {until}",
-        "fullRefundUntil": "Последний день для полного возврата: {deadline}",
+        "fullRefundUntil": "Последний день для отмены по закону (сбор {feePct}% или ₪{feeCap}): {deadline}",
         "clauses": "Правила, пункт {clauses}"
       },
       "nudge": {
@@ -510,6 +532,17 @@
           "hint": "Un parcours de plusieurs séances"
         }
       },
+      "serviceTierLegend": "Type de séance",
+      "serviceTiers": {
+        "leisure": {
+          "title": "Vol de loisirs / expérience",
+          "hint": "Vol découverte ou cadeau (article 4.3)"
+        },
+        "pro": {
+          "title": "Formation PRO / pilotes",
+          "hint": "Préparation compagnie ou entraînement PRO (article 4.5)"
+        }
+      },
       "referenceLabel": "Référence de réservation, code du bon ou numéro de commande",
       "referenceHints": {
         "flight": "Dans votre e-mail de confirmation. Les réservations faites sur notre site portent le préfixe SD-737-.",
@@ -622,7 +655,7 @@
         "assumedTime": "L’heure est supposée. Ajoutez-la pour une réponse précise.",
         "orderAge": "Jours depuis la commande : {days}",
         "freeUntil": "Report gratuit jusqu’au {until}",
-        "fullRefundUntil": "Dernier jour pour un remboursement intégral : {deadline}",
+        "fullRefundUntil": "Dernier jour d’annulation légale (frais de {feePct} % ou ₪{feeCap}) : {deadline}",
         "clauses": "Règlement, article {clauses}"
       },
       "nudge": {
@@ -743,6 +776,17 @@
           "hint": "مسار من عدة جلسات"
         }
       },
+      "serviceTierLegend": "نوع الجلسة",
+      "serviceTiers": {
+        "leisure": {
+          "title": "رحلة ترفيهية / تجربة",
+          "hint": "رحلة محاكي ترفيهية أو هدية (البند 4.3)"
+        },
+        "pro": {
+          "title": "تدريب مهني (PRO)",
+          "hint": "إعداد للطيارين أو تدريب مهني (البند 4.5)"
+        }
+      },
       "referenceLabel": "رقم الحجز أو رمز القسيمة أو رقم الطلب",
       "referenceHints": {
         "flight": "من رسالة التأكيد. الرمز SD-737- يميّز الحجوزات التي تمت عبر موقعنا.",
@@ -855,7 +899,7 @@
         "assumedTime": "الوقت تقديري. أضيفوه للحصول على إجابة دقيقة.",
         "orderAge": "الأيام منذ الطلب: {days}",
         "freeUntil": "تغيير الموعد مجاني حتى {until}",
-        "fullRefundUntil": "آخر يوم للاسترداد الكامل: {deadline}",
+        "fullRefundUntil": "آخر يوم للإلغاء القانوني (مع رسوم {feePct}% أو ₪{feeCap}): {deadline}",
         "clauses": "اللوائح، البند {clauses}"
       },
       "nudge": {
@@ -976,6 +1020,17 @@
           "hint": "Un plan de varias sesiones"
         }
       },
+      "serviceTierLegend": "Tipo de sesión",
+      "serviceTiers": {
+        "leisure": {
+          "title": "Vuelo de ocio / experiencia",
+          "hint": "Vuelo recreativo o regalo (cláusula 4.3)"
+        },
+        "pro": {
+          "title": "Entrenamiento PRO / pilotos",
+          "hint": "Preparación aérea o formación PRO (cláusula 4.5)"
+        }
+      },
       "referenceLabel": "Referencia de reserva, código del vale o número de pedido",
       "referenceHints": {
         "flight": "De su correo de confirmación. Las reservas hechas en nuestro sitio web llevan el prefijo SD-737-.",
@@ -1088,7 +1143,7 @@
         "assumedTime": "La hora es supuesta. Añádala para una respuesta precisa.",
         "orderAge": "Días desde el pedido: {days}",
         "freeUntil": "Cambio gratuito hasta el {until}",
-        "fullRefundUntil": "Último día para un reembolso total: {deadline}",
+        "fullRefundUntil": "Último día para cancelación legal (tarifa del {feePct} % o ₪{feeCap}): {deadline}",
         "clauses": "Normas, cláusula {clauses}"
       },
       "nudge": {
@@ -1209,6 +1264,17 @@
           "hint": "Ein Programm mit mehreren Sessions"
         }
       },
+      "serviceTierLegend": "Art der Session",
+      "serviceTiers": {
+        "leisure": {
+          "title": "Freizeit- / Erlebnisflug",
+          "hint": "Erlebnis- oder Geschenkflug (Ziffer 4.3)"
+        },
+        "pro": {
+          "title": "PRO- / Pilotentraining",
+          "hint": "Assessment-Vorbereitung oder PRO-Training (Ziffer 4.5)"
+        }
+      },
       "referenceLabel": "Buchungsreferenz, Gutscheincode oder Bestellnummer",
       "referenceHints": {
         "flight": "Aus Ihrer Bestätigungs-E-Mail. Buchungen über unsere Website beginnen mit SD-737-.",
@@ -1321,7 +1387,7 @@
         "assumedTime": "Die Uhrzeit ist geschätzt. Geben Sie sie für eine genaue Auskunft an.",
         "orderAge": "Tage seit der Bestellung: {days}",
         "freeUntil": "Kostenlos umbuchbar bis {until}",
-        "fullRefundUntil": "Letzter Tag für volle Erstattung: {deadline}",
+        "fullRefundUntil": "Letzter Tag für gesetzliche Stornierung (Gebühr {feePct} % oder ₪{feeCap}): {deadline}",
         "clauses": "Regeln, Ziffer {clauses}"
       },
       "nudge": {

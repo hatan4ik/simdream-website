@@ -209,7 +209,7 @@ describe('validationError', () => {
     expect(result.error && validationError(result.error).fields).toEqual({
       senderEmail: expect.any(String),
       recipientName: expect.any(String),
-      'consent.rulesAccepted': expect.any(String),
+      'consent.rulesAccepted': 'Accept the Terms of Service, Cancellation & Refund Policy, and Privacy Policy to continue.',
     });
   });
 });

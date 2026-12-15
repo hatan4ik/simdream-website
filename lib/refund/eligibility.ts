@@ -87,8 +87,9 @@ function priorityFor(outcome: RefundOutcome, reason: RefundReason, facts: Refund
   return 'normal';
 }
 
-function judgeUpcomingFlight(facts: RefundFacts): Verdict {
+function judgeUpcomingFlight(facts: RefundFacts, isPro: boolean): Verdict {
   const { freeReschedule, rescheduleFee, fullRefund, noRefund } = REFUND_POLICY;
+  const statutoryClause = isPro ? fullRefund.proClause : fullRefund.clause;
   const hours = facts.hoursUntilSession as number;
 
   if (facts.sessionIsToday) {
@@ -114,17 +115,21 @@ function judgeUpcomingFlight(facts: RefundFacts): Verdict {
     const flags: RefundStaffFlag[] = facts.orderWithinRefundWindow === null ? ['order_date_unknown'] : [];
     return {
       outcome: 'full_refund_possible',
-      clauses: [fullRefund.clause, moveClause],
+      clauses: [statutoryClause, moveClause],
       coverage: 'explicit',
       alsoPossible: [moveOutcome],
-      amounts: { refundPercent: fullRefund.percent, ...feeAmounts },
+      amounts: {
+        cancellationFeePercent: fullRefund.cancellationFeePercent,
+        cancellationFeeCapIls: fullRefund.cancellationFeeCapIls,
+        ...feeAmounts,
+      },
       flags,
     };
   }
 
   return {
     outcome: moveOutcome,
-    clauses: [moveClause, fullRefund.clause],
+    clauses: [moveClause, statutoryClause],
     coverage: 'explicit',
     blockers,
     amounts: feeAmounts,
@@ -132,12 +137,17 @@ function judgeUpcomingFlight(facts: RefundFacts): Verdict {
   };
 }
 
-function judge(input: RefundEligibilityInput, facts: RefundFacts): Verdict {
+function judge(input: RefundEligibilityInput, facts: RefundFacts, isPro: boolean): Verdict {
   const { reason, productKind } = input;
   const { noRefund, endedEarly, voucher, subscription, centreFault, fullRefund, freeReschedule } = REFUND_POLICY;
 
   if (reason === 'centre_fault') {
-    return { outcome: 'centre_fault_review', clauses: [...centreFault.clauses], coverage: 'explicit', amounts: { refundPercent: fullRefund.percent } };
+    return {
+      outcome: 'centre_fault_review',
+      clauses: [...centreFault.clauses],
+      coverage: 'explicit',
+      amounts: { refundPercent: centreFault.refundPercent },
+    };
   }
   if (reason === 'duplicate_payment') {
     return { outcome: 'manual_review', clauses: [], coverage: 'none', flags: ['duplicate_charge'] };
@@ -157,14 +167,15 @@ function judge(input: RefundEligibilityInput, facts: RefundFacts): Verdict {
   }
 
   if (facts.sessionDate === null) {
-    return { outcome: 'manual_review', clauses: [freeReschedule.clause, fullRefund.clause], coverage: 'partial', flags: ['session_date_missing'] };
+    const statutoryClause = isPro ? fullRefund.proClause : fullRefund.clause;
+    return { outcome: 'manual_review', clauses: [freeReschedule.clause, statutoryClause], coverage: 'partial', flags: ['session_date_missing'] };
   }
   if (facts.sessionStarted) {
     return reason === 'other'
       ? { outcome: 'manual_review', clauses: [noRefund.clause, endedEarly.clause], coverage: 'partial', flags: ['session_passed'] }
       : { outcome: 'no_refund_window', clauses: [noRefund.clause], coverage: 'explicit', blockers: ['session_day_or_later'], flags: ['session_passed'] };
   }
-  return judgeUpcomingFlight(facts);
+  return judgeUpcomingFlight(facts, isPro);
 }
 
 /** Evaluates one refund request against the rules. Pure: the same input always gives the same answer. */
@@ -174,6 +185,7 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
     throw new RangeError('requestedAt must be a valid Date.');
   }
   const { fullRefund, freeReschedule } = REFUND_POLICY;
+  const isPro = input.serviceTier === 'pro';
   const requestedOn = israelToday(requestedAt);
   const session = resolveSession(input.sessionDateTime);
   const orderDate = resolveOrderDate(input.orderDate);
@@ -181,7 +193,14 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
   const daysSinceOrder = orderDate ? calendarDaysBetween(orderDate, requestedOn) : null;
   const orderWithinRefundWindow = daysSinceOrder === null ? null : daysSinceOrder <= fullRefund.maxDaysSinceOrder;
   const hoursUntil = session ? (session.instant.getTime() - requestedAt.getTime()) / HOUR_MS : null;
-  const lastBusinessDayToCancel = session ? subtractBusinessDays(session.date, fullRefund.leisureMinNonRestDays) : null;
+  // Clause 4.3 (leisure): cancellation excluded *within* the 7 non-rest days before the session,
+  // so notice must be strictly before day 7 (`requestedOn < day7` <=> `requestedOn <= day7 - 1`).
+  // Clause 4.5 (PRO / non-leisure): at least 2 non-rest days before (`requestedOn <= day2`).
+  const lastEligibleNoticeDay = session
+    ? isPro
+      ? subtractBusinessDays(session.date, fullRefund.minBusinessDaysBeforeSession)
+      : addDaysToYmd(subtractBusinessDays(session.date, fullRefund.leisureMinNonRestDays), -1)
+    : null;
   const orderLimit = orderDate ? addDaysToYmd(orderDate, fullRefund.maxDaysSinceOrder) : null;
   const sessionStarted = hoursUntil !== null && hoursUntil <= 0;
 
@@ -200,11 +219,11 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
         : null,
     daysSinceOrder,
     orderWithinRefundWindow,
-    meetsBusinessDayNotice: lastBusinessDayToCancel === null ? null : requestedOn <= lastBusinessDayToCancel,
-    fullRefundDeadline: earlier(lastBusinessDayToCancel, orderLimit),
+    meetsBusinessDayNotice: lastEligibleNoticeDay === null ? null : requestedOn <= lastEligibleNoticeDay,
+    fullRefundDeadline: earlier(lastEligibleNoticeDay, orderLimit),
   };
 
-  const verdict = judge(input, facts);
+  const verdict = judge(input, facts, isPro);
   const flags = new Set<RefundStaffFlag>(verdict.flags ?? []);
   if (input.reason === 'illness') flags.add('illness');
   if (session?.assumed) flags.add('session_time_assumed');

@@ -18,6 +18,10 @@ import { addDaysToYmd } from '@/lib/utils';
 export const REFUND_PRODUCT_KINDS = ['flight', 'voucher', 'subscription'] as const;
 export type RefundProductKind = (typeof REFUND_PRODUCT_KINDS)[number];
 
+/** Whether a flight session is leisure (Clause 4.3: > 7 non-rest days) or PRO/non-leisure (Clause 4.5: >= 2 non-rest days). */
+export const REFUND_SERVICE_TIERS = ['leisure', 'pro'] as const;
+export type RefundServiceTier = (typeof REFUND_SERVICE_TIERS)[number];
+
 /** Why the customer asks. `gift_voucher` and `subscription` exist only for those product kinds. */
 export const REFUND_REASONS = [
   'change_of_plans',
@@ -71,6 +75,8 @@ interface SubscriptionRefund {
 
 export interface RefundEligibilityInput {
   productKind: RefundProductKind;
+  /** Applicable when `productKind === 'flight'`. Defaults to `'leisure'` (Clause 4.3); `'pro'` applies Clause 4.5. */
+  serviceTier?: RefundServiceTier;
   reason: RefundReason;
   orderDate?: string | Date | null;
   sessionDateTime?: string | Date | null;
@@ -108,6 +114,8 @@ export interface RefundEvaluation {
   amounts: {
     rescheduleFeeIls?: number;
     refundPercent?: number;
+    cancellationFeePercent?: number;
+    cancellationFeeCapIls?: number;
     subscription?: SubscriptionRefund;
   };
   facts: RefundFacts;
@@ -128,7 +136,7 @@ export const REFUND_POLICY = {
   rescheduleFee: { clause: '4.13', amountIls: RESCHEDULE_FEE_ILS },
   fullRefund: {
     clause: '4.3',
-    percent: 100,
+    proClause: '4.5',
     maxDaysSinceOrder: REFUND_WINDOW_DAYS,
     leisureMinNonRestDays: REFUND_LEISURE_MIN_NON_REST_DAYS,
     minBusinessDaysBeforeSession: REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION,
@@ -144,15 +152,19 @@ export const REFUND_POLICY = {
     fullSessionPriceIls: { ...SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS } as Record<number, number>,
     proFullSessionPriceIls: { 60: 950, 90: 1285 } as Record<number, number>,
   },
-  centreFault: { clauses: ['4.11', '13.4'] as const },
+  centreFault: { clauses: ['4.11', '13.4'] as const, refundPercent: 100 },
   response: { clause: '4.23', days: 14 },
-  businessWeek: { weekendDays: [5, 6] as readonly number[] },
+  businessWeek: { weekendDays: [6] as readonly number[] },
   timeZone: ISRAEL_TIME_ZONE,
   assumedSessionTime: FACILITY_INFO.hours.daily.open,
   urgentWithinHours: 48,
 } as const;
 
-/** Business days under the refund rules: Sunday to Thursday, no holiday calendar. */
+/**
+ * Statutory non-rest days under Israeli Consumer Protection Law §14C: Sunday to Friday.
+ * Saturday is the weekly statutory rest day (`[6]`); Jewish public holidays are also statutory
+ * rest days and are verified manually by staff since no holiday calendar is bundled.
+ */
 export function isBusinessDay(date: string): boolean {
   return !REFUND_POLICY.businessWeek.weekendDays.includes(weekdayOf(date));
 }
