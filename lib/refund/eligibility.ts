@@ -146,34 +146,33 @@ function judgeVoucherBooking(reason: RefundReason, facts: RefundFacts): Verdict 
   if (facts.sessionDate === null) {
     return {
       outcome: 'voucher_booking_restore',
-      clauses: [...voucherBooking.clauses, freeReschedule.clause, rescheduleFee.clause],
-      coverage: 'explicit',
+      clauses: [...voucherBooking.clauses, voucherBooking.lateClause],
+      coverage: 'partial',
       flags: ['voucher_booking_slot_cancel', 'session_date_missing'],
     };
   }
   if (facts.sessionStarted) {
     return reason === 'other'
-      ? { outcome: 'manual_review', clauses: ['4.4', noRefund.clause, endedEarly.clause], coverage: 'partial', flags: ['voucher_booking_slot_cancel', 'session_passed'] }
-      : { outcome: 'no_refund_window', clauses: ['4.4', noRefund.clause], coverage: 'explicit', blockers: ['session_day_or_later'], flags: ['voucher_booking_slot_cancel', 'session_passed'] };
+      ? { outcome: 'manual_review', clauses: [voucherBooking.lateClause, noRefund.clause, endedEarly.clause], coverage: 'partial', flags: ['voucher_booking_slot_cancel', 'session_passed'] }
+      : { outcome: 'no_refund_window', clauses: [voucherBooking.lateClause, noRefund.clause], coverage: 'explicit', blockers: ['session_day_or_later'], flags: ['voucher_booking_slot_cancel', 'session_passed'] };
   }
-  if (facts.sessionIsToday) {
+  const freeWindow = (facts.hoursUntilSession as number) >= freeReschedule.minHoursBeforeSession;
+  if (!freeWindow || facts.sessionIsToday) {
     return {
       outcome: 'no_refund_window',
-      clauses: ['4.4', noRefund.clause, rescheduleFee.clause],
+      clauses: [voucherBooking.lateClause, voucherBooking.rescheduleClause, noRefund.clause, rescheduleFee.clause],
       coverage: 'explicit',
       alsoPossible: ['reschedule_fee'],
-      blockers: ['session_day_or_later'],
+      ...(facts.sessionIsToday ? { blockers: ['session_day_or_later'] as RefundBlocker[] } : {}),
       amounts: { rescheduleFeeIls: rescheduleFee.amountIls },
       flags: ['voucher_booking_slot_cancel'],
     };
   }
-  const freeMove = (facts.hoursUntilSession as number) >= freeReschedule.minHoursBeforeSession;
   return {
     outcome: 'voucher_booking_restore',
-    clauses: [...voucherBooking.clauses, freeMove ? freeReschedule.clause : rescheduleFee.clause],
+    clauses: [...voucherBooking.clauses, freeReschedule.clause],
     coverage: 'explicit',
-    alsoPossible: [freeMove ? 'reschedule_free' : 'reschedule_fee'],
-    amounts: freeMove ? {} : { rescheduleFeeIls: rescheduleFee.amountIls },
+    alsoPossible: ['reschedule_free'],
     flags: ['voucher_booking_slot_cancel'],
   };
 }

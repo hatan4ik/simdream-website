@@ -2,7 +2,7 @@ import type { FieldErrorCode, RefundProductKind, RefundPurchaseChannel, RefundRe
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 
 export type RefundStep = 1 | 2 | 3;
-export type RefundIntent = 'cancel' | 'reschedule';
+type RefundIntent = 'cancel' | 'reschedule';
 
 export interface RefundFormValues {
   intent: RefundIntent;

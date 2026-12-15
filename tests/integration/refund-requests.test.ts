@@ -415,26 +415,37 @@ describe('POST /api/refund-requests/lookup', () => {
     return readJson<Record<string, unknown>>(await POST(apiRequest('/api/refund-requests/lookup', { body, headers })));
   }
 
-  it('validates orderReference + orderDate, rejects cross-origin, and returns unavailable gracefully without credentials', async () => {
+  it('validates orderReference + orderDate + email, rejects cross-origin, and returns unavailable gracefully without credentials', async () => {
     await loadApp({ reuseModules: true });
 
-    const cross = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' }, { origin: 'https://evil.example' });
+    const cross = await lookupPost(
+      { orderReference: '#10042', orderDate: '2026-11-01', email: 'dana@pilots.test' },
+      { origin: 'https://evil.example' }
+    );
     expect(cross.status).toBe(403);
 
-    const missingDate = await lookupPost({ orderReference: '#10042' });
+    const missingDate = await lookupPost({ orderReference: '#10042', email: 'dana@pilots.test' });
     expect(missingDate.status).toBe(400);
     expect(Object.keys(missingDate.body.fields as object)).toContain('orderDate');
 
-    const badRef = await lookupPost({ orderReference: '<script>', orderDate: '2026-11-01' });
+    const missingEmail = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' });
+    expect(missingEmail.status).toBe(400);
+    expect(Object.keys(missingEmail.body.fields as object)).toContain('email');
+
+    const badEmail = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01', email: 'not-an-email' });
+    expect(badEmail.status).toBe(400);
+    expect(Object.keys(badEmail.body.fields as object)).toContain('email');
+
+    const badRef = await lookupPost({ orderReference: '<script>', orderDate: '2026-11-01', email: 'dana@pilots.test' });
     expect(badRef.status).toBe(400);
 
-    const ok = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' });
+    const ok = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01', email: 'dana@pilots.test' });
     expect(ok.status).toBe(200);
     expect(ok.headers.get('cache-control')).toBe('no-store');
     expect(ok.body).toEqual({ status: 'unavailable' });
   });
 
-  it('returns matched non-PII facts from lookupWixOrderForRefund and enforces IP throttling (20/hr)', async () => {
+  it('returns matched non-PII facts and enforces per-order (10/hr) and per-IP (20/hr) throttling', async () => {
     vi.doMock('@/lib/refund/server', async (importOriginal) => ({
       ...(await importOriginal<typeof import('@/lib/refund/server')>()),
       lookupWixOrderForRefund: vi.fn(async () => ({
@@ -452,7 +463,7 @@ describe('POST /api/refund-requests/lookup', () => {
     await loadApp();
 
     const ipHeader = { 'x-forwarded-for': '203.0.113.88' };
-    const first = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' }, ipHeader);
+    const first = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01', email: 'dana@pilots.test' }, ipHeader);
     expect(first.status).toBe(200);
     expect(first.body).toEqual({
       status: 'matched',
@@ -466,10 +477,33 @@ describe('POST /api/refund-requests/lookup', () => {
       sessionTime: '18:30',
     });
 
-    for (let i = 1; i < 20; i += 1) {
-      expect((await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' }, ipHeader)).status).toBe(200);
+    // Per-order throttle caps #10042 / 10042 at 10 requests/hr even across distinct IPs:
+    for (let i = 1; i < 10; i += 1) {
+      expect(
+        (
+          await lookupPost(
+            { orderReference: i % 2 === 0 ? '#10042' : '10042', orderDate: '2026-11-01', email: 'dana@pilots.test' },
+            { 'x-forwarded-for': `203.0.113.${100 + i}` }
+          )
+        ).status
+      ).toBe(200);
     }
-    const throttled = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' }, ipHeader);
-    expect(throttled.status).toBe(429);
+    const orderThrottled = await lookupPost(
+      { orderReference: '10042', orderDate: '2026-11-01', email: 'dana@pilots.test' },
+      { 'x-forwarded-for': '203.0.113.199' }
+    );
+    expect(orderThrottled.status).toBe(429);
+
+    // Per-IP throttle caps 203.0.113.88 at 20 requests/hr across distinct orders (1 already used above + 19 more = 20):
+    for (let i = 1; i < 20; i += 1) {
+      expect(
+        (await lookupPost({ orderReference: `#200${i}`, orderDate: '2026-11-01', email: 'dana@pilots.test' }, ipHeader)).status
+      ).toBe(200);
+    }
+    const ipThrottled = await lookupPost(
+      { orderReference: '#29999', orderDate: '2026-11-01', email: 'dana@pilots.test' },
+      ipHeader
+    );
+    expect(ipThrottled.status).toBe(429);
   });
 });

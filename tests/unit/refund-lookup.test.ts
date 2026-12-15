@@ -3,7 +3,6 @@ import type { Language } from '@/lib/i18n/languages';
 import { REFUND_COPY } from '@/lib/refund/copy';
 import { evaluateRefundEligibility } from '@/lib/refund/eligibility';
 import {
-  ISRAEL_STATUTORY_REST_HOLIDAYS,
   addMonthsToYmd,
   isIsraelNonRestDay,
   isIsraelStatutoryHoliday,
@@ -18,9 +17,8 @@ import * as managedAppAuth from '@/lib/wix/managed-app-auth';
 
 const at = (date: string, time = '10:00') => new Date(`${date}T${time}:00+02:00`);
 
-describe('Israeli non-rest days calendar (2026–2030) & month arithmetic', () => {
-  it('excludes Saturdays and Israeli statutory rest holidays (2026–2030) while counting Fridays as non-rest days (§18A)', () => {
-    expect(ISRAEL_STATUTORY_REST_HOLIDAYS.size).toBe(45); // 9 holidays * 5 years
+describe('Israeli non-rest days calendar (native Hebrew Intl) & month arithmetic', () => {
+  it('excludes Saturdays and Israeli statutory rest holidays while counting Fridays as non-rest days (§18A)', () => {
     // Friday is a statutory non-rest day (§18A); Saturday is a statutory rest day
     expect(isIsraelNonRestDay('2026-12-11')).toBe(true); // Fri
     expect(isIsraelNonRestDay('2026-12-12')).toBe(false); // Sat
@@ -31,11 +29,14 @@ describe('Israeli non-rest days calendar (2026–2030) & month arithmetic', () =
     expect(isIsraelStatutoryHoliday('2026-09-21')).toBe(true); // Yom Kippur (Mon)
     expect(isIsraelNonRestDay('2026-09-21')).toBe(false);
     expect(isIsraelNonRestDay('2026-09-22')).toBe(true); // Tue after Yom Kippur
-    // Yom HaAtzmaut statutory shifts (2028 deferred to Tue 6 Iyar; 2029 advanced to Thu 4 Iyar)
+    // Yom HaAtzmaut statutory shifts (2028 deferred to Tue 6 Iyar; 2029 advanced to Thu 4 Iyar; 2032 advanced to Thu 3 Iyar)
     expect(isIsraelStatutoryHoliday('2028-05-02')).toBe(true);
     expect(isIsraelStatutoryHoliday('2028-05-01')).toBe(false);
     expect(isIsraelStatutoryHoliday('2029-04-19')).toBe(true);
     expect(isIsraelStatutoryHoliday('2029-04-20')).toBe(false);
+    expect(isIsraelStatutoryHoliday('2031-04-08')).toBe(true); // 2031 Pesach I
+    expect(isIsraelStatutoryHoliday('2031-09-27')).toBe(true); // 2031 Yom Kippur
+    expect(isIsraelStatutoryHoliday('2032-04-15')).toBe(true); // 2032 Yom HaAtzmaut (Thu 3 Iyar)
   });
 
   it('skips Yom Kippur, Pesach VII, and Saturdays when subtracting non-rest days (counting Fridays)', () => {
@@ -212,19 +213,21 @@ describe('Chapter 4 rules engine: PRO, in-person, §14C1, vouchers, net refund &
     });
     expect(vbFree).toMatchObject({
       outcome: 'voucher_booking_restore',
-      clauses: ['4.4', '4.19', '4.12'],
+      clauses: ['4.4.2', '4.19', '4.12'],
       alsoPossible: ['reschedule_free'],
     });
 
-    const vbFee = evaluateRefundEligibility({
+    // Rev2 Clause 4.4.4: < 24h cancellation does NOT guarantee voucher restoration for ₪150
+    const vbUnder24h = evaluateRefundEligibility({
       productKind: 'voucher_booking',
       reason: 'change_of_plans',
       sessionDateTime: '2026-12-11T09:00',
       requestedAt: at('2026-12-10', '18:00'),
     });
-    expect(vbFee).toMatchObject({
-      outcome: 'voucher_booking_restore',
-      clauses: ['4.4', '4.19', '4.13'],
+    expect(vbUnder24h).toMatchObject({
+      outcome: 'no_refund_window',
+      clauses: ['4.4.4', '4.4.3', '4.16', '4.13'],
+      alsoPossible: ['reschedule_fee'],
       amounts: { rescheduleFeeIls: 150 },
     });
 
@@ -257,17 +260,17 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
     expect(parseWixOrderNumber('12')).toBeNull();
 
     vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue(null);
-    expect(await lookupWixOrderForRefund('#10042', '2026-12-01')).toEqual({ status: 'unavailable' });
+    expect(await lookupWixOrderForRefund('#10042', '2026-12-01', 'buyer@example.com')).toEqual({ status: 'unavailable' });
 
     vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({
       clientId: 'cid',
       clientSecret: 'sec',
       instanceId: 'inst',
     });
-    expect(await lookupWixOrderForRefund('SD-VOUCH-XYZ', '2026-12-01')).toEqual({ status: 'not_found' });
+    expect(await lookupWixOrderForRefund('SD-VOUCH-XYZ', '2026-12-01', 'buyer@example.com')).toEqual({ status: 'not_found' });
   });
 
-  it('matches exact order number + Israel date, returns ZERO PII, detects product kind & booking slot, and hides wrong-date orders', async () => {
+  it('matches exact order number + Israel date + buyer email, returns ZERO PII, rejects wrong email/unpaid orders, and fails closed on booking.id', async () => {
     vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({
       clientId: 'cid',
       clientSecret: 'sec',
@@ -298,7 +301,7 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
       ],
     });
 
-    const matched = await lookupWixOrderForRefund('#10042', '2026-12-01');
+    const matched = await lookupWixOrderForRefund('#10042', '2026-12-01', ' SECRET@example.com ');
     expect(matched).toEqual({
       status: 'matched',
       orderNumber: '10042',
@@ -322,12 +325,69 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
           status: 'APPROVED',
           paymentStatus: 'PAID',
           purchasedDate: '2026-12-01T10:00:00Z',
+          buyerInfo: { email: 'secret@example.com' },
           balanceSummary: { paid: { amount: '690' }, refunded: { amount: '0' } },
           lineItems: [],
         },
       ],
     });
-    expect(await lookupWixOrderForRefund('10042', '2026-12-02')).toEqual({ status: 'not_found' });
+    expect(await lookupWixOrderForRefund('10042', '2026-12-02', 'secret@example.com')).toEqual({ status: 'not_found' });
+
+    // Wrong email on existing order -> indistinguishable not_found
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        {
+          number: '10042',
+          status: 'APPROVED',
+          paymentStatus: 'PAID',
+          purchasedDate: '2026-12-01T10:00:00Z',
+          buyerInfo: { email: 'secret@example.com' },
+          balanceSummary: { paid: { amount: '690' }, refunded: { amount: '0' } },
+          lineItems: [],
+        },
+      ],
+    });
+    expect(await lookupWixOrderForRefund('10042', '2026-12-01', 'attacker@example.com')).toEqual({ status: 'not_found' });
+
+    // Unpaid / pending order (grossPaid <= 0 && !alreadyCanceled) -> not_found (never full_refund_possible for ₪0)
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        {
+          number: '10055',
+          status: 'APPROVED',
+          paymentStatus: 'NOT_PAID',
+          purchasedDate: '2026-12-01T10:00:00Z',
+          buyerInfo: { email: 'secret@example.com' },
+          balanceSummary: { paid: { amount: '0' }, refunded: { amount: '0' } },
+          priceSummary: { total: { amount: '690' } },
+          lineItems: [],
+        },
+      ],
+    });
+    expect(await lookupWixOrderForRefund('10055', '2026-12-01', 'secret@example.com')).toEqual({ status: 'not_found' });
+
+    // Fail-closed booking.id matching: mismatched booking id from extendedBookings is ignored
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        {
+          number: '10077',
+          status: 'APPROVED',
+          paymentStatus: 'PAID',
+          purchasedDate: '2026-12-01T10:00:00Z',
+          buyerInfo: { email: 'secret@example.com' },
+          balanceSummary: { paid: { amount: '690' }, refunded: { amount: '0' } },
+          lineItems: [{ catalogReference: { catalogItemId: WIX_SERVICE_IDS['pkg-captain-60'] }, bookingId: 'bkg-expected' }],
+        },
+      ],
+    });
+    vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockResolvedValueOnce({
+      extendedBookings: [{ booking: { id: 'bkg-other', startDate: '2026-12-17T08:00:00Z' } }],
+    });
+    expect(await lookupWixOrderForRefund('10077', '2026-12-01', 'secret@example.com')).toMatchObject({
+      status: 'matched',
+      sessionDate: null,
+      sessionTime: null,
+    });
 
     // Voucher order with partial/full refund & canceled status
     vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
@@ -337,12 +397,13 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
           status: 'CANCELED',
           paymentStatus: 'FULLY_REFUNDED',
           createdDate: '2026-12-01T12:00:00Z',
+          buyerInfo: { email: 'secret@example.com' },
           balanceSummary: { paid: { amount: '500' }, refunded: { amount: '500' } },
           lineItems: [{ catalogReference: { appId: WIX_GIFT_CARDS_APP_ID, catalogItemId: WIX_GIFT_CARD_PRODUCT_ID } }],
         },
       ],
     });
-    expect(await lookupWixOrderForRefund('10099', '2026-12-01')).toEqual({
+    expect(await lookupWixOrderForRefund('10099', '2026-12-01', 'secret@example.com')).toEqual({
       status: 'matched',
       orderNumber: '10099',
       orderDate: '2026-12-01',

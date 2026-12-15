@@ -1,16 +1,15 @@
 import { NextResponse } from 'next/server';
 import { isHoneypotFilled } from '@/lib/security/honeypot';
+import { throttleRequest } from '@/lib/security/throttle';
 import { validationError } from '@/lib/validation';
 import {
   readRefundJson,
-  refundClientAddress,
   refundDeskContact,
   refundSubmissionSchema,
   rejectCrossOrigin,
   RefundInProgressError,
   RefundUnavailableError,
   submitRefundRequest,
-  throttleRefundRequest,
 } from '@/lib/refund/server';
 
 export const runtime = 'nodejs';
@@ -35,10 +34,13 @@ export async function POST(request: Request) {
   const parsed = refundSubmissionSchema.safeParse(read.body);
   if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });
 
-  const limited = await throttleRefundRequest([
-    { scope: 'refund-submit-ip', subject: refundClientAddress(request), limit: 8, windowSeconds: 60 * 60 },
-    { scope: 'refund-submit-email', subject: parsed.data.email.toLowerCase(), limit: 4, windowSeconds: 60 * 60 },
-  ]);
+  const limited = await throttleRequest(request, 'refund-submit-ip', {
+    extraRules: [{ scope: 'refund-submit-email', subject: parsed.data.email.toLowerCase(), limit: 4, windowSeconds: 60 * 60 }],
+    tooManyMessage: 'Too many requests. Please wait and try again.',
+    unavailableMessage: 'Refund requests are temporarily unavailable. Please try again shortly.',
+    errorLogLabel: 'Refund request rate limiter failed.',
+    sequential: true,
+  });
   if (limited) return limited;
 
   try {

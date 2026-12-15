@@ -4,7 +4,6 @@ import 'server-only';
 export {
   isRefundMailConfigured,
   readRefundJson,
-  refundClientAddress,
   refundDeskContact,
   refundInbox,
   refundSubmissionSchema,
@@ -13,7 +12,6 @@ export {
   RefundUnavailableError,
   resetRefundRequestsForTests,
   submitRefundRequest,
-  throttleRefundRequest,
   type RefundReceipt,
   type RefundStatus,
   type RefundSubmission,

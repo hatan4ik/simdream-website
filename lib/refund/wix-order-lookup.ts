@@ -37,7 +37,10 @@ const lineItemSchema = z
   })
   .loose();
 
-/** Non-PII order projection: buyer, billing, contact, and address fields are never parsed. */
+/**
+ * Minimal order projection: only `buyerInfo.email` is parsed for server-side verification
+ * and is NEVER returned in the lookup result.
+ */
 const orderProjectionSchema = z
   .object({
     number: z.union([z.string(), z.number()]).optional(),
@@ -45,6 +48,7 @@ const orderProjectionSchema = z
     paymentStatus: z.string().optional(),
     purchasedDate: z.string().optional(),
     createdDate: z.string().optional(),
+    buyerInfo: z.object({ email: z.string().optional() }).loose().optional(),
     balanceSummary: z.object({ paid: amountField.optional(), refunded: amountField.optional() }).loose().optional(),
     priceSummary: z.object({ total: amountField.optional() }).loose().optional(),
     lineItems: z.array(lineItemSchema).default([]),
@@ -149,9 +153,11 @@ async function resolveSessionFromOrder(
 
   try {
     const { extendedBookings } = await queryWixExtendedBookings({ id: { $eq: bookingId } }, 5, 1, { allowTruncated: true });
-    const first = extendedBookings[0] as { booking?: { startDate?: string; bookedEntity?: { slot?: { serviceId?: string } } } } | undefined;
-    const startRaw = first?.booking?.startDate;
-    const serviceId = first?.booking?.bookedEntity?.slot?.serviceId ?? null;
+    const matched = extendedBookings.find(
+      (entry) => (entry as { booking?: { id?: string } })?.booking?.id === bookingId
+    ) as { booking?: { id?: string; startDate?: string; bookedEntity?: { slot?: { serviceId?: string } } } } | undefined;
+    const startRaw = matched?.booking?.startDate;
+    const serviceId = matched?.booking?.bookedEntity?.slot?.serviceId ?? null;
     const instant = startRaw ? new Date(startRaw) : null;
     if (instant && !Number.isNaN(instant.getTime())) {
       return { sessionDate: israelToday(instant), sessionTime: israelTimeOf(instant), serviceId };
@@ -163,16 +169,19 @@ async function resolveSessionFromOrder(
 }
 
 /**
- * Looks up a Wix eCom order strictly by order number + Israel-calendar purchase date (`YYYY-MM-DD`).
- * Returns ZERO PII and collapses unknown order vs. mismatched date into `{ status: 'not_found' }`.
+ * Looks up a Wix eCom order strictly by order number, Israel-calendar purchase date (`YYYY-MM-DD`),
+ * AND buyer email. Returns ZERO PII and collapses unknown order / wrong date / wrong email / unpaid
+ * orders into `{ status: 'not_found' }`.
  */
 export async function lookupWixOrderForRefund(
   orderReference: string,
-  expectedOrderDate: string
+  expectedOrderDate: string,
+  expectedEmail: string
 ): Promise<WixRefundOrderLookupResult> {
   if (!getManagedWixAppCredentials()) return { status: 'unavailable' };
   const orderNumber = parseWixOrderNumber(orderReference);
-  if (!orderNumber) return { status: 'not_found' };
+  const normalizedEmail = expectedEmail.trim().toLowerCase();
+  if (!orderNumber || !normalizedEmail) return { status: 'not_found' };
 
   try {
     const parsed = await fetchManagedWixJson(WIX_ORDERS_SEARCH_URL, {
@@ -185,7 +194,10 @@ export async function lookupWixOrderForRefund(
     });
 
     const match = parsed.orders.find(
-      (order) => String(order.number ?? '').trim() === orderNumber && resolveOrderIsraelDate(order) === expectedOrderDate
+      (order) =>
+        String(order.number ?? '').trim() === orderNumber &&
+        resolveOrderIsraelDate(order) === expectedOrderDate &&
+        order.buyerInfo?.email?.trim().toLowerCase() === normalizedEmail
     );
     if (!match) return { status: 'not_found' };
 
@@ -201,6 +213,7 @@ export async function lookupWixOrderForRefund(
     const alreadyRefundedIls = Math.round(refunded * 100) / 100;
     const paidIls = Math.max(0, Math.round((grossPaid - refunded) * 100) / 100);
     const alreadyCanceled = orderStatus === 'CANCELED' || orderStatus === 'CANCELLED' || paymentStatus === 'FULLY_REFUNDED';
+    if (grossPaid <= 0 && !alreadyCanceled) return { status: 'not_found' };
 
     const sessionInfo = await resolveSessionFromOrder(match.lineItems);
     const detectedProductKind = detectProductKind(match.lineItems) ?? kindFromServiceId(sessionInfo.serviceId ?? undefined);

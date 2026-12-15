@@ -43,7 +43,11 @@ export function RefundSuccess({ receipt, values, copy, language, onAnother }: Re
 
   const receivedAt = new Date(receipt.receivedAt);
   const timeline = copy.success.timeline.map((step) =>
-    fillTemplate(step, { clause: REFUND_POLICY.response.clause, days: REFUND_POLICY.response.days })
+    fillTemplate(step, {
+      clause: REFUND_POLICY.response.clause,
+      days: REFUND_POLICY.response.days,
+      inPersonDays: REFUND_POLICY.response.inPersonBusinessDays,
+    })
   );
 
   return (

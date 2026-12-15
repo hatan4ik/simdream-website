@@ -4,7 +4,7 @@ import type {
   RefundProductKind,
   RefundPurchaseChannel,
   RefundReason,
-} from '../refund-types';
+} from '../policy';
 
 /**
  * Every customer-visible string of the refund form. Resolved via `/data/i18n/ns/refund/<lang>.json`
@@ -60,10 +60,8 @@ export interface RefundCopy {
   verification: {
     verifiedTitle: string;
     verifiedBody: string;
-    voucherFallback: string;
     unverifiedTitle: string;
     unverifiedBody: string;
-    unavailableBody: string;
   };
   reason: {
     title: string;
