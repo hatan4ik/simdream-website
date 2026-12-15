@@ -6,7 +6,7 @@
  * pulling multi-locale text into the Cloudflare Worker bundle.
  */
 
-export const GROUND_SCHOOL_TUITION_ILS = 3_806;
+export const GROUND_SCHOOL_TUITION_ILS = 5_400;
 export const GROUND_SCHOOL_DURATION_WEEKS = 8;
 export const GROUND_SCHOOL_ACADEMIC_HOURS = 60;
 

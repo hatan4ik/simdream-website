@@ -596,7 +596,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       }
 
       const tuition = formatGroundSchoolTuition(lang);
-      expect(tuition).toMatch(/3[,. \u00A0\u202F]?806/);
+      expect(tuition).toMatch(/5[,. \u00A0\u202F]?400/);
       expect(EASTERN_ARABIC_DIGITS.test(tuition), `tuition.${lang}`).toBe(false);
     }
 

@@ -236,7 +236,7 @@ describe('storefront quick combos', () => {
 
 describe('Ground School public registry', () => {
   it('keeps the published total tuition, 8-week schedule, and 16-lesson / 60-hour syllabus exact', () => {
-    expect(GROUND_SCHOOL_TUITION_ILS).toBe(3_806);
+    expect(GROUND_SCHOOL_TUITION_ILS).toBe(5_400);
     expect(Number.isInteger(GROUND_SCHOOL_TUITION_ILS)).toBe(true);
     expect(GROUND_SCHOOL_DURATION_WEEKS).toBe(8);
     expect(GROUND_SCHOOL_ACADEMIC_HOURS).toBe(60);
