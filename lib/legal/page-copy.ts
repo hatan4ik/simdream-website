@@ -1,60 +1,31 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import {
+  PRIVACY_PAGE_COPY_HE,
+  RULES_PAGE_COPY_HE,
+  type PrivacyPageCopy,
+  type RulesPageCopy,
+} from './page-copy-he';
 import type { LegalLanguage } from './types';
+
+export type { PrivacyPageCopy, RulesPageCopy };
 
 /**
  * Interface copy of the `/rules` and `/privacy-policy` pages (header, highlight cards, notices,
- * table-of-contents label, contact box) in all seven languages. The long clause text is not here:
- * it lives in `lib/legal/content/*` and is loaded per language.
+ * table-of-contents label, contact box) in all seven languages (SSoT for the `legal-pages` JSON
+ * namespace). The long clause text lives in `lib/legal/content/*` and is loaded per language.
+ * Client/server components must import `./page-copy-he` and hydrate via `useNamespaceCopy('legal-pages', ...)`.
  */
 
-export interface RulesPageCopy {
-  badge: string;
-  title: string;
-  /** Legal entity name(s) and registration number, in the script of the page language. */
-  legalLine: string;
-  address: string;
-  versionLabel: string;
-  tocLabel: string;
-  loading: string;
-  /** Shown to non-Hebrew visitors explaining Clause 23.5 on how language versions are construed. */
-  translationNotice: string | null;
-  ageBadge: string;
-  ageTitle: string;
-  ageDesc: string;
-  arrivalBadge: string;
-  arrivalTitle: string;
-  arrivalDesc: string;
-  natureBadge: string;
-  natureTitle: string;
-  natureDesc: string;
-  contactQuestion: string;
-  privacyLink: string;
-}
-
-export interface PrivacyPageCopy {
-  badge: string;
-  title: string;
-  /** Legal entity name(s) and registration number, in the script of the page language. */
-  legalLine: string;
-  address: string;
-  versionLabel: string;
-  tocLabel: string;
-  loading: string;
-  contactOfficer: string;
-  rulesLink: string;
-}
-
-const { companyRegistrationNumber: REG, legalNameHe, legalNameEn, address, contact } = FACILITY_INFO;
+const { companyRegistrationNumber: REG, legalNameEn, address, contact } = FACILITY_INFO;
 
 /** The Hebrew name appears only on the Hebrew page; every other language shows the Latin-script legal name. */
-const legalLineHe = `${legalNameHe} • ${legalNameEn} • ח.פ. ${REG}`;
 const legalLineLatin = `${legalNameEn} • Reg. ${REG}`;
 const legalLineRu = `${legalNameEn} • Рег. номер: ${REG}`;
 const legalLineFr = `${legalNameEn} • N° d'enregistrement : ${REG}`;
 const legalLineAr = `${legalNameEn} • رقم التسجيل: ${REG}`;
 const legalLineEs = `${legalNameEn} • Registro: ${REG}`;
 const legalLineDe = `${legalNameEn} • Reg.-Nr.: ${REG}`;
-const LEGAL_LINES = { he: legalLineHe, en: legalLineLatin, ru: legalLineRu, fr: legalLineFr, ar: legalLineAr, es: legalLineEs, de: legalLineDe };
+const LEGAL_LINES = { en: legalLineLatin, ru: legalLineRu, fr: legalLineFr, ar: legalLineAr, es: legalLineEs, de: legalLineDe };
 
 export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
   en: {
@@ -81,29 +52,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     contactQuestion: 'Questions Regarding Facility Rules or an Existing Booking?',
     privacyLink: 'View Privacy Policy →',
   },
-  he: {
-    badge: 'תקנון ותנאי שימוש רשמיים • SIM DREAM ISRAEL',
-    title: 'תקנון ותנאי שימוש – סימדרים ישראל',
-    legalLine: LEGAL_LINES.he,
-    address: `כתובת המרכז: ${address.streetHe}, ${address.cityHe} | אתרים רשמיים: www.simdream.co.il, gift.simdream.co.il`,
-    versionLabel: 'גרסה',
-    tocLabel: 'תוכן העניינים',
-    loading: 'טוען את הנוסח המלא…',
-    translationNotice: null,
-    ageBadge: 'גילאים וליווי מבוגר',
-    ageTitle: 'כניסה לסימולטור מגיל 10+',
-    ageDesc: 'ילדים בגילאי 10–15 מחויבים בליווי מבוגר. ביצוע הזמנה ותשלום באתר מגיל 18 ומעלה.',
-    arrivalBadge: 'הגעה ואיחורים',
-    arrivalTitle: 'הגעה 5 דקות לפני תחילת הסשן',
-    arrivalDesc:
-      'איחור העולה על 10 דקות עלול לגרור קיצור של זמן הסשן (ללא החזר כספי) או דחיית המועד בכפוף לדמי שינוי.',
-    natureBadge: 'אופי השירות והתדריך',
-    natureTitle: 'מרכז סימולציית טיסה חווייתי ומקצועי',
-    natureDesc:
-      'משך השירות כולל תדריך מקדים בתא הטייס. המרכז מספק חוויות טיסה והכנה מקצועית בסימולטור, ואינו מעניק שעות טיסה מוכרות או רישוי תעופתי.',
-    contactQuestion: 'שאלות לגבי התקנון או הזמנה קיימת?',
-    privacyLink: 'למדיניות הפרטיות ←',
-  },
+  he: RULES_PAGE_COPY_HE,
   ru: {
     badge: 'ОФИЦИАЛЬНЫЙ РЕГЛАМЕНТ И ПРАВИЛА • SIM DREAM ISRAEL',
     title: 'Правила и условия посещения — Sim Dream Israel',
@@ -234,17 +183,7 @@ export const PRIVACY_PAGE_COPY: Record<LegalLanguage, PrivacyPageCopy> = {
     contactOfficer: 'Privacy & Data Protection Contact',
     rulesLink: 'View Facility Rules & Terms →',
   },
-  he: {
-    badge: 'מדיניות פרטיות וקובצי COOKIE • SIM DREAM ISRAEL',
-    title: 'מדיניות פרטיות ואבטחת מידע – סימדרים ישראל',
-    legalLine: LEGAL_LINES.he,
-    address: `כתובת: ${address.streetHe}, ${address.cityHe} | דוא״ל פרטיות: ${contact.email}`,
-    versionLabel: 'גרסה',
-    tocLabel: 'תוכן העניינים',
-    loading: 'טוען את הנוסח המלא…',
-    contactOfficer: 'יצירת קשר בנושאי פרטיות ואבטחת מידע',
-    rulesLink: 'לתקנון ותנאי השימוש ←',
-  },
+  he: PRIVACY_PAGE_COPY_HE,
   ru: {
     badge: 'ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ И COOKIE • SIM DREAM ISRAEL',
     title: 'Политика конфиденциальности и защита данных — Sim Dream Israel',

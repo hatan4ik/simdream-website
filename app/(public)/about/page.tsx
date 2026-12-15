@@ -9,6 +9,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AboutPage() {
   const initialLanguage = await resolveRequestLanguage();
-  const initialCopy = getServerNamespaceCopy('about', initialLanguage);
+  const initialCopy = await getServerNamespaceCopy('about', initialLanguage);
   return <AboutExperienceView initialLanguage={initialLanguage} initialCopy={initialCopy} />;
 }

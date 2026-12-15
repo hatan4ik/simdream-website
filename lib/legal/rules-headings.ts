@@ -1,38 +1,13 @@
-import type { RulesSectionId } from './anchors';
+import { RULES_HEADINGS_HE, type RulesHeadings } from './rules-headings-he';
 import type { LegalLanguage } from './types';
 
 /**
- * Section headings of the 24 rules chapters in all seven languages. They are short and always
- * loaded so the table of contents and every chapter header render in the visitor's language.
- * Titles carry no number: the chapter number comes from `RULES_SECTIONS`.
+ * Section headings of the 24 rules chapters in all seven languages (SSoT for the
+ * `legal-pages` JSON namespace). Titles carry no number: the chapter number comes from
+ * `RULES_SECTIONS`. Client/server components must use `RULES_HEADINGS_HE` / `useNamespaceCopy`.
  */
-export const RULES_HEADINGS: Record<LegalLanguage, Record<RulesSectionId, string>> = {
-  he: {
-    definitions: 'מבוא, תחולה והגדרות',
-    principles: 'תנאי ההתקשרות והסכמה לתקנון',
-    booking: 'הזמנות, תשלומים ואספקת שירות',
-    changes: 'ביטול עסקאות, שינוי מועדים והחזרים כספיים',
-    refunds: 'באילו מקרים החברה תוכל לסרב להחזר כספי?',
-    vouchers: 'שוברי מתנה, שוברי זיכוי, תוקף ומימוש',
-    subscriptions: 'מנויים וחבילות מרובות מפגשים',
-    'pro-services': 'שירותים מקצועיים והכנה למבדקים תעופתיים',
-    'fear-of-flying': 'פעילות להתמודדות עם חרדת טיסה',
-    corporate: 'לקוחות עסקיים, אירועים קבוצתיים והשכרת מתקנים',
-    safety: 'בטיחות, משמעת ושמירה על רכוש החברה',
-    medical: 'התאמה רפואית להשתתפות',
-    liability: 'אחריות החברה, תקלות ופיצויים',
-    'intellectual-property': 'קניין רוחני, זכויות יוצרים וסודות מסחריים',
-    'media-release': 'צילום, תיעוד ושימוש בדמות המשתתפים',
-    promotions: 'מבצעים, הנחות וקופונים',
-    website: 'שימוש באתר, אבטחה ומניעת הונאות',
-    'privacy-appendix': 'פרטיות, מידע אישי ודיוור',
-    accessibility: 'נגישות ואיסור הפליה',
-    'force-majeure': 'כוח עליון, מלחמה ומצבי חירום',
-    consent: 'הודעות, תיעוד עסקאות ומניעת כפל תביעות כספיות',
-    disputes: 'הדין החל ויישוב מחלוקות',
-    amendments: 'עדכון התקנון ותוקף הוראותיו',
-    loyalty: 'מועדון הצוות (SimDream Crew Club) והפניית חברים',
-  },
+export const RULES_HEADINGS: Record<LegalLanguage, RulesHeadings> = {
+  he: RULES_HEADINGS_HE,
   en: {
     definitions: 'Introduction, Scope and Definitions',
     principles: 'Contractual Terms and Acceptance',
