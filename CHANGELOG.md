@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.75.0](https://github.com/hatan4ik/simdream-website/compare/v1.74.0...v1.75.0) (2026-12-15)
+
+
+### Features
+
+* **legal:** adopt 2026.12 Terms across 7 locales and align checkout, /refund, Footer, and /gifts ([#679](https://github.com/hatan4ik/simdream-website/issues/679)) ([403a7ee](https://github.com/hatan4ik/simdream-website/commit/403a7ee4d1b4ac5109927c8fc510fb62d66da652))
+
 ## [1.74.0](https://github.com/hatan4ik/simdream-website/compare/v1.73.2...v1.74.0) (2026-12-14)
 
 
