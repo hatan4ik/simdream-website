@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.77.1](https://github.com/hatan4ik/simdream-website/compare/v1.77.0...v1.77.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **staging:** cache static assets across contexts, retry subresource 429s, and wait for legal anchor scroll ([#695](https://github.com/hatan4ik/simdream-website/issues/695)) ([d190f6d](https://github.com/hatan4ik/simdream-website/commit/d190f6d16419680ad193aa93ddaca972078c977d))
+
 ## [1.77.0](https://github.com/hatan4ik/simdream-website/compare/v1.76.1...v1.77.0) (2026-12-15)
 
 
