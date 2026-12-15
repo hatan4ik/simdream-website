@@ -3,7 +3,7 @@
 Live operational snapshot for **Sim Dream LTD** (`simdream.co.il`). Start every session with `npm run status`, then read this file and [`docs/adr/README.md`](adr/README.md). Update this file only when live release state, active initiatives, or owner blockers change.
 
 - **Staging URL (sole test target):** `https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com`
-- **Live Staging / latest release:** **`v1.74.0`** (`d2b94d45`, PR `#678`: `#675` 8-week FAA Ground School syllabus/materials/checkout, `#672–#676` Wave-3 slimming & test consolidation; prior `v1.73.1` Run `49220362335` green) was published to Staging (Run `49396717658`, publish green). **`main` `HEAD` (`403a7ee4`)** adds **`#679`** (24-chapter `2026.12` Terms across all 7 locales + Chapter 24 Crew Club, unbundled checkout consent per Clauses `15.3–15.6`, Chapter 4 `/refund` alignment + statutory §14ט Footer link, Clause `6.3` 2-yr/5-yr `/gifts` validity; `LEGAL_DOCUMENT_VERSION = '2026-12-14'`, `CONSENT_VERSION = '2026-12-14.1'`). Stack: Next.js 16, React 19, TS strict, Node 26 / npm 12, 8 direct deps, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker **`7.22 MiB`** UTF-8 (`8.44 MiB` escaped) / `14.00 MiB` budget.
+- **Live Staging / latest release:** **`v1.75.0`** (`5429c318`, PR `#681`: `#679` 24-chapter `2026.12` Terms across 7 locales + Chapter 24 Crew Club, unbundled checkout consent per Clauses `15.3–15.6`, statutory §14ט Footer link, Clause `6.3` 2-yr/5-yr `/gifts` validity; `LEGAL_DOCUMENT_VERSION = '2026-12-14'`, `CONSENT_VERSION = '2026-12-14.1'`) was published to Staging (Run `49442424025`, publish green). **`main` `HEAD` (`e02b827b`)** adds **`#682–#686`**: Ground School Cart V2/CRM timeouts (`#682`) & 7-locale 5-pillar section (`#685`), static-asset SSR i18n namespaces (`#683`), privacy/staging legal check fixes (`#684`), and **`#686`** Chapter 4 `/refund` engine (Israeli non-rest-days calendar, zero-PII Invoice + Purchase Date live lookup at `/api/refund-requests/lookup`, exact `₪` refund breakdown, upfront Reschedule toggle). Stack: Next.js 16, React 19, TS strict, Node 26 / npm 12, 8 direct deps, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker **`6.83 MiB`** UTF-8 (`7.69 MiB` escaped) / `14.00 MiB` budget.
 - **CI heavy runners:** `CI_HEAVY_RUNNER` unset → hosted `ubuntu-24.04-arm` (`scripts/ci-runner/runner.sh` available for opt-in self-hosted runs)
 
 ## Active Initiative: Repo Slimming, FAANG Minimization & Wave-3 Audit
@@ -24,6 +24,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-**`v1.74.0`** (`d2b94d45`) is published on Staging; `main` (`403a7ee4`) adds **`#679`** (full `2026.12` 24-chapter Terms & Israeli compliance alignment). **Next:** release **`v1.75.0`** to Staging and run `wix app release` (`#602`/`#614`/`#620`/`#639`/`#654`/`#672`). **Blockers:** GBP API approval, Crew Club Phase 4 backfill sign-off, production PayPlus cutover.
+**`v1.75.0`** (`5429c318`) is published on Staging; `main` (`e02b827b`) adds **`#682–#686`** (SSR i18n namespace worker slimming, Ground School updates, staging legal check fix, and full Chapter 4 `/refund` lookup & calculator). **Next:** release **`v1.76.0`** to Staging and run `wix app release` (`#602`/`#614`/`#620`/`#639`/`#654`/`#672`). **Blockers:** GBP API approval, Crew Club Phase 4 backfill sign-off, production PayPlus cutover.
 
-*Last updated: 2026-12-14*
+*Last updated: 2026-12-15*
