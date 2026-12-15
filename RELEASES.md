@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.77.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.77.1) — 2026-12-15
+
+#### Bug Fixes
+
+- **staging:** cache static assets across contexts, retry subresource 429s, and wait for legal anchor scroll (#695) (d190f6d)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.77.1).
+
 ### [v1.77.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.77.0) — 2026-12-15
 
 #### Features
