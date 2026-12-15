@@ -161,8 +161,8 @@
         },
         {
           "number": "3.3",
-          "text": "After purchase, the customer shall receive a transaction disclosure document containing the information required by law, including service details, price, payment terms and the applicable cancellation policy.",
-          "term": "Transaction confirmation:"
+          "term": "Transaction confirmation:",
+          "text": "After purchase, the customer shall receive a transaction disclosure document containing the information required by law, including service details, price, payment terms and the applicable cancellation policy. For distance-selling transactions the document will be supplied in writing in Hebrew or the language used for marketing, pursuant to section 14C(b). Where relevant it will specify the voucher type, validity, service date if set, rescheduling conditions and cancellation methods."
         },
         {
           "number": "3.4",
@@ -221,18 +221,48 @@
         },
         {
           "number": "4.2",
-          "text": "In a distance-selling transaction for a specific-service voucher, insofar as the cancellation provisions for the purchase of services apply, the transaction may be cancelled for change of mind within 14 days of the transaction or receipt of the transaction disclosure document required by section 14C(b) of the Consumer Protection Law, whichever is later, subject to statutory exceptions. Where a service date has been set, the applicable timing restrictions also apply. Once the statutory cancellation right has expired, no change-of-mind refund will be granted, even if the voucher has not been used. The voucher remains redeemable subject to its validity and conditions.",
-          "term": "Cancellation of an unredeemed specific-service gift voucher:"
+          "term": "Cancellation of an unredeemed specific-service voucher without a booked date:",
+          "text": "For a distance-selling purchase of a specific-service voucher not actually redeemed, where section 14C(c)(2) of the Israeli Consumer Protection Law applies, the ordinary change-of-mind cancellation right may be exercised within 14 days of the transaction or receipt of the disclosure document required by section 14C(b), whichever is later, subject to all other statutory conditions and exclusions. While no service date has been set, there is no date from which to calculate the seven-day leisure-service exclusion. Once a date is set, section 4.4 applies according to the substance of the arrangement and applicable law. After the statutory cancellation right expires, no refund is due solely for a change of mind, even if the voucher remains unused. It remains redeemable subject to its validity, conditions and applicable law. Extended rights under section 4.20 and other consumer rights are preserved."
         },
         {
           "number": "4.3",
-          "text": "The Company's recreational and entertainment activities are offered as one-off leisure services. Insofar as the activity qualifies as a leisure service under section 14C(d)(2) of the Consumer Protection Law, the cancellation right under sections 14C(c) and 14C1(c) does not apply where notice of cancellation is given within the seven days that are not statutory rest days preceding the scheduled service. This exception applies even if 14 days have not yet elapsed since the transaction and even if the purchase was made shortly before the activity. Applicability depends on the actual nature of the transaction and applicable law.",
-          "term": "Cancellation of direct bookings for leisure activities purchased remotely:"
+          "term": "Cancellation of a directly purchased leisure activity with a booked date in a distance-selling transaction:",
+          "text": "Where the Customer purchases an activity directly for a specified date without a previously purchased voucher, the transaction is a purchase of a scheduled service. The Company offers its recreational and entertainment activities as one-off leisure services. Where the transaction qualifies as a distance-selling purchase of a leisure service, the ordinary change-of-mind cancellation right is subject to two cumulative conditions: notice is given within 14 days of the transaction or receipt of the required disclosure document, whichever is later; and cancellation does not fall within the seven days, excluding statutory rest days, preceding the date on which the service is to be supplied, pursuant to section 14C(d)(2) of the Consumer Protection Law. Where that exclusion applies, there is no change-of-mind cancellation right under sections 14C(c) and 14C1(c), even for a purchase made on the same day or shortly before the activity. The rescheduling right under sections 4.12–4.15 is not a right to a monetary refund. Applicability depends on the actual substance of the transaction. This provision does not limit remedies for a breach by the Company or other rights under law."
         },
         {
           "number": "4.4",
-          "text": "Reservation using a voucher does not in itself constitute actual redemption. Once an activity is scheduled, the cancellation and rescheduling conditions applicable to the service and the nature of the agreement apply. Cancellation of an activity reservation does not necessarily cancel the original voucher purchase and does not automatically entitle the customer to a monetary refund.",
-          "term": "Activities reserved with a gift voucher:"
+          "term": "Activities reserved with a gift voucher – purchase cancellation, reservation cancellation and rescheduling:",
+          "text": ""
+        },
+        {
+          "number": "4.4.1",
+          "term": "Cancellation of the original voucher purchase:",
+          "text": "A request for money back in respect of a voucher is assessed by reference to the original transaction, its date, receipt of the transaction disclosure, voucher classification, extended cancellation rights and applicable law. Reserving an activity or transferring a voucher to a gift recipient does not in itself create a new transaction or restart the cancellation period. If the cancellation right for the original purchase has not expired and an activity date is subsequently booked, the applicability of timing exclusions, including the seven-day leisure-service exclusion, depends on the substance of the arrangement and applicable law. Entering a voucher code does not in itself extinguish an existing cancellation right."
+        },
+        {
+          "number": "4.4.2",
+          "term": "Cancellation of the reservation only and restoration of voucher entitlement:",
+          "text": "The holder of a specific-service voucher not actually redeemed may cancel the reservation alone free of charge if notice is received at least 24 hours before the scheduled activity. The Company will release the slot and restore the unused entitlement to the voucher, or issue an equivalent replacement code if technically necessary. The entitlement remains subject to its original validity period, reasonable availability and applicable law; this does not shorten validity or diminish any statutory extension right. The holder need not choose another date at that time. Releasing the reservation and restoring the entitlement do not constitute a monetary refund, cancellation of the original purchase or a new cancellation period. A duly received reservation cancellation notice is not contingent on subsequent Company approval. If the Customer also requests money back, that request is assessed under section 4.4.1."
+        },
+        {
+          "number": "4.4.3",
+          "term": "Rescheduling the activity:",
+          "text": "Rescheduling with a voucher is governed by sections 4.12–4.15: a request received at least 24 hours in advance is handled free of charge, subject to availability and confirmation of the replacement date; an approved change on shorter notice incurs ₪150, where permitted by law. The fee applies to a change requested and accepted by the Customer, not to a lawful cancellation or a change required because of a breach by the Company."
+        },
+        {
+          "number": "4.4.4",
+          "term": "Late reservation cancellation and no-show:",
+          "text": "A reservation cancellation on less than 24 hours’ notice or a no-show does not automatically entitle the holder to a cash refund or full restoration of voucher entitlement. The Company may release the slot and retain or reduce entitlement only to the extent supported by the terms disclosed in advance and applicable law, in accordance with section 4.16. There is no automatic voucher forfeiture or automatic ₪150 fee for cancellation alone. Assessment of loss will take account of the allocation of instructor and simulator time, expenses saved, the possibility of reselling the slot and the duty to mitigate loss where applicable. Any deduction or compensation must avoid double recovery; any entitlement that cannot lawfully be withheld will be restored to the voucher. The Company will explain its decision to the Customer."
+        },
+        {
+          "number": "4.4.5",
+          "term": "Actual redemption and completed service:",
+          "text": "A reservation, booking confirmation or technical marking of a code as used does not in itself constitute service delivery. Actual commencement of service is determined under section 3.7. Once the one-off service has been fully supplied as agreed, no refund is due solely for a change of mind, even within 14 days of purchase, subject to applicable law. Partial delivery is assessed under sections 4.8 and 13.5."
+        },
+        {
+          "number": "4.4.6",
+          "term": "Monetary-value vouchers, additional payments and reservation of rights:",
+          "text": "For monetary-value vouchers, third-party vouchers or bookings involving an additional payment, the voucher purchase, booking and any additional consideration are assessed separately. A genuinely new transaction may carry its own cancellation rights; restoration of balance or consideration is governed by section 4.19 and applicable law. Nothing in section 4.4 limits statutory rights to cancellation, restitution, compensation or redemption, including for defects, misleading representations or a breach by the Company."
         },
         {
           "number": "4.5",
@@ -271,18 +301,18 @@
         },
         {
           "number": "4.12",
-          "text": "Rescheduling may be requested free of charge provided the request is received at least 24 hours before the original appointment, subject to calendar availability and validity of the entitlement. Rescheduling requires Company approval. Until approval is received, the original appointment remains in effect insofar as reasonable in the circumstances, taking into account when the request was submitted.",
-          "term": "Free rescheduling:"
+          "term": "Free rescheduling:",
+          "text": "Rescheduling may be requested free of charge provided the request is received at least 24 hours before the original appointment, subject to calendar availability and validity of the entitlement. Rescheduling requires Company approval. Until approval is received, the original appointment remains in effect insofar as reasonable in the circumstances, taking into account when the request was submitted. Reservation-only cancellation of a specific-service voucher is governed by section 4.4.2 and does not require selection of a replacement date. A request to reschedule is not notice of transaction cancellation unless the Customer clearly gives such notice."
         },
         {
           "number": "4.13",
-          "text": "A rescheduling request received less than 24 hours before the original appointment is subject to a NIS 150 rescheduling fee, availability and approval. The fee shall be disclosed before the change is approved. It shall not be charged for exercise of a statutory cancellation right or where the change is required because of the Company's breach of its obligations.",
-          "term": "Rescheduling with less than 24 hours' notice:"
+          "term": "Rescheduling with less than 24 hours' notice:",
+          "text": "A rescheduling request received less than 24 hours before the original appointment is subject to a NIS 150 rescheduling fee, availability and approval. The fee shall be disclosed before the change is approved. It shall not be charged for exercise of a statutory cancellation right or where the change is required because of the Company's breach of its obligations. The ₪150 rescheduling fee is not a reservation cancellation fee or automatic no-show compensation. Sections 4.4.4 and 4.16 govern late cancellation."
         },
         {
           "number": "4.14",
-          "text": "Rescheduling within the original transaction does not itself constitute a new purchase, restart the statutory cancellation period or confer an independent refund right. If a new transaction has in fact been formed, the relevant legal provisions apply. Rescheduling does not extinguish a cancellation right available under applicable law.",
-          "term": "Rescheduling is not a new transaction:"
+          "term": "Rescheduling is not a new transaction:",
+          "text": "Rescheduling within the original transaction does not itself constitute a new purchase, restart the statutory cancellation period or confer an independent refund right. If a new transaction has in fact been formed, the relevant legal provisions apply. Rescheduling does not extinguish a cancellation right available under applicable law. Likewise, booking with a voucher, releasing the reservation and restoring entitlement do not in themselves create a new cancellation period."
         },
         {
           "number": "4.15",
@@ -291,8 +321,8 @@
         },
         {
           "number": "4.16",
-          "text": "Reservations involve allocation of simulator time, instructors, equipment and operational resources. Where a customer cancels after the statutory cancellation right has expired or fails to attend, and the Company was ready to provide the agreed service, there is no automatic right to a refund. The Company may exercise its contractual rights, including the right to compensation for breach, insofar as legally permitted. Its entitlement to retain all or part of the payment shall depend on the transaction terms, loss sustained, the duty to mitigate loss where applicable, and other legal provisions. Non-attendance does not itself constitute actual service delivery for the purpose of denying statutory consumer rights.",
-          "term": "Late cancellation and non-attendance:"
+          "term": "Late cancellation and non-attendance:",
+          "text": "A reservation involves the allocation of simulator time, instructor time, equipment and operational resources. Where the Customer cancels after the statutory cancellation right has expired or fails to attend, and the Company was ready to provide the agreed service, no automatic monetary refund entitlement arises. The absence of a change-of-mind cancellation right does not in itself justify forfeiture of the entire payment or voucher. The Company may enforce valid contractual rights and seek lawful compensation, taking account of loss, expenses saved, resale of the slot and the duty to mitigate where applicable; agreed damages are subject to section 15 of the Contracts (Remedies for Breach of Contract) Law. No double compensation or double charge may be collected for the same loss. Section 4.4.4 also applies to specific-service vouchers. Any payment or entitlement the Company has no lawful basis to retain will be restored as required by law. Non-attendance is not actual service delivery."
         },
         {
           "number": "4.17",
@@ -306,8 +336,8 @@
         },
         {
           "number": "4.19",
-          "text": "Cancellation of the original voucher purchase must be distinguished from cancellation of a transaction paid for with that voucher. Where regulation 6(c) of the Consumer Protection (Cancellation of Transactions) Regulations applies, the exception concerning purchases paid for with shopping vouchers, gift vouchers or reloadable magnetic cards applies. This does not extinguish cancellation or restitution rights arising under another legal provision. Restitution for a voucher-funded purchase shall comply with the legal classification of the payment instrument and applicable law, including restoration of balances or redemption rights where required.",
-          "term": "Cancellation of a transaction paid for with a voucher:"
+          "term": "Cancellation of a transaction paid for with a voucher:",
+          "text": "A distinction must be made between cancellation of the original voucher purchase, release of a reservation for a service already purchased, and cancellation of a new transaction paid for wholly or partly with a voucher. Reservation-only cancellation is governed by section 4.4. Regulation 6(c) of the Consumer Protection (Cancellation of Transactions) Regulations excludes transactions paid with shopping vouchers, gift vouchers or reloadable magnetic cards from the cancellation right under those Regulations, where applicable. It does not extinguish rights under the Consumer Protection Law or other law or exclude the original voucher purchase merely because it is a voucher. Restitution for a transaction paid with a voucher is governed by its classification, the payment instrument and applicable law, including restoration of balance or redemption entitlement. Where an additional payment is made or a genuinely new transaction is concluded, related cancellation and restitution rights must also be assessed. Voucher credit will not be imposed where a monetary refund is legally required."
         },
         {
           "number": "4.20",
@@ -368,14 +398,14 @@
             "7. The gift recipient does not want the activity after the statutory cancellation period. — Company policy: No change-of-mind refund. The voucher may be transferred to another person subject to its conditions and applicable law.",
             "8. The gift recipient received another or identical voucher. — Company policy: No additional refund right beyond applicable law.",
             "9. Request to convert a gift voucher to cash. — Company policy: No cash conversion after expiry of the statutory cancellation right, except where the law confers a conversion or restitution right.",
-            "10. Cancellation of an activity reservation made using a gift voucher. — Company policy: Cancelling the reservation does not necessarily cancel the voucher purchase or automatically entitle the customer to a monetary refund.",
+            "10. Cancellation of the activity reservation alone when made using a gift voucher. — Company policy: Restore entitlement under section 4.4.2 on at least 24 hours’ notice, without an automatic cash refund. Section 4.4.4 applies to late cancellation.",
             "B. Cancellation of bookings and activities",
             "11. Cancellation of a remotely purchased leisure activity within the statutory cancellation period and outside the seven-day period excluding statutory rest days before the activity. — Company policy: Refund less the lawful cancellation fee, if all other statutory conditions are met.",
             "12. Cancellation of a leisure activity within seven days that are not statutory rest days before the activity. — Company policy: No change-of-mind refund where the exception in section 14C(d)(2) of the Consumer Protection Law applies.",
             "13. Purchase of a leisure activity for an imminent date, including the same or next day. — Company policy: No change-of-mind refund where the statutory leisure-service exception applies, even if 14 days have not elapsed since purchase.",
             "14. Cancellation of a one-off service not classified as leisure. — Company policy: According to the statutory cancellation period and exceptions applicable to the type of service.",
             "15. Cancellation on the day of the activity, not caused by a breach by the Company. — Company policy: Generally no change-of-mind refund, subject to applicable law.",
-            "16. Non-attendance (no-show). — Company policy: No automatic refund right. The Company may retain all or part of the payment in accordance with its contractual rights, section 4.16 and applicable law.",
+            "16. Non-attendance (no-show). — Company policy: No automatic monetary refund entitlement. A voucher is not automatically forfeited or marked as service delivered; sections 4.4.4 and 4.16 apply.",
             "17. Customer lateness resulting in a shorter activity. — Company policy: No refund for time made available and lost due to the customer's lateness, subject to applicable law.",
             "18. Voluntary interruption or shortening of an activity after it has begun. — Company policy: Generally no full or proportionate refund for unused time where the purchased service was made available and interruption was not caused by the Company's breach.",
             "19. The participant did not enjoy the activity, although the service was delivered in full as agreed. — Company policy: Subjective dissatisfaction alone does not confer a refund right.",
@@ -388,7 +418,7 @@
             "D. Rescheduling of activity dates",
             "25. Rescheduling request at least 24 hours before the activity. — Company policy: Free of charge, subject to calendar availability, validity of entitlement and approval.",
             "26. Rescheduling request less than 24 hours before the activity. — Company policy: Approved rescheduling is subject to a NIS 150 fee, subject to applicable law. No fee where the change results from the Company's breach or exercise of a statutory cancellation right.",
-            "27. The customer rescheduled and subsequently requested cancellation and refund. — Company policy: Rescheduling within the original transaction does not itself create a new transaction, restart the statutory cancellation period or confer an independent refund right.",
+            "27. The Customer rescheduled and subsequently requested a monetary refund. — Company policy: Rescheduling does not in itself restart the original transaction’s cancellation period or confer a refund right. Existing statutory rights are preserved.",
             "E. Promotions, discounts and coupons",
             "28. Cancellation of a promotional, discounted or coupon-based purchase. — Company policy: Statutory cancellation rights apply. Any refund is based on the amount actually paid, less deductions permitted by law.",
             "29. Refund request for a free coupon or promotional benefit. — Company policy: No refund of the value of a benefit for which no consideration was paid, unless required by law.",
@@ -407,7 +437,13 @@
             "38. Cancellation due to defect, non-conformity, misleading representation or breach by the Company. — Company policy: Where a statutory cancellation right exists, a refund shall be made according to law, without a cancellation fee where such a fee is prohibited.",
             "39. A fault attributable to the Company prevented delivery of the service. — Company policy: Refund or alternative solution according to the circumstances and the customer's rights. An alternative shall not be imposed on a customer legally entitled to a monetary refund.",
             "40. Cancellation due to war, Home Front Command instructions, emergency or force majeure. — Company policy: Individual assessment based on the circumstances, the Company's ability to deliver the service and applicable law, including temporary legislation where applicable.",
-            "41. A consumer eligible for an extended statutory cancellation period. — Company policy: Special rights under section 14C1 of the Consumer Protection Law apply, including up to four months where the statutory conditions are met, subject to exceptions applicable to the transaction type."
+            "41. A consumer eligible for an extended statutory cancellation period. — Company policy: Special rights under section 14C1 of the Consumer Protection Law apply, including up to four months where the statutory conditions are met, subject to exceptions applicable to the transaction type.",
+            "42. Direct purchase of a scheduled activity; cancellation requested at least 24 hours in advance after the statutory cancellation right has expired. — Company policy: No refund solely for a change of mind. Free rescheduling may be requested under section 4.12. The 24-hour rule is not a monetary cancellation period.",
+            "43. Unused specific-service voucher; reservation alone cancelled at least 24 hours in advance. — Company policy: The slot is released and the voucher entitlement restored free of charge, even without selecting another date. No automatic monetary refund or new cancellation period arises.",
+            "44. Specific-service voucher; reservation alone cancelled less than 24 hours in advance. — Company policy: No automatic right to full restoration of entitlement. Sections 4.4.4 and 4.16 apply; ₪150 is not automatically charged for cancellation alone.",
+            "45. Voucher purchased more than 14 days ago, then booked; money back requested a few days after booking. — Company policy: Booking does not restart the cancellation period. No change-of-mind refund if the original cancellation right has expired. The reservation may be cancelled or changed under section 4.4.",
+            "46. Recently purchased voucher subsequently booked; cancellation of the original purchase requested within the cancellation period. — Company policy: Assess the original purchase and applicable service-date exclusions, including the seven-day exclusion where applicable. Entering the voucher code alone does not extinguish the right.",
+            "47. Monetary-value voucher or booking involving additional payment. — Company policy: Assess the voucher purchase and the new transaction or additional payment separately. Refund or balance restoration under sections 4.4.6 and 4.19 and applicable law."
           ]
         },
         {
@@ -458,8 +494,8 @@
         },
         {
           "number": "6.4",
-          "text": "Where the Payment Services (Exemption from Provisions of the Law) Regulations apply, the Company shall comply with relevant duties regarding renewal, notifications, balance information and redemption. For payment instruments eligible for renewal, the Company shall permit renewal for the periods and under the conditions prescribed by law, including five or ten years depending on the type of instrument and accumulated balance, insofar as these provisions apply.",
-          "term": "Renewal and holder notifications:"
+          "term": "Renewal of validity and notices to holders:",
+          "text": "Where the Payment Services (Exemption from Provisions of the Law) Regulations apply, the Company will comply with applicable renewal, notice, balance information and redemption requirements. Where regulation 3(a)(4)(b)–(c) applies, renewal on the holder’s request is for five years from expiry, or ten years where the balance exceeds ₪150, subject to statutory conditions; the exception for specific-service vouchers without monetary denomination and transitional provisions apply as prescribed by law. Applicability depends on the issuance structure and identity of the payment service provider and payee. Self-issuance or redemption exclusively with the Company does not in itself extinguish rights under the Consumer Protection Law or the Company’s contractual obligations."
         },
         {
           "number": "6.5",
@@ -510,6 +546,11 @@
           "number": "6.14",
           "text": "Vouchers subject to section 14G of the Consumer Protection Law shall not be subject to redemption restrictions prohibited by that section, including prohibited restrictions on use during promotions or requirements to present an original invoice.",
           "term": "Credit vouchers and promotions:"
+        },
+        {
+          "number": "6.15",
+          "term": "Digital gift vouchers:",
+          "text": "A digital gift voucher issued by the Company constitutes evidence of an entitlement to receive the service or redeem the monetary value specified in it, according to the type of voucher and the terms of the transaction. A voucher for a specified service entitles its holder to receive the particular service purchased and does not constitute a general monetary balance or a deposit available for withdrawal, unless expressly stated otherwise or otherwise required by law. Issuing the voucher, sending it by email or another means of communication, downloading it, printing it or transferring it to the gift recipient does not create an independent right to convert it into cash and does not, in itself, constitute actual redemption or extinguish any statutory cancellation right. Cancellation of the purchase of a digital voucher is subject to the cancellation rights, time limits and exceptions prescribed by applicable law and Chapter 4 of these Terms. Once the statutory cancellation right has expired, no refund shall be due solely because of a change of mind, even if the voucher has not been redeemed, opened or transferred to the gift recipient. After a one-off service has been supplied in full in accordance with the terms of the transaction, no refund shall be due solely because of a change of mind, even if fewer than 14 days have elapsed since the purchase, unless otherwise required by law. Transfer of the voucher to a third party does not restart the cancellation period applicable to the original transaction or, in itself, create an additional right to a refund. Upon lawful cancellation of a transaction, the Company may invalidate the voucher code and the entitlement to receive the service to the extent of the consideration refunded, in order to prevent repeated use and duplicate refunds. Nothing in this section shall prejudice any consumer rights under applicable law, including special cancellation rights and rights arising from defects, misleading conduct, non-conformity, failure to supply the service or breach of the Company's obligations. For a voucher used to reserve a date, the distinctions between cancellation of the original purchase, reservation-only cancellation, rescheduling and actual redemption in section 4.4 apply. Issuance or entry of a code does not constitute service delivery."
         }
       ]
     },
@@ -1115,7 +1156,7 @@
         },
         {
           "number": "21.6",
-          "text": "The Company may retain records of transactions, versions of these Terms, booking confirmations, payments, vouchers, cancellation notices, correspondence, service delivery and refund documentation, in accordance with law."
+          "text": "The Company may retain records of transactions, versions of these Terms, booking confirmations, payments, vouchers, cancellation notices, correspondence, service delivery and refund documentation, in accordance with law. For vouchers the Company may separately record purchase, delivery of transaction disclosure, booking, reservation cancellation, entitlement restoration, actual commencement and completion of service and monetary refunds, subject to law. A no-show record will not be represented as evidence of actual delivery."
         },
         {
           "number": "21.7",

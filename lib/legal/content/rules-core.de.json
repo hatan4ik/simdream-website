@@ -161,8 +161,8 @@
         },
         {
           "number": "3.3",
-          "text": "Nach dem Kauf erhält der Kunde ein gesetzlich vorgeschriebenes Transaktionsdokument mit den rechtlich erforderlichen Angaben, einschließlich Leistungsdetails, Preis, Zahlungsbedingungen und geltender Stornierungsregelung.",
-          "term": "Transaktionsbestätigung:"
+          "term": "Transaktionsbestätigung:",
+          "text": "Nach Abschluss des Kaufs erhält der Kunde ein gesetzlich vorgeschriebenes Transaktionsdokument mit den rechtlich erforderlichen Angaben, einschließlich Leistungsdetails, Preis, Zahlungsbedingungen und geltender Stornierungsregelung. Bei einem Fernabsatzgeschäft wird das Dokument gemäß § 14C(b) des Verbraucherschutzgesetzes schriftlich auf Hebräisch oder in der Sprache der Marketingansprache übermittelt. Soweit einschlägig, enthält das Transaktionsdokument Angaben zu Gutscheinart, Gültigkeitsdauer, gegebenenfalls festgelegtem Leistungstermin, Umbuchungsbedingungen und Stornierungswegen."
         },
         {
           "number": "3.4",
@@ -221,18 +221,48 @@
         },
         {
           "number": "4.2",
-          "text": "Bei einem Fernabsatzgeschäft über einen leistungsbezogenen Gutschein kann das Geschäft – soweit die Stornierungsbestimmungen für den Erwerb von Dienstleistungen Anwendung finden – wegen Sinneswandels innerhalb von 14 Tagen ab Abschluss der Transaktion oder ab Erhalt des nach § 14C(b) des Verbraucherschutzgesetzes vorgeschriebenen Transaktionsdokuments storniert werden, je nachdem, welcher Zeitpunkt später liegt, vorbehaltlich gesetzlicher Ausnahmen. Wurde ein Leistungstermin festgelegt, gelten zusätzlich die einschlägigen Fristbeschränkungen. Nach Ablauf des gesetzlichen Stornierungsrechts wird keine Rückerstattung wegen Sinneswandels gewährt, auch wenn der Gutschein nicht genutzt wurde. Der Gutschein bleibt im Rahmen seiner Gültigkeit und Bedingungen einlösbar.",
-          "term": "Stornierung eines nicht eingelösten leistungsbezogenen Geschenkgutscheins:"
+          "term": "Stornierung eines nicht eingelösten leistungsbezogenen Gutscheins ohne gebuchten Termin:",
+          "text": "Bei einem Fernabsatzgeschäft über den Erwerb eines tatsächlich noch nicht eingelösten leistungsbezogenen Gutscheins kann – soweit § 14C(c)(2) des israelischen Verbraucherschutzgesetzes Anwendung findet – das reguläre Stornierungsrecht wegen Sinneswandels innerhalb von 14 Tagen ab Abschluss der Transaktion oder ab Erhalt des nach § 14C(b) erforderlichen Transaktionsdokuments ausgeübt werden, je nachdem, welcher Zeitpunkt später liegt, vorbehaltlich aller übrigen gesetzlichen Voraussetzungen und Ausnahmen. Solange kein Leistungstermin festgelegt wurde, besteht kein Datum, ab dem die 7-Tage-Ausnahme für Freizeitleistungen berechnet werden kann. Sobald ein Termin festgelegt wurde, gilt Ziffer 4.4 entsprechend dem tatsächlichen Inhalt der Vereinbarung und dem geltenden Recht. Nach Ablauf des gesetzlichen Stornierungsrechts besteht allein wegen Sinneswandels kein Anspruch auf Rückerstattung, auch wenn der Gutschein noch nicht genutzt wurde. Er bleibt im Rahmen seiner Gültigkeitsdauer, seiner Bedingungen und des geltenden Rechts einlösbar. Erweiterte Rechte nach Ziffer 4.20 sowie sonstige Verbraucherrechte bleiben unberührt."
         },
         {
           "number": "4.3",
-          "text": "Die Freizeit- und Unterhaltungsaktivitäten des Unternehmens werden als einmalige Freizeitleistungen angeboten. Soweit die Aktivität als Freizeitleistung im Sinne von § 14C(d)(2) des Verbraucherschutzgesetzes einzustufen ist, besteht kein Stornierungsrecht nach § 14C(c) und § 14C1(c), wenn die Stornierungsmitteilung innerhalb der 7 Tage vor dem vereinbarten Leistungstermin erfolgt, die keine gesetzlichen Ruhetage sind. Diese Ausnahme gilt auch dann, wenn seit dem Abschluss der Transaktion noch keine 14 Tage vergangen sind und der Kauf kurzfristig vor der Aktivität erfolgte. Die Anwendbarkeit richtet sich nach der tatsächlichen Natur der Transaktion und dem geltenden Recht.",
-          "term": "Stornierung direkt gebuchter Freizeitaktivitäten im Fernabsatz:"
+          "term": "Stornierung einer direkt gebuchten Freizeitaktivität mit festem Termin im Fernabsatz:",
+          "text": "Erwirbt der Kunde eine Aktivität direkt für einen bestimmten Termin ohne zuvor gekauften Gutschein, liegt der Kauf einer terminierten Dienstleistung vor. Die Freizeit- und Unterhaltungsaktivitäten des Unternehmens werden als einmalige Freizeitleistungen angeboten. Soweit die Transaktion als Fernabsatzgeschäft über eine Freizeitleistung einzustufen ist, setzt das reguläre Stornierungsrecht wegen Sinneswandels zwei kumulative Bedingungen voraus: Die Stornierungsmitteilung erfolgt innerhalb von 14 Tagen ab Abschluss der Transaktion oder ab Erhalt des erforderlichen Transaktionsdokuments, je nachdem, welcher Zeitpunkt später liegt; und der Stornierungszeitpunkt liegt nicht innerhalb der 7 Tage vor dem vereinbarten Leistungstermin, die keine gesetzlichen Ruhetage sind, gemäß § 14C(d)(2) des Verbraucherschutzgesetzes. Greift diese Ausnahme ein, besteht kein Stornierungsrecht wegen Sinneswandels nach § 14C(c) und § 14C1(c), auch wenn der Kauf am selben Tag oder kurzfristig vor der Aktivität erfolgte. Das Umbuchungsrecht nach den Ziffern 4.12–4.15 begründet keinen Anspruch auf Gelderstattung. Die Anwendbarkeit richtet sich nach dem tatsächlichen Inhalt der Transaktion. Diese Bestimmung schränkt weder Rechte wegen einer Vertragsverletzung des Unternehmens noch sonstige gesetzliche Rechte ein."
         },
         {
           "number": "4.4",
-          "text": "Die Reservierung eines Termins mit einem Gutschein stellt für sich genommen noch keine tatsächliche Einlösung dar. Sobald eine Aktivität terminiert ist, gelten die für die jeweilige Leistung und Vertragsart maßgeblichen Stornierungs- und Umbuchungsbedingungen. Die Stornierung einer Terminreservierung hebt nicht zwingend den ursprünglichen Gutscheinkauf auf und begründet nicht automatisch einen Anspruch auf Gelderstattung.",
-          "term": "Mit einem Geschenkgutschein reservierte Aktivitäten:"
+          "term": "Mit einem Geschenkgutschein reservierte Aktivitäten – Stornierung des Kaufs, Stornierung der Terminreservierung und Umbuchung:",
+          "text": ""
+        },
+        {
+          "number": "4.4.1",
+          "term": "Stornierung des ursprünglichen Gutscheinkaufs:",
+          "text": "Ein Antrag auf Gelderstattung für einen Gutschein wird anhand der ursprünglichen Transaktion, ihres Abschlussdatums, des Erhalts des Transaktionsdokuments, der rechtlichen Einordnung des Gutscheins, erweiterter Stornierungsrechte und des geltenden Rechts geprüft. Die Reservierung einer Aktivität oder die Übertragung eines Gutscheins an einen beschenkten Empfänger begründet für sich genommen kein neues Geschäft und setzt keine neue Stornierungsfrist in Gang. Ist das Stornierungsrecht für den ursprünglichen Kauf noch nicht abgelaufen und wird nachträglich ein Aktivitätstermin gebucht, richtet sich die Anwendbarkeit zeitlicher Ausnahmen – einschließlich der 7-Tage-Ausnahme für Freizeitleistungen – nach dem tatsächlichen Inhalt der Vereinbarung und dem geltenden Recht. Die bloße Eingabe eines Gutscheincodes lässt ein bestehendes Stornierungsrecht für sich genommen nicht erlöschen."
+        },
+        {
+          "number": "4.4.2",
+          "term": "Stornierung ausschließlich der Terminreservierung und Wiederherstellung des Einlöseanspruchs:",
+          "text": "Der Inhaber eines tatsächlich noch nicht eingelösten leistungsbezogenen Gutscheins kann ausschließlich die Terminreservierung kostenfrei stornieren, sofern die Mitteilung mindestens 24 Stunden vor dem vereinbarten Aktivitätstermin eingeht. Das Unternehmen gibt den Termin wieder frei und stellt den ungenutzten Einlöseanspruch auf dem Gutschein wieder her oder stellt bei technischer Notwendigkeit einen gleichwertigen Ersatzcode aus. Der Anspruch unterliegt weiterhin der ursprünglichen Gültigkeitsdauer, angemessener Verfügbarkeit und dem geltenden Recht; die Gültigkeitsdauer wird hierdurch nicht verkürzt und gesetzliche Verlängerungsrechte bleiben unberührt. Die Auswahl eines Ersatztermins zum selben Zeitpunkt ist nicht erforderlich. Die Freigabe der Terminreservierung und die Wiederherstellung des Einlöseanspruchs stellen weder eine Gelderstattung noch eine Stornierung des ursprünglichen Kaufs dar und setzen keine neue Stornierungsfrist in Gang. Eine ordnungsgemäß eingegangene Mitteilung über die Stornierung der Terminreservierung ist nicht von einer nachträglichen Genehmigung des Unternehmens abhängig. Beantragt der Kunde zugleich eine Gelderstattung, wird dieser Antrag nach Ziffer 4.4.1 geprüft."
+        },
+        {
+          "number": "4.4.3",
+          "term": "Umbuchung der Aktivität:",
+          "text": "Die Umbuchung eines mit Gutschein reservierten Termins richtet sich nach den Ziffern 4.12–4.15: Ein Antrag, der mindestens 24 Stunden im Voraus eingeht, wird vorbehaltlich der Verfügbarkeit und der Bestätigung des Ersatztermins kostenfrei bearbeitet; für eine genehmigte Umbuchung mit kürzerer Vorlaufzeit fällt eine Gebühr von 150 ₪ an, soweit gesetzlich zulässig. Die Gebühr gilt für eine vom Kunden beantragte und akzeptierte Änderung, nicht jedoch für eine rechtmäßige Stornierung oder eine Änderung, die auf einer Pflichtverletzung des Unternehmens beruht."
+        },
+        {
+          "number": "4.4.4",
+          "term": "Verspätete Stornierung der Terminreservierung und Nichterscheinen:",
+          "text": "Bei einer Stornierung der Terminreservierung weniger als 24 Stunden vor dem Termin oder bei Nichterscheinen besteht kein automatischer Anspruch auf Gelderstattung oder auf vollständige Wiederherstellung des Gutscheinanspruchs. Das Unternehmen darf den Termin freigeben und den Anspruch nur in dem Umfang einbehalten oder mindern, der durch die vorab offengelegten Transaktionsbedingungen und das geltende Recht gedeckt ist, gemäß Ziffer 4.16. Ein automatischer Verfall des Gutscheins oder eine automatische Gebühr von 150 ₪ allein für die Stornierung findet nicht statt. Bei der Schadensbewertung werden unter anderem die Zuweisung von Instruktor- und Simulatorzeit, ersparte Aufwendungen, die Möglichkeit einer anderweitigen Vergabe des Termins sowie eine etwaige Schadensminderungspflicht berücksichtigt. Jeder Abzug und jeder Schadensersatz müssen eine doppelte Inanspruchnahme ausschließen; jeder Teil des Anspruchs, der rechtmäßig nicht einbehalten werden kann, wird auf dem Gutschein wiederhergestellt. Das Unternehmen erläutert dem Kunden seine Entscheidung."
+        },
+        {
+          "number": "4.4.5",
+          "term": "Tatsächliche Einlösung und vollständig erbrachte Leistung:",
+          "text": "Eine Terminreservierung, eine Buchungsbestätigung oder die technische Kennzeichnung eines Codes als eingelöst stellt für sich genommen noch keine Leistungserbringung dar. Der tatsächliche Leistungsbeginn bestimmt sich nach Ziffer 3.7. Wurde die einmalige Leistung vereinbarungsgemäß vollständig erbracht, besteht allein wegen Sinneswandels kein Anspruch auf Rückerstattung – selbst wenn seit dem Kauf weniger als 14 Tage vergangen sind –, vorbehaltlich des geltenden Rechts. Eine Teilleistung wird nach den Ziffern 4.8 und 13.5 beurteilt."
+        },
+        {
+          "number": "4.4.6",
+          "term": "Wertgutscheine, Zuzahlungen und Rechtsvorbehalt:",
+          "text": "Bei Wertgutscheinen, Drittanbieter-Gutscheinen oder Buchungen mit einer Zuzahlung werden der Gutscheinkauf, die Buchung und jede zusätzliche Gegenleistung gesondert geprüft. Ein tatsächlich neu geschlossenes Geschäft kann eigene Stornierungsrechte begründen; die Wiederherstellung von Guthaben oder die Rückabwicklung der Gegenleistung richtet sich nach Ziffer 4.19 und dem geltenden Recht. Keine Bestimmung der Ziffer 4.4 schränkt gesetzliche Rechte auf Stornierung, Rückabwicklung, Schadensersatz oder Einlösung ein, einschließlich bei Mängeln, Irreführung oder einer Vertragsverletzung des Unternehmens."
         },
         {
           "number": "4.5",
@@ -271,18 +301,18 @@
         },
         {
           "number": "4.12",
-          "text": "Eine kostenfreie Umbuchung kann beantragt werden, sofern der Antrag mindestens 24 Stunden vor dem ursprünglichen Termin eingeht, vorbehaltlich der Kalenderverfügbarkeit und der Gültigkeit des Anspruchs. Eine Umbuchung bedarf der Zustimmung des Unternehmens. Bis zur Bestätigung bleibt der ursprüngliche Termin bestehen, soweit dies unter den Umständen und unter Berücksichtigung des Zeitpunkts der Antragstellung angemessen ist.",
-          "term": "Kostenfreie Umbuchung:"
+          "term": "Kostenfreie Umbuchung:",
+          "text": "Eine kostenfreie Umbuchung kann beantragt werden, sofern der Antrag mindestens 24 Stunden vor dem ursprünglichen Termin eingeht, vorbehaltlich der Kalenderverfügbarkeit und der Gültigkeit des Anspruchs. Eine Umbuchung bedarf der Zustimmung des Unternehmens. Bis zur Bestätigung bleibt der ursprüngliche Termin bestehen, soweit dies unter den Umständen und unter Berücksichtigung des Zeitpunkts der Antragstellung angemessen ist. Die Stornierung ausschließlich der Terminreservierung eines leistungsbezogenen Gutscheins richtet sich nach Ziffer 4.4.2 und erfordert nicht die Auswahl eines Ersatztermins. Ein Umbuchungsantrag stellt keine Mitteilung über die Stornierung der Transaktion dar, sofern der Kunde nicht eindeutig eine Stornierungsmitteilung abgibt."
         },
         {
           "number": "4.13",
-          "text": "Für einen Umbuchungsantrag, der weniger als 24 Stunden vor dem ursprünglichen Termin eingeht, fällt eine Umbuchungsgebühr von 150 ₪ an, vorbehaltlich der Verfügbarkeit und Genehmigung. Die Gebühr wird vor Bestätigung der Änderung mitgeteilt. Sie wird nicht erhoben bei Ausübung eines gesetzlichen Stornierungsrechts oder wenn die Änderung auf eine Pflichtverletzung des Unternehmens zurückzuführen ist.",
-          "term": "Umbuchung weniger als 24 Stunden vor dem Termin:"
+          "term": "Umbuchung weniger als 24 Stunden vor dem Termin:",
+          "text": "Für einen Umbuchungsantrag, der weniger als 24 Stunden vor dem ursprünglichen Termin eingeht, fällt eine Umbuchungsgebühr von 150 ₪ an, vorbehaltlich der Verfügbarkeit und Genehmigung. Die Gebühr wird vor Bestätigung der Änderung mitgeteilt. Sie wird nicht erhoben bei Ausübung eines gesetzlichen Stornierungsrechts oder wenn die Änderung auf eine Pflichtverletzung des Unternehmens zurückzuführen ist. Die Umbuchungsgebühr von 150 ₪ ist weder eine Gebühr für die Stornierung einer Terminreservierung noch ein automatischer Schadensersatz bei Nichterscheinen. Für verspätete Stornierungen gelten die Ziffern 4.4.4 und 4.16."
         },
         {
           "number": "4.14",
-          "text": "Eine Umbuchung innerhalb der ursprünglichen Transaktion stellt für sich genommen keinen neuen Kauf dar, setzt keine neue gesetzliche Stornierungsfrist in Gang und begründet kein eigenständiges Rückerstattungsrecht. Kommt tatsächlich ein neues Geschäft zustande, gelten die hierfür maßgeblichen gesetzlichen Vorschriften. Eine Umbuchung lässt bestehende gesetzliche Stornierungsrechte unberührt.",
-          "term": "Umbuchung begründet kein neues Geschäft:"
+          "term": "Umbuchung begründet kein neues Geschäft:",
+          "text": "Eine Umbuchung innerhalb der ursprünglichen Transaktion stellt für sich genommen keinen neuen Kauf dar, setzt keine neue gesetzliche Stornierungsfrist in Gang und begründet kein eigenständiges Rückerstattungsrecht. Kommt tatsächlich ein neues Geschäft zustande, gelten die hierfür maßgeblichen gesetzlichen Vorschriften. Eine Umbuchung lässt bestehende gesetzliche Stornierungsrechte unberührt. Ebenso begründen eine Terminreservierung mit Gutschein, die Freigabe der Reservierung und die Wiederherstellung des Einlöseanspruchs für sich genommen keine neue Stornierungsfrist."
         },
         {
           "number": "4.15",
@@ -291,8 +321,8 @@
         },
         {
           "number": "4.16",
-          "text": "Terminreservierungen sind mit der verbindlichen Zuweisung von Simulatorzeit, Instruktoren, Ausrüstung und betrieblichen Ressourcen verbunden. Storniert ein Kunde nach Ablauf des gesetzlichen Stornierungsrechts oder erscheint er nicht zum Termin, obwohl das Unternehmen zur Erbringung der vereinbarten Leistung bereit war, besteht kein automatischer Anspruch auf Rückerstattung. Das Unternehmen kann seine vertraglichen Rechte einschließlich etwaiger Schadensersatzansprüche wegen Vertragsbruchs im gesetzlich zulässigen Umfang geltend machen. Ob das Unternehmen die Zahlung ganz oder teilweise einbehalten darf, richtet sich nach den Transaktionsbedingungen, dem entstandenen Schaden, einer etwaigen Schadensminderungspflicht sowie weiteren gesetzlichen Vorschriften. Nichterscheinen stellt für sich genommen keine tatsächliche Leistungserbringung dar, die gesetzliche Verbraucherrechte ausschließt.",
-          "term": "Verspätete Stornierung und Nichterscheinen:"
+          "term": "Verspätete Stornierung und Nichterscheinen:",
+          "text": "Terminreservierungen sind mit der verbindlichen Zuweisung von Simulatorzeit, Instruktorenzeit, Ausrüstung und betrieblichen Ressourcen verbunden. Storniert ein Kunde nach Ablauf des gesetzlichen Stornierungsrechts oder erscheint er nicht zum Termin, obwohl das Unternehmen zur Erbringung der vereinbarten Leistung bereit war, besteht kein automatischer Anspruch auf Gelderstattung. Das Fehlen eines Stornierungsrechts wegen Sinneswandels rechtfertigt für sich genommen nicht den vollständigen Verfall der Zahlung oder des Gutscheins. Das Unternehmen kann wirksame vertragliche Rechte durchsetzen und rechtmäßigen Schadensersatz verlangen, unter Berücksichtigung des entstandenen Schadens, ersparter Aufwendungen, einer anderweitigen Vergabe des Termins sowie einer etwaigen Schadensminderungspflicht; ein vereinbarter pauschaler Schadensersatz richtet sich nach § 15 des israelischen Vertragsgesetzes über Rechtsbehelfe bei Vertragsbruch (Contracts (Remedies for Breach of Contract) Law). Für denselben Schaden darf weder ein doppelter Schadensersatz noch eine doppelte Zahlung erhoben werden. Für leistungsbezogene Gutscheine gilt ergänzend Ziffer 4.4.4. Jeder Zahlungsbetrag oder Anspruch, für dessen Einbehalt das Unternehmen keine rechtliche Grundlage hat, wird nach geltendem Recht erstattet oder wiederhergestellt. Nichterscheinen stellt keine tatsächliche Leistungserbringung dar."
         },
         {
           "number": "4.17",
@@ -306,8 +336,8 @@
         },
         {
           "number": "4.19",
-          "text": "Die Stornierung des ursprünglichen Gutscheinkaufs ist von der Stornierung eines mit diesem Gutschein bezahlten Geschäfts zu unterscheiden. Soweit Regelung 6(c) der Stornierungsverordnung Anwendung findet, gilt die Ausnahme für Käufe, die mit Einkaufsgutscheinen, Geschenkgutscheinen oder wiederaufladbaren Magnetkarten bezahlt wurden. Stornierungs- oder Rückabwicklungsrechte aus anderen Rechtsvorschriften bleiben unberührt. Die Rückabwicklung eines mit einem Gutschein bezahlten Geschäfts erfolgt entsprechend der rechtlichen Einordnung des Zahlungsmittels und dem geltenden Recht, einschließlich der Wiederherstellung von Guthaben oder Einlöserechten, soweit erforderlich.",
-          "term": "Stornierung eines mit Gutschein bezahlten Geschäfts:"
+          "term": "Stornierung eines mit Gutschein bezahlten Geschäfts:",
+          "text": "Zwischen der Stornierung des ursprünglichen Gutscheinkaufs, der Freigabe einer Terminreservierung für eine bereits erworbene Leistung und der Stornierung eines neuen Geschäfts, das ganz oder teilweise mit einem Gutschein bezahlt wurde, ist zu unterscheiden. Die Stornierung ausschließlich der Terminreservierung richtet sich nach Ziffer 4.4. Regelung 6(c) der Stornierungsverordnung schließt Geschäfte, die mit Einkaufsgutscheinen, Geschenkgutscheinen oder wiederaufladbaren Magnetkarten bezahlt wurden, vom Stornierungsrecht nach dieser Verordnung aus, soweit sie Anwendung findet. Sie lässt Rechte nach dem Verbraucherschutzgesetz oder sonstigen Rechtsvorschriften unberührt und schließt den ursprünglichen Gutscheinkauf nicht allein deshalb aus, weil es sich um einen Gutschein handelt. Die Rückabwicklung eines mit einem Gutschein bezahlten Geschäfts richtet sich nach seiner rechtlichen Einordnung, dem Zahlungsmittel und dem geltenden Recht, einschließlich der Wiederherstellung von Guthaben oder Einlöseansprüchen. Wurde eine Zuzahlung geleistet oder tatsächlich ein neues Geschäft geschlossen, sind auch die darauf bezogenen Stornierungs- und Rückabwicklungsrechte zu prüfen. Eine Gutschrift als Gutschein wird nicht aufgezwungen, wenn gesetzlich eine Gelderstattung geschuldet ist."
         },
         {
           "number": "4.20",
@@ -368,14 +398,14 @@
             "7. Der beschenkte Empfänger wünscht die Aktivität nach Ablauf der gesetzlichen Stornierungsfrist nicht. – Unternehmensrichtlinie: Keine Rückerstattung wegen Sinneswandels. Der Gutschein kann vorbehaltlich seiner Bedingungen und des geltenden Rechts auf eine andere Person übertragen werden.",
             "8. Der beschenkte Empfänger hat einen weiteren oder identischen Gutschein erhalten. – Unternehmensrichtlinie: Kein zusätzliches Rückerstattungsrecht über das geltende Recht hinaus.",
             "9. Antrag auf Auszahlung eines Geschenkgutscheins in Bargeld. – Unternehmensrichtlinie: Keine Barauszahlung nach Ablauf des gesetzlichen Stornierungsrechts, es sei denn, das Gesetz gewährt einen Umwandlungs- oder Erstattungsanspruch.",
-            "10. Stornierung einer Terminreservierung, die mit einem Geschenkgutschein vorgenommen wurde. – Unternehmensrichtlinie: Die Stornierung der Terminreservierung hebt nicht zwingend den Gutscheinkauf auf und begründet nicht automatisch einen Anspruch auf Gelderstattung.",
+            "10. Stornierung ausschließlich einer Terminreservierung, die mit einem Geschenkgutschein vorgenommen wurde. – Unternehmensrichtlinie: Bei einer Mitteilung mindestens 24 Stunden im Voraus wird der Einlöseanspruch gemäß Ziffer 4.4.2 ohne automatische Gelderstattung wiederhergestellt. Bei verspäteter Stornierung gilt Ziffer 4.4.4.",
             "B. Stornierung von Buchungen und Aktivitäten",
             "11. Stornierung einer im Fernabsatz erworbenen Freizeitaktivität innerhalb der gesetzlichen Stornierungsfrist und außerhalb der Frist von 7 Tagen vor der Aktivität, die keine gesetzlichen Ruhetage sind. – Unternehmensrichtlinie: Rückerstattung abzüglich der gesetzlichen Stornierungsgebühr, sofern alle übrigen gesetzlichen Voraussetzungen erfüllt sind.",
             "12. Stornierung einer Freizeitaktivität innerhalb von 7 Tagen vor der Aktivität, die keine gesetzlichen Ruhetage sind. – Unternehmensrichtlinie: Keine Rückerstattung wegen Sinneswandels, soweit die Ausnahme des § 14C(d)(2) des Verbraucherschutzgesetzes Anwendung findet.",
             "13. Kauf einer Freizeitaktivität für einen kurzfristigen Termin, einschließlich desselben oder des folgenden Tages. – Unternehmensrichtlinie: Keine Rückerstattung wegen Sinneswandels bei Anwendbarkeit der gesetzlichen Ausnahme für Freizeitleistungen, auch wenn seit dem Kauf noch keine 14 Tage vergangen sind.",
             "14. Stornierung einer einmaligen Dienstleistung, die nicht als Freizeitleistung einzustufen ist. – Unternehmensrichtlinie: Nach Maßgabe der für diese Leistungsart geltenden gesetzlichen Stornierungsfrist und Ausnahmen.",
             "15. Stornierung am Tag der Aktivität ohne Vertragsverletzung des Unternehmens. – Unternehmensrichtlinie: Grundsätzlich keine Rückerstattung wegen Sinneswandels, vorbehaltlich des geltenden Rechts.",
-            "16. Nichterscheinen (No-Show). – Unternehmensrichtlinie: Kein automatischer Erstattungsanspruch. Das Unternehmen kann die Zahlung gemäß seinen vertraglichen Rechten, Ziffer 4.16 und dem geltenden Recht ganz oder teilweise einbehalten.",
+            "16. Nichterscheinen (No-Show). – Unternehmensrichtlinie: Kein automatischer Anspruch auf Gelderstattung. Ein Gutschein verfällt nicht automatisch und wird nicht als erbrachte Leistung gekennzeichnet; es gelten die Ziffern 4.4.4 und 4.16.",
             "17. Verspätung des Kunden, die zu einer verkürzten Aktivität führt. – Unternehmensrichtlinie: Keine Rückerstattung für bereitgestellte Zeit, die durch Verspätung des Kunden verloren ging, vorbehaltlich des geltenden Rechts.",
             "18. Freiwilliger Abbruch oder Verkürzung einer bereits begonnenen Aktivität. – Unternehmensrichtlinie: Grundsätzlich keine vollständige oder anteilige Rückerstattung für ungenutzte Zeit, wenn die gebuchte Leistung bereitgestellt wurde und der Abbruch nicht auf einer Vertragsverletzung des Unternehmens beruht.",
             "19. Die Aktivität hat dem Teilnehmer nicht gefallen, obwohl die Leistung vereinbarungsgemäß vollständig erbracht wurde. – Unternehmensrichtlinie: Subjektive Unzufriedenheit allein begründet keinen Erstattungsanspruch.",
@@ -388,7 +418,7 @@
             "D. Umbuchung von Aktivitätsterminen",
             "25. Umbuchungsantrag mindestens 24 Stunden vor der Aktivität. – Unternehmensrichtlinie: Kostenfrei, vorbehaltlich Kalenderverfügbarkeit, Gültigkeit des Anspruchs und Bestätigung.",
             "26. Umbuchungsantrag weniger als 24 Stunden vor der Aktivität. – Unternehmensrichtlinie: Eine genehmigte Umbuchung unterliegt vorbehaltlich des geltenden Rechts einer Gebühr von 150 ₪. Keine Gebühr bei einer Pflichtverletzung des Unternehmens oder bei Ausübung eines gesetzlichen Stornierungsrechts.",
-            "27. Der Kunde bucht um und beantragt anschließend Stornierung und Rückerstattung. – Unternehmensrichtlinie: Eine Umbuchung innerhalb der ursprünglichen Transaktion begründet für sich genommen kein neues Geschäft, setzt keine neue gesetzliche Stornierungsfrist in Gang und schafft keinen eigenständigen Erstattungsanspruch.",
+            "27. Der Kunde hat umgebucht und anschließend eine Gelderstattung beantragt. – Unternehmensrichtlinie: Eine Umbuchung setzt für sich genommen weder die Stornierungsfrist der ursprünglichen Transaktion neu in Gang noch begründet sie ein Erstattungsrecht. Bestehende gesetzliche Rechte bleiben unberührt.",
             "E. Aktionen, Rabatte und Gutscheincodes",
             "28. Stornierung eines Kaufs mit Aktion, Rabatt oder Gutscheincode. – Unternehmensrichtlinie: Gesetzliche Stornierungsrechte bleiben anwendbar. Eine etwaige Rückerstattung richtet sich nach dem tatsächlich gezahlten Betrag abzüglich gesetzlich zulässiger Abzüge.",
             "29. Erstattungsantrag für einen kostenlosen Gutscheincode oder Aktionsvorteil. – Unternehmensrichtlinie: Keine Auszahlung des Werts eines Vorteils ohne Gegenleistung, sofern nicht gesetzlich vorgeschrieben.",
@@ -407,7 +437,13 @@
             "38. Stornierung wegen eines Mangels, einer Vertragswidrigkeit, einer Irreführung oder einer Vertragsverletzung des Unternehmens. – Unternehmensrichtlinie: Besteht ein gesetzliches Stornierungsrecht, erfolgt die Rückerstattung nach dem Gesetz und ohne Stornierungsgebühr, soweit eine solche unzulässig ist.",
             "39. Eine vom Unternehmen zu vertretende Störung hat die Leistungserbringung verhindert. – Unternehmensrichtlinie: Rückerstattung oder Ersatzlösung nach den Umständen und den Rechten des Kunden. Einem Kunden mit gesetzlichem Anspruch auf Gelderstattung darf keine Ersatzlösung aufgezwungen werden.",
             "40. Stornierung aufgrund von Krieg, Anweisungen des Heimatfrontkommandos (Home Front Command), Notlagen oder höherer Gewalt. – Unternehmensrichtlinie: Einzelfallprüfung nach den Umständen, der Leistungsfähigkeit des Unternehmens und dem geltenden Recht, einschließlich etwaiger Übergangs- oder Notstandsgesetze.",
-            "41. Verbraucher mit Anspruch auf eine verlängerte gesetzliche Stornierungsfrist. – Unternehmensrichtlinie: Es gelten die Sonderrechte nach § 14C1 des Verbraucherschutzgesetzes, einschließlich einer Frist von bis zu 4 Monaten bei Vorliegen der gesetzlichen Voraussetzungen, vorbehaltlich der für die jeweilige Transaktionsart geltenden Ausnahmen."
+            "41. Verbraucher mit Anspruch auf eine verlängerte gesetzliche Stornierungsfrist. – Unternehmensrichtlinie: Es gelten die Sonderrechte nach § 14C1 des Verbraucherschutzgesetzes, einschließlich einer Frist von bis zu 4 Monaten bei Vorliegen der gesetzlichen Voraussetzungen, vorbehaltlich der für die jeweilige Transaktionsart geltenden Ausnahmen.",
+            "42. Direktkauf einer terminierten Aktivität; Stornierung mindestens 24 Stunden im Voraus nach Ablauf des gesetzlichen Stornierungsrechts. – Unternehmensrichtlinie: Keine Rückerstattung allein wegen Sinneswandels. Eine kostenfreie Umbuchung kann nach Ziffer 4.12 beantragt werden. Die 24-Stunden-Regel ist keine Frist für eine Stornierung gegen Gelderstattung.",
+            "43. Nicht eingelöster leistungsbezogener Gutschein; Stornierung ausschließlich der Terminreservierung mindestens 24 Stunden im Voraus. – Unternehmensrichtlinie: Der Termin wird freigegeben und der Gutscheinanspruch kostenfrei wiederhergestellt, auch ohne Auswahl eines Ersatztermins. Es entstehen weder eine automatische Gelderstattung noch eine neue Stornierungsfrist.",
+            "44. Leistungsbezogener Gutschein; Stornierung ausschließlich der Terminreservierung weniger als 24 Stunden im Voraus. – Unternehmensrichtlinie: Kein automatischer Anspruch auf vollständige Wiederherstellung des Einlöseanspruchs. Es gelten die Ziffern 4.4.4 und 4.16; allein für die Stornierung werden nicht automatisch 150 ₪ erhoben.",
+            "45. Gutschein vor mehr als 14 Tagen gekauft, danach ein Termin reserviert; wenige Tage nach der Reservierung wird Gelderstattung beantragt. – Unternehmensrichtlinie: Die Terminreservierung setzt die Stornierungsfrist nicht neu in Gang. Ist das ursprüngliche Stornierungsrecht abgelaufen, besteht kein Erstattungsanspruch wegen Sinneswandels. Die Reservierung kann gemäß Ziffer 4.4 storniert oder umgebucht werden.",
+            "46. Kürzlich gekaufter Gutschein, mit dem anschließend ein Termin reserviert wurde; Stornierung des ursprünglichen Kaufs innerhalb der Stornierungsfrist. – Unternehmensrichtlinie: Geprüft werden der ursprüngliche Kauf sowie anwendbare Terminausnahmen, einschließlich der 7-Tage-Ausnahme, soweit sie greift. Die bloße Eingabe des Gutscheincodes lässt das Recht nicht erlöschen.",
+            "47. Wertgutschein oder Buchung mit Zuzahlung. – Unternehmensrichtlinie: Der Gutscheinkauf und das neue Geschäft bzw. die Zuzahlung werden gesondert geprüft. Rückerstattung oder Wiederherstellung des Guthabens richten sich nach den Ziffern 4.4.6 und 4.19 sowie dem geltenden Recht."
           ]
         },
         {
@@ -458,8 +494,8 @@
         },
         {
           "number": "6.4",
-          "text": "Soweit die Zahlungsdiensteverordnung (Payment Services (Exemption from Provisions of the Law) Regulations) Anwendung findet, erfüllt das Unternehmen die einschlägigen Pflichten zu Verlängerung, Benachrichtigungen, Guthabenauskunft und Einlösung. Bei verlängerungsfähigen Zahlungsinstrumenten ermöglicht das Unternehmen die Verlängerung für die gesetzlich vorgesehenen Zeiträume und Bedingungen, einschließlich 5 oder 10 Jahren je nach Art des Instruments und angesammeltem Guthaben, soweit diese Vorschriften anwendbar sind.",
-          "term": "Verlängerung und Benachrichtigung der Inhaber:"
+          "term": "Verlängerung der Gültigkeit und Benachrichtigung der Inhaber:",
+          "text": "Soweit die Zahlungsdiensteverordnung (Payment Services (Exemption from Provisions of the Law) Regulations) Anwendung findet, erfüllt das Unternehmen die einschlägigen Pflichten zu Gültigkeitsverlängerung, Benachrichtigungen, Guthabenauskunft und Einlösung. Soweit Regelung 3(a)(4)(b)–(c) Anwendung findet, erfolgt die Verlängerung auf Antrag des Inhabers für 5 Jahre ab Ablauf oder für 10 Jahre, wenn das Guthaben 150 ₪ übersteigt, vorbehaltlich der gesetzlichen Voraussetzungen; die Ausnahme für Gutscheine über eine bestimmte Leistung ohne ausgewiesenen Geldwert sowie Übergangsbestimmungen gelten nach Maßgabe des Gesetzes. Die Anwendbarkeit richtet sich nach der Ausgabestruktur sowie der Identität des Zahlungsdienstleisters und des Zahlungsempfängers. Die eigene Ausgabe eines Gutscheins oder dessen Einlösung ausschließlich beim Unternehmen lässt Rechte nach dem Verbraucherschutzgesetz oder vertragliche Verpflichtungen des Unternehmens für sich genommen nicht entfallen."
         },
         {
           "number": "6.5",
@@ -510,6 +546,11 @@
           "number": "6.14",
           "text": "Gutscheine, die § 14G des Verbraucherschutzgesetzes unterliegen, dürfen keinen nach dieser Vorschrift unzulässigen Einlösebeschränkungen unterworfen werden, einschließlich unzulässiger Einschränkungen bei Aktionen oder der Pflicht zur Vorlage einer Originalrechnung.",
           "term": "Gutschriftgutscheine und Aktionen:"
+        },
+        {
+          "number": "6.15",
+          "term": "Digitale Geschenkgutscheine:",
+          "text": "Ein vom Unternehmen ausgestellter digitaler Geschenkgutschein dient als Nachweis über den Anspruch auf Erhalt der darin angegebenen Leistung oder auf Einlösung des darin ausgewiesenen Geldwerts, entsprechend der Gutscheinart und den Transaktionsbedingungen. Ein Gutschein für eine bestimmte Leistung berechtigt den Inhaber zum Erhalt der konkret erworbenen Leistung und stellt kein allgemeines Geldguthaben und keine auszahlbare Einlage dar, sofern nicht ausdrücklich etwas anderes angegeben oder gesetzlich vorgeschrieben ist. Das Ausstellen des Gutscheins, dessen Versand per E-Mail oder über ein anderes Kommunikationsmittel, das Herunterladen, Ausdrucken oder die Übertragung an den beschenkten Empfänger begründen kein eigenständiges Recht auf Umwandlung in Bargeld und stellen für sich genommen weder eine tatsächliche Einlösung dar noch lassen sie ein gesetzliches Stornierungsrecht erlöschen. Die Stornierung des Kaufs eines digitalen Gutscheins unterliegt den Stornierungsrechten, Fristen und Ausnahmen nach geltendem Recht und Kapitel 4 dieser Bedingungen. Nach Ablauf des gesetzlichen Stornierungsrechts besteht allein wegen Sinneswandels kein Anspruch auf Rückerstattung, auch wenn der Gutschein noch nicht eingelöst, geöffnet oder an den beschenkten Empfänger übertragen wurde. Nachdem eine einmalige Leistung gemäß den Transaktionsbedingungen vollständig erbracht wurde, besteht allein wegen Sinneswandels kein Anspruch auf Rückerstattung – selbst wenn seit dem Kauf weniger als 14 Tage vergangen sind –, sofern das Gesetz nichts anderes vorsieht. Die Übertragung des Gutscheins an einen Dritten setzt die für die ursprüngliche Transaktion geltende Stornierungsfrist nicht neu in Gang und begründet für sich genommen kein zusätzliches Recht auf Rückerstattung. Bei einer rechtmäßigen Stornierung einer Transaktion darf das Unternehmen den Gutscheincode und den Leistungsanspruch im Umfang der erstatteten Gegenleistung entwerten, um eine mehrfache Nutzung und doppelte Rückerstattungen zu verhindern. Keine Bestimmung dieser Ziffer berührt gesetzliche Verbraucherrechte, einschließlich besonderer Stornierungsrechte sowie Rechte wegen Mängeln, Irreführung, Vertragswidrigkeit, Nichterbringung der Leistung oder einer Verletzung der Pflichten des Unternehmens. Für einen Gutschein, mit dem ein Termin reserviert wurde, gelten die Unterscheidungen nach Ziffer 4.4 zwischen der Stornierung des ursprünglichen Kaufs, der Stornierung ausschließlich der Terminreservierung, der Umbuchung und der tatsächlichen Einlösung. Die Ausstellung eines Gutscheins oder die Eingabe eines Codes stellt keine Leistungserbringung dar."
         }
       ]
     },
@@ -1115,7 +1156,7 @@
         },
         {
           "number": "21.6",
-          "text": "Das Unternehmen darf Nachweise über Transaktionen, Fassungen dieser Bedingungen, Buchungsbestätigungen, Zahlungen, Gutscheine, Stornierungsmitteilungen, Korrespondenz, Leistungserbringung und Erstattungsunterlagen gemäß dem Gesetz aufbewahren."
+          "text": "Das Unternehmen darf Nachweise über Transaktionen, Fassungen dieser Bedingungen, Buchungsbestätigungen, Zahlungen, Gutscheine, Stornierungsmitteilungen, Korrespondenz, Leistungserbringung und Erstattungsunterlagen gemäß dem Gesetz aufbewahren. Für Gutscheine darf das Unternehmen nach Maßgabe des Gesetzes Kauf, Übermittlung des Transaktionsdokuments, Terminreservierung, Stornierung der Terminreservierung, Wiederherstellung des Einlöseanspruchs, tatsächlichen Beginn und Abschluss der Leistung sowie Gelderstattungen gesondert dokumentieren. Ein Nachweis über Nichterscheinen wird nicht als Nachweis über eine tatsächliche Leistungserbringung dargestellt."
         },
         {
           "number": "21.7",
