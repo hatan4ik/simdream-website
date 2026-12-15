@@ -19,6 +19,37 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
     tuitionLabel: 'Course Tuition',
     tuitionNote: 'Full 8-week programme in ILS',
   },
+  whyUsBadge: 'WHY STUDY WITH US · 20 YEARS OF AVIATION INSTRUCTION',
+  whyUsTitle: 'Built From Experience — So You Don’t Learn the Hard Way',
+  whyUsLead:
+    'Most aspiring pilots start theory the hardest, most expensive way: memorizing disconnected question banks, struggling through unfamiliar technical English alone, or paying for flights and hotels abroad just to sit in a classroom. We learned those lessons firsthand. Drawing on 20 years of flight and ground instruction, we built this programme to optimize how you think about aviation theory from Day 1—so you arrive at exam day genuinely ready, not guessing.',
+  whyUsPillars: [
+    {
+      title: '20 Years of Teaching — Understanding Over Parrot Memorization',
+      description:
+        'Memorizing question banks like a parrot collapses the moment an exam rewords a question or an examiner asks "why?" on your oral checkride. Two decades of teaching pilots go into building true first-principles mastery across aerodynamics, weather, airspace, and performance.',
+    },
+    {
+      title: 'Master Professional Aviation English Before Test Day',
+      description:
+        'FAA regulations, sectional legends, weather briefings, and exam questions use strict technical English that trips up even fluent speakers. Over 8 weeks you train directly in authentic FAA handbook and exam terminology until reasoning in aviation English becomes second nature.',
+    },
+    {
+      title: 'Save Thousands on Overseas Travel — Study From Home',
+      description:
+        'Completing theory abroad burns budget on flights, hotels, car rentals, and idle waiting days before you ever step into a cockpit. Finish all 60 academic hours from Israel (Tel Aviv classroom, live online, or hybrid) and keep your overseas budget for real flight hours.',
+    },
+    {
+      title: 'Guided Computer-Based Exam Walkthrough',
+      description:
+        'We walk you step by step through the actual FAA computer-based knowledge exam format—working with the figure supplement, pacing E6B and performance calculations under time pressure, and avoiding classic distractor traps.',
+    },
+    {
+      title: 'Systematic Weak-Spot Diagnostics',
+      description:
+        'Instead of re-reading topics you already know, your instructor pinpoints your exact weak areas across all 16 ground lessons and drills them directly with targeted exercises and 1-on-1 clarification before exam day.',
+    },
+  ],
   overviewBadge: 'CLASSROOM ENVIRONMENT',
   overviewTitle: 'Real-World Aviation Knowledge Brought to Life',
   overview:

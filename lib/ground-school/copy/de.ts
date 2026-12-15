@@ -19,6 +19,37 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
     tuitionLabel: 'Kursgebühr',
     tuitionNote: 'Komplettes 8-Wochen-Programm in ILS',
   },
+  whyUsBadge: 'WARUM BEI UNS LERNEN · 20 JAHRE LUFTFAHRT-AUSBILDUNG',
+  whyUsTitle: 'Aus eigener Erfahrung gebaut — damit Sie nicht den harten Weg gehen',
+  whyUsLead:
+    'Die meisten Flugschüler starten die Theorie auf dem teuersten und mühsamsten Weg: Fragenkataloge ohne Verständnis auswendig lernen, allein mit technischem Fachenglisch kämpfen oder fürs Klassenzimmer ins Ausland fliegen. Wir haben diese Lektion selbst gelernt. Mit 20 Jahren Unterrichtserfahrung optimiert dieses Programm ab Tag 1, wie Sie über Luftfahrttheorie denken – für echte Prüfungsreife statt bloßem Raten.',
+  whyUsPillars: [
+    {
+      title: '20 Jahre Lehrerfahrung — Verstehen statt Auswendiglernen wie ein Papagei',
+      description:
+        'Reines Auswendiglernen bricht zusammen, sobald eine Prüfungsfrage umformuliert wird oder ein Prüfer im Oral-Check „Warum?“ fragt. Zwei Jahrzehnte Ausbildung vermitteln fundiertes Verständnis in Aerodynamik, Wetter, Luftraum und Leistung.',
+    },
+    {
+      title: 'Professionelles Luftfahrt-Englisch sicher beherrschen',
+      description:
+        'FAA-Vorschriften, Sectional-Legenden, Wetterberichte und Prüfungsfragen nutzen präzises Fachenglisch. In 8 Wochen trainieren Sie direkt mit der offiziellen FAA-Handbuchsprache – unterstützt von erfahrenen Instruktoren.',
+    },
+    {
+      title: 'Tausende an Reisekosten sparen — von zu Hause aus lernen',
+      description:
+        'Theorie im Ausland kostet Flüge, Hotels, Mietwagen und Wartezeiten noch vor der ersten Flugstunde. Absolvieren Sie alle 60 Unterrichtsstunden aus Israel (in Tel Aviv, live online oder hybrid) und investieren Sie Ihr Budget in echte Flugstunden.',
+    },
+    {
+      title: 'Geführte Vorbereitung auf die computergestützte Prüfung',
+      description:
+        'Wir führen Sie Schritt für Schritt durch den Ablauf des computergestützten FAA-Knowledge-Exam: Umgang mit dem Figurenheft, Zeitmanagement bei E6B- und Leistungsrechnungen sowie Erkennen typischer Ablenker.',
+    },
+    {
+      title: 'Gezielte Diagnose Ihrer Schwachstellen',
+      description:
+        'Statt bekannte Kapitel endlos zu wiederholen, erkennt Ihr Fluglehrer genau, wo in den 16 Lektionen noch Lücken bestehen, und schließt sie vor dem Prüfungstermin durch gezielte Übungen und 1:1-Klärung.',
+    },
+  ],
   overviewBadge: 'KLASSENZIMMER-ATMOSPHÄRE',
   overviewTitle: 'Luftfahrttheorie lebendig und praxisnah vermittelt',
   overview:

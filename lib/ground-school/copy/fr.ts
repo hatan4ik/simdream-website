@@ -19,6 +19,37 @@ export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
     tuitionLabel: 'Frais du cours',
     tuitionNote: 'Programme complet de 8 semaines en ILS',
   },
+  whyUsBadge: 'POURQUOI ÉTUDIER AVEC NOUS · 20 ANS D’ENSEIGNEMENT AÉRONAUTIQUE',
+  whyUsTitle: 'Conçu par expérience — pour ne pas apprendre à la dure',
+  whyUsLead:
+    'La plupart des élèves-pilotes abordent la théorie de la façon la plus coûteuse : apprendre des banques de questions par cœur sans comprendre, affronter seuls l’anglais technique ou voyager à l’étranger simplement pour suivre des cours en salle. Nous avons appris ces leçons sur le terrain. Forts de 20 ans d’enseignement aéronautique, nous avons conçu ce programme pour structurer votre façon de penser dès le premier jour et vous rendre réellement prêt pour l’examen.',
+  whyUsPillars: [
+    {
+      title: '20 ans de pédagogie — comprendre plutôt que réciter par cœur',
+      description:
+        'Réciter des réponses comme un perroquet échoue dès qu’une question est reformulée ou qu’un examinateur demande « pourquoi ? » à l’oral. Deux décennies d’instruction construisent une vraie maîtrise des principes d’aérodynamique, de météo, d’espace aérien et de performances.',
+    },
+    {
+      title: 'Maîtriser l’anglais aéronautique professionnel avant le jour J',
+      description:
+        'La réglementation FAA, les légendes de cartes Sectional, les bulletins météo et les énoncés d’examen utilisent un anglais technique exigeant. En 8 semaines, vous vous habituez à la terminologie officielle des manuels FAA avec un instructeur à vos côtés.',
+    },
+    {
+      title: 'Économiser des milliers en déplacements — étudier depuis chez vous',
+      description:
+        'Faire sa théorie à l’étranger engloutit votre budget en vols, hôtels, locations de voiture et jours d’attente avant même la première heure de vol. Terminez les 60 heures académiques depuis Israël (à Tel-Aviv, en direct en ligne ou hybride) et réservez votre budget aux heures en vol.',
+    },
+    {
+      title: 'Accompagnement pas à pas à l’examen sur ordinateur',
+      description:
+        'Nous vous guidons dans le déroulement réel de l’examen théorique informatisé de la FAA : exploitation du livret de figures, gestion du temps sur les calculs E6B et repérage des pièges classiques.',
+    },
+    {
+      title: 'Diagnostic précis de vos points faibles',
+      description:
+        'Au lieu de relire ce que vous maîtrisez déjà, votre instructeur identifie vos lacunes exactes parmi les 16 leçons et les travaille par exercices ciblés et échanges individuels avant l’examen.',
+    },
+  ],
   overviewBadge: 'ESPRIT DE CLASSE',
   overviewTitle: 'Des concepts aéronautiques ancrés dans le vol réel',
   overview:

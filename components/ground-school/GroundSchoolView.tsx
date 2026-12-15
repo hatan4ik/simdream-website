@@ -8,6 +8,7 @@ import { GroundSchoolHero } from './GroundSchoolHero';
 import { GroundSchoolMaterialsSection } from './GroundSchoolMaterialsSection';
 import { GroundSchoolRegistrationSection } from './GroundSchoolRegistrationSection';
 import { GroundSchoolSyllabusSection } from './GroundSchoolSyllabusSection';
+import { GroundSchoolWhyUsSection } from './GroundSchoolWhyUsSection';
 
 /**
  * FAA Private Pilot Ground School (8 weeks, 60 academic hours, GL1–GL16) page view.
@@ -21,6 +22,7 @@ export function GroundSchoolView() {
   return (
     <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-16 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <GroundSchoolHero copy={copy} language={language} />
+      <GroundSchoolWhyUsSection copy={copy} />
       <GroundSchoolCurriculumOverview copy={copy} />
       <GroundSchoolSyllabusSection copy={copy} />
       <GroundSchoolMaterialsSection copy={copy} />
