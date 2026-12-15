@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.78.0](https://github.com/hatan4ik/simdream-website/compare/v1.77.1...v1.78.0) (2026-12-15)
+
+
+### Features
+
+* **ground-school:** update tuition to 5,400 ILS across site and tests ([#697](https://github.com/hatan4ik/simdream-website/issues/697)) ([a20d6d6](https://github.com/hatan4ik/simdream-website/commit/a20d6d69e4474477b96c096aa522d24efdc707ee))
+
 ## [1.77.1](https://github.com/hatan4ik/simdream-website/compare/v1.77.0...v1.77.1) (2026-12-15)
 
 
