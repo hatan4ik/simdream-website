@@ -10,6 +10,23 @@
 
 ## Product changes by version
 
+### [v1.76.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.76.0) — 2026-12-15
+
+#### Features
+
+- **ground-school:** add 7-locale Why Study With Us 5-pillar section (#685) (b78f822)
+- **refund:** upgrade /refund cancellation flow to /rules Chapter 4 engine (#686) (e02b827)
+
+#### Bug Fixes
+
+- **legal,refund:** align privacy policy, checkout validation, /gifts validity, refund rules, and staging legal check (#684) (2924929)
+
+#### Performance Improvements
+
+- **worker:** load SSR i18n namespaces from static assets and split legal UI copy into JSON namespaces (#683) (bf495dc)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.76.0).
+
 ### [v1.75.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.75.0) — 2026-12-15
 
 #### Features
