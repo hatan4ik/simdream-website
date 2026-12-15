@@ -7,15 +7,12 @@ import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { hasUsableValue, isProduction } from '@/lib/config/server-env';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { isSupportedLanguage } from '@/lib/i18n/language-preference';
-import { rateLimitClientAddress, type RateLimitRule } from '@/lib/security/rate-limit';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
-import { throttleRules } from '@/lib/security/throttle';
-import { escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
+import { isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 import { isCalendarDate } from '@/lib/utils';
 import { getManagedWixAppCredentials } from '@/lib/wix/managed-app-auth';
 import { evaluateRefundEligibility } from './eligibility';
 import {
-  REFUND_POLICY,
   REFUND_PRODUCT_KINDS,
   REFUND_PURCHASE_CHANNELS,
   REFUND_REASONS,
@@ -26,7 +23,7 @@ import {
   type RefundPurchaseChannel,
   type RefundReason,
 } from './policy';
-import { formatRefundIls } from './presenter';
+import { staffNoticeHtml } from './staff-notice';
 import {
   REFUND_FIELD_LIMITS as L,
   checkEmail,
@@ -44,7 +41,6 @@ const REF_LENGTH = 6;
 const REFUND_MAX_BODY_BYTES = 16 * 1024;
 const MAX_RECENT_IDS = 500;
 const DEDUPE_TTL_MS = 30 * 60 * 1_000;
-const SHARED_IP_FALLBACK_LIMIT = 60;
 
 /** Reference a customer quotes (`RF-` + 6 Crockford-like chars without 0/O/1/I). */
 function generateRefundReference(): string {
@@ -165,17 +161,6 @@ export async function readRefundJson(request: Request): Promise<{ body: unknown 
   return read.ok ? { body: read.body } : { error: read.response };
 }
 
-export function throttleRefundRequest(rules: RateLimitRule[]): Promise<NextResponse | null> {
-  return throttleRules(rules, {
-    tooManyMessage: 'Too many requests. Please wait and try again.',
-    unavailableMessage: 'Refund requests are temporarily unavailable. Please try again shortly.',
-    errorLogLabel: 'Refund request rate limiter failed.',
-    sequential: true,
-    sharedIpFallbackLimit: SHARED_IP_FALLBACK_LIMIT,
-  });
-}
-
-export const refundClientAddress = rateLimitClientAddress;
 export const isRefundMailConfigured = (): boolean => isSendgridConfiguredNow();
 
 export function refundInbox(): string {
@@ -184,58 +169,6 @@ export function refundInbox(): string {
 }
 
 const senderEmail = (): string => process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || 'info@simdream.co.il';
-const row = (label: string, value: string) =>
-  `<tr><td style="padding:6px 12px;color:#475569;vertical-align:top">${escapeHtml(label)}</td><td style="padding:6px 12px;color:#0f172a">${value}</td></tr>`;
-
-function formatAmountRow(request: StoredRefundRequest): string {
-  const { amounts } = request.evaluation;
-  if (request.paidIls === null) return 'unknown';
-  const source = request.verification === 'wix_verified' ? 'verified from order' : 'customer-entered, verify against invoice';
-  if (amounts.estimatedNetRefundIls !== undefined && amounts.cancellationFeeIls !== undefined) {
-    return `${formatRefundIls(request.paidIls)} (${source}) — fee ${formatRefundIls(amounts.cancellationFeeIls)}, est. refund ${formatRefundIls(amounts.estimatedNetRefundIls)}`;
-  }
-  return `${formatRefundIls(request.paidIls)} (${source})`;
-}
-
-function staffNoticeHtml(request: StoredRefundRequest): string {
-  const { evaluation } = request;
-  const session = request.sessionDate
-    ? `${request.sessionDate}${request.sessionTime ? ` ${request.sessionTime}` : ''}${evaluation.facts.sessionTimeAssumed ? ' (time assumed)' : ''}`
-    : 'not given';
-  const checkText =
-    request.verification === 'wix_verified'
-      ? 'VERIFIED against order system (date & amount matched)'
-      : 'NOT verified, check the order by hand';
-  const orderDateText = request.orderDate
-    ? `${request.orderDate}${request.verification === 'wix_verified' ? ' (verified)' : ' (unverified)'}`
-    : 'unknown';
-  const rows = [
-    row('Reference', `<strong>${escapeHtml(request.reference)}</strong>`),
-    row('Priority', escapeHtml(request.priority.toUpperCase())),
-    row('Likely outcome', `${escapeHtml(evaluation.outcome)} (rules ${escapeHtml(evaluation.clauses.join(', ') || 'none')}; ${escapeHtml(evaluation.coverage)} coverage)`),
-    row('Order check', escapeHtml(checkText)),
-    row('Product', escapeHtml(request.productKind)),
-    row('Purchase channel', escapeHtml(request.purchaseChannel)),
-    row('Protected consumer (§14C1)', escapeHtml(request.extendedConsumerRight ? 'Yes — verify certificate if needed (Clause 4.20)' : 'No')),
-    row('Order / Invoice ref', escapeHtml(request.orderReference)),
-    row('Purchase date', escapeHtml(orderDateText)),
-    row('Paid & est. refund', escapeHtml(formatAmountRow(request))),
-    row('Session', escapeHtml(session)),
-    row('Reason', escapeHtml(request.reason)),
-    row('Name', escapeHtml(request.contactName)),
-    row('Email', escapeHtml(request.email)),
-    row('Phone', escapeHtml(request.phone)),
-    row('Language', escapeHtml(request.language)),
-    row('Flags', escapeHtml(evaluation.staff.flags.join(', ') || 'none')),
-    row('Message', request.message ? escapeHtml(request.message).replace(/\n/g, '<br>') : '-'),
-  ].join('');
-  return `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#0f172a">
-  <h2 style="margin:0 0 12px">Refund request ${escapeHtml(request.reference)}</h2>
-  <p style="color:#475569">Nothing has been refunded or changed. The outcome below is the rules' likely result, for triage only.</p>
-  <table style="border-collapse:collapse;width:100%;background:#f8fafc">${rows}</table>
-  <p style="color:#475569;font-size:13px">Rules: ${escapeHtml(FACILITY_INFO.primaryDomain + REFUND_POLICY.rulesPath)}</p>
-</div>`;
-}
 
 async function sendRefundStaffNotice(request: StoredRefundRequest): Promise<boolean> {
   if (!isSendgridConfiguredNow()) return false;
@@ -294,17 +227,25 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
   let resolvedSessionDate = submission.sessionDate ?? null;
   let resolvedSessionTime = submission.sessionTime ?? null;
   let alreadyCanceled = false;
+  let sessionDateOverriddenFromOrder = false;
 
   if (resolvedOrderDate && getManagedWixAppCredentials()) {
     try {
-      const lookup = await lookupWixOrderForRefund(submission.orderReference, resolvedOrderDate);
+      const lookup = await lookupWixOrderForRefund(submission.orderReference, resolvedOrderDate, submission.email);
       if (lookup.status === 'matched') {
         verification = 'wix_verified';
         resolvedOrderDate = lookup.orderDate;
         resolvedPaidIls = lookup.paidIls;
         alreadyCanceled = lookup.alreadyCanceled;
-        resolvedSessionDate ??= lookup.sessionDate;
-        resolvedSessionTime ??= lookup.sessionTime;
+        if (lookup.sessionDate) {
+          const submittedDateChanged = Boolean(submission.sessionDate && submission.sessionDate !== lookup.sessionDate);
+          const submittedTimeChanged = Boolean(submission.sessionTime && submission.sessionTime !== lookup.sessionTime);
+          if (submittedDateChanged || submittedTimeChanged) {
+            sessionDateOverriddenFromOrder = true;
+          }
+          resolvedSessionDate = lookup.sessionDate;
+          resolvedSessionTime = lookup.sessionTime;
+        }
       }
     } catch {
       // Never block a statutory cancellation submission if upstream lookup fails (Clauses 4.21–4.22).
@@ -331,6 +272,9 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
   });
   if (verification === 'unverified' && !evaluation.staff.flags.includes('order_not_verified')) {
     evaluation.staff.flags.push('order_not_verified');
+  }
+  if (sessionDateOverriddenFromOrder && !evaluation.staff.flags.includes('session_date_overridden_from_order')) {
+    evaluation.staff.flags.push('session_date_overridden_from_order');
   }
 
   const reference = generateRefundReference();

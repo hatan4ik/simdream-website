@@ -125,7 +125,7 @@ export function useRefundForm(language: string) {
     requestId.current = null; // an edited request is a new request
     setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
     setBanner(null);
-    if (field === 'orderReference' || field === 'orderDate') {
+    if (field === 'orderReference' || field === 'orderDate' || field === 'email') {
       setLookupState((current) => (current.status === 'idle' ? current : { status: 'idle' }));
     }
     setValues((current) => {
@@ -143,11 +143,13 @@ export function useRefundForm(language: string) {
     const refError = checkOrderReference(values.orderReference);
     const dateEmpty = !values.orderDate.trim();
     const dateError = dateEmpty ? 'required' : checkOrderDate(values.orderDate);
-    if (refError || dateError) {
+    const emailError = checkEmail(values.email);
+    if (refError || dateError || emailError) {
       setErrors((current) => ({
         ...current,
         ...(refError ? { orderReference: refError } : {}),
         ...(dateError ? { orderDate: dateError } : {}),
+        ...(emailError ? { email: emailError } : {}),
       }));
       setLookupState({ status: 'need_both' });
       setFocusTick((tick) => tick + 1);
@@ -162,6 +164,7 @@ export function useRefundForm(language: string) {
         body: JSON.stringify({
           orderReference: normalizeOrderReference(values.orderReference),
           orderDate: values.orderDate.trim(),
+          email: values.email.trim(),
         }),
       });
       if (!response.ok) {
@@ -213,7 +216,7 @@ export function useRefundForm(language: string) {
     } catch {
       setLookupState({ status: 'unavailable' });
     }
-  }, [values.orderReference, values.orderDate]);
+  }, [values.orderReference, values.orderDate, values.email]);
 
   /** The policy's answer for what has been entered so far, or null while there is not enough to say. */
   const evaluation: RefundEvaluation | null = useMemo(() => {

@@ -1,17 +1,19 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { scopeRule, throttleRequest } from '@/lib/security/throttle';
 import { isCalendarDate } from '@/lib/utils';
 import { validationError } from '@/lib/validation';
 import {
+  REFUND_FIELD_LIMITS as L,
+  checkEmail,
   checkOrderReference,
   normalizeOrderReference,
 } from '@/lib/refund/validation';
 import {
   lookupWixOrderForRefund,
+  parseWixOrderNumber,
   readRefundJson,
-  refundClientAddress,
   rejectCrossOrigin,
-  throttleRefundRequest,
 } from '@/lib/refund/server';
 
 export const runtime = 'nodejs';
@@ -27,12 +29,17 @@ const refundLookupSchema = z.object({
     .string()
     .trim()
     .refine(isCalendarDate, 'Use a real calendar date (YYYY-MM-DD).'),
+  email: z
+    .string()
+    .trim()
+    .max(L.emailMax)
+    .refine((value) => checkEmail(value) === null, 'Enter a valid email address.'),
 });
 
 /**
  * Privacy-preserving Chapter 4 order lookup.
- * Requires BOTH invoice/order number AND exact purchase date (Israel calendar), returns ZERO PII,
- * and collapses unknown order vs. mismatched date into `{ status: 'not_found' }`.
+ * Requires invoice/order number, exact purchase date (Israel calendar), AND buyer email;
+ * returns ZERO PII and collapses unknown order / mismatched date / mismatched email into `{ status: 'not_found' }`.
  */
 export async function POST(request: Request) {
   const crossOrigin = rejectCrossOrigin(request);
@@ -46,11 +53,16 @@ export async function POST(request: Request) {
     return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });
   }
 
-  const limited = await throttleRefundRequest([
-    { scope: 'refund-lookup-ip', subject: refundClientAddress(request), limit: 20, windowSeconds: 60 * 60 },
-  ]);
+  const orderSubject = parseWixOrderNumber(parsed.data.orderReference) ?? parsed.data.orderReference.toLowerCase();
+  const limited = await throttleRequest(request, 'refund-lookup-ip', {
+    extraRules: [scopeRule('refund-lookup-order', orderSubject)],
+    tooManyMessage: 'Too many requests. Please wait and try again.',
+    unavailableMessage: 'Refund requests are temporarily unavailable. Please try again shortly.',
+    errorLogLabel: 'Refund request rate limiter failed.',
+    sequential: true,
+  });
   if (limited) return limited;
 
-  const result = await lookupWixOrderForRefund(parsed.data.orderReference, parsed.data.orderDate);
+  const result = await lookupWixOrderForRefund(parsed.data.orderReference, parsed.data.orderDate, parsed.data.email);
   return NextResponse.json(result, { status: 200, headers: NO_STORE });
 }

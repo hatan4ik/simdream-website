@@ -7,7 +7,6 @@ export {
   REFUND_PRODUCT_KINDS,
   REFUND_PURCHASE_CHANNELS,
   computeCancellationFee,
-  type CancellationFeeBreakdown,
   type RefundEvaluation,
   type RefundProductKind,
   type RefundPurchaseChannel,
@@ -36,8 +35,6 @@ export {
   formatInstantInIsrael,
   formatRefundIls,
   formatSessionDate,
-  type PanelAmountSummary,
   type PanelTone,
-  type PanelView,
 } from './presenter';
 export type { RefundCopy } from './copy/refund-copy-types';

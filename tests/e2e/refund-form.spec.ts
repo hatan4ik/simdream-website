@@ -101,9 +101,10 @@ test.describe('refund request form', () => {
     await expect(next(page)).toBeVisible();
   });
 
-  test('looks up an invoice + purchase date live and shows exact Section 4 net refund breakdown (and already-canceled state)', async ({ page }) => {
+  test('looks up an invoice + purchase date + buyer email live and shows exact Section 4 net refund breakdown (and already-canceled state)', async ({ page }) => {
     await page.route('**/api/refund-requests/lookup', async (route) => {
-      const body = route.request().postDataJSON() as { orderReference: string; orderDate: string };
+      const body = route.request().postDataJSON() as { orderReference: string; orderDate: string; email: string };
+      expect(body.email).toBe('dana@example.com');
       if (body.orderReference === '#10042') {
         return route.fulfill({
           status: 200,
@@ -141,6 +142,7 @@ test.describe('refund request form', () => {
     await openForm(page);
     await page.getByTestId('refund-order-ref').fill('#10042');
     await page.getByTestId('refund-order-date').fill(israelDate(-3));
+    await page.getByTestId('refund-email').fill('dana@example.com');
     await page.getByTestId('refund-check-eligibility').click();
 
     await expect(page.locator('[data-refund-lookup="matched"]')).toContainText('#10042');
@@ -259,7 +261,9 @@ test.describe('refund request form', () => {
     // The test server has no email transport, so the page must not claim an email went out.
     await expect(page.getByText('We could not email you a copy, so please keep this reference.')).toBeVisible();
     await expect(page.getByText(/We emailed a copy/)).toHaveCount(0);
-    await expect(page.getByText('The rules (clause 4.23) allow up to 14 days to reply to a written request.')).toBeVisible();
+    await expect(
+      page.getByText('Under Clause 4.23, lawful refunds are processed within 14 days for distance purchases, or up to 7 business days for in-person purchases (Reg. 4(a)).')
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy reference' })).toBeVisible();
     await page.getByRole('button', { name: 'Print or save as PDF' }).click();

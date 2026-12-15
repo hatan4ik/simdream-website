@@ -7,20 +7,19 @@ import sitemap from '@/app/sitemap';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { loadRefundCopy, refundCopyFor } from '@/lib/refund/copy';
 import { evaluateRefundEligibility } from '@/lib/refund/eligibility';
+import { isIsraelNonRestDay, isIsraelStatutoryHoliday, subtractIsraelNonRestDays } from '@/lib/refund/israel-non-rest-days';
 import { describeEvaluation, formatInstantInIsrael, formatSessionDate } from '@/lib/refund/presenter';
 import {
   computeSubscriptionRefund,
-  isBusinessDay,
   REFUND_POLICY,
-  subtractBusinessDays,
   type RefundEligibilityInput,
 } from '@/lib/refund/policy';
 import {
   RefundInProgressError,
   resetRefundRequestsForTests,
   submitRefundRequest,
-  throttleRefundRequest,
 } from '@/lib/refund/service';
+import * as wixOrderLookup from '@/lib/refund/wix-order-lookup';
 import {
   calendarDaysBetween,
   israelLocalToInstant,
@@ -29,7 +28,9 @@ import {
   weekdayOf,
 } from '@/lib/scheduler/israel-clock';
 import * as rateLimit from '@/lib/security/rate-limit';
+import { scopeRule, throttleRequest } from '@/lib/security/throttle';
 import * as sendgridTransport from '@/lib/sendgrid-transport';
+import * as managedAppAuth from '@/lib/wix/managed-app-auth';
 import { buildLlmsTxt } from '@/lib/seo/llms-txt';
 import { PUBLIC_SITE_ROUTES } from '@/lib/seo/site-routes';
 import { addDaysToYmd as shiftCalendarDate, isCalendarDate } from '@/lib/utils';
@@ -381,14 +382,40 @@ describe('refund service and notification hygiene', () => {
     expect(await submitRefundRequest(retrySub, new Date('2026-12-03T10:05:05Z'))).toMatchObject({ duplicate: false, acknowledged: false });
   });
 
-  it('fails closed with 503 on rate-limiter error and isolates receipts by email/orderReference', async () => {
+  it('fails closed with 503 on rate-limiter error, enforces lookup ceilings without 3x fallback, and isolates receipts by email/orderReference', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(rateLimit, 'consumeRateLimit').mockRejectedValueOnce(new Error('limiter backend down'));
-    const res = await throttleRefundRequest([{ scope: 'refund-submit-ip', subject: '203.0.113.77', limit: 8, windowSeconds: 3600 }]);
+    const res = await throttleRequest(
+      new Request('https://simdream.co.il/api/refund-requests', { headers: { 'x-forwarded-for': '203.0.113.77' } }),
+      'refund-submit-ip',
+      {
+        tooManyMessage: 'Too many requests. Please wait and try again.',
+        unavailableMessage: 'Refund requests are temporarily unavailable. Please try again shortly.',
+        errorLogLabel: 'Refund request rate limiter failed.',
+        sequential: true,
+      }
+    );
     expect(res?.status).toBe(503);
     expect(res?.headers.get('cache-control')).toBe('no-store');
     expect(await res?.json()).toEqual({ error: 'Refund requests are temporarily unavailable. Please try again shortly.' });
     expect(errorSpy).toHaveBeenCalledWith('Refund request rate limiter failed.');
+
+    // Unknown-client lookup must stay capped at 20/hr (never widened to 60/hr) and per-order at 10/hr.
+    rateLimit.resetInMemoryRateLimitsForTests();
+    for (let i = 0; i < 20; i += 1) {
+      const blocked = await throttleRequest(
+        new Request('https://simdream.co.il/api/refund-requests/lookup', { method: 'POST' }),
+        'refund-lookup-ip',
+        { extraRules: [scopeRule('refund-lookup-order', `100${i}`)], sequential: true }
+      );
+      expect(blocked).toBeNull();
+    }
+    const lookup21 = await throttleRequest(
+      new Request('https://simdream.co.il/api/refund-requests/lookup', { method: 'POST' }),
+      'refund-lookup-ip',
+      { extraRules: [scopeRule('refund-lookup-order', '99999')], sequential: true }
+    );
+    expect(lookup21?.status).toBe(429);
 
     vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
     const staffSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
@@ -399,6 +426,46 @@ describe('refund service and notification hygiene', () => {
     expect([a.duplicate, b.duplicate, c.duplicate]).toEqual([false, false, false]);
     expect(new Set([a.reference, b.reference, c.reference]).size).toBe(3);
     expect(staffSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('overwrites client-supplied sessionDate/sessionTime from verified Wix order and records discrepancy flag', async () => {
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
+    const staffSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({
+      clientId: 'cid',
+      clientSecret: 'sec',
+      instanceId: 'inst',
+    });
+    const lookupSpy = vi.spyOn(wixOrderLookup, 'lookupWixOrderForRefund').mockResolvedValueOnce({
+      status: 'matched',
+      orderNumber: '10042',
+      orderDate: '2026-12-01',
+      paidIls: 690,
+      alreadyRefundedIls: 0,
+      alreadyCanceled: false,
+      detectedProductKind: 'flight',
+      sessionDate: '2026-12-05',
+      sessionTime: '14:00',
+    });
+
+    const receipt = await submitRefundRequest(
+      makeSubmission({
+        clientRequestId: '44444444-4444-4444-8444-444444444444',
+        orderReference: '#10042',
+        orderDate: '2026-12-01',
+        // Client tries to spoof a far-future session date to appear eligible for a cash refund:
+        sessionDate: '2026-12-30',
+        sessionTime: '18:00',
+      }),
+      at('2026-12-03', '10:00')
+    );
+
+    expect(lookupSpy).toHaveBeenCalledWith('#10042', '2026-12-01', 'aviad@example.com');
+    // Server-authoritative sessionDate (2026-12-05, within 7 non-rest days) overrides spoofed 2026-12-30:
+    expect(receipt.evaluation.outcome).toBe('reschedule_free');
+    const html = String(staffSpy.mock.calls[0]?.[0]?.html ?? '');
+    expect(html).toContain('2026-12-05 14:00');
+    expect(html).toContain('session_date_overridden_from_order');
   });
 });
 
@@ -441,15 +508,36 @@ describe('Israel wall-clock, business days, subscription refund & policy constan
 
   it('treats Sun–Fri as statutory non-rest days (Saturday skipped) and counts back accurately', () => {
     // 2026-12-06..12 = Sun, Mon, Tue, Wed, Thu, Fri (non-rest), Sat (rest)
-    expect(['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'].map(isBusinessDay))
+    expect(['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'].map(isIsraelNonRestDay))
       .toEqual([true, true, true, true, true, true, false]);
     for (const [date, days, expected] of [
       ['2026-12-10', 2, '2026-12-08'], ['2026-12-14', 2, '2026-12-11'], ['2026-12-13', 2, '2026-12-10'],
       ['2026-12-12', 2, '2026-12-10'], ['2026-12-11', 2, '2026-12-09'], ['2026-12-08', 2, '2026-12-06'],
       ['2026-12-10', 0, '2026-12-10'],
     ] as const) {
-      expect(subtractBusinessDays(date, days)).toBe(expected);
+      expect(subtractIsraelNonRestDays(date, days)).toBe(expected);
     }
+
+    // Native Intl Hebrew calendar matches 100% of the 45 statutory dates across all 1,826 days of 2026–2030 + 2031/2032.
+    const expected2026To2030 = [
+      '2026-04-02', '2026-04-08', '2026-04-22', '2026-05-22', '2026-09-12', '2026-09-13', '2026-09-21', '2026-09-26', '2026-10-03',
+      '2027-04-22', '2027-04-28', '2027-05-12', '2027-06-11', '2027-10-02', '2027-10-03', '2027-10-11', '2027-10-16', '2027-10-23',
+      '2028-04-11', '2028-04-17', '2028-05-02', '2028-05-31', '2028-09-21', '2028-09-22', '2028-09-30', '2028-10-05', '2028-10-12',
+      '2029-03-31', '2029-04-06', '2029-04-19', '2029-05-20', '2029-09-10', '2029-09-11', '2029-09-19', '2029-09-24', '2029-10-01',
+      '2030-04-18', '2030-04-24', '2030-05-08', '2030-06-07', '2030-09-28', '2030-09-29', '2030-10-07', '2030-10-12', '2030-10-19',
+    ];
+    const actual2026To2030: string[] = [];
+    for (let cursor = '2026-01-01'; cursor <= '2030-12-31'; cursor = shiftCalendarDate(cursor, 1)) {
+      if (isIsraelStatutoryHoliday(cursor)) actual2026To2030.push(cursor);
+    }
+    expect(actual2026To2030).toEqual(expected2026To2030);
+
+    // 2031 & 2032 (beyond the former 2026–2030 table, including Sat 5 Iyar → Thu 3 Iyar in 2032)
+    expect(isIsraelStatutoryHoliday('2031-04-08')).toBe(true); // Pesach I
+    expect(isIsraelStatutoryHoliday('2031-04-29')).toBe(true); // Yom HaAtzmaut (Tue 6 Iyar, deferred from Mon)
+    expect(isIsraelStatutoryHoliday('2031-09-27')).toBe(true); // Yom Kippur
+    expect(isIsraelStatutoryHoliday('2032-04-15')).toBe(true); // Yom HaAtzmaut (Thu 3 Iyar, advanced from Sat)
+    expect(isIsraelStatutoryHoliday('2032-04-17')).toBe(false); // Sat 5 Iyar is not Yom HaAtzmaut
   });
 
   it.each<[Parameters<typeof computeSubscriptionRefund>[0], ReturnType<typeof computeSubscriptionRefund>]>([
@@ -489,7 +577,7 @@ describe('Israel wall-clock, business days, subscription refund & policy constan
     expect(REFUND_POLICY.subscription.clause).toBe('7.4');
     expect(REFUND_POLICY.subscription.fullSessionPriceIls).toEqual({ 30: 450, 60: 690, 90: 850 });
     expect(REFUND_POLICY.centreFault).toEqual({ clauses: ['4.11', '13.4'], refundPercent: 100 });
-    expect(REFUND_POLICY.response).toMatchObject({ clause: '4.23', days: 14 });
+    expect(REFUND_POLICY.response).toMatchObject({ clause: '4.23', days: 14, inPersonBusinessDays: 7 });
 
     const price = (m: number) =>
       SIMULATOR_PACKAGES.find((p) => p.durationMinutes === m && !p.id.includes('pro') && !p.id.includes('fear'))?.priceIls;
