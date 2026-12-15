@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.77.0](https://github.com/hatan4ik/simdream-website/compare/v1.76.1...v1.77.0) (2026-12-15)
+
+
+### Features
+
+* **legal:** adopt 2026.12.2 (Rev2) Terms across all 7 locales and bump legal/consent versions ([#693](https://github.com/hatan4ik/simdream-website/issues/693)) ([a7cb9ae](https://github.com/hatan4ik/simdream-website/commit/a7cb9ae251b80bf878a1189179ba6b3d19f94d2b))
+
 ## [1.76.1](https://github.com/hatan4ik/simdream-website/compare/v1.76.0...v1.76.1) (2026-12-15)
 
 
