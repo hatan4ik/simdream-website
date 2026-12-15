@@ -13,22 +13,31 @@ export const REFUND_FIELD_LIMITS = {
   phoneMin: 6,
   phoneMax: 32,
   messageMax: 1_000,
+  maxPaidIls: 100_000,
 } as const;
 
-const ORDER_REFERENCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _\-./#]*$/;
+const ORDER_REFERENCE_PATTERN = /^#?[A-Za-z0-9][A-Za-z0-9 _\-./#]*$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_PATTERN = /^[0-9+()\-.\s]+$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const PAID_ILS_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 
 /** Which reasons make sense for which product, in display order. */
 export const REFUND_REASONS_BY_KIND: Readonly<Record<RefundProductKind, readonly RefundReason[]>> = {
   flight: ['change_of_plans', 'illness', 'centre_fault', 'duplicate_payment', 'other'],
+  pro_flight: ['change_of_plans', 'illness', 'centre_fault', 'duplicate_payment', 'other'],
   voucher: ['gift_voucher', 'duplicate_payment', 'other'],
+  voucher_booking: ['change_of_plans', 'illness', 'centre_fault', 'gift_voucher', 'other'],
   subscription: ['subscription', 'illness', 'centre_fault', 'duplicate_payment', 'other'],
 };
 
 export function reasonFitsProduct(kind: RefundProductKind, reason: RefundReason): boolean {
   return REFUND_REASONS_BY_KIND[kind].includes(reason);
+}
+
+/** True for product kinds that carry a scheduled simulator session date/time. */
+export function hasSessionFields(kind: RefundProductKind): boolean {
+  return kind === 'flight' || kind === 'pro_flight' || kind === 'voucher_booking';
 }
 
 export type FieldErrorCode = 'required' | 'invalid';
@@ -66,15 +75,31 @@ export function checkName(value: string): FieldErrorCode | null {
   return name.length > REFUND_FIELD_LIMITS.nameMax ? 'invalid' : null;
 }
 
-/** An optional session date: empty is fine, anything else must be a real calendar date. */
+/** An optional calendar date: empty is fine, anything else must be a real `YYYY-MM-DD`. */
 export function checkSessionDate(value: string): FieldErrorCode | null {
   const date = value.trim();
   if (!date) return null;
   return isCalendarDate(date) ? null : 'invalid';
 }
 
+export const checkOrderDate = checkSessionDate;
+
 export function checkSessionTime(value: string): FieldErrorCode | null {
   const time = value.trim();
   if (!time) return null;
   return TIME_PATTERN.test(time) ? null : 'invalid';
+}
+
+/** Parses an optional ILS amount string (`"690"` or `"655.50"`) to a finite number or null. */
+export function parsePaidIls(value: string): number | null {
+  const cleaned = value.trim().replace(/[,₪\s]/g, '');
+  if (!cleaned || !PAID_ILS_PATTERN.test(cleaned)) return null;
+  const amount = Number(cleaned);
+  if (!Number.isFinite(amount) || amount < 0 || amount > REFUND_FIELD_LIMITS.maxPaidIls) return null;
+  return Math.round(amount * 100) / 100;
+}
+
+export function checkPaidIls(value: string): FieldErrorCode | null {
+  if (!value.trim()) return null;
+  return parsePaidIls(value) === null ? 'invalid' : null;
 }

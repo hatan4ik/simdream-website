@@ -86,8 +86,45 @@ describe('POST /api/refund-requests', () => {
     expect(response.body).toMatchObject({
       duplicate: false,
       acknowledged: false,
-      evaluation: { outcome: 'full_refund_possible', clauses: ['4.3', '4.12'], alsoPossible: ['reschedule_free'], urgent: false },
+      evaluation: {
+        outcome: 'full_refund_possible',
+        clauses: ['4.3', '4.10', '4.23', '4.12'],
+        alsoPossible: ['reschedule_free'],
+        urgent: false,
+      },
     });
+  });
+
+  it('computes net refund and includes Chapter 4 metadata in staff email when orderDate, paidIls, and §14C1 are provided', async () => {
+    mockMail();
+    await loadApp({ env: MAIL_ENV });
+    const api = await routes();
+
+    const response = await api.post(
+      submission({
+        productKind: 'pro_flight',
+        purchaseChannel: 'distance',
+        extendedConsumerRight: true,
+        orderDate: '2026-10-15',
+        paidIls: 950,
+        sessionDate: '2026-11-20',
+        sessionTime: '18:30',
+      })
+    );
+
+    expect(response.status).toBe(201);
+    expect(response.body.evaluation).toMatchObject({
+      outcome: 'full_refund_possible',
+      clauses: ['4.5', '4.20', '4.10', '4.23', '4.12'],
+      cancellationFeeIls: 47.5,
+      estimatedNetRefundIls: 902.5,
+    });
+    const staff = sent.find((mail) => mail.to === 'desk@simdream.co.il');
+    expect(staff?.html).toContain('pro_flight');
+    expect(staff?.html).toContain('2026-10-15');
+    expect(staff?.html).toContain('₪950');
+    expect(staff?.html).toContain('₪902.50');
+    expect(staff?.html).toContain('Clause 4.20');
   });
 
   it('returns the same reference for a retry with the same clientRequestId', async () => {
@@ -366,5 +403,70 @@ describe('POST /api/refund-requests when the service fails', () => {
 
     expect(response.status).toBe(503);
     expect(logged).toEqual([['Refund request failed', 'unknown']]);
+  });
+});
+
+describe('POST /api/refund-requests/lookup', () => {
+  async function lookupPost(body: unknown, headers: Record<string, string> = {}) {
+    const { POST } = await import('@/app/api/refund-requests/lookup/route');
+    return readJson<Record<string, unknown>>(await POST(apiRequest('/api/refund-requests/lookup', { body, headers })));
+  }
+
+  it('validates orderReference + orderDate, rejects cross-origin, and returns unavailable gracefully without credentials', async () => {
+    await loadApp({ reuseModules: true });
+
+    const cross = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' }, { origin: 'https://evil.example' });
+    expect(cross.status).toBe(403);
+
+    const missingDate = await lookupPost({ orderReference: '#10042' });
+    expect(missingDate.status).toBe(400);
+    expect(Object.keys(missingDate.body.fields as object)).toContain('orderDate');
+
+    const badRef = await lookupPost({ orderReference: '<script>', orderDate: '2026-11-01' });
+    expect(badRef.status).toBe(400);
+
+    const ok = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' });
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe('no-store');
+    expect(ok.body).toEqual({ status: 'unavailable' });
+  });
+
+  it('returns matched non-PII facts from lookupWixOrderForRefund and enforces IP throttling (20/hr)', async () => {
+    vi.doMock('@/lib/refund/server', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/refund/server')>()),
+      lookupWixOrderForRefund: vi.fn(async () => ({
+        status: 'matched' as const,
+        orderNumber: '10042',
+        orderDate: '2026-11-01',
+        paidIls: 690,
+        alreadyRefundedIls: 0,
+        alreadyCanceled: false,
+        detectedProductKind: 'flight' as const,
+        sessionDate: '2026-11-20',
+        sessionTime: '18:30',
+      })),
+    }));
+    await loadApp();
+
+    const ipHeader = { 'x-forwarded-for': '203.0.113.88' };
+    const first = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' }, ipHeader);
+    expect(first.status).toBe(200);
+    expect(first.body).toEqual({
+      status: 'matched',
+      orderNumber: '10042',
+      orderDate: '2026-11-01',
+      paidIls: 690,
+      alreadyRefundedIls: 0,
+      alreadyCanceled: false,
+      detectedProductKind: 'flight',
+      sessionDate: '2026-11-20',
+      sessionTime: '18:30',
+    });
+
+    for (let i = 1; i < 20; i += 1) {
+      expect((await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' }, ipHeader)).status).toBe(200);
+    }
+    const throttled = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01' }, ipHeader);
+    expect(throttled.status).toBe(429);
   });
 });

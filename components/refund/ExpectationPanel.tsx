@@ -17,6 +17,12 @@ const HEADLINE: Record<PanelTone, string> = {
   caution: 'text-amber-300',
   neutral: 'text-white',
 };
+const BADGE_VARIANT: Record<PanelTone, 'emerald' | 'sky' | 'amber' | 'slate'> = {
+  positive: 'emerald',
+  info: 'sky',
+  caution: 'amber',
+  neutral: 'slate',
+};
 
 interface ExpectationPanelProps {
   evaluation: RefundEvaluation | null;
@@ -26,8 +32,8 @@ interface ExpectationPanelProps {
 }
 
 /**
- * "What to expect": the likely outcome under the rules, in plain words, updated live as the
- * customer fills the form. It is an estimate for the customer's benefit; a person decides.
+ * Live Section 4 Eligibility & Eligible Refund Amount panel, updated in real time as the
+ * customer enters order details. Estimate only; staff confirm every request.
  */
 export function ExpectationPanel({ evaluation, copy, language, idBase }: ExpectationPanelProps) {
   const view = evaluation ? describeEvaluation(evaluation, copy, language) : null;
@@ -44,7 +50,9 @@ export function ExpectationPanel({ evaluation, copy, language, idBase }: Expecta
         <h2 id={titleId} className="text-lg font-bold text-white">
           {copy.panel.title}
         </h2>
-        <Badge variant="slate">{copy.panel.badge}</Badge>
+        <Badge variant={view ? BADGE_VARIANT[view.tone] : 'slate'}>
+          {view ? view.statusBadge : copy.panel.badge}
+        </Badge>
       </div>
 
       {!view ? (
@@ -56,6 +64,47 @@ export function ExpectationPanel({ evaluation, copy, language, idBase }: Expecta
               {view.headline}
             </p>
             <p className="text-sm leading-relaxed text-slate-300">{view.body}</p>
+          </div>
+
+          <div
+            data-refund-amount-box
+            className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/40 p-4"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              {copy.panel.amountBox.label}
+            </p>
+            {view.amountSummary.primaryFigure ? (
+              <p className={cn('text-2xl font-bold', HEADLINE[view.tone])}>
+                <bdi dir="ltr">{view.amountSummary.primaryFigure}</bdi>
+              </p>
+            ) : null}
+            <p className="text-xs leading-relaxed text-slate-300">{view.amountSummary.subline}</p>
+
+            {view.amountSummary.breakdown && (
+              <dl
+                data-refund-breakdown
+                className="space-y-1.5 border-t border-slate-800 pt-2.5 text-xs text-slate-300"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-slate-400">{copy.panel.amountBox.paidLabel}</dt>
+                  <dd className="font-mono text-white">
+                    <bdi dir="ltr">{view.amountSummary.breakdown.paid}</bdi>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-slate-400">{view.amountSummary.breakdown.feeLabel}</dt>
+                  <dd className="font-mono text-slate-200">
+                    <bdi dir="ltr">{view.amountSummary.breakdown.feeAmount}</bdi>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-slate-800 pt-1.5 font-semibold">
+                  <dt className="text-white">{copy.panel.amountBox.netLabel}</dt>
+                  <dd className={cn('font-mono', HEADLINE[view.tone])}>
+                    <bdi dir="ltr">{view.amountSummary.breakdown.net}</bdi>
+                  </dd>
+                </div>
+              </dl>
+            )}
           </div>
 
           {view.blockers.length > 0 && (

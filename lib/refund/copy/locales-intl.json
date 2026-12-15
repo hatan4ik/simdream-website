@@ -28,38 +28,37 @@
     },
     "order": {
       "title": "Which order is this about?",
-      "intro": "Use the details from your confirmation email.",
-      "kindLegend": "What did you buy?",
+      "intro": "Enter your invoice or order number and purchase date to check Chapter 4 eligibility and your estimated refund amount immediately.",
+      "kindLegend": "What type of transaction is this?",
       "kinds": {
         "flight": {
-          "title": "A flight session",
-          "hint": "A booked simulator session"
+          "title": "Recreational / leisure flight",
+          "hint": "A direct simulator experience booking (Clauses 4.3, 4.6)"
         },
         "voucher": {
-          "title": "A gift voucher",
-          "hint": "A voucher or gift card you bought"
+          "title": "Unredeemed gift voucher",
+          "hint": "Gift certificate or digital gift card with no booked date (Clause 4.2)"
         },
         "subscription": {
-          "title": "A flight track",
-          "hint": "A multi-session track"
-        }
-      },
-      "serviceTierLegend": "Session type",
-      "serviceTiers": {
-        "leisure": {
-          "title": "Leisure / experience flight",
-          "hint": "Recreational or gift simulator flight (Clause 4.3)"
+          "title": "Flight track / subscription",
+          "hint": "Multi-session track or subscription (Chapter 7)"
         },
-        "pro": {
-          "title": "PRO / pilot training",
-          "hint": "Airline prep or professional training (Clause 4.5)"
+        "pro_flight": {
+          "title": "PRO training / Airline Prep / Ground School",
+          "hint": "Non-leisure professional instruction (Clause 4.5)"
+        },
+        "voucher_booking": {
+          "title": "Flight booked with a gift voucher",
+          "hint": "Cancelling or moving a slot booked using a voucher (Clauses 4.4, 4.19)"
         }
       },
-      "referenceLabel": "Booking reference, voucher code or order number",
+      "referenceLabel": "Invoice or order number",
       "referenceHints": {
-        "flight": "From your confirmation email. Bookings made on our website start with SD-737-.",
-        "voucher": "The voucher code, which starts with SD-VOUCH-.",
-        "subscription": "The order number from your purchase confirmation."
+        "flight": "From your invoice or confirmation email (e.g. #10042 or SD-737-).",
+        "voucher": "Your invoice number or voucher code (starts with SD-VOUCH-).",
+        "subscription": "The invoice or order number from your flight track purchase.",
+        "pro_flight": "The invoice or order number from your registration confirmation email.",
+        "voucher_booking": "Your booking reference or the voucher code used to schedule the slot."
       },
       "emailLabel": "Email used for the order",
       "emailHint": "We check it against the order, so it must be the same address.",
@@ -68,14 +67,54 @@
       "phoneHint": "So the team can call you if needed.",
       "sessionDateLabel": "Session date",
       "sessionTimeLabel": "Session time",
-      "sessionHint": "If you know it. When we find your order we fill this in for you."
+      "sessionHint": "If a date is already scheduled. When we match your order we fill this in for you.",
+      "intentLegend": "What would you like to do?",
+      "intents": {
+        "cancel": {
+          "title": "Cancel & request a refund",
+          "hint": "Check Chapter 4 eligibility, see your estimated refund amount, and send a cancellation notice"
+        },
+        "reschedule": {
+          "title": "Just reschedule my flight",
+          "hint": "Free at least {hours}h before the session, or ₪{fee} under {hours}h"
+        }
+      },
+      "rescheduleGuide": {
+        "title": "Move your flight without cancelling",
+        "freeRule": "Clause 4.12: Free rescheduling when requested at least {hours} hours before the session, subject to calendar availability.",
+        "feeRule": "Clause 4.13: Under {hours} hours before the session, rescheduling carries a ₪{fee} fee, subject to availability.",
+        "contactTitle": "Contact us to reschedule quickly",
+        "switchToCancel": "I still want to cancel & request a refund"
+      },
+      "orderDateLabel": "Purchase date",
+      "orderDateHint": "As shown on your invoice or confirmation email. Enter both to check eligibility instantly.",
+      "paidIlsLabel": "Amount paid (₪)",
+      "paidIlsHint": "Optional. Auto-filled when your invoice is matched, or enter it for an instant net refund estimate.",
+      "checkButton": "Check eligibility & refund amount",
+      "checkingButton": "Checking invoice...",
+      "checkNeedBoth": "Enter both your invoice/order number and purchase date to look up your order.",
+      "lookupMatched": "Verified from your order (#{orderNumber}). Paid amount and order details were filled automatically.",
+      "lookupAlreadyCanceled": "Order #{orderNumber} is already marked canceled or fully refunded in our records.",
+      "lookupNotFound": "We couldn't pull this invoice automatically. Enter the amount paid below for an instant Section 4 estimate — our team will verify your invoice upon submission.",
+      "lookupUnavailable": "Automatic invoice lookup is unavailable right now. Enter the amount paid below for an instant Section 4 estimate — our team will verify your invoice upon submission.",
+      "channelLegend": "How was it purchased?",
+      "channels": {
+        "distance": {
+          "title": "Online or by phone (distance sale)",
+          "hint": "Clauses 4.2, 4.3, 4.5, 4.20"
+        },
+        "in_person": {
+          "title": "In person at the simulator center",
+          "hint": "Clause 4.6 (on-premises regulations)"
+        }
+      }
     },
     "verification": {
-      "verifiedTitle": "We found your order",
-      "verifiedBody": "Matched: {details}",
+      "verifiedTitle": "Verified from your order",
+      "verifiedBody": "Matched order: {details}",
       "voucherFallback": "Gift voucher",
       "unverifiedTitle": "We could not confirm this order automatically",
-      "unverifiedBody": "This can happen with bookings made through our online booking system, or when a detail differs from our records. You can still send the request: the team will check the order by hand.",
+      "unverifiedBody": "This can happen with bookings made through our online booking system, or when a detail differs from our records. You can still send the request: the team will check your invoice by hand.",
       "unavailableBody": "We could not check the order right now. You can still send the request: the team will check it by hand."
     },
     "reason": {
@@ -101,7 +140,7 @@
         },
         "gift_voucher": {
           "title": "A gift voucher",
-          "hint": "A voucher I bought and want refunded"
+          "hint": "Refund or voucher entitlement restoration request"
         },
         "subscription": {
           "title": "Unused sessions on my flight track",
@@ -114,58 +153,75 @@
       },
       "messageLabel": "Anything else the team should know?",
       "messageHint": "Optional. Please do not write card numbers here.",
-      "messageCount": "{count} of {max} characters"
+      "messageCount": "{count} of {max} characters",
+      "extendedRightLabel": "Extended 4-month cancellation window (§14C1 / Clause 4.20)",
+      "extendedRightHint": "Check if the buyer is a senior citizen (65+), person with a disability, or new immigrant on a distance purchase that included a conversation with SimDream. Staff may ask for statutory proof."
     },
     "panel": {
-      "title": "What to expect",
-      "badge": "Likely outcome, not a decision",
-      "pending": "Add your session date to see what the rules say.",
+      "title": "Eligibility & refund estimate",
+      "badge": "Section 4 estimate",
+      "pending": "Add your session date (or check your invoice) to see Section 4 eligibility and refund amount.",
       "outcomes": {
         "full_refund_possible": {
           "headline": "A statutory refund looks possible",
-          "body": "Your request fits the statutory cancellation window: within {days} days of purchase and more than {leisureDays} non-rest days before a leisure session (or at least {proDays} non-rest days for PRO services; up to {extMonths} months for protected groups under §14C1), subject to the statutory {feePct}% or ₪{feeCap} cancellation fee (whichever is lower, Clause 4.10)."
+          "body": "Your request fits the statutory cancellation window: within {days} days of purchase (or up to {extMonths} months under §14C1) and outside the non-rest-day cutoff before the session, minus the statutory {feePct}% or ₪{feeCap} cancellation fee, whichever is lower (Clause 4.10)."
         },
         "reschedule_free": {
-          "headline": "Moving your session is free",
-          "body": "A full refund does not look available for this request, but you can move the session at no charge until {until}."
+          "headline": "Not eligible for cash refund — free rescheduling available",
+          "body": "The statutory cash refund window does not appear to apply, but you can reschedule your session free of charge until {until} (Clause 4.12)."
         },
         "reschedule_fee": {
-          "headline": "Moving your session costs ₪{fee}",
-          "body": "Closer than {hours} hours to the session, a date change costs ₪{fee} and depends on availability. A full refund does not look available."
+          "headline": "Not eligible for cash refund — rescheduling costs ₪{fee}",
+          "body": "Closer than {hours} hours to the session, moving your date costs ₪{fee} subject to availability (Clause 4.13). A cash refund does not apply."
         },
         "no_refund_window": {
           "headline": "A refund is unlikely",
-          "body": "Cancelling on the day of the session, or not showing up, earns no refund. You can still send the request and the team will read it. If the session has not started you can ask to move it for ₪{fee}, subject to availability."
+          "body": "Cancelling on the day of the session, after start, or not showing up earns no refund (Clauses 4.16, 4.7, 4.8). If the session has not started you can still request a ₪{fee} reschedule, subject to availability."
         },
         "centre_fault_review": {
-          "headline": "The team will review this as a centre issue",
-          "body": "If the centre cancelled or was at fault, for example a technical failure, you are entitled to a full refund or a new date. Any compensation depends on the session length and the circumstances."
+          "headline": "The team will review this as a centre issue (₪0 fee)",
+          "body": "If the centre cancelled or was at fault (e.g., technical failure or non-conformity), you are entitled to a full 100% refund with zero cancellation fee or a new date of your choice (Clauses 4.11, 13.4)."
         },
         "subscription_prorata": {
-          "headline": "A track refund is worked out from the sessions used",
-          "body": "The track discount holds only when every session is used. A refund is the amount paid minus the full price of the sessions already used: 30 minutes ₪{p30}, 60 minutes ₪{p60}, 90 minutes ₪{p90}."
+          "headline": "Track refund is calculated pro-rata from used sessions",
+          "body": "Multi-session track termination is handled under Chapter 7 (Clauses 7.3–7.7, including §13D 3-business-day termination). Refunds account for sessions delivered (reference single-session rates: 30 min ₪{p30}, 60 min ₪{p60}, 90 min ₪{p90})."
         },
         "manual_review": {
           "headline": "A member of the team will review this",
           "body": "We read these by hand and reply to you."
+        },
+        "voucher_valid_no_refund": {
+          "headline": "Refund window passed — voucher remains valid",
+          "body": "After the statutory cancellation period expires, no change-of-mind cash refund applies to gift vouchers (Clause 4.2). Your voucher stays valid ({certYears} years for service certificates / {cardYears} years for monetary gift cards) and transferable (Clauses 6.3, 6.7)."
+        },
+        "voucher_booking_restore": {
+          "headline": "Cancelling the slot restores your voucher — no automatic cash refund",
+          "body": "Cancelling a flight booked with a gift voucher does not automatically refund cash (Clauses 4.4, 4.19). You can reschedule or restore the voucher entitlement free ≥{hours}h before the session, or for ₪{fee} under {hours}h."
+        },
+        "already_refunded": {
+          "headline": "Order already canceled or refunded",
+          "body": "Our records show this order is already canceled or fully refunded, so no duplicate refund applies (Clause 4.24). If you believe this is an error, submit the form and our team will review it."
         }
       },
       "blockers": {
-        "order_older_than_14_days": "The order is more than {days} days old.",
-        "less_than_2_business_days": "{leisureDays} or fewer non-rest days remain before a leisure session (or fewer than {proDays} for a PRO service).",
-        "session_day_or_later": "The session is today or has passed.",
-        "session_time_unknown": "The session time is not known."
+        "order_older_than_14_days": "More than {days} days have passed since the purchase date.",
+        "less_than_2_business_days": "Fewer than {proDays} non-rest days remain before a PRO / non-leisure session (Clause 4.5).",
+        "session_day_or_later": "The session is today or has already passed.",
+        "session_time_unknown": "The session time is not known.",
+        "order_older_than_4_months": "More than {extMonths} months have passed since the purchase date (Clause 4.20).",
+        "within_7_non_rest_days": "{leisureDays} or fewer non-rest days remain before a remotely purchased leisure session (Clause 4.3).",
+        "within_14_non_rest_days": "{inPersonDays} or fewer non-rest days remain before an on-premises leisure session (Clause 4.6)."
       },
       "manual": {
-        "voucher": "Gift voucher and credit voucher cancellations are governed by Clause 4.2 and Chapter 6 (including 2-year minimum validity for specific-service vouchers and 5-year minimum validity for monetary gift cards). The team reviews each request in accordance with applicable law.",
-        "duplicate": "A double charge is not a cancellation. The team checks the payment records.",
-        "noDate": "Add the session date and we can show you what the rules say.",
-        "sessionOver": "The session date has passed. If you attended and ended early, the rules work out any refund from the time delivered."
+        "voucher": "Add your purchase date to check if the voucher is within the {days}-day statutory window (Clause 4.2). Specific-service vouchers are valid at least {certYears} years and monetary gift cards {cardYears} years (Clause 6.3).",
+        "duplicate": "A double charge is not a standard cancellation. The team will audit the payment records (Clauses 4.24, 17.5).",
+        "noDate": "Add the session date so we can check the non-rest-day cutoff under Chapter 4.",
+        "sessionOver": "The session date has passed. If you attended and ended early, the team will review under Clauses 4.7, 4.8 and 4.16."
       },
       "facts": {
         "session": "Session: {date} at {time}",
         "assumedTime": "The time is assumed. Add it for a precise answer.",
-        "orderAge": "Days since the order: {days}",
+        "orderAge": "Days since purchase: {days}",
         "freeUntil": "Free to move until {until}",
         "fullRefundUntil": "Last day for statutory cancellation (subject to {feePct}% / ₪{feeCap} fee): {deadline}",
         "clauses": "Rules, clause {clauses}"
@@ -176,20 +232,47 @@
         "whatsapp": "Message us on WhatsApp",
         "contact": "Call or write to us"
       },
-      "disclaimer": "This is an estimate from the rules, not a decision. A member of the team confirms every request, and nothing is refunded or changed automatically."
+      "disclaimer": "This is an estimate under Chapter 4 of the Terms, not a final decision. A member of the team confirms every request, and nothing is refunded or changed automatically.",
+      "statusBadges": {
+        "eligible": "Eligible (Section 4)",
+        "rescheduleOnly": "Reschedule only",
+        "notEligible": "Not eligible for cash refund",
+        "alreadyRefunded": "Already canceled / refunded",
+        "teamReview": "Team review required"
+      },
+      "amountBox": {
+        "label": "Estimated eligible refund",
+        "ruleFallback": "100% minus statutory fee of {feePct}% or ₪{feeCap}, whichever is lower (Clause 4.10)",
+        "faultFallback": "100% full refund — ₪0 cancellation fee (Clause 4.11)",
+        "subscriptionFallback": "Pro-rata calculation based on used sessions (Chapter 7)",
+        "manualFallback": "Confirmed after team review",
+        "paidLabel": "Amount paid",
+        "feeLabel": "Statutory fee ({feePct}%, max ₪{feeCap})",
+        "zeroFeeLabel": "Cancellation fee (Clause 4.11)",
+        "netLabel": "Estimated net refund",
+        "rescheduleFreeNote": "Free rescheduling available until {until} (Clause 4.12)",
+        "rescheduleFeeNote": "Rescheduling available for ₪{fee} under {hours}h (Clause 4.13)",
+        "alreadyCanceledNote": "This order is already canceled or fully refunded — ₪0 remaining (Clause 4.24)."
+      }
     },
     "review": {
       "title": "Review and send",
       "intro": "Check your details, then confirm.",
       "summary": {
-        "order": "Order",
+        "order": "Invoice / order",
         "contact": "Contact",
         "session": "Session",
         "reason": "Reason",
         "check": "Order check",
-        "checkVerified": "Matched to our records",
+        "checkVerified": "Verified in our order system",
         "checkUnverified": "To be checked by the team",
-        "sessionUnknown": "Not given"
+        "sessionUnknown": "Not given",
+        "productKind": "Transaction type",
+        "channel": "Purchase channel",
+        "orderDate": "Purchase date",
+        "extendedRight": "§14C1 right",
+        "extendedRightYes": "Yes — extended 4-month window (Clause 4.20)",
+        "estimatedRefund": "Estimated net refund"
       },
       "truth": "I confirm that the information I gave is true and complete.",
       "rules": "I understand that my request is handled under the refund rules and the privacy policy, and that sending it does not guarantee a refund.",
@@ -231,7 +314,7 @@
       "required": "This field is required.",
       "email": "Enter a valid email address.",
       "phone": "Enter a valid phone number.",
-      "reference": "Enter the reference as it appears in your confirmation.",
+      "reference": "Enter the invoice or order number as shown on your confirmation.",
       "date": "Enter a real date.",
       "time": "Enter a time such as 18:30.",
       "reason": "Choose a reason.",
@@ -240,7 +323,8 @@
       "server": "Something went wrong and nothing was sent. Please try again, or contact us.",
       "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
       "invalid": "Some details were not accepted. Please check the highlighted fields.",
-      "fixFields": "Please check the highlighted fields."
+      "fixFields": "Please check the highlighted fields.",
+      "paidIls": "Enter a valid amount in shekels (for example 690)."
     }
   },
   "ru": {
@@ -272,38 +356,37 @@
     },
     "order": {
       "title": "О каком заказе речь?",
-      "intro": "Используйте данные из письма с подтверждением.",
-      "kindLegend": "Что вы купили?",
+      "intro": "Введите номер счета или заказа и дату покупки, чтобы сразу проверить право на возврат и расчетную сумму по главе 4 Правил.",
+      "kindLegend": "Какой тип покупки вы оформили?",
       "kinds": {
         "flight": {
-          "title": "Полётная сессия",
-          "hint": "Забронированная сессия на симуляторе"
+          "title": "Ознакомительный / развлекательный полет",
+          "hint": "Прямое бронирование сессии на тренажере (п. 4.3, 4.6)"
         },
         "voucher": {
-          "title": "Подарочный сертификат",
-          "hint": "Сертификат или подарочная карта, которую вы купили"
+          "title": "Неиспользованный подарочный сертификат",
+          "hint": "Сертификат или подарочная карта без назначенной даты (п. 4.2)"
         },
         "subscription": {
-          "title": "Пакет полётов",
-          "hint": "Пакет из нескольких сессий"
-        }
-      },
-      "serviceTierLegend": "Тип сеанса",
-      "serviceTiers": {
-        "leisure": {
-          "title": "Развлекательный полёт",
-          "hint": "Ознакомительный или подарочный полёт (пункт 4.3)"
+          "title": "Абонемент / курс полетов",
+          "hint": "Пакет из нескольких сессий (глава 7)"
         },
-        "pro": {
-          "title": "Профессиональный (PRO)",
-          "hint": "Подготовка пилотов и тренажёр PRO (пункт 4.5)"
+        "pro_flight": {
+          "title": "PRO-тренировка / подготовка к отбору / Ground School",
+          "hint": "Профессиональное обучение, не досуг (п. 4.5)"
+        },
+        "voucher_booking": {
+          "title": "Полет, забронированный по сертификату",
+          "hint": "Отмена или перенос слота по сертификату (п. 4.4, 4.19)"
         }
       },
-      "referenceLabel": "Номер бронирования, код сертификата или номер заказа",
+      "referenceLabel": "Номер счета или заказа",
       "referenceHints": {
-        "flight": "Из письма с подтверждением. Бронирования на нашем сайте имеют префикс SD-737-.",
-        "voucher": "Код сертификата, он начинается с префикса SD-VOUCH-.",
-        "subscription": "Номер заказа из подтверждения покупки."
+        "flight": "Из счета или письма с подтверждением (например, #10042 или SD-737-).",
+        "voucher": "Номер счета или код сертификата (начинается с SD-VOUCH-).",
+        "subscription": "Номер счета или заказа из подтверждения покупки курса.",
+        "pro_flight": "Номер счета или заказа из письма с подтверждением записи.",
+        "voucher_booking": "Номер бронирования полета или код использованного сертификата."
       },
       "emailLabel": "Email, указанный в заказе",
       "emailHint": "Мы сверяем его с заказом, поэтому адрес должен совпадать.",
@@ -312,14 +395,54 @@
       "phoneHint": "Чтобы команда могла перезвонить при необходимости.",
       "sessionDateLabel": "Дата сессии",
       "sessionTimeLabel": "Время сессии",
-      "sessionHint": "Если вы её знаете. Когда мы найдём заказ, мы заполним это за вас."
+      "sessionHint": "Если дата уже назначена. При совпадении заказа мы заполним ее автоматически.",
+      "intentLegend": "Что вы хотите сделать?",
+      "intents": {
+        "cancel": {
+          "title": "Отменить и запросить возврат",
+          "hint": "Проверить право и сумму возврата по главе 4 и отправить уведомление об отмене"
+        },
+        "reschedule": {
+          "title": "Просто перенести дату полета",
+          "hint": "Бесплатно за {hours} ч и более до сессии, или ₪{fee} менее чем за {hours} ч"
+        }
+      },
+      "rescheduleGuide": {
+        "title": "Перенос полета без отмены заказа",
+        "freeRule": "Пункт 4.12: бесплатный перенос при запросе не менее чем за {hours} часов до сессии, при наличии свободного времени.",
+        "feeRule": "Пункт 4.13: менее чем за {hours} часов до сессии перенос стоит ₪{fee}, при наличии свободного времени.",
+        "contactTitle": "Свяжитесь с нами для быстрого переноса",
+        "switchToCancel": "Все равно отменить и запросить возврат"
+      },
+      "orderDateLabel": "Дата покупки",
+      "orderDateHint": "Как указано в счете или письме. Введите номер и дату для мгновенной проверки.",
+      "paidIlsLabel": "Оплаченная сумма (₪)",
+      "paidIlsHint": "Необязательно. Заполняется автоматически при проверке счета или вручную для расчета возврата.",
+      "checkButton": "Проверить право и сумму возврата",
+      "checkingButton": "Проверяем счет...",
+      "checkNeedBoth": "Укажите и номер счета/заказа, и дату покупки, чтобы найти заказ.",
+      "lookupMatched": "Подтверждено по вашему заказу (#{orderNumber}). Сумма оплаты и данные заполнены автоматически.",
+      "lookupAlreadyCanceled": "Заказ #{orderNumber} уже отменен или полностью возмещен в нашей системе.",
+      "lookupNotFound": "Не удалось автоматически загрузить этот счет. Введите оплаченную сумму ниже для мгновенного расчета по главе 4 — команда проверит счет после отправки.",
+      "lookupUnavailable": "Автоматическая проверка счета временно недоступна. Введите оплаченную сумму ниже для мгновенного расчета по главе 4 — команда проверит счет вручную.",
+      "channelLegend": "Как была оформлена покупка?",
+      "channels": {
+        "distance": {
+          "title": "Онлайн или по телефону (дистанционная сделка)",
+          "hint": "Пункты 4.2, 4.3, 4.5, 4.20"
+        },
+        "in_person": {
+          "title": "Лично в центре симулятора",
+          "hint": "Пункт 4.6 (правила покупок на месте)"
+        }
+      }
     },
     "verification": {
-      "verifiedTitle": "Мы нашли ваш заказ",
-      "verifiedBody": "Совпадение: {details}",
+      "verifiedTitle": "Заказ подтвержден в системе",
+      "verifiedBody": "Найден заказ: {details}",
       "voucherFallback": "Подарочный сертификат",
       "unverifiedTitle": "Не удалось подтвердить заказ автоматически",
-      "unverifiedBody": "Так бывает с бронированиями через нашу систему онлайн-бронирования или когда какая-то деталь отличается от наших записей. Вы всё равно можете отправить запрос: команда проверит заказ вручную.",
+      "unverifiedBody": "Такое бывает при бронировании через онлайн-систему или если данные отличаются от наших записей. Вы все равно можете отправить запрос: команда проверит счет вручную.",
       "unavailableBody": "Сейчас не удалось проверить заказ. Вы всё равно можете отправить запрос: команда проверит его вручную."
     },
     "reason": {
@@ -345,7 +468,7 @@
         },
         "gift_voucher": {
           "title": "Подарочный сертификат",
-          "hint": "Сертификат, который я купил(а) и хочу вернуть"
+          "hint": "Запрос на возврат или восстановление права по сертификату"
         },
         "subscription": {
           "title": "Неиспользованные сессии в пакете полётов",
@@ -358,58 +481,75 @@
       },
       "messageLabel": "Что ещё стоит знать команде?",
       "messageHint": "Необязательно. Пожалуйста, не пишите здесь номера банковских карт.",
-      "messageCount": "{count} из {max} символов"
+      "messageCount": "{count} из {max} символов",
+      "extendedRightLabel": "Расширенный 4-месячный срок отмены (§14C1 / пункт 4.20)",
+      "extendedRightHint": "Отметьте, если покупатель — пенсионер (65+), человек с инвалидностью или новый репатриант при дистанционной сделке с диалогом с SimDream. Команда может запросить подтверждающий документ по закону."
     },
     "panel": {
-      "title": "Чего ожидать",
-      "badge": "Вероятный результат, а не решение",
-      "pending": "Укажите дату сессии, чтобы увидеть, что говорят правила.",
+      "title": "Право на возврат и расчетная сумма",
+      "badge": "Расчет по главе 4",
+      "pending": "Укажите дату сессии (или проверьте счет), чтобы увидеть право на возврат и сумму по главе 4.",
       "outcomes": {
         "full_refund_possible": {
-          "headline": "Возврат по закону выглядит возможным",
-          "body": "Ваш запрос укладывается в установленные законом сроки: не более {days} дн. с даты покупки и более {leisureDays} невыходных дней до развлекательного сеанса (или не менее {proDays} невыходных дней для PRO-услуг; до {extMonths} мес. для льготных категорий по ст. 14C1) с удержанием установленного законом сбора {feePct}% или ₪{feeCap} (меньшая из сумм, пункт 4.10)."
+          "headline": "Запрос соответствует условиям возврата по закону",
+          "body": "Запрос попадает в законный срок отмены: до {days} дней с покупки (или до {extMonths} месяцев по §14C1) и до истечения срока в днях, не являющихся днями отдыха, за вычетом комиссии {feePct}% или ₪{feeCap} — что меньше (п. 4.10)."
         },
         "reschedule_free": {
-          "headline": "Перенос сессии бесплатный",
-          "body": "Полный возврат по этому запросу, судя по всему, недоступен, но вы можете бесплатно перенести сессию до {until}."
+          "headline": "Денежный возврат не положен — доступен бесплатный перенос",
+          "body": "Законный срок возврата средств не применяется, но вы можете бесплатно перенести сессию до {until} (п. 4.12)."
         },
         "reschedule_fee": {
-          "headline": "Перенос сессии стоит ₪{fee}",
-          "body": "Менее чем за {hours} ч до сессии перенос даты стоит ₪{fee} и зависит от наличия свободного времени. Полный возврат, судя по всему, недоступен."
+          "headline": "Денежный возврат не положен — перенос стоит ₪{fee}",
+          "body": "Менее чем за {hours} часов до сессии перенос даты стоит ₪{fee} при наличии слотов (п. 4.13). Денежный возврат не применяется."
         },
         "no_refund_window": {
-          "headline": "Возврат маловероятен",
-          "body": "Отмена в день сессии или неявка не дают права на возврат. Вы всё равно можете отправить запрос, и команда его прочитает. Если сессия ещё не началась, можно попросить перенести её за ₪{fee} при наличии свободного времени."
+          "headline": "Возврат средств маловероятен",
+          "body": "Отмена в день сессии, после ее начала или неявка не дают права на возврат (п. 4.16, 4.7, 4.8). Если сессия еще не началась, можно запросить перенос за ₪{fee} при наличии свободного времени."
         },
         "centre_fault_review": {
-          "headline": "Команда рассмотрит это как вопрос на стороне центра",
-          "body": "Если центр отменил сессию или виноват в проблеме, например из-за технической неисправности, вам положен полный возврат или новая дата. Компенсация, если она будет, зависит от длительности сессии и обстоятельств."
+          "headline": "Команда рассмотрит обращение как сбой со стороны центра (комиссия ₪0)",
+          "body": "Если отмена или техническая неисправность произошла по вине центра, вам положен полный возврат 100% без комиссии или новая дата на выбор (п. 4.11, 13.4)."
         },
         "subscription_prorata": {
-          "headline": "Возврат за пакет считается по использованным сессиям",
-          "body": "Скидка по пакету действует только при использовании всех сессий. Возврат равен уплаченной сумме за вычетом полной стоимости уже использованных сессий: 30 минут ₪{p30}, 60 минут ₪{p60}, 90 минут ₪{p90}."
+          "headline": "Возврат за курс рассчитывается пропорционально использованным сессиям",
+          "body": "Расторжение курса полетов регулируется главой 7 (п. 7.3–7.7, включая прекращение за 3 рабочих дня по §13D). Учитываются уже проведенные сессии (базовые тарифы: 30 мин ₪{p30}, 60 мин ₪{p60}, 90 мин ₪{p90})."
         },
         "manual_review": {
           "headline": "Запрос рассмотрит сотрудник команды",
           "body": "Такие запросы мы читаем вручную и отвечаем вам."
+        },
+        "voucher_valid_no_refund": {
+          "headline": "Срок возврата истек — сертификат остается действительным",
+          "body": "После истечения законного срока отмены денежный возврат за сертификат при передумании не предоставляется (п. 4.2). Сертификат остается действительным ({certYears} года для сертификата на услугу / {cardYears} лет для денежной карты) и передаваемым (п. 6.3, 6.7)."
+        },
+        "voucher_booking_restore": {
+          "headline": "Отмена слота восстанавливает сертификат — без автоматического возврата денег",
+          "body": "Отмена полета, забронированного по сертификату, не означает автоматический возврат денег (п. 4.4, 4.19). Можно перенести дату или вернуть сертификат в действие бесплатно за ≥{hours} ч до сессии или за ₪{fee} менее чем за {hours} ч."
+        },
+        "already_refunded": {
+          "headline": "Заказ уже отменен или возмещен",
+          "body": "По нашим данным этот заказ уже отменен или полностью возмещен, поэтому повторный возврат не положен (п. 4.24). Если вы считаете это ошибкой, отправьте форму — команда проверит."
         }
       },
       "blockers": {
-        "order_older_than_14_days": "С даты заказа прошло более {days} дн.",
-        "less_than_2_business_days": "До развлекательного сеанса осталось {leisureDays} невыходных дней или меньше (либо менее {proDays} для PRO-услуги).",
+        "order_older_than_14_days": "С даты покупки прошло более {days} дней.",
+        "less_than_2_business_days": "До профессиональной сессии осталось менее {proDays} дней, не являющихся днями отдыха (п. 4.5).",
         "session_day_or_later": "Сессия сегодня или уже прошла.",
-        "session_time_unknown": "Время сессии неизвестно."
+        "session_time_unknown": "Время сессии неизвестно.",
+        "order_older_than_4_months": "С даты покупки прошло более {extMonths} месяцев (п. 4.20).",
+        "within_7_non_rest_days": "До дистанционной досуговой сессии осталось {leisureDays} или меньше дней, не являющихся днями отдыха (п. 4.3).",
+        "within_14_non_rest_days": "До досуговой сессии, купленной на месте, осталось {inPersonDays} или меньше дней, не являющихся днями отдыха (п. 4.6)."
       },
       "manual": {
-        "voucher": "Отмена и возврат подарочных сертификатов и сертификатов на сумму возврата регулируются пунктом 4.2 и главой 6 Правил (включая минимальный срок действия 2 года для сертификатов на конкретную услугу и 5 лет для денежных карт). Команда рассматривает каждый запрос по закону.",
-        "duplicate": "Двойное списание не является отменой заказа. Команда проверит записи об оплате.",
-        "noDate": "Укажите дату сессии, и мы покажем, что говорят правила.",
-        "sessionOver": "Дата сессии уже прошла. Если вы пришли и прервали сессию раньше времени, по правилам возврат, если он будет, считается по фактически проведённому времени."
+        "voucher": "Укажите дату покупки, чтобы проверить, попадает ли сертификат в {days}-дневный срок отмены (п. 4.2). Сертификаты на услугу действуют минимум {certYears} года, денежные карты — {cardYears} лет (п. 6.3).",
+        "duplicate": "Двойное списание — это не обычная отмена. Команда проверит платежные записи (п. 4.24, 17.5).",
+        "noDate": "Укажите дату сессии, чтобы проверить срок в днях, не являющихся днями отдыха, по главе 4.",
+        "sessionOver": "Дата сессии уже прошла. Если вы пришли и завершили сессию раньше, команда проверит запрос по п. 4.7, 4.8 и 4.16."
       },
       "facts": {
         "session": "Сессия: {date} в {time}",
         "assumedTime": "Время предположительное. Укажите его для точного ответа.",
-        "orderAge": "Дней с момента заказа: {days}",
+        "orderAge": "Дней с даты покупки: {days}",
         "freeUntil": "Перенос бесплатно до {until}",
         "fullRefundUntil": "Последний день для отмены по закону (сбор {feePct}% или ₪{feeCap}): {deadline}",
         "clauses": "Правила, пункт {clauses}"
@@ -420,20 +560,47 @@
         "whatsapp": "Написать нам в WhatsApp",
         "contact": "Позвонить или написать"
       },
-      "disclaimer": "Это оценка по правилам, а не решение. Каждый запрос подтверждает сотрудник команды, и ничего не возвращается и не меняется автоматически."
+      "disclaimer": "Это предварительный расчет по главе 4 Правил, а не окончательное решение. Каждый запрос подтверждает сотрудник, ничего не отменяется и не возвращается автоматически.",
+      "statusBadges": {
+        "eligible": "Есть право на возврат (гл. 4)",
+        "rescheduleOnly": "Только перенос даты",
+        "notEligible": "Нет права на денежный возврат",
+        "alreadyRefunded": "Уже отменено / возвращено",
+        "teamReview": "Требуется проверка команды"
+      },
+      "amountBox": {
+        "label": "Расчетная сумма к возврату",
+        "ruleFallback": "100% за вычетом законной комиссии {feePct}% или ₪{feeCap} — что меньше (п. 4.10)",
+        "faultFallback": "Полный возврат 100% — комиссия ₪0 (п. 4.11)",
+        "subscriptionFallback": "Пропорциональный расчет по использованным сессиям (глава 7)",
+        "manualFallback": "Определяется после проверки командой",
+        "paidLabel": "Оплаченная сумма",
+        "feeLabel": "Комиссия по закону ({feePct}%, макс. ₪{feeCap})",
+        "zeroFeeLabel": "Комиссия за отмену (п. 4.11)",
+        "netLabel": "Расчетный возврат нетто",
+        "rescheduleFreeNote": "Бесплатный перенос доступен до {until} (п. 4.12)",
+        "rescheduleFeeNote": "Перенос возможен за ₪{fee} менее чем за {hours} ч (п. 4.13)",
+        "alreadyCanceledNote": "Этот заказ уже отменен или полностью возмещен — остаток ₪0 (п. 4.24)."
+      }
     },
     "review": {
       "title": "Проверка и отправка",
       "intro": "Проверьте данные и подтвердите.",
       "summary": {
-        "order": "Заказ",
+        "order": "Счет / заказ",
         "contact": "Контакт",
         "session": "Сессия",
         "reason": "Причина",
         "check": "Проверка заказа",
-        "checkVerified": "Совпадает с нашими записями",
+        "checkVerified": "Подтверждено в системе заказов",
         "checkUnverified": "Проверит команда",
-        "sessionUnknown": "Не указана"
+        "sessionUnknown": "Не указана",
+        "productKind": "Тип сделки",
+        "channel": "Способ покупки",
+        "orderDate": "Дата покупки",
+        "extendedRight": "Право §14C1",
+        "extendedRightYes": "Да — расширенный срок 4 месяца (п. 4.20)",
+        "estimatedRefund": "Расчетный возврат нетто"
       },
       "truth": "Подтверждаю, что указанная мной информация верна и полна.",
       "rules": "Я понимаю, что мой запрос рассматривается по правилам возврата и политике конфиденциальности и что его отправка не гарантирует возврат средств.",
@@ -475,7 +642,7 @@
       "required": "Это поле обязательно.",
       "email": "Введите корректный адрес email.",
       "phone": "Введите корректный номер телефона.",
-      "reference": "Введите номер так, как он указан в подтверждении.",
+      "reference": "Введите номер счета или заказа, как в подтверждении.",
       "date": "Введите существующую дату.",
       "time": "Введите время, например 18:30.",
       "reason": "Выберите причину.",
@@ -484,7 +651,8 @@
       "server": "Что-то пошло не так, ничего не отправлено. Повторите попытку или свяжитесь с нами.",
       "rateLimited": "Слишком много попыток. Подождите несколько минут и повторите.",
       "invalid": "Некоторые данные не приняты. Проверьте выделенные поля.",
-      "fixFields": "Проверьте выделенные поля."
+      "fixFields": "Проверьте выделенные поля.",
+      "paidIls": "Введите корректную сумму в шекелях (например, 690)."
     }
   },
   "fr": {
@@ -516,38 +684,37 @@
     },
     "order": {
       "title": "De quelle commande s’agit-il ?",
-      "intro": "Utilisez les informations de votre e-mail de confirmation.",
-      "kindLegend": "Qu’avez-vous acheté ?",
+      "intro": "Saisissez votre numéro de facture ou de commande et la date d’achat pour vérifier immédiatement votre éligibilité et le montant estimé selon le chapitre 4.",
+      "kindLegend": "Quel type d’achat concerne votre demande ?",
       "kinds": {
         "flight": {
-          "title": "Une séance de vol",
-          "hint": "Une séance de simulateur réservée"
+          "title": "Vol loisir / découverte",
+          "hint": "Séance sur simulateur réservée directement (clauses 4.3, 4.6)"
         },
         "voucher": {
-          "title": "Un bon cadeau",
-          "hint": "Un bon ou une carte cadeau que vous avez achetés"
+          "title": "Bon cadeau non utilisé",
+          "hint": "Certificat ou carte cadeau sans date réservée (clause 4.2)"
         },
         "subscription": {
-          "title": "Un parcours de vols",
-          "hint": "Un parcours de plusieurs séances"
-        }
-      },
-      "serviceTierLegend": "Type de séance",
-      "serviceTiers": {
-        "leisure": {
-          "title": "Vol de loisirs / expérience",
-          "hint": "Vol découverte ou cadeau (article 4.3)"
+          "title": "Parcours de vols / abonnement",
+          "hint": "Forfait multi-séances (chapitre 7)"
         },
-        "pro": {
-          "title": "Formation PRO / pilotes",
-          "hint": "Préparation compagnie ou entraînement PRO (article 4.5)"
+        "pro_flight": {
+          "title": "Formation PRO / Prépa Compagnie / Ground School",
+          "hint": "Instruction professionnelle hors loisir (clause 4.5)"
+        },
+        "voucher_booking": {
+          "title": "Vol réservé avec un bon cadeau",
+          "hint": "Annulation ou report d’un créneau réservé par bon (clauses 4.4, 4.19)"
         }
       },
-      "referenceLabel": "Référence de réservation, code du bon ou numéro de commande",
+      "referenceLabel": "Numéro de facture ou de commande",
       "referenceHints": {
-        "flight": "Dans votre e-mail de confirmation. Les réservations faites sur notre site portent le préfixe SD-737-.",
-        "voucher": "Le code du bon, qui commence par le préfixe SD-VOUCH-.",
-        "subscription": "Le numéro de commande figurant dans la confirmation d’achat."
+        "flight": "Indiqué sur votre facture ou e-mail de confirmation (ex. #10042 ou SD-737-).",
+        "voucher": "Numéro de facture ou code du bon (commençant par SD-VOUCH-).",
+        "subscription": "Numéro de facture ou de commande de votre parcours de vols.",
+        "pro_flight": "Numéro de facture ou de commande figurant sur votre confirmation d’inscription.",
+        "voucher_booking": "Référence de réservation du vol ou code du bon utilisé."
       },
       "emailLabel": "E-mail utilisé pour la commande",
       "emailHint": "Nous le comparons à la commande : il doit s’agir de la même adresse.",
@@ -556,14 +723,54 @@
       "phoneHint": "Pour que l’équipe puisse vous appeler si nécessaire.",
       "sessionDateLabel": "Date de la séance",
       "sessionTimeLabel": "Heure de la séance",
-      "sessionHint": "Si vous la connaissez. Quand nous retrouvons votre commande, nous la remplissons pour vous."
+      "sessionHint": "Si une date est déjà fixée. Si nous retrouvons votre commande, ce champ est rempli automatiquement.",
+      "intentLegend": "Que souhaitez-vous faire ?",
+      "intents": {
+        "cancel": {
+          "title": "Annuler et demander un remboursement",
+          "hint": "Vérifier l’éligibilité et le montant selon le chapitre 4 puis envoyer l’avis d’annulation"
+        },
+        "reschedule": {
+          "title": "Simplement reporter mon vol",
+          "hint": "Gratuit au moins {hours}h avant la séance, ou ₪{fee} à moins de {hours}h"
+        }
+      },
+      "rescheduleGuide": {
+        "title": "Déplacer votre vol sans annuler",
+        "freeRule": "Clause 4.12 : report gratuit si demandé au moins {hours} heures avant la séance, selon les disponibilités.",
+        "feeRule": "Clause 4.13 : à moins de {hours} heures de la séance, le report coûte ₪{fee}, selon les disponibilités.",
+        "contactTitle": "Contactez-nous pour reporter rapidement",
+        "switchToCancel": "Je souhaite tout de même annuler et demander un remboursement"
+      },
+      "orderDateLabel": "Date d’achat",
+      "orderDateHint": "Telle qu’indiquée sur votre facture. Saisissez les deux champs pour vérifier aussitôt.",
+      "paidIlsLabel": "Montant payé (₪)",
+      "paidIlsHint": "Facultatif. Rempli automatiquement si la facture est reconnue, ou saisissez-le pour une estimation immédiate.",
+      "checkButton": "Vérifier l’éligibilité et le montant",
+      "checkingButton": "Vérification de la facture...",
+      "checkNeedBoth": "Saisissez à la fois le numéro de facture/commande et la date d’achat pour rechercher votre commande.",
+      "lookupMatched": "Vérifié à partir de votre commande (#{orderNumber}). Le montant payé et les détails ont été renseignés.",
+      "lookupAlreadyCanceled": "La commande #{orderNumber} est déjà annulée ou intégralement remboursée dans nos dossiers.",
+      "lookupNotFound": "Nous n’avons pas pu retrouver cette facture automatiquement. Indiquez le montant payé ci-dessous pour une estimation immédiate (chapitre 4) — notre équipe vérifiera la facture après envoi.",
+      "lookupUnavailable": "La recherche automatique de facture est indisponible pour le moment. Indiquez le montant payé ci-dessous pour une estimation immédiate — notre équipe vérifiera votre facture.",
+      "channelLegend": "Comment l’achat a-t-il été effectué ?",
+      "channels": {
+        "distance": {
+          "title": "En ligne ou par téléphone (vente à distance)",
+          "hint": "Clauses 4.2, 4.3, 4.5, 4.20"
+        },
+        "in_person": {
+          "title": "Sur place au centre de simulation",
+          "hint": "Clause 4.6 (achats sur place)"
+        }
+      }
     },
     "verification": {
-      "verifiedTitle": "Nous avons trouvé votre commande",
-      "verifiedBody": "Correspondance : {details}",
+      "verifiedTitle": "Commande vérifiée dans notre système",
+      "verifiedBody": "Commande identifiée : {details}",
       "voucherFallback": "Bon cadeau",
       "unverifiedTitle": "Nous n’avons pas pu confirmer cette commande automatiquement",
-      "unverifiedBody": "Cela peut arriver pour les réservations faites via notre système de réservation en ligne, ou lorsqu’un détail diffère de nos enregistrements. Vous pouvez quand même envoyer la demande : l’équipe vérifiera la commande à la main.",
+      "unverifiedBody": "Cela peut arriver pour certaines réservations en ligne ou si une information diffère de nos dossiers. Vous pouvez envoyer la demande : notre équipe vérifiera votre facture manuellement.",
       "unavailableBody": "Nous n’avons pas pu vérifier la commande pour le moment. Vous pouvez quand même envoyer la demande : l’équipe la vérifiera à la main."
     },
     "reason": {
@@ -588,8 +795,8 @@
           "hint": "La même commande a été payée plus d’une fois"
         },
         "gift_voucher": {
-          "title": "Un bon cadeau",
-          "hint": "Un bon que j’ai acheté et que je souhaite faire rembourser"
+          "title": "Bon cadeau",
+          "hint": "Demande de remboursement ou de rétablissement du bon"
         },
         "subscription": {
           "title": "Séances inutilisées de mon parcours de vols",
@@ -602,58 +809,75 @@
       },
       "messageLabel": "Autre chose que l’équipe devrait savoir ?",
       "messageHint": "Facultatif. N’écrivez pas de numéro de carte bancaire ici.",
-      "messageCount": "{count} sur {max} caractères"
+      "messageCount": "{count} sur {max} caractères",
+      "extendedRightLabel": "Délai légal étendu de 4 mois (§14C1 / clause 4.20)",
+      "extendedRightHint": "Cochez si l’acheteur est senior (65+), en situation de handicap ou nouvel immigrant pour une vente à distance ayant inclus un échange avec SimDream. Un justificatif légal peut être demandé."
     },
     "panel": {
-      "title": "À quoi s’attendre",
-      "badge": "Issue probable, pas une décision",
-      "pending": "Ajoutez la date de la séance pour voir ce que prévoit le règlement.",
+      "title": "Éligibilité et montant estimé",
+      "badge": "Estimation chapitre 4",
+      "pending": "Ajoutez la date de séance (ou vérifiez votre facture) pour voir l’éligibilité et le montant selon le chapitre 4.",
       "outcomes": {
         "full_refund_possible": {
           "headline": "Un remboursement légal semble possible",
-          "body": "Votre demande respecte le délai légal : dans les {days} jours suivant l’achat et plus de {leisureDays} jours non chômés avant une séance de loisirs (ou au moins {proDays} jours non chômés pour une prestation PRO ; jusqu’à {extMonths} mois pour les groupes protégés selon l’art. 14C1), sous réserve des frais légaux de {feePct} % ou ₪{feeCap} (le montant le plus bas, article 4.10)."
+          "body": "Votre demande respecte le délai légal d’annulation : dans les {days} jours suivant l’achat (ou jusqu’à {extMonths} mois selon §14C1) et avant la limite de jours non chômés précédant la séance, moins les frais légaux de {feePct} % ou ₪{feeCap}, selon le montant le plus bas (clause 4.10)."
         },
         "reschedule_free": {
-          "headline": "Le report de votre séance est gratuit",
-          "body": "Un remboursement intégral ne semble pas possible pour cette demande, mais vous pouvez reporter la séance sans frais jusqu’au {until}."
+          "headline": "Pas de remboursement en espèces — report gratuit disponible",
+          "body": "Le délai légal de remboursement ne semble plus applicable, mais vous pouvez déplacer votre séance gratuitement jusqu’au {until} (clause 4.12)."
         },
         "reschedule_fee": {
-          "headline": "Le report de votre séance coûte ₪{fee}",
-          "body": "À moins de {hours} heures de la séance, un changement de date coûte ₪{fee} et dépend des disponibilités. Un remboursement intégral ne semble pas possible."
+          "headline": "Pas de remboursement en espèces — report à ₪{fee}",
+          "body": "À moins de {hours} heures de la séance, un changement de date coûte ₪{fee} sous réserve de disponibilité (clause 4.13). Aucun remboursement ne s’applique."
         },
         "no_refund_window": {
           "headline": "Un remboursement est peu probable",
-          "body": "Annuler le jour même de la séance, ou ne pas se présenter, ne donne droit à aucun remboursement. Vous pouvez quand même envoyer la demande : l’équipe la lira. Si la séance n’a pas commencé, vous pouvez demander à la reporter pour ₪{fee}, selon les disponibilités."
+          "body": "Une annulation le jour même, après le début ou une absence ne donne pas droit à un remboursement (clauses 4.16, 4.7, 4.8). Si la séance n’a pas commencé, vous pouvez demander un report pour ₪{fee} selon les disponibilités."
         },
         "centre_fault_review": {
-          "headline": "L’équipe examinera cela comme un problème du centre",
-          "body": "Si le centre a annulé ou est en faute, par exemple une panne technique, vous avez droit à un remboursement intégral ou à une nouvelle date. Toute compensation dépend de la durée de la séance et des circonstances."
+          "headline": "Examen prioritaire en tant qu’incident du centre (₪0 de frais)",
+          "body": "Si le centre a annulé ou rencontré un problème technique ou une non-conformité, vous avez droit à un remboursement intégral (100 %, sans frais) ou à une nouvelle date (clauses 4.11, 13.4)."
         },
         "subscription_prorata": {
-          "headline": "Le remboursement d’un parcours se calcule d’après les séances utilisées",
-          "body": "La remise du parcours ne vaut que si toutes les séances sont utilisées. Le remboursement correspond au montant payé moins le prix plein des séances déjà utilisées : 30 minutes ₪{p30}, 60 minutes ₪{p60}, 90 minutes ₪{p90}."
+          "headline": "Remboursement de parcours calculé au prorata des séances utilisées",
+          "body": "La résiliation d’un parcours relève du chapitre 7 (clauses 7.3–7.7, incluant le délai de 3 jours ouvrés selon §13D). Le calcul tient compte des séances effectuées (tarifs unitaires de référence : 30 min ₪{p30}, 60 min ₪{p60}, 90 min ₪{p90})."
         },
         "manual_review": {
           "headline": "Un membre de l’équipe examinera votre demande",
           "body": "Nous lisons ces demandes à la main et nous vous répondons."
+        },
+        "voucher_valid_no_refund": {
+          "headline": "Délai dépassé — votre bon reste valable",
+          "body": "Après l’expiration du délai légal d’annulation, aucun remboursement pour changement d’avis ne s’applique aux bons cadeaux (clause 4.2). Votre bon reste utilisable ({certYears} ans pour un certificat de service / {cardYears} ans pour une carte monétaire) et transférable (clauses 6.3, 6.7)."
+        },
+        "voucher_booking_restore": {
+          "headline": "L’annulation du créneau rétablit le bon — pas de remboursement automatique",
+          "body": "L’annulation d’un vol réservé avec un bon cadeau ne déclenche pas de remboursement en espèces (clauses 4.4, 4.19). Vous pouvez reporter ou rétablir le bon gratuitement ≥{hours}h avant la séance, ou pour ₪{fee} à moins de {hours}h."
+        },
+        "already_refunded": {
+          "headline": "Commande déjà annulée ou remboursée",
+          "body": "Nos dossiers indiquent que cette commande est déjà annulée ou intégralement remboursée ; aucun double remboursement ne s’applique (clause 4.24). En cas d’erreur, envoyez le formulaire pour vérification."
         }
       },
       "blockers": {
-        "order_older_than_14_days": "La commande date de plus de {days} jours.",
-        "less_than_2_business_days": "Il reste {leisureDays} jours non chômés ou moins avant une séance de loisirs (ou moins de {proDays} pour une prestation PRO).",
-        "session_day_or_later": "La séance a lieu aujourd’hui ou est passée.",
-        "session_time_unknown": "L’heure de la séance n’est pas connue."
+        "order_older_than_14_days": "Plus de {days} jours se sont écoulés depuis la date d’achat.",
+        "less_than_2_business_days": "Il reste moins de {proDays} jours non chômés avant une séance professionnelle (clause 4.5).",
+        "session_day_or_later": "La séance a lieu aujourd’hui ou est déjà passée.",
+        "session_time_unknown": "L’heure de la séance est inconnue.",
+        "order_older_than_4_months": "Plus de {extMonths} mois se sont écoulés depuis la date d’achat (clause 4.20).",
+        "within_7_non_rest_days": "Il reste {leisureDays} jours non chômés ou moins avant une séance de loisir achetée à distance (clause 4.3).",
+        "within_14_non_rest_days": "Il reste {inPersonDays} jours non chômés ou moins avant une séance de loisir achetée sur place (clause 4.6)."
       },
       "manual": {
-        "voucher": "L’annulation et le remboursement des bons cadeaux et avoirs sont régis par l’article 4.2 et le chapitre 6 du règlement (y compris la validité minimale de 2 ans pour les bons de prestation et de 5 ans pour les cartes monétaires). L’équipe examine chaque demande conformément à la loi.",
-        "duplicate": "Un double débit n’est pas une annulation. L’équipe vérifie les enregistrements de paiement.",
-        "noDate": "Ajoutez la date de la séance et nous pourrons vous montrer ce que prévoit le règlement.",
-        "sessionOver": "La date de la séance est passée. Si vous êtes venu et avez mis fin à la séance plus tôt, le règlement calcule tout remboursement d’après le temps effectivement fourni."
+        "voucher": "Ajoutez la date d’achat pour vérifier si le bon se trouve dans le délai légal de {days} jours (clause 4.2). Validité minimale : {certYears} ans pour un certificat de service et {cardYears} ans pour une carte monétaire (clause 6.3).",
+        "duplicate": "Un double prélèvement n’est pas une annulation ordinaire. L’équipe vérifiera les paiements (clauses 4.24, 17.5).",
+        "noDate": "Ajoutez la date de la séance pour vérifier le délai en jours non chômés selon le chapitre 4.",
+        "sessionOver": "La date de la séance est passée. En cas d’interruption anticipée, l’équipe examinera la demande selon les clauses 4.7, 4.8 et 4.16."
       },
       "facts": {
         "session": "Séance : {date} à {time}",
         "assumedTime": "L’heure est supposée. Ajoutez-la pour une réponse précise.",
-        "orderAge": "Jours depuis la commande : {days}",
+        "orderAge": "Jours depuis l’achat : {days}",
         "freeUntil": "Report gratuit jusqu’au {until}",
         "fullRefundUntil": "Dernier jour d’annulation légale (frais de {feePct} % ou ₪{feeCap}) : {deadline}",
         "clauses": "Règlement, article {clauses}"
@@ -664,20 +888,47 @@
         "whatsapp": "Écrivez-nous sur WhatsApp",
         "contact": "Appelez-nous ou écrivez-nous"
       },
-      "disclaimer": "Ceci est une estimation d’après le règlement, pas une décision. Un membre de l’équipe confirme chaque demande, et rien n’est remboursé ni modifié automatiquement."
+      "disclaimer": "Estimation établie selon le chapitre 4 du règlement, et non une décision définitive. Un membre de l’équipe valide chaque demande ; rien n’est remboursé ni modifié automatiquement.",
+      "statusBadges": {
+        "eligible": "Éligible (chapitre 4)",
+        "rescheduleOnly": "Report uniquement",
+        "notEligible": "Non éligible au remboursement",
+        "alreadyRefunded": "Déjà annulé / remboursé",
+        "teamReview": "Vérification par l’équipe"
+      },
+      "amountBox": {
+        "label": "Remboursement estimé",
+        "ruleFallback": "100 % moins les frais légaux de {feePct} % ou ₪{feeCap}, selon le plus bas (clause 4.10)",
+        "faultFallback": "Remboursement intégral à 100 % — ₪0 de frais (clause 4.11)",
+        "subscriptionFallback": "Calcul au prorata selon les séances effectuées (chapitre 7)",
+        "manualFallback": "Confirmé après examen par l’équipe",
+        "paidLabel": "Montant payé",
+        "feeLabel": "Frais légaux ({feePct} %, max ₪{feeCap})",
+        "zeroFeeLabel": "Frais d’annulation (clause 4.11)",
+        "netLabel": "Remboursement net estimé",
+        "rescheduleFreeNote": "Report gratuit possible jusqu’au {until} (clause 4.12)",
+        "rescheduleFeeNote": "Report possible pour ₪{fee} à moins de {hours}h (clause 4.13)",
+        "alreadyCanceledNote": "Cette commande est déjà annulée ou remboursée — ₪0 restant (clause 4.24)."
+      }
     },
     "review": {
       "title": "Vérification et envoi",
       "intro": "Vérifiez vos informations, puis confirmez.",
       "summary": {
-        "order": "Commande",
+        "order": "Facture / commande",
         "contact": "Contact",
         "session": "Séance",
         "reason": "Motif",
         "check": "Vérification de la commande",
-        "checkVerified": "Correspond à nos enregistrements",
+        "checkVerified": "Vérifiée dans notre système de commandes",
         "checkUnverified": "À vérifier par l’équipe",
-        "sessionUnknown": "Non indiquée"
+        "sessionUnknown": "Non indiquée",
+        "productKind": "Type de transaction",
+        "channel": "Canal d’achat",
+        "orderDate": "Date d’achat",
+        "extendedRight": "Droit §14C1",
+        "extendedRightYes": "Oui — délai étendu de 4 mois (clause 4.20)",
+        "estimatedRefund": "Remboursement net estimé"
       },
       "truth": "Je confirme que les informations fournies sont exactes et complètes.",
       "rules": "Je comprends que ma demande est traitée selon les règles de remboursement et la politique de confidentialité, et que son envoi ne garantit pas un remboursement.",
@@ -719,7 +970,7 @@
       "required": "Ce champ est obligatoire.",
       "email": "Saisissez une adresse e-mail valide.",
       "phone": "Saisissez un numéro de téléphone valide.",
-      "reference": "Saisissez la référence telle qu’elle apparaît dans votre confirmation.",
+      "reference": "Saisissez le numéro de facture ou de commande tel qu’il figure sur votre confirmation.",
       "date": "Saisissez une date valide.",
       "time": "Saisissez une heure, par exemple 18:30.",
       "reason": "Choisissez un motif.",
@@ -728,7 +979,8 @@
       "server": "Un problème est survenu et rien n’a été envoyé. Réessayez ou contactez-nous.",
       "rateLimited": "Trop de tentatives. Patientez quelques minutes et réessayez.",
       "invalid": "Certaines informations n’ont pas été acceptées. Vérifiez les champs signalés.",
-      "fixFields": "Vérifiez les champs signalés."
+      "fixFields": "Vérifiez les champs signalés.",
+      "paidIls": "Saisissez un montant valide en shekels (par exemple 690)."
     }
   },
   "ar": {
@@ -760,38 +1012,37 @@
     },
     "order": {
       "title": "ما هو الطلب المقصود؟",
-      "intro": "استخدموا التفاصيل الواردة في رسالة التأكيد.",
-      "kindLegend": "ماذا اشتريتم؟",
+      "intro": "أدخلوا رقم الفاتورة أو الطلب وتاريخ الشراء للتحقق فورًا من الأهلية ومبلغ الاسترداد التقديري وفق الفصل 4 من الشروط.",
+      "kindLegend": "ما نوع المعاملة التي اشتريتموها؟",
       "kinds": {
         "flight": {
-          "title": "جلسة طيران",
-          "hint": "جلسة محاكاة تم حجزها"
+          "title": "رحلة ترفيهية / تجريبية",
+          "hint": "حجز مباشر لجلسة المحاكي (البندان 4.3 و4.6)"
         },
         "voucher": {
-          "title": "قسيمة هدية",
-          "hint": "قسيمة أو بطاقة هدية اشتريتموها"
+          "title": "قسيمة هدية غير مستخدمة",
+          "hint": "شهادة أو بطاقة هدية بدون موعد محجوز (البند 4.2)"
         },
         "subscription": {
-          "title": "مسار رحلات",
-          "hint": "مسار من عدة جلسات"
-        }
-      },
-      "serviceTierLegend": "نوع الجلسة",
-      "serviceTiers": {
-        "leisure": {
-          "title": "رحلة ترفيهية / تجربة",
-          "hint": "رحلة محاكي ترفيهية أو هدية (البند 4.3)"
+          "title": "مسار رحلات / اشتراك",
+          "hint": "باقة متعددة الجلسات أو اشتراك (الفصل 7)"
         },
-        "pro": {
-          "title": "تدريب مهني (PRO)",
-          "hint": "إعداد للطيارين أو تدريب مهني (البند 4.5)"
+        "pro_flight": {
+          "title": "تدريب PRO / إعداد لشركات الطيران / Ground School",
+          "hint": "تدريب مهني غير ترفيهي (البند 4.5)"
+        },
+        "voucher_booking": {
+          "title": "رحلة محجوزة باستخدام قسيمة هدية",
+          "hint": "إلغاء أو نقل موعد محجوز بقسيمة (البندان 4.4 و4.19)"
         }
       },
-      "referenceLabel": "رقم الحجز أو رمز القسيمة أو رقم الطلب",
+      "referenceLabel": "رقم الفاتورة أو الطلب",
       "referenceHints": {
-        "flight": "من رسالة التأكيد. الرمز SD-737- يميّز الحجوزات التي تمت عبر موقعنا.",
-        "voucher": "رمز القسيمة، وهو يبدأ بالرمز SD-VOUCH- ويليه حروف وأرقام أخرى.",
-        "subscription": "رقم الطلب من تأكيد الشراء."
+        "flight": "من الفاتورة أو رسالة التأكيد (مثل #10042 أو SD-737-).",
+        "voucher": "رقم الفاتورة أو رمز القسيمة (يبدأ بـ SD-VOUCH-).",
+        "subscription": "رقم الفاتورة أو الطلب من تأكيد شراء المسار.",
+        "pro_flight": "رقم الفاتورة أو الطلب من رسالة تأكيد التسجيل.",
+        "voucher_booking": "رقم حجز الرحلة أو رمز القسيمة المستخدمة."
       },
       "emailLabel": "البريد الإلكتروني المستخدم في الطلب",
       "emailHint": "نطابقه مع الطلب، لذلك يجب أن يكون العنوان نفسه.",
@@ -800,14 +1051,54 @@
       "phoneHint": "ليتمكن الفريق من الاتصال بكم عند الحاجة.",
       "sessionDateLabel": "تاريخ الجلسة",
       "sessionTimeLabel": "وقت الجلسة",
-      "sessionHint": "إن كنتم تعرفونه. عندما نجد طلبكم نملأ هذه الحقول عنكم."
+      "sessionHint": "إذا كان الموعد محددًا. عند مطابقة طلبكم نملأ هذا الحقل تلقائيًا.",
+      "intentLegend": "ماذا تريدون أن تفعلوا؟",
+      "intents": {
+        "cancel": {
+          "title": "إلغاء وطلب استرداد المبلغ",
+          "hint": "التحقق من الأهلية ومبلغ الاسترداد وفق الفصل 4 وإرسال إشعار الإلغاء"
+        },
+        "reschedule": {
+          "title": "تغيير موعد الرحلة فقط",
+          "hint": "مجانًا قبل {hours} ساعة على الأقل من الجلسة، أو ₪{fee} لأقل من {hours} ساعة"
+        }
+      },
+      "rescheduleGuide": {
+        "title": "تغيير موعد الرحلة دون إلغاء الطلب",
+        "freeRule": "البند 4.12: تغيير الموعد مجانًا عند الطلب قبل {hours} ساعة على الأقل من الجلسة، حسب التوفر في الجدول.",
+        "feeRule": "البند 4.13: قبل أقل من {hours} ساعة من الجلسة، تبلغ رسوم تغيير الموعد ₪{fee}، حسب التوفر.",
+        "contactTitle": "تواصلوا معنا لتغيير الموعد بسرعة",
+        "switchToCancel": "أريد الإلغاء وطلب استرداد المبلغ رغم ذلك"
+      },
+      "orderDateLabel": "تاريخ الشراء",
+      "orderDateHint": "كما يظهر في الفاتورة أو رسالة التأكيد. أدخلوا الرقم والتاريخ للتحقق الفوري.",
+      "paidIlsLabel": "المبلغ المدفوع (₪)",
+      "paidIlsHint": "اختياري. يُملأ تلقائيًا عند مطابقة الفاتورة، أو أدخلوه يدويًا لحساب الاسترداد الصافي فورًا.",
+      "checkButton": "التحقق من الأهلية ومبلغ الاسترداد",
+      "checkingButton": "جارٍ التحقق من الفاتورة...",
+      "checkNeedBoth": "أدخلوا رقم الفاتورة/الطلب وتاريخ الشراء معًا للبحث عن طلبكم.",
+      "lookupMatched": "تم التحقق من طلبكم (#{orderNumber}). تم ملء المبلغ المدفوع وتفاصيل الطلب تلقائيًا.",
+      "lookupAlreadyCanceled": "الطلب #{orderNumber} مُسجّل بالفعل كملغى أو مسترد بالكامل في سجلاتنا.",
+      "lookupNotFound": "تعذّر جلب هذه الفاتورة تلقائيًا. أدخلوا المبلغ المدفوع أدناه للحصول على تقدير فوري وفق الفصل 4 — سيتحقق الفريق من الفاتورة بعد الإرسال.",
+      "lookupUnavailable": "البحث التلقائي عن الفواتير غير متاح حاليًا. أدخلوا المبلغ المدفوع أدناه للحصول على تقدير فوري وفق الفصل 4 — سيتحقق الفريق من الفاتورة يدويًا.",
+      "channelLegend": "كيف تم الشراء؟",
+      "channels": {
+        "distance": {
+          "title": "عبر الموقع أو الهاتف (صفقة عن بُعد)",
+          "hint": "البنود 4.2، 4.3، 4.5، 4.20"
+        },
+        "in_person": {
+          "title": "حضوريًا في مركز المحاكي",
+          "hint": "البند 4.6 (لوائح إلغاء المعاملات)"
+        }
+      }
     },
     "verification": {
-      "verifiedTitle": "وجدنا طلبكم",
-      "verifiedBody": "تمت المطابقة: {details}",
+      "verifiedTitle": "تم التحقق من الطلب في نظامنا",
+      "verifiedBody": "الطلب المطابق: {details}",
       "voucherFallback": "قسيمة هدية",
       "unverifiedTitle": "تعذّر التحقق من الطلب تلقائيًا",
-      "unverifiedBody": "قد يحدث هذا مع الحجوزات التي تمت عبر نظام الحجز الإلكتروني لدينا، أو عندما يختلف أحد التفاصيل عن سجلاتنا. يمكنكم إرسال الطلب مع ذلك: سيتحقق الفريق من الطلب يدويًا.",
+      "unverifiedBody": "قد يحدث هذا في الحجوزات الإلكترونية أو عند اختلاف أحد التفاصيل عن سجلاتنا. يمكنكم إرسال الطلب رغم ذلك: سيتحقق الفريق من الفاتورة يدويًا.",
       "unavailableBody": "تعذّر التحقق من الطلب الآن. يمكنكم إرسال الطلب مع ذلك: سيتحقق منه الفريق يدويًا."
     },
     "reason": {
@@ -833,7 +1124,7 @@
         },
         "gift_voucher": {
           "title": "قسيمة هدية",
-          "hint": "قسيمة اشتريتها وأريد استرداد ثمنها"
+          "hint": "طلب استرداد أو إعادة تفعيل استحقاق القسيمة"
         },
         "subscription": {
           "title": "جلسات غير مستخدمة في مسار الرحلات",
@@ -846,58 +1137,75 @@
       },
       "messageLabel": "هل هناك ما يجب أن يعرفه الفريق؟",
       "messageHint": "اختياري. يرجى عدم كتابة أرقام بطاقات الائتمان هنا.",
-      "messageCount": "{count} من {max} حرفًا"
+      "messageCount": "{count} من {max} حرفًا",
+      "extendedRightLabel": "فترة إلغاء ممتدة لمدة 4 أشهر (المادة 14C1 / البند 4.20)",
+      "extendedRightHint": "حدّدوا هذا الخيار إذا كان المشتري من كبار السن (65+) أو شخصًا ذا إعاقة أو مهاجرًا جديدًا في صفقة عن بُعد تضمنت محادثة مع SimDream. قد يطلب الفريق شهادة إثبات وفق القانون."
     },
     "panel": {
-      "title": "ماذا تتوقعون",
-      "badge": "نتيجة محتملة وليست قرارًا",
-      "pending": "أضيفوا تاريخ الجلسة لتروا ما تنص عليه اللوائح.",
+      "title": "الأهلية ومبلغ الاسترداد التقديري",
+      "badge": "تقدير وفق الفصل 4",
+      "pending": "أضيفوا تاريخ الجلسة (أو تحققوا من الفاتورة) لمعرفة الأهلية ومبلغ الاسترداد وفق الفصل 4.",
       "outcomes": {
         "full_refund_possible": {
-          "headline": "يبدو أن الاسترداد القانوني ممكن",
-          "body": "طلبكم يستوفي شروط الإلغاء القانونية: خلال {days} يوماً من تاريخ الشراء وقبل أكثر من {leisureDays} أيام ليست أيام راحة من موعد جلسة ترفيهية (أو قبل {proDays} أيام ليست أيام راحة على الأقل للخدمات المهنية؛ وحتى {extMonths} أشهر للفئات المحمية وفق المادة 14C1)، مع رسوم الإلغاء القانونية بواقع {feePct}% أو ₪{feeCap} أيهما أقل (البند 4.10)."
+          "headline": "يبدو أن الطلب يستوفي شروط الاسترداد القانوني",
+          "body": "يقع طلبكم ضمن فترة الإلغاء القانونية: خلال {days} يومًا من الشراء (أو حتى {extMonths} أشهر وفق المادة 14C1) وقبل حد أيام العمل غير أيام الراحة قبل الجلسة، مع خصم رسوم إلغاء {feePct}% أو ₪{feeCap} أيهما أقل (البند 4.10)."
         },
         "reschedule_free": {
-          "headline": "تغيير موعد الجلسة مجاني",
-          "body": "يبدو أن الاسترداد الكامل غير متاح لهذا الطلب، لكن يمكنكم تغيير موعد الجلسة دون رسوم حتى {until}."
+          "headline": "غير مؤهل لاسترداد نقدي — تغيير الموعد مجاني",
+          "body": "لا يبدو أن نافذة الاسترداد النقدي القانونية تنطبق، لكن يمكنكم تغيير موعد الجلسة مجانًا حتى {until} (البند 4.12)."
         },
         "reschedule_fee": {
-          "headline": "تغيير موعد الجلسة يكلّف ₪{fee}",
-          "body": "قبل أقل من {hours} ساعة من الجلسة، يترتب على تغيير الموعد رسوم قدرها ₪{fee} ويخضع لتوفّر مواعيد في الجدول. ويبدو أن الاسترداد الكامل غير متاح."
+          "headline": "غير مؤهل لاسترداد نقدي — تغيير الموعد يكلف ₪{fee}",
+          "body": "قبل أقل من {hours} ساعة من الجلسة، يكلف تغيير الموعد ₪{fee} حسب التوفر (البند 4.13). لا ينطبق استرداد نقدي."
         },
         "no_refund_window": {
           "headline": "الاسترداد غير مرجّح",
-          "body": "إلغاء الجلسة في يوم موعدها نفسه أو عدم الحضور لا يمنح الحق في استرداد المبلغ. يمكنكم مع ذلك إرسال الطلب وسيقرؤه الفريق. وإذا لم تبدأ الجلسة بعد، يمكنكم طلب تغيير موعدها مقابل ₪{fee}، بحسب التوفر."
+          "body": "الإلغاء في يوم الجلسة أو بعد بدايتها أو عدم الحضور لا يمنح استردادًا نقديًا (البنود 4.16 و4.7 و4.8). إذا لم تبدأ الجلسة بعد، يمكن طلب تغيير الموعد مقابل ₪{fee} حسب التوفر."
         },
         "centre_fault_review": {
-          "headline": "سيراجع الفريق الأمر على أنه خلل من جهة المركز",
-          "body": "إذا ألغى المركز الجلسة أو كان المسؤول عن الخلل، مثل عطل تقني، فيحق لكم استرداد المبلغ كاملًا أو الحصول على موعد بديل. وأي تعويض يُحدَّد بحسب مدة الجلسة وظروف الحالة."
+          "headline": "سيراجع الفريق هذا كخلل من طرف المركز (رسوم ₪0)",
+          "body": "إذا ألغى المركز أو حدث عطل تقني أو عدم مطابقة من طرف المركز، يحق لكم استرداد كامل 100% بدون رسوم إلغاء أو موعد بديل تختارونه (البندان 4.11 و13.4)."
         },
         "subscription_prorata": {
-          "headline": "يُحسب استرداد المسار بحسب الجلسات المستخدمة",
-          "body": "خصم المسار ساري فقط عند استخدام جميع الجلسات. مبلغ الاسترداد هو المبلغ المدفوع مطروحًا منه السعر الكامل للجلسات المستخدمة: 30 دقيقة ₪{p30}، 60 دقيقة ₪{p60}، 90 دقيقة ₪{p90}."
+          "headline": "يُحسب استرداد المسار نسبيًا حسب الجلسات المستخدمة",
+          "body": "يخضع إنهاء مسار الرحلات للفصل 7 (البنود 7.3–7.7، بما في ذلك الإنهاء خلال 3 أيام عمل وفق المادة 13D). يُحتسب الاسترداد وفق الجلسات المقدّمة (الأسعار المرجعية: 30 دقيقة ₪{p30}، 60 دقيقة ₪{p60}، 90 دقيقة ₪{p90})."
         },
         "manual_review": {
           "headline": "سيراجع أحد أفراد الفريق طلبكم",
           "body": "نقرأ هذه الطلبات يدويًا ونردّ عليكم."
+        },
+        "voucher_valid_no_refund": {
+          "headline": "انتهت نافذة الاسترداد — القسيمة ما زالت سارية",
+          "body": "بعد انتهاء فترة الإلغاء القانونية لا ينطبق استرداد نقدي لتغيير الرأي على قسائم الهدايا (البند 4.2). تبقى القسيمة صالحة ({certYears} سنوات لشهادة خدمة / {cardYears} سنوات لبطاقة نقدية) وقابلة للتحويل (البندان 6.3 و6.7)."
+        },
+        "voucher_booking_restore": {
+          "headline": "إلغاء الموعد يعيد رصيد القسيمة — بدون استرداد نقدي تلقائي",
+          "body": "إلغاء رحلة محجوزة بقسيمة هدية لا يمنح استردادًا نقديًا تلقائيًا (البندان 4.4 و4.19). يمكن تغيير الموعد أو إعادة استحقاق القسيمة مجانًا قبل ≥{hours} ساعة من الجلسة أو مقابل ₪{fee} لأقل من {hours} ساعة."
+        },
+        "already_refunded": {
+          "headline": "الطلب ملغى أو مسترد بالفعل",
+          "body": "تُظهر سجلاتنا أن هذا الطلب ملغى أو مسترد بالكامل، لذلك لا ينطبق استرداد مكرر (البند 4.24). إذا كنتم تعتقدون أن هناك خطأ، أرسلوا النموذج وسيراجعه الفريق."
         }
       },
       "blockers": {
-        "order_older_than_14_days": "مضى على الطلب أكثر من {days} يومًا.",
-        "less_than_2_business_days": "يتبقى {leisureDays} أيام ليست أيام راحة أو أقل قبل الجلسة الترفيهية (أو أقل من {proDays} للخدمة المهنية).",
-        "session_day_or_later": "الجلسة اليوم أو انتهت.",
-        "session_time_unknown": "وقت الجلسة غير معروف."
+        "order_older_than_14_days": "مرّ أكثر من {days} يومًا منذ تاريخ الشراء.",
+        "less_than_2_business_days": "تبقى أقل من {proDays} يومين غير أيام راحة قبل جلسة مهنية (البند 4.5).",
+        "session_day_or_later": "الجلسة اليوم أو قد انتهت بالفعل.",
+        "session_time_unknown": "وقت الجلسة غير معروف.",
+        "order_older_than_4_months": "مرّ أكثر من {extMonths} أشهر منذ تاريخ الشراء (البند 4.20).",
+        "within_7_non_rest_days": "تبقى {leisureDays} أيام غير أيام راحة أو أقل قبل جلسة ترفيهية تم شراؤها عن بُعد (البند 4.3).",
+        "within_14_non_rest_days": "تبقى {inPersonDays} يومًا غير أيام راحة أو أقل قبل جلسة ترفيهية تم شراؤها حضوريًا (البند 4.6)."
       },
       "manual": {
-        "voucher": "تخضع طلبات إلغاء واسترداد قسائم الهدايا وقسائم الائتمان للبند 4.2 والفصل 6 من اللائحة (بما في ذلك الحد الأدنى للصلاحية وهو سنتان لقسيمة خدمة محددة و5 سنوات لبطاقة القيمة المالية)، ويراجع الفريق كل طلب وفقاً للقانون.",
-        "duplicate": "الخصم المزدوج ليس إلغاءً للطلب. سيتحقق الفريق من سجلات الدفع.",
-        "noDate": "أضيفوا تاريخ الجلسة لنتمكن من إظهار ما تنص عليه اللوائح.",
-        "sessionOver": "انقضى تاريخ الجلسة. إذا حضرتم وأنهيتم الجلسة مبكرًا، فتحسب اللوائح أي استرداد بحسب الوقت الذي قُدِّم فعليًا."
+        "voucher": "أضيفوا تاريخ الشراء للتحقق مما إذا كانت القسيمة ضمن فترة الإلغاء القانونية ({days} يومًا، البند 4.2). صلاحية شهادة الخدمة لا تقل عن {certYears} سنوات وبطاقة الهدية النقدية {cardYears} سنوات (البند 6.3).",
+        "duplicate": "الخصم المزدوج ليس إلغاءً عاديًا. سيراجع الفريق سجلات الدفع (البندان 4.24 و17.5).",
+        "noDate": "أضيفوا تاريخ الجلسة لنتحقق من مهلة أيام العمل غير أيام الراحة وفق الفصل 4.",
+        "sessionOver": "تاريخ الجلسة قد مضى. إذا حضرتم وأنهيتم الجلسة مبكرًا، سيراجع الفريق الطلب وفق البنود 4.7 و4.8 و4.16."
       },
       "facts": {
         "session": "الجلسة: {date} الساعة {time}",
         "assumedTime": "الوقت تقديري. أضيفوه للحصول على إجابة دقيقة.",
-        "orderAge": "الأيام منذ الطلب: {days}",
+        "orderAge": "الأيام منذ الشراء: {days}",
         "freeUntil": "تغيير الموعد مجاني حتى {until}",
         "fullRefundUntil": "آخر يوم للإلغاء القانوني (مع رسوم {feePct}% أو ₪{feeCap}): {deadline}",
         "clauses": "اللوائح، البند {clauses}"
@@ -908,20 +1216,47 @@
         "whatsapp": "راسلونا عبر واتساب",
         "contact": "اتصلوا بنا أو راسلونا"
       },
-      "disclaimer": "هذا تقدير مبني على اللوائح وليس قرارًا. يؤكد أحد أفراد الفريق كل طلب، ولا يُسترد أو يتغيّر أي شيء تلقائيًا."
+      "disclaimer": "هذا تقدير وفق الفصل 4 من الشروط وليس قرارًا نهائيًا. يؤكد أحد أفراد الفريق كل طلب، ولا يتم أي استرداد أو تغيير تلقائيًا.",
+      "statusBadges": {
+        "eligible": "مؤهل للاسترداد (الفصل 4)",
+        "rescheduleOnly": "تغيير موعد فقط",
+        "notEligible": "غير مؤهل لاسترداد نقدي",
+        "alreadyRefunded": "ملغى / مسترد بالفعل",
+        "teamReview": "يتطلب مراجعة الفريق"
+      },
+      "amountBox": {
+        "label": "مبلغ الاسترداد التقديري",
+        "ruleFallback": "100% مطروحًا منه رسوم الإلغاء القانونية بنسبة {feePct}% أو ₪{feeCap} أيهما أقل (البند 4.10)",
+        "faultFallback": "استرداد كامل 100% — ₪0 رسوم إلغاء (البند 4.11)",
+        "subscriptionFallback": "حساب نسبي حسب الجلسات المستخدمة (الفصل 7)",
+        "manualFallback": "يُحدد بعد مراجعة الفريق",
+        "paidLabel": "المبلغ المدفوع",
+        "feeLabel": "الرسوم القانونية ({feePct}%، بحد أقصى ₪{feeCap})",
+        "zeroFeeLabel": "رسوم الإلغاء (البند 4.11)",
+        "netLabel": "صافي الاسترداد التقديري",
+        "rescheduleFreeNote": "تغيير الموعد مجاني حتى {until} (البند 4.12)",
+        "rescheduleFeeNote": "يمكن تغيير الموعد مقابل ₪{fee} لأقل من {hours} ساعة (البند 4.13)",
+        "alreadyCanceledNote": "هذا الطلب ملغى أو مسترد بالكامل بالفعل — الرصيد المتبقي ₪0 (البند 4.24)."
+      }
     },
     "review": {
       "title": "المراجعة والإرسال",
       "intro": "راجعوا بياناتكم ثم أكّدوا.",
       "summary": {
-        "order": "الطلب",
+        "order": "الفاتورة / الطلب",
         "contact": "جهة الاتصال",
         "session": "الجلسة",
         "reason": "السبب",
         "check": "التحقق من الطلب",
-        "checkVerified": "مطابق لسجلاتنا",
+        "checkVerified": "تم التحقق في نظام الطلبات",
         "checkUnverified": "سيتحقق منه الفريق",
-        "sessionUnknown": "غير مذكورة"
+        "sessionUnknown": "غير مذكورة",
+        "productKind": "نوع المعاملة",
+        "channel": "طريقة الشراء",
+        "orderDate": "تاريخ الشراء",
+        "extendedRight": "حق المادة 14C1",
+        "extendedRightYes": "نعم — فترة ممتدة 4 أشهر (البند 4.20)",
+        "estimatedRefund": "صافي الاسترداد التقديري"
       },
       "truth": "أؤكد أن المعلومات التي قدّمتها صحيحة وكاملة.",
       "rules": "أفهم أن طلبي يُعالَج وفق قواعد الاسترداد في اللوائح وسياسة الخصوصية، وأن إرساله لا يضمن استرداد المبلغ.",
@@ -963,7 +1298,7 @@
       "required": "هذا الحقل مطلوب.",
       "email": "أدخلوا عنوان بريد إلكتروني صالحًا.",
       "phone": "أدخلوا رقم هاتف صالحًا.",
-      "reference": "أدخلوا الرقم كما يظهر في رسالة التأكيد.",
+      "reference": "أدخلوا رقم الفاتورة أو الطلب كما يظهر في رسالة التأكيد.",
       "date": "أدخلوا تاريخًا صحيحًا.",
       "time": "أدخلوا وقتًا مثل 18:30.",
       "reason": "اختاروا سببًا.",
@@ -972,7 +1307,8 @@
       "server": "حدث خطأ ولم يُرسل أي شيء. حاولوا مجددًا أو تواصلوا معنا.",
       "rateLimited": "محاولات كثيرة جدًا. انتظروا بضع دقائق ثم حاولوا مجددًا.",
       "invalid": "لم يتم قبول بعض التفاصيل. تحققوا من الحقول المحددة.",
-      "fixFields": "تحققوا من الحقول المحددة."
+      "fixFields": "تحققوا من الحقول المحددة.",
+      "paidIls": "أدخلوا مبلغًا صحيحًا بالشيكل (مثل 690)."
     }
   },
   "es": {
@@ -1004,38 +1340,37 @@
     },
     "order": {
       "title": "¿De qué pedido se trata?",
-      "intro": "Use los datos de su correo de confirmación.",
-      "kindLegend": "¿Qué compró?",
+      "intro": "Introduce tu número de factura o pedido y la fecha de compra para comprobar al instante la elegibilidad y el importe estimado según el capítulo 4.",
+      "kindLegend": "¿Qué tipo de transacción compraste?",
       "kinds": {
         "flight": {
-          "title": "Una sesión de vuelo",
-          "hint": "Una sesión de simulador reservada"
+          "title": "Vuelo recreativo / de ocio",
+          "hint": "Reserva directa de sesión en simulador (cláusulas 4.3, 4.6)"
         },
         "voucher": {
-          "title": "Un vale de regalo",
-          "hint": "Un vale o tarjeta de regalo que usted compró"
+          "title": "Vale regalo sin canjear",
+          "hint": "Certificado o tarjeta regalo sin fecha reservada (cláusula 4.2)"
         },
         "subscription": {
-          "title": "Un plan de vuelos",
-          "hint": "Un plan de varias sesiones"
-        }
-      },
-      "serviceTierLegend": "Tipo de sesión",
-      "serviceTiers": {
-        "leisure": {
-          "title": "Vuelo de ocio / experiencia",
-          "hint": "Vuelo recreativo o regalo (cláusula 4.3)"
+          "title": "Plan de vuelos / suscripción",
+          "hint": "Paquete multisesión o suscripción (capítulo 7)"
         },
-        "pro": {
-          "title": "Entrenamiento PRO / pilotos",
-          "hint": "Preparación aérea o formación PRO (cláusula 4.5)"
+        "pro_flight": {
+          "title": "Entrenamiento PRO / Prep. Aerolínea / Ground School",
+          "hint": "Formación profesional no recreativa (cláusula 4.5)"
+        },
+        "voucher_booking": {
+          "title": "Vuelo reservado con vale regalo",
+          "hint": "Cancelar o mover un horario reservado con vale (cláusulas 4.4, 4.19)"
         }
       },
-      "referenceLabel": "Referencia de reserva, código del vale o número de pedido",
+      "referenceLabel": "Número de factura o pedido",
       "referenceHints": {
-        "flight": "De su correo de confirmación. Las reservas hechas en nuestro sitio web llevan el prefijo SD-737-.",
-        "voucher": "El código del vale, que empieza por el prefijo SD-VOUCH-.",
-        "subscription": "El número de pedido de la confirmación de compra."
+        "flight": "De tu factura o correo de confirmación (p. ej., #10042 o SD-737-).",
+        "voucher": "Tu número de factura o código de vale (empieza por SD-VOUCH-).",
+        "subscription": "Número de factura o pedido de tu compra del plan de vuelos.",
+        "pro_flight": "Número de factura o pedido de tu confirmación de inscripción.",
+        "voucher_booking": "Tu referencia de reserva o el código del vale utilizado."
       },
       "emailLabel": "Correo electrónico usado en el pedido",
       "emailHint": "Lo comparamos con el pedido, así que debe ser la misma dirección.",
@@ -1044,14 +1379,54 @@
       "phoneHint": "Para que el equipo pueda llamarle si hace falta.",
       "sessionDateLabel": "Fecha de la sesión",
       "sessionTimeLabel": "Hora de la sesión",
-      "sessionHint": "Si la conoce. Cuando encontremos su pedido, lo rellenaremos por usted."
+      "sessionHint": "Si ya tienes fecha reservada. Al encontrar tu pedido lo completaremos por ti.",
+      "intentLegend": "¿Qué deseas hacer?",
+      "intents": {
+        "cancel": {
+          "title": "Cancelar y solicitar reembolso",
+          "hint": "Comprobar elegibilidad e importe según el capítulo 4 y enviar aviso de cancelación"
+        },
+        "reschedule": {
+          "title": "Solo cambiar la fecha del vuelo",
+          "hint": "Gratis con al menos {hours} h de antelación, o ₪{fee} con menos de {hours} h"
+        }
+      },
+      "rescheduleGuide": {
+        "title": "Cambiar la fecha sin cancelar el pedido",
+        "freeRule": "Cláusula 4.12: reprogramación gratuita solicitada al menos {hours} horas antes de la sesión, sujeta a disponibilidad.",
+        "feeRule": "Cláusula 4.13: con menos de {hours} horas de antelación, el cambio cuesta ₪{fee}, sujeto a disponibilidad.",
+        "contactTitle": "Contáctanos para reprogramar rápido",
+        "switchToCancel": "Aun así quiero cancelar y pedir un reembolso"
+      },
+      "orderDateLabel": "Fecha de compra",
+      "orderDateHint": "Tal como aparece en tu factura. Introduce ambos datos para verificar al instante.",
+      "paidIlsLabel": "Importe pagado (₪)",
+      "paidIlsHint": "Opcional. Se completa automáticamente al localizar la factura, o escríbelo para un cálculo inmediato.",
+      "checkButton": "Comprobar elegibilidad e importe",
+      "checkingButton": "Comprobando factura...",
+      "checkNeedBoth": "Introduce tanto el número de factura/pedido como la fecha de compra para consultar tu pedido.",
+      "lookupMatched": "Verificado desde tu pedido (#{orderNumber}). El importe pagado y los detalles se completaron automáticamente.",
+      "lookupAlreadyCanceled": "El pedido #{orderNumber} ya figura como cancelado o reembolsado en nuestros registros.",
+      "lookupNotFound": "No pudimos recuperar esta factura automáticamente. Introduce el importe pagado abajo para un cálculo inmediato según el capítulo 4 — nuestro equipo verificará la factura al enviarla.",
+      "lookupUnavailable": "La consulta automática de facturas no está disponible ahora. Introduce el importe pagado abajo para un cálculo inmediato — nuestro equipo verificará tu factura manualmente.",
+      "channelLegend": "¿Cómo se realizó la compra?",
+      "channels": {
+        "distance": {
+          "title": "En línea o por teléfono (venta a distancia)",
+          "hint": "Cláusulas 4.2, 4.3, 4.5, 4.20"
+        },
+        "in_person": {
+          "title": "En persona en el centro del simulador",
+          "hint": "Cláusula 4.6 (compras presenciales)"
+        }
+      }
     },
     "verification": {
-      "verifiedTitle": "Hemos encontrado su pedido",
-      "verifiedBody": "Coincidencia: {details}",
+      "verifiedTitle": "Pedido verificado en nuestro sistema",
+      "verifiedBody": "Pedido localizado: {details}",
       "voucherFallback": "Vale de regalo",
       "unverifiedTitle": "No pudimos confirmar este pedido automáticamente",
-      "unverifiedBody": "Puede ocurrir con reservas hechas a través de nuestro sistema de reservas en línea, o cuando algún dato difiere de nuestros registros. Aun así puede enviar la solicitud: el equipo comprobará el pedido a mano.",
+      "unverifiedBody": "Esto puede ocurrir con reservas realizadas en nuestro sistema o si algún dato difiere de nuestros registros. Puedes enviar la solicitud igualmente: el equipo comprobará tu factura a mano.",
       "unavailableBody": "No pudimos comprobar el pedido ahora mismo. Aun así puede enviar la solicitud: el equipo lo comprobará a mano."
     },
     "reason": {
@@ -1076,8 +1451,8 @@
           "hint": "El mismo pedido se pagó más de una vez"
         },
         "gift_voucher": {
-          "title": "Un vale de regalo",
-          "hint": "Un vale que compré y quiero que me reembolsen"
+          "title": "Vale regalo",
+          "hint": "Solicitud de reembolso o restitución del vale"
         },
         "subscription": {
           "title": "Sesiones sin usar de mi plan de vuelos",
@@ -1090,58 +1465,75 @@
       },
       "messageLabel": "¿Algo más que el equipo deba saber?",
       "messageHint": "Opcional. No escriba aquí números de tarjeta.",
-      "messageCount": "{count} de {max} caracteres"
+      "messageCount": "{count} de {max} caracteres",
+      "extendedRightLabel": "Plazo ampliado de 4 meses (§14C1 / cláusula 4.20)",
+      "extendedRightHint": "Marca si el comprador es persona mayor (65+), persona con discapacidad o nuevo inmigrante en una compra a distancia que incluyó conversación con SimDream. El equipo puede pedir acreditación legal."
     },
     "panel": {
-      "title": "Qué esperar",
-      "badge": "Resultado probable, no una decisión",
-      "pending": "Añada la fecha de la sesión para ver qué dicen las normas.",
+      "title": "Elegibilidad y reembolso estimado",
+      "badge": "Estimación capítulo 4",
+      "pending": "Añade la fecha de tu sesión (o comprueba tu factura) para ver la elegibilidad y el importe según el capítulo 4.",
       "outcomes": {
         "full_refund_possible": {
-          "headline": "Un reembolso legal parece posible",
-          "body": "Su solicitud cumple el plazo legal de cancelación: dentro de los {days} días desde la compra y con más de {leisureDays} días no festivos antes de una sesión de ocio (o al menos {proDays} días no festivos en servicios PRO; hasta {extMonths} meses para grupos protegidos conforme al art. 14C1), sujeto a la tarifa legal de cancelación del {feePct} % o ₪{feeCap} (lo que sea menor, cláusula 4.10)."
+          "headline": "Parece posible un reembolso legal",
+          "body": "Tu solicitud entra en el plazo legal de cancelación: dentro de los {days} días desde la compra (o hasta {extMonths} meses según §14C1) y fuera del límite de días no festivos antes de la sesión, menos la comisión legal del {feePct} % o ₪{feeCap}, lo que sea menor (cláusula 4.10)."
         },
         "reschedule_free": {
-          "headline": "Cambiar la fecha de su sesión es gratis",
-          "body": "Un reembolso total no parece disponible para esta solicitud, pero puede cambiar la fecha de la sesión sin coste hasta el {until}."
+          "headline": "Sin reembolso en efectivo — cambio de fecha gratuito",
+          "body": "No parece aplicar el reembolso legal en efectivo, pero puedes cambiar la fecha de tu sesión sin coste hasta {until} (cláusula 4.12)."
         },
         "reschedule_fee": {
-          "headline": "Cambiar la fecha de su sesión cuesta ₪{fee}",
-          "body": "A menos de {hours} horas de la sesión, un cambio de fecha cuesta ₪{fee} y depende de la disponibilidad. Un reembolso total no parece disponible."
+          "headline": "Sin reembolso en efectivo — reprogramar cuesta ₪{fee}",
+          "body": "A menos de {hours} horas de la sesión, mover la fecha cuesta ₪{fee} sujeto a disponibilidad (cláusula 4.13). No aplica reembolso en efectivo."
         },
         "no_refund_window": {
           "headline": "Un reembolso es poco probable",
-          "body": "Cancelar el mismo día de la sesión, o no presentarse, no da derecho a reembolso. Aun así puede enviar la solicitud y el equipo la leerá. Si la sesión no ha empezado, puede pedir cambiarla por ₪{fee}, según disponibilidad."
+          "body": "Cancelar el día de la sesión, una vez iniciada o no presentarse no otorga reembolso (cláusulas 4.16, 4.7, 4.8). Si aún no ha empezado, puedes solicitar un cambio por ₪{fee} sujeto a disponibilidad."
         },
         "centre_fault_review": {
-          "headline": "El equipo lo revisará como un asunto del centro",
-          "body": "Si el centro canceló o tuvo la culpa, por ejemplo por un fallo técnico, tiene derecho a un reembolso total o a una nueva fecha. Cualquier compensación depende de la duración de la sesión y de las circunstancias."
+          "headline": "El equipo lo revisará como incidencia del centro (₪0 de comisión)",
+          "body": "Si el centro canceló o hubo fallo técnico o falta de conformidad, tienes derecho al reembolso íntegro del 100 % sin comisión o a una nueva fecha (cláusulas 4.11, 13.4)."
         },
         "subscription_prorata": {
-          "headline": "El reembolso de un plan se calcula según las sesiones usadas",
-          "body": "El descuento del plan solo vale si se usan todas las sesiones. El reembolso es el importe pagado menos el precio completo de las sesiones ya usadas: 30 minutos ₪{p30}, 60 minutos ₪{p60}, 90 minutos ₪{p90}."
+          "headline": "El reembolso del plan se calcula proporcionalmente a las sesiones usadas",
+          "body": "La cancelación de un plan se rige por el capítulo 7 (cláusulas 7.3–7.7, incluida la terminación en 3 días hábiles según §13D). Se descuentan las sesiones prestadas (tarifas de referencia: 30 min ₪{p30}, 60 min ₪{p60}, 90 min ₪{p90})."
         },
         "manual_review": {
           "headline": "Una persona del equipo lo revisará",
           "body": "Leemos estas solicitudes a mano y le respondemos."
+        },
+        "voucher_valid_no_refund": {
+          "headline": "Plazo vencido — el vale sigue vigente",
+          "body": "Expirado el plazo legal de cancelación no corresponde reembolso en efectivo por cambio de opinión en vales regalo (cláusula 4.2). El vale sigue vigente ({certYears} años para certificado de servicio / {cardYears} años para tarjeta monetaria) y es transferible (cláusulas 6.3, 6.7)."
+        },
+        "voucher_booking_restore": {
+          "headline": "Cancelar el horario restaura el vale — sin reembolso automático",
+          "body": "Cancelar un vuelo reservado con vale regalo no genera reembolso en efectivo automáticamente (cláusulas 4.4, 4.19). Puedes reprogramar o restaurar el vale gratis con ≥{hours} h de antelación, o por ₪{fee} con menos de {hours} h."
+        },
+        "already_refunded": {
+          "headline": "Pedido ya cancelado o reembolsado",
+          "body": "Nuestros registros indican que este pedido ya está cancelado o reembolsado en su totalidad, por lo que no corresponde un reembolso duplicado (cláusula 4.24). Si crees que hay un error, envía el formulario para revisión."
         }
       },
       "blockers": {
-        "order_older_than_14_days": "El pedido tiene más de {days} días.",
-        "less_than_2_business_days": "Faltan {leisureDays} días no festivos o menos para la sesión de ocio (o menos de {proDays} para un servicio PRO).",
-        "session_day_or_later": "La sesión es hoy o ya pasó.",
-        "session_time_unknown": "No se conoce la hora de la sesión."
+        "order_older_than_14_days": "Han pasado más de {days} días desde la fecha de compra.",
+        "less_than_2_business_days": "Quedan menos de {proDays} días no festivos antes de una sesión profesional (cláusula 4.5).",
+        "session_day_or_later": "La sesión es hoy o ya ha pasado.",
+        "session_time_unknown": "Se desconoce la hora de la sesión.",
+        "order_older_than_4_months": "Han pasado más de {extMonths} meses desde la fecha de compra (cláusula 4.20).",
+        "within_7_non_rest_days": "Quedan {leisureDays} días no festivos o menos antes de una sesión de ocio comprada a distancia (cláusula 4.3).",
+        "within_14_non_rest_days": "Quedan {inPersonDays} días no festivos o menos antes de una sesión de ocio comprada en el centro (cláusula 4.6)."
       },
       "manual": {
-        "voucher": "La cancelación y el reembolso de bonos de regalo y bonos de crédito se rigen por la cláusula 4.2 y el capítulo 6 de las normas (incluida la vigencia mínima de 2 años para bonos de servicio y 5 años para tarjetas de saldo). El equipo revisa cada solicitud conforme a la ley.",
-        "duplicate": "Un cobro doble no es una cancelación. El equipo comprueba los registros de pago.",
-        "noDate": "Añada la fecha de la sesión y podremos mostrarle qué dicen las normas.",
-        "sessionOver": "La fecha de la sesión ya pasó. Si asistió y terminó antes la sesión, las normas calculan cualquier reembolso según el tiempo realmente prestado."
+        "voucher": "Añade la fecha de compra para comprobar si el vale está dentro del plazo legal de {days} días (cláusula 4.2). Validez mínima: {certYears} años para certificado de servicio y {cardYears} años para tarjeta monetaria (cláusula 6.3).",
+        "duplicate": "Un cobro duplicado no es una cancelación ordinaria. El equipo revisará los registros de pago (cláusulas 4.24, 17.5).",
+        "noDate": "Añade la fecha de la sesión para comprobar el límite de días no festivos según el capítulo 4.",
+        "sessionOver": "La fecha de la sesión ya pasó. Si asististe y terminaste antes, el equipo lo revisará según las cláusulas 4.7, 4.8 y 4.16."
       },
       "facts": {
         "session": "Sesión: {date} a las {time}",
         "assumedTime": "La hora es supuesta. Añádala para una respuesta precisa.",
-        "orderAge": "Días desde el pedido: {days}",
+        "orderAge": "Días desde la compra: {days}",
         "freeUntil": "Cambio gratuito hasta el {until}",
         "fullRefundUntil": "Último día para cancelación legal (tarifa del {feePct} % o ₪{feeCap}): {deadline}",
         "clauses": "Normas, cláusula {clauses}"
@@ -1152,20 +1544,47 @@
         "whatsapp": "Escríbanos por WhatsApp",
         "contact": "Llámenos o escríbanos"
       },
-      "disclaimer": "Esto es una estimación según las normas, no una decisión. Una persona del equipo confirma cada solicitud y nada se reembolsa ni se cambia automáticamente."
+      "disclaimer": "Esta es una estimación según el capítulo 4 de las normas, no una decisión definitiva. Un miembro del equipo confirma cada solicitud y nada se reembolsa ni cambia automáticamente.",
+      "statusBadges": {
+        "eligible": "Elegible (capítulo 4)",
+        "rescheduleOnly": "Solo reprogramación",
+        "notEligible": "No elegible para reembolso",
+        "alreadyRefunded": "Ya cancelado / reembolsado",
+        "teamReview": "Revisión del equipo"
+      },
+      "amountBox": {
+        "label": "Reembolso estimado",
+        "ruleFallback": "100 % menos comisión legal del {feePct} % o ₪{feeCap}, lo que sea menor (cláusula 4.10)",
+        "faultFallback": "Reembolso completo del 100 % — ₪0 de comisión (cláusula 4.11)",
+        "subscriptionFallback": "Cálculo proporcional según las sesiones usadas (capítulo 7)",
+        "manualFallback": "Confirmado tras revisión del equipo",
+        "paidLabel": "Importe pagado",
+        "feeLabel": "Comisión legal ({feePct} %, máx. ₪{feeCap})",
+        "zeroFeeLabel": "Comisión de cancelación (cláusula 4.11)",
+        "netLabel": "Reembolso neto estimado",
+        "rescheduleFreeNote": "Cambio de fecha gratis hasta {until} (cláusula 4.12)",
+        "rescheduleFeeNote": "Cambio de fecha por ₪{fee} con menos de {hours} h (cláusula 4.13)",
+        "alreadyCanceledNote": "Este pedido ya fue cancelado o reembolsado — quedan ₪0 (cláusula 4.24)."
+      }
     },
     "review": {
       "title": "Revisión y envío",
       "intro": "Compruebe sus datos y confirme.",
       "summary": {
-        "order": "Pedido",
+        "order": "Factura / pedido",
         "contact": "Contacto",
         "session": "Sesión",
         "reason": "Motivo",
         "check": "Comprobación del pedido",
-        "checkVerified": "Coincide con nuestros registros",
+        "checkVerified": "Verificado en nuestro sistema de pedidos",
         "checkUnverified": "Lo comprobará el equipo",
-        "sessionUnknown": "No indicada"
+        "sessionUnknown": "No indicada",
+        "productKind": "Tipo de transacción",
+        "channel": "Canal de compra",
+        "orderDate": "Fecha de compra",
+        "extendedRight": "Derecho §14C1",
+        "extendedRightYes": "Sí — plazo ampliado de 4 meses (cláusula 4.20)",
+        "estimatedRefund": "Reembolso neto estimado"
       },
       "truth": "Confirmo que la información que he dado es veraz y completa.",
       "rules": "Entiendo que mi solicitud se tramita según las normas de reembolso y la política de privacidad, y que enviarla no garantiza un reembolso.",
@@ -1207,7 +1626,7 @@
       "required": "Este campo es obligatorio.",
       "email": "Introduzca un correo electrónico válido.",
       "phone": "Introduzca un número de teléfono válido.",
-      "reference": "Introduzca la referencia tal como aparece en su confirmación.",
+      "reference": "Introduce el número de factura o pedido tal como figura en tu confirmación.",
       "date": "Introduzca una fecha real.",
       "time": "Introduzca una hora, por ejemplo 18:30.",
       "reason": "Elija un motivo.",
@@ -1216,7 +1635,8 @@
       "server": "Algo salió mal y no se envió nada. Inténtelo de nuevo o contáctenos.",
       "rateLimited": "Demasiados intentos. Espere unos minutos e inténtelo de nuevo.",
       "invalid": "Algunos datos no fueron aceptados. Revise los campos marcados.",
-      "fixFields": "Revise los campos marcados."
+      "fixFields": "Revise los campos marcados.",
+      "paidIls": "Introduce un importe válido en séqueles (por ejemplo 690)."
     }
   },
   "de": {
@@ -1248,38 +1668,37 @@
     },
     "order": {
       "title": "Um welche Bestellung geht es?",
-      "intro": "Verwenden Sie die Angaben aus Ihrer Bestätigungs-E-Mail.",
-      "kindLegend": "Was haben Sie gekauft?",
+      "intro": "Geben Sie Ihre Rechnungs- oder Bestellnummer sowie das Kaufdatum ein, um sofort Anspruch und voraussichtlichen Erstattungsbetrag nach Kapitel 4 zu prüfen.",
+      "kindLegend": "Um welche Art von Kauf handelt es sich?",
       "kinds": {
         "flight": {
-          "title": "Eine Flugsession",
-          "hint": "Eine gebuchte Simulator-Session"
+          "title": "Freizeit- / Erlebnisflug",
+          "hint": "Direkt gebuchte Simulator-Session (Klauseln 4.3, 4.6)"
         },
         "voucher": {
-          "title": "Ein Geschenkgutschein",
-          "hint": "Ein gekaufter Gutschein oder eine Geschenkkarte"
+          "title": "Nicht eingelöster Geschenkgutschein",
+          "hint": "Erlebnisgutschein oder Geschenkkarte ohne Termin (Klausel 4.2)"
         },
         "subscription": {
-          "title": "Ein Flugprogramm",
-          "hint": "Ein Programm mit mehreren Sessions"
-        }
-      },
-      "serviceTierLegend": "Art der Session",
-      "serviceTiers": {
-        "leisure": {
-          "title": "Freizeit- / Erlebnisflug",
-          "hint": "Erlebnis- oder Geschenkflug (Ziffer 4.3)"
+          "title": "Flugpaket / Abonnement",
+          "hint": "Paket mit mehreren Sessions (Kapitel 7)"
         },
-        "pro": {
-          "title": "PRO- / Pilotentraining",
-          "hint": "Assessment-Vorbereitung oder PRO-Training (Ziffer 4.5)"
+        "pro_flight": {
+          "title": "PRO-Training / Airline-Vorbereitung / Ground School",
+          "hint": "Professionelle Schulung außerhalb des Freizeitbereichs (Klausel 4.5)"
+        },
+        "voucher_booking": {
+          "title": "Mit Gutschein gebuchter Flug",
+          "hint": "Stornierung oder Umbuchung eines Gutschein-Termins (Klauseln 4.4, 4.19)"
         }
       },
-      "referenceLabel": "Buchungsreferenz, Gutscheincode oder Bestellnummer",
+      "referenceLabel": "Rechnungs- oder Bestellnummer",
       "referenceHints": {
-        "flight": "Aus Ihrer Bestätigungs-E-Mail. Buchungen über unsere Website beginnen mit SD-737-.",
-        "voucher": "Der Gutscheincode beginnt mit SD-VOUCH-.",
-        "subscription": "Die Bestellnummer aus Ihrer Kaufbestätigung."
+        "flight": "Aus Ihrer Rechnung oder Bestätigungs-E-Mail (z. B. #10042 oder SD-737-).",
+        "voucher": "Ihre Rechnungsnummer oder der Gutscheincode (beginnt mit SD-VOUCH-).",
+        "subscription": "Rechnungs- oder Bestellnummer Ihres Flugpakets.",
+        "pro_flight": "Rechnungs- oder Bestellnummer aus Ihrer Anmeldebestätigung.",
+        "voucher_booking": "Ihre Buchungsreferenz oder der verwendete Gutscheincode."
       },
       "emailLabel": "Bei der Bestellung verwendete E-Mail",
       "emailHint": "Wir gleichen sie mit der Bestellung ab – es muss dieselbe Adresse sein.",
@@ -1288,14 +1707,54 @@
       "phoneHint": "Damit das Team Sie bei Bedarf anrufen kann.",
       "sessionDateLabel": "Datum der Session",
       "sessionTimeLabel": "Uhrzeit der Session",
-      "sessionHint": "Falls bekannt. Wenn wir Ihre Bestellung finden, füllen wir dies für Sie aus."
+      "sessionHint": "Falls bereits ein Termin gebucht ist. Bei gefundener Bestellung füllen wir dies für Sie aus.",
+      "intentLegend": "Was möchten Sie tun?",
+      "intents": {
+        "cancel": {
+          "title": "Stornieren und Erstattung anfragen",
+          "hint": "Anspruch und Betrag nach Kapitel 4 prüfen und Stornierungsmitteilung senden"
+        },
+        "reschedule": {
+          "title": "Nur meinen Flugtermin umbuchen",
+          "hint": "Kostenlos mindestens {hours} Std. vor der Session, sonst ₪{fee} unter {hours} Std."
+        }
+      },
+      "rescheduleGuide": {
+        "title": "Flugtermin verschieben ohne zu stornieren",
+        "freeRule": "Klausel 4.12: Kostenlose Umbuchung bei Anfrage mindestens {hours} Stunden vor der Session, vorbehaltlich Verfügbarkeit.",
+        "feeRule": "Klausel 4.13: Bei weniger als {hours} Stunden vor der Session fällt eine Umbuchungsgebühr von ₪{fee} an, vorbehaltlich Verfügbarkeit.",
+        "contactTitle": "Kontaktieren Sie uns für eine schnelle Umbuchung",
+        "switchToCancel": "Ich möchte dennoch stornieren und eine Erstattung anfragen"
+      },
+      "orderDateLabel": "Kaufdatum",
+      "orderDateHint": "Wie auf Ihrer Rechnung angegeben. Beide Felder ausfüllen für sofortige Prüfung.",
+      "paidIlsLabel": "Bezahlter Betrag (₪)",
+      "paidIlsHint": "Optional. Wird bei gefundener Rechnung automatisch ausgefüllt oder manuell für eine Sofort-Schätzung eingegeben.",
+      "checkButton": "Anspruch & Erstattungsbetrag prüfen",
+      "checkingButton": "Rechnung wird geprüft...",
+      "checkNeedBoth": "Geben Sie sowohl die Rechnungs-/Bestellnummer als auch das Kaufdatum ein, um Ihre Bestellung abzurufen.",
+      "lookupMatched": "Über Ihre Bestellung (#{orderNumber}) bestätigt. Bezahlter Betrag und Details wurden automatisch übernommen.",
+      "lookupAlreadyCanceled": "Bestellung #{orderNumber} ist in unseren Unterlagen bereits storniert oder vollständig erstattet.",
+      "lookupNotFound": "Diese Rechnung konnte nicht automatisch abgerufen werden. Geben Sie unten den bezahlten Betrag für eine sofortige Schätzung nach Kapitel 4 ein — unser Team prüft die Rechnung nach dem Absenden.",
+      "lookupUnavailable": "Die automatische Rechnungsabfrage ist derzeit nicht verfügbar. Geben Sie unten den bezahlten Betrag für eine sofortige Schätzung ein — unser Team prüft Ihre Rechnung manuell.",
+      "channelLegend": "Wie erfolgte der Kauf?",
+      "channels": {
+        "distance": {
+          "title": "Online oder telefonisch (Fernabsatz)",
+          "hint": "Klauseln 4.2, 4.3, 4.5, 4.20"
+        },
+        "in_person": {
+          "title": "Vor Ort im Simulatorzentrum",
+          "hint": "Klausel 4.6 (Vor-Ort-Käufe)"
+        }
+      }
     },
     "verification": {
-      "verifiedTitle": "Wir haben Ihre Bestellung gefunden",
-      "verifiedBody": "Gefunden: {details}",
+      "verifiedTitle": "Bestellung im System bestätigt",
+      "verifiedBody": "Gefundene Bestellung: {details}",
       "voucherFallback": "Geschenkgutschein",
       "unverifiedTitle": "Wir konnten diese Bestellung nicht automatisch bestätigen",
-      "unverifiedBody": "Das kann bei Buchungen über unser Online-Buchungssystem vorkommen oder wenn eine Angabe von unseren Daten abweicht. Sie können den Antrag trotzdem senden: Das Team prüft die Bestellung manuell.",
+      "unverifiedBody": "Das kann bei Online-Buchungen vorkommen oder wenn eine Angabe von unseren Unterlagen abweicht. Sie können die Anfrage trotzdem senden: Unser Team prüft die Rechnung manuell.",
       "unavailableBody": "Wir konnten die Bestellung gerade nicht prüfen. Sie können den Antrag trotzdem senden: Das Team prüft ihn manuell."
     },
     "reason": {
@@ -1320,8 +1779,8 @@
           "hint": "Dieselbe Bestellung wurde mehrfach bezahlt"
         },
         "gift_voucher": {
-          "title": "Ein Geschenkgutschein",
-          "hint": "Ein gekaufter Gutschein, den ich erstattet haben möchte"
+          "title": "Geschenkgutschein",
+          "hint": "Erstattung oder Wiederherstellung des Gutscheinanspruchs"
         },
         "subscription": {
           "title": "Ungenutzte Sessions meines Flugprogramms",
@@ -1334,58 +1793,75 @@
       },
       "messageLabel": "Gibt es noch etwas, das das Team wissen sollte?",
       "messageHint": "Optional. Bitte schreiben Sie hier keine Kartennummern hinein.",
-      "messageCount": "{count} von {max} Zeichen"
+      "messageCount": "{count} von {max} Zeichen",
+      "extendedRightLabel": "Erweiterte 4-Monats-Widerrufsfrist (§14C1 / Klausel 4.20)",
+      "extendedRightHint": "Aktivieren, wenn der Käufer Senior (65+), Mensch mit Behinderung oder Neueinwanderer bei einem Fernabsatzkauf mit Gespräch mit SimDream ist. Das Team kann gesetzliche Nachweise anfordern."
     },
     "panel": {
-      "title": "Was Sie erwarten können",
-      "badge": "Voraussichtliches Ergebnis, keine Entscheidung",
-      "pending": "Geben Sie Ihr Session-Datum an, um zu sehen, was die Regeln vorsehen.",
+      "title": "Anspruch & geschätzte Erstattung",
+      "badge": "Schätzung Kapitel 4",
+      "pending": "Geben Sie das Session-Datum ein (oder prüfen Sie Ihre Rechnung), um Anspruch und Betrag nach Kapitel 4 zu sehen.",
       "outcomes": {
         "full_refund_possible": {
           "headline": "Eine gesetzliche Erstattung erscheint möglich",
-          "body": "Ihr Antrag liegt innerhalb der gesetzlichen Frist: innerhalb von {days} Tagen ab Kauf und mehr als {leisureDays} Nicht-Ruhetage vor einer Freizeit-Session (oder mindestens {proDays} Nicht-Ruhetage für PRO-Leistungen; bis zu {extMonths} Monate für geschützte Gruppen nach §14C1), vorbehaltlich der gesetzlichen Stornogebühr von {feePct} % oder ₪{feeCap} (der niedrigere Betrag, Ziffer 4.10)."
+          "body": "Ihre Anfrage liegt innerhalb der gesetzlichen Frist: bis {days} Tage ab Kauf (oder bis {extMonths} Monate nach §14C1) und vor der gesetzlichen Frist an Werktagen ohne Ruhetage, abzüglich {feePct} % oder ₪{feeCap} Gebühr, je nachdem was niedriger ist (Klausel 4.10)."
         },
         "reschedule_free": {
-          "headline": "Eine Umbuchung Ihrer Session ist kostenlos",
-          "body": "Eine vollständige Erstattung kommt für diesen Antrag voraussichtlich nicht in Betracht, aber Sie können die Session bis {until} kostenlos verschieben."
+          "headline": "Keine Gelderstattung — kostenlose Umbuchung möglich",
+          "body": "Die gesetzliche Gelderstattungsfrist scheint nicht mehr zu greifen, Sie können Ihre Session aber bis {until} kostenlos umbuchen (Klausel 4.12)."
         },
         "reschedule_fee": {
-          "headline": "Eine Umbuchung Ihrer Session kostet ₪{fee}",
-          "body": "Weniger als {hours} Stunden vor der Session kostet eine Terminänderung ₪{fee} und hängt von der Verfügbarkeit ab. Eine volle Erstattung kommt voraussichtlich nicht in Betracht."
+          "headline": "Keine Gelderstattung — Umbuchung kostet ₪{fee}",
+          "body": "Bei weniger als {hours} Stunden vor der Session kostet eine Terminänderung ₪{fee} nach Verfügbarkeit (Klausel 4.13). Eine Gelderstattung entfällt."
         },
         "no_refund_window": {
           "headline": "Eine Erstattung ist unwahrscheinlich",
-          "body": "Bei Stornierung am Tag der Session oder Nichterscheinen besteht kein Erstattungsanspruch. Sie können den Antrag dennoch senden; das Team liest ihn. Hat die Session noch nicht begonnen, können Sie nach Verfügbarkeit eine Umbuchung für ₪{fee} anfragen."
+          "body": "Eine Stornierung am Tag der Session, nach Beginn oder bei Nichterscheinen begründet keinen Erstattungsanspruch (Klauseln 4.16, 4.7, 4.8). Vor Beginn können Sie eine Umbuchung für ₪{fee} nach Verfügbarkeit anfragen."
         },
         "centre_fault_review": {
-          "headline": "Das Team prüft dies als Zentrums-Vorfall",
-          "body": "Wenn das Zentrum abgesagt hat oder ein Problem vorlag (z. B. ein technischer Defekt), haben Sie Anspruch auf eine volle Erstattung oder einen neuen Termin. Eine etwaige Entschädigung richtet sich nach Dauer und Umständen."
+          "headline": "Das Team prüft dies als Fehler des Zentrums (₪0 Gebühr)",
+          "body": "Wenn das Zentrum storniert hat oder ein technischer Fehler bzw. eine Abweichung vorlag, haben Sie Anspruch auf volle 100 % Erstattung ohne Gebühr oder einen Ersatztermin nach Wahl (Klauseln 4.11, 13.4)."
         },
         "subscription_prorata": {
-          "headline": "Eine Programm-Erstattung richtet sich nach den genutzten Sessions",
-          "body": "Der Programmrabatt gilt nur bei Nutzung aller Sessions. Erstattet wird der gezahlte Betrag abzüglich des regulären Preises der bereits genutzten Sessions: 30 Min. ₪{p30}, 60 Min. ₪{p60}, 90 Min. ₪{p90}."
+          "headline": "Paket-Erstattung wird anteilig nach genutzten Sessions berechnet",
+          "body": "Die Kündigung von Flugpaketen richtet sich nach Kapitel 7 (Klauseln 7.3–7.7, inkl. Beendigung innerhalb von 3 Werktagen nach §13D). Erbrachte Sessions werden angerechnet (Referenzpreise: 30 Min. ₪{p30}, 60 Min. ₪{p60}, 90 Min. ₪{p90})."
         },
         "manual_review": {
           "headline": "Ein Teammitglied prüft dies persönlich",
           "body": "Wir lesen solche Anträge manuell und antworten Ihnen."
+        },
+        "voucher_valid_no_refund": {
+          "headline": "Erstattungsfrist abgelaufen — Gutschein bleibt gültig",
+          "body": "Nach Ablauf der gesetzlichen Widerrufsfrist besteht kein Gelderstattungsanspruch bei Meinungsänderung für Gutscheine (Klausel 4.2). Ihr Gutschein bleibt gültig ({certYears} Jahre für Leistungsgutscheine / {cardYears} Jahre für Wertgutscheine) und übertragbar (Klauseln 6.3, 6.7)."
+        },
+        "voucher_booking_restore": {
+          "headline": "Terminstornierung stellt den Gutschein wieder her — keine automatische Barauszahlung",
+          "body": "Die Stornierung eines mit Gutschein gebuchten Fluges führt nicht automatisch zu einer Gelderstattung (Klauseln 4.4, 4.19). Umbuchung oder Freigabe des Gutscheins ist ≥{hours} Std. vorher kostenlos oder unter {hours} Std. für ₪{fee} möglich."
+        },
+        "already_refunded": {
+          "headline": "Bestellung bereits storniert oder erstattet",
+          "body": "Laut unseren Unterlagen ist diese Bestellung bereits storniert oder vollständig erstattet; eine doppelte Erstattung erfolgt nicht (Klausel 4.24). Bei Unstimmigkeiten senden Sie das Formular zur Prüfung."
         }
       },
       "blockers": {
-        "order_older_than_14_days": "Die Bestellung liegt mehr als {days} Tage zurück.",
-        "less_than_2_business_days": "Bis zur Freizeit-Session verbleiben {leisureDays} Nicht-Ruhetage oder weniger (bzw. weniger als {proDays} bei PRO-Leistungen).",
+        "order_older_than_14_days": "Seit dem Kaufdatum sind mehr als {days} Tage vergangen.",
+        "less_than_2_business_days": "Bis zu einer professionellen Session verbleiben weniger als {proDays} Tage ohne gesetzliche Ruhetage (Klausel 4.5).",
         "session_day_or_later": "Die Session ist heute oder liegt bereits in der Vergangenheit.",
-        "session_time_unknown": "Die Uhrzeit der Session ist nicht bekannt."
+        "session_time_unknown": "Die Uhrzeit der Session ist nicht bekannt.",
+        "order_older_than_4_months": "Seit dem Kaufdatum sind mehr als {extMonths} Monate vergangen (Klausel 4.20).",
+        "within_7_non_rest_days": "Bis zu einer im Fernabsatz gekauften Freizeit-Session verbleiben {leisureDays} oder weniger Tage ohne gesetzliche Ruhetage (Klausel 4.3).",
+        "within_14_non_rest_days": "Bis zu einer vor Ort gekauften Freizeit-Session verbleiben {inPersonDays} oder weniger Tage ohne gesetzliche Ruhetage (Klausel 4.6)."
       },
       "manual": {
-        "voucher": "Stornierung und Erstattung von Geschenkgutscheinen und Gutschriftgutscheinen richten sich nach Ziffer 4.2 und Kapitel 6 (einschließlich der Mindestgültigkeit von 2 Jahren für Leistungsgutscheine und 5 Jahren für Geldwert-Geschenkkarten). Das Team prüft jeden Antrag nach geltendem Recht.",
-        "duplicate": "Eine Doppelbelastung ist keine Stornierung. Das Team prüft die Zahlungsbelege.",
-        "noDate": "Geben Sie das Datum der Session an, damit wir Ihnen die geltende Regel zeigen können.",
-        "sessionOver": "Das Datum der Session ist verstrichen. Falls Sie teilgenommen haben und vorzeitig beendet wurde, berechnet sich eine etwaige Erstattung nach der erbrachten Zeit."
+        "voucher": "Geben Sie das Kaufdatum ein, um die {days}-tägige Widerrufsfrist zu prüfen (Klausel 4.2). Mindestgültigkeit: {certYears} Jahre für Leistungsgutscheine und {cardYears} Jahre für Wertgutscheine (Klausel 6.3).",
+        "duplicate": "Eine Doppelabbuchung ist keine reguläre Stornierung. Das Team prüft die Zahlungsbelege (Klauseln 4.24, 17.5).",
+        "noDate": "Geben Sie das Session-Datum ein, um die Frist nach Kapitel 4 zu prüfen.",
+        "sessionOver": "Das Session-Datum liegt in der Vergangenheit. Bei vorzeitigem Abbruch prüft das Team den Fall nach Klauseln 4.7, 4.8 und 4.16."
       },
       "facts": {
         "session": "Session: {date} um {time}",
         "assumedTime": "Die Uhrzeit ist geschätzt. Geben Sie sie für eine genaue Auskunft an.",
-        "orderAge": "Tage seit der Bestellung: {days}",
+        "orderAge": "Tage seit Kauf: {days}",
         "freeUntil": "Kostenlos umbuchbar bis {until}",
         "fullRefundUntil": "Letzter Tag für gesetzliche Stornierung (Gebühr {feePct} % oder ₪{feeCap}): {deadline}",
         "clauses": "Regeln, Ziffer {clauses}"
@@ -1396,20 +1872,47 @@
         "whatsapp": "Per WhatsApp schreiben",
         "contact": "Anrufen oder schreiben"
       },
-      "disclaimer": "Dies ist eine Einschätzung anhand der Regeln, keine Entscheidung. Ein Teammitglied bestätigt jeden Antrag; nichts wird automatisch erstattet oder geändert."
+      "disclaimer": "Dies ist eine Schätzung nach Kapitel 4 der Bedingungen, keine endgültige Entscheidung. Ein Teammitglied bestätigt jede Anfrage; nichts wird automatisch erstattet oder geändert.",
+      "statusBadges": {
+        "eligible": "Anspruch nach Kapitel 4",
+        "rescheduleOnly": "Nur Umbuchung",
+        "notEligible": "Kein Gelderstattungsanspruch",
+        "alreadyRefunded": "Bereits storniert / erstattet",
+        "teamReview": "Prüfung durch das Team"
+      },
+      "amountBox": {
+        "label": "Geschätzte Erstattung",
+        "ruleFallback": "100 % abzüglich gesetzlicher Gebühr von {feePct} % oder ₪{feeCap}, je nachdem was niedriger ist (Klausel 4.10)",
+        "faultFallback": "Volle 100 % Erstattung — ₪0 Stornogebühr (Klausel 4.11)",
+        "subscriptionFallback": "Anteilige Berechnung nach genutzten Sessions (Kapitel 7)",
+        "manualFallback": "Wird nach Teamprüfung bestätigt",
+        "paidLabel": "Bezahlter Betrag",
+        "feeLabel": "Gesetzliche Gebühr ({feePct} %, max. ₪{feeCap})",
+        "zeroFeeLabel": "Stornogebühr (Klausel 4.11)",
+        "netLabel": "Geschätzte Netto-Erstattung",
+        "rescheduleFreeNote": "Kostenlose Umbuchung möglich bis {until} (Klausel 4.12)",
+        "rescheduleFeeNote": "Umbuchung für ₪{fee} unter {hours} Std. möglich (Klausel 4.13)",
+        "alreadyCanceledNote": "Diese Bestellung wurde bereits storniert oder vollständig erstattet — ₪0 verbleibend (Klausel 4.24)."
+      }
     },
     "review": {
       "title": "Prüfen und senden",
       "intro": "Kontrollieren Sie Ihre Angaben und bestätigen Sie.",
       "summary": {
-        "order": "Bestellung",
+        "order": "Rechnung / Bestellung",
         "contact": "Kontakt",
         "session": "Session",
         "reason": "Grund",
         "check": "Bestellprüfung",
-        "checkVerified": "Mit unseren Daten abgeglichen",
+        "checkVerified": "In unserem Bestellsystem bestätigt",
         "checkUnverified": "Wird vom Team geprüft",
-        "sessionUnknown": "Nicht angegeben"
+        "sessionUnknown": "Nicht angegeben",
+        "productKind": "Transaktionsart",
+        "channel": "Kaufkanal",
+        "orderDate": "Kaufdatum",
+        "extendedRight": "§14C1-Anspruch",
+        "extendedRightYes": "Ja — erweiterte 4-Monats-Frist (Klausel 4.20)",
+        "estimatedRefund": "Geschätzte Netto-Erstattung"
       },
       "truth": "Ich bestätige, dass meine Angaben wahrheitsgemäß und vollständig sind.",
       "rules": "Mir ist bekannt, dass mein Antrag nach den Erstattungsregeln und der Datenschutzerklärung bearbeitet wird und das Absenden keine Erstattung garantiert.",
@@ -1451,7 +1954,7 @@
       "required": "Dieses Feld ist erforderlich.",
       "email": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
       "phone": "Bitte geben Sie eine gültige Telefonnummer ein.",
-      "reference": "Geben Sie die Referenz so ein, wie sie in Ihrer Bestätigung steht.",
+      "reference": "Geben Sie die Rechnungs- oder Bestellnummer wie in Ihrer Bestätigung ein.",
       "date": "Geben Sie ein gültiges Datum ein.",
       "time": "Geben Sie eine Uhrzeit wie 18:30 ein.",
       "reason": "Wählen Sie einen Grund.",
@@ -1460,7 +1963,8 @@
       "server": "Etwas ist schiefgelaufen und es wurde nichts gesendet. Bitte versuchen Sie es erneut oder kontaktieren Sie uns.",
       "rateLimited": "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.",
       "invalid": "Einige Angaben wurden nicht akzeptiert. Bitte prüfen Sie die markierten Felder.",
-      "fixFields": "Bitte prüfen Sie die markierten Felder."
+      "fixFields": "Bitte prüfen Sie die markierten Felder.",
+      "paidIls": "Geben Sie einen gültigen Betrag in Schekel ein (z. B. 690)."
     }
   }
 }

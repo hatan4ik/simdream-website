@@ -21,14 +21,27 @@ async function openForm(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 2, name: 'Which order is this about?' })).toBeVisible();
 }
 
-async function fillOrder(page: Page, order: { reference: string; email: string; sessionDate?: string; sessionTime?: string; voucher?: boolean }) {
-  if (order.voucher) await page.getByRole('radio', { name: /A gift voucher/ }).check();
+async function fillOrder(
+  page: Page,
+  order: {
+    reference: string;
+    email: string;
+    orderDate?: string;
+    paidIls?: string;
+    sessionDate?: string;
+    sessionTime?: string;
+    voucher?: boolean;
+  }
+) {
+  if (order.voucher) await page.getByTestId('refund-kind-voucher').check();
   await page.getByTestId('refund-order-ref').fill(order.reference);
+  if (order.orderDate) await page.getByTestId('refund-order-date').fill(order.orderDate);
+  if (order.paidIls) await page.getByTestId('refund-paid-ils').fill(order.paidIls);
+  if (order.sessionDate) await page.getByTestId('refund-session-date').fill(order.sessionDate);
+  if (order.sessionTime) await page.getByTestId('refund-session-time').fill(order.sessionTime);
   await page.getByTestId('refund-email').fill(order.email);
   await page.getByTestId('refund-name').fill('Dana Pilot');
   await page.getByTestId('refund-phone').fill('+972501234567');
-  if (order.sessionDate) await page.locator('[data-refund-form] input[type="date"]').fill(order.sessionDate);
-  if (order.sessionTime) await page.locator('[data-refund-form] input[type="time"]').fill(order.sessionTime);
 }
 
 const next = (page: Page) => page.getByTestId('refund-next');
@@ -75,8 +88,106 @@ test.describe('refund request form', () => {
     await openForm(page);
     await expect(page.getByText(/dedicated online cancellation link \(Clause 4\.21\)/)).toBeVisible();
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'pending');
-    await expect(panel(page).getByText('Add your session date to see what the rules say.')).toBeVisible();
-    await expect(panel(page).getByText(/not a decision/i).first()).toBeVisible();
+    await expect(panel(page).getByText(/Add your session date/)).toBeVisible();
+    await expect(panel(page).getByText(/not a final decision/i).first()).toBeVisible();
+  });
+
+  test('offers an upfront Reschedule guidance path in Step 1 and lets the user switch back to cancel', async ({ page }) => {
+    await openForm(page);
+    await page.getByTestId('refund-intent-reschedule').check();
+    const card = page.getByTestId('refund-reschedule-card');
+    await expect(card).toBeVisible();
+    await expect(card).toContainText('Clause 4.12');
+    await expect(card).toContainText('Clause 4.13');
+    await expect(card).toContainText('₪150');
+    await expect(card.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', FACILITY_INFO.contact.whatsappHref);
+    await expect(next(page)).toHaveCount(0);
+
+    await page.getByTestId('refund-switch-to-cancel').click();
+    await expect(page.getByTestId('refund-order-ref')).toBeVisible();
+    await expect(next(page)).toBeVisible();
+  });
+
+  test('looks up an invoice + purchase date live and shows exact Section 4 net refund breakdown (and already-canceled state)', async ({ page }) => {
+    await page.route('**/api/refund-requests/lookup', async (route) => {
+      const body = route.request().postDataJSON() as { orderReference: string; orderDate: string };
+      if (body.orderReference === '#10042') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            status: 'matched',
+            orderNumber: '10042',
+            orderDate: body.orderDate,
+            paidIls: 690,
+            alreadyRefundedIls: 0,
+            alreadyCanceled: false,
+            detectedProductKind: 'flight',
+            sessionDate: israelDate(14),
+            sessionTime: '14:00',
+          }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          status: 'matched',
+          orderNumber: '10099',
+          orderDate: body.orderDate,
+          paidIls: 0,
+          alreadyRefundedIls: 690,
+          alreadyCanceled: true,
+          detectedProductKind: 'flight',
+          sessionDate: null,
+          sessionTime: null,
+        }),
+      });
+    });
+
+    await openForm(page);
+    await page.getByTestId('refund-order-ref').fill('#10042');
+    await page.getByTestId('refund-order-date').fill(israelDate(-3));
+    await page.getByTestId('refund-check-eligibility').click();
+
+    await expect(page.locator('[data-refund-lookup="matched"]')).toContainText('#10042');
+    await expect(page.getByTestId('refund-paid-ils')).toHaveValue('690');
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪655.50');
+    await expect(panel(page).locator('[data-refund-breakdown]')).toContainText('₪690');
+    await expect(panel(page).locator('[data-refund-breakdown]')).toContainText('₪34.50');
+
+    // Already canceled order -> ₪0 remaining under Clause 4.24
+    await page.getByTestId('refund-order-ref').fill('#10099');
+    await page.getByTestId('refund-check-eligibility').click();
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'already_refunded');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪0');
+  });
+
+  test('supports new transaction kinds (PRO, voucher booking) and §14C1 4-month extension in Step 2', async ({ page }) => {
+    await openForm(page);
+    // Voucher-booked flight -> restore guidance, ₪0 cash refund
+    await page.getByTestId('refund-kind-voucher_booking').check();
+    await page.getByTestId('refund-session-date').fill(israelDate(10));
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'voucher_booking_restore');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪0');
+
+    // Recreational flight purchased 45 days ago -> blocked until §14C1 checkbox is ticked in Step 2
+    await page.getByTestId('refund-kind-flight').check();
+    await fillOrder(page, {
+      reference: 'WIX-14C1',
+      email: 'dana@example.com',
+      orderDate: israelDate(-45),
+      paidIls: '850',
+      sessionDate: israelDate(14),
+    });
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'reschedule_free');
+
+    await next(page).click();
+    await page.getByTestId('refund-extended-right').check();
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪807.50');
+    await expect(panel(page)).toContainText('4.20');
   });
 
   test('validates step 1 inline, moves focus to the first problem and sends nothing', async ({ page }) => {
@@ -107,7 +218,7 @@ test.describe('refund request form', () => {
     // The estimate appears as soon as there is a session date.
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
     await expect(panel(page).getByRole('status')).toHaveText('A statutory refund looks possible');
-    await expect(panel(page).getByText('Rules, clause 4.3, 4.12')).toBeVisible();
+    await expect(panel(page).getByText('Rules, clause 4.3, 4.10, 4.23, 4.12')).toBeVisible();
 
     await next(page).click();
     await expect(page.locator('[data-refund-verification="unverified"]')).toContainText('We could not confirm this order automatically');
@@ -157,7 +268,7 @@ test.describe('refund request form', () => {
 
     await expect(page.locator('[data-refund-verification="unverified"]')).toBeVisible();
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'manual_review');
-    await expect(panel(page)).toContainText('Clause 4.2 and Chapter 6');
+    await expect(panel(page)).toContainText('Clause 4.2');
     await expect(page.getByRole('radio', { name: /A gift voucher/ })).toBeVisible();
     // A voucher offers voucher reasons, not flight reasons.
     await expect(page.getByRole('radio', { name: /My plans changed/ })).toHaveCount(0);
@@ -171,7 +282,7 @@ test.describe('refund request form', () => {
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'no_refund_window');
     await expect(panel(page).getByRole('status')).toHaveText('A refund is unlikely');
     await expect(panel(page)).toContainText('₪150');
-    await expect(panel(page)).toContainText('Rules, clause 4.16, 4.13');
+    await expect(panel(page)).toContainText('Rules, clause 4.16, 4.7, 4.8, 4.13');
   });
 
   test('advances with the Enter key and keeps keyboard focus on each new step heading', async ({ page }) => {
@@ -248,8 +359,10 @@ test.describe('refund request form', () => {
 
   test('prefills the booking reference from a confirmation-email link', async ({ page }) => {
     await page.goto('/refund?ref=SD-737-ABCDEFGHJKLMNPQR');
+    await expect(page.getByRole('heading', { level: 1, name: 'Ask for a refund' })).toBeVisible();
     await expect(page.getByTestId('refund-order-ref')).toHaveValue('SD-737-ABCDEFGHJKLMNPQR');
     await page.goto('/refund?ref=%3Cscript%3E');
+    await expect(page.getByRole('heading', { level: 1, name: 'Ask for a refund' })).toBeVisible();
     await expect(page.getByTestId('refund-order-ref')).toHaveValue('');
   });
 
