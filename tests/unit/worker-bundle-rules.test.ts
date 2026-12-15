@@ -439,9 +439,52 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
   afterEach(() => {
     delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
     vi.doUnmock('node:fs/promises');
+    vi.doUnmock('next/headers');
+    vi.resetModules();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it('resolves trusted Wix preview/staging request hosts over primaryDomain without force-cache and blocks SSRF hosts', async () => {
+    const { resolveTrustedRequestOrigin } = await import('@/lib/data/static-json-loader');
+    expect(resolveTrustedRequestOrigin('q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com')).toBe(
+      'https://q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com'
+    );
+    expect(resolveTrustedRequestOrigin('www.simdream.co.il')).toBe('https://www.simdream.co.il');
+    expect(resolveTrustedRequestOrigin('simdream.co.il')).toBe('https://simdream.co.il');
+    expect(resolveTrustedRequestOrigin('evil.example.com')).toBeNull();
+    expect(resolveTrustedRequestOrigin('evil.wix-site-host.com.attacker.test')).toBeNull();
+    expect(resolveTrustedRequestOrigin('a.b.wix-site-host.com')).toBeNull();
+    expect(resolveTrustedRequestOrigin('user@www.simdream.co.il')).toBeNull();
+
+    vi.resetModules();
+    vi.doMock('node:fs/promises', () => ({
+      readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
+    }));
+    vi.doMock('next/headers', () => ({
+      headers: vi.fn().mockResolvedValue(
+        new Headers({ host: 'q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com' })
+      ),
+    }));
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://www.simdream.co.il');
+
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      // workerd rejects cache: 'force-cache' — verify it is never sent
+      expect(init?.cache).toBeUndefined();
+      if (url === 'https://q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/i18n/ns/hero-spotlight/he.json') {
+        return Response.json({ controls: { carouselLabel: 'PREVIEW OK' } });
+      }
+      return new Response('not found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const diskless = await import('@/lib/i18n/server-namespace');
+    diskless.resetServerNamespaceCacheForTests();
+    const copy = await diskless.getServerNamespaceCopy('hero-spotlight', 'he');
+    expect(copy).toEqual({ controls: { carouselLabel: 'PREVIEW OK' } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('loads all 7 SSR namespaces from disk, caches resolved values, and falls back via ASSETS/HTTP/en/he when disk is absent', async () => {
