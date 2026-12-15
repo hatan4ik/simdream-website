@@ -66,7 +66,7 @@ test.describe('mobile affordances', () => {
 
     await follow(chrome.navbar.getByRole('link', { name: 'Ground School', exact: true }), '/ground-school', 'tap');
     await expect(page).toHaveURL('/ground-school');
-    await expect(page.getByRole('heading', { level: 1, name: 'Ground School for FAA & EASA Theory and Oral Preparation' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Exam Preparation' })).toBeVisible();
   });
 
   test('defaults to a week calendar and selects a date by touch', async ({ page, booking }) => {

@@ -97,6 +97,18 @@ export const groundSchoolInquirySchema = z.object({
   consent: z.literal(true),
 });
 
+/** Ground School registration & tuition checkout request (authoritative ILS price lives in Wix Stores). */
+export const groundSchoolCheckoutSchema = z.object({
+  fullName: safeText(120),
+  email: z.string().trim().email().max(254),
+  phone: phone,
+  pathway: z.enum(['faa', 'easa', 'exploring']),
+  modality: z.enum(['online', 'in_person', 'hybrid']),
+  consent: voucherConsentSchema,
+});
+
+export type GroundSchoolCheckoutCommand = z.infer<typeof groundSchoolCheckoutSchema>;
+
 export function validationError(error: z.ZodError): { error: string; fields: Record<string, string> } {
   const fields: Record<string, string> = {};
   for (const issue of error.issues) {

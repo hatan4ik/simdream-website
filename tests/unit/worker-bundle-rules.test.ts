@@ -388,6 +388,7 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
           'components/blog/blog-cta-copy\\.ts',
           'components/contact/contact-copy\\.ts',
           'components/home/home-readouts-copy\\.ts',
+          'lib/ground-school/copy/index\\.ts',
         ].join('|') +
         ')$'
     );

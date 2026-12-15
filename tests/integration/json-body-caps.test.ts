@@ -42,6 +42,13 @@ const CAPPED_ROUTES: CappedRoute[] = [
     handler: async (app) => pick(await app.routes.groundSchoolInquiries(), 'POST'),
   },
   {
+    label: 'POST /api/ground-school/checkout',
+    method: 'POST',
+    path: '/api/ground-school/checkout',
+    maxBytes: 16 * KIB,
+    handler: async (app) => pick(await app.routes.groundSchoolCheckout(), 'POST'),
+  },
+  {
     label: 'POST /api/subscriptions/checkout',
     method: 'POST',
     path: '/api/subscriptions/checkout',

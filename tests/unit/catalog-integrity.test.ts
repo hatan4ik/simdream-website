@@ -6,7 +6,17 @@ import {
   orderGiftCertificatePackages,
 } from '@/lib/catalog/gift-voucher-packages';
 import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-express-copy';
-import { GROUND_SCHOOL_COPY, GROUND_SCHOOL_TUITION_ILS, groundSchoolCopy } from '@/lib/data/ground-school';
+import {
+  GROUND_SCHOOL_ACADEMIC_HOURS,
+  GROUND_SCHOOL_COPY,
+  GROUND_SCHOOL_DURATION_WEEKS,
+  GROUND_SCHOOL_FAA_REFERENCES,
+  GROUND_SCHOOL_INSTRUCTOR,
+  GROUND_SCHOOL_LESSONS,
+  GROUND_SCHOOL_READING_ASSIGNMENTS,
+  GROUND_SCHOOL_TUITION_ILS,
+  groundSchoolCopy,
+} from '@/lib/data/ground-school';
 import { LANGUAGES } from '@/lib/i18n/translations';
 import { getKantorovichPricing, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 
@@ -225,20 +235,44 @@ describe('storefront quick combos', () => {
 // ---------------------------------------------------------------------------
 
 describe('Ground School public registry', () => {
-  it('keeps the published total tuition as an integer ILS amount', () => {
+  it('keeps the published total tuition, 8-week schedule, and 16-lesson / 60-hour syllabus exact', () => {
     expect(GROUND_SCHOOL_TUITION_ILS).toBe(3_806);
     expect(Number.isInteger(GROUND_SCHOOL_TUITION_ILS)).toBe(true);
+    expect(GROUND_SCHOOL_DURATION_WEEKS).toBe(8);
+    expect(GROUND_SCHOOL_ACADEMIC_HOURS).toBe(60);
+    expect(GROUND_SCHOOL_INSTRUCTOR.name).toBe('Edan A. Eisenberg');
+    expect(GROUND_SCHOOL_INSTRUCTOR.credentials).toBe('CFI / CFII / MEI');
+
+    expect(GROUND_SCHOOL_LESSONS).toHaveLength(16);
+    expect(GROUND_SCHOOL_LESSONS.map((lesson) => lesson.code)).toEqual(
+      Array.from({ length: 16 }, (_, index) => `GL${index + 1}`)
+    );
+    const totalHours = GROUND_SCHOOL_LESSONS.reduce((sum, lesson) => sum + lesson.academicHours, 0);
+    expect(totalHours).toBe(60);
+    expect(new Set(GROUND_SCHOOL_LESSONS.map((lesson) => lesson.week))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8]));
+
+    expect(GROUND_SCHOOL_READING_ASSIGNMENTS.some((item) => item.track === 'ppl')).toBe(true);
+    expect(GROUND_SCHOOL_READING_ASSIGNMENTS.some((item) => item.track === 'cfi-foi')).toBe(true);
+    expect(GROUND_SCHOOL_FAA_REFERENCES.length).toBeGreaterThanOrEqual(6);
+    for (const ref of GROUND_SCHOOL_FAA_REFERENCES) {
+      expect(ref.url.startsWith('https://www.faa.gov/')).toBe(true);
+    }
   });
 
-  it.each(LANGUAGES)('provides the full enrollment journey in $nativeName', ({ code: language }) => {
+  it.each(LANGUAGES)('provides the full 8-week curriculum and enrollment journey in $nativeName', ({ code: language }) => {
     const copy = groundSchoolCopy(language);
 
     expect(copy).toBe(GROUND_SCHOOL_COPY[language]);
     expect(copy.heroTitle.length).toBeGreaterThan(20);
-    expect(copy.modules).toHaveLength(4);
-    expect(copy.advantages).toHaveLength(4);
+    expect(copy.learnPillars).toHaveLength(8);
+    expect(copy.audienceItems).toHaveLength(4);
+    expect(copy.formatItems).toHaveLength(3);
     expect(Object.keys(copy.pathwayOptions)).toEqual(['faa', 'easa', 'exploring']);
     expect(Object.keys(copy.modalityOptions)).toEqual(['online', 'in_person', 'hybrid']);
     expect(copy.disclosure).toMatch(/not|אינם|не|n’est|ليست|no|keine/i);
+    // Customer-facing debranding & third-party school hygiene
+    const serialized = JSON.stringify(copy);
+    expect(serialized).not.toMatch(/\bWix\b/i);
+    expect(serialized).not.toMatch(/New Era Aviation|WIFA|idan\.eisenberg/i);
   });
 });

@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.74.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.74.0) — 2026-12-14
+
+#### Features
+
+- **ground-school:** groom 8-week FAA syllabus, materials, Wix form & checkout (#675) (ee2dc2a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.74.0).
+
 ### [v1.73.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.73.2) — 2026-12-14
 
 #### Bug Fixes
