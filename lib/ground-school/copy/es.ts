@@ -19,6 +19,37 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
     tuitionLabel: 'Matrícula del curso',
     tuitionNote: 'Programa completo de 8 semanas en ILS',
   },
+  whyUsBadge: 'POR QUÉ ESTUDIAR CON NOSOTROS · 20 AÑOS DE ENSEÑANZA AERONÁUTICA',
+  whyUsTitle: 'Aprendimos la lección en la práctica — para que tú empieces bien',
+  whyUsLead:
+    'La mayoría de los futuros pilotos empiezan la teoría del modo más caro y frustrante: memorizando bancos de preguntas sin entenderlos, peleando solos con el inglés técnico o viajando al extranjero solo para sentarse en un aula. Nosotros aprendimos esa lección de primera mano. Con 20 años de experiencia formando pilotos, diseñamos este programa para optimizar cómo piensas y preparas la teoría desde el día 1.',
+  whyUsPillars: [
+    {
+      title: '20 años enseñando — comprensión real, no memorizar como loro',
+      description:
+        'Memorizar respuestas como un loro falla en cuanto cambia el enunciado o un examinador pregunta «¿por qué?» en el examen oral. Dos décadas de instrucción construyen dominio real de aerodinámica, meteorología, espacio aéreo y rendimiento.',
+    },
+    {
+      title: 'Domina el inglés aeronáutico profesional antes del examen',
+      description:
+        'La normativa FAA, las cartas Sectional, los partes meteorológicos y los exámenes usan un inglés técnico preciso. Durante 8 semanas entrenas directamente con la terminología oficial de los manuales FAA acompañado por un instructor.',
+    },
+    {
+      title: 'Ahorra miles en viajes al extranjero — estudia desde tu país',
+      description:
+        'Hacer la teoría fuera consume presupuesto en vuelos, hoteles, alquiler de coche y días de espera antes de volar una sola hora. Completa las 60 horas académicas desde Israel (en Tel Aviv, en directo online o híbrido) y guarda tu presupuesto para horas de vuelo.',
+    },
+    {
+      title: 'Recorrido guiado por el examen por ordenador (CBT)',
+      description:
+        'Te guiamos paso a paso por el formato real del examen informático FAA: manejo del cuaderno de figuras, control del tiempo en cálculos E6B y de rendimiento, y cómo detectar distractores habituales.',
+    },
+    {
+      title: 'Diagnóstico preciso de tus puntos débiles',
+      description:
+        'En lugar de repasar temas que ya dominas, tu instructor identifica exactamente en qué fallas a lo largo de las 16 lecciones y trabaja cada brecha con ejercicios dirigidos y aclaraciones 1 a 1 antes del examen.',
+    },
+  ],
   overviewBadge: 'ENTORNO DE AULA',
   overviewTitle: 'Teoría aeronáutica explicada desde el vuelo real',
   overview:

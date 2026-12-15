@@ -19,6 +19,10 @@ export interface GroundSchoolCopy {
     tuitionLabel: string;
     tuitionNote: string;
   };
+  whyUsBadge: string;
+  whyUsTitle: string;
+  whyUsLead: string;
+  whyUsPillars: Array<{ title: string; description: string }>;
   overviewBadge: string;
   overviewTitle: string;
   overview: string;

@@ -264,6 +264,8 @@ describe('Ground School public registry', () => {
 
     expect(copy).toBe(GROUND_SCHOOL_COPY[language]);
     expect(copy.heroTitle.length).toBeGreaterThan(20);
+    expect(copy.whyUsTitle.length).toBeGreaterThan(15);
+    expect(copy.whyUsPillars).toHaveLength(5);
     expect(copy.learnPillars).toHaveLength(8);
     expect(copy.audienceItems).toHaveLength(4);
     expect(copy.formatItems).toHaveLength(3);
