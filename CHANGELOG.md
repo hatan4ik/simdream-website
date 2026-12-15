@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.76.1](https://github.com/hatan4ik/simdream-website/compare/v1.76.0...v1.76.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **worker:** resolve trusted request host for static JSON fallback and drop workerd-incompatible force-cache ([#690](https://github.com/hatan4ik/simdream-website/issues/690)) ([99022c4](https://github.com/hatan4ik/simdream-website/commit/99022c4895482962c1ac5d9a12bfa856c0363632))
+
 ## [1.76.0](https://github.com/hatan4ik/simdream-website/compare/v1.75.0...v1.76.0) (2026-12-15)
 
 

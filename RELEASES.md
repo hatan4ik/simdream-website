@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.76.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.76.1) — 2026-12-15
+
+#### Bug Fixes
+
+- **worker:** resolve trusted request host for static JSON fallback and drop workerd-incompatible force-cache (#690) (99022c4)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.76.1).
+
 ### [v1.76.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.76.0) — 2026-12-15
 
 #### Features
