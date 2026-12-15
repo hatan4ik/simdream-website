@@ -161,8 +161,8 @@
         },
         {
           "number": "3.3",
-          "text": "Après l'achat, le client reçoit un document récapitulatif de la transaction contenant les informations exigées par la loi, notamment les détails du service, le prix, les modalités de paiement et la politique d'annulation applicable.",
-          "term": "Confirmation de transaction :"
+          "term": "Confirmation de transaction :",
+          "text": "Après l'achat, le client reçoit un document récapitulatif de la transaction contenant les informations exigées par la loi, notamment les détails du service, le prix, les modalités de paiement et la politique d'annulation applicable. Pour les transactions conclues à distance, ce document est fourni par écrit en hébreu ou dans la langue utilisée lors de la démarche commerciale, conformément à l'article 14C(b) de la loi. Le cas échéant, il précise le type de bon, sa durée de validité, la date du service si elle a été fixée, les conditions de report et les modalités d'annulation."
         },
         {
           "number": "3.4",
@@ -221,18 +221,48 @@
         },
         {
           "number": "4.2",
-          "text": "Dans le cadre d'une transaction conclue à distance portant sur un bon pour une prestation déterminée, dans la mesure où s'appliquent les dispositions relatives à l'annulation d'un achat de services, la transaction peut être annulée pour changement d'avis dans un délai de 14 jours à compter de la date de la transaction ou de la réception du document récapitulatif de la transaction prévu à l'article 14C(b) de la loi sur la protection des consommateurs, selon la date la plus tardive, sous réserve des exceptions légales. Lorsqu'une date d'activité a été fixée, les restrictions de délai applicables s'appliquent également. Une fois le droit légal d'annulation expiré, aucun remboursement pour changement d'avis n'est accordé, même si le bon n'a pas été utilisé. Le bon demeure utilisable sous réserve de sa validité et de ses conditions.",
-          "term": "Annulation d'un bon cadeau non utilisé pour une prestation déterminée :"
+          "term": "Annulation d'un bon non utilisé pour une prestation déterminée sans date réservée :",
+          "text": "Dans le cadre d'un achat à distance d'un bon pour une prestation déterminée n'ayant pas fait l'objet d'une utilisation effective, lorsque l'article 14C(c)(2) de la loi israélienne sur la protection des consommateurs s'applique, le droit ordinaire d'annulation pour changement d'avis peut être exercé dans un délai de 14 jours à compter de la date de la transaction ou de la réception du document récapitulatif exigé par l'article 14C(b), selon la date la plus tardive, sous réserve de toutes les autres conditions et exceptions prévues par la loi. Tant qu'aucune date de prestation n'a été fixée, il n'existe pas de date à partir de laquelle calculer l'exception de 7 jours applicable aux services de loisirs. Une fois une date fixée, l'article 4.4 s'applique selon la substance réelle de la relation contractuelle et le droit applicable. Après l'expiration du droit légal d'annulation, aucun remboursement n'est dû au seul motif d'un changement d'avis, même si le bon n'a pas encore été utilisé. Le bon demeure utilisable sous réserve de sa durée de validité, de ses conditions et du droit applicable. Les droits étendus prévus à l'article 4.20 ainsi que les autres droits des consommateurs demeurent pleinement préservés."
         },
         {
           "number": "4.3",
-          "text": "Les activités de loisirs et de divertissement de la Société sont proposées en tant que services de loisirs ponctuels. Dans la mesure où l'activité relève d'un service de loisirs au sens de l'article 14C(d)(2) de la loi sur la protection des consommateurs, le droit d'annulation prévu aux articles 14C(c) et 14C1(c) ne s'applique pas lorsque l'avis d'annulation est donné dans les 7 jours qui ne sont pas des jours de repos légaux précédant la date prévue du service. Cette exception s'applique même si un délai de 14 jours ne s'est pas encore écoulé depuis la transaction et même si l'achat a été effectué peu de temps avant l'activité. L'applicabilité de cette exception dépend de la nature réelle de la transaction et du droit applicable.",
-          "term": "Annulation de réservations directes d'activités de loisirs achetées à distance :"
+          "term": "Annulation d'un achat direct à distance d'une activité de loisirs à date déterminée :",
+          "text": "Lorsque le client achète directement une activité pour une date déterminée, sans recourir à un bon préalablement acquis, la transaction porte sur l'achat d'une prestation à date fixée. La Société propose ses activités de loisirs et de divertissement en tant que services de loisirs ponctuels. Lorsque la transaction est qualifiée d'achat à distance d'un service de loisirs, le droit ordinaire d'annulation pour changement d'avis est subordonné à deux conditions cumulatives : l'avis d'annulation est communiqué dans les 14 jours suivant la conclusion de la transaction ou la réception du document récapitulatif requis, selon la date la plus tardive ; et l'annulation n'intervient pas dans les 7 jours qui ne sont pas des jours de repos légaux précédant la date prévue pour la fourniture du service, conformément à l'article 14C(d)(2) de la loi sur la protection des consommateurs. Lorsque cette exception s'applique, aucun droit d'annulation pour changement d'avis n'existe en vertu des articles 14C(c) et 14C1(c), même si l'achat a été effectué le jour même ou peu de temps avant l'activité. La faculté de report prévue aux articles 4.12–4.15 ne constitue pas un droit au remboursement monétaire. L'applicabilité de cette exception dépend de la substance réelle de la transaction. La présente disposition ne porte atteinte ni aux recours en cas de manquement de la Société ni aux autres droits prévus par la loi."
         },
         {
           "number": "4.4",
-          "text": "La réservation effectuée au moyen d'un bon ne constitue pas en soi une utilisation effective. Une fois l'activité planifiée, les conditions d'annulation et de report applicables au service ainsi qu'à la nature du contrat s'appliquent. L'annulation d'une réservation d'activité n'entraîne pas nécessairement l'annulation de l'achat initial du bon et n'ouvre pas automatiquement droit à un remboursement monétaire.",
-          "term": "Activités réservées avec un bon cadeau :"
+          "term": "Activités réservées avec un bon cadeau – annulation de l'achat, annulation de la réservation et report :",
+          "text": ""
+        },
+        {
+          "number": "4.4.1",
+          "term": "Annulation de l'achat initial du bon :",
+          "text": "Toute demande de remboursement monétaire relative à un bon est appréciée au regard de la transaction initiale, de sa date, de la réception du document récapitulatif de la transaction, de la qualification juridique du bon, des droits d'annulation étendus et du droit applicable. La réservation d'une activité ou le transfert d'un bon à son bénéficiaire ne crée pas en soi une nouvelle transaction et ne fait pas courir un nouveau délai d'annulation. Si le droit d'annulation afférent à l'achat initial n'a pas expiré et qu'une date d'activité est fixée ultérieurement, l'applicabilité des restrictions de délai, y compris l'exception de 7 jours relative aux services de loisirs, dépend de la substance de la relation contractuelle et du droit applicable. La simple saisie d'un code de bon n'éteint pas en soi un droit d'annulation existant."
+        },
+        {
+          "number": "4.4.2",
+          "term": "Annulation de la seule réservation et rétablissement du droit d'utilisation du bon :",
+          "text": "Le titulaire d'un bon pour une prestation déterminée n'ayant pas fait l'objet d'une utilisation effective peut annuler la seule réservation sans frais si son avis est reçu au moins 24 heures avant l'horaire prévu de l'activité. La Société libère alors le créneau et rétablit le droit d'utilisation non consommé sur le bon, ou délivre un code de remplacement conférant des droits identiques si cela s'avère techniquement nécessaire. Ce droit demeure soumis à sa durée de validité initiale, à une disponibilité raisonnable et au droit applicable ; cette opération ne raccourcit pas la durée de validité et ne porte atteinte à aucun droit légal de prolongation. Le titulaire n'est pas tenu de choisir une autre date à ce moment. La libération du créneau et le rétablissement du droit d'utilisation ne constituent ni un remboursement monétaire, ni une annulation de l'achat initial, ni le point de départ d'un nouveau délai d'annulation. Un avis d'annulation de réservation régulièrement reçu n'est pas subordonné à une approbation ultérieure de la Société. Si le client demande également un remboursement monétaire, sa demande est examinée conformément à l'article 4.4.1."
+        },
+        {
+          "number": "4.4.3",
+          "term": "Report de la date d'activité :",
+          "text": "Le report d'une activité réservée au moyen d'un bon est régi par les articles 4.12–4.15 : toute demande reçue au moins 24 heures à l'avance est traitée sans frais, sous réserve de disponibilité et de confirmation d'une nouvelle date ; un report approuvé avec un préavis plus court entraîne des frais de 150 ₪, dans la mesure permise par la loi. Ces frais s'appliquent à un changement demandé et accepté par le client, et non à une annulation conforme à la loi ni à un changement rendu nécessaire par un manquement de la Société à ses obligations."
+        },
+        {
+          "number": "4.4.4",
+          "term": "Annulation tardive de réservation et non-présentation :",
+          "text": "Une annulation de réservation avec un préavis inférieur à 24 heures ou une non-présentation ne confère aucun droit automatique à un remboursement monétaire ni au rétablissement intégral du droit d'utilisation du bon. La Société peut libérer le créneau et retenir ou réduire ce droit uniquement dans la mesure justifiée par les conditions présentées à l'avance et par le droit applicable, conformément à l'article 4.16. Aucune confiscation automatique du bon ni aucune facturation automatique de 150 ₪ ne sont appliquées au seul titre d'une annulation. L'évaluation du préjudice tient notamment compte de la mobilisation du temps d'instructeur et de simulateur, des dépenses économisées, de la possibilité de revendre le créneau et de l'obligation de limiter le préjudice lorsqu'elle s'applique. Toute retenue ou indemnisation exclut tout double recouvrement ; toute part du droit qui ne peut être légalement retenue est rétablie sur le bon. La Société expose au client les motifs de sa décision."
+        },
+        {
+          "number": "4.4.5",
+          "term": "Utilisation effective et exécution complète du service :",
+          "text": "Une réservation, une confirmation de réservation ou le marquage technique d'un code comme utilisé ne constitue pas en soi la fourniture du service. Le début effectif du service est déterminé conformément à l'article 3.7. Une fois la prestation ponctuelle intégralement fournie conformément à ce qui a été convenu, aucun remboursement n'est dû au seul motif d'un changement d'avis, même dans les 14 jours suivant l'achat, sous réserve du droit applicable. Une exécution partielle est appréciée conformément aux articles 4.8 et 13.5."
+        },
+        {
+          "number": "4.4.6",
+          "term": "Bons d'une valeur monétaire, paiements complémentaires et réserve de droits :",
+          "text": "Pour les bons d'une valeur monétaire, les bons émis par des tiers ou les réservations comportant un paiement complémentaire, l'achat du bon, la réservation et toute contrepartie supplémentaire sont examinés séparément. Une nouvelle transaction effectivement conclue peut ouvrir ses propres droits d'annulation ; la restitution du solde ou de la contrepartie est régie par l'article 4.19 et le droit applicable. Aucune disposition de l'article 4.4 ne restreint les droits légaux d'annulation, de restitution, d'indemnisation ou d'utilisation, notamment en cas de défaut, de présentation trompeuse ou de manquement de la Société à ses obligations."
         },
         {
           "number": "4.5",
@@ -271,18 +301,18 @@
         },
         {
           "number": "4.12",
-          "text": "Un report de date peut être demandé sans frais à condition que la demande soit reçue au moins 24 heures avant le rendez-vous initial, sous réserve de la disponibilité du calendrier et de la validité du droit acquis. Tout report requiert l'approbation de la Société. Tant que cette approbation n'a pas été reçue, le rendez-vous initial reste en vigueur dans la mesure raisonnable compte tenu des circonstances et du moment où la demande a été soumise.",
-          "term": "Report sans frais :"
+          "term": "Report sans frais :",
+          "text": "Un report de date peut être demandé sans frais à condition que la demande soit reçue au moins 24 heures avant le rendez-vous initial, sous réserve de la disponibilité du calendrier et de la validité du droit acquis. Tout report requiert l'approbation de la Société. Tant que cette approbation n'a pas été reçue, le rendez-vous initial reste en vigueur dans la mesure raisonnable compte tenu des circonstances et du moment où la demande a été soumise. L'annulation de la seule réservation effectuée avec un bon pour une prestation déterminée est régie par l'article 4.4.2 et ne requiert pas le choix d'une nouvelle date. Une demande de report ne vaut pas avis d'annulation de la transaction, sauf si le client exprime clairement une telle annulation."
         },
         {
           "number": "4.13",
-          "text": "Toute demande de report reçue moins de 24 heures avant le rendez-vous initial est soumise à des frais de report de 150 ₪, sous réserve de disponibilité et d'approbation. Ces frais sont portés à la connaissance du client avant la validation du changement. Ils ne sont pas facturés en cas d'exercice d'un droit légal d'annulation ou lorsque le changement résulte d'un manquement de la Société à ses obligations.",
-          "term": "Report avec un préavis inférieur à 24 heures :"
+          "term": "Report avec un préavis inférieur à 24 heures :",
+          "text": "Toute demande de report reçue moins de 24 heures avant le rendez-vous initial est soumise à des frais de report de 150 ₪, sous réserve de disponibilité et d'approbation. Ces frais sont portés à la connaissance du client avant la validation du changement. Ils ne sont pas facturés en cas d'exercice d'un droit légal d'annulation ou lorsque le changement résulte d'un manquement de la Société à ses obligations. Les frais de report de 150 ₪ ne constituent ni des frais d'annulation de réservation ni une indemnité automatique de non-présentation. Les annulations tardives sont régies par les articles 4.4.4 et 4.16."
         },
         {
           "number": "4.14",
-          "text": "Un report effectué dans le cadre de la transaction initiale ne constitue pas en soi un nouvel achat, ne fait pas courir un nouveau délai légal d'annulation et ne confère aucun droit autonome au remboursement. Si une nouvelle transaction a effectivement été conclue, les dispositions légales pertinentes s'appliquent. Un report n'éteint pas un droit d'annulation existant en vertu du droit applicable.",
-          "term": "Le report ne constitue pas une nouvelle transaction :"
+          "term": "Le report ne constitue pas une nouvelle transaction :",
+          "text": "Un report effectué dans le cadre de la transaction initiale ne constitue pas en soi un nouvel achat, ne fait pas courir un nouveau délai légal d'annulation et ne confère aucun droit autonome au remboursement. Si une nouvelle transaction a effectivement été conclue, les dispositions légales pertinentes s'appliquent. Un report n'éteint pas un droit d'annulation existant en vertu du droit applicable. De même, la réservation au moyen d'un bon, l'annulation de la réservation et le rétablissement du droit d'utilisation ne créent pas en soi un nouveau délai d'annulation."
         },
         {
           "number": "4.15",
@@ -291,8 +321,8 @@
         },
         {
           "number": "4.16",
-          "text": "Les réservations impliquent la mobilisation du temps de simulateur, d'instructeurs, d'équipements et de ressources opérationnelles. Lorsqu'un client annule après l'expiration du droit légal d'annulation ou ne se présente pas, alors que la Société était prête à fournir le service convenu, il n'existe aucun droit automatique au remboursement. La Société peut exercer ses droits contractuels, y compris son droit à indemnisation pour rupture de contrat, dans la mesure autorisée par la loi. Son droit de conserver tout ou partie du paiement dépend des conditions de la transaction, du préjudice subi, de l'obligation de limiter le préjudice le cas échéant et des autres dispositions légales. La non-présentation ne constitue pas en soi une fourniture effective du service permettant d'écarter les droits légaux des consommateurs.",
-          "term": "Annulation tardive et non-présentation :"
+          "term": "Annulation tardive et non-présentation :",
+          "text": "Une réservation implique la mobilisation du temps de simulateur, d'un instructeur, d'équipements et de ressources opérationnelles. Lorsqu'un client annule après l'expiration du droit légal d'annulation ou ne se présente pas, alors que la Société était prête à fournir le service convenu, aucun droit automatique au remboursement monétaire ne prend naissance. L'absence de droit d'annulation pour changement d'avis ne justifie pas en soi la confiscation intégrale de la somme versée ou du bon. La Société peut faire valoir ses droits contractuels valides et demander une indemnisation conforme à la loi, compte tenu du préjudice subi, des dépenses économisées, de la revente éventuelle du créneau et de l'obligation de limiter le préjudice lorsqu'elle s'applique ; les indemnités forfaitaires convenues sont soumises à l'article 15 de la loi sur les contrats (recours en cas de rupture de contrat). Aucune double indemnisation ni aucune double facturation ne peuvent être perçues pour un même préjudice. L'article 4.4.4 s'applique également aux bons pour une prestation déterminée. Toute somme ou tout droit que la Société n'a pas de fondement légal à conserver est restitué conformément à la loi. La non-présentation ne constitue pas une fourniture effective du service."
         },
         {
           "number": "4.17",
@@ -306,8 +336,8 @@
         },
         {
           "number": "4.19",
-          "text": "L'annulation de l'achat initial d'un bon doit être distinguée de l'annulation d'une transaction réglée au moyen de ce bon. Lorsque le règlement 6(c) du règlement sur la protection des consommateurs (annulation de transactions) s'applique, l'exception relative aux achats payés au moyen de bons d'achat, de bons cadeaux ou de cartes magnétiques rechargeables s'applique. Cela n'éteint pas les droits d'annulation ou de restitution fondés sur une autre disposition légale. La restitution relative à un achat réglé par bon respecte la qualification juridique du moyen de paiement et le droit applicable, y compris la restauration du solde ou des droits d'utilisation lorsque la loi l'exige.",
-          "term": "Annulation d'une transaction payée au moyen d'un bon :"
+          "term": "Annulation d'une transaction payée au moyen d'un bon :",
+          "text": "Il convient de distinguer l'annulation de l'achat initial du bon, la libération d'une réservation relative à un service déjà acquis et l'annulation d'une nouvelle transaction réglée en tout ou partie au moyen d'un bon. L'annulation de la seule réservation est régie par l'article 4.4. Le règlement 6(c) du règlement sur la protection des consommateurs (annulation de transactions) exclut du droit d'annulation prévu par ce règlement les transactions réglées au moyen de bons d'achat, de bons cadeaux ou de cartes magnétiques rechargeables, lorsqu'il s'applique. Cette exclusion n'éteint pas les droits prévus par la loi sur la protection des consommateurs ou par une autre norme légale et n'exclut pas l'achat initial du bon du seul fait qu'il s'agit d'un bon. La restitution relative à une transaction réglée au moyen d'un bon obéit à la qualification juridique de la transaction, au moyen de paiement et au droit applicable, y compris la restauration du solde ou du droit d'utilisation. Lorsqu'un paiement complémentaire est effectué ou qu'une nouvelle transaction est effectivement conclue, les droits d'annulation et de restitution y afférents sont également examinés. Aucune conversion en bon ou en avoir ne sera imposée lorsqu'un remboursement monétaire est exigé par la loi."
         },
         {
           "number": "4.20",
@@ -368,14 +398,14 @@
             "7. Le bénéficiaire du bon cadeau ne souhaite pas participer à l'activité après l'expiration du délai légal d'annulation. — Politique de la Société : Aucun remboursement pour changement d'avis. Le bon peut être transféré à une autre personne sous réserve de ses conditions et du droit applicable.",
             "8. Le bénéficiaire du bon cadeau a reçu un autre bon ou un bon identique. — Politique de la Société : Aucun droit au remboursement supplémentaire au-delà du droit applicable.",
             "9. Demande de conversion d'un bon cadeau en espèces. — Politique de la Société : Aucune conversion en espèces après l'expiration du droit légal d'annulation, sauf lorsque la loi confère un droit de conversion ou de restitution.",
-            "10. Annulation d'une réservation d'activité effectuée avec un bon cadeau. — Politique de la Société : L'annulation de la réservation n'annule pas nécessairement l'achat du bon et n'ouvre pas automatiquement droit à un remboursement monétaire.",
+            "10. Annulation de la seule réservation d'activité effectuée au moyen d'un bon cadeau. — Politique de la Société : Rétablissement du droit d'utilisation conformément à l'article 4.4.2 moyennant un préavis d'au moins 24 heures, sans remboursement monétaire automatique. L'article 4.4.4 s'applique en cas d'annulation tardive.",
             "B. Annulation des réservations et des activités",
             "11. Annulation d'une activité de loisirs achetée à distance, effectuée dans le délai légal d'annulation et en dehors de la période de 7 jours qui ne sont pas des jours de repos légaux précédant l'activité. — Politique de la Société : Remboursement déduction faite des frais d'annulation légaux, si toutes les autres conditions légales sont réunies.",
             "12. Annulation d'une activité de loisirs dans les 7 jours qui ne sont pas des jours de repos légaux précédant l'activité. — Politique de la Société : Aucun remboursement pour changement d'avis lorsque s'applique l'exception prévue à l'article 14C(d)(2) de la loi sur la protection des consommateurs.",
             "13. Achat d'une activité de loisirs pour une date imminente, y compris le jour même ou le lendemain. — Politique de la Société : Aucun remboursement pour changement d'avis lorsque s'applique l'exception légale relative aux services de loisirs, même si 14 jours ne se sont pas écoulés depuis l'achat.",
             "14. Annulation d'une prestation ponctuelle non qualifiée de service de loisirs. — Politique de la Société : Conformément au délai légal d'annulation et aux exceptions applicables à ce type de prestation.",
             "15. Annulation le jour de l'activité, non causée par un manquement de la Société. — Politique de la Société : En principe aucun remboursement pour changement d'avis, sous réserve du droit applicable.",
-            "16. Non-présentation (no-show). — Politique de la Société : Aucun droit automatique au remboursement. La Société peut conserver tout ou partie du paiement conformément à ses droits contractuels, à l'article 4.16 et au droit applicable.",
+            "16. Non-présentation (no-show). — Politique de la Société : Aucun droit automatique au remboursement monétaire. Un bon n'est pas confisqué automatiquement ni marqué comme service fourni ; les articles 4.4.4 et 4.16 s'appliquent.",
             "17. Retard du client entraînant une activité écourtée. — Politique de la Société : Aucun remboursement pour le temps mis à disposition et perdu du fait du retard du client, sous réserve du droit applicable.",
             "18. Interruption ou raccourcissement volontaire d'une activité après son début. — Politique de la Société : En principe aucun remboursement intégral ou proportionnel pour le temps non utilisé lorsque le service acheté a été mis à disposition et que l'interruption ne résulte pas d'un manquement de la Société.",
             "19. Le participant n'a pas apprécié l'activité, bien que le service ait été intégralement fourni conformément à ce qui a été convenu. — Politique de la Société : L'insatisfaction subjective seule ne confère aucun droit au remboursement.",
@@ -388,7 +418,7 @@
             "D. Report des dates d'activité",
             "25. Demande de report formulée au moins 24 heures avant l'activité. — Politique de la Société : Sans frais, sous réserve de la disponibilité du calendrier, de la validité du droit et de l'approbation de la Société.",
             "26. Demande de report formulée moins de 24 heures avant l'activité. — Politique de la Société : Tout report approuvé est soumis à des frais de 150 ₪, sous réserve du droit applicable. Aucuns frais ne sont dus lorsque le changement résulte d'un manquement de la Société ou de l'exercice d'un droit légal d'annulation.",
-            "27. Le client a reporté sa séance puis demandé une annulation et un remboursement. — Politique de la Société : Un report dans le cadre de la transaction initiale ne crée pas en soi une nouvelle transaction, ne fait pas courir un nouveau délai légal d'annulation et ne confère aucun droit autonome au remboursement.",
+            "27. Le client a reporté sa séance puis demandé un remboursement monétaire. — Politique de la Société : Le report ne fait pas courir en soi un nouveau délai d'annulation pour la transaction initiale et ne confère aucun droit au remboursement. Les droits légaux existants demeurent préservés.",
             "E. Promotions, remises et codes promotionnels",
             "28. Annulation d'un achat effectué en promotion, à tarif réduit ou avec un code promotionnel. — Politique de la Société : Les droits légaux d'annulation s'appliquent. Tout remboursement est calculé sur le montant effectivement payé, déduction faite des retenues autorisées par la loi.",
             "29. Demande de remboursement d'un code promotionnel gratuit ou d'un avantage promotionnel. — Politique de la Société : Aucun remboursement de la valeur d'un avantage obtenu sans contrepartie financière, sauf exigence légale.",
@@ -407,7 +437,13 @@
             "38. Annulation pour défaut, non-conformité, présentation trompeuse ou manquement de la Société. — Politique de la Société : Lorsqu'un droit légal d'annulation existe, un remboursement est effectué conformément à la loi, sans frais d'annulation lorsque ceux-ci sont interdits.",
             "39. Une défaillance imputable à la Société a empêché la fourniture du service. — Politique de la Société : Remboursement ou solution alternative selon les circonstances et les droits du client. Une solution alternative ne peut être imposée à un client ayant légalement droit à un remboursement monétaire.",
             "40. Annulation en raison d'une guerre, d'instructions du Commandement du front intérieur, d'une situation d'urgence ou d'un cas de force majeure. — Politique de la Société : Examen au cas par cas selon les circonstances, la capacité de la Société à fournir le service et le droit applicable, y compris les législations temporaires le cas échéant.",
-            "41. Consommateur éligible à un délai légal d'annulation étendu. — Politique de la Société : Les droits particuliers prévus à l'article 14C1 de la loi sur la protection des consommateurs s'appliquent, y compris un délai allant jusqu'à quatre mois lorsque les conditions légales sont réunies, sous réserve des exceptions applicables au type de transaction."
+            "41. Consommateur éligible à un délai légal d'annulation étendu. — Politique de la Société : Les droits particuliers prévus à l'article 14C1 de la loi sur la protection des consommateurs s'appliquent, y compris un délai allant jusqu'à quatre mois lorsque les conditions légales sont réunies, sous réserve des exceptions applicables au type de transaction.",
+            "42. Achat direct d'une activité à date déterminée ; annulation demandée au moins 24 heures à l'avance après l'expiration du droit légal d'annulation. — Politique de la Société : Aucun remboursement au seul motif d'un changement d'avis. Un report sans frais peut être demandé conformément à l'article 4.12. La règle des 24 heures ne constitue pas un délai d'annulation monétaire.",
+            "43. Bon non utilisé pour une prestation déterminée ; annulation de la seule réservation au moins 24 heures à l'avance. — Politique de la Société : Le créneau est libéré et le droit d'utilisation du bon est rétabli sans frais, même sans choix d'une nouvelle date. Aucun remboursement monétaire automatique ni aucun nouveau délai d'annulation ne prennent naissance.",
+            "44. Bon pour une prestation déterminée ; annulation de la seule réservation moins de 24 heures à l'avance. — Politique de la Société : Aucun droit automatique au rétablissement intégral du droit d'utilisation. Les articles 4.4.4 et 4.16 s'appliquent ; aucuns frais de 150 ₪ ne sont facturés automatiquement au seul titre de l'annulation.",
+            "45. Bon acheté il y a plus de 14 jours, puis utilisé pour une réservation ; remboursement monétaire demandé quelques jours après la réservation. — Politique de la Société : La réservation ne fait pas courir un nouveau délai d'annulation. Aucun remboursement pour changement d'avis si le droit d'annulation initial a expiré. La réservation peut être annulée ou reportée conformément à l'article 4.4.",
+            "46. Bon récemment acheté puis utilisé pour une réservation ; annulation de l'achat initial demandée dans le délai d'annulation. — Politique de la Société : L'achat initial et les restrictions de délai applicables à la date de prestation sont examinés, y compris l'exception de 7 jours lorsqu'elle s'applique. La seule saisie du code du bon n'éteint pas le droit.",
+            "47. Bon d'une valeur monétaire ou réservation comportant un paiement complémentaire. — Politique de la Société : L'achat du bon et la nouvelle transaction ou le paiement complémentaire sont examinés séparément. Remboursement ou restauration du solde conformément aux articles 4.4.6 et 4.19 ainsi qu'au droit applicable."
           ]
         },
         {
@@ -458,8 +494,8 @@
         },
         {
           "number": "6.4",
-          "text": "Lorsque le règlement sur les services de paiement (exemption des dispositions de la loi) s'applique, la Société respecte les obligations pertinentes en matière de renouvellement, de notifications, d'information sur le solde et d'utilisation. Pour les instruments de paiement éligibles au renouvellement, la Société permet leur renouvellement pour les durées et selon les conditions prescrites par la loi, notamment 5 ou 10 ans selon le type d'instrument et le solde accumulé, dans la mesure où ces dispositions s'appliquent.",
-          "term": "Renouvellement et notifications aux titulaires :"
+          "term": "Renouvellement de validité et notifications aux titulaires :",
+          "text": "Lorsque le règlement sur les services de paiement (exemption des dispositions de la loi) s'applique, la Société respecte les obligations pertinentes en matière de renouvellement, de notifications, d'information sur le solde et d'utilisation. Lorsque le règlement 3(a)(4)(b)–(c) s'applique, le renouvellement à la demande du titulaire s'effectue pour une durée de 5 ans à compter de l'expiration, ou de 10 ans lorsque le solde excède 150 ₪, sous réserve des conditions prévues par la loi ; l'exception relative aux bons pour une prestation déterminée sans valeur monétaire indiquée ainsi que les dispositions transitoires s'appliquent conformément à la loi. L'applicabilité de ce règlement dépend de la structure d'émission ainsi que de l'identité du prestataire de services de paiement et du bénéficiaire. L'émission directe d'un bon par la Société ou son utilisation exclusivement auprès d'elle n'éteint pas en soi les droits découlant de la loi sur la protection des consommateurs ni les obligations contractuelles de la Société."
         },
         {
           "number": "6.5",
@@ -510,6 +546,11 @@
           "number": "6.14",
           "text": "Les bons soumis à l'article 14G de la loi sur la protection des consommateurs ne peuvent faire l'objet de restrictions d'utilisation interdites par cet article, notamment des restrictions prohibées d'utilisation pendant les promotions ou l'exigence de présenter une facture originale.",
           "term": "Avoirs et promotions :"
+        },
+        {
+          "number": "6.15",
+          "term": "Bons cadeaux numériques :",
+          "text": "Un bon cadeau numérique émis par la Société constitue un justificatif attestant du droit de recevoir le service ou d'utiliser la valeur monétaire qui y est indiquée, selon le type de bon et les conditions de la transaction. Un bon pour une prestation déterminée confère à son titulaire le droit de recevoir la prestation précise achetée et ne constitue ni un solde monétaire général ni un dépôt susceptible de retrait, sauf stipulation expresse contraire ou disposition légale contraire. L'émission du bon, son envoi par courriel ou par tout autre moyen de communication, son téléchargement, son impression ou son transfert au bénéficiaire ne créent aucun droit autonome de conversion en espèces et ne constituent pas en soi une utilisation effective ni une cause d'extinction d'un droit légal d'annulation. L'annulation de l'achat d'un bon numérique est soumise aux droits d'annulation, délais et exceptions prévus par le droit applicable et par le chapitre 4 des présentes Conditions. Une fois le droit légal d'annulation expiré, aucun remboursement n'est dû au seul motif d'un changement d'avis, même si le bon n'a pas été utilisé, ouvert ou transmis au bénéficiaire. Après qu'une prestation ponctuelle a été intégralement fournie conformément aux conditions de la transaction, aucun remboursement n'est dû au seul motif d'un changement d'avis, même si moins de 14 jours se sont écoulés depuis l'achat, sauf exigence légale contraire. Le transfert du bon à un tiers ne fait pas courir un nouveau délai d'annulation pour la transaction initiale et ne crée pas en soi un droit supplémentaire au remboursement. En cas d'annulation légale d'une transaction, la Société peut invalider le code du bon ainsi que le droit de recevoir le service à hauteur de la contrepartie remboursée, afin de prévenir toute réutilisation et tout double remboursement. Aucune disposition du présent article ne porte atteinte aux droits des consommateurs prévus par le droit applicable, y compris les droits d'annulation particuliers ainsi que les droits découlant d'un défaut, d'une pratique trompeuse, d'une non-conformité, d'un défaut de fourniture du service ou d'un manquement de la Société à ses obligations. Pour un bon utilisé aux fins de réserver une date, les distinctions établies à l'article 4.4 entre l'annulation de l'achat initial, l'annulation de la seule réservation, le report et l'utilisation effective s'appliquent. L'émission d'un bon ou la saisie d'un code ne constituent pas la fourniture du service."
         }
       ]
     },
@@ -1115,7 +1156,7 @@
         },
         {
           "number": "21.6",
-          "text": "La Société peut conserver les registres des transactions, les versions des présentes Conditions, les confirmations de réservation, les paiements, les bons, les avis d'annulation, les correspondances, les justificatifs d'exécution des services et les documents de remboursement, conformément à la loi."
+          "text": "La Société peut conserver les registres des transactions, les versions des présentes Conditions, les confirmations de réservation, les paiements, les bons, les avis d'annulation, les correspondances, les justificatifs d'exécution des services et les documents de remboursement, conformément à la loi. Concernant les bons, la Société peut consigner séparément l'achat, la transmission du document récapitulatif de la transaction, la réservation, l'annulation de la réservation, le rétablissement du droit d'utilisation, le début et la fin effectifs du service ainsi que les remboursements monétaires, conformément à la loi. Un relevé de non-présentation ne sera pas présenté comme preuve de la fourniture effective du service."
         },
         {
           "number": "21.7",

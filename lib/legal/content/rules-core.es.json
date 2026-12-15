@@ -161,8 +161,8 @@
         },
         {
           "number": "3.3",
-          "text": "Tras la compra, el cliente recibirá un documento de divulgación de la transacción con la información exigida por la ley, incluidos los detalles del servicio, el precio, las condiciones de pago y la política de cancelación aplicable.",
-          "term": "Confirmación de la transacción:"
+          "term": "Confirmación de la transacción:",
+          "text": "Tras completar la compra, el cliente recibirá un documento de divulgación de la transacción con la información exigida por la ley, incluidos los detalles del servicio, el precio, las condiciones de pago y la política de cancelación aplicable. En las transacciones a distancia, el documento se entregará por escrito en hebreo o en el idioma utilizado para la oferta comercial, conforme al artículo 14C(b) de la Ley. Cuando corresponda, el documento especificará el tipo de bono, su vigencia, la fecha del servicio si se hubiera fijado, las condiciones de reprogramación y los medios de cancelación."
         },
         {
           "number": "3.4",
@@ -221,18 +221,48 @@
         },
         {
           "number": "4.2",
-          "text": "En una transacción a distancia correspondiente a un bono de servicio específico, en la medida en que resulten aplicables las disposiciones sobre cancelación de compra de servicios, la transacción podrá cancelarse por cambio de opinión dentro de los 14 días siguientes a la transacción o a la recepción del documento de divulgación de la transacción exigido por el artículo 14C(b) de la Ley de Protección al Consumidor, lo que ocurra más tarde, con sujeción a las excepciones legales. Cuando se haya fijado una fecha para el servicio, también regirán las restricciones temporales aplicables. Una vez vencido el derecho legal de cancelación, no se concederá reembolso por cambio de opinión, aunque el bono no se haya utilizado. El bono seguirá siendo canjeable conforme a su vigencia y condiciones.",
-          "term": "Cancelación de un bono de regalo de servicio específico no canjeado:"
+          "term": "Cancelación de un bono de servicio específico no canjeado sin fecha reservada:",
+          "text": "En la compra a distancia de un bono de servicio específico que no haya sido canjeado efectivamente, en la medida en que resulte aplicable el artículo 14C(c)(2) de la Ley de Protección al Consumidor de Israel, el derecho ordinario de cancelación por cambio de opinión podrá ejercerse dentro de los 14 días siguientes a la celebración de la transacción o a la recepción del documento de divulgación exigido por el artículo 14C(b), lo que ocurra más tarde, con sujeción a todas las demás condiciones y excepciones legales. Mientras no se haya fijado una fecha para el servicio, no existe fecha a partir de la cual computar la excepción de 7 días aplicable a los servicios de ocio. Una vez fijada una fecha, se aplicará la cláusula 4.4 según la naturaleza efectiva del acuerdo y la legislación aplicable. Una vez vencido el derecho legal de cancelación, no corresponderá reembolso únicamente por cambio de opinión, aunque el bono siga sin utilizarse. El bono permanecerá disponible para su canje conforme a su vigencia, sus condiciones y la legislación aplicable. Quedan a salvo los derechos ampliados previstos en la cláusula 4.20 y demás derechos del consumidor."
         },
         {
           "number": "4.3",
-          "text": "Las actividades recreativas y de entretenimiento de la Compañía se ofrecen como servicios de ocio puntuales. En la medida en que la actividad reúna los requisitos de un servicio de ocio conforme al artículo 14C(d)(2) de la Ley de Protección al Consumidor, el derecho de cancelación previsto en los artículos 14C(c) y 14C1(c) no se aplica cuando la notificación de cancelación se curse dentro de los 7 días que no sean días de descanso legales previos a la fecha programada del servicio. Esta excepción rige incluso si aún no han transcurrido 14 días desde la transacción y aunque la compra se haya efectuado poco antes de la actividad. Su aplicabilidad depende de la naturaleza real de la transacción y de la legislación aplicable.",
-          "term": "Cancelación de reservas directas de actividades de ocio adquiridas a distancia:"
+          "term": "Cancelación de una actividad de ocio adquirida directamente con fecha reservada en una transacción a distancia:",
+          "text": "Cuando el cliente adquiere directamente una actividad para una fecha determinada sin utilizar un bono previamente adquirido, la transacción constituye la compra de un servicio programado. Las actividades recreativas y de entretenimiento de la Compañía se ofrecen como servicios de ocio puntuales. En la medida en que la transacción reúna los requisitos de una compra a distancia de un servicio de ocio, el derecho ordinario de cancelación por cambio de opinión está sujeto a dos condiciones acumulativas: que la notificación se curse dentro de los 14 días siguientes a la celebración de la transacción o a la recepción del documento de divulgación exigido, lo que ocurra más tarde; y que la cancelación no recaiga dentro de los 7 días que no sean días de descanso legales previos a la fecha programada de prestación del servicio, conforme al artículo 14C(d)(2) de la Ley de Protección al Consumidor. Cuando dicha excepción resulte aplicable, no existirá derecho de cancelación por cambio de opinión al amparo de los artículos 14C(c) y 14C1(c), incluso si la compra se efectuó el mismo día o poco antes de la actividad. El derecho de reprogramación previsto en las cláusulas 4.12–4.15 no constituye un derecho a reembolso monetario. La aplicabilidad de la excepción depende de la naturaleza efectiva de la transacción. Esta disposición no limita los recursos por incumplimiento de la Compañía ni otros derechos reconocidos por la ley."
         },
         {
           "number": "4.4",
-          "text": "Reservar una cita mediante un bono no constituye por sí mismo su canje efectivo. Una vez programada la actividad, se aplican las condiciones de cancelación y reprogramación correspondientes al servicio y a la naturaleza del acuerdo. La cancelación de la reserva de una actividad no implica necesariamente la cancelación de la compra original del bono ni da derecho automático al cliente a recibir un reembolso monetario.",
-          "term": "Actividades reservadas con un bono de regalo:"
+          "term": "Actividades reservadas con un bono de regalo – cancelación de la compra, cancelación de la reserva y reprogramación:",
+          "text": ""
+        },
+        {
+          "number": "4.4.1",
+          "term": "Cancelación de la compra original del bono:",
+          "text": "Toda solicitud de devolución de dinero relativa a un bono se evaluará atendiendo a la transacción original, su fecha, la recepción del documento de divulgación de la transacción, la clasificación del bono, los derechos ampliados de cancelación y la legislación aplicable. Reservar una actividad o transferir un bono al destinatario del regalo no crea por sí mismo una nueva transacción ni reinicia el plazo de cancelación. Si el derecho de cancelación de la compra original no ha vencido y posteriormente se reserva una fecha para la actividad, la aplicabilidad de las excepciones temporales, incluida la excepción de 7 días para servicios de ocio, dependerá de la naturaleza efectiva del acuerdo y de la legislación aplicable. El mero ingreso de un código de bono no extingue por sí mismo un derecho de cancelación vigente."
+        },
+        {
+          "number": "4.4.2",
+          "term": "Cancelación únicamente de la reserva y restitución del derecho de canje del bono:",
+          "text": "El titular de un bono de servicio específico que no haya sido canjeado efectivamente podrá cancelar únicamente la reserva sin costo siempre que la notificación se reciba al menos 24 horas antes de la actividad programada. La Compañía liberará el horario reservado y restituirá al bono el derecho de canje no utilizado, o emitirá un código sustitutivo equivalente en derechos si resultara técnicamente necesario. El derecho seguirá sujeto a su período de vigencia original, a una disponibilidad razonable y a la legislación aplicable; ello no acorta la vigencia ni menoscaba ningún derecho legal de ampliación. El titular no está obligado a elegir otra fecha en ese momento. La cancelación de la reserva y la restitución del derecho de canje no constituyen un reembolso monetario, ni la cancelación de la compra original, ni generan un nuevo plazo de cancelación. Una notificación de cancelación de reserva debidamente recibida no queda supeditada a la aprobación posterior de la Compañía. Si el cliente solicita además la devolución del dinero, dicha solicitud se evaluará conforme a la cláusula 4.4.1."
+        },
+        {
+          "number": "4.4.3",
+          "term": "Reprogramación de la actividad:",
+          "text": "La reprogramación mediante un bono se rige por las cláusulas 4.12–4.15: toda solicitud recibida con al menos 24 horas de antelación se tramitará sin costo, sujeta a disponibilidad y a la confirmación de la nueva fecha; un cambio aprobado con menor antelación conlleva un cargo de ₪150, en la medida permitida por la ley. Este cargo se aplica únicamente a un cambio solicitado y aceptado por el cliente, y no a una cancelación legal ni a un cambio necesario por incumplimiento de la Compañía."
+        },
+        {
+          "number": "4.4.4",
+          "term": "Cancelación tardía de la reserva e inasistencia:",
+          "text": "La cancelación de una reserva con menos de 24 horas de antelación o la inasistencia no confieren un derecho automático a un reembolso monetario ni a la restitución íntegra del derecho de canje del bono. La Compañía podrá liberar el horario reservado y retener o reducir el derecho únicamente en la medida respaldada por las condiciones informadas previamente y la legislación aplicable, conforme a la cláusula 4.16. No existirá pérdida automática del bono ni un cargo automático de ₪150 por la mera cancelación. Al evaluar el perjuicio se tendrán en cuenta, entre otros factores, la asignación del instructor y del tiempo de simulador, los gastos ahorrados, la posibilidad de volver a comercializar el horario y el deber de mitigar daños cuando corresponda. Toda deducción o indemnización evitará el doble cobro; cualquier saldo de derecho que no pueda retenerse lícitamente se restituirá al bono. La Compañía explicará su decisión al cliente."
+        },
+        {
+          "number": "4.4.5",
+          "term": "Canje efectivo y finalización del servicio:",
+          "text": "Una reserva, la confirmación de una reserva o la marcación técnica de un código como utilizado no constituyen por sí mismas la prestación del servicio. El inicio efectivo del servicio se determina conforme a la cláusula 3.7. Una vez que el servicio puntual se haya prestado íntegramente según lo acordado, no corresponderá reembolso únicamente por cambio de opinión, aunque hayan transcurrido menos de 14 días desde la compra, con sujeción a la legislación aplicable. La prestación parcial se evaluará conforme a las cláusulas 4.8 y 13.5."
+        },
+        {
+          "number": "4.4.6",
+          "term": "Bonos de valor monetario, pagos adicionales y reserva de derechos:",
+          "text": "En el caso de bonos de valor monetario, bonos de terceros o reservas que incluyan un pago adicional, se evaluarán por separado la compra del bono, la reserva y toda contraprestación adicional. Una transacción genuinamente nueva puede conllevar sus propios derechos de cancelación; la restitución del saldo o de la contraprestación se rige por la cláusula 4.19 y la legislación aplicable. Nada de lo dispuesto en la cláusula 4.4 limita los derechos legales de cancelación, restitución, indemnización o canje, incluidos los derivados de defectos, declaraciones engañosas o incumplimiento por parte de la Compañía."
         },
         {
           "number": "4.5",
@@ -271,18 +301,18 @@
         },
         {
           "number": "4.12",
-          "text": "Se podrá solicitar una reprogramación sin costo siempre que la solicitud se reciba al menos 24 horas antes de la cita original, sujeta a la disponibilidad del calendario y a la vigencia del derecho. Toda reprogramación requiere la aprobación de la Compañía. Hasta recibir dicha aprobación, la cita original permanece vigente en la medida en que resulte razonable según las circunstancias y el momento en que se presentó la solicitud.",
-          "term": "Reprogramación gratuita:"
+          "term": "Reprogramación gratuita:",
+          "text": "Se podrá solicitar una reprogramación sin costo siempre que la solicitud se reciba al menos 24 horas antes de la cita original, sujeta a la disponibilidad del calendario y a la vigencia del derecho. Toda reprogramación requiere la aprobación de la Compañía. Hasta recibir dicha aprobación, la cita original permanece vigente en la medida en que resulte razonable según las circunstancias y el momento en que se presentó la solicitud. La cancelación únicamente de la reserva de un bono de servicio específico se rige por la cláusula 4.4.2 y no exige elegir una fecha alternativa. Una solicitud de reprogramación no constituye notificación de cancelación de la transacción, salvo que el cliente curse una notificación clara de cancelación."
         },
         {
           "number": "4.13",
-          "text": "Toda solicitud de reprogramación recibida con menos de 24 horas de antelación respecto de la cita original está sujeta a un cargo de reprogramación de 150 ₪, a la disponibilidad y a la aprobación de la Compañía. El cargo se informará antes de aprobar el cambio. No se cobrará en caso de ejercicio de un derecho legal de cancelación ni cuando el cambio sea necesario por incumplimiento de las obligaciones de la Compañía.",
-          "term": "Reprogramación con menos de 24 horas de antelación:"
+          "term": "Reprogramación con menos de 24 horas de antelación:",
+          "text": "Toda solicitud de reprogramación recibida con menos de 24 horas de antelación respecto de la cita original está sujeta a un cargo de reprogramación de ₪150, a la disponibilidad del calendario y a la aprobación de la Compañía. El cargo se informará antes de aprobar el cambio. No se cobrará en caso de ejercicio de un derecho legal de cancelación ni cuando el cambio sea necesario por incumplimiento de las obligaciones de la Compañía. El cargo de reprogramación de ₪150 no constituye un cargo por cancelación de reserva ni una indemnización automática por inasistencia. Las cláusulas 4.4.4 y 4.16 rigen la cancelación tardía."
         },
         {
           "number": "4.14",
-          "text": "La reprogramación dentro de la transacción original no constituye por sí misma una nueva compra, no reinicia el plazo legal de cancelación ni confiere un derecho independiente de reembolso. Si efectivamente se ha formalizado una nueva transacción, se aplicarán las disposiciones legales pertinentes. La reprogramación no extingue ningún derecho de cancelación disponible conforme a la legislación aplicable.",
-          "term": "La reprogramación no constituye una nueva transacción:"
+          "term": "La reprogramación no constituye una nueva transacción:",
+          "text": "La reprogramación dentro de la transacción original no constituye por sí misma una nueva compra, no reinicia el plazo legal de cancelación ni confiere un derecho independiente de reembolso. Si efectivamente se ha formalizado una nueva transacción, se aplicarán las disposiciones legales pertinentes. La reprogramación no extingue ningún derecho de cancelación disponible conforme a la legislación aplicable. Asimismo, la reserva mediante un bono, la cancelación de dicha reserva y la restitución del derecho de canje no generan por sí mismas un nuevo plazo de cancelación."
         },
         {
           "number": "4.15",
@@ -291,8 +321,8 @@
         },
         {
           "number": "4.16",
-          "text": "Las reservas implican la asignación de tiempo de simulador, instructores, equipamiento y recursos operativos. Cuando un cliente cancele después de haber vencido el derecho legal de cancelación o no se presente, habiendo estado la Compañía en condiciones de prestar el servicio acordado, no existirá un derecho automático a reembolso. La Compañía podrá ejercer sus derechos contractuales, incluido el derecho a indemnización por incumplimiento, en la medida permitida por la ley. Su derecho a retener la totalidad o parte del pago dependerá de las condiciones de la transacción, del perjuicio sufrido, del deber de mitigar daños cuando corresponda y de las demás disposiciones legales. La inasistencia no constituye por sí misma prestación efectiva del servicio a los efectos de denegar derechos legales del consumidor.",
-          "term": "Cancelación tardía e inasistencia:"
+          "term": "Cancelación tardía e inasistencia:",
+          "text": "Una reserva implica la asignación de tiempo de simulador, instructor, equipamiento y recursos operativos. Cuando el cliente cancele después de haber vencido el derecho legal de cancelación o no se presente, habiendo estado la Compañía en condiciones de prestar el servicio acordado, no surgirá un derecho automático a reembolso monetario. La ausencia de un derecho de cancelación por cambio de opinión no justifica por sí misma la pérdida íntegra del pago o del bono. La Compañía podrá hacer valer sus derechos contractuales válidos y reclamar una indemnización conforme a derecho, teniendo en cuenta el perjuicio sufrido, los gastos ahorrados, la nueva comercialización del horario y el deber de mitigar daños cuando corresponda; las indemnizaciones pactadas se regirán por el artículo 15 de la Ley de Contratos (Recursos por Incumplimiento Contractual). No se cobrará doble indemnización ni doble pago por un mismo perjuicio. Respecto de los bonos de servicio específico también regirá la cláusula 4.4.4. Todo importe o derecho que la Compañía no tenga fundamento legal para retener será restituido conforme a la ley. La inasistencia no constituye prestación efectiva del servicio."
         },
         {
           "number": "4.17",
@@ -306,8 +336,8 @@
         },
         {
           "number": "4.19",
-          "text": "Debe distinguirse entre la cancelación de la compra original de un bono y la cancelación de una transacción abonada mediante dicho bono. Cuando resulte aplicable el artículo 6(c) del Reglamento de Protección al Consumidor (Cancelación de Transacciones), regirá la excepción relativa a compras abonadas con bonos de compra, bonos de regalo o tarjetas magnéticas recargables. Esto no extingue los derechos de cancelación o restitución derivados de otra norma legal. La restitución correspondiente a una compra pagada con bono se ajustará a la calificación jurídica del instrumento de pago y a la legislación aplicable, incluida la restitución de saldos o derechos de canje cuando corresponda.",
-          "term": "Cancelación de una transacción pagada con un bono:"
+          "term": "Cancelación de una transacción pagada con un bono:",
+          "text": "Debe distinguirse entre la cancelación de la compra original del bono, la liberación de una reserva correspondiente a un servicio ya adquirido y la cancelación de una nueva transacción pagada total o parcialmente con un bono. La cancelación únicamente de la reserva se rige por la cláusula 4.4. El artículo 6(c) del Reglamento de Protección al Consumidor (Cancelación de Transacciones) excluye las transacciones pagadas con bonos de compra, bonos de regalo o tarjetas magnéticas recargables del derecho de cancelación previsto en dicho Reglamento, en la medida en que resulte aplicable. Ello no extingue los derechos derivados de la Ley de Protección al Consumidor o de otra norma legal, ni excluye la compra original del bono por el mero hecho de tratarse de un bono. La restitución correspondiente a una transacción pagada con bono se rige por la clasificación de la transacción, el medio de pago y la legislación aplicable, incluida la restitución del saldo o del derecho de canje. Cuando se haya efectuado un pago adicional o se haya celebrado una transacción genuinamente nueva, también deberán evaluarse los derechos de cancelación y restitución correspondientes. No se impondrá crédito en forma de bono cuando la ley exija un reembolso monetario."
         },
         {
           "number": "4.20",
@@ -368,14 +398,14 @@
             "7. El destinatario del regalo no desea la actividad una vez vencido el plazo legal de cancelación. — Política de la Compañía: Sin reembolso por cambio de opinión. El bono podrá transferirse a otra persona conforme a sus condiciones y a la legislación aplicable.",
             "8. El destinatario del regalo recibió otro bono o uno idéntico. — Política de la Compañía: Sin derecho adicional de reembolso más allá de la legislación aplicable.",
             "9. Solicitud de convertir un bono de regalo en efectivo. — Política de la Compañía: Sin conversión en efectivo una vez vencido el derecho legal de cancelación, salvo cuando la ley confiera un derecho de conversión o restitución.",
-            "10. Cancelación de una reserva de actividad efectuada con un bono de regalo. — Política de la Compañía: Cancelar la reserva no implica necesariamente cancelar la compra del bono ni da derecho automático a un reembolso monetario.",
+            "10. Cancelación únicamente de la reserva de una actividad efectuada mediante un bono de regalo. — Política de la Compañía: Se restituye el derecho de canje conforme a la cláusula 4.4.2 con al menos 24 horas de antelación, sin reembolso monetario automático. En caso de cancelación tardía se aplica la cláusula 4.4.4.",
             "B. Cancelación de reservas y actividades",
             "11. Cancelación de una actividad de ocio adquirida a distancia dentro del plazo legal de cancelación y fuera del período de 7 días que no sean días de descanso legales previos a la actividad. — Política de la Compañía: Reembolso menos el cargo legal por cancelación, siempre que se cumplan las demás condiciones legales.",
             "12. Cancelación de una actividad de ocio dentro de los 7 días que no sean días de descanso legales previos a la actividad. — Política de la Compañía: Sin reembolso por cambio de opinión cuando resulte aplicable la excepción del artículo 14C(d)(2) de la Ley de Protección al Consumidor.",
             "13. Compra de una actividad de ocio para una fecha inminente, incluido el mismo día o el día siguiente. — Política de la Compañía: Sin reembolso por cambio de opinión cuando resulte aplicable la excepción legal para servicios de ocio, aunque no hayan transcurrido 14 días desde la compra.",
             "14. Cancelación de un servicio puntual no clasificado como servicio de ocio. — Política de la Compañía: Conforme al plazo legal de cancelación y a las excepciones aplicables al tipo de servicio.",
             "15. Cancelación el mismo día de la actividad, no originada por incumplimiento de la Compañía. — Política de la Compañía: Por lo general sin reembolso por cambio de opinión, con sujeción a la legislación aplicable.",
-            "16. Inasistencia (no-show). — Política de la Compañía: Sin derecho automático a reembolso. La Compañía podrá retener la totalidad o parte del pago conforme a sus derechos contractuales, la cláusula 4.16 y la legislación aplicable.",
+            "16. Inasistencia (no-show). — Política de la Compañía: Sin derecho automático a reembolso monetario. Respecto de un bono, no se produce su pérdida automática ni se marca como servicio prestado; se aplican las cláusulas 4.4.4 y 4.16.",
             "17. Retraso del cliente que reduzca la duración de la actividad. — Política de la Compañía: Sin reembolso por el tiempo puesto a disposición y perdido por el retraso del cliente, con sujeción a la legislación aplicable.",
             "18. Interrupción o acortamiento voluntario de una actividad una vez iniciada. — Política de la Compañía: Por lo general sin reembolso total ni proporcional por el tiempo no utilizado cuando el servicio contratado estuvo disponible y la interrupción no se debió a incumplimiento de la Compañía.",
             "19. El participante no disfrutó la actividad, aunque el servicio se prestó íntegramente según lo acordado. — Política de la Compañía: La insatisfacción subjetiva por sí sola no confiere derecho a reembolso.",
@@ -388,7 +418,7 @@
             "D. Reprogramación de fechas de actividad",
             "25. Solicitud de reprogramación con al menos 24 horas de antelación respecto de la actividad. — Política de la Compañía: Sin costo, sujeta a disponibilidad de calendario, vigencia del derecho y aprobación.",
             "26. Solicitud de reprogramación con menos de 24 horas de antelación respecto de la actividad. — Política de la Compañía: La reprogramación aprobada está sujeta a un cargo de 150 ₪, conforme a la legislación aplicable. Sin cargo cuando el cambio resulte de incumplimiento de la Compañía o del ejercicio de un derecho legal de cancelación.",
-            "27. El cliente reprogramó la cita y posteriormente solicitó la cancelación y el reembolso. — Política de la Compañía: La reprogramación dentro de la transacción original no crea por sí misma una nueva transacción, no reinicia el plazo legal de cancelación ni confiere un derecho independiente de reembolso.",
+            "27. El cliente reprogramó la cita y posteriormente solicitó un reembolso monetario. — Política de la Compañía: La reprogramación no reinicia por sí misma el plazo de cancelación de la transacción original ni confiere un derecho de reembolso. Los derechos legales vigentes se mantienen intactos.",
             "E. Promociones, descuentos y cupones",
             "28. Cancelación de una compra promocional, con descuento o con cupón. — Política de la Compañía: Rigen los derechos legales de cancelación. Todo reembolso se calcula sobre el importe efectivamente pagado, menos las deducciones permitidas por la ley.",
             "29. Solicitud de reembolso por un cupón gratuito o beneficio promocional. — Política de la Compañía: Sin reembolso del valor de un beneficio por el cual no se pagó contraprestación, salvo exigencia legal.",
@@ -407,7 +437,13 @@
             "38. Cancelación por defecto, falta de conformidad, declaración engañosa o incumplimiento de la Compañía. — Política de la Compañía: Cuando exista derecho legal de cancelación, el reembolso se efectuará conforme a la ley, sin cargo por cancelación cuando dicho cargo esté prohibido.",
             "39. Un fallo imputable a la Compañía impidió la prestación del servicio. — Política de la Compañía: Reembolso o solución alternativa según las circunstancias y los derechos del cliente. No se impondrá una alternativa a un cliente legalmente con derecho a un reembolso monetario.",
             "40. Cancelación por guerra, instrucciones del Comando del Frente Interno, emergencia o fuerza mayor. — Política de la Compañía: Evaluación individual basada en las circunstancias, la capacidad de la Compañía para prestar el servicio y la legislación aplicable, incluida la legislación transitoria cuando corresponda.",
-            "41. Consumidor con derecho a un plazo legal de cancelación ampliado. — Política de la Compañía: Se aplican los derechos especiales del artículo 14C1 de la Ley de Protección al Consumidor, incluido un plazo de hasta cuatro meses cuando se cumplan las condiciones legales, con sujeción a las excepciones aplicables al tipo de transacción."
+            "41. Consumidor con derecho a un plazo legal de cancelación ampliado. — Política de la Compañía: Se aplican los derechos especiales del artículo 14C1 de la Ley de Protección al Consumidor, incluido un plazo de hasta cuatro meses cuando se cumplan las condiciones legales, con sujeción a las excepciones aplicables al tipo de transacción.",
+            "42. Compra directa de una actividad con fecha programada; solicitud de cancelación con al menos 24 horas de antelación una vez vencido el derecho legal de cancelación. — Política de la Compañía: Sin reembolso únicamente por cambio de opinión. Se puede solicitar una reprogramación gratuita conforme a la cláusula 4.12. La regla de las 24 horas no constituye un plazo de cancelación monetaria.",
+            "43. Bono de servicio específico no utilizado; cancelación únicamente de la reserva con al menos 24 horas de antelación. — Política de la Compañía: Se libera el horario y se restituye sin costo el derecho de canje del bono, incluso sin elegir otra fecha. No surge un reembolso monetario automático ni un nuevo plazo de cancelación.",
+            "44. Bono de servicio específico; cancelación únicamente de la reserva con menos de 24 horas de antelación. — Política de la Compañía: Sin derecho automático a la restitución íntegra del derecho de canje. Se aplican las cláusulas 4.4.4 y 4.16; no se cobran ₪150 automáticamente por la mera cancelación.",
+            "45. Bono adquirido hace más de 14 días y reservado posteriormente; solicitud de devolución de dinero pocos días después de la reserva. — Política de la Compañía: La reserva no reinicia el plazo de cancelación. No corresponde reembolso por cambio de opinión si el derecho de cancelación original ya venció. La reserva puede cancelarse o reprogramarse conforme a la cláusula 4.4.",
+            "46. Bono adquirido recientemente y reservado posteriormente; solicitud de cancelación de la compra original dentro del plazo de cancelación. — Política de la Compañía: Se evalúa la compra original junto con las excepciones aplicables por fecha del servicio, incluida la excepción de 7 días cuando corresponda. El mero ingreso del código del bono no extingue el derecho.",
+            "47. Bono de valor monetario o reserva que incluye un pago adicional. — Política de la Compañía: Se evalúan por separado la compra del bono y la nueva transacción o el pago adicional. El reembolso o la restitución del saldo se rigen por las cláusulas 4.4.6 y 4.19 y la legislación aplicable."
           ]
         },
         {
@@ -458,8 +494,8 @@
         },
         {
           "number": "6.4",
-          "text": "Cuando resulte aplicable el Reglamento de Servicios de Pago (Exención de Disposiciones de la Ley), la Compañía cumplirá los deberes pertinentes sobre renovación, notificaciones, información de saldos y canje. Para los instrumentos de pago elegibles para renovación, la Compañía permitirá la renovación por los períodos y bajo las condiciones prescritas por la ley, incluidos cinco o diez años según el tipo de instrumento y el saldo acumulado, en la medida en que estas disposiciones resulten aplicables.",
-          "term": "Renovación y notificaciones al titular:"
+          "term": "Renovación de vigencia y notificaciones a los titulares:",
+          "text": "Cuando resulte aplicable el Reglamento de Servicios de Pago (Exención de Disposiciones de la Ley), la Compañía cumplirá las obligaciones aplicables en materia de renovación de vigencia, notificaciones, información sobre saldos y canje. Cuando resulte aplicable el artículo 3(a)(4)(b)–(c), la renovación a solicitud del titular será por 5 años desde el vencimiento, o por 10 años cuando el saldo exceda de ₪150, con sujeción a las condiciones legales; la excepción relativa a los bonos de servicio específico sin importe monetario indicado y las disposiciones transitorias se aplicarán conforme a la ley. Su aplicabilidad depende de la estructura de emisión y de la identidad del proveedor de servicios de pago y del beneficiario. La autoemisión de un bono o su canje exclusivo ante la Compañía no extinguen por sí mismos los derechos derivados de la Ley de Protección al Consumidor ni las obligaciones contractuales de la Compañía."
         },
         {
           "number": "6.5",
@@ -510,6 +546,11 @@
           "number": "6.14",
           "text": "Los bonos sujetos al artículo 14G de la Ley de Protección al Consumidor no estarán sometidos a restricciones de canje prohibidas por dicho artículo, incluidas las restricciones prohibidas sobre uso durante promociones o la exigencia de presentar una factura original.",
           "term": "Bonos de crédito y promociones:"
+        },
+        {
+          "number": "6.15",
+          "term": "Bonos de regalo digitales:",
+          "text": "Un bono de regalo digital emitido por la Compañía constituye un comprobante del derecho a recibir el servicio o canjear el valor monetario especificado en él, según el tipo de bono y las condiciones de la transacción. Un bono para un servicio específico otorga a su titular el derecho a recibir el servicio concreto adquirido y no constituye un saldo monetario general ni un depósito susceptible de retiro, salvo que se indique expresamente lo contrario o que la ley disponga otra cosa. La emisión del bono, su envío por correo electrónico o por otro medio de comunicación, su descarga, impresión o transferencia al destinatario del regalo no crean un derecho independiente a convertirlo en efectivo y no constituyen por sí mismos un canje efectivo ni extinguen ningún derecho legal de cancelación. La cancelación de la compra de un bono digital queda sujeta a los derechos de cancelación, plazos y excepciones previstos en la legislación aplicable y en el Capítulo 4 de estos Términos. Una vez vencido el derecho legal de cancelación, no corresponderá reembolso únicamente por cambio de opinión, incluso si el bono no ha sido canjeado, abierto ni transferido al destinatario del regalo. Una vez que un servicio puntual se haya prestado íntegramente conforme a las condiciones de la transacción, no corresponderá reembolso únicamente por cambio de opinión, aunque hayan transcurrido menos de 14 días desde la compra, salvo que la ley disponga lo contrario. La transferencia del bono a un tercero no reinicia el plazo de cancelación aplicable a la transacción original ni crea por sí misma un derecho adicional a reembolso. En caso de cancelación legal de una transacción, la Compañía podrá anular el código del bono y el derecho a recibir el servicio en la medida de la contraprestación reembolsada, con el fin de evitar su uso reiterado y reembolsos duplicados. Nada de lo dispuesto en esta cláusula menoscaba los derechos del consumidor reconocidos por la legislación aplicable, incluidos los derechos especiales de cancelación y los derechos derivados de defectos, conducta engañosa, falta de conformidad, falta de prestación del servicio o incumplimiento de las obligaciones de la Compañía. Respecto de un bono utilizado para reservar una fecha, se aplican las distinciones entre cancelación de la compra original, cancelación únicamente de la reserva, reprogramación y canje efectivo establecidas en la cláusula 4.4. La emisión o el ingreso de un código no constituyen prestación del servicio."
         }
       ]
     },
@@ -1115,7 +1156,7 @@
         },
         {
           "number": "21.6",
-          "text": "La Compañía podrá conservar registros de transacciones, versiones de estos Términos, confirmaciones de reserva, pagos, bonos, notificaciones de cancelación, correspondencia, prestación de servicios y documentación de reembolsos, conforme a la ley."
+          "text": "La Compañía podrá conservar registros de transacciones, versiones de estos Términos, confirmaciones de reserva, pagos, bonos, notificaciones de cancelación, correspondencia, prestación de servicios y documentación de reembolsos, conforme a la ley. Respecto de los bonos, la Compañía podrá registrar por separado la compra, la entrega del documento de divulgación de la transacción, la reserva, la cancelación de la reserva, la restitución del derecho de canje, el inicio y la finalización efectivos del servicio y los reembolsos monetarios, con sujeción a la ley. El registro de una inasistencia no se presentará como prueba de prestación efectiva del servicio."
         },
         {
           "number": "21.7",
