@@ -107,9 +107,7 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
   syllabusWeekPrefix: 'Woche',
   syllabusHoursUnit: 'Std.',
   syllabusTotalLabel: 'Gesamtstunden',
-  syllabusLessonCol: 'Lektion',
   syllabusTopicCol: 'Themen & Umfang',
-  syllabusHoursCol: 'Unterrichtsstd.',
   syllabusRefsLabel: 'FAA-Quellen',
   materialsBadge: 'UNTERLAGEN & LESEAUFGABEN',
   materialsTitle: 'FAA-Leseaufgaben & Referenzbibliothek',
@@ -132,6 +130,7 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
   checkoutSubmitting: 'Checkout wird geöffnet…',
   checkoutRedirecting: 'Weiterleitung zur sicheren Zahlung…',
   checkoutError: 'Der Zahlungsvorgang konnte nicht geöffnet werden. Prüfen Sie Ihre Angaben oder nutzen Sie das Anfrageformular.',
+  invalidPhoneError: 'Geben Sie eine Telefonnummer mit Ländervorwahl ein, z. B. +972…',
   requestBadge: 'KURS-ANFRAGE & FRAGEN',
   requestTitle: 'Noch Fragen vor der Anmeldung?',
   requestDescription:

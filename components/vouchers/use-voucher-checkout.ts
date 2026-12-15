@@ -227,9 +227,17 @@ export function useVoucherCheckout() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json().catch(() => ({}));
+      const data = (await res.json().catch(() => ({}))) as {
+        url?: string;
+        error?: string;
+        code?: string;
+      };
       if (!res.ok || !data.url) {
-        setCheckoutError(data.error || t.vouchers.checkoutStartFailed);
+        setCheckoutError(
+          data.code === 'invalid_phone'
+            ? t.booking.errorValidPhoneRequired
+            : data.error || t.vouchers.checkoutStartFailed
+        );
         inFlightRef.current = false;
         setIsSubmitting(false);
         return;

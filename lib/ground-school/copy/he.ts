@@ -107,9 +107,7 @@ export const GROUND_SCHOOL_COPY_HE: GroundSchoolCopy = {
   syllabusWeekPrefix: 'שבוע',
   syllabusHoursUnit: 'ש׳',
   syllabusTotalLabel: 'סה״כ שעות אקדמיות',
-  syllabusLessonCol: 'שיעור',
   syllabusTopicCol: 'נושאים ותכולה',
-  syllabusHoursCol: 'שעות אקדמיות',
   syllabusRefsLabel: 'מקורות FAA',
   materialsBadge: 'חומרי לימוד ומטלות קריאה',
   materialsTitle: 'מטלות קריאה וספריית מקורות FAA',
@@ -132,6 +130,7 @@ export const GROUND_SCHOOL_COPY_HE: GroundSchoolCopy = {
   checkoutSubmitting: 'פותחים קופה מאובטחת…',
   checkoutRedirecting: 'מעבירים לתשלום מאובטח…',
   checkoutError: 'לא ניתן לפתוח את עמוד התשלום כרגע. בדקו את הפרטים או שלחו פנייה בטופס שמתחת.',
+  invalidPhoneError: 'הזינו מספר טלפון כולל קידומת מדינה, לדוגמה +972…',
   requestBadge: 'פנייה ושאלות על המחזור',
   requestTitle: 'יש לכם שאלות לפני ההרשמה?',
   requestDescription:

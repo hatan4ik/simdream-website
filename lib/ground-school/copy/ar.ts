@@ -107,9 +107,7 @@ export const GROUND_SCHOOL_COPY_AR: GroundSchoolCopy = {
   syllabusWeekPrefix: 'الأسبوع',
   syllabusHoursUnit: 'س',
   syllabusTotalLabel: 'إجمالي الساعات الأكاديمية',
-  syllabusLessonCol: 'الدرس',
   syllabusTopicCol: 'الموضوعات والنطاق',
-  syllabusHoursCol: 'الساعات الأكاديمية',
   syllabusRefsLabel: 'مراجع FAA',
   materialsBadge: 'المواد الدراسية ومهام القراءة',
   materialsTitle: 'مهام القراءة ومكتبة مراجع FAA',
@@ -132,6 +130,7 @@ export const GROUND_SCHOOL_COPY_AR: GroundSchoolCopy = {
   checkoutSubmitting: 'جارٍ فتح صفحة الدفع…',
   checkoutRedirecting: 'جارٍ التحويل إلى الدفع الآمن…',
   checkoutError: 'تعذر فتح صفحة الدفع حالياً. راجع بياناتك أو استخدم نموذج الاستفسار أدناه.',
+  invalidPhoneError: 'أدخِل رقم هاتف مع رمز الدولة، مثلاً +972…',
   requestBadge: 'استفسارات الدفعة القادمة',
   requestTitle: 'هل لديك أسئلة قبل التسجيل؟',
   requestDescription:

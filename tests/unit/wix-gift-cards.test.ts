@@ -4,9 +4,9 @@ import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
+import { CheckoutError } from '@/lib/wix/cart-v2-server';
 import * as clientModule from '@/lib/wix/client';
 import {
-  CheckoutError,
   createWixGiftCardCheckout,
   listWixGiftCardProducts,
   reconcileGiftCardProduct,
@@ -170,8 +170,12 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
 
   it('rejects invalid senderPhone/packageId (400), kind: booking (409), and malformed checkoutUrl', async () => {
     const wixPostSpy = vi.spyOn(clientModule, 'wixPost');
-    await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 300, senderPhone: '12345' })).rejects.toMatchObject({ status: 400 });
+    await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 300, senderPhone: '12345' })).rejects.toMatchObject({ status: 400, code: 'invalid_phone' });
     expect(wixPostSpy).not.toHaveBeenCalled();
+
+    const invalidPhoneRes = await checkoutPost(voucherReq({ senderPhone: '123456' }));
+    expect(invalidPhoneRes.status).toBe(400);
+    await expect(invalidPhoneRes.json()).resolves.toMatchObject({ code: 'invalid_phone' });
 
     await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 690, packageId: 'pkg-not-a-gift-certificate' })).rejects.toBeInstanceOf(CheckoutError);
 
