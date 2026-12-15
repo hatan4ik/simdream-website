@@ -89,6 +89,22 @@ export function formatWholeIls(amount: number): string {
   return `₪${formatter.format(amount)}`;
 }
 
+/** Shekels formatted with leading `₪` and Western Latin digits (`₪690`, `₪655.50`, `₪1,900`). */
+export function formatIls(amount: number): string {
+  const rounded = Math.round(amount * 100) / 100;
+  const hasFraction = !Number.isInteger(rounded);
+  const formatter = getCachedFormatter(
+    numberFormatterCache,
+    hasFraction ? 'en-US:ils-frac' : 'en-US:ils-whole',
+    () =>
+      new Intl.NumberFormat(
+        'en-US',
+        hasFraction ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 }
+      )
+  );
+  return `₪${formatter.format(rounded)}`;
+}
+
 const DEFAULT_DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   weekday: 'short',
   day: 'numeric',

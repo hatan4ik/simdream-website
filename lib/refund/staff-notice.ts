@@ -1,0 +1,61 @@
+import 'server-only';
+
+import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { escapeHtml } from '@/lib/sendgrid-transport';
+import { REFUND_POLICY } from './policy';
+import { formatRefundIls } from './presenter';
+import type { StoredRefundRequest } from './service';
+
+const row = (label: string, value: string) =>
+  `<tr><td style="padding:6px 12px;color:#475569;vertical-align:top">${escapeHtml(label)}</td><td style="padding:6px 12px;color:#0f172a">${value}</td></tr>`;
+
+function formatAmountRow(request: StoredRefundRequest): string {
+  const { amounts } = request.evaluation;
+  if (request.paidIls === null) return 'unknown';
+  const source = request.verification === 'wix_verified' ? 'verified from order' : 'customer-entered, verify against invoice';
+  if (amounts.estimatedNetRefundIls !== undefined && amounts.cancellationFeeIls !== undefined) {
+    return `${formatRefundIls(request.paidIls)} (${source}) — fee ${formatRefundIls(amounts.cancellationFeeIls)}, est. refund ${formatRefundIls(amounts.estimatedNetRefundIls)}`;
+  }
+  return `${formatRefundIls(request.paidIls)} (${source})`;
+}
+
+/** Renders the operations-inbox triage HTML email for one refund submission (all fields escaped). */
+export function staffNoticeHtml(request: StoredRefundRequest): string {
+  const { evaluation } = request;
+  const session = request.sessionDate
+    ? `${request.sessionDate}${request.sessionTime ? ` ${request.sessionTime}` : ''}${evaluation.facts.sessionTimeAssumed ? ' (time assumed)' : ''}`
+    : 'not given';
+  const checkText =
+    request.verification === 'wix_verified'
+      ? 'VERIFIED against order system (date, email & amount matched)'
+      : 'NOT verified, check the order by hand';
+  const orderDateText = request.orderDate
+    ? `${request.orderDate}${request.verification === 'wix_verified' ? ' (verified)' : ' (unverified)'}`
+    : 'unknown';
+  const rows = [
+    row('Reference', `<strong>${escapeHtml(request.reference)}</strong>`),
+    row('Priority', escapeHtml(request.priority.toUpperCase())),
+    row('Likely outcome', `${escapeHtml(evaluation.outcome)} (rules ${escapeHtml(evaluation.clauses.join(', ') || 'none')}; ${escapeHtml(evaluation.coverage)} coverage)`),
+    row('Order check', escapeHtml(checkText)),
+    row('Product', escapeHtml(request.productKind)),
+    row('Purchase channel', escapeHtml(request.purchaseChannel)),
+    row('Protected consumer (§14C1)', escapeHtml(request.extendedConsumerRight ? 'Yes — verify certificate if needed (Clause 4.20)' : 'No')),
+    row('Order / Invoice ref', escapeHtml(request.orderReference)),
+    row('Purchase date', escapeHtml(orderDateText)),
+    row('Paid & est. refund', escapeHtml(formatAmountRow(request))),
+    row('Session', escapeHtml(session)),
+    row('Reason', escapeHtml(request.reason)),
+    row('Name', escapeHtml(request.contactName)),
+    row('Email', escapeHtml(request.email)),
+    row('Phone', escapeHtml(request.phone)),
+    row('Language', escapeHtml(request.language)),
+    row('Flags', escapeHtml(evaluation.staff.flags.join(', ') || 'none')),
+    row('Message', request.message ? escapeHtml(request.message).replace(/\n/g, '<br>') : '-'),
+  ].join('');
+  return `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#0f172a">
+  <h2 style="margin:0 0 12px">Refund request ${escapeHtml(request.reference)}</h2>
+  <p style="color:#475569">Nothing has been refunded or changed. The outcome below is the rules' likely result, for triage only.</p>
+  <table style="border-collapse:collapse;width:100%;background:#f8fafc">${rows}</table>
+  <p style="color:#475569;font-size:13px">Rules: ${escapeHtml(FACILITY_INFO.primaryDomain + REFUND_POLICY.rulesPath)}</p>
+</div>`;
+}

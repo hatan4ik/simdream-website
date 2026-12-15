@@ -1,6 +1,6 @@
 import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
-import { fillTemplate } from '@/lib/utils';
+import { fillTemplate, formatIls } from '@/lib/utils';
 import type { RefundCopy } from './copy/refund-copy-types';
 import { REFUND_POLICY, type RefundBlocker, type RefundEvaluation, type RefundOutcome } from './policy';
 
@@ -11,13 +11,10 @@ const localeFor = (language: Language) =>
 
 const sessionDateFormatters = new Map<Language, Intl.DateTimeFormat>();
 const israelInstantFormatters = new Map<Language, Intl.DateTimeFormat>();
-const wholeIlsFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const fracIlsFormatter = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Formats an ILS amount with Western Latin digits (`₪690`, `₪655.50`, `₪2,400`). */
 export function formatRefundIls(amount: number): string {
-  const rounded = Math.round(amount * 100) / 100;
-  return `₪${Number.isInteger(rounded) ? wholeIlsFormatter.format(rounded) : fracIlsFormatter.format(rounded)}`;
+  return formatIls(amount);
 }
 
 /** A calendar date (`YYYY-MM-DD`) as, for example, "Sat, 14 Nov 2026". Time zones cannot shift it. */
@@ -57,7 +54,7 @@ export function formatInstantInIsrael(language: Language, iso: string): string {
 
 export type PanelTone = 'positive' | 'info' | 'caution' | 'neutral';
 
-export interface PanelAmountSummary {
+interface PanelAmountSummary {
   /** Highlighted headline figure (e.g. `"₪655.50"`, `"₪0"`), or null when rule text is shown instead. */
   primaryFigure: string | null;
   /** Rule fallback or supporting note under the figure. */
@@ -71,7 +68,7 @@ export interface PanelAmountSummary {
   } | null;
 }
 
-export interface PanelView {
+interface PanelView {
   outcome: RefundOutcome;
   tone: PanelTone;
   statusBadge: string;
@@ -235,7 +232,7 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
     const { flags } = evaluation.staff;
     const manual = copy.panel.manual;
     if (flags.includes('duplicate_charge')) body = fillTemplate(manual.duplicate, values);
-    else if (flags.includes('voucher_not_covered_by_rules') || evaluation.clauses.includes('4.2')) {
+    else if (evaluation.clauses.includes('4.2')) {
       body = fillTemplate(manual.voucher, values);
     } else if (flags.includes('session_date_missing')) body = fillTemplate(manual.noDate, values);
     else if (flags.includes('session_passed')) body = fillTemplate(manual.sessionOver, values);

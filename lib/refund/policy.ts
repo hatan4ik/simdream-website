@@ -15,7 +15,6 @@ import {
   SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS,
 } from '@/lib/legal/policy-constants';
 import { ISRAEL_TIME_ZONE } from '@/lib/scheduler/israel-clock';
-import { isIsraelNonRestDay, subtractIsraelNonRestDays } from './israel-non-rest-days';
 
 /** What the customer bought. Drives which Chapter 4 / 6 / 7 clauses apply. */
 export const REFUND_PRODUCT_KINDS = [
@@ -63,8 +62,7 @@ export type RefundBlocker =
   | 'within_7_non_rest_days'
   | 'within_14_non_rest_days'
   | 'less_than_2_business_days'
-  | 'session_day_or_later'
-  | 'session_time_unknown';
+  | 'session_day_or_later';
 
 export type RefundStaffFlag =
   | 'illness'
@@ -72,6 +70,7 @@ export type RefundStaffFlag =
   | 'order_not_verified'
   | 'order_date_unknown'
   | 'session_date_missing'
+  | 'session_date_overridden_from_order'
   | 'session_time_assumed'
   | 'session_passed'
   | 'session_within_48h'
@@ -81,7 +80,6 @@ export type RefundStaffFlag =
   | 'in_person_purchase'
   | 'voucher_booking_slot_cancel'
   | 'order_already_canceled'
-  | 'voucher_not_covered_by_rules'
   | 'subscription_check_used_sessions';
 
 export type RefundCoverage = 'explicit' | 'partial' | 'none';
@@ -93,7 +91,7 @@ interface SubscriptionRefund {
   refundIls: number;
 }
 
-export interface CancellationFeeBreakdown {
+interface CancellationFeeBreakdown {
   paidIls: number;
   cancellationFeeIls: number;
   estimatedNetRefundIls: number;
@@ -191,7 +189,7 @@ export const REFUND_POLICY = {
     specificValidityYears: SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS,
     monetaryValidityYears: MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS,
   },
-  voucherBooking: { clauses: ['4.4', '4.19'] as const },
+  voucherBooking: { clauses: ['4.4.2', '4.19'] as const, lateClause: '4.4.4', rescheduleClause: '4.4.3' },
   duplicatePayment: { clauses: ['4.24', '17.5'] as const },
   subscription: {
     clause: '7.4',
@@ -200,26 +198,12 @@ export const REFUND_POLICY = {
     proFullSessionPriceIls: { 60: 950, 90: 1285 } as Record<number, number>,
   },
   centreFault: { clauses: ['4.11', '13.4'] as const, refundPercent: 100 },
-  response: { clause: '4.23', days: 14 },
+  response: { clause: '4.23', days: 14, inPersonBusinessDays: 7 },
   businessWeek: { weekendDays: [6] as readonly number[] },
   timeZone: ISRAEL_TIME_ZONE,
   assumedSessionTime: FACILITY_INFO.hours.daily.open,
   urgentWithinHours: 48,
 } as const;
-
-/**
- * Israeli statutory non-rest days ("ימים שאינם ימי מנוחה") under Consumer Protection Law §14C
- * and Law and Administration Ordinance §18A: Sunday–Friday excluding Saturday (`[6]`) and the
- * 9 Israeli statutory rest holidays (2026–2030).
- */
-export function isBusinessDay(date: string): boolean {
-  return isIsraelNonRestDay(date);
-}
-
-/** The calendar date that lies `count` Israeli non-rest days before `date` (`YYYY-MM-DD`). */
-export function subtractBusinessDays(date: string, count: number): string {
-  return subtractIsraelNonRestDays(date, count);
-}
 
 /**
  * Clause 4.10 (§14E(b)): statutory change-of-mind cancellation fee is the lower of 5% or ₪100.

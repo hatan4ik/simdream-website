@@ -1,75 +1,45 @@
 import { weekdayOf } from '@/lib/scheduler/israel-clock';
 import { addDaysToYmd } from '@/lib/utils';
 
-/**
- * Israeli statutory rest days ("ימי מנוחה" under §18A of the Law and Administration Ordinance)
- * for 2026–2030: Pesach I & VII, Yom HaAtzmaut (with statutory Fri/Sat/Mon shifts), Shavuot,
- * Rosh Hashanah I & II, Yom Kippur, Sukkot I, and Shemini Atzeret / Simchat Torah.
- *
- * Verified against the Hebrew calendar (5786–5791) and Israeli Independence Day Law shifts.
- */
-export const ISRAEL_STATUTORY_REST_HOLIDAYS: ReadonlySet<string> = new Set([
-  // 2026 (5786–5787)
-  '2026-04-02', // Pesach I (15 Nisan)
-  '2026-04-08', // Pesach VII (21 Nisan)
-  '2026-04-22', // Yom HaAtzmaut (5 Iyar, Wed)
-  '2026-05-22', // Shavuot (6 Sivan)
-  '2026-09-12', // Rosh Hashanah I (1 Tishrei)
-  '2026-09-13', // Rosh Hashanah II (2 Tishrei)
-  '2026-09-21', // Yom Kippur (10 Tishrei)
-  '2026-09-26', // Sukkot I (15 Tishrei)
-  '2026-10-03', // Shemini Atzeret / Simchat Torah (22 Tishrei)
-
-  // 2027 (5787–5788)
-  '2027-04-22', // Pesach I (15 Nisan)
-  '2027-04-28', // Pesach VII (21 Nisan)
-  '2027-05-12', // Yom HaAtzmaut (5 Iyar, Wed)
-  '2027-06-11', // Shavuot (6 Sivan)
-  '2027-10-02', // Rosh Hashanah I (1 Tishrei)
-  '2027-10-03', // Rosh Hashanah II (2 Tishrei)
-  '2027-10-11', // Yom Kippur (10 Tishrei)
-  '2027-10-16', // Sukkot I (15 Tishrei)
-  '2027-10-23', // Shemini Atzeret / Simchat Torah (22 Tishrei)
-
-  // 2028 (5788–5789)
-  '2028-04-11', // Pesach I (15 Nisan)
-  '2028-04-17', // Pesach VII (21 Nisan)
-  '2028-05-02', // Yom HaAtzmaut (6 Iyar, Tue — deferred from Mon 5 Iyar)
-  '2028-05-31', // Shavuot (6 Sivan)
-  '2028-09-21', // Rosh Hashanah I (1 Tishrei)
-  '2028-09-22', // Rosh Hashanah II (2 Tishrei)
-  '2028-09-30', // Yom Kippur (10 Tishrei)
-  '2028-10-05', // Sukkot I (15 Tishrei)
-  '2028-10-12', // Shemini Atzeret / Simchat Torah (22 Tishrei)
-
-  // 2029 (5789–5790)
-  '2029-03-31', // Pesach I (15 Nisan)
-  '2029-04-06', // Pesach VII (21 Nisan)
-  '2029-04-19', // Yom HaAtzmaut (4 Iyar, Thu — advanced from Fri 5 Iyar)
-  '2029-05-20', // Shavuot (6 Sivan)
-  '2029-09-10', // Rosh Hashanah I (1 Tishrei)
-  '2029-09-11', // Rosh Hashanah II (2 Tishrei)
-  '2029-09-19', // Yom Kippur (10 Tishrei)
-  '2029-09-24', // Sukkot I (15 Tishrei)
-  '2029-10-01', // Shemini Atzeret / Simchat Torah (22 Tishrei)
-
-  // 2030 (5790–5791)
-  '2030-04-18', // Pesach I (15 Nisan)
-  '2030-04-24', // Pesach VII (21 Nisan)
-  '2030-05-08', // Yom HaAtzmaut (5 Iyar, Wed)
-  '2030-06-07', // Shavuot (6 Sivan)
-  '2030-09-28', // Rosh Hashanah I (1 Tishrei)
-  '2030-09-29', // Rosh Hashanah II (2 Tishrei)
-  '2030-10-07', // Yom Kippur (10 Tishrei)
-  '2030-10-12', // Sukkot I (15 Tishrei)
-  '2030-10-19', // Shemini Atzeret / Simchat Torah (22 Tishrei)
-]);
-
 const WEEKEND_DAYS = new Set([6]); // Saturday (6) is the weekly statutory rest day (§18A); Friday is a non-rest day.
 
-/** True when `ymd` (`YYYY-MM-DD`) is an Israeli statutory rest holiday (2026–2030). */
+const hebrewCalendarFormatter = new Intl.DateTimeFormat('en-u-ca-hebrew', {
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+
+/**
+ * Resolves the 9 Israeli statutory rest holidays ("ימי מנוחה" under §18A of the Law and
+ * Administration Ordinance) for any Gregorian year via Node's native `en-u-ca-hebrew` ICU
+ * calendar: Pesach I & VII (Nisan 15 & 21), Shavuot (Sivan 6), Rosh Hashanah I & II (Tishri 1–2),
+ * Yom Kippur (Tishri 10), Sukkot I (Tishri 15), Shemini Atzeret / Simchat Torah (Tishri 22),
+ * and Yom HaAtzmaut (Iyar 3/4/5/6 under the 4-case Israeli Independence Day Law shift rules:
+ * Fri 5 Iyar → Thu 4 Iyar, Sat 5 Iyar → Thu 3 Iyar, Mon 5 Iyar → Tue 6 Iyar, Wed 5 Iyar → Wed 5 Iyar).
+ */
 export function isIsraelStatutoryHoliday(ymd: string): boolean {
-  return ISRAEL_STATUTORY_REST_HOLIDAYS.has(ymd);
+  const [year, month, day] = ymd.split('-').map(Number);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+  const date = new Date(Date.UTC(year, month - 1, day, 12));
+  if (Number.isNaN(date.getTime())) return false;
+
+  const parts = hebrewCalendarFormatter.formatToParts(date);
+  const hMonth = parts.find((part) => part.type === 'month')?.value;
+  const hDay = Number(parts.find((part) => part.type === 'day')?.value);
+
+  if (hMonth === 'Nisan') return hDay === 15 || hDay === 21;
+  if (hMonth === 'Sivan') return hDay === 6;
+  if (hMonth === 'Tishri') return hDay === 1 || hDay === 2 || hDay === 10 || hDay === 15 || hDay === 22;
+  if (hMonth === 'Iyar') {
+    const dow = date.getUTCDay();
+    return (
+      (hDay === 3 && dow === 4) || // 5 Iyar is Saturday → advanced to Thursday 3 Iyar
+      (hDay === 4 && dow === 4) || // 5 Iyar is Friday → advanced to Thursday 4 Iyar
+      (hDay === 5 && dow !== 1 && dow !== 5 && dow !== 6) || // Unshifted (Wednesday 5 Iyar)
+      (hDay === 6 && dow === 2) // 5 Iyar is Monday → deferred to Tuesday 6 Iyar
+    );
+  }
+  return false;
 }
 
 /**
@@ -78,7 +48,7 @@ export function isIsraelStatutoryHoliday(ymd: string): boolean {
  * Sunday–Friday and not one of the 9 Israeli statutory rest holidays (Saturday + 9 holidays are rest days).
  */
 export function isIsraelNonRestDay(ymd: string): boolean {
-  return !WEEKEND_DAYS.has(weekdayOf(ymd)) && !ISRAEL_STATUTORY_REST_HOLIDAYS.has(ymd);
+  return !WEEKEND_DAYS.has(weekdayOf(ymd)) && !isIsraelStatutoryHoliday(ymd);
 }
 
 /**

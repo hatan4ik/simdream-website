@@ -43,12 +43,20 @@ const LOYALTY_ENV_KEYS = [
   'WIX_LOYALTY_REFERRAL_SECRET',
 ] as const;
 
+// Managed app OAuth2 credentials for the read-only eCom SearchOrders probe (values never printed).
+const MANAGED_APP_ENV_KEYS = [
+  'WIX_CLIENT_ID',
+  'WIX_CLIENT_SECRET',
+  'WIX_CLIENT_INSTANCE_ID',
+] as const;
+
 loadWixLocalEnv([
   'NEXT_PUBLIC_WIX_CLIENT_ID',
   'WIX_SITE_ID',
   ...PLAN_ENV_KEYS,
   ...GRID_ENFORCEMENT_ENV_KEYS,
   ...LOYALTY_ENV_KEYS,
+  ...MANAGED_APP_ENV_KEYS,
 ]);
 
 // The Wix catalog module reads its optional plan-id mapping at module load.
@@ -132,6 +140,12 @@ try {
 
   for (const blocker of report.blockers) console.error(`  BLOCKER [${blocker.code}]: ${blocker.message}`);
 
+  const ordersProbe = await probeWixSearchOrders();
+  console.log(`  eCom SearchOrders probe: ${ordersProbe.summary}`);
+  if (!ordersProbe.ok) {
+    console.error(`  BLOCKER [ecom-orders-search]: ${ordersProbe.summary}`);
+  }
+
   if (includeSlots) {
     console.log(`\nWix client id … ${getWixClientId()!.slice(0, 8)}…  site ${getWixSiteId() ?? '(unset)'}`);
     console.log(`${services.length} Bookings services on the headless site:`);
@@ -156,13 +170,52 @@ try {
     );
   }
 
-  if (report.blockers.length > 0) {
+  if (report.blockers.length > 0 || !ordersProbe.ok) {
     console.error('\nNo Wix payment, redirect or booking writer was enabled. See docs/wix/cutover-runbook.md.');
     process.exit(1);
   }
 } catch {
   console.error('Wix readiness: public Wix read failed. Check the Headless client configuration and retry.');
   process.exit(1);
+}
+
+async function probeWixSearchOrders(): Promise<{ ok: boolean; summary: string }> {
+  const clientId = process.env.WIX_CLIENT_ID?.trim();
+  const clientSecret = process.env.WIX_CLIENT_SECRET?.trim();
+  const instanceId = process.env.WIX_CLIENT_INSTANCE_ID?.trim();
+  if (!clientId || !clientSecret || !instanceId) {
+    return { ok: true, summary: 'skipped (managed app credentials not configured)' };
+  }
+  try {
+    const tokenRes = await fetch('https://www.wixapis.com/oauth2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        grant_type: 'client_credentials',
+        client_id: clientId,
+        client_secret: clientSecret,
+        instance_id: instanceId,
+      }),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!tokenRes.ok) return { ok: false, summary: `OAuth token failed (HTTP ${tokenRes.status})` };
+    const tokenBody = (await tokenRes.json()) as { access_token?: string };
+    if (!tokenBody.access_token) return { ok: false, summary: 'OAuth token response missing access_token' };
+
+    const searchRes = await fetch('https://www.wixapis.com/ecom/v1/orders/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: tokenBody.access_token },
+      body: JSON.stringify({ search: { cursorPaging: { limit: 1 } } }),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!searchRes.ok) return { ok: false, summary: `SearchOrders failed (HTTP ${searchRes.status})` };
+    const searchBody = (await searchRes.json()) as { orders?: unknown[] };
+    if (!Array.isArray(searchBody.orders)) return { ok: false, summary: 'SearchOrders returned malformed payload' };
+    return { ok: true, summary: `ok (sample orders returned: ${searchBody.orders.length})` };
+  } catch (error) {
+    const name = error instanceof Error ? error.name : 'unknown';
+    return { ok: false, summary: `request error (${name})` };
+  }
 }
 
 function ymdInZone(timeZone: string, daysAhead: number): string {

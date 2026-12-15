@@ -177,32 +177,53 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
                 )}
               </FormField>
 
-              <FormField
-                id={`${idBase}-paid-ils`}
-                label={copy.order.paidIlsLabel}
-                optional={copy.labels.optional}
-                hint={copy.order.paidIlsHint}
-                error={e('paidIls')}
-              >
+              <FormField id={`${idBase}-email`} label={copy.order.emailLabel} hint={copy.order.emailHint} error={e('email')}>
                 {({ id, describedBy, invalid }) => (
                   <input
                     id={id}
-                    data-testid="refund-paid-ils"
-                    type="text"
+                    name="email"
+                    data-testid="refund-email"
+                    type="email"
                     dir="ltr"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="690"
-                    maxLength={12}
+                    inputMode="email"
+                    autoComplete="email"
+                    maxLength={254}
+                    aria-required="true"
                     aria-invalid={invalid}
                     aria-describedby={describedBy}
-                    value={values.paidIls}
-                    onChange={(event) => setField('paidIls', event.target.value)}
+                    value={values.email}
+                    onChange={(event) => setField('email', event.target.value)}
                     className={inputClassName}
                   />
                 )}
               </FormField>
             </div>
+
+            <FormField
+              id={`${idBase}-paid-ils`}
+              label={copy.order.paidIlsLabel}
+              optional={copy.labels.optional}
+              hint={copy.order.paidIlsHint}
+              error={e('paidIls')}
+            >
+              {({ id, describedBy, invalid }) => (
+                <input
+                  id={id}
+                  data-testid="refund-paid-ils"
+                  type="text"
+                  dir="ltr"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="690"
+                  maxLength={12}
+                  aria-invalid={invalid}
+                  aria-describedby={describedBy}
+                  value={values.paidIls}
+                  onChange={(event) => setField('paidIls', event.target.value)}
+                  className={inputClassName}
+                />
+              )}
+            </FormField>
 
             <div className="flex flex-wrap items-center gap-3">
               <Button
@@ -320,26 +341,6 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
           )}
 
           <div className="grid gap-6 sm:grid-cols-2">
-            <FormField id={`${idBase}-email`} label={copy.order.emailLabel} hint={copy.order.emailHint} error={e('email')}>
-              {({ id, describedBy, invalid }) => (
-                <input
-                  id={id}
-                  name="email"
-                  data-testid="refund-email"
-                  type="email"
-                  dir="ltr"
-                  inputMode="email"
-                  autoComplete="email"
-                  maxLength={254}
-                  aria-required="true"
-                  aria-invalid={invalid}
-                  aria-describedby={describedBy}
-                  value={values.email}
-                  onChange={(event) => setField('email', event.target.value)}
-                  className={inputClassName}
-                />
-              )}
-            </FormField>
             <FormField id={`${idBase}-name`} label={copy.order.nameLabel} error={e('name')}>
               {({ id, describedBy, invalid }) => (
                 <input

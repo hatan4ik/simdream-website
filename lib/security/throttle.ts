@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
-import { shouldUseSharedRateLimit, UNKNOWN_CLIENT } from '@/lib/security/client-address';
+import { shouldUseSharedRateLimit } from '@/lib/security/client-address';
 import {
   consumeRateLimit,
   rateLimitClientAddress,
@@ -50,6 +50,8 @@ const SCOPE_LIMITS: Record<string, ScopeLimitSpec> = {
   'ground-school-inquiry-ip': { perAddress: 5, shared: 30, windowSeconds: ONE_HOUR },
   'ground-school-checkout-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
   'refund-submit-ip': { perAddress: 8, shared: 60, windowSeconds: ONE_HOUR },
+  'refund-lookup-ip': { perAddress: 20, shared: 20, windowSeconds: ONE_HOUR },
+  'refund-lookup-order': { perAddress: 10, shared: 10, windowSeconds: ONE_HOUR },
 };
 
 export type ThrottleScope =
@@ -72,7 +74,15 @@ export type ThrottleScope =
   | 'workshop-inquiry-ip'
   | 'ground-school-inquiry-ip'
   | 'ground-school-checkout-ip'
-  | 'refund-submit-ip';
+  | 'refund-submit-ip'
+  | 'refund-lookup-ip'
+  | 'refund-lookup-order';
+
+/** Builds a single subject-keyed rate-limit rule from `SCOPE_LIMITS` (e.g. per-order lookup cap). */
+export function scopeRule(scope: ThrottleScope, subject: string): RateLimitRule {
+  const spec = SCOPE_LIMITS[scope]!;
+  return { scope, subject, limit: spec.perAddress, windowSeconds: spec.windowSeconds };
+}
 
 function rulesForScope(request: Request, scope: ThrottleScope): RateLimitRule[] {
   const spec = SCOPE_LIMITS[scope]!;
@@ -109,12 +119,10 @@ interface ThrottleResponseOptions {
   headers?: Record<string, string>;
   /** When true, stops at the first refused rule instead of consuming all rules in parallel. */
   sequential?: boolean;
-  /** Optional shared fallback ceiling applied to `-ip` rules when subject is `unknown-client`. */
-  sharedIpFallbackLimit?: number;
 }
 
 /** Consumes one or more rules and returns a 429/503 `NextResponse`, or `null` when allowed. */
-export async function throttleRules(
+async function throttleRules(
   rules: readonly RateLimitRule[],
   options: ThrottleResponseOptions = {}
 ): Promise<NextResponse | null> {
@@ -122,18 +130,11 @@ export async function throttleRules(
   const unavailableMessage = options.unavailableMessage ?? 'This service is temporarily unavailable. Please try again shortly.';
   const errorHeaders = { ...NO_STORE, ...(options.headers ?? {}) };
 
-  const normalize = (rule: RateLimitRule): RateLimitRule => {
-    if (options.sharedIpFallbackLimit !== undefined && rule.scope.endsWith('-ip') && shouldUseSharedRateLimit(rule.subject)) {
-      return { ...rule, subject: UNKNOWN_CLIENT, limit: Math.max(rule.limit, options.sharedIpFallbackLimit) };
-    }
-    return rule;
-  };
-
   if (options.sequential) {
-    for (const rawRule of rules) {
+    for (const rule of rules) {
       let decision: RateLimitDecision;
       try {
-        decision = await consumeRateLimit(normalize(rawRule));
+        decision = await consumeRateLimit(rule);
       } catch {
         console.error(options.errorLogLabel ?? 'Rate limiter failed.');
         return NextResponse.json({ error: unavailableMessage }, { status: 503, headers: errorHeaders });
@@ -150,7 +151,7 @@ export async function throttleRules(
 
   let decisions: RateLimitDecision[];
   try {
-    decisions = await Promise.all(rules.map((rule) => consumeRateLimit(normalize(rule))));
+    decisions = await Promise.all(rules.map((rule) => consumeRateLimit(rule)));
   } catch {
     console.error(options.errorLogLabel ?? 'Rate limiter failed.');
     return NextResponse.json({ error: unavailableMessage }, { status: 503, headers: errorHeaders });
