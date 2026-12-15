@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.77.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.77.0) — 2026-12-15
+
+#### Features
+
+- **legal:** adopt 2026.12.2 (Rev2) Terms across all 7 locales and bump legal/consent versions (#693) (a7cb9ae)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.77.0).
+
 ### [v1.76.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.76.1) — 2026-12-15
 
 #### Bug Fixes
