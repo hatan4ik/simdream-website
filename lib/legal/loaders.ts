@@ -32,12 +32,12 @@ export function memoLoad<T>(key: string, loader: ModuleLoader<T>): Promise<T> {
   return promise;
 }
 
-/** Rules clauses 1 to 12 and the privacy appendix, in Hebrew. */
+/** Rules chapters 1 to 23 (2026.12 Terms), in Hebrew. */
 export function loadRulesCoreHe(): Promise<LegalBody> {
   return memoLoad('rules-core:he', () => import('./content/rules-core.he'));
 }
 
-/** Rules clauses 13 to 16 (refunds, media release and waiver, checkout consent record, loyalty), in Hebrew. */
+/** Rules chapter 24 (SimDream Crew Club & Wingman Referrals), in Hebrew. */
 export function loadRulesExtraHe(): Promise<LegalBody> {
   return memoLoad('rules-extra:he', () => import('./content/rules-extra.he'));
 }

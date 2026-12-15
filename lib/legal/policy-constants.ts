@@ -1,33 +1,47 @@
 /**
- * The refund and rescheduling terms of rules clauses 4.1 to 4.6, as numbers.
+ * Statutory cancellation, rescheduling, voucher validity, and subscription refund constants
+ * aligned with the 2026.12 Terms (Chapters 4, 6 and 7) and Israeli Consumer Protection Law.
  *
- * These come from the owner's original rules text. They are legal terms, not list prices, so they
- * live here (and are pinned in `tests/unit/legal.test.ts`) instead of following the price
- * registry silently. The refund request form and the checkout copy read them from here so that
- * every surface quotes the same terms.
+ * Pinned in `tests/unit/legal.test.ts`; the refund request form, checkout consent summary, and
+ * `lib/seo/llms-txt.ts` read from here so every surface quotes identical terms.
  */
 
-/** Clause 4.3: full refund only if fewer than this many days passed since the order. */
+/** Clause 4.2–4.5: distance-selling statutory cancellation window (days from order or disclosure). */
 export const REFUND_WINDOW_DAYS = 14;
 
-/** Clause 4.3: and the cancellation is made at least this many business days before the session. */
+/** Clause 4.3 (§14C(d)(2)): leisure distance bookings require notice more than 7 non-rest days before the session. */
+export const REFUND_LEISURE_MIN_NON_REST_DAYS = 7;
+
+/** Clause 4.5 (§14C(c)(2)): non-leisure / PRO one-off services require at least 2 non-rest days notice. */
 export const REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION = 2;
 
-/** Clauses 4.1 and 4.2: free rescheduling needs a request this many hours before the session. */
+/** Clause 4.10 (§14E(b)): statutory change-of-mind cancellation fee percentage (lower of 5% or ₪100). */
+export const CANCELLATION_FEE_PERCENT = 5;
+
+/** Clause 4.10 (§14E(b)): statutory change-of-mind cancellation fee cap in NIS. */
+export const CANCELLATION_FEE_CAP_ILS = 100;
+
+/** Clause 4.20 (§14C1): extended statutory cancellation window (months) for protected consumer groups. */
+export const EXTENDED_REFUND_WINDOW_MONTHS = 4;
+
+/** Clause 4.12: free rescheduling requires a request at least 24 hours before the session. */
 export const FREE_RESCHEDULE_NOTICE_HOURS = 24;
 
-/** Clause 4.2: rescheduling with less notice costs this many shekels, subject to availability. */
+/** Clause 4.13: rescheduling with less than 24 hours notice costs ₪150, subject to availability. */
 export const RESCHEDULE_FEE_ILS = 150;
 
+/** Clause 6.3(a): statutory minimum validity (years) for specific-service flight gift certificates (> ₪50). */
+export const SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS = 2;
+
+/** Clause 6.3(b): statutory minimum validity (years) for monetary-value digital gift cards. */
+export const MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS = 5;
+
 /**
- * Clause 4.6: when a subscription is refunded, sessions already used are charged at these full
- * per-session prices (session minutes to shekels). The original rules state 650 for 60 minutes,
- * which differs from today's list price; see docs/modules/legal-content.md.
+ * Clause 7.4: reference single-session rates (minutes to shekels) used to estimate pro-rata
+ * subscription refunds for already-delivered sessions alongside live catalog prices.
  */
 export const SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS = {
   30: 450,
-  60: 650,
+  60: 690,
   90: 850,
 } as const;
-
-/** Rules clause 3.5 and 3.6 values live in FACILITY_INFO.requirements and are not repeated here. */

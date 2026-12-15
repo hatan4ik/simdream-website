@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MapPin, Phone, Mail, Clock, ChevronDown, FileText, ShieldCheck, ArrowRight } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, ChevronDown, FileText, ShieldCheck, ArrowRight, RotateCcw } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { BidiText } from '@/components/ui/BidiText';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
@@ -188,6 +188,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href={localHref('/refund')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
+                  <RotateCcw className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+                  <span>{t.footer.cancelTransaction}</span>
+                </Link>
+              </li>
+              <li>
                 <Link href={localHref('/dashboard')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.nav.logbook}
                 </Link>
@@ -310,6 +316,9 @@ export function Footer() {
             </Link>
             <Link href={localHref('/privacy-policy')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
               {t.footer.privacyPolicy}
+            </Link>
+            <Link href={localHref('/refund')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
+              {t.footer.cancelTransaction}
             </Link>
             <ConsentSettingsLink className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2" />
             <Link href={localHref('/pro')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">

@@ -46,7 +46,7 @@ Every public page is server-rendered with native localized metadata, self-refere
 - **Arrival Time**: Arrive 5 minutes before the scheduled session.
 - **Late Arrival Policy**: Session time includes the pre-flight briefing inside the cockpit. Delays over 10 minutes may shorten the session (no refund for lost time) or require rescheduling subject to a change fee.
 - **Rescheduling**: Free rescheduling at least 24 hours before the session; changes with less than 24 hours notice incur a ₪150 fee subject to availability.
-- **Statutory Refund Policy**: Full refund within 14 days of order when cancelled at least 2 business days before the session (submitted via the facility's online refund request process per Terms clause 13).
+- **Statutory Refund Policy**: Distance leisure bookings may be cancelled within 14 days of purchase when notice is given more than 7 non-rest days before the session (non-leisure/PRO: at least 2 non-rest days; protected groups under §14C1: up to 4 months), subject to the statutory 5% or ₪100 cancellation fee (whichever is lower), per Terms Chapter 4. Cancellation notices are accepted via our online cancellation link, phone, email, registered mail, or on premises (Clause 4.21).
 - **Nature of Facility**: A 1:1 full-scale Boeing 737 MAX experiential flight simulator on a 3DoF motion platform, flown with an active airline pilot instructor. It is an entertainment and training-preparation facility, not a licensed pilot-certification institution and not medical therapy.
 
 ## Flight Packages & Pricing (ILS, server-authoritative)
@@ -106,8 +106,8 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - **Airline Interview Prep · 5 × 60 PRO** (5 × 60 min): ₪4,165 single payment (saves ₪585 / 12% vs. single bookings; 12-month validity).
 
 ## Flight Gift Certificates, Digital Gift Cards & Offers
-- **Flight Gift Certificates** (https://www.simdream.co.il/gifts): Personalized flight certificates for 30m (₪450), 60m (₪690), 90m (₪850), 120m (₪1,590). Instant email delivery, valid 12 months, and the recipient selects their preferred flight date later.
-- **Flexible Digital Gift Cards** (https://www.simdream.co.il/gifts): Stored NIS credit in ₪50, ₪100, ₪200, ₪300, ₪500, ₪700, ₪1,000 usable toward any flight package, cockpit add-on, or PRO session.
+- **Flight Gift Certificates** (https://www.simdream.co.il/gifts): Personalized flight certificates for 30m (₪450), 60m (₪690), 90m (₪850), 120m (₪1,590). Instant email delivery, valid 2 years (Terms Clause 6.3(a)), and the recipient selects their preferred flight date later.
+- **Flexible Digital Gift Cards** (https://www.simdream.co.il/gifts): Stored NIS credit in ₪50, ₪100, ₪200, ₪300, ₪500, ₪700, ₪1,000 usable toward any flight package, cockpit add-on, or PRO session; valid 5 years (Terms Clause 6.3(b)).
 - **Birthday Discount** (https://www.simdream.co.il/offers): 10% off 60-min flights and 15% off 90-min and 120-min consumer flights when the pilot's birthday falls in the flight month or within 14 days before the flight date (30-min Discovery and 45-min Daytime Special excluded; one offer per booking, no stacking).
 
 ## SimDream Crew Club (Loyalty & Referrals)

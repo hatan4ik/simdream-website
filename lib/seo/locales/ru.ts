@@ -134,7 +134,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   vouchers: {
     title: 'Подарочные сертификаты и карты на полёт Boeing 737 MAX | Sim Dream',
     description:
-      `Подарите полёт в симуляторе Boeing 737 MAX в Тель-Авиве: подарочные сертификаты на полёт (${F.discovery30Price}–${F.pro120Price}) или цифровые подарочные карты (${F.giftCardMin}–${F.giftCardMax}). Мгновенная доставка на email, срок 12 месяцев, дату выбирает получатель.`,
+      `Подарите полёт в симуляторе Boeing 737 MAX в Тель-Авиве: подарочные сертификаты на полёт (${F.discovery30Price}–${F.pro120Price}, срок 2 года) или цифровые подарочные карты (${F.giftCardMin}–${F.giftCardMax}, срок 5 лет). Мгновенная доставка на email, дату выбирает получатель.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'подарочный сертификат авиасимулятор Израиль',

@@ -185,10 +185,10 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
       expect(giftsText).toContain('Boeing 737 MAX');
       expect(giftsText).toContain(`${GIFT_MIN_ILS}–${GIFT_MAX_ILS}`);
       expect(giftsText).toContain(String(DAYTIME_PKG.guestSeats));
-      expect(giftsText, `Slide 8 (${language}) 12-month validity`).not.toMatch(
+      expect(giftsText, `Slide 8 (${language}) 2–5 year validity`).not.toMatch(
         /never expires|ללא תפוגה|без срока|sans expiration|بلا انتهاء|sin caducidad|ohne verfall/i
       );
-      expect(gifts.tag, `Slide 8 tag (${language}) mentions 12 months`).toContain('12');
+      expect(gifts.tag, `Slide 8 tag (${language}) mentions 2–5 years`).toContain('2–5');
 
       // Anti-AI-slop, brand, and script purity guard
       const allText = JSON.stringify(copy);

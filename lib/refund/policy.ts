@@ -1,5 +1,16 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { Language } from '@/lib/i18n/translations';
+import {
+  CANCELLATION_FEE_CAP_ILS,
+  CANCELLATION_FEE_PERCENT,
+  EXTENDED_REFUND_WINDOW_MONTHS,
+  FREE_RESCHEDULE_NOTICE_HOURS,
+  REFUND_LEISURE_MIN_NON_REST_DAYS,
+  REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION,
+  REFUND_WINDOW_DAYS,
+  RESCHEDULE_FEE_ILS,
+  SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS,
+} from '@/lib/legal/policy-constants';
 import { ISRAEL_TIME_ZONE, weekdayOf } from '@/lib/scheduler/israel-clock';
 import { addDaysToYmd } from '@/lib/utils';
 
@@ -107,24 +118,34 @@ export interface RefundEvaluation {
 export type RefundLanguage = Language;
 
 /**
- * Every number the refund rules (תקנון, section 4 "שינוי וביטול הזמנה", 5.1 and 4.6) define, in one
- * place and with its clause. Source of truth: the owner's original Hebrew rules text.
+ * Every number the 2026.12 Terms (Chapters 4, 6, 7 and 13) define, in one place and with its clause.
+ * Source of truth: `lib/legal/policy-constants.ts` and the 2026.12 Hebrew Terms.
  */
 export const REFUND_POLICY = {
-  rulesPath: '/rules#refunds',
+  rulesPath: '/rules#changes',
   privacyPath: '/privacy-policy',
-  freeReschedule: { clause: '4.1', minHoursBeforeSession: 24 },
-  rescheduleFee: { clause: '4.2', amountIls: 150 },
-  fullRefund: { clause: '4.3', percent: 100, maxDaysSinceOrder: 14, minBusinessDaysBeforeSession: 2 },
-  noRefund: { clause: '4.4' },
-  endedEarly: { clause: '4.5' },
+  freeReschedule: { clause: '4.12', minHoursBeforeSession: FREE_RESCHEDULE_NOTICE_HOURS },
+  rescheduleFee: { clause: '4.13', amountIls: RESCHEDULE_FEE_ILS },
+  fullRefund: {
+    clause: '4.3',
+    percent: 100,
+    maxDaysSinceOrder: REFUND_WINDOW_DAYS,
+    leisureMinNonRestDays: REFUND_LEISURE_MIN_NON_REST_DAYS,
+    minBusinessDaysBeforeSession: REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION,
+    cancellationFeePercent: CANCELLATION_FEE_PERCENT,
+    cancellationFeeCapIls: CANCELLATION_FEE_CAP_ILS,
+    extendedWindowMonths: EXTENDED_REFUND_WINDOW_MONTHS,
+  },
+  noRefund: { clause: '4.16' },
+  endedEarly: { clause: '4.8' },
+  voucher: { clauses: ['4.2', '6.3'] as const },
   subscription: {
-    clause: '4.6',
-    fullSessionPriceIls: { 30: 450, 60: 650, 90: 850 } as Record<number, number>,
+    clause: '7.4',
+    fullSessionPriceIls: { ...SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS } as Record<number, number>,
     proFullSessionPriceIls: { 60: 950, 90: 1285 } as Record<number, number>,
   },
-  centreFault: { clauses: ['5.1', '5.2'] as const },
-  response: { clause: '12.1', days: 14 },
+  centreFault: { clauses: ['4.11', '13.4'] as const },
+  response: { clause: '4.23', days: 14 },
   businessWeek: { weekendDays: [5, 6] as readonly number[] },
   timeZone: ISRAEL_TIME_ZONE,
   assumedSessionTime: FACILITY_INFO.hours.daily.open,

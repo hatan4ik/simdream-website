@@ -135,7 +135,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   vouchers: {
     title: 'هدايا الطيران وبطاقات الهدايا الرقمية لمحاكي Boeing 737 MAX | Sim Dream',
     description:
-      `أهدِ رحلة في محاكي Boeing 737 MAX في تل أبيب: شهادات هدايا للرحلات (${F.discovery30Price}–${F.pro120Price}) أو بطاقات هدايا رقمية مرنة (${F.giftCardMin}–${F.giftCardMax}) تصل فوراً بالبريد الإلكتروني. صالحة 12 شهراً والمستلم يختار الموعد.`,
+      `أهدِ رحلة في محاكي Boeing 737 MAX في تل أبيب: شهادات هدايا للرحلات (${F.discovery30Price}–${F.pro120Price}، صالحة سنتين) أو بطاقات هدايا رقمية مرنة (${F.giftCardMin}–${F.giftCardMax}، صالحة 5 سنوات) تصل فوراً بالبريد الإلكتروني. المستلم يختار الموعد.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'شهادة هدية محاكي طيران تل أبيب',

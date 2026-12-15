@@ -78,7 +78,12 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
   const until = facts.freeRescheduleUntil ? formatInstantInIsrael(language, facts.freeRescheduleUntil) : '';
   const values = {
     days: fullRefund.maxDaysSinceOrder,
-    businessDays: fullRefund.minBusinessDaysBeforeSession,
+    businessDays: fullRefund.leisureMinNonRestDays,
+    leisureDays: fullRefund.leisureMinNonRestDays,
+    proDays: fullRefund.minBusinessDaysBeforeSession,
+    feePct: fullRefund.cancellationFeePercent,
+    feeCap: fullRefund.cancellationFeeCapIls,
+    extMonths: fullRefund.extendedWindowMonths,
     hours: freeReschedule.minHoursBeforeSession,
     fee: rescheduleFee.amountIls,
     p30: subscription.fullSessionPriceIls[30],

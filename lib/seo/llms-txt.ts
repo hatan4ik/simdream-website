@@ -16,10 +16,16 @@ import {
   BIRTHDAY_MIN_DURATION_MINUTES,
 } from '@/lib/discounts/birthday/constants';
 import {
+  CANCELLATION_FEE_CAP_ILS,
+  CANCELLATION_FEE_PERCENT,
+  EXTENDED_REFUND_WINDOW_MONTHS,
   FREE_RESCHEDULE_NOTICE_HOURS,
+  MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS,
+  REFUND_LEISURE_MIN_NON_REST_DAYS,
   REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION,
   REFUND_WINDOW_DAYS,
   RESCHEDULE_FEE_ILS,
+  SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS,
 } from '@/lib/legal/policy-constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
@@ -148,7 +154,7 @@ export function buildLlmsTxt(): string {
     `- **Arrival Time**: Arrive ${requirements.arriveEarlyMinutes} minutes before the scheduled session.`,
     `- **Late Arrival Policy**: Session time includes the pre-flight briefing inside the cockpit. Delays over ${requirements.lateThresholdMinutes} minutes may shorten the session (no refund for lost time) or require rescheduling subject to a change fee.`,
     `- **Rescheduling**: Free rescheduling at least ${FREE_RESCHEDULE_NOTICE_HOURS} hours before the session; changes with less than ${FREE_RESCHEDULE_NOTICE_HOURS} hours notice incur a ${formatWholeIls(RESCHEDULE_FEE_ILS)} fee subject to availability.`,
-    `- **Statutory Refund Policy**: Full refund within ${REFUND_WINDOW_DAYS} days of order when cancelled at least ${REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION} business days before the session (submitted via the facility's online refund request process per Terms clause 13).`,
+    `- **Statutory Refund Policy**: Distance leisure bookings may be cancelled within ${REFUND_WINDOW_DAYS} days of purchase when notice is given more than ${REFUND_LEISURE_MIN_NON_REST_DAYS} non-rest days before the session (non-leisure/PRO: at least ${REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION} non-rest days; protected groups under §14C1: up to ${EXTENDED_REFUND_WINDOW_MONTHS} months), subject to the statutory ${CANCELLATION_FEE_PERCENT}% or ${formatWholeIls(CANCELLATION_FEE_CAP_ILS)} cancellation fee (whichever is lower), per Terms Chapter 4. Cancellation notices are accepted via our online cancellation link, phone, email, registered mail, or on premises (Clause 4.21).`,
     '- **Nature of Facility**: A 1:1 full-scale Boeing 737 MAX experiential flight simulator on a 3DoF motion platform, flown with an active airline pilot instructor. It is an entertainment and training-preparation facility, not a licensed pilot-certification institution and not medical therapy.',
     '',
     '## Flight Packages & Pricing (ILS, server-authoritative)',
@@ -177,8 +183,8 @@ export function buildLlmsTxt(): string {
     ...PRO_SUBSCRIPTION_PASSES.map(subscriptionPassLine),
     '',
     '## Flight Gift Certificates, Digital Gift Cards & Offers',
-    `- **Flight Gift Certificates** (${siteUrl(base, '/gifts')}): Personalized flight certificates for ${voucherPackages.map((p) => `${p.durationMinutes}m (${formatWholeIls(p.priceIls)})`).join(', ')}. Instant email delivery, valid 12 months, and the recipient selects their preferred flight date later.`,
-    `- **Flexible Digital Gift Cards** (${siteUrl(base, '/gifts')}): Stored NIS credit in ${giftCardAmounts} usable toward any flight package, cockpit add-on, or PRO session.`,
+    `- **Flight Gift Certificates** (${siteUrl(base, '/gifts')}): Personalized flight certificates for ${voucherPackages.map((p) => `${p.durationMinutes}m (${formatWholeIls(p.priceIls)})`).join(', ')}. Instant email delivery, valid ${SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS} years (Terms Clause 6.3(a)), and the recipient selects their preferred flight date later.`,
+    `- **Flexible Digital Gift Cards** (${siteUrl(base, '/gifts')}): Stored NIS credit in ${giftCardAmounts} usable toward any flight package, cockpit add-on, or PRO session; valid ${MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS} years (Terms Clause 6.3(b)).`,
     `- **Birthday Discount** (${siteUrl(base, '/offers')}): ${BIRTHDAY_60M_DISCOUNT_PERCENT}% off ${BIRTHDAY_MIN_DURATION_MINUTES}-min flights and ${BIRTHDAY_DISCOUNT_PERCENT}% off 90-min and 120-min consumer flights when the pilot's birthday falls in the flight month or within ${BIRTHDAY_LOOKBACK_DAYS} days before the flight date (30-min Discovery and 45-min Daytime Special excluded; one offer per booking, no stacking).`,
     '',
     '## SimDream Crew Club (Loyalty & Referrals)',
