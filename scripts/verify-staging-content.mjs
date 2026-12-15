@@ -31,7 +31,15 @@ import {
   checkReleaseVersion,
   checkSecurityHeaders,
 } from './staging-suites/live-api-and-routes.mjs';
-import { STAGING_ORIGIN, assertStagingUrl, sleep, with429Retry } from './staging-suites/shared.mjs';
+import {
+  STAGING_ORIGIN,
+  assertStagingUrl,
+  attachStaticAssetCache,
+  createStaticAssetCache,
+  openStagingPage as open,
+  sleep,
+  with429Retry,
+} from './staging-suites/shared.mjs';
 
 export const DEFAULT_BASE_URL = STAGING_ORIGIN;
 export { assertStagingUrl };
@@ -97,15 +105,12 @@ async function checkArticles(base, context, articles) {
   }
 }
 
-async function open(base, page, path) {
-  // Navigate to about:blank before retrying a 429 so a #hash URL always triggers a full reload instead of a hash jump.
-  await with429Retry(
-    () => page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' }),
-    { onRetry: () => page.goto('about:blank') }
-  );
-  await page
-    .waitForFunction(() => !document.documentElement.hasAttribute('data-language-pending'), null, { timeout: 25_000 })
-    .catch(() => undefined);
+const staticAssetCache = createStaticAssetCache();
+
+async function createCachedContext(browser, base, options) {
+  const context = await browser.newContext(options);
+  await attachStaticAssetCache(context, base, staticAssetCache);
+  return context;
 }
 
 /** Init script: the visitor's saved site language. It receives the value as an argument (init scripts are serialized). */
@@ -118,7 +123,7 @@ const setSavedLanguage = (language) => {
 };
 
 async function checkLanguageLoop(base, browser, short) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await createCachedContext(browser, base, { viewport: { width: 1280, height: 900 } });
   await context.addInitScript(setSavedLanguage, 'en');
   const page = await context.newPage();
   const visited = [];
@@ -126,7 +131,7 @@ async function checkLanguageLoop(base, browser, short) {
     if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
   });
   const path = articlePath(short, 'he');
-  await open(base, page, path);
+  await open(base, page, path, { onRetry: () => { visited.length = 0; } });
   await page.waitForTimeout(4000);
   const state = await page.evaluate(() => ({ saved: localStorage.getItem('simdream_lang'), history: history.length, path: location.pathname }));
   const stayed = visited.every((entry) => entry === path) && state.path === path;
@@ -137,7 +142,7 @@ async function checkLanguageLoop(base, browser, short) {
 async function checkBlogIndex(base, browser) {
   for (const language of ['en', 'ru']) {
     await sleep(PAUSE_MS);
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const context = await createCachedContext(browser, base, { viewport: { width: 1280, height: 900 } });
     await context.addInitScript(setSavedLanguage, language);
     const page = await context.newPage();
     await open(base, page, `/${language}/blog`);
@@ -166,7 +171,7 @@ async function checkBlogIndex(base, browser) {
 
 async function checkLegal(base, browser, language, { path, id }, { stall = false, width = 1280 } = {}) {
   await sleep(PAUSE_MS);
-  const context = await browser.newContext({ viewport: { width, height: width < 500 ? 700 : 900 } });
+  const context = await createCachedContext(browser, base, { viewport: { width, height: width < 500 ? 700 : 900 } });
   await context.addInitScript(
     ({ language: lang, stall: delay, id: target }) => {
       try {
@@ -198,19 +203,22 @@ async function checkLegal(base, browser, language, { path, id }, { stall = false
   await open(base, page, `${path}#${id}`);
   await page
     .waitForFunction(
-      (expectedLang) => {
+      ({ expectedLang, targetId }) => {
         if (document.documentElement.lang !== expectedLang) return false;
         if (document.querySelector('[role="status"]')) return false;
         const main = document.querySelector('main')?.innerText ?? '';
-        if (expectedLang === 'en') return !/[\u0590-\u05FF]/.test(main);
-        if (expectedLang === 'ar') return /[\u0600-\u06FF]/.test(main) && !/[\u0590-\u05FF]/.test(main);
-        return true;
+        if (expectedLang === 'en' && /[\u0590-\u05FF]/.test(main)) return false;
+        if (expectedLang === 'ar' && (!/[\u0600-\u06FF]/.test(main) || /[\u0590-\u05FF]/.test(main))) return false;
+        const el = document.getElementById(targetId);
+        if (!el) return false;
+        const top = el.getBoundingClientRect().top;
+        return top >= 0 && top < window.innerHeight;
       },
-      language,
-      { timeout: 10_000 }
+      { expectedLang: language, targetId: id },
+      { timeout: stall ? 15_000 : 12_000 }
     )
     .catch(() => undefined);
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(stall ? 900 : 300);
   const info = await page.evaluate((target) => {
     const main = document.querySelector('main')?.innerText ?? '';
     const element = document.getElementById(target);
@@ -340,6 +348,7 @@ async function main() {
     requestGet,
     record,
     open,
+    attachStaticCache: (ctx) => attachStaticAssetCache(ctx, base, staticAssetCache),
   };
 
   const browser = await chromium.launch({ headless: true });
