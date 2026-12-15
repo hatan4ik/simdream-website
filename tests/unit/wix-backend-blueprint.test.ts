@@ -171,116 +171,34 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     });
   });
 
-  it('hard-blocks --apply when the target Wix backend is already provisioned (circuit breaker)', () => {
-    const alignedPlan = planWixBackendProvisioning(makeAlignedLiveState());
-
-    const decision = evaluateWixProvisionSafetyGate({
+  const emptyPlan = planWixBackendProvisioning({ services: [], plans: [], giftCardProducts: [] });
+  const gate = (overrides: Partial<Parameters<typeof evaluateWixProvisionSafetyGate>[0]> = {}) =>
+    evaluateWixProvisionSafetyGate({
       apply: true,
       targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
       confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
       envAllowApply: 'true',
-      adminApiKey: 'IST.test-admin-key',
-      plan: alignedPlan,
+      adminApiKey: 'IST.valid-recovery-key',
+      plan: emptyPlan,
+      ...overrides,
     });
 
+  it('hard-blocks --apply when the target Wix backend is already provisioned (circuit breaker)', () => {
+    const decision = gate({ plan: planWixBackendProvisioning(makeAlignedLiveState()) });
     expect(decision.allowedToMutate).toBe(false);
     expect(decision.blockerCode).toBe('already-provisioned');
     expect(decision.reason).toContain('already 100% provisioned');
   });
 
-  it('enforces all 5 safety locks (dry-run default, forbidden site denylist, site confirmation, env interlock, admin key)', () => {
-    const emptyPlan = planWixBackendProvisioning({
-      services: [],
-      plans: [],
-      giftCardProducts: [],
-    });
-
-    // Lock 1: dry-run default
-    expect(
-      evaluateWixProvisionSafetyGate({
-        apply: false,
-        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        plan: emptyPlan,
-      })
-    ).toMatchObject({
-      allowedToMutate: false,
-      blockerCode: 'dry-run-only',
-    });
-
-    // Lock 2: retired/forbidden site ID denylist
-    expect(
-      evaluateWixProvisionSafetyGate({
-        apply: true,
-        targetSiteId: RETIRED_WIX_SITE_IDS[0],
-        confirmSiteId: RETIRED_WIX_SITE_IDS[0],
-        envAllowApply: 'true',
-        adminApiKey: 'IST.key',
-        plan: emptyPlan,
-      })
-    ).toMatchObject({
-      allowedToMutate: false,
-      blockerCode: 'forbidden-site-id',
-    });
-
-    // Lock 3: missing --confirm-site-id
-    expect(
-      evaluateWixProvisionSafetyGate({
-        apply: true,
-        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        confirmSiteId: 'wrong-site-id',
-        envAllowApply: 'true',
-        adminApiKey: 'IST.key',
-        plan: emptyPlan,
-      })
-    ).toMatchObject({
-      allowedToMutate: false,
-      blockerCode: 'missing-site-confirmation',
-    });
-
-    // Lock 4: missing WIX_PROVISION_ALLOW_APPLY=true
-    expect(
-      evaluateWixProvisionSafetyGate({
-        apply: true,
-        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        envAllowApply: 'false',
-        adminApiKey: 'IST.key',
-        plan: emptyPlan,
-      })
-    ).toMatchObject({
-      allowedToMutate: false,
-      blockerCode: 'missing-apply-interlock',
-    });
-
-    // Lock 5: missing WIX_ADMIN_API_KEY
-    expect(
-      evaluateWixProvisionSafetyGate({
-        apply: true,
-        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        envAllowApply: 'true',
-        adminApiKey: '',
-        plan: emptyPlan,
-      })
-    ).toMatchObject({
-      allowedToMutate: false,
-      blockerCode: 'missing-admin-api-key',
-    });
-
-    // All 5 locks satisfied on an unprovisioned recovery site
-    expect(
-      evaluateWixProvisionSafetyGate({
-        apply: true,
-        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        envAllowApply: 'true',
-        adminApiKey: 'IST.valid-recovery-key',
-        plan: emptyPlan,
-      })
-    ).toMatchObject({
-      allowedToMutate: true,
-      blockerCode: null,
-    });
+  it.each<[string, Partial<Parameters<typeof evaluateWixProvisionSafetyGate>[0]>, boolean, string | null]>([
+    ['Lock 1: dry-run default', { apply: false, confirmSiteId: undefined, envAllowApply: undefined, adminApiKey: undefined }, false, 'dry-run-only'],
+    ['Lock 2: retired/forbidden site ID denylist', { targetSiteId: RETIRED_WIX_SITE_IDS[0], confirmSiteId: RETIRED_WIX_SITE_IDS[0] }, false, 'forbidden-site-id'],
+    ['Lock 3: mismatched --confirm-site-id', { confirmSiteId: 'wrong-site-id' }, false, 'missing-site-confirmation'],
+    ['Lock 4: missing WIX_PROVISION_ALLOW_APPLY=true', { envAllowApply: 'false' }, false, 'missing-apply-interlock'],
+    ['Lock 5: missing WIX_ADMIN_API_KEY', { adminApiKey: '' }, false, 'missing-admin-api-key'],
+    ['All 5 locks satisfied on unprovisioned recovery site', {}, true, null],
+  ])('safety gate (%s)', (_label, overrides, allowedToMutate, blockerCode) => {
+    expect(gate(overrides)).toMatchObject({ allowedToMutate, blockerCode });
   });
 
   it('builds valid Wix REST API payloads for Bookings V2, Pricing Plans V3, and Gift Cards V1', () => {
@@ -367,16 +285,7 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
       createCount: 5,
       updateCount: 0,
     });
-    expect(
-      evaluateWixProvisionSafetyGate({
-        apply: true,
-        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        envAllowApply: 'true',
-        adminApiKey: 'IST.valid-key',
-        plan: missingTraceabilityPlan,
-      })
-    ).toMatchObject({ allowedToMutate: true, blockerCode: null });
+    expect(gate({ plan: missingTraceabilityPlan })).toMatchObject({ allowedToMutate: true, blockerCode: null });
 
     // All 6 traceability items present -> back to 100% aligned
     const fullTraceabilityPlan = planWixBackendProvisioning({
@@ -397,41 +306,14 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
 
     // --promo-schema-only bypasses already-provisioned circuit breaker on staging, but STILL enforces site/key locks
     const alignedCatalogPlan = planWixBackendProvisioning(liveState);
+    expect(gate({ promoSchemaOnly: true, plan: alignedCatalogPlan })).toMatchObject({ allowedToMutate: true, blockerCode: null });
     expect(
-      evaluateWixProvisionSafetyGate({
-        apply: true,
-        promoSchemaOnly: true,
-        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        envAllowApply: 'true',
-        adminApiKey: 'IST.valid-key',
-        plan: alignedCatalogPlan,
-      })
-    ).toMatchObject({ allowedToMutate: true, blockerCode: null });
-
-    expect(
-      evaluateWixProvisionSafetyGate({
-        apply: true,
-        promoSchemaOnly: true,
-        targetSiteId: RETIRED_WIX_SITE_IDS[0],
-        confirmSiteId: RETIRED_WIX_SITE_IDS[0],
-        envAllowApply: 'true',
-        adminApiKey: 'IST.valid-key',
-        plan: alignedCatalogPlan,
-      })
+      gate({ promoSchemaOnly: true, targetSiteId: RETIRED_WIX_SITE_IDS[0], confirmSiteId: RETIRED_WIX_SITE_IDS[0], plan: alignedCatalogPlan })
     ).toMatchObject({ allowedToMutate: false, blockerCode: 'forbidden-site-id' });
-
-    expect(
-      evaluateWixProvisionSafetyGate({
-        apply: true,
-        promoSchemaOnly: true,
-        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
-        envAllowApply: 'true',
-        adminApiKey: '',
-        plan: alignedCatalogPlan,
-      })
-    ).toMatchObject({ allowedToMutate: false, blockerCode: 'missing-admin-api-key' });
+    expect(gate({ promoSchemaOnly: true, adminApiKey: '', plan: alignedCatalogPlan })).toMatchObject({
+      allowedToMutate: false,
+      blockerCode: 'missing-admin-api-key',
+    });
   });
 });
 

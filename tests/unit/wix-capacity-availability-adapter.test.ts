@@ -16,12 +16,7 @@ import {
   resetWixAvailabilityCacheForTests,
 } from '@/lib/wix/availability-adapter';
 import { WIX_SERVICE_IDS } from '@/lib/wix/catalog';
-
-const DATE = '2026-12-27';
-
-function timeSlot(start: string, end: string) {
-  return { localStartDate: `${DATE}T${start}:00`, localEndDate: `${DATE}T${end}:00`, bookable: true };
-}
+import { WIX_CAPACITY_TEST_DATE as DATE, wixTimeSlot as timeSlot } from './_support/scheduler';
 
 beforeEach(() => {
   listWixAvailability.mockReset();
@@ -253,15 +248,10 @@ describe('Wix capacity-preserving adapter', () => {
     // 2026-10-24T22:45Z is 01:45 IDT (105m); 2026-10-24T23:30Z is 01:30 IST (90m -> endMinutes < startMinutes).
     // The guard must preserve the true 45m UTC duration (01:45–02:30), blocking 01:45 and 02:30 while allowing 02:45.
     const fallBackDate = '2026-10-25';
-    const slotOn = (date: string, start: string, end: string) => ({
-      localStartDate: `${date}T${start}:00`,
-      localEndDate: `${date}T${end}:00`,
-      bookable: true,
-    });
     listWixAvailability.mockImplementation(async ({ serviceId }: { serviceId: string }) => ({
       timeSlots:
         serviceId === WIX_SERVICE_IDS['pkg-captain-60']
-          ? [slotOn(fallBackDate, '01:45', '02:45'), slotOn(fallBackDate, '02:30', '03:30'), slotOn(fallBackDate, '02:45', '03:45')]
+          ? [timeSlot('01:45', '02:45', fallBackDate), timeSlot('02:30', '03:30', fallBackDate), timeSlot('02:45', '03:45', fallBackDate)]
           : [],
       timeZone: 'Asia/Jerusalem',
     }));
@@ -286,7 +276,7 @@ describe('Wix capacity-preserving adapter', () => {
     listWixAvailability.mockImplementation(async ({ serviceId }: { serviceId: string }) => ({
       timeSlots:
         serviceId === WIX_SERVICE_IDS['pkg-captain-60']
-          ? [slotOn(springForwardDate, '03:30', '04:30'), slotOn(springForwardDate, '03:45', '04:45')]
+          ? [timeSlot('03:30', '04:30', springForwardDate), timeSlot('03:45', '04:45', springForwardDate)]
           : [],
       timeZone: 'Asia/Jerusalem',
     }));

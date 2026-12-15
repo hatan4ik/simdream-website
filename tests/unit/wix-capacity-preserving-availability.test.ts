@@ -6,16 +6,10 @@ import {
   type WixCapacityInterval,
   type WixNormalizedAvailability,
 } from '@/lib/wix/capacity-preserving-availability';
+import { WIX_CAPACITY_TEST_DATE as DATE, wixTimeSlot as slot } from './_support/scheduler';
 
-const DATE = '2026-12-27';
 const SAT = '2026-12-05';
 const MON = '2026-12-14';
-
-const slot = (start: string, end: string, date = DATE): WixTimeSlot => ({
-  localStartDate: `${date}T${start}:00`,
-  localEndDate: `${date}T${end}:00`,
-  bookable: true,
-});
 
 const fmt = (minutes: number): string => {
   const n = ((minutes % 1440) + 1440) % 1440;

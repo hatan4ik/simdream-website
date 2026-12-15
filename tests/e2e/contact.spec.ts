@@ -138,3 +138,51 @@ test.describe('corporate workshop inquiry', () => {
     await expect(page.getByText(email, { exact: true })).toBeVisible();
   });
 });
+
+test.describe('ground school registration & inquiry', () => {
+  test('requires checkout consent (role="alert") and submits a cohort inquiry cleanly', async ({ page }) => {
+    await page.route('**/api/ground-school/inquiries', async (route) => {
+      expect(route.request().method()).toBe('POST');
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 'gs-inq-1', status: 'new' }),
+      });
+    });
+    const checkoutRequests = recordRequests(page, '/api/ground-school/checkout');
+
+    await page.goto('/ground-school');
+
+    const checkoutCard = page.locator('#register-checkout');
+    await checkoutCard.locator('input[name="fullName"]').fill('Dana Candidate');
+    await checkoutCard.locator('input[name="email"]').fill('dana.candidate@example.test');
+    await checkoutCard.locator('input[name="phone"]').fill('+972501112233');
+    await checkoutCard.getByRole('button', { name: 'Continue to Secure Payment' }).click();
+
+    await expect(checkoutCard.getByRole('alert')).toBeVisible();
+    expect(checkoutRequests).toHaveLength(0);
+
+    const inquiryCard = page.locator('#enrollment');
+    await inquiryCard.locator('input[name="fullName"]').fill('Dana Candidate');
+    await inquiryCard.locator('input[name="email"]').fill('dana.candidate@example.test');
+    await inquiryCard.locator('input[name="phone"]').fill('+972501112233');
+    await inquiryCard.locator('textarea[name="focusTopics"]').fill('Evening schedule and FAA written prep');
+    await inquiryCard.locator('input[name="consent"]').check();
+
+    const inquiryRequest = page.waitForRequest(
+      (request) => request.url().endsWith('/api/ground-school/inquiries') && request.method() === 'POST'
+    );
+    await inquiryCard.getByRole('button', { name: 'Send Cohort Inquiry' }).click();
+
+    await expect(inquiryCard.locator('[role="status"]')).toBeVisible();
+    await expect(inquiryCard.getByRole('heading', { name: 'Inquiry Received' })).toBeVisible();
+    expect((await inquiryRequest).postDataJSON()).toMatchObject({
+      fullName: 'Dana Candidate',
+      email: 'dana.candidate@example.test',
+      phone: '+972501112233',
+      pathway: 'faa',
+      modality: 'hybrid',
+      consent: true,
+    });
+  });
+});

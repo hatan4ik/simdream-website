@@ -13,6 +13,7 @@ import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { translations, type Language } from '@/lib/i18n/translations';
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
+import { ARABIC_RE, HEBREW_RE, escapeHtml } from './_support/i18n-helpers';
 import { REPO_ROOT } from './_support/source';
 
 /**
@@ -168,10 +169,6 @@ describe('public route coverage: sitemap vs app/(public)', () => {
 // Localized 404 NotFoundView contract (merged from not-found-page.test.ts)
 // ---------------------------------------------------------------------------
 
-const HEBREW_RE = /[\u0590-\u05FF]/;
-const ARABIC_RE = /[\u0600-\u06FF]/;
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const textOf = (html: string, tag: string): string[] =>
   [...html.matchAll(new RegExp(`<${tag}[^>]*>([^<]*)</${tag}>`, 'g'))].map((m) => m[1]);
 const hrefOfLink = (html: string, label: string): string | undefined =>

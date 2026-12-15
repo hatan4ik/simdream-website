@@ -1,18 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import {
+  getCachedGoogleReviews,
+  MAX_TRANSLATED_GBP_PAGES,
+  resetGoogleReviewsCacheForTests,
+} from '@/lib/reviews/google-reviews-cache';
+import {
+  fetchNewestGoogleReviews,
+  GoogleReviewsSourceError,
+  sortNewestFirst,
+} from '@/lib/reviews/google-reviews-source';
 import { REVIEW_LANGUAGES } from '@/lib/reviews/review-language';
 import { snapshotWindowId } from '@/lib/reviews/snapshot-window';
 import { jsonResponse, makeGoogleReview } from './_support/wix-mock-harness';
 
-async function loadCache(placesKey = 'test-google-places-key') {
-  vi.resetModules();
+function resetPlacesCache(placesKey = 'test-google-places-key') {
   vi.stubEnv('NODE_ENV', 'test');
   vi.stubEnv('GOOGLE_PLACES_API_KEY', placesKey);
-  delete (globalThis as { __simDreamReviewsSnapshotV1?: unknown }).__simDreamReviewsSnapshotV1;
-  return import('@/lib/reviews/google-reviews-cache');
+  resetGoogleReviewsCacheForTests();
 }
 
-const loadSource = () => { vi.resetModules(); return import('@/lib/reviews/google-reviews-source'); };
 const seconds = (iso: string) => Date.parse(iso) / 1000;
 
 const LEGACY_RELEVANCE_ORDER = {
@@ -113,6 +120,7 @@ function gbpFetch(
 }
 
 afterEach(() => {
+  resetGoogleReviewsCacheForTests();
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -120,8 +128,7 @@ afterEach(() => {
 });
 
 describe('Google reviews source (legacy Place Details newest first + Cloud Translation)', () => {
-  it('re-orders relevance-ordered reviews newest first without mutating input', async () => {
-    const { sortNewestFirst } = await loadSource();
+  it('re-orders relevance-ordered reviews newest first without mutating input', () => {
     const relevanceOrdered = [
       { id: 'older-five-star', publishedAt: '2026-09-01T10:00:00.000Z', rating: 5, characterCount: 400 },
       { id: 'newest-four-star', publishedAt: '2026-11-01T10:00:00.000Z', rating: 4, characterCount: 10 },
@@ -133,7 +140,6 @@ describe('Google reviews source (legacy Place Details newest first + Cloud Trans
   });
 
   it('reads newest reviews once untranslated, translates per page language, drops star-only reviews, and preserves original text', async () => {
-    const { fetchNewestGoogleReviews } = await loadSource();
     const fetchImpl = googleFetch();
     const snapshot = await fetchNewestGoogleReviews({ key: 'test-key', fetchImpl, now: new Date('2026-11-09T04:00:00Z') });
 
@@ -179,7 +185,6 @@ describe('Google reviews source (legacy Place Details newest first + Cloud Trans
   });
 
   it('serves originals untranslated on Cloud Translation 403 or missing translationKey, and normalizes iw/yi/untagged reviews', async () => {
-    const { fetchNewestGoogleReviews, GoogleReviewsSourceError } = await loadSource();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     const refusedFetch = googleFetch(LEGACY_ORIGINALS, () => jsonResponse({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'Cloud Translation API has not been used' } }, 403));
@@ -231,13 +236,14 @@ describe('Google reviews cache (stored snapshot)', () => {
   it('returns zeros without key, caches per 06:00/17:00 Israel window, retains prior window on failure, and redacts API keys', async () => {
     const fetchSpy = googleFetch();
     vi.stubGlobal('fetch', fetchSpy);
-    const noKey = await (await loadCache('')).getCachedGoogleReviews('he');
+    resetPlacesCache('');
+    const noKey = await getCachedGoogleReviews('he');
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(noKey).toMatchObject({ language: 'he', overallRating: 0, totalReviewsCount: 0, directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl, reviews: [] });
     expect(noKey.source).toMatch(/GOOGLE_PLACES_API_KEY/i);
 
     vi.useFakeTimers({ now: new Date('2026-11-09T09:00:00Z') });
-    const { getCachedGoogleReviews } = await loadCache();
+    resetPlacesCache();
     const hebrew = await getCachedGoogleReviews('he');
     const english = await getCachedGoogleReviews('en');
     await getCachedGoogleReviews('ar');
@@ -260,7 +266,8 @@ describe('Google reviews cache (stored snapshot)', () => {
     vi.setSystemTime(new Date('2026-11-10T09:00:00Z'));
     expect((await getCachedGoogleReviews('en')).totalReviewsCount).toBe(127);
 
-    const coldEmpty = await (await loadCache()).getCachedGoogleReviews('en');
+    resetPlacesCache();
+    const coldEmpty = await getCachedGoogleReviews('en');
     expect(coldEmpty).toMatchObject({ overallRating: 0, totalReviewsCount: 0, reviews: [] });
     expect(coldEmpty.source).toMatch(/refused/);
 
@@ -269,7 +276,8 @@ describe('Google reviews cache (stored snapshot)', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     warnSpy.mockClear();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError(`fetch failed for https://maps.googleapis.com/maps/api/place/details/json?key=${secretKey}`)));
-    expect((await (await loadCache(secretKey)).getCachedGoogleReviews('en')).totalReviewsCount).toBe(0);
+    resetPlacesCache(secretKey);
+    expect((await getCachedGoogleReviews('en')).totalReviewsCount).toBe(0);
     const logged = warnSpy.mock.calls.flat().map(String).join(' ');
     expect(logged).not.toContain(secretKey);
     expect(logged).toContain('Google Places request failed.');
@@ -280,7 +288,7 @@ describe('Google reviews cache (stored snapshot)', () => {
     vi.useFakeTimers({ now: new Date('2026-11-09T09:00:00Z') });
     const errFetch = vi.fn().mockResolvedValue(new Response('outage', { status: 503 }));
     vi.stubGlobal('fetch', errFetch);
-    const { getCachedGoogleReviews } = await loadCache();
+    resetPlacesCache();
 
     await getCachedGoogleReviews('en');
     expect(errFetch).toHaveBeenCalledTimes(1);
@@ -298,23 +306,23 @@ describe('Google reviews cache (stored snapshot)', () => {
       failTranslations ? jsonResponse({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'disabled' } }, 403) : translatePayload(body)
     );
     vi.stubGlobal('fetch', txFetch);
-    const mod = await loadCache();
+    resetPlacesCache();
 
-    const first = await mod.getCachedGoogleReviews('en');
+    const first = await getCachedGoogleReviews('en');
     expect(first.totalReviewsCount).toBe(127);
     expect(first.source).toMatch(/originals only/);
     const callsAfterFirst = txFetch.mock.calls.length;
 
     vi.advanceTimersByTime(2 * 60_000);
-    await mod.getCachedGoogleReviews('en');
+    await getCachedGoogleReviews('en');
     expect(txFetch).toHaveBeenCalledTimes(callsAfterFirst);
 
     failTranslations = false;
     vi.advanceTimersByTime(3 * 60_000 + 1);
-    expect((await mod.getCachedGoogleReviews('en')).source).toMatch(/Cloud Translation/);
+    expect((await getCachedGoogleReviews('en')).source).toMatch(/Cloud Translation/);
     const callsAfterSealed = txFetch.mock.calls.length;
     vi.advanceTimersByTime(10 * 60_000);
-    await mod.getCachedGoogleReviews('en');
+    await getCachedGoogleReviews('en');
     expect(txFetch).toHaveBeenCalledTimes(callsAfterSealed);
   });
 
@@ -332,7 +340,7 @@ describe('Google reviews cache (stored snapshot)', () => {
       }
       return baseFetch(input, init);
     }));
-    const { getCachedGoogleReviews } = await loadCache();
+    resetPlacesCache();
 
     const coldFirst = getCachedGoogleReviews('en');
     const coldSecond = await getCachedGoogleReviews('en');
@@ -353,8 +361,9 @@ describe('Google reviews cache (stored snapshot)', () => {
 
 describe('Google Business Profile paginated reviews', () => {
   it('strips inline (Translated by Google) / (Original) wrappers and validates GBP resource IDs', async () => {
-    vi.resetModules();
-    const { parseBusinessProfileComment, configuredBusinessProfileConfig } = await import('@/lib/reviews/google-business-profile-source');
+    const { parseBusinessProfileComment, configuredBusinessProfileConfig } = await import(
+      '@/lib/reviews/google-business-profile-source'
+    );
     expect(parseBusinessProfileComment('(Translated by Google) Amazing cockpit!\n\n(Original)\nקוקפיט מדהים!')).toBe('קוקפיט מדהים!');
     expect(parseBusinessProfileComment('Amazing cockpit!\n\n(Original)\nקוקפיט מדהים!')).toBe('קוקפיט מדהים!');
     expect(parseBusinessProfileComment('חוויה בלתי נשכחת\n\n(Translated by Google)\nUnforgettable experience')).toBe('חוויה בלתי נשכחת');
@@ -383,8 +392,6 @@ describe('Google Business Profile paginated reviews', () => {
       { averageRating: 5, totalReviewCount: 455, reviews: [{ reviewId: 'r-older', reviewer: { isAnonymous: true, profilePhotoUrl: 'http://evil.example/a.jpg' }, starRating: 'FOUR', comment: 'Great captain mentorship.', createTime: '2026-10-01T10:00:00Z' }] },
     ]);
     vi.stubGlobal('fetch', fetchSpy);
-    vi.resetModules();
-    const { getCachedGoogleReviews, resetGoogleReviewsCacheForTests } = await import('@/lib/reviews/google-reviews-cache');
     resetGoogleReviewsCacheForTests();
 
     const p1He = await getCachedGoogleReviews('he', 1);
@@ -420,7 +427,6 @@ describe('Google Business Profile paginated reviews', () => {
   });
 
   it('chunks Cloud Translation requests into batches of at most 50 segments', async () => {
-    vi.resetModules();
     const { translateTexts, MAX_TRANSLATE_SEGMENTS_PER_REQUEST } = await import('@/lib/reviews/review-translation');
     const seenBatchSizes: number[] = [];
     const fetchImpl = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
@@ -462,8 +468,6 @@ describe('Google Business Profile paginated reviews', () => {
       }
       return baseFetch(input, init);
     }));
-    vi.resetModules();
-    const { getCachedGoogleReviews, resetGoogleReviewsCacheForTests } = await import('@/lib/reviews/google-reviews-cache');
     resetGoogleReviewsCacheForTests();
 
     const p1First = getCachedGoogleReviews('he', 1);
@@ -509,8 +513,6 @@ describe('Google Business Profile paginated reviews', () => {
       return baseFetch(input, init);
     });
     vi.stubGlobal('fetch', fetchSpy);
-    vi.resetModules();
-    const { getCachedGoogleReviews, resetGoogleReviewsCacheForTests } = await import('@/lib/reviews/google-reviews-cache');
     resetGoogleReviewsCacheForTests();
 
     expect(await getCachedGoogleReviews('en', 25)).toMatchObject({ reviews: [], hasMore: false, nextPage: null });
@@ -549,8 +551,6 @@ describe('Google Business Profile paginated reviews', () => {
       }
       return baseFetch(input, init);
     }));
-    vi.resetModules();
-    const { getCachedGoogleReviews, MAX_TRANSLATED_GBP_PAGES, resetGoogleReviewsCacheForTests } = await import('@/lib/reviews/google-reviews-cache');
     resetGoogleReviewsCacheForTests();
     expect(MAX_TRANSLATED_GBP_PAGES).toBe(28);
 

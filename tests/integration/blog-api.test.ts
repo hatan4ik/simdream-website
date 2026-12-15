@@ -4,7 +4,7 @@ import { apiRequest, readJson } from '../support/http';
 
 describe('GET /api/blog (multilingual blog catalog feed)', () => {
   it('serves the default Hebrew blog posts with public cache headers', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const { GET } = await app.routes.blog();
 
     const response = await GET(apiRequest('/api/blog'));
@@ -27,7 +27,7 @@ describe('GET /api/blog (multilingual blog catalog feed)', () => {
   it.each(['en', 'ru', 'fr', 'es', 'ar'] as const)(
     'accepts query parameter ?lang=%s and answers with matching language',
     async (lang) => {
-      const app = await loadApp();
+      const app = await loadApp({ reuseModules: true });
       const { GET } = await app.routes.blog();
 
       const response = await GET(apiRequest(`/api/blog?lang=${lang}`));
@@ -45,7 +45,7 @@ describe('GET /api/blog (multilingual blog catalog feed)', () => {
   );
 
   it('falls back cleanly to default language on an unsupported language parameter', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const { GET } = await app.routes.blog();
 
     const response = await GET(apiRequest('/api/blog?lang=unsupported_locale_123'));
@@ -61,7 +61,7 @@ describe('GET /api/blog (multilingual blog catalog feed)', () => {
   });
 
   it('answers 503 with a generic no-store error when underlying blog resolution throws', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const route = await app.routes.blog();
     
     // Simulate invalid request object causing an exception
@@ -76,7 +76,7 @@ describe('GET /api/blog (multilingual blog catalog feed)', () => {
   });
 
   it('answers Cache-Control: no-store for ?language=en when serving degraded Hebrew fallback', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const { GET } = await app.routes.blog();
     const res = await GET(new Request('https://simdream.co.il/api/blog?language=en'));
     expect(res.status).toBe(200);

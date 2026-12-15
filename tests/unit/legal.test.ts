@@ -293,18 +293,35 @@ describe('script purity, zero Wix leaks, zero Eastern Arabic-Indic digits & zero
 // Legal SSR rendering
 // ---------------------------------------------------------------------------
 
-const rulesHtml = (language: LegalLanguage) =>
-  renderToStaticMarkup(
-    React.createElement(RulesSections, {
-      language,
-      core: RULES_CORE[language],
-      coreLanguage: language,
-      extra: RULES_EXTRA[language],
-      headings: RULES_HEADINGS[language],
-    })
-  );
-const privacyHtml = (language: LegalLanguage) =>
-  renderToStaticMarkup(React.createElement(PrivacySections, { language, body: PRIVACY[language], tocLabel: PRIVACY_PAGE_COPY[language].tocLabel }));
+const rulesHtmlCache = new Map<LegalLanguage, string>();
+const privacyHtmlCache = new Map<LegalLanguage, string>();
+
+const rulesHtml = (language: LegalLanguage) => {
+  let html = rulesHtmlCache.get(language);
+  if (html === undefined) {
+    html = renderToStaticMarkup(
+      React.createElement(RulesSections, {
+        language,
+        core: RULES_CORE[language],
+        coreLanguage: language,
+        extra: RULES_EXTRA[language],
+        headings: RULES_HEADINGS[language],
+      })
+    );
+    rulesHtmlCache.set(language, html);
+  }
+  return html;
+};
+const privacyHtml = (language: LegalLanguage) => {
+  let html = privacyHtmlCache.get(language);
+  if (html === undefined) {
+    html = renderToStaticMarkup(
+      React.createElement(PrivacySections, { language, body: PRIVACY[language], tocLabel: PRIVACY_PAGE_COPY[language].tocLabel })
+    );
+    privacyHtmlCache.set(language, html);
+  }
+  return html;
+};
 const textOf = (html: string) => html.replace(/<[^>]+>/g, ' ');
 
 describe('rules page rendering', () => {

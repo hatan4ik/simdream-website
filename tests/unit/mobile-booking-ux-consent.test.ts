@@ -1,5 +1,4 @@
 import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { BookingViewSwitcher } from '@/components/booking/BookingViewSwitcher';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
@@ -8,18 +7,9 @@ import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusion
 import { PackageSelectorStrip } from '@/components/scheduler/PackageSelectorStrip';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
-import { LanguageProvider } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/translations';
-import { CONSENT_COPY, CONSENT_LINKS, splitConsentLabel } from '@/lib/legal';
 import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
-
-const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
-
-function renderInLanguage(language: Language, element: React.ReactElement): string {
-  return renderToStaticMarkup(
-    React.createElement(LanguageProvider, { initialLanguage: language, children: element })
-  );
-}
+import { ALL_LANGUAGES, renderInLanguage } from './_support/i18n-helpers';
 
 describe('BookingViewSwitcher mobile visibility', () => {
   it('hides the mode-switcher pill container on mobile (< sm) while preserving both desktop buttons', () => {
@@ -150,16 +140,4 @@ describe('ConsentBlock unified checkout consent', () => {
       expect(html).not.toContain('href="/rules#media-release"');
     }
   );
-
-  it('maps CONSENT_LINKS.refunds to /rules#changes and splits all three tokens in every locale', () => {
-    expect(CONSENT_LINKS.refunds).toBe('/rules#changes');
-    expect('media' in CONSENT_LINKS).toBe(false);
-    for (const language of ALL_LANGUAGES) {
-      const parts = splitConsentLabel(CONSENT_COPY[language].rules);
-      const keys = parts
-        .filter((part): part is { type: 'link'; key: 'rules' | 'refunds' | 'privacy'; text: string } => part.type === 'link')
-        .map((part) => part.key);
-      expect(keys, language).toEqual(['rules', 'refunds', 'privacy']);
-    }
-  });
 });

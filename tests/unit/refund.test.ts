@@ -7,7 +7,7 @@ import sitemap from '@/app/sitemap';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { loadRefundCopy, refundCopyFor } from '@/lib/refund/copy';
 import { evaluateRefundEligibility } from '@/lib/refund/eligibility';
-import { describeEvaluation } from '@/lib/refund/presenter';
+import { describeEvaluation, formatInstantInIsrael, formatSessionDate } from '@/lib/refund/presenter';
 import {
   computeSubscriptionRefund,
   isBusinessDay,
@@ -33,6 +33,7 @@ import * as sendgridTransport from '@/lib/sendgrid-transport';
 import { buildLlmsTxt } from '@/lib/seo/llms-txt';
 import { PUBLIC_SITE_ROUTES } from '@/lib/seo/site-routes';
 import { addDaysToYmd as shiftCalendarDate, isCalendarDate } from '@/lib/utils';
+import { ALL_LANGUAGES, EASTERN_ARABIC_DIGITS_RE } from './_support/i18n-helpers';
 import { REPO_ROOT, sourceFiles } from './_support/source';
 
 const at = (date: string, time = '10:00') => new Date(`${date}T${time}:00+02:00`);
@@ -155,8 +156,30 @@ describe('flight sessions: the timing rules (Chapter 4)', () => {
   it('presents Clause 4.10 fee wording (never misleading "full refund") and aligned English "7 or fewer" blocker across all 7 locales', () => {
     const eligible = flight({ requestedAt: at('2026-12-07') });
     const blocked = flight({ requestedAt: at('2026-12-09') });
-    for (const language of ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const) {
+    const scenarios = [
+      eligible,
+      blocked,
+      flight({ requestedAt: at('2026-12-16'), sessionDateTime: '2026-12-31T10:00' }), // order_older_than_14_days
+      flight({ orderDate: '2026-12-08', sessionDateTime: '2026-12-09T10:00', requestedAt: at('2026-12-08', '10:01') }), // reschedule_fee
+      flight({ requestedAt: at('2026-12-09', '08:00'), sessionDateTime: '2026-12-09T18:00' }), // no_refund_window
+      flight({ requestedAt: at('2026-12-07'), reason: 'centre_fault', sessionDateTime: '2026-12-09T18:00' }), // centre_fault_review
+      evaluateRefundEligibility({ productKind: 'subscription', reason: 'subscription', requestedAt: at('2026-12-07') }), // subscription_prorata
+      evaluateRefundEligibility({ productKind: 'voucher', reason: 'gift_voucher', orderDate: '2026-12-01', requestedAt: at('2026-12-20') }), // manual: voucher
+      flight({ requestedAt: at('2026-12-07'), reason: 'duplicate_payment' }), // manual: duplicate
+      flight({ requestedAt: at('2026-12-07'), sessionDateTime: undefined }), // manual: noDate
+      flight({ requestedAt: at('2026-12-12'), sessionDateTime: '2026-12-09T18:00', reason: 'other' }), // manual: sessionOver
+    ];
+    const STALE_PRE_2026_12_CLAUSES = /\b(?:4\.6|6\.4|7\.8|14\.2)\b/;
+    const UNREPLACED_TOKEN = /\{[a-zA-Z0-9_]+\}/;
+
+    for (const language of ALL_LANGUAGES) {
       const copy = refundCopyFor(language);
+      const formattedDate = formatSessionDate(language, '2026-12-17');
+      const formattedInstant = formatInstantInIsrael(language, '2026-12-16T08:00:00.000Z');
+      expect(formattedDate, `${language}.formatSessionDate`).toContain('2026');
+      expect(formattedInstant, `${language}.formatInstantInIsrael`).toContain('10:00');
+      expect(EASTERN_ARABIC_DIGITS_RE.test(`${formattedDate} ${formattedInstant}`), language).toBe(false);
+
       const okView = describeEvaluation(eligible, copy, language);
       const deadlineLine = okView.details.at(-1) ?? '';
       expect(deadlineLine, language).toMatch(/5\s*%/);
@@ -165,6 +188,23 @@ describe('flight sessions: the timing rules (Chapter 4)', () => {
       const blockedView = describeEvaluation(blocked, copy, language);
       expect(blockedView.blockers).toHaveLength(1);
       if (language === 'en') expect(blockedView.blockers[0]).toContain('7 or fewer');
+
+      for (const evaluation of scenarios) {
+        const view = describeEvaluation(evaluation, copy, language);
+        const text = [
+          view.headline,
+          view.body,
+          ...view.blockers,
+          ...view.details,
+          view.clauses ?? '',
+          view.nudge?.title ?? '',
+          view.nudge?.body ?? '',
+        ].join(' ');
+        expect(text.trim(), `${language}:${evaluation.outcome}`).not.toBe('');
+        expect(text, `${language}:${evaluation.outcome} token leak`).not.toMatch(UNREPLACED_TOKEN);
+        expect(EASTERN_ARABIC_DIGITS_RE.test(text), `${language}:${evaluation.outcome} digits`).toBe(false);
+        expect(text, `${language}:${evaluation.outcome} stale clause`).not.toMatch(STALE_PRE_2026_12_CLAUSES);
+      }
     }
   });
 

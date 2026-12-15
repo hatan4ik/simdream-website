@@ -21,6 +21,7 @@ import {
   minutesToTime,
   timeToMinutes,
 } from '@/lib/scheduler/kantorovich-engine';
+import { ALL_LANGUAGES, ARABIC_RE, HEBREW_RE } from './_support/i18n-helpers';
 import {
   ENGINE_DURATIONS,
   WEEKDAY_DATES,
@@ -113,8 +114,8 @@ describe('localized calendar presentation', () => {
     expect(formatCalendarDate('2026-11-04', 'ar')).toMatch(/[\u0600-\u06FF]/);
   });
 
-  it('keeps week pager controls complete and isolated in all six languages', () => {
-    for (const language of ['en', 'he', 'ru', 'fr', 'ar', 'es'] as const) {
+  it('keeps week pager controls complete and isolated in all seven languages', () => {
+    for (const language of ALL_LANGUAGES) {
       const labels = calendarNavigationLabels(language);
       expect(labels.previousWeek).not.toHaveLength(0);
       expect(labels.nextWeek).not.toHaveLength(0);
@@ -122,13 +123,13 @@ describe('localized calendar presentation', () => {
       expect(labels.horizonNote).not.toHaveLength(0);
     }
 
-    expect(calendarNavigationLabels('he').nextWeek).toMatch(/[\u0590-\u05FF]/);
-    expect(calendarNavigationLabels('ar').nextWeek).toMatch(/[\u0600-\u06FF]/);
+    expect(calendarNavigationLabels('he').nextWeek).toMatch(HEBREW_RE);
+    expect(calendarNavigationLabels('ar').nextWeek).toMatch(ARABIC_RE);
     for (const key of ['today', 'horizonNote'] as const) {
-      expect(calendarNavigationLabels('he')[key]).toMatch(/[\u0590-\u05FF]/);
-      expect(calendarNavigationLabels('he')[key]).not.toMatch(/[\u0600-\u06FF]/);
-      expect(calendarNavigationLabels('ar')[key]).toMatch(/[\u0600-\u06FF]/);
-      expect(calendarNavigationLabels('ar')[key]).not.toMatch(/[\u0590-\u05FF]/);
+      expect(calendarNavigationLabels('he')[key]).toMatch(HEBREW_RE);
+      expect(calendarNavigationLabels('he')[key]).not.toMatch(ARABIC_RE);
+      expect(calendarNavigationLabels('ar')[key]).toMatch(ARABIC_RE);
+      expect(calendarNavigationLabels('ar')[key]).not.toMatch(HEBREW_RE);
     }
   });
 

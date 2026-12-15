@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
-import { loadApp, voucherCheckoutBody, type TestApp } from '../support/app';
+import { loadApp, validConsentBody, voucherCheckoutBody, type TestApp } from '../support/app';
 import { apiRequest, bearer, TEST_ORIGIN } from '../support/http';
 import {
   MEMBER_TOKENS,
@@ -158,17 +158,35 @@ const JSON_ENDPOINTS: JsonEndpoint[] = [
     }),
   },
   {
+    label: 'POST /api/ground-school/checkout',
+    path: '/api/ground-school/checkout',
+    route: 'groundSchoolCheckout',
+    method: 'POST',
+    valid: () => ({
+      fullName: 'Fuzz Candidate',
+      email: 'fuzz@corp.test',
+      phone: '+972501234567',
+      pathway: 'faa',
+      modality: 'hybrid',
+      consent: validConsentBody('en'),
+    }),
+  },
+  {
     label: 'POST /api/refund-requests',
     path: '/api/refund-requests',
     load: () => import('@/app/api/refund-requests/route'),
     method: 'POST',
     valid: () => ({
+      clientRequestId: '11111111-1111-4111-8111-111111111111',
+      language: 'en',
       orderReference: 'SD-737-123456',
-      fullName: 'Fuzz Pilot',
+      contactName: 'Fuzz Pilot',
       email: 'fuzz@corp.test',
       phone: '+972501234567',
-      purchaseType: 'session',
-      reason: 'Schedule change request',
+      productKind: 'flight',
+      reason: 'change_of_plans',
+      acceptedTruth: true,
+      acceptedRules: true,
     }),
   },
   {
@@ -177,7 +195,7 @@ const JSON_ENDPOINTS: JsonEndpoint[] = [
     load: () => import('@/app/api/contact/route'),
     method: 'POST',
     valid: () => ({
-      fullName: 'Fuzz Pilot',
+      name: 'Fuzz Pilot',
       email: 'fuzz@corp.test',
       phone: '+972501234567',
       subject: 'general',

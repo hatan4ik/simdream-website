@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadApp, voucherCheckoutBody, type TestApp } from '../support/app';
+import { loadApp, validConsentBody, voucherCheckoutBody, type TestApp } from '../support/app';
 import { apiRequest, bearer } from '../support/http';
 import {
   BOOKING_DATE,
@@ -12,6 +12,11 @@ import {
   readRaw,
   type Identity,
 } from './security-helpers';
+
+const listWixMemberBookingsMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock('@/lib/wix/member-bookings', () => ({
+  listWixMemberBookings: (...args: unknown[]) => listWixMemberBookingsMock(...args),
+}));
 
 type Policy = 'public' | 'public-same-origin' | 'member' | 'cron';
 type RouteName = keyof TestApp['routes'];
@@ -96,8 +101,10 @@ function expectedOutcome(route: RouteCase, identity: Identity): Outcome {
 }
 
 afterEach(() => {
-  vi.doUnmock('@/lib/wix/member-bookings');
+  listWixMemberBookingsMock.mockReset().mockResolvedValue([]);
+  vi.unstubAllEnvs();
   vi.doUnmock('@/lib/wix/gift-cards');
+  vi.doUnmock('@/lib/wix/ground-school');
   vi.doUnmock('@/lib/sendgrid');
 });
 
@@ -107,8 +114,7 @@ const MATRIX = ROUTES.flatMap((route) =>
 
 describe('authorization matrix (route x method x identity)', () => {
   it.each(MATRIX)('$label as $identity', async ({ route, identity, outcome }) => {
-    vi.doMock('@/lib/wix/member-bookings', () => ({ listWixMemberBookings: vi.fn().mockResolvedValue([]) }));
-    const app = await loadApp({ members: MEMBERS, ...(route.env ? { env: route.env } : {}) });
+    const app = await loadApp({ reuseModules: true, members: MEMBERS, ...(route.env ? { env: route.env } : {}) });
     const mod = (await app.routes[route.route]()) as Record<string, (req: Request) => Promise<Response>>;
     const response = await readRaw(
       await mod[route.method](apiRequest(route.path, { method: route.method, body: route.body, headers: IDENTITY_HEADERS[identity] }))
@@ -127,7 +133,7 @@ describe('authorization matrix (route x method x identity)', () => {
 
 describe('identity provider failure & production rules', () => {
   it('fails closed (401) when a Bearer token cannot be verified by Wix', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const { GET } = await app.routes.myBookings();
 
     const response = await readRaw(await GET(apiRequest('/api/my-bookings', { headers: bearer(MEMBER_TOKENS.a) })));
@@ -137,7 +143,7 @@ describe('identity provider failure & production rules', () => {
   });
 
   it('ignores x-simdream-demo-email on /api/my-bookings in production (401)', async () => {
-    const app = await loadApp({ env: { NODE_ENV: 'production', NEXT_PUBLIC_APP_URL: PRODUCTION_ORIGIN } });
+    const app = await loadApp({ reuseModules: true, env: { NODE_ENV: 'production', NEXT_PUBLIC_APP_URL: PRODUCTION_ORIGIN } });
     const { GET } = await app.routes.myBookings();
 
     const response = await readRaw(
@@ -161,6 +167,7 @@ describe('extended public & Wix API CSRF coverage', () => {
     ['POST /api/refund-requests', () => import('@/app/api/refund-requests/route'), '/api/refund-requests', {}],
     ['POST /api/workshops', () => import('@/app/api/workshops/route'), '/api/workshops', {}],
     ['POST /api/ground-school/inquiries', () => import('@/app/api/ground-school/inquiries/route'), '/api/ground-school/inquiries', {}],
+    ['POST /api/ground-school/checkout', () => import('@/app/api/ground-school/checkout/route'), '/api/ground-school/checkout', {}],
     ['POST /api/subscriptions/checkout', () => import('@/app/api/subscriptions/checkout/route'), '/api/subscriptions/checkout', { planId: 'pro-interview-3x90' }],
     ['POST /api/loyalty/convert-coupon', () => import('@/app/api/loyalty/convert-coupon/route'), '/api/loyalty/convert-coupon', { amountIls: 100 }],
     ['POST /api/loyalty/referral/claim', () => import('@/app/api/loyalty/referral/claim/route'), '/api/loyalty/referral/claim', { referralCode: 'CREW-REF-test.sig', friendEmail: 'friend@test.example', friendPhone: '052-123-4567' }],
@@ -170,7 +177,7 @@ describe('extended public & Wix API CSRF coverage', () => {
     ['POST /api/wix/bookings/checkout', () => import('@/app/api/wix/bookings/checkout/route'), '/api/wix/bookings/checkout', {}],
     ['POST /api/wix/vouchers/verify', () => import('@/app/api/wix/vouchers/verify/route'), '/api/wix/vouchers/verify', { code: 'TEST123' }],
   ])('blocks cross-origin browser requests on %s with 403', async (_label, loadRoute, path, body) => {
-    await loadApp();
+    await loadApp({ reuseModules: true });
     const mod = (await loadRoute()) as { POST: (req: Request) => Promise<Response> };
     const { NextRequest } = await import('next/server');
     const req = new NextRequest(`http://localhost:3000${path}`, {
@@ -190,15 +197,13 @@ describe('extended public & Wix API CSRF coverage', () => {
 describe('internal failures never disclose internals to the client', () => {
   const MARKER = 'internal_marker_7f3a';
 
-  it('hides Wix member bookings, Gift Card checkout, and workshop mail failures behind generic 503 JSON errors', async () => {
+  it('hides Wix member bookings, Gift Card checkout, Ground School checkout, and workshop mail failures behind generic 503 JSON errors', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    vi.doMock('@/lib/wix/member-bookings', () => ({
-      listWixMemberBookings: vi.fn().mockRejectedValue(
-        new TypeError(`Cannot read ${MARKER} at /var/task/lib/wix/member-bookings.ts:42:11`)
-      ),
-    }));
-    const bookingsApp = await loadApp({ members: MEMBERS });
+    listWixMemberBookingsMock.mockRejectedValueOnce(
+      new TypeError(`Cannot read ${MARKER} at /var/task/lib/wix/member-bookings.ts:42:11`)
+    );
+    const bookingsApp = await loadApp({ reuseModules: true, members: MEMBERS });
     const bookingsRes = await readRaw(
       await (await bookingsApp.routes.myBookings()).GET(apiRequest('/api/my-bookings', { headers: bearer(MEMBER_TOKENS.a) }))
     );
@@ -211,6 +216,27 @@ describe('internal failures never disclose internals to the client', () => {
     const giftApp = await loadApp();
     const giftRes = await readRaw(
       await (await giftApp.routes.checkout()).POST(apiRequest('/api/checkout', { body: voucherCheckoutBody() }))
+    );
+
+    vi.doMock('@/lib/wix/ground-school', () => ({
+      createGroundSchoolWixCheckout: vi.fn().mockRejectedValue(
+        new Error(`Ground School upstream ${MARKER} at /var/task/lib/wix/ground-school.ts:220:5`)
+      ),
+    }));
+    const gsApp = await loadApp({ env: { NEXT_PUBLIC_WIX_CLIENT_ID: 'wix-visitor-client' } });
+    const gsRes = await readRaw(
+      await (await gsApp.routes.groundSchoolCheckout()).POST(
+        apiRequest('/api/ground-school/checkout', {
+          body: {
+            fullName: 'Leak Candidate',
+            email: 'leak@corp.test',
+            phone: '+972501234567',
+            pathway: 'faa',
+            modality: 'hybrid',
+            consent: validConsentBody('en'),
+          },
+        })
+      )
     );
 
     vi.doMock('@/lib/sendgrid', async (importOriginal) => ({
@@ -233,7 +259,7 @@ describe('internal failures never disclose internals to the client', () => {
       )
     );
 
-    for (const response of [bookingsRes, giftRes, mailRes]) {
+    for (const response of [bookingsRes, giftRes, gsRes, mailRes]) {
       expect(response.status).toBe(503);
       expect(response.json).toMatchObject({ error: expect.any(String) });
       expect(response.text).not.toContain(MARKER);

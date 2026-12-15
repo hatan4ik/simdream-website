@@ -99,21 +99,22 @@ test.describe('document language, direction and /book controls', () => {
   });
 });
 
-for (const language of SWEEP_LANGUAGES) {
-  test.describe(`${language} visible text and script purity`, () => {
-    test.beforeEach(async ({ page }) => {
-      await preferLanguage(page, language);
-    });
+test.describe('visible text and script purity across public routes', () => {
+  test.describe.configure({ timeout: 180_000 });
+  const SWEEP_ROUTES = PUBLIC_ROUTES.filter((r) => r !== '/book');
 
-    // `/book` is already audited for text artifacts & script purity in the `/book` block above.
-    for (const route of PUBLIC_ROUTES.filter((r) => r !== '/book')) {
-      test(`${route} has no broken text artifacts or foreign-script contamination`, async ({ page }) => {
+  for (const language of SWEEP_LANGUAGES) {
+    test(`${language}: all ${SWEEP_ROUTES.length} public routes have no broken text artifacts or foreign-script contamination`, async ({
+      page,
+    }) => {
+      await preferLanguage(page, language);
+      for (const route of SWEEP_ROUTES) {
         await gotoSettled(page, route);
         await assertVisibleTextAndScriptPurity(page, language, route);
-      });
-    }
-  });
-}
+      }
+    });
+  }
+});
 
 test.describe('LTR isolation of aviation telemetry on RTL pages', () => {
   for (const language of RTL_LANGUAGES) {

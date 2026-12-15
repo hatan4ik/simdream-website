@@ -352,6 +352,12 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
     }
   });
 
+  it('keeps Ground School checkout off lib/wix/gift-cards.ts', () => {
+    for (const file of ['app/api/ground-school/checkout/route.ts', 'lib/wix/ground-school.ts']) {
+      expect(importsValueFrom(path.join(REPO_ROOT, file), (specifier) => /(^|\/)gift-cards$/.test(specifier)), file).toBe(false);
+    }
+  });
+
   it('keeps client-hydrated and SSR 7-locale copy namespaces out of server-namespace.ts, pages, and client UI', () => {
     // server-namespace.ts loads per-locale JSON assets from disk / Cloudflare ASSETS instead of
     // importing namespace-registry.ts or any of the 7 7-locale TS registries into `.wix-worker/worker.js`.

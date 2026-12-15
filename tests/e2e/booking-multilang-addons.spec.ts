@@ -104,8 +104,12 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       page,
       schedule,
       isMobile,
-    }) => {
+    }, testInfo) => {
       test.skip(isMobile || (page.viewportSize()?.width ?? 0) < 640, 'Express Shop is desktop-only.');
+      test.skip(
+        testInfo.project.name !== 'chromium' && lang !== 'ar',
+        'Full Express Shop language sweep runs on chromium; other engines run RTL (ar) smoke.'
+      );
       const { date, startTimes } = await findMultiAddonDay(schedule, 150);
       const checkoutRequests = recordRequests(page, '/api/checkout');
 

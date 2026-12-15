@@ -10,8 +10,10 @@ import { follow, waitUntilInteractive } from './pages/hydration';
  * the selected mission into the calendar-first booking flow.
  */
 test.describe('experience flights route catalog', () => {
-  test('lists every World Trio and adventure with ICAO codes kept left-to-right', async ({ page }) => {
-    await page.goto('/experiences');
+  test('lists every World Trio & adventure with LTR ICAO codes, filters by region, and switches illustrative visual briefing', async ({
+    page,
+  }) => {
+    await page.goto('/experiences#world-routes');
     const section = page.locator('#world-routes');
     await expect(section.getByRole('heading', { level: 2, name: 'Routes, Sights & Adventures Around the World' })).toBeVisible();
     await expect(page.locator('[data-world-route]')).toHaveCount(WORLD_ROUTES.length);
@@ -19,34 +21,25 @@ test.describe('experience flights route catalog', () => {
     // Bookable trios show the catalog price; on-request routes never show a price.
     await expect(page.locator('[data-route-status="bookable"]')).toHaveCount(WORLD_ROUTES.filter((route) => route.addonId).length);
     await expect(page.locator('[data-route-status="on_request"]').first()).not.toContainText('₪');
-    const icao = page.locator('[data-world-route="route-extreme-airports"] [dir="ltr"]', { hasText: 'VQPR' });
-    await expect(icao).toBeVisible();
-  });
+    await expect(page.locator('[data-world-route="route-extreme-airports"] [dir="ltr"]', { hasText: 'VQPR' })).toBeVisible();
 
-  test('filters the trios by region', async ({ page }) => {
-    await page.goto('/experiences');
-    await page.locator('#world-routes').getByRole('button', { name: 'Israel', exact: true }).click();
-    await expect(page.locator('[data-world-route]')).toHaveCount(1);
-    await expect(page.locator('[data-world-route="route-israel-home-skies"]')).toBeVisible();
-    await page.locator('#world-routes').getByRole('button', { name: 'All regions' }).click();
-    await expect(page.locator('[data-world-route]')).toHaveCount(WORLD_ROUTES.length);
-  });
-
-  test('labels the route visual as illustrative and switches its factual route briefing', async ({ page }) => {
-    await page.goto('/experiences#world-routes');
+    // Illustrative route visual briefing switcher
     const showcase = page.locator('[data-route-visual-showcase]');
-
     await expect(showcase.getByRole('button', { name: 'VHHX • RWY 13' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(showcase.locator('[data-route-visual-illustrative-note]')).toContainText(
-      'The cockpit image is illustrative'
-    );
-
+    await expect(showcase.locator('[data-route-visual-illustrative-note]')).toContainText('The cockpit image is illustrative');
     const paro = showcase.getByRole('button', { name: 'VQPR • RWY 15' });
     await paro.click();
     await expect(paro).toHaveAttribute('aria-pressed', 'true');
     await expect(showcase.getByRole('img')).toHaveAccessibleName(
       'Illustrative cockpit image for the VQPR Runway 15 route briefing'
     );
+
+    // Region filter
+    await section.getByRole('button', { name: 'Israel', exact: true }).click();
+    await expect(page.locator('[data-world-route]')).toHaveCount(1);
+    await expect(page.locator('[data-world-route="route-israel-home-skies"]')).toBeVisible();
+    await section.getByRole('button', { name: 'All regions' }).click();
+    await expect(page.locator('[data-world-route]')).toHaveCount(WORLD_ROUTES.length);
   });
 
   test('carries a bookable trio into the order instead of opening an empty base flight', async ({ page }) => {

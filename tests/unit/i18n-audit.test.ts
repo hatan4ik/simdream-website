@@ -28,13 +28,22 @@ import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
 import { COPY_NAMESPACES, resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
 import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
+import { formatGroundSchoolTuition } from '@/components/ground-school/format-tuition';
+import {
+  GROUND_SCHOOL_ACADEMIC_HOURS,
+  GROUND_SCHOOL_FAA_REFERENCES,
+  GROUND_SCHOOL_LESSONS,
+  GROUND_SCHOOL_READING_ASSIGNMENTS,
+} from '@/lib/ground-school';
+import { GROUND_SCHOOL_COPY } from '@/lib/ground-school/copy';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import { LANGUAGES, getLocalizedAddons, getLocalizedPackages, translations, type Language } from '@/lib/i18n/translations';
+import { ALL_LANGUAGES, ARABIC_RE, EASTERN_ARABIC_DIGITS_RE, HEBREW_RE } from './_support/i18n-helpers';
 import { REPO_ROOT, literalTexts, location, parseSource, sourceFiles, walk } from './_support/source';
 
-const CODES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
-const HEBREW = /[\u0590-\u05FF]/;
-const ARABIC = /[\u0600-\u06FF]/;
+const CODES = ALL_LANGUAGES;
+const HEBREW = HEBREW_RE;
+const ARABIC = ARABIC_RE;
 const BOTH_RTL_SCRIPTS = [{ name: 'Hebrew', pattern: HEBREW }, { name: 'Arabic', pattern: ARABIC }];
 const FORBIDDEN_SCRIPTS: Record<Language, Array<{ name: string; pattern: RegExp }>> = {
   he: [{ name: 'Arabic', pattern: ARABIC }],
@@ -358,7 +367,7 @@ const FORBIDDEN_AFFIRMATIVE_CLAIMS: readonly RegExp[] = [
   /\bguaranteed (?:cure|airline job|pass)\b/i,
   /ריפוי מובטח/, /חותמת לוגבוק/, /רשיון טיס מובטח/,
 ];
-const EASTERN_ARABIC_DIGITS = /[٠-٩]/;
+const EASTERN_ARABIC_DIGITS = EASTERN_ARABIC_DIGITS_RE;
 const findUnhyphenatedHebrewPrefixes = (text: string) => [...text.matchAll(UNHYPHENATED_HEBREW_PREFIX)].map((m) => m[0].trim());
 
 describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', () => {
@@ -556,7 +565,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
         for (const [p, v] of stringLeaves(resolveNamespaceCopy(ns, lang))) if (WIX_WORD.test(v)) violations.push(`ns.${ns}.${lang}.${p}: ${JSON.stringify(v)}`);
       }
     }
-    for (const dir of ['lib/loyalty/copy', 'lib/loyalty/member-copy', 'lib/refund/copy', 'lib/legal/content']) {
+    for (const dir of ['lib/loyalty/copy', 'lib/loyalty/member-copy', 'lib/refund/copy', 'lib/legal/content', 'lib/ground-school']) {
       for (const file of sourceFiles(dir)) {
         const rel = path.relative(REPO_ROOT, file);
         if (rel.startsWith('lib/legal/content/privacy.')) continue;
@@ -564,5 +573,38 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       }
     }
     expect(violations).toEqual([]);
+  });
+
+  it('audits Ground School 7-locale copy, curriculum, materials, and formatGroundSchoolTuition for parity, script purity, Western digits, and zero Wix leaks', () => {
+    expect(GROUND_SCHOOL_LESSONS).toHaveLength(16);
+    expect(GROUND_SCHOOL_LESSONS.reduce((sum, l) => sum + l.academicHours, 0)).toBe(GROUND_SCHOOL_ACADEMIC_HOURS);
+    expect(GROUND_SCHOOL_READING_ASSIGNMENTS.length).toBeGreaterThan(0);
+    expect(GROUND_SCHOOL_FAA_REFERENCES.length).toBeGreaterThan(0);
+
+    const WIX_WORD = /\bwix\b|וויקס|ויקס|викс|ويكس/i;
+    for (const lang of CODES) {
+      const copy = GROUND_SCHOOL_COPY[lang];
+      expect(shapeOf(copy), `ground-school.${lang}`).toEqual(shapeOf(GROUND_SCHOOL_COPY.en));
+      const leaves = stringLeaves(copy, `groundSchool.${lang}`);
+      expect(leaves.filter(([, text]) => text.trim() === '')).toEqual([]);
+      for (const [p, text] of leaves) {
+        for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
+          expect(pattern.test(text), `${p} contains ${name}`).toBe(false);
+        }
+        expect(WIX_WORD.test(text), `${p} exposes Wix`).toBe(false);
+        if (lang === 'ar') expect(EASTERN_ARABIC_DIGITS.test(text), `${p} Eastern Arabic digits`).toBe(false);
+      }
+
+      const tuition = formatGroundSchoolTuition(lang);
+      expect(tuition).toMatch(/3[,. \u00A0\u202F]?806/);
+      expect(EASTERN_ARABIC_DIGITS.test(tuition), `tuition.${lang}`).toBe(false);
+    }
+
+    const staticLeaves = [
+      ...stringLeaves(GROUND_SCHOOL_LESSONS, 'curriculum'),
+      ...stringLeaves(GROUND_SCHOOL_READING_ASSIGNMENTS, 'readings'),
+      ...stringLeaves(GROUND_SCHOOL_FAA_REFERENCES, 'references'),
+    ];
+    expect(staticLeaves.filter(([, text]) => text.trim() === '' || WIX_WORD.test(text))).toEqual([]);
   });
 });

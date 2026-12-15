@@ -51,6 +51,10 @@ const FORMS: readonly FormUnderTest[] = [
     open: (page) => gotoSettled(page, '/workshops'),
   },
   {
+    form: 'ground school registration & inquiry (/ground-school)',
+    open: (page) => gotoSettled(page, '/ground-school'),
+  },
+  {
     form: 'guided wizard add-on selection (/book step 2)',
     open: (page) => openWizardStep(page, 2),
   },
@@ -156,42 +160,27 @@ test.describe('validation and error feedback', () => {
     await expect(checkoutButton(page)).toBeEnabled();
   });
 
-  test('announces a failed gift voucher purchase in an alert', async ({ page }) => {
-    const vouchers = new GiftVoucherPage(page);
-    await gotoSettled(page, '/gifts');
-    await vouchers.fill({
-      recipientName: 'Gift Recipient',
-      recipientEmail: 'gift.recipient@example.com',
-      senderName: 'Gift Sender',
-      senderEmail: 'gift.sender@example.com',
-      senderPhone: '054-555-0102',
-    });
-    const response = page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/checkout');
-
-    await vouchers.submit().click();
-
-    expect((await response).status()).toBe(503);
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE })).toBeVisible();
-  });
-
-  test('accepts a gift voucher order that leaves the optional recipient email empty', async ({ page }) => {
+  test('announces a failed gift voucher purchase in an alert (with and without optional recipient email)', async ({ page }) => {
     const vouchers = new GiftVoucherPage(page);
     await gotoSettled(page, '/gifts');
     await expect(page.getByText(translations.en.vouchers.recipientEmailHint)).toBeVisible();
-    await vouchers.fill({
-      recipientName: 'Gift Recipient',
-      recipientEmail: '',
-      senderName: 'Gift Sender',
-      senderEmail: 'gift.sender@example.com',
-      senderPhone: '054-555-0102',
-    });
-    const response = page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/checkout');
 
-    await vouchers.submit().click();
+    for (const recipientEmail of ['gift.recipient@example.com', '']) {
+      await vouchers.fill({
+        recipientName: 'Gift Recipient',
+        recipientEmail,
+        senderName: 'Gift Sender',
+        senderEmail: 'gift.sender@example.com',
+        senderPhone: '054-555-0102',
+      });
+      const response = page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/checkout');
 
-    // With payments disabled the only acceptable outcome is the payments-unavailable notice, never a validation error.
-    expect((await response).status()).toBe(503);
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE })).toBeVisible();
+      await vouchers.submit().click();
+
+      // With payments disabled the only acceptable outcome is the payments-unavailable notice, never a validation error.
+      expect((await response).status()).toBe(503);
+      await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE })).toBeVisible();
+    }
   });
 
   test('announces a failed workshop inquiry to screen readers', async ({ page }) => {

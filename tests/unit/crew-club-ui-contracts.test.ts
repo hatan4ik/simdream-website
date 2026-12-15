@@ -59,11 +59,13 @@ import { CREW_CLUB_MEMBER_COPY } from '@/lib/loyalty/member-copy';
 import { CREW_CLUB_PHASE2_COPY } from '@/lib/loyalty/phase2-copy';
 import { CONVERTER_SHORT_LABELS, getConverterShortLabels, getPtsUnit } from '@/lib/loyalty/points-unit';
 import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
+import {
+  ALL_LANGUAGES,
+  ARABIC_RE as ARABIC,
+  EASTERN_ARABIC_DIGITS_RE as EASTERN_ARABIC_DIGITS,
+  HEBREW_RE as HEBREW,
+} from './_support/i18n-helpers';
 
-const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
-const HEBREW = /[\u0590-\u05FF]/;
-const ARABIC = /[\u0600-\u06FF]/;
-const EASTERN_ARABIC_DIGITS = /[\u0660-\u0669]/;
 const UNHYPHENATED_HEBREW_PREFIX = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/;
 const CAPTAIN_RANK = CREW_RANKS.find((r) => r.id === 'captain')!;
 

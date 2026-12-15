@@ -155,3 +155,10 @@ export function countOrphanGapMinutes(dateString: string, bookings: readonly Boo
   }
   return orphanGapMinutes;
 }
+
+/** Shared default date & Wix time-slot fixture for capacity-preserving availability suites. */
+export const WIX_CAPACITY_TEST_DATE = '2026-12-27';
+
+export function wixTimeSlot(start: string, end: string, date = WIX_CAPACITY_TEST_DATE) {
+  return { localStartDate: `${date}T${start}:00`, localEndDate: `${date}T${end}:00`, bookable: true };
+}

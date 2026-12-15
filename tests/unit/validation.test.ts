@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
   CHECKOUT_CONSENT_LANGUAGES,
+  groundSchoolCheckoutSchema,
   validationError,
   voucherCheckoutSchema,
   voucherConsentSchema,
@@ -198,6 +199,35 @@ describe('workshop inquiry schema', () => {
 
   it.each([1, 500])('accepts a workshop team of %i', (teamSize) => {
     expect(workshopInquirySchema.safeParse({ ...workshop, teamSize }).success).toBe(true);
+  });
+});
+
+describe('groundSchoolCheckoutSchema', () => {
+  const base = {
+    fullName: 'Dana Candidate',
+    email: 'dana@example.test',
+    phone: '+972501234567',
+    pathway: 'faa' as const,
+    modality: 'hybrid' as const,
+    consent: validConsentBody('en'),
+  };
+
+  it('accepts a valid Ground School checkout command', () => {
+    expect(failedFields(groundSchoolCheckoutSchema, base)).toEqual([]);
+  });
+
+  it.each([
+    ['unknown pathway', { pathway: 'caa' }, ['pathway']],
+    ['unknown modality', { modality: 'remote' }, ['modality']],
+    ['stale legalVersion', { consent: { ...validConsentBody(), legalVersion: '2025-01-01' } }, ['consent.legalVersion']],
+    ['stale consentVersion', { consent: { ...validConsentBody(), consentVersion: '2025-01-01.1' } }, ['consent.consentVersion']],
+    [
+      'stale legalVersion + consentVersion',
+      { consent: { ...validConsentBody(), legalVersion: '2025-01-01', consentVersion: '2025-01-01.1' } },
+      ['consent.legalVersion', 'consent.consentVersion'],
+    ],
+  ])('rejects %s', (_label, overrides, expectedFields) => {
+    expect(failedFields(groundSchoolCheckoutSchema, { ...base, ...overrides })).toEqual(expectedFields);
   });
 });
 

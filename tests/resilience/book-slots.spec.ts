@@ -52,16 +52,18 @@ async function selectedCalendarDate(page: Parameters<typeof openBookingPage>[0])
 
 test.describe('/book when the slots API fails', () => {
   for (const mode of FAILURE_MODES) {
-    test(`keeps the page usable, offers another date, and explains departures could not be loaded (${mode.name}) (REL-10)`, async ({
+    test(`keeps the page usable, explains departures could not be loaded, and recovers on retry (${mode.name}) (REL-10)`, async ({
       page,
       baseURL,
     }) => {
-      let failuresServed = 0;
+      let healthy = false;
+      const requested: string[] = [];
       await openBookingPage(page, baseURL, async (route) => {
+        requested.push(requestedDate(route.request()));
+        if (healthy) return fulfillOpenSlots(route);
         await mode.fail(route);
-        failuresServed += 1;
       });
-      await expect.poll(() => failuresServed).toBeGreaterThan(0);
+      await expect.poll(() => requested.length).toBeGreaterThan(0);
       await settleFrames(page);
 
       await expect(page.getByText(/could(n['’]t| not) load|unable to load|temporarily unavailable/i)).toBeVisible();
@@ -71,6 +73,17 @@ test.describe('/book when the slots API fails', () => {
       // the next-week arrow is the durable route to another available date.
       await expect(page.locator('[data-calendar-next-week]')).toBeEnabled();
       await expect(checkoutButton(page)).toBeEnabled();
+
+      // Retry reloads departures for the same date once healthy again.
+      healthy = true;
+      const firstDate = requested[0]!;
+      const countBeforeRetry = requested.length;
+      const retry = page.getByRole('button', { name: /retry|try again/i });
+      await expect(retry).toBeVisible();
+      await retry.click();
+      await expect.poll(() => requested.length).toBeGreaterThan(countBeforeRetry);
+      expect(requested.at(-1)).toBe(firstDate);
+      await expectDepartureSelected(page);
     });
   }
 
@@ -126,24 +139,6 @@ test.describe('/book when the slots API fails', () => {
 
     const [firstOpen] = openStartTimes((await recovered).url());
     await expect(slotButton(page, firstOpen)).toBeEnabled();
-    await expectDepartureSelected(page);
-  });
-
-  test('offers a retry that reloads departures for the same date (REL-10)', async ({ page, baseURL }) => {
-    let healthy = false;
-    const requested: string[] = [];
-    await openBookingPage(page, baseURL, (route) => {
-      requested.push(requestedDate(route.request()));
-      return healthy ? fulfillOpenSlots(route) : failWith500(route);
-    });
-    await expect.poll(() => requested.length).toBe(1);
-    healthy = true;
-
-    const retry = page.getByRole('button', { name: /retry|try again/i });
-    await expect(retry).toBeVisible();
-    await retry.click();
-
-    await expect.poll(() => requested).toEqual([requested[0], requested[0]]);
     await expectDepartureSelected(page);
   });
 });
@@ -332,31 +327,22 @@ test.describe('/book when the slots API is slow', () => {
 });
 
 test.describe('/book default week calendar', () => {
-  test('defaults to a week strip with its seven upcoming dates selectable (control)', async ({ page, baseURL }) => {
-    const midNovember = new Date('2026-11-10T12:00:00+02:00');
-    await page.clock.setFixedTime(midNovember);
-    await openBookingPage(page, baseURL);
-    await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(visibleWeekDates.bind(null, page)).toContain('2026-11-10');
+  for (const { label, iso, expectedDate } of [
+    { label: 'defaults to a week strip with its seven upcoming dates selectable (control)', iso: '2026-11-10T12:00:00+02:00', expectedDate: '2026-11-10' },
+    { label: 'keeps upcoming dates unique across the October DST change (REL-14)', iso: '2026-10-20T12:00:00+03:00', expectedDate: '2026-10-20' },
+  ] as const) {
+    test(label, async ({ page, baseURL }) => {
+      await page.clock.setFixedTime(new Date(iso));
+      await openBookingPage(page, baseURL);
+      await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(visibleWeekDates.bind(null, page)).toContain(expectedDate);
 
-    const visibleDates = await visibleWeekDates(page);
-    expect(visibleDates).toHaveLength(7);
-    expect([...new Set(visibleDates)]).toHaveLength(7);
-    expect(visibleDates).toContain('2026-11-10');
-  });
-
-  test('keeps upcoming dates unique across the October DST change (REL-14)', async ({ page, baseURL }) => {
-    const beforeFallBack = new Date('2026-10-20T12:00:00+03:00');
-    await page.clock.setFixedTime(beforeFallBack);
-    await openBookingPage(page, baseURL);
-    await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(visibleWeekDates.bind(null, page)).toContain('2026-10-20');
-
-    const visibleDates = await visibleWeekDates(page);
-    expect(visibleDates).toHaveLength(7);
-    expect([...new Set(visibleDates)]).toHaveLength(7);
-    expect(visibleDates).toContain('2026-10-20');
-  });
+      const visibleDates = await visibleWeekDates(page);
+      expect(visibleDates).toHaveLength(7);
+      expect([...new Set(visibleDates)]).toHaveLength(7);
+      expect(visibleDates).toContain(expectedDate);
+    });
+  }
 });
 
 test.describe('/book week calendar navigation', () => {

@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { FlightAddon } from '@/types';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { getLocalizedPackages, type Language } from '@/lib/i18n/translations';
+import { getLocalizedPackages } from '@/lib/i18n/translations';
 import { generateKantorovichSlots, minutesToTime, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import {
   addMinutesToTime,
@@ -13,10 +13,10 @@ import {
   pruneAddonsExceedingSlot,
   sanitizePackageTitle,
 } from '@/lib/scheduler/mission-calculator';
+import { ALL_LANGUAGES } from './_support/i18n-helpers';
 import { WEEKDAY_DATES } from './_support/scheduler';
 
 const DEFAULT_MAX_SLOT_MINUTES = 180;
-const LANGUAGES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es'];
 
 const addonArb = (id: string) =>
   fc.record({
@@ -366,8 +366,8 @@ describe('sanitizePackageTitle', () => {
   });
 
   it('is idempotent for every catalog title in every language', () => {
-    const titles = LANGUAGES.flatMap((language) => getLocalizedPackages(language).map((pkg) => pkg.title));
-    expect(titles).toHaveLength(LANGUAGES.length * SIMULATOR_PACKAGES.length);
+    const titles = ALL_LANGUAGES.flatMap((language) => getLocalizedPackages(language).map((pkg) => pkg.title));
+    expect(titles).toHaveLength(ALL_LANGUAGES.length * SIMULATOR_PACKAGES.length);
     expect(titles.filter((title) => sanitizePackageTitle(sanitizePackageTitle(title)) !== sanitizePackageTitle(title))).toEqual([]);
   });
 });

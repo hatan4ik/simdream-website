@@ -4,7 +4,7 @@ import { translations } from '@/lib/i18n/translations';
 import { BIRTHDAY_CHECKOUT_COPY } from '@/lib/discounts/birthday/copy';
 import { CHECKOUT_EXTRAS_COPY } from '@/lib/booking/client/extras-copy';
 import { CONSENT_COPY } from '@/lib/legal';
-import { completeBookingExtras, noDiscountBirthDate, sameMonthBirthDate } from '../support/booking-extras';
+import { noDiscountBirthDate, sameMonthBirthDate } from '../support/booking-extras';
 import { mockWixAuthoritativeSlots } from '../support/playwright-routes';
 import { expect, recordRequests, test } from './fixtures';
 import type { BookingPage } from './pages/booking-page';
@@ -61,7 +61,7 @@ for (const view of ['wizard', 'storefront'] as const) {
       test.skip(view === 'storefront' && isMobile, 'Phones never expose the Express Shop.');
     });
 
-    test('keeps the confirmation unchecked and blocks payment until ticked, announcing and focusing it', async ({
+    test('requires pilot date of birth and unchecked checkout confirmation, focusing and announcing each before payment', async ({
       page,
       booking,
       schedule,
@@ -70,40 +70,15 @@ for (const view of ['wizard', 'storefront'] as const) {
       await openPilotStep(booking, schedule, view);
       const checkoutRequests = recordRequests(page, '/api/checkout');
       const ui = views(booking, view);
-      await ui.fillPilot(PILOT, { consent: false });
+
+      // 1. Missing pilot DOB (with consent ticked) focuses DOB and announces BIRTHDAY.required.
+      await ui.fillPilot(PILOT, false);
       await expect(page.locator('[data-consent-agreement] input[type="checkbox"]').filter({ visible: true })).toHaveCount(1);
       await expect(page.locator('[data-consent-agreement="media"]')).toHaveCount(0);
       await expect(agreement(page)).not.toBeChecked();
-
-      await tap(ui.submit(), isMobile);
-
-      // The failure is announced once in the page's alert; inline error appears and focus lands on the box.
-      await expect(page.getByRole('alert').filter({ hasText: CONSENT.rules.error })).toHaveCount(1);
-      await expect(page.locator('[data-consent-agreement="rules"] [data-consent-error]')).toHaveText(CONSENT.rules.error);
-      await expect(agreement(page)).toBeFocused();
-      await expect(agreement(page)).toHaveAttribute('aria-invalid', 'true');
-      await expect(agreement(page)).toHaveAccessibleName(CONSENT.rules.ariaLabel);
-      await expect(agreement(page)).toHaveAccessibleDescription(new RegExp(CONSENT.rules.error.slice(0, 20)));
-      expect(checkoutRequests).toHaveLength(0);
-
-      // With the unified confirmation ticked the client validation passes and reports that Wix checkout is required offline.
-      await agreement(page).check();
-      await tap(ui.submit(), isMobile);
-      await expect(
-        page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
-      ).toBeVisible();
-      expect(checkoutRequests).toHaveLength(0);
-    });
-
-    test('requires the pilot date of birth, focusing and announcing the field', async ({ page, booking, schedule, isMobile }) => {
-      await openPilotStep(booking, schedule, view);
-      const checkoutRequests = recordRequests(page, '/api/checkout');
-      const ui = views(booking, view);
-      await ui.fillPilot(PILOT, false);
       await agreement(page).check();
 
       await tap(ui.submit(), isMobile);
-
       await expect(birthDate(page)).toBeFocused();
       await expect(page.getByRole('alert').filter({ hasText: BIRTHDAY.required })).toHaveCount(1);
       await expect(page.locator('[data-birthday-error-region]')).toHaveText(BIRTHDAY.required);
@@ -113,6 +88,27 @@ for (const view of ['wizard', 'storefront'] as const) {
       await expect(birthDate(page)).toHaveAttribute('dir', 'ltr');
       await expect(birthDate(page)).toHaveAttribute('min', /^\d{4}-\d{2}-\d{2}$/);
       await expect(birthDate(page)).toHaveAttribute('max', /^\d{4}-\d{2}-\d{2}$/);
+      expect(checkoutRequests).toHaveLength(0);
+
+      // 2. With DOB filled and consent unchecked, submit focuses consent checkbox and announces CONSENT.rules.error.
+      await agreement(page).uncheck();
+      await birthDate(page).fill(noDiscountBirthDate());
+      await tap(ui.submit(), isMobile);
+
+      await expect(page.getByRole('alert').filter({ hasText: CONSENT.rules.error })).toHaveCount(1);
+      await expect(page.locator('[data-consent-agreement="rules"] [data-consent-error]')).toHaveText(CONSENT.rules.error);
+      await expect(agreement(page)).toBeFocused();
+      await expect(agreement(page)).toHaveAttribute('aria-invalid', 'true');
+      await expect(agreement(page)).toHaveAccessibleName(CONSENT.rules.ariaLabel);
+      await expect(agreement(page)).toHaveAccessibleDescription(new RegExp(CONSENT.rules.error.slice(0, 20)));
+      expect(checkoutRequests).toHaveLength(0);
+
+      // 3. With both DOB and unified confirmation provided, client validation passes to Wix checkout authority.
+      await agreement(page).check();
+      await tap(ui.submit(), isMobile);
+      await expect(
+        page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
+      ).toBeVisible();
       expect(checkoutRequests).toHaveLength(0);
     });
 
@@ -216,22 +212,6 @@ test.describe('the unified checkout consent in checkout', () => {
     await popup.close();
     await expect(ui.pilotName()).toHaveValue(PILOT.name);
     await expect(ui.pilotEmail()).toHaveValue(PILOT.email);
-  });
-
-  test('passes client validation when confirmation and birth date are filled through the helper (positive control)', async ({
-    page,
-    booking,
-    schedule,
-  }) => {
-    await openPilotStep(booking, schedule, 'wizard');
-    await booking.wizard.fillPilot(PILOT, false);
-    await completeBookingExtras(page);
-
-    await booking.wizard.submit().click();
-
-    await expect(
-      page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
-    ).toBeVisible();
   });
 });
 
