@@ -53,11 +53,13 @@ import {
 } from '@/lib/loyalty';
 import { DASHBOARD_VOUCHERS_COPY, getDashboardVouchersCopy, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { POINTS_GUIDE_COPY, getPointsGuideCopy, type PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import {
+  ALL_LANGUAGES as LOCALES,
+  ARABIC_RE as ARABIC_SCRIPT,
+  EASTERN_ARABIC_DIGITS_RE as EASTERN_ARABIC_DIGITS,
+  HEBREW_RE as HEBREW_SCRIPT,
+} from './_support/i18n-helpers';
 
-const LOCALES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
-const HEBREW_SCRIPT = /[\u0590-\u05FF]/;
-const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
-const EASTERN_ARABIC_DIGITS = /[\u0660-\u0669]/;
 const UNHYPHENATED_HEBREW_PREFIX = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/g;
 const FORBIDDEN_CLAIMS = [
   /\bstripe\b/i, /\barcade\b/i, /\bamusement ride\b/i, /\bplastic toy\b/i, /\btherapy\b/i,

@@ -26,9 +26,7 @@ function assertApprovedMediaAsset(
   }
 }
 import { WORLD_ROUTES } from '@/lib/data/experience-routes';
-import type { Language } from '@/lib/i18n/translations';
-
-const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
+import { ALL_LANGUAGES } from './_support/i18n-helpers';
 
 const BLOG_MEDIA_URLS: ReadonlySet<string> = new Set(
   (JSON.parse(readFileSync(join(process.cwd(), 'public/data/blog-posts.json'), 'utf-8')) as Array<{ coverImage?: string }>)

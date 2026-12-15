@@ -38,7 +38,9 @@ test.describe('Offers & Benefits page', () => {
     });
   }
 
-  test('anchors the birthday explanation at #birthday for the checkout link', async ({ page }) => {
+  test('anchors #birthday, derives every offer card from registries, and evaluates eligible/ineligible/invalid birthday dates without storing PII', async ({
+    page,
+  }) => {
     await preferLanguage(page, 'en');
     await page.goto('/offers#birthday');
 
@@ -47,11 +49,6 @@ test.describe('Offers & Benefits page', () => {
     await expect(section.getByRole('heading', { level: 2 })).toContainText(`${BIRTHDAY_DISCOUNT_PERCENT}%`);
     await expect(section.locator('ol li')).toHaveCount(3);
     await expect(page.locator('[data-offers-cta]').getByRole('link', { name: OFFERS_COPY.en.ctaButton })).toHaveAttribute('href', '/book');
-  });
-
-  test('states the other offers from the registries, never retyped', async ({ page }) => {
-    await preferLanguage(page, 'en');
-    await page.goto('/offers');
 
     const promo = getDaytimePromotion();
     const pro = getProTrackSavingRange();
@@ -64,61 +61,46 @@ test.describe('Offers & Benefits page', () => {
     await expect(page.locator('[data-offer-card="pro-tracks"] a')).toHaveAttribute('href', '/pro#pro-tracks');
     await expect(page.locator('[data-offer-card="vouchers"]')).toContainText(`${ils(gifts.minIls)} to ${ils(gifts.maxIls)}`);
     await expect(page.locator('[data-offer-card="vouchers"] a')).toHaveAttribute('href', '/gifts');
-  });
 
-  // Pure calendar edge math (grace windows, year rollover, Feb 29, DST) is exhaustively
-  // property-tested in tests/unit/birthday/evaluate.test.ts; browser specs verify real UI wiring.
-  test.describe('birthday calculator', () => {
-    test.beforeEach(async ({ page }) => {
-      await preferLanguage(page, 'en');
-      await page.goto('/offers');
-      await waitUntilInteractive(page.locator('[data-birthday-input="birth"]'));
+    // Pure calendar edge math is property-tested in tests/unit/birthday/evaluate.test.ts; verify real UI wiring here.
+    await waitUntilInteractive(page.locator('[data-birthday-input="birth"]'));
+    await expect(page.locator('[data-birthday-input="flight"]')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+    await expect(page.locator('[data-birthday-result]')).toContainText(OFFERS_COPY.en.calcPrompt);
+
+    const nonGetRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() !== 'GET') nonGetRequests.push(`${request.method()} ${request.url()}`);
     });
-
-    const check = async (page: import('@playwright/test').Page, birth: string, flight: string) => {
+    const check = async (birth: string, flight: string) => {
       await page.locator('[data-birthday-input="birth"]').fill(birth);
       await page.locator('[data-birthday-input="flight"]').fill(flight);
     };
 
-    test('prices eligible flights through the engine without sending or storing birth dates', async ({ page }) => {
-      await expect(page.locator('[data-birthday-input="flight"]')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
-      await expect(page.locator('[data-birthday-result]')).toContainText(OFFERS_COPY.en.calcPrompt);
+    await check('1990-11-15', '2026-11-20');
+    await expect(page.locator('[data-birthday-verdict="eligible"]')).toContainText(`${BIRTHDAY_DISCOUNT_PERCENT}% applies`);
+    const rows = page.locator('[data-birthday-prices] li');
+    const eligible = getBirthdayEligiblePackages();
+    await expect(rows).toHaveCount(eligible.length);
+    const localized = getLocalizedPackages('en');
+    for (const entry of eligible) {
+      const price = applyBirthdayDiscount(entry.priceIls, entry.discountPercent);
+      const title = localized.find((pkg) => pkg.id === entry.id)!.title;
+      const row = rows.filter({ hasText: title });
+      await expect(row).toContainText(ils(price.subtotalIls));
+      await expect(row).toContainText(ils(price.totalIls));
+    }
+    await expect(page.locator('[data-birthday-result]')).toContainText('1 November 2026');
+    expect(nonGetRequests).toEqual([]);
+    const stored = await page.evaluate(() => JSON.stringify({ ...window.localStorage, ...window.sessionStorage }));
+    expect(stored).not.toContain('1990');
 
-      const nonGetRequests: string[] = [];
-      page.on('request', (request) => {
-        if (request.method() !== 'GET') nonGetRequests.push(`${request.method()} ${request.url()}`);
-      });
+    await check('1990-10-28', '2026-11-12');
+    await expect(page.locator('[data-birthday-verdict="not-eligible"]')).toContainText('Not for this date');
+    await expect(page.locator('[data-birthday-verdict="not-eligible"]')).toContainText('11 November 2026');
 
-      await check(page, '1990-11-15', '2026-11-20');
-
-      const verdict = page.locator('[data-birthday-verdict="eligible"]');
-      await expect(verdict).toContainText(`${BIRTHDAY_DISCOUNT_PERCENT}% applies`);
-      const rows = page.locator('[data-birthday-prices] li');
-      const eligible = getBirthdayEligiblePackages();
-      await expect(rows).toHaveCount(eligible.length);
-      const localized = getLocalizedPackages('en');
-      for (const entry of eligible) {
-        const price = applyBirthdayDiscount(entry.priceIls, entry.discountPercent);
-        const title = localized.find((pkg) => pkg.id === entry.id)!.title;
-        const row = rows.filter({ hasText: title });
-        await expect(row).toContainText(ils(price.subtotalIls));
-        await expect(row).toContainText(ils(price.totalIls));
-      }
-      await expect(page.locator('[data-birthday-result]')).toContainText('1 November 2026');
-      expect(nonGetRequests).toEqual([]);
-      const stored = await page.evaluate(() => JSON.stringify({ ...window.localStorage, ...window.sessionStorage }));
-      expect(stored).not.toContain('1990');
-    });
-
-    test('renders ineligible and invalid date verdicts without pricing', async ({ page }) => {
-      await check(page, '1990-10-28', '2026-11-12');
-      await expect(page.locator('[data-birthday-verdict="not-eligible"]')).toContainText('Not for this date');
-      await expect(page.locator('[data-birthday-verdict="not-eligible"]')).toContainText('11 November 2026');
-
-      await check(page, '2024-01-01', '2026-11-20');
-      await expect(page.locator('[data-birthday-verdict="invalid"]')).toContainText('at least 10 years old');
-      await expect(page.locator('[data-birthday-prices]')).toHaveCount(0);
-    });
+    await check('2024-01-01', '2026-11-20');
+    await expect(page.locator('[data-birthday-verdict="invalid"]')).toContainText('at least 10 years old');
+    await expect(page.locator('[data-birthday-prices]')).toHaveCount(0);
   });
 
   test.describe('checkout capability', () => {

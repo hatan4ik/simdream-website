@@ -46,20 +46,24 @@ async function postDirectly(body: unknown) {
 }
 
 let sent: Array<{ to: string; replyTo?: string; subject: string; html: string }>;
-function mockMail(failures: { staff?: boolean; customer?: boolean } = {}) {
+async function mockMail(failures: { staff?: boolean; customer?: boolean } = {}) {
   sent = [];
-  const send = vi.fn(async (message: { to: string; replyTo?: string; subject: string; html: string }) => {
-    const toStaff = message.to === 'desk@simdream.co.il';
-    if ((toStaff && failures.staff) || (!toStaff && failures.customer)) {
-      throw new Error('SendGrid responded 503 for secret@example.test');
+  const sendgridTransport = await import('@/lib/sendgrid-transport');
+  const send = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockImplementation(
+    async (message: Parameters<typeof sendgridTransport.sendSendgridMail>[0]) => {
+      const to = typeof message.to === 'string' ? message.to : '';
+      const toStaff = to === 'desk@simdream.co.il';
+      if ((toStaff && failures.staff) || (!toStaff && failures.customer)) {
+        throw new Error('SendGrid responded 503 for secret@example.test');
+      }
+      sent.push({
+        to,
+        replyTo: typeof message.replyTo === 'string' ? message.replyTo : undefined,
+        subject: message.subject,
+        html: message.html,
+      });
     }
-    sent.push(message);
-    return [{ statusCode: 202 }, {}];
-  });
-  vi.doMock('@/lib/sendgrid-transport', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@/lib/sendgrid-transport')>();
-    return { ...actual, sendSendgridMail: send };
-  });
+  );
   return { sent, send };
 }
 
@@ -69,7 +73,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.doUnmock('@/lib/sendgrid-transport');
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   vi.doUnmock('@/lib/refund/server');
 });
 
@@ -150,8 +155,8 @@ describe('POST /api/refund-requests', () => {
 
   describe('rejects what it should', () => {
     it('rejects a filled honeypot with a generic 400 without emailing the desk or leaking the field name', async () => {
-      mockMail();
-      await loadApp({ env: MAIL_ENV });
+      await loadApp({ reuseModules: true, env: MAIL_ENV });
+      await mockMail();
       const api = await routes();
 
       const response = await api.post(submission({ [HONEYPOT_FIELD]: 'https://spam.example' }));
@@ -222,8 +227,8 @@ describe('POST /api/refund-requests', () => {
 
 describe('email', () => {
   it('emails the desk (Reply-To the customer) and does not relay third-party acknowledgement emails for unverified submissions', async () => {
-    mockMail();
-    await loadApp({ env: MAIL_ENV });
+    await loadApp({ reuseModules: true, env: MAIL_ENV });
+    await mockMail();
     const api = await routes();
 
     const response = await api.post(submission({ language: 'fr', contactName: 'Zoé <b>Pilot</b>' }));
@@ -240,8 +245,8 @@ describe('email', () => {
   });
 
   it('never emails unverified Arabic or Hebrew callers, only notifying the desk', async () => {
-    mockMail();
-    await loadApp({ env: MAIL_ENV });
+    await loadApp({ reuseModules: true, env: MAIL_ENV });
+    await mockMail();
     const api = await routes();
     const arRes = await api.post(submission({ language: 'ar', email: 'ar@pilots.test' }));
     const heRes = await api.post(submission({ language: 'he', email: 'he@pilots.test' }));
@@ -254,8 +259,8 @@ describe('email', () => {
   });
 
   it('answers 201 with acknowledged: false on unverified submissions even if customer mail would fail', async () => {
-    mockMail({ customer: true });
-    await loadApp({ env: MAIL_ENV });
+    await loadApp({ reuseModules: true, env: MAIL_ENV });
+    await mockMail({ customer: true });
     const api = await routes();
 
     const response = await api.post(submission());
@@ -265,8 +270,8 @@ describe('email', () => {
   });
 
   it('honours REFUND_NOTIFY_EMAIL for the team inbox', async () => {
-    mockMail();
-    await loadApp({ env: { ...MAIL_ENV, REFUND_NOTIFY_EMAIL: 'refunds@simdream.test' } });
+    await loadApp({ reuseModules: true, env: { ...MAIL_ENV, REFUND_NOTIFY_EMAIL: 'refunds@simdream.test' } });
+    await mockMail();
     const api = await routes();
     await api.post(submission());
     expect(sent.some((mail) => mail.to === 'refunds@simdream.test')).toBe(true);
@@ -274,9 +279,9 @@ describe('email', () => {
   });
 
   it('keeps personal data out of the logs when mail fails', async () => {
-    mockMail({ staff: true, customer: true });
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    await loadApp({ env: MAIL_ENV });
+    await loadApp({ reuseModules: true, env: MAIL_ENV });
+    await mockMail({ staff: true, customer: true });
     const api = await routes();
 
     expect((await api.post(submission())).status).toBe(503);
@@ -290,12 +295,10 @@ describe('email', () => {
 
 describe('production fail-closed and delivery', () => {
   it('answers 503 with the desk contact and sends nothing when SendGrid is unconfigured in production', async () => {
-    const send = vi.fn();
-    vi.doMock('@/lib/sendgrid-transport', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('@/lib/sendgrid-transport')>();
-      return { ...actual, sendSendgridMail: send };
-    });
+    // Fresh module load so module-scoped `isProduction` evaluates under NODE_ENV=production.
     await loadApp({ env: PRODUCTION });
+    const sendgridTransport = await import('@/lib/sendgrid-transport');
+    const send = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
 
     const response = await postDirectly(submission());
 
@@ -309,8 +312,8 @@ describe('production fail-closed and delivery', () => {
   });
 
   it('answers 503 when staff email fails', async () => {
-    mockMail({ staff: true });
-    await loadApp({ env: { ...PRODUCTION, ...MAIL_ENV } });
+    await loadApp({ reuseModules: true, env: { ...PRODUCTION, ...MAIL_ENV } });
+    await mockMail({ staff: true });
 
     const response = await postDirectly(submission());
 
@@ -319,15 +322,15 @@ describe('production fail-closed and delivery', () => {
   });
 
   it('throttles abuse with 429 in production', async () => {
-    mockMail();
-    await loadApp({ env: { ...PRODUCTION, ...MAIL_ENV } });
+    await loadApp({ reuseModules: true, env: { ...PRODUCTION, ...MAIL_ENV } });
+    await mockMail();
     for (let index = 0; index < 4; index += 1) expect((await postDirectly(submission())).status).toBe(201);
     expect((await postDirectly(submission())).status).toBe(429);
   });
 
   it('counts as received once the desk was emailed and deduplicates retries by clientRequestId', async () => {
-    const { sent: prodSent } = mockMail();
-    await loadApp({ env: { ...PRODUCTION, ...MAIL_ENV } });
+    await loadApp({ reuseModules: true, env: { ...PRODUCTION, ...MAIL_ENV } });
+    const { sent: prodSent } = await mockMail();
     const body = submission();
 
     const first = await postDirectly(body);

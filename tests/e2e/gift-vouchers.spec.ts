@@ -43,9 +43,19 @@ test.describe('gift vouchers', () => {
     expect(checkoutRequests).toHaveLength(0);
   });
 
-  test('explains that online payment is unavailable and keeps the order details', async ({ page, vouchers }) => {
+  test('requires explicit consent, explains online payment is unavailable, and keeps order details', async ({ page, vouchers }) => {
+    const checkoutRequests = recordRequests(page, '/api/checkout');
     await vouchers.goto();
-    await vouchers.fill(ORDER);
+    await expect(vouchers.consentCheckbox()).not.toBeChecked();
+
+    await vouchers.fill(ORDER, { acceptConsent: false });
+    await vouchers.submit().click();
+    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toBeVisible();
+    await expect(vouchers.consentCheckbox()).toBeFocused();
+    expect(checkoutRequests).toHaveLength(0);
+
+    await vouchers.consentCheckbox().check();
+    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toHaveCount(0);
 
     const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await vouchers.submit().click();
@@ -73,22 +83,6 @@ test.describe('gift vouchers', () => {
     await expect(vouchers.senderEmail()).toHaveValue(ORDER.senderEmail);
   });
 
-  test('requires explicit unchecked checkout consent before submitting /gifts checkout', async ({ page, vouchers }) => {
-    const checkoutRequests = recordRequests(page, '/api/checkout');
-    await vouchers.goto();
-    await expect(vouchers.consentCheckbox()).not.toBeChecked();
-
-    await vouchers.fill(ORDER, { acceptConsent: false });
-    await vouchers.submit().click();
-
-    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toBeVisible();
-    await expect(vouchers.consentCheckbox()).toBeFocused();
-    expect(checkoutRequests).toHaveLength(0);
-
-    await vouchers.consentCheckbox().check();
-    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toHaveCount(0);
-  });
-
   test('accepts an order without the optional recipient email (E2E-2)', async ({ page, vouchers }) => {
     await vouchers.goto();
     await vouchers.fill({ ...ORDER, recipientEmail: '' });
@@ -102,8 +96,15 @@ test.describe('gift vouchers', () => {
     await expect(page.getByText('Invalid request.')).toHaveCount(0);
   });
 
-  test('keeps named, priced flight certificates and defaults flexible gift cards to ₪100 (Ivory)', async ({ page, vouchers }) => {
+  test('switches between Certificate and Gift Card modes, syncs all 7 swatches/chips, and restores Certificate UI', async ({
+    page,
+    vouchers,
+  }) => {
     await vouchers.goto();
+    const valueTitle = page.getByRole('heading', { level: 2, name: '1. Choose Your Gift Value' });
+    const certificateDetails = page.getByRole('heading', { level: 2, name: '2. Personalize Gift Details' });
+    await expect(valueTitle).toBeVisible();
+    await expect(certificateDetails).toBeVisible();
 
     // Certificate mode remains a package purchase: every service name is paired with its package price.
     await expect(page.getByText('SIM DREAM FLIGHT GIFT CERTIFICATE')).toBeVisible();
@@ -115,25 +116,61 @@ test.describe('gift vouchers', () => {
     ]) {
       await expect(vouchers.tier(service)).toContainText(ilsPattern(amount));
     }
-
-    // Certificate mode is active by default and displays the exact selected package amount.
     await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(690));
 
-    // Flexible money cards have their own intentional denomination ladder, defaulting to ₪100.
+    // Switch to Gift Card mode: swaps headings, hides package picker, defaults to ₪100 (Ivory).
     await vouchers.formatCard().click();
+    await expect(valueTitle).toHaveCount(0);
+    await expect(certificateDetails).toHaveCount(0);
+    await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Quick-Select Gift Card Balance' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toBeVisible();
     await expect(page.getByText('SIM DREAM FLIGHT DECK GIFT CARD')).toBeVisible();
-    const giftCardPresets = page.locator('[data-gift-card-presets]');
-    await expect(giftCardPresets.getByRole('button', { name: ilsPattern(100) })).toHaveAttribute('aria-pressed', 'true');
+
+    const presets = page.locator('[data-gift-card-presets]');
+    const credit = page.locator('[data-gift-card-credit]');
+    await expect(presets.getByRole('button', { name: ilsPattern(100) })).toHaveAttribute('aria-pressed', 'true');
     for (const amount of [50, 100, 200, 300, 500, 700, 1000]) {
-      await expect(giftCardPresets.getByRole('button', { name: ilsPattern(amount) })).toBeVisible();
+      await expect(presets.getByRole('button', { name: ilsPattern(amount) })).toBeVisible();
     }
-    await expect(giftCardPresets.getByRole('button', { name: ilsPattern(250) })).toHaveCount(0);
-    await expect(giftCardPresets.getByRole('button', { name: ilsPattern(750) })).toHaveCount(0);
+    await expect(presets.getByRole('button', { name: ilsPattern(250) })).toHaveCount(0);
+    await expect(presets.getByRole('button', { name: ilsPattern(750) })).toHaveCount(0);
     await expect(vouchers.submit()).toHaveText(ilsPattern(100));
 
-    await giftCardPresets.getByRole('button', { name: ilsPattern(500) }).click();
-    await expect(vouchers.submit()).toHaveText(ilsPattern(500));
+    // Clicking each colour swatch sets the credit, checkout total, and highlighted chip.
+    for (const [colour, amount] of [
+      ['Skyline Blue', 50],
+      ['Ivory', 100],
+      ['Moonlight', 200],
+      ['Aurora', 300],
+      ['Sunset Copper', 500],
+      ['Dusk Gold', 700],
+      ['Pearl', 1000],
+    ] as const) {
+      const swatch = page.getByRole('radio', { name: `Choose card colour: ${colour}` });
+      await swatch.click();
+      await expect(swatch).toHaveAttribute('aria-checked', 'true');
+      await expect(credit).toHaveText(ilsPattern(amount));
+      await expect(vouchers.submit()).toHaveText(ilsPattern(amount));
+      const chosen = presets.getByRole('button', { pressed: true });
+      await expect(chosen).toHaveCount(1);
+      await expect(chosen).toHaveText(ilsPattern(amount));
+    }
+
+    // Choosing a chip syncs its colour & design preview; ₪200 is the sole Popular chip.
+    await presets.getByRole('button', { name: ilsPattern(500) }).click();
     await expect(page.locator('[data-gift-card-design-preview="sunset"]')).toBeVisible();
+    await presets.getByRole('button', { name: ilsPattern(300) }).click();
+    await expect(page.getByRole('radio', { name: 'Choose card colour: Aurora' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('[data-gift-card-popular]')).toHaveCount(1);
+    await expect(presets.getByRole('button', { name: ilsPattern(200) }).locator('[data-gift-card-popular]')).toHaveText('Popular');
+
+    // Back to Certificate mode: package picker and headings return untouched.
+    await vouchers.formatFlight().click();
+    await expect(valueTitle).toBeVisible();
+    await expect(certificateDetails).toBeVisible();
+    await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toHaveCount(0);
   });
 
   test('uses the selected Apple-style card colour & preset balance (no custom amount) in the preview and checkout request', async ({ page, vouchers }) => {
@@ -163,65 +200,5 @@ test.describe('gift vouchers', () => {
       ...ORDER,
     });
     expect(body).not.toHaveProperty('packageId');
-  });
-
-  test('links every card colour to one balance: the colour, the credit and the quick-select chip move together', async ({ page, vouchers }) => {
-    await vouchers.goto();
-    await vouchers.formatCard().click();
-    const presets = page.locator('[data-gift-card-presets]');
-    const credit = page.locator('[data-gift-card-credit]');
-
-    // Clicking a colour sets the credit, the checkout total and the highlighted chip.
-    for (const [colour, amount] of [
-      ['Skyline Blue', 50],
-      ['Ivory', 100],
-      ['Moonlight', 200],
-      ['Aurora', 300],
-      ['Sunset Copper', 500],
-      ['Dusk Gold', 700],
-      ['Pearl', 1000],
-    ] as const) {
-      const swatch = page.getByRole('radio', { name: `Choose card colour: ${colour}` });
-      await swatch.click();
-      await expect(swatch).toHaveAttribute('aria-checked', 'true');
-      await expect(credit).toHaveText(ilsPattern(amount));
-      await expect(vouchers.submit()).toHaveText(ilsPattern(amount));
-      const chosen = presets.getByRole('button', { pressed: true });
-      await expect(chosen).toHaveCount(1);
-      await expect(chosen).toHaveText(ilsPattern(amount));
-    }
-
-    // Choosing a chip shows its colour; choosing a colour shows its chip.
-    await presets.getByRole('button', { name: ilsPattern(300) }).click();
-    await expect(page.getByRole('radio', { name: 'Choose card colour: Aurora' })).toHaveAttribute('aria-checked', 'true');
-    await expect(credit).toHaveText(ilsPattern(300));
-    await page.getByRole('radio', { name: 'Choose card colour: Moonlight' }).click();
-    await expect(credit).toHaveText(ilsPattern(200));
-
-    // ₪200 is the one chip marked Popular.
-    await expect(page.locator('[data-gift-card-popular]')).toHaveCount(1);
-    await expect(presets.getByRole('button', { name: ilsPattern(200) }).locator('[data-gift-card-popular]')).toHaveText('Popular');
-  });
-
-  test('swaps the package value picker for a quick-select balance step in Gift Card mode', async ({ page, vouchers }) => {
-    await vouchers.goto();
-    const valueTitle = page.getByRole('heading', { level: 2, name: '1. Choose Your Gift Value' });
-    const certificateDetails = page.getByRole('heading', { level: 2, name: '2. Personalize Gift Details' });
-    await expect(valueTitle).toBeVisible();
-    await expect(certificateDetails).toBeVisible();
-
-    await vouchers.formatCard().click();
-    await expect(valueTitle).toHaveCount(0);
-    await expect(certificateDetails).toHaveCount(0);
-    await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 2, name: 'Quick-Select Gift Card Balance' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toBeVisible();
-
-    // Back to the certificate: the package picker and its titles return untouched.
-    await vouchers.formatFlight().click();
-    await expect(valueTitle).toBeVisible();
-    await expect(certificateDetails).toBeVisible();
-    await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toHaveCount(0);
   });
 });

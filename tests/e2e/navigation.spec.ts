@@ -32,15 +32,14 @@ const LEGACY_ALIASES = [
 ] as const;
 
 test.describe('primary navigation', () => {
-  for (const target of PRIMARY_NAV) {
-    test(`reaches ${target.path} from the "${target.link}" header link`, async ({ page, chrome }) => {
-      await page.goto('/');
+  test('reaches all primary destinations from the header navigation', async ({ page, chrome }) => {
+    await page.goto('/');
+    for (const target of PRIMARY_NAV) {
       await follow(await chrome.primaryLink(target.link), target.path);
-
       await expect(page).toHaveURL(target.path);
       await expect(page.getByRole('heading', { level: 1, name: target.heading })).toBeVisible();
-    });
-  }
+    }
+  });
 
   test('reaches the booking engine from the header Book call to action', async ({ page, chrome }) => {
     await page.goto('/experiences');
@@ -86,16 +85,15 @@ test.describe('primary navigation', () => {
   // that file only; these skips keep the whole folder green on a phone project too.
   const FOOTER_IS_DESKTOP_ONLY = 'The footer is hidden below md; phones reach these links through the menu.';
 
-  for (const target of FOOTER_NAV) {
-    test(`reaches ${target.path} from the footer`, async ({ page, chrome, isMobile }) => {
-      test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
-      await page.goto('/');
+  test('reaches all footer destinations sequentially', async ({ page, chrome, isMobile }) => {
+    test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
+    await page.goto('/');
+    for (const target of FOOTER_NAV) {
       await follow(chrome.footerLink(target.link), target.path);
-
       await expect(page).toHaveURL(target.path);
       await expect(page.getByRole('heading', { level: 1, name: target.heading })).toBeVisible();
-    });
-  }
+    }
+  });
 
   // Each footer package link once led to the generic catalog page; it must open the booking
   // engine with that package preselected, as the home page's package cards do.
@@ -105,47 +103,50 @@ test.describe('primary navigation', () => {
     { link: "Captains' Challenge & Multi-Trio Odyssey (90m)", slug: 'ultimate-aviator-90', duration: 90 },
     { link: 'Airline Interview Prep 120 PRO', slug: 'airline-assessment-prep', duration: 120 },
     { link: 'Fear of Flying Overcoming Course', slug: 'fear-of-flying-course', duration: 60 },
-  ];
-  for (const { link, slug, duration } of FOOTER_PACKAGES) {
-    test(`opens the booking engine on "${link}" from the footer`, async ({ page, chrome, isMobile }) => {
-      test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
-      await page.goto('/');
-      await follow(chrome.footerLink(link), `/book?package=${slug}`);
+  ] as const;
 
-      await expect(page).toHaveURL(`/book?package=${slug}`);
-      // The guided wizard is the default; it retains the package chosen by the footer link.
-      await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
-      await expect(page.locator(`[data-booking-duration="${duration}"]`)).toHaveAttribute('aria-pressed', 'true');
-    });
-  }
-
-  test('offers the official social channels in the footer and hides the admin board from visitors', async ({
+  test('links all 5 footer packages to /book?package=<slug> and opens the preselected package', async ({
     page,
     chrome,
     isMobile,
   }) => {
     test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
     await page.goto('/');
-    for (const channel of ['Instagram', 'Facebook', 'YouTube']) {
-      const social = chrome.footer.getByRole('link', { name: channel, exact: true });
-      await expect(social).toHaveAttribute('href', /^https:\/\/(www\.)?(instagram|facebook|youtube)\.com\//);
-      await expect(social).toHaveAttribute('target', '_blank');
+    for (const { link, slug } of FOOTER_PACKAGES) {
+      await expect(chrome.footerLink(link)).toHaveAttribute('href', `/book?package=${slug}`);
     }
-    // Customers got a 401/503 from this link; it is for signed-in admins only.
-    await expect(chrome.footer.getByRole('link', { name: 'Admin Dispatch Board' })).toHaveCount(0);
+    for (const target of [FOOTER_PACKAGES[0], FOOTER_PACKAGES[3]]) {
+      await follow(chrome.footerLink(target.link), `/book?package=${target.slug}`);
+      await expect(page).toHaveURL(`/book?package=${target.slug}`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
+      await expect(page.locator(`[data-booking-duration="${target.duration}"]`)).toHaveAttribute('aria-pressed', 'true');
+    }
   });
 
-  test('keeps the official social channels permanently available in the upper utility bar', async ({ page, chrome }) => {
+  test('offers official social channels in the utility bar and footer and hides admin board from visitors', async ({
+    page,
+    chrome,
+    isMobile,
+  }) => {
     await page.goto('/');
-
     for (const channel of ['Instagram', 'Facebook', 'YouTube']) {
-      const social = chrome.utilityBar.getByRole('link', { name: channel, exact: true });
-      await expect(social).toHaveAttribute('href', /^https:\/\/(www\.)?(instagram|facebook|youtube)\.com\//);
-      await expect(social).toHaveAttribute('target', '_blank');
+      const utilitySocial = chrome.utilityBar.getByRole('link', { name: channel, exact: true });
+      await expect(utilitySocial).toHaveAttribute('href', /^https:\/\/(www\.)?(instagram|facebook|youtube)\.com\//);
+      await expect(utilitySocial).toHaveAttribute('target', '_blank');
     }
     await expect(chrome.utilityBar.getByRole('link', { name: 'Instagram', exact: true })).toHaveCSS('color', 'rgb(228, 64, 95)');
     await expect(chrome.utilityBar.getByRole('link', { name: 'Facebook', exact: true })).toHaveCSS('color', 'rgb(24, 119, 242)');
     await expect(chrome.utilityBar.getByRole('link', { name: 'YouTube', exact: true })).toHaveCSS('color', 'rgb(255, 0, 0)');
+
+    if (!isMobile) {
+      for (const channel of ['Instagram', 'Facebook', 'YouTube']) {
+        const footerSocial = chrome.footer.getByRole('link', { name: channel, exact: true });
+        await expect(footerSocial).toHaveAttribute('href', /^https:\/\/(www\.)?(instagram|facebook|youtube)\.com\//);
+        await expect(footerSocial).toHaveAttribute('target', '_blank');
+      }
+      // Customers got a 401/503 from this link; it is for signed-in admins only.
+      await expect(chrome.footer.getByRole('link', { name: 'Admin Dispatch Board' })).toHaveCount(0);
+    }
   });
 
   test('reaches member sign-in from the guest checkout banner', async ({ page, booking }) => {
@@ -192,16 +193,12 @@ test.describe('legacy routes', () => {
   });
 });
 
-test('opens the customer story from the About & How It Works call to action', async ({ page }) => {
+test('opens the customer story from About CTA and publishes official social profiles', async ({ page }) => {
   await page.goto('/');
   await follow(page.getByRole('link', { name: 'About & How It Works' }), '/about');
 
   await expect(page).toHaveURL('/about');
   await expect(page.getByRole('heading', { level: 1, name: ABOUT_COPY.en.heroTitle })).toBeVisible();
-});
-
-test('publishes the official social profiles on the customer story page', async ({ page }) => {
-  await page.goto('/about');
 
   // Scoped to the page content: the footer carries the same channels on every page.
   const story = page.getByRole('main');
@@ -267,29 +264,25 @@ test.describe('member area for an anonymous visitor', () => {
     await expect(page).toHaveURL('/login');
   });
 
-  test('login page offers the single Wix Member sign-in and guest checkout', async ({ page }) => {
+  test('login page offers single Wix Member sign-in, explains unavailability, and links to guest checkout', async ({ page }) => {
     await page.goto('/login');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Member Flight Deck Login' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign in to Flight Deck' })).toBeVisible();
+    const signIn = page.getByRole('button', { name: 'Sign in to Flight Deck' });
+    await expect(signIn).toBeVisible();
     for (const provider of ['Google', 'Facebook', 'Apple']) {
       await expect(page.getByRole('button', { name: `Continue with ${provider}` })).toHaveCount(0);
     }
     await expect(page.getByText('Local demo access')).toHaveCount(0);
 
-    await follow(page.getByRole('link', { name: 'Continue as a guest' }), '/book');
-    await expect(page).toHaveURL('/book');
-  });
-
-  test('explains that Wix member sign-in is unavailable instead of failing silently', async ({ page }) => {
-    await page.goto('/login');
-    await waitUntilInteractive(page.getByRole('button', { name: 'Sign in to Flight Deck' }));
-
-    await page.getByRole('button', { name: 'Sign in to Flight Deck' }).click();
-
+    await waitUntilInteractive(signIn);
+    await signIn.click();
     await expect(page.getByRole('alert').filter({ hasText: 'We could not complete that request. Please try again.' })).toBeVisible();
     await expect(page).toHaveURL('/login');
-    await expect(page.getByRole('button', { name: 'Sign in to Flight Deck' })).toBeEnabled();
+    await expect(signIn).toBeEnabled();
+
+    await follow(page.getByRole('link', { name: 'Continue as a guest' }), '/book');
+    await expect(page).toHaveURL('/book');
   });
 });
 

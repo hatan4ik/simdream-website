@@ -262,7 +262,13 @@ test.describe('access control: retired admin routes, member API auth & public fo
   });
 
   test('refuses cross-origin POST requests on public forms with 403', async ({ request }) => {
-    for (const path of ['/api/workshops', '/api/ground-school/inquiries', '/api/contact', '/api/refund-requests']) {
+    for (const path of [
+      '/api/workshops',
+      '/api/ground-school/inquiries',
+      '/api/ground-school/checkout',
+      '/api/contact',
+      '/api/refund-requests',
+    ]) {
       const response = await request.post(path, {
         headers: { origin: 'https://evil.example', 'content-type': 'application/json' },
         data: {},

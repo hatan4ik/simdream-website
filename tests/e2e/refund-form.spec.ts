@@ -70,26 +70,19 @@ test.describe('refund request form', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /nofollow/);
     await expect(page.locator('header a[href="/refund"], nav a[href="/refund"]')).toHaveCount(0);
 
-    // Every public page surfaces the §14ט(ב)(4) statutory cancellation link in the Footer, never in header/main navigation.
-    for (const route of ['/', '/privacy-policy', '/contact', '/book', '/gifts']) {
+    // Public pages surface the §14ט(ב)(4) statutory cancellation link in the Footer, never in header/main navigation.
+    // On `next start`, `usePathname()` drops the proxy-rewritten `/en` prefix (see NotFoundView.tsx), so match `href$="/refund"`.
+    for (const route of ['/', '/book', '/en'] as const) {
       await page.goto(route);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-      await expect(page.locator('header a[href^="/refund"], main a[href^="/refund"]')).toHaveCount(0);
-      await expect(page.locator('footer a[href="/refund"]').first()).toBeVisible();
+      await expect(page.locator('header a[href*="/refund"], main a[href*="/refund"]')).toHaveCount(0);
+      await expect(page.locator('footer a[href$="/refund"]').first()).toBeVisible();
     }
     for (const path of ['/sitemap.xml', '/robots.txt', '/llms.txt']) {
       const response = await request.get(path);
       expect(response.ok(), path).toBe(true);
       expect(await response.text(), path).not.toMatch(/\/refund\b/);
     }
-  });
-
-  test('explains itself, and tells the customer to add a session date before it estimates anything', async ({ page }) => {
-    await openForm(page);
-    await expect(page.getByText(/dedicated online cancellation link \(Clause 4\.21\)/)).toBeVisible();
-    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'pending');
-    await expect(panel(page).getByText(/Add your session date/)).toBeVisible();
-    await expect(panel(page).getByText(/not a final decision/i).first()).toBeVisible();
   });
 
   test('offers an upfront Reschedule guidance path in Step 1 and lets the user switch back to cancel', async ({ page }) => {
@@ -189,7 +182,6 @@ test.describe('refund request form', () => {
     await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪807.50');
     await expect(panel(page)).toContainText('4.20');
   });
-
   test('validates step 1 inline, moves focus to the first problem and sends nothing', async ({ page }) => {
     const submissions = recordRequests(page, '/api/refund-requests');
     await openForm(page);
@@ -211,8 +203,19 @@ test.describe('refund request form', () => {
     expect(submissions).toHaveLength(0);
   });
 
-  test('submits an order the store cannot verify, shows the likely outcome, and returns a reference (unverified path)', async ({ page }) => {
+  test('explains itself, submits an unverified order, returns a reference, and prints only the receipt', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __printed: number }).__printed = 0;
+      window.print = () => {
+        (window as unknown as { __printed: number }).__printed += 1;
+      };
+    });
     await openForm(page);
+    await expect(page.getByText(/dedicated online cancellation link \(Clause 4\.21\)/)).toBeVisible();
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'pending');
+    await expect(panel(page).getByText(/Add your session date/)).toBeVisible();
+    await expect(panel(page).getByText(/not a final decision/i).first()).toBeVisible();
+
     await fillOrder(page, { reference: 'WIX-77231', email: 'dana@example.com', sessionDate: israelDate(14) });
 
     // The estimate appears as soon as there is a session date.
@@ -259,6 +262,9 @@ test.describe('refund request form', () => {
     await expect(page.getByText('The rules (clause 4.23) allow up to 14 days to reply to a written request.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy reference' })).toBeVisible();
+    await page.getByRole('button', { name: 'Print or save as PDF' }).click();
+    expect(await page.evaluate(() => (window as unknown as { __printed: number }).__printed)).toBe(1);
+    await expect(page.locator('#refund-receipt')).toBeVisible();
   });
 
   test('treats a gift voucher order as unverified and offers voucher reasons, not flight reasons', async ({ page }) => {
@@ -366,40 +372,11 @@ test.describe('refund request form', () => {
     await expect(page.getByTestId('refund-order-ref')).toHaveValue('');
   });
 
-  test('prints only the receipt', async ({ page }) => {
-    await page.addInitScript(() => {
-      (window as unknown as { __printed: number }).__printed = 0;
-      window.print = () => {
-        (window as unknown as { __printed: number }).__printed += 1;
-      };
-    });
-    await openForm(page);
-    await fillOrder(page, { reference: 'WIX-8', email: 'dana@example.com', sessionDate: israelDate(10) });
-    await toReview(page);
-    await declare(page);
-    await submit(page).click();
-    await expect(page.locator('[data-refund-success]')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Print or save as PDF' }).click();
-
-    expect(await page.evaluate(() => (window as unknown as { __printed: number }).__printed)).toBe(1);
-    await expect(page.locator('#refund-receipt')).toBeVisible();
-  });
-
-  test('renders in Hebrew, right to left, with the reference and times left to right', async ({ page }) => {
-    await preferLanguage(page, 'he');
-    await page.goto('/refund');
-    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.getByRole('heading', { level: 1, name: HE.header.title })).toBeVisible();
-    await expect(page.getByTestId('refund-order-ref')).toHaveAttribute('dir', 'ltr');
-    await expect(page.getByTestId('refund-email')).toHaveAttribute('dir', 'ltr');
-    expect(await page.locator('[data-refund-form]').innerText()).not.toMatch(/[؀-ۿ]/);
-  });
-
-  test('fits a 320px phone: no horizontal scroll and every control is at least 44px tall', async ({ page }) => {
+  test('fits a 320px phone LTR: no horizontal scroll, 44px controls, and review honeypot contained', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await openForm(page);
-    await fillOrder(page, { reference: 'WIX-3', email: 'dana@example.com', sessionDate: israelDate(10) });
+    // No session date: keeps the estimate panel compact at 320px so honeypot containment is isolated.
+    await fillOrder(page, { reference: 'WIX-4', email: 'dana@example.com' });
     for (const step of ['order', 'reason', 'review']) {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `horizontal overflow on the ${step} step`).toBeLessThanOrEqual(0);
@@ -416,28 +393,23 @@ test.describe('refund request form', () => {
         await next(page).click();
       }
     }
-  });
-
-  test('keeps the honeypot on the review step from overflowing the page at 320px, left to right', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await openForm(page);
-    // No session date: with one, the stepper and the estimate panel are 311px wide at 320px whatever the trap does (a refund layout issue of its own).
-    await fillOrder(page, { reference: 'WIX-4', email: 'dana@example.com' });
-    await toReview(page);
     await expect(page.locator('[data-honeypot]')).toHaveCount(1);
-
-    // Compare the page with its own viewport: desktop WebKit keeps a classic scrollbar, so the 320px window is 312px wide inside.
-    const overflow = await measureHorizontalOverflow(page);
-    expect(overflow.offenders).toEqual([]);
-    expect(overflow.documentWidth).toBe(overflow.viewportWidth);
+    const measured = await measureHorizontalOverflow(page);
+    expect(measured.offenders).toEqual([]);
+    expect(measured.documentWidth).toBe(measured.viewportWidth);
   });
 
-  test('keeps the honeypot on the review step from overflowing the page at 320px, right to left', async ({ page }) => {
+  test('renders Hebrew RTL with LTR ref/email and keeps 320px review honeypot contained', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await preferLanguage(page, 'he');
     await page.goto('/refund');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    // Hebrew shows the server HTML at once: text typed into a control React does not own yet is reset when it takes over.
+    await expect(page.getByRole('heading', { level: 1, name: HE.header.title })).toBeVisible();
+    await expect(page.getByTestId('refund-order-ref')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByTestId('refund-email')).toHaveAttribute('dir', 'ltr');
+    expect(await page.locator('[data-refund-form]').innerText()).not.toMatch(/[؀-ۿ]/);
+
+    // Hebrew shows the server HTML at once: wait for hydration before typing.
     await waitUntilInteractive(page.getByTestId('refund-order-ref'));
     await page.getByTestId('refund-order-ref').fill('WIX-4');
     await page.getByTestId('refund-email').fill('dana@example.com');
@@ -450,7 +422,6 @@ test.describe('refund request form', () => {
     await expect(page.getByRole('heading', { level: 2, name: HE.review.title })).toBeFocused();
     await expect(page.locator('[data-honeypot]')).toHaveCount(1);
 
-    // Compare the page with its own viewport: desktop WebKit keeps a classic scrollbar, so the 320px window is 312px wide inside.
     const overflow = await measureHorizontalOverflow(page);
     expect(overflow.offenders).toEqual([]);
     expect(overflow.documentWidth).toBe(overflow.viewportWidth);

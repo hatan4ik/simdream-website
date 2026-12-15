@@ -4,14 +4,13 @@ import { apiRequest, readJson } from '../support/http';
 import { expectContract, reviewsSnapshot } from './contracts';
 
 afterEach(() => {
-  vi.doUnmock('@/lib/reviews/google-reviews-cache');
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
 describe('GET /api/reviews', () => {
   it('returns Cache-Control: no-store when reviews are empty (zeros without a Places key)', async () => {
-    const app = await loadApp();
-    await app.resetRateLimits();
+    const app = await loadApp({ reuseModules: true });
     const { GET } = await app.routes.reviews();
 
     const response = await readJson(await GET(apiRequest('/api/reviews')));
@@ -23,7 +22,8 @@ describe('GET /api/reviews', () => {
   });
 
   it('never pins empty pagination pages in the CDN even when totalReviewsCount > 0, and caches populated pages', async () => {
-    vi.resetModules();
+    const app = await loadApp({ reuseModules: true });
+    const reviewsCache = await import('@/lib/reviews/google-reviews-cache');
     const baseSnapshot = {
       lastUpdated: '2026-11-09T09:00:00.000Z',
       source: 'Google Business Profile API',
@@ -34,8 +34,7 @@ describe('GET /api/reviews', () => {
       hasMore: false,
       nextPage: null,
     };
-    const getCachedGoogleReviews = vi
-      .fn()
+    vi.spyOn(reviewsCache, 'getCachedGoogleReviews')
       .mockResolvedValueOnce({ ...baseSnapshot, reviews: [] })
       .mockResolvedValueOnce({
         ...baseSnapshot,
@@ -55,14 +54,8 @@ describe('GET /api/reviews', () => {
           },
         ],
       });
-    vi.doMock('@/lib/reviews/google-reviews-cache', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('@/lib/reviews/google-reviews-cache')>();
-      return { ...actual, getCachedGoogleReviews };
-    });
 
-    const { resetInMemoryRateLimitsForTests } = await import('@/lib/security/rate-limit');
-    resetInMemoryRateLimitsForTests();
-    const { GET } = await import('@/app/api/reviews/route');
+    const { GET } = await app.routes.reviews();
 
     const emptyPage = await readJson(await GET(apiRequest('/api/reviews?language=en&page=2')));
     expect(emptyPage.status).toBe(200);
@@ -74,8 +67,9 @@ describe('GET /api/reviews', () => {
   });
 
   it('returns Cache-Control: no-store when translationsComplete is false and omits the internal flag from JSON', async () => {
-    vi.resetModules();
-    const getCachedGoogleReviews = vi.fn().mockResolvedValueOnce({
+    const app = await loadApp({ reuseModules: true });
+    const reviewsCache = await import('@/lib/reviews/google-reviews-cache');
+    vi.spyOn(reviewsCache, 'getCachedGoogleReviews').mockResolvedValueOnce({
       lastUpdated: '2026-11-09T09:00:00.000Z',
       source: 'Google Business Profile API; originals only, Cloud Translation unavailable',
       language: 'en' as const,
@@ -101,14 +95,8 @@ describe('GET /api/reviews', () => {
         },
       ],
     });
-    vi.doMock('@/lib/reviews/google-reviews-cache', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('@/lib/reviews/google-reviews-cache')>();
-      return { ...actual, getCachedGoogleReviews };
-    });
 
-    const { resetInMemoryRateLimitsForTests } = await import('@/lib/security/rate-limit');
-    resetInMemoryRateLimitsForTests();
-    const { GET } = await import('@/app/api/reviews/route');
+    const { GET } = await app.routes.reviews();
 
     const response = await readJson(await GET(apiRequest('/api/reviews?language=en&page=1')));
     expect(response.status).toBe(200);
@@ -117,8 +105,7 @@ describe('GET /api/reviews', () => {
   });
 
   it('normalizes the language query parameter and defaults unknown values to English', async () => {
-    const app = await loadApp();
-    await app.resetRateLimits();
+    const app = await loadApp({ reuseModules: true });
     const { GET } = await app.routes.reviews();
 
     const hebrew = await readJson(await GET(apiRequest('/api/reviews?language=he')));
@@ -129,8 +116,7 @@ describe('GET /api/reviews', () => {
   });
 
   it('accepts optional pagination query parameters safely and defaults invalid pages to 1', async () => {
-    const app = await loadApp();
-    await app.resetRateLimits();
+    const app = await loadApp({ reuseModules: true });
     const { GET } = await app.routes.reviews();
 
     for (const query of ['?language=he&page=2', '?language=en&page=0', '?language=en&page=abc']) {
@@ -143,8 +129,7 @@ describe('GET /api/reviews', () => {
   });
 
   it('rate limits bursts per IP with 429, Retry-After, and Cache-Control: no-store', async () => {
-    const app = await loadApp();
-    await app.resetRateLimits();
+    const app = await loadApp({ reuseModules: true });
     const { GET } = await app.routes.reviews();
     const ip = { 'x-forwarded-for': '203.0.113.77' };
 

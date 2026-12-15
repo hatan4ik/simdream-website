@@ -19,10 +19,8 @@ import {
   subscriptionPassMetaReturnPath,
 } from '@/lib/data/subscription-passes-meta';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
+import { ALL_LANGUAGES as CODES, ARABIC_RE as ARABIC, HEBREW_RE as HEBREW } from './_support/i18n-helpers';
 
-const CODES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
-const HEBREW = /[\u0590-\u05FF]/;
-const ARABIC = /[\u0600-\u06FF]/;
 const FORBIDDEN: Record<Language, RegExp[]> = {
   he: [ARABIC],
   ar: [HEBREW],

@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mockPathname = vi.hoisted(() => ({ current: '/' }));
@@ -22,7 +21,6 @@ import {
   FEATURED_SPOTLIGHT_BLOG_SHORT_SLUG,
   getFeaturedSpotlightBlogHref,
 } from '@/components/home/home-hero-spotlight-specs';
-import { LanguageProvider } from '@/lib/i18n/language-context';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
@@ -53,8 +51,14 @@ import {
 import { LAST_KNOWN_GOOGLE_RATING } from '@/lib/reviews/use-google-reviews';
 import { blogPostPath } from '@/lib/seo/site-routes';
 import { formatWholeIls } from '@/lib/utils';
+import {
+  ALL_LANGUAGES,
+  ARABIC_RE,
+  EASTERN_ARABIC_DIGITS_RE,
+  HEBREW_RE,
+  renderInLanguage as renderWithLocale,
+} from './_support/i18n-helpers';
 
-const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 const FEATURED_SPOTLIGHT_BLOG_TRANSLATION_ID = '1d47b886-a23f-43d9-86cc-54bf8ab2513a';
 const FEATURED_SPOTLIGHT_BLOG_SLUGS: Record<Language, string> = {
   he: 'האם-טייס-אוטומטי-נוחת-לבד-תשובה-מהקוקפיט',
@@ -65,9 +69,7 @@ const FEATURED_SPOTLIGHT_BLOG_SLUGS: Record<Language, string> = {
   es: 'aterriza-el-piloto-automático-solo-la-respuesta-desde-la-cabina',
   de: 'landet-ein-autopilot-von-selbst-antwort-aus-dem-cockpit',
 };
-const HEBREW_RE = /[\u0590-\u05FF]/;
-const ARABIC_RE = /[\u0600-\u06FF]/;
-const ARABIC_INDIC_DIGITS_RE = /[\u0660-\u0669]/;
+const ARABIC_INDIC_DIGITS_RE = EASTERN_ARABIC_DIGITS_RE;
 const UNEXPANDED_TOKEN_RE = /\{[a-zA-Z0-9_]+\}/;
 
 const DAYTIME_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-promo-45')!;
@@ -294,9 +296,18 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
 
 function renderInLanguage(language: Language, element: React.ReactElement): string {
   mockPathname.current = language === 'he' ? '/' : `/${language}`;
-  return renderToStaticMarkup(
-    React.createElement(LanguageProvider, { initialLanguage: language, children: element })
-  );
+  return renderWithLocale(language, element);
+}
+
+const spotlightHtmlCache = new Map<string, string>();
+function spotlightHtml(language: Language, initialIndex = 0): string {
+  const key = `${language}:${initialIndex}`;
+  let html = spotlightHtmlCache.get(key);
+  if (html === undefined) {
+    html = renderInLanguage(language, React.createElement(HomeHeroSpotlight, initialIndex ? { initialIndex } : undefined));
+    spotlightHtmlCache.set(key, html);
+  }
+  return html;
 }
 
 describe('HomeHeroSpotlight 4500ms 8-slide rotation controller & accessibility triggers', () => {
@@ -417,100 +428,65 @@ describe('HomeHeroSpotlight SSR markup, touch targets, Bidi isolation & localize
   });
 
   it.each(ALL_LANGUAGES)(
-    'renders accessible 8-slide carousel, eager slide 1, lazy slides 2-8, and flex-wrap touch-safe dots in %s',
+    'renders accessible 8-slide carousel, Slide 2 Google reviews, and Slide 7 canonical /post/... href in %s',
     (language) => {
-      const html = renderInLanguage(language, React.createElement(HomeHeroSpotlight));
+      const slide1 = spotlightHtml(language, 0);
       const copy = getHeroSpotlightCopy(language);
+      expect(slide1).toContain('data-cockpit-media="true"');
+      expect(slide1).toContain('data-hero-spotlight="true"');
+      expect(slide1).toContain('role="region"');
+      expect(slide1).toContain('aria-roledescription="carousel"');
+      expect(slide1).toContain(`aria-label="${copy.controls.carouselLabel}"`);
+      expect(slide1).toContain('aria-live="off"');
+      expect(slide1).toContain('01 / 08');
+      expect(slide1.match(/loading="eager"/g)).toHaveLength(1);
+      expect(slide1.match(/loading="lazy"/g)).toHaveLength(7);
+      expect(slide1).toContain('<bdi dir="ltr">BRAVO15</bdi>');
+      expect(slide1).toContain('<bdi dir="ltr">10%–15%</bdi>');
+      expect(slide1).toContain('aria-current="true"');
+      expect(slide1).toContain('flex flex-wrap items-center');
+      expect(slide1.match(/min-h-\[44px\] min-w-\[28px\]/g)).toHaveLength(8);
 
-      expect(html).toContain('data-cockpit-media="true"');
-      expect(html).toContain('data-hero-spotlight="true"');
-      expect(html).toContain('role="region"');
-      expect(html).toContain('aria-roledescription="carousel"');
-      expect(html).toContain(`aria-label="${copy.controls.carouselLabel}"`);
-      expect(html).toContain('aria-live="off"');
-      expect(html).toContain('01 / 08');
-      expect(html.match(/loading="eager"/g)).toHaveLength(1);
-      expect(html.match(/loading="lazy"/g)).toHaveLength(7);
-      expect(html).toContain('<bdi dir="ltr">BRAVO15</bdi>');
-      expect(html).toContain('<bdi dir="ltr">10%–15%</bdi>');
-      expect(html).toContain('aria-current="true"');
-      expect(html).toContain('flex flex-wrap items-center');
-      expect(html.match(/min-h-\[44px\] min-w-\[28px\]/g)).toHaveLength(8);
-    }
-  );
-
-  it.each(ALL_LANGUAGES)(
-    'renders Slide 2 (google-reviews) with external Google link, amber stars, and Bidi isolation in %s',
-    (language) => {
-      const html = renderInLanguage(
-        language,
-        React.createElement(HomeHeroSpotlight, { initialIndex: 1 })
-      );
-      const copy = getHeroSpotlightCopy(language);
+      const slide2 = spotlightHtml(language, 1);
       const expectedRating = LAST_KNOWN_GOOGLE_RATING.overallRating.toFixed(1);
       const expectedCount = formatExpectedCount(language, LAST_KNOWN_GOOGLE_RATING.totalReviewsCount);
+      expect(slide2).toContain('data-active-slide="google-reviews"');
+      expect(slide2).toContain('02 / 08');
+      expect(slide2).toContain('data-spotlight-google-stars="true"');
+      expect(slide2).toContain(`href="${FACILITY_INFO.googleReviewsDirectUrl}"`);
+      expect(slide2).toContain('target="_blank"');
+      expect(slide2).toContain('rel="noopener noreferrer"');
+      expect(slide2).toContain(copy.controls.opensNewTab);
+      expect(slide2).toContain(`<bdi dir="ltr">${expectedRating} ★</bdi>`);
+      expect(slide2).toContain(`<bdi dir="ltr">${expectedCount}</bdi>`);
+      expect(slide2).toContain('<bdi dir="ltr">SimDream</bdi>');
+      expect(slide2).toContain('<bdi dir="ltr">Google</bdi>');
 
-      expect(html).toContain('data-active-slide="google-reviews"');
-      expect(html).toContain('02 / 08');
-      expect(html).toContain('data-spotlight-google-stars="true"');
-      expect(html).toContain(`href="${FACILITY_INFO.googleReviewsDirectUrl}"`);
-      expect(html).toContain('target="_blank"');
-      expect(html).toContain('rel="noopener noreferrer"');
-      expect(html).toContain(copy.controls.opensNewTab);
-      expect(html).toContain(`<bdi dir="ltr">${expectedRating} ★</bdi>`);
-      expect(html).toContain(`<bdi dir="ltr">${expectedCount}</bdi>`);
-      expect(html).toContain('<bdi dir="ltr">SimDream</bdi>');
-      expect(html).toContain('<bdi dir="ltr">Google</bdi>');
-    }
-  );
-
-  it.each(ALL_LANGUAGES)(
-    'renders Slide 7 (cockpit-blog-story) with canonical zero-double-prefix /post/... href in %s',
-    (language) => {
-      const html = renderInLanguage(
-        language,
-        React.createElement(HomeHeroSpotlight, { initialIndex: 6 })
-      );
+      const slide7 = spotlightHtml(language, 6);
       const expectedHref = blogPostPath(FEATURED_SPOTLIGHT_BLOG_SHORT_SLUG, language);
-
-      expect(html).toContain('data-active-slide="cockpit-blog-story"');
-      expect(html).toContain('07 / 08');
-      expect(html).toContain(`href="${expectedHref}"`);
-      expect(html).not.toMatch(/href="\/(en|ru|fr|ar|es|de)\/post\//);
+      expect(slide7).toContain('data-active-slide="cockpit-blog-story"');
+      expect(slide7).toContain('07 / 08');
+      expect(slide7).toContain(`href="${expectedHref}"`);
+      expect(slide7).not.toMatch(/href="\/(en|ru|fr|ar|es|de)\/post\//);
     }
   );
+
+  const RTL_BIDI_TOKENS: readonly [index: number, tokens: readonly string[]][] = [
+    [0, ['60–120', 'BRAVO15']],
+    [2, ['World Trios', 'World Trio', '24,000+']],
+    [3, ['737 MAX', '₪490', '10:00–18:00']],
+    [4, ['SimDream Crew Club', 'Wingman', '₪50', '₪100']],
+    [5, ['Raw Data', 'V1', 'ILS']],
+    [7, ['Boeing 737 MAX', '₪50–₪1,000']],
+  ];
 
   it.each(['he', 'ar'] as const)(
     'isolates mixed LTR tokens in <bdi dir="ltr"> across RTL slides in %s',
     (language) => {
-      const slide1 = renderInLanguage(language, React.createElement(HomeHeroSpotlight, { initialIndex: 0 }));
-      expect(slide1).toContain('<bdi dir="ltr">60–120</bdi>');
-      expect(slide1).toContain('<bdi dir="ltr">BRAVO15</bdi>');
-
-      const slide3 = renderInLanguage(language, React.createElement(HomeHeroSpotlight, { initialIndex: 2 }));
-      expect(slide3).toContain('<bdi dir="ltr">World Trios</bdi>');
-      expect(slide3).toContain('<bdi dir="ltr">World Trio</bdi>');
-      expect(slide3).toContain('<bdi dir="ltr">24,000+</bdi>');
-
-      const slide4 = renderInLanguage(language, React.createElement(HomeHeroSpotlight, { initialIndex: 3 }));
-      expect(slide4).toContain('<bdi dir="ltr">737 MAX</bdi>');
-      expect(slide4).toContain('<bdi dir="ltr">₪490</bdi>');
-      expect(slide4).toContain('<bdi dir="ltr">10:00–18:00</bdi>');
-
-      const slide5 = renderInLanguage(language, React.createElement(HomeHeroSpotlight, { initialIndex: 4 }));
-      expect(slide5).toContain('<bdi dir="ltr">SimDream Crew Club</bdi>');
-      expect(slide5).toContain('<bdi dir="ltr">Wingman</bdi>');
-      expect(slide5).toContain('<bdi dir="ltr">₪50</bdi>');
-      expect(slide5).toContain('<bdi dir="ltr">₪100</bdi>');
-
-      const slide6 = renderInLanguage(language, React.createElement(HomeHeroSpotlight, { initialIndex: 5 }));
-      expect(slide6).toContain('<bdi dir="ltr">Raw Data</bdi>');
-      expect(slide6).toContain('<bdi dir="ltr">V1</bdi>');
-      expect(slide6).toContain('<bdi dir="ltr">ILS</bdi>');
-
-      const slide8 = renderInLanguage(language, React.createElement(HomeHeroSpotlight, { initialIndex: 7 }));
-      expect(slide8).toContain('<bdi dir="ltr">Boeing 737 MAX</bdi>');
-      expect(slide8).toContain('<bdi dir="ltr">₪50–₪1,000</bdi>');
+      for (const [index, tokens] of RTL_BIDI_TOKENS) {
+        const html = spotlightHtml(language, index);
+        for (const token of tokens) expect(html, `${language} slide ${index + 1}`).toContain(`<bdi dir="ltr">${token}</bdi>`);
+      }
     }
   );
 

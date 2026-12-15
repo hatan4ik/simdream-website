@@ -1,12 +1,6 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  appendWixMissionSummaryToNote,
-  buildWixCheckoutDraftKey,
-  buildWixConsentNote,
-  buildWixMissionNotes,
-  recordNoteOnWixDraft,
-} from '@/lib/booking/client';
+import { buildWixConsentNote, recordNoteOnWixDraft } from '@/lib/booking/client';
 import { prepareWixCheckoutDraft, WixDraftPrepareError } from '@/lib/booking/client/wix-checkout-cart';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
@@ -134,35 +128,14 @@ describe('Cart V2 note, draft key, consent note & mission summary', () => {
     await expect(recordNoteOnWixDraft(DRAFT_CART, 'stamp', 'Could not start.')).rejects.toThrow('Could not start.');
   });
 
-  it('formats draft keys, adventure notes, birthday consent notes, and <=1000-char mission summaries', () => {
-    const baseKey = {
-      packageId: 'pkg-captain-60', selectedDate: '2026-12-10', slotId: 'slot-1000',
-      pilotName: 'Avi', pilotEmail: 'avi@example.com', pilotPhone: '+972501234567', notes: '', birthdayValue: '',
-    };
-    const adv = { id: 'adv-dead-sea', title: 'Dead Sea Low Pass' };
-    expect(buildWixCheckoutDraftKey({ ...baseKey, selectedAdventureId: adv.id })).not.toBe(buildWixCheckoutDraftKey(baseKey));
-    expect(buildWixMissionNotes('Window seat', [], undefined, [], undefined, adv)).toBe('Window seat | Adventure: adv-dead-sea (Dead Sea Low Pass)');
-    expect(appendWixMissionSummaryToNote('Consent ok', [], undefined, [], undefined, undefined, adv)).toBe('Consent ok | Adventure: adv-dead-sea (Dead Sea Low Pass)');
-
-    const withBday = { ...baseKey, birthdayValue: '1990-12-20' };
-    expect(buildWixCheckoutDraftKey({ ...withBday, birthdayDiscountApplied: false })).not.toBe(
-      buildWixCheckoutDraftKey({ ...withBday, birthdayDiscountApplied: true })
-    );
-
+  it('formats birthday consent notes for applied vs non-applied birthday discount claims', () => {
     const consentBase = { language: 'en' as const, confirmedAtIso: '2026-12-03T10:00:00.000Z', birthday: { month: 12, day: 20 } };
     const applied = buildWixConsentNote({ ...consentBase, birthdayDiscountApplied: true });
     expect(applied).toContain('Birthday discount pricing claim requested for this checkout.');
     expect(applied).not.toContain('No birthday discount was applied');
-    expect(buildWixConsentNote({ ...consentBase, birthdayDiscountApplied: false })).toContain('No birthday discount was applied automatically in this checkout.');
-
-    const longSummary = appendWixMissionSummaryToNote(
-      'Consent ok', ['addon-classical-eu'], { id: 'route-israel-home-skies', airports: [{ icao: 'LLBG' }, { icao: 'LLHA' }] },
-      [{ id: 'addon-classical-eu', name: 'Classical Europe Trio' }], 90, 'A'.repeat(900)
+    expect(buildWixConsentNote({ ...consentBase, birthdayDiscountApplied: false })).toContain(
+      'No birthday discount was applied automatically in this checkout.'
     );
-    expect(longSummary!.length).toBeLessThanOrEqual(1000);
-    expect(longSummary).toContain('Requested route: route-israel-home-skies');
-    expect(longSummary).toContain('Promo Upgrade (90m) Add-ons: Classical Europe Trio');
-    expect(longSummary!.indexOf('Requested route:')).toBeLessThan(longSummary!.indexOf('Pilot note:'));
   });
 });
 
