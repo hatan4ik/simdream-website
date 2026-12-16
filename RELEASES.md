@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.78.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.78.1) — 2026-12-15
+
+#### Performance Improvements
+
+- **worker:** offload blog slug map & Hebrew legal JSONs and harden static loader SSRF (#700) (85da02b)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.78.1).
+
 ### [v1.78.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.78.0) — 2026-12-15
 
 #### Features
