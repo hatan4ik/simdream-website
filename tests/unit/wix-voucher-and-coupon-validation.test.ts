@@ -370,6 +370,25 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
       )
     ).toEqual({ violations: [] });
 
+    // Non-empty claim token that fails verification (rotated secret or tampered token) MUST fail closed.
+    const ROTATED_BK = 'bbbbbbbb-cccc-4ddd-8eee-333333333333';
+    warnSpy.mockClear();
+    createWixMockRouter({
+      extendedBookings: () => ({
+        extendedBookings: [makeExtendedBooking({ id: ROTATED_BK, claimFieldId: CLAIM_FIELD_ID, claimToken: 'rotated-or-tampered.claim.token' })],
+      }),
+    });
+    expect(
+      await evaluateBirthdayCouponViolationsWithBookings(
+        { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: ROTATED_BK } }], appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }] } },
+        { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+      )
+    ).toEqual(EXPECTED_VIOLATION);
+    expect(warnSpy).toHaveBeenCalled();
+
+    createWixMockRouter({
+      extendedBookings: () => ({ extendedBookings: [makeExtendedBooking({ id: CLEAN_BK, serviceId: wixServiceIdFor('pkg-captain-60')! })] }),
+    });
     expect(
       await evaluateBirthdayCouponViolationsWithBookings(
         {

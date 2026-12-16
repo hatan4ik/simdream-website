@@ -96,11 +96,26 @@ export function wixPlanIdFor(passId: SubscriptionPassId): string | null {
 
 const SUBSCRIPTION_PASS_IDS = Object.keys(WIX_PLAN_ENV_BY_PASS) as SubscriptionPassId[];
 
+/**
+ * Public identifiers for the dedicated SimDream-Staging plans. Environment
+ * mappings remain the primary configuration path; this fallback lets refund
+ * lookup, member UI, and webhook settlement recognize staging plan orders
+ * when WIX_PLAN_ID_* env overrides are unset.
+ */
+const STAGING_PASS_ID_BY_WIX_PLAN_ID: Readonly<Record<string, SubscriptionPassId>> = {
+  '4aef54a4-c9bb-4355-9e39-087733a83fd2': 'flight-foundations-5x60',
+  'd8580735-1450-4a92-a483-9c22b8453d27': 'advanced-captain-5x90',
+  '57c42cf1-dbc6-4924-aa3d-a675aa3b7f05': 'atpl-concepts-10x60',
+  'b8046da1-4ee0-4859-a54d-a0d66ef92b70': 'airline-readiness-10x90',
+  'ab72ed1e-afee-4c33-982a-e0a09aa9c98a': 'pro-interview-3x90',
+  'db5603ee-daa2-40be-8e7f-a80ada04d55b': 'pro-interview-5x60',
+};
+
 export function subscriptionPassIdForWixPlan(planId: string): SubscriptionPassId | null {
   for (const passId of SUBSCRIPTION_PASS_IDS) {
     if (wixPlanIdFor(passId) === planId) return passId;
   }
-  return null;
+  return STAGING_PASS_ID_BY_WIX_PLAN_ID[planId] ?? null;
 }
 
 export function unmappedSubscriptionPassIds(): SubscriptionPassId[] {

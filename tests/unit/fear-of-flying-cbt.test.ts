@@ -17,6 +17,7 @@ import {
   packageAllowsAddons,
 } from '@/lib/scheduler/mission-calculator';
 import { isMissionAddon, resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
+import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
 import { wixBookingCheckoutSchema } from '@/lib/wix/booking-checkout';
 import { WIX_ADDON_PRODUCT_IDS, wixAddonProductIdFor } from '@/lib/wix/catalog';
 import { isUnappliedLoyaltyClaim } from '@/lib/wix/loyalty-claim-pricing';
@@ -267,6 +268,17 @@ describe('Fear of Flying — 7-locale CBT & Exposure copy parity and SSR renderi
       expect(STOREFRONT_ADDON_COPY[lang].cbtOptionalBadge.trim()).not.toBe('');
       expect(STOREFRONT_ADDON_COPY[lang].cbtAddLabel.trim()).not.toBe('');
       expect(STOREFRONT_ADDON_COPY[lang].cbtSelectedLabel.trim()).not.toBe('');
+
+      // Base captain-only pkg-fear-of-flying-90 badge must describe aviation coaching & graduated exposure (Cl. 9.2–9.3), never clinical therapy.
+      const fofBadge = getPackageFormulaBadge(90, 'fear_of_flying', lang).text;
+      expect(fofBadge.trim()).not.toBe('');
+      expect(/\btherapy\b|טיפול|терапи|علاج/i.test(fofBadge), `fofBadge.${lang}`).toBe(false);
+      for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
+        expect(pattern.test(fofBadge), `fofBadge.${lang} contains ${name}`).toBe(false);
+      }
+      if (lang === 'he') {
+        expect([...fofBadge.matchAll(UNHYPHENATED_HEBREW_PREFIX_RE)], `fofBadge.he unhyphenated prefix`).toEqual([]);
+      }
     }
   );
 

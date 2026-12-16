@@ -1,4 +1,10 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ReviewStep } from '@/components/refund/ReviewStep';
+import { SubscriptionUsageFields } from '@/components/refund/SubscriptionUsageFields';
+import { EMPTY_VALUES } from '@/components/refund/refund-form-types';
+import type { RefundForm } from '@/components/refund/use-refund-form';
 import { REFUND_COPY } from '@/lib/refund/copy';
 import { evaluateRefundEligibility } from '@/lib/refund/eligibility';
 import {
@@ -166,6 +172,17 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
       primaryFigure: '₪655.50',
     },
     {
+      name: 'voucher_booking cash refund with blank orderDate & >7 non-rest days -> manual_review (never ₪0 restore-only)',
+      input: { productKind: 'voucher_booking', reason: 'gift_voucher', sessionDateTime: '2026-12-24T10:00', paidIls: 690, requestedAt: at('2026-12-10') },
+      expected: {
+        outcome: 'manual_review',
+        coverage: 'partial',
+        clauses: ['4.4.1', '4.2', '4.4.2', '4.19'],
+        alsoPossible: ['voucher_booking_restore', 'reschedule_free'],
+      },
+      flag: 'order_date_unknown',
+    },
+    {
       name: 'voucher_booking cash refund >14d falls back to free restore with blocker (Scenario 45)',
       input: { productKind: 'voucher_booking', reason: 'gift_voucher', orderDate: '2026-11-10', sessionDateTime: '2026-12-24T10:00', paidIls: 690, requestedAt: at('2026-12-10') },
       expected: {
@@ -301,11 +318,25 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
     expect(inPersonProtected.facts.extendedConsumerRightApplied).toBe(false);
     expect(inPersonProtected.staff.flags).not.toContain('protected_consumer_14c1');
     expect(inPersonProtected.staff.flags).toContain('in_person_purchase');
+
+    // Blank orderDate on booked-voucher cash refund must never quote ₪0 restore-only
+    const blankBookedVoucher = evaluateRefundEligibility({
+      productKind: 'voucher_booking',
+      reason: 'gift_voucher',
+      sessionDateTime: '2026-12-24T10:00',
+      paidIls: 690,
+      requestedAt: at('2026-12-10'),
+    });
+    expect(blankBookedVoucher.outcome).toBe('manual_review');
+    expect(blankBookedVoucher.alsoPossible).toEqual(['voucher_booking_restore', 'reschedule_free']);
+    expect(blankBookedVoucher.staff.flags).toContain('order_date_unknown');
+    expect(describeEvaluation(blankBookedVoucher, REFUND_COPY.en, 'en').amountSummary.primaryFigure).toBeNull();
   });
 });
 
 describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -540,6 +571,68 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
       sessionDate: null,
       sessionTime: null,
     });
+  });
+
+  it('auto-detects Staging PRO 3x90 plan UUID as subscription (pro, 90m) even when WIX_PLAN_ID_* env vars are unset', async () => {
+    vi.stubEnv('WIX_PLAN_ID_PRO_3X90', '');
+    vi.stubEnv('NEXT_PUBLIC_WIX_PLAN_ID_PRO_3X90', '');
+    const { result } = await lookupWithOrder({
+      number: '12700',
+      balanceSummary: { paid: { amount: '2565' }, refunded: { amount: '0' } },
+      lineItems: [{ catalogReference: { catalogItemId: 'ab72ed1e-afee-4c33-982a-e0a09aa9c98a' } }],
+    });
+    expect(result).toEqual({
+      status: 'matched',
+      orderNumber: '12700',
+      orderDate: '2026-12-01',
+      paidIls: 2565,
+      alreadyRefundedIls: 0,
+      alreadyCanceled: false,
+      detectedProductKind: 'subscription',
+      detectedSubscriptionAudience: 'pro',
+      detectedSubscriptionMinutes: 90,
+      sessionDate: null,
+      sessionTime: null,
+    });
+  });
+});
+
+describe('ReviewStep & SubscriptionUsageFields SSR rendering (used-sessions truth & RTL <bdi>)', () => {
+  it('renders sessionUnknown instead of 0 when subscriptionUsedSessions is empty and isolates numeric/currency tokens in <bdi dir="ltr">', () => {
+    const formStub = {
+      values: {
+        ...EMPTY_VALUES,
+        productKind: 'subscription' as const,
+        orderReference: '#12700',
+        name: 'Dana Levi',
+        email: 'dana@example.com',
+        phone: '+972-50-123-4567',
+        subscriptionAudience: 'pro' as const,
+        subscriptionMinutes: 90 as const,
+        subscriptionUsedSessions: '',
+        reason: 'subscription' as const,
+      },
+      setField: vi.fn(),
+      errors: {},
+      lookupState: { status: 'idle' as const },
+      evaluation: null,
+    } as unknown as RefundForm;
+
+    const reviewHe = renderToStaticMarkup(
+      React.createElement(ReviewStep, { form: formStub, copy: REFUND_COPY.he, language: 'he', idBase: 'rev' })
+    );
+    expect(reviewHe).toContain(REFUND_COPY.he.review.summary.sessionUnknown);
+    expect(reviewHe).not.toContain('90m');
+    expect(reviewHe).not.toContain('· 0');
+    expect(reviewHe).toContain('<bdi dir="ltr">90</bdi>');
+    expect(reviewHe).toContain('<bdi dir="ltr">₪1,285</bdi>');
+
+    const fieldsHe = renderToStaticMarkup(
+      React.createElement(SubscriptionUsageFields, { form: formStub, copy: REFUND_COPY.he, idBase: 'sub' })
+    );
+    expect(fieldsHe).not.toContain('90m');
+    expect(fieldsHe).toContain('<bdi dir="ltr">90</bdi>');
+    expect(fieldsHe).toContain('<bdi dir="ltr">₪1,285</bdi>');
   });
 });
 

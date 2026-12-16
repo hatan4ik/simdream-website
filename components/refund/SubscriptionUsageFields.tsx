@@ -19,6 +19,27 @@ interface SubscriptionUsageFieldsProps {
   usedSessionsError?: string;
 }
 
+/** Renders a localized duration/rate template with numeric & currency tokens isolated in `<bdi dir="ltr">`. */
+export function formatDurationOptionNodes(template: string, minutes: number, rate: string): React.ReactNode {
+  return template.split(/(\{minutes\}|\{rate\})/).map((part, idx) => {
+    if (part === '{minutes}') {
+      return (
+        <bdi key={idx} dir="ltr">
+          {minutes}
+        </bdi>
+      );
+    }
+    if (part === '{rate}') {
+      return (
+        <bdi key={idx} dir="ltr">
+          {rate}
+        </bdi>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 /**
  * Chapter 7 (Clauses 7.3–7.6) subscription pro-rata calculator inputs:
  * track tier (Consumer vs PRO), session duration, and sessions already used.
@@ -52,9 +73,12 @@ export function SubscriptionUsageFields({
               audience === 'pro'
                 ? REFUND_POLICY.subscription.proFullSessionPriceIls
                 : REFUND_POLICY.subscription.fullSessionPriceIls;
-            const hint = SUBSCRIPTION_MINUTES_BY_AUDIENCE[audience]
-              .map((m) => `${m}m ${formatRefundIls(rates[m])}`)
-              .join(' · ');
+            const hint = SUBSCRIPTION_MINUTES_BY_AUDIENCE[audience].map((m, index) => (
+              <React.Fragment key={m}>
+                {index > 0 ? ' · ' : null}
+                {formatDurationOptionNodes(subCopy.durationOption, m, formatRefundIls(rates[m]))}
+              </React.Fragment>
+            ));
             return (
               <ChoiceCard
                 key={audience}

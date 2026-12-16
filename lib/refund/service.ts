@@ -267,7 +267,9 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
           if (submission.productKind !== lookup.detectedProductKind) productKindMismatch = true;
           const keepVoucherBooking =
             submission.productKind === 'voucher_booking' &&
-            (lookup.detectedProductKind === 'flight' || lookup.detectedProductKind === 'pro_flight');
+            (lookup.detectedProductKind === 'flight' ||
+              lookup.detectedProductKind === 'pro_flight' ||
+              lookup.detectedProductKind === 'voucher');
           if (!keepVoucherBooking) effectiveProductKind = lookup.detectedProductKind;
         }
         detectedSubAudience = lookup.detectedSubscriptionAudience ?? null;

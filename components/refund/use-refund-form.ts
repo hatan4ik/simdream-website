@@ -168,7 +168,10 @@ export function useRefundForm(language: string) {
       if (body?.status === 'matched' && typeof body.orderNumber === 'string' && typeof body.paidIls === 'number') {
         const matchedPaid = body.paidIls;
         setValues((current) => {
-          const nextKind = body.detectedProductKind ?? current.productKind;
+          const keepVoucherBooking =
+            current.productKind === 'voucher_booking' &&
+            (body.detectedProductKind === 'flight' || body.detectedProductKind === 'pro_flight' || body.detectedProductKind === 'voucher');
+          const nextKind = keepVoucherBooking ? current.productKind : (body.detectedProductKind ?? current.productKind);
           const nextAudience = body.detectedSubscriptionAudience ?? current.subscriptionAudience;
           const nextMinutes = body.detectedSubscriptionMinutes ?? (nextAudience === 'pro' && current.subscriptionMinutes === 30 ? 60 : current.subscriptionMinutes);
           return {
@@ -213,7 +216,8 @@ export function useRefundForm(language: string) {
       !alreadyCanceled &&
       (kind === 'flight' || kind === 'pro_flight') &&
       reason !== 'centre_fault' &&
-      reason !== 'duplicate_payment';
+      reason !== 'duplicate_payment' &&
+      reason !== 'force_majeure';
     if (needsDate && !hasDate) return null;
     const time = sessionActive && checkSessionTime(values.sessionTime) === null ? values.sessionTime : '';
     const validOrderDate = values.orderDate && checkOrderDate(values.orderDate) === null ? values.orderDate : null;
