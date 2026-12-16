@@ -5,7 +5,7 @@ Distilled from `gencharitaci/humanize-skills` (`ar.md`) + SimDream RTL/Bidi & nu
 ## 1. Voice & Register
 - Use clear, modern, natural **Modern Standard Arabic** (العربية الفصحى المعاصرة) that reads smoothly for Israeli/regional and international Arabic speakers — never archaic or stiffly machine-translated from English.
 - **Consumer / Gift:** Warm, direct, concrete cockpit imagery.
-- **Fear of Flying:** Calm, supportive, plain-spoken reassurance — zero clinical/medical claims.
+- **Fear of Flying:** Calm, supportive, plain-spoken reassurance — zero cure promises; frame captain-only sessions as aviation coaching & graduated exposure, scoping clinical CBT strictly to the optional Licensed CBT Therapist Co-Lead (`+₪350`) or BYOT jumpseat per Chapter 9 (`9.2–9.3`).
 - **PRO / Legal:** Exact operational clarity with preserved uppercase Latin ICAO codes (`737 MAX`, `ILS`, `RNAV`, `Raw Data`, `V1 Cut`, `QRH`, `SOP`, `CRM`).
 
 ## 2. Arabic AI-Slop Tells to Strip

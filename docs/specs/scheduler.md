@@ -67,7 +67,7 @@ The engine judges gaps only against **real** capacity boundaries: the operating 
   - Direct 1-click **Check Next Day →** button advancing the calendar by 1 day.
   - Quick-switch buttons to other durations that have open slots on the same date.
 - **Open Slots Only**: the departure grid renders bookable slots and nothing else. Booked, reserved or internally locked slots are never shown (no strikethrough or disabled tiles); the open-slot count and the zero-slot recovery alert carry the availability signal.
-- **Noise-Free Scope**: For `training` (PRO) and `fear_of_flying` packages, step 2 (recreational add-ons) is bypassed entirely in a serene 2-step flow.
+- **Noise-Free Scope**: For `training` (PRO) (`addons = []`) and `fear_of_flying` packages, step 2 (recreational add-ons) is bypassed entirely in a serene 2-step flow. Fear of Flying accepts **only** the optional native `+0m / ₪350` Licensed CBT Therapist Co-Lead toggle (`addon-cbt-therapist`) in Step 1 via `isAddonAllowedForPackage()` (`#713`, `#718`), while PRO accepts strictly `[]`.
 
 ## Pricing and mission calculation
 
@@ -82,7 +82,7 @@ subtotal           = serverSelectedBasePrice + sum(addonPrices)
 total              = subtotal - boundedPromotionOrBirthdayDiscount
 ```
 
-Time-extending add-ons are accepted only when the resulting flight duration fits the continuous availability window before the next reservation or facility closing time (maximum 2 time-extending add-ons per mission). Recreational add-ons are intentionally suppressed for PRO training and Fear of Flying packages.
+Time-extending add-ons are accepted only when the resulting flight duration fits the continuous availability window before the next reservation or facility closing time (maximum 2 time-extending add-ons per mission). Recreational add-ons are intentionally suppressed for PRO training (`addons = []`) and Fear of Flying packages (which allow only the optional `+0m / ₪350` native `addon-cbt-therapist` Co-Lead via `isAddonAllowedForPackage()`).
 
 ## Checkout and payment lifecycle
 

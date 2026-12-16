@@ -7,7 +7,7 @@ Distilled from `gencharitaci/humanize-skills` (`de.md`) + authentic German aviat
 ## 1. Voice & Register
 - Use polite, crisp **`Sie`** (or clean imperative/infinitive UI labels like `Flug buchen`, `Datum wählen`) consistently across consumer, Fear of Flying, and PRO pages.
 - **Consumer / Gift:** Grounded, authentic German — concrete 737 MAX cockpit engineering and captain guidance over flashy advertising hype.
-- **Fear of Flying:** Calm, factual, reassuring German — demystifying aerodynamics, cockpit sounds, and backup systems with zero medical/therapy claims.
+- **Fear of Flying:** Calm, factual, reassuring German — demystifying aerodynamics, cockpit sounds, and backup systems with zero cure promises; scope clinical CBT/Exposure Therapy strictly to the optional Licensed CBT Therapist Co-Lead (`+₪350`) or BYOT jumpseat per Chapter 9 (`9.2–9.3`).
 - **PRO / Legal:** Exact German aviation & operational language + uppercase Latin ICAO codes (`737 MAX`, `ILS`, `RNAV`, `Raw Data`, `V1 Cut`, `QRH`, `SOP`, `CRM`).
 
 ## 2. German AI-Slop Tells to Strip

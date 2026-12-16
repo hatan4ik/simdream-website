@@ -34,4 +34,4 @@ Distilled from `skills-il/localization` (`hebrew-ai-text-humanizer` + `bidi.md`)
 ## 4. Fear of Flying Register (`/fear-of-flying`)
 
 - Warm, calm, respectful, zero dramatization (`בלי לחץ, בקצב שלכם, עם קברניט שמסביר כל צליל ותנועה`).
-- Never use clinical words (`טיפול רפואי`, `ריפוי מובטח`, `פסיכותרפיה`). Frame it honestly as personal aviation coaching that demystifies the aircraft and puts control back in their hands.
+- Never promise `טיפול רפואי`, `ריפוי מובטח`, or a guaranteed cure, and keep captain-only sessions framed honestly as personal aviation coaching and graduated exposure (`הדרכת תעופה וחשיפה הדרגתית`). Use `טיפול קוגניטיבי-התנהגותי (CBT)` / `מטפל/ת CBT מוסמך/ת` strictly when describing the optional Licensed CBT Therapist Co-Lead (`+₪350`) or bringing one's own therapist per `/rules#fear-of-flying` Cl. `9.2–9.3`.
