@@ -183,6 +183,9 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
 
   const reqKey = input.idempotencyKey?.trim();
   let idemCacheKey: string | null = null;
+  // shortcut: Wix Loyalty Coupons V1 exposes no idempotency header; per-isolate `conversionIdempotencyCache`
+  // + 60s `hasRecentActiveCouponForReward` read covers single-isolate and sequential multi-isolate retries,
+  // while simultaneous same-key requests hitting two distinct isolates before either commits can race.
   if (reqKey) {
     const nowMs = Date.now();
     idemCacheKey = await sha256Hex12(`${account.accountId}:${reqKey}`);

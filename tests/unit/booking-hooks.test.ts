@@ -101,8 +101,7 @@ describe('useBookingCheckout draft & auth session recovery', () => {
     vi.stubGlobal('navigator', { onLine: true });
     vi.stubGlobal('window', { location: { assign: vi.fn() } });
     vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({} as never);
-    const clearSpy = vi.spyOn(memberClient, 'clearWixMemberSession').mockImplementation(() => {});
-    const notifySpy = vi.spyOn(memberClient, 'notifyWixMemberSessionChanged').mockImplementation(() => {});
+    const clearSessionSpy = vi.spyOn(memberClientConfig, 'clearUnauthorizedWixSession').mockResolvedValue(undefined);
     vi.spyOn(checkoutClient, 'getWixBookingCheckoutUrl').mockRejectedValueOnce(err);
     const setDraft = vi.fn();
     const stale = { inputKey: 'k1', cartId: 'stale-cart', totalIls: 690 };
@@ -112,8 +111,7 @@ describe('useBookingCheckout draft & auth session recovery', () => {
 
     if (clearsDraft) expect(setDraft).toHaveBeenCalledWith(null);
     else expect(setDraft).not.toHaveBeenCalled();
-    expect(clearSpy).toHaveBeenCalledTimes(clearsAuth ? 1 : 0);
-    expect(notifySpy).toHaveBeenCalledTimes(clearsAuth ? 1 : 0);
+    expect(clearSessionSpy).toHaveBeenCalledTimes(clearsAuth ? 1 : 0);
   });
 });
 

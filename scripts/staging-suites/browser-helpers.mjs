@@ -2,7 +2,17 @@
  * Shared Playwright booking, add-on, sticky-chrome, and case-runner helpers
  * used across all staging purchase verification suites.
  */
-import { addDaysYmd, israelTodayYmd, nextWeekdayYmd } from './shared.mjs';
+import {
+  STAGING_ORIGIN,
+  addDaysYmd,
+  attachStaticAssetCache,
+  createStaticAssetCache,
+  israelTodayYmd,
+  nextWeekdayYmd,
+  openStagingPage,
+} from './shared.mjs';
+
+const sharedStaticAssetCache = createStaticAssetCache();
 
 export const NEXT_SUN = nextWeekdayYmd(0);
 export const NEXT_FRI = nextWeekdayYmd(5);
@@ -274,6 +284,8 @@ export async function runBrowserCase(
   name,
   fn,
   {
+    baseUrl = STAGING_ORIGIN,
+    path,
     viewport = { width: 1280, height: 900 },
     defaultTimeout = 18_000,
     expect = { type: 'checkout-id' },
@@ -281,9 +293,12 @@ export async function runBrowserCase(
     showStack = false,
   } = {}
 ) {
+  const origin = new URL(baseUrl).origin;
   const context = await browser.newContext({ viewport });
+  await attachStaticAssetCache(context, origin, sharedStaticAssetCache);
   const page = await context.newPage();
   page.setDefaultTimeout(defaultTimeout);
+  const open = (nextPath, opts) => openStagingPage(origin, page, nextPath, opts);
   const httpFailures = [];
   const consoleErrors = [];
   const cspErrors = [];
@@ -312,7 +327,8 @@ export async function runBrowserCase(
 
   let exception = null;
   try {
-    await fn(page);
+    if (path) await open(path);
+    await fn(page, { open });
   } catch (err) {
     exception = showStack ? String(err?.stack || err) : String(err?.message || err);
   }

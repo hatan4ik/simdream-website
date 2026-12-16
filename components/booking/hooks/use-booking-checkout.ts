@@ -11,6 +11,7 @@ import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { extractErrorMessage } from '@/lib/utils';
 import { useAuth } from '@/lib/auth/auth-context';
 import { WixBookingCheckoutClientError } from '@/lib/wix/booking-checkout-client';
+import { clearUnauthorizedWixSession } from '@/lib/wix/member-client-config';
 import {
   appendWixMissionSummaryToNote,
   findBookingBlocker,
@@ -236,9 +237,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
         (err.status === 401 || err.status === 403)
       ) {
         try {
-          const memberClient = await import('@/lib/wix/member-client');
-          memberClient.clearWixMemberSession();
-          memberClient.notifyWixMemberSessionChanged();
+          await clearUnauthorizedWixSession();
         } catch {
           // Ignore storage/session clear failures so the checkout error is still displayed.
         }

@@ -93,10 +93,11 @@ function RatingRow({
 export function LiveMetarBar() {
   const { language, t } = useLanguage();
   const copy = t.reviewsBar;
-  const { snapshot, loadingMore, loadMore } = useGoogleReviewsFeed();
+  const { snapshot, loadingMore, loadMoreFailed, loadMore } = useGoogleReviewsFeed();
   const [isOpen, setIsOpen] = useState(false);
   const [originals, setOriginals] = useState<Record<string, boolean>>({});
   const reviewsPanelId = useId();
+  const reviewsContainerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
@@ -109,18 +110,27 @@ export function LiveMetarBar() {
 
   useEffect(() => {
     if (!isOpen) return;
+    const closeOnOutsidePointerDown = (event: PointerEvent) => {
+      if (reviewsContainerRef.current && !reviewsContainerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       setIsOpen(false);
       requestAnimationFrame(() => triggerRef.current?.focus());
     };
+    document.addEventListener('pointerdown', closeOnOutsidePointerDown);
     document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointerDown);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !snapshot.hasMore || loadingMore || typeof IntersectionObserver === 'undefined') return;
+    if (!isOpen || !snapshot.hasMore || loadingMore || loadMoreFailed || typeof IntersectionObserver === 'undefined') return;
     const root = scrollContainerRef.current;
     const sentinel = loadMoreSentinelRef.current;
     if (!root || !sentinel) return;
@@ -134,7 +144,7 @@ export function LiveMetarBar() {
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [isOpen, snapshot.hasMore, snapshot.nextPage, loadingMore]);
+  }, [isOpen, snapshot.hasMore, snapshot.nextPage, loadingMore, loadMoreFailed]);
 
   return (
     <aside
@@ -151,7 +161,7 @@ export function LiveMetarBar() {
       >
         {/* A phone keeps the rating and the quick links on one centred row and only wraps them when
             the screen is too narrow for both; nothing is ever drawn on top of anything else. */}
-        <div className="max-w-full flex-none sm:relative sm:min-w-0 sm:flex-1 lg:flex-none">
+        <div ref={reviewsContainerRef} className="max-w-full flex-none sm:relative sm:min-w-0 sm:flex-1 lg:flex-none">
           {reviews.length > 0 ? (
             <button
               ref={triggerRef}

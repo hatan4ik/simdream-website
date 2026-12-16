@@ -52,6 +52,7 @@ const SCOPE_LIMITS: Record<string, ScopeLimitSpec> = {
   'refund-submit-ip': { perAddress: 8, shared: 60, windowSeconds: ONE_HOUR },
   'refund-lookup-ip': { perAddress: 20, shared: 20, windowSeconds: ONE_HOUR },
   'refund-lookup-order': { perAddress: 10, shared: 10, windowSeconds: ONE_HOUR },
+  'reviews-ip': { perAddress: 60, shared: 300, windowSeconds: ONE_MINUTE },
 };
 
 export type ThrottleScope =
@@ -76,7 +77,8 @@ export type ThrottleScope =
   | 'ground-school-checkout-ip'
   | 'refund-submit-ip'
   | 'refund-lookup-ip'
-  | 'refund-lookup-order';
+  | 'refund-lookup-order'
+  | 'reviews-ip';
 
 /** Builds a single subject-keyed rate-limit rule from `SCOPE_LIMITS` (e.g. per-order lookup cap). */
 export function scopeRule(scope: ThrottleScope, subject: string): RateLimitRule {

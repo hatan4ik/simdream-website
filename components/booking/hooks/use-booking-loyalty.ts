@@ -24,7 +24,11 @@ import {
   type OffPeakUpgradeSpec,
 } from '@/lib/loyalty/loyalty-rules';
 import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
-import { getWixMemberAuthHeaders, getWixMemberBearerToken } from '@/lib/wix/member-client-config';
+import {
+  clearUnauthorizedWixSession,
+  getWixMemberAuthHeaders,
+  getWixMemberBearerToken,
+} from '@/lib/wix/member-client-config';
 import { useServerLoyaltyEnabled } from '../ServerIsraelToday';
 
 interface UseBookingLoyaltyArgs {
@@ -118,6 +122,9 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
           cache: 'no-store',
           signal: controller.signal,
         });
+        if (response.status === 401 && active && !controller.signal.aborted) {
+          await clearUnauthorizedWixSession().catch(() => undefined);
+        }
         const data: unknown = await response.json().catch(() => null);
         if (active) setSnapshot(response.ok ? parseSnapshot(data) : DEFAULT_SNAPSHOT);
       } catch {
