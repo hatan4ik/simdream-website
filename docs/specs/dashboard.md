@@ -145,7 +145,9 @@ t.member.dashboard: {
   historyHeading: string;
   scheduledCount: string;           // uses {count} placeholder
   verifiedHistoryBadge: string;
+  pilotInCommandBadge: string;
   receiptNotice: string;
+  paymentReceipt: string;
   guestBookingsNotice: string;
   durationMinutes: string;          // uses {minutes} placeholder
   noUpcoming: string;

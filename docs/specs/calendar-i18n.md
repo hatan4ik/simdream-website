@@ -33,7 +33,7 @@ The change is present in both supported booking experiences:
 
 | Interface | Component | Calendar behavior |
 | --- | --- | --- |
-| Shared calendar picker | `components/scheduler/BookingCalendarPicker.tsx` | Shared week/month calendar picker consumed by both booking interfaces (`BookingWeekPager` + `BookingMonthPager`) |
+| Shared calendar picker | `components/scheduler/BookingCalendarPicker.tsx` | Shared week/month calendar picker consumed by both booking interfaces (`BookingPeriodPager`, `mode="week" \| "month"`) |
 | One-page storefront | `components/scheduler/AmazonFlightStorefront.tsx` (with split sections `StorefrontPackagesSection.tsx`, `StorefrontDepartureSection.tsx`, `StorefrontAddonsSection.tsx`, `StorefrontBuyBox.tsx`) | Default week view, optional month grid, localized slots and recovery copy |
 | Guided wizard | `components/scheduler/KantorovichCalendarScheduler.tsx` | Default week view, optional month grid, localized date selection |
 
@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current suite baseline on `main` (`0dae6f27`, post-`v1.78.1` + Wave-5 Test Consolidation PRs `#649`/`#650`/`#652`/`#661`/`#662`/`#676`/`#687`/`#702`): **97** Vitest `*.test.ts` files (`85` unit + `8` integration + `3` security + `1` reliability; **`2,641` tests**, `~21.1s` local, `94.31%` lines / `84.80%` branches — incl. regression coverage across `scheduler-policies.test.ts` backed by `countOrphanGapMinutes` in `tests/unit/_support/scheduler.ts`, `wix-ground-school.test.ts`, `refund-lookup.test.ts`, `static-json-loader.test.ts`, `mobile-booking-ux-consent.test.ts`, `wix-gift-cards.test.ts`, `validation.test.ts`, `crew-club-ui-contracts.test.ts`, `worker-bundle-rules.test.ts`, `home-hero-spotlight.test.ts`, `blog-ssr-and-seo.test.ts`, `booking-ui-and-selection.test.ts`, `wix-loyalty-settlement.test.ts`, `wix-loyalty.test.ts`, `promo-traceability-ledger.test.ts`, `experience-routes.test.ts`, `wix-cli-app-parity.test.ts`, `wix-cli-app-handlers.test.ts`, `public-inquiries.test.ts`, and `repo-hygiene.test.ts`) and **26** Playwright `*.spec.ts` files (`14` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current suite baseline on `main` (`26a85e4a`, post-`v1.78.2` + Wave-6 Test Consolidation PRs `#649`/`#650`/`#652`/`#661`/`#662`/`#676`/`#687`/`#702`/`#705`/`#708`): **83** Vitest `*.test.ts` files (`72` unit + `7` integration + `3` security + `1` reliability; **`2,603` tests**, `~16.9s` local / `1m01s` CI, **`95.13%` lines / `85.85%` branches** incl. `wix-apps/` coverage) and **26** Playwright `*.spec.ts` files (`14` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; CI `E2E` `2m06s`, `Web quality` `2m31s`, `0` `waitForTimeout`; `tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
