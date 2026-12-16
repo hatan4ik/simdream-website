@@ -127,7 +127,13 @@ describe('Wix member identity verification', () => {
     vi.spyOn(memberClientConfig, 'isWixBrowserClientConfigured').mockReturnValue(true);
     const clearSpy = vi.spyOn(memberClient, 'clearWixMemberSession');
     const notifySpy = vi.spyOn(memberClient, 'notifyWixMemberSessionChanged').mockImplementation(() => {});
-    const getClientSpy = vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({ auth: { loggedIn: () => true, setTokens: vi.fn(), logout: vi.fn(() => new Promise(() => {})) } } as never);
+    let markLogoutCalled!: () => void;
+    const logoutCalled = new Promise<void>((resolve) => { markLogoutCalled = resolve; });
+    const logoutMock = vi.fn(() => {
+      markLogoutCalled();
+      return new Promise(() => {});
+    });
+    vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({ auth: { loggedIn: () => true, setTokens: vi.fn(), logout: logoutMock } } as never);
 
     let capturedLogout!: () => void;
     function Probe() { capturedLogout = useAuth().logout; return null; }
@@ -139,11 +145,10 @@ describe('Wix member identity verification', () => {
     expect(store.has('simdream_wix_member_tokens')).toBe(false);
     expect(store.has('simdream_wix_member_oauth_data')).toBe(false);
 
-    // Wait for dynamic import('@/lib/wix/member-client') inside AuthProvider.logout to settle
-    // and arm the 3s logout timeout before advancing fake timers.
-    for (let i = 0; i < 50 && getClientSpy.mock.calls.length === 0; i += 1) {
-      await new Promise((r) => setImmediate(r));
-    }
+    // Wait for dynamic import('@/lib/wix/member-client') inside AuthProvider.logout to invoke
+    // client.auth.logout() — the 3s timeout is armed synchronously right beside it in Promise.race.
+    await logoutCalled;
+    expect(logoutMock).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(3_100);
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(notifySpy).toHaveBeenCalledTimes(1);
