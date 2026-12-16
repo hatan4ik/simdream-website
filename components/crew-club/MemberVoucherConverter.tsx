@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Check, Copy, Gift, Mail, Send } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -17,11 +17,12 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy/types';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
-import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
+import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
+import { clearUnauthorizedWixSession, getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import {
   acquirePendingIdempotencyKey, buildGiftCardConvertPayload, buildVoucherConverterOptions,
-  clearUnauthorizedWixSession, formatPointsLabel, isValidEmail, parseCouponConvertResult,
+  formatPointsLabel, isValidEmail, parseCouponConvertResult,
   parseGiftCardConvertResult, resolveCoupon409Error, resolveGiftCard409Error,
   shouldClearPendingIdempotencyKey, type CreatedGiftCardResult, type CreatedVoucherResult,
   type PendingIdempotencyState, type VoucherScope,
@@ -76,7 +77,7 @@ export function MemberVoucherConverter({
   const [convertingKey, setConvertingKey] = useState<string | null>(null);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [convertedVoucher, setConvertedVoucher] = useState<CreatedVoucherResult | null>(null);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const { copiedKey: copiedCode, copy: handleCopy, reset: resetCopied } = useCopyToClipboard();
   const [giftCardOpen, setGiftCardOpen] = useState(false);
   const [friendName, setFriendName] = useState('');
   const [friendEmail, setFriendEmail] = useState('');
@@ -89,11 +90,6 @@ export function MemberVoucherConverter({
   const pendingGiftCardKeyRef = useRef<PendingIdempotencyState | null>(null);
   const convertInFlightRef = useRef(false);
   const giftCardInFlightRef = useRef(false);
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-  }, []);
 
   const hasEnoughPointsForGiftCard = balanceIls >= FRIEND_GIFTCARD_CONVERSION_POINTS;
   const giftCardMissingPts = Math.max(0, FRIEND_GIFTCARD_CONVERSION_POINTS - balanceIls);
@@ -103,18 +99,6 @@ export function MemberVoucherConverter({
   const hasInsufficientVoucherOption = options.some((opt) => balanceIls < opt.spec.pointsCost);
   const friendGiftCardButtonLabel = shortLabels.friendGiftCardCta.replace('{pts}', formatPts(FRIEND_GIFTCARD_CONVERSION_POINTS));
 
-  const handleCopy = async (code: string) => {
-    if (!code || typeof navigator === 'undefined' || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedCode(code);
-      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = setTimeout(() => setCopiedCode(null), 2500);
-    } catch {
-      // Clipboard may be unavailable; code stays visible for manual copy.
-    }
-  };
-
   const handleUnauthorized = () => { void (onUnauthorized ?? clearUnauthorizedWixSession)(); };
 
   const handleConvert = async (spec: TierVoucherSpec, scope: VoucherScope) => {
@@ -123,7 +107,7 @@ export function MemberVoucherConverter({
     convertInFlightRef.current = true;
     setConvertingKey(optionKey);
     setConvertError(null);
-    setCopiedCode(null);
+    resetCopied();
     try {
       const authHeaders = await getAuthHeaders();
       const pending = acquirePendingIdempotencyKey(pendingCouponKeyRef.current, optionKey);
@@ -168,7 +152,7 @@ export function MemberVoucherConverter({
     setGiftCardEmailInvalid(false);
     setIssuingGiftCard(true);
     setGiftCardError(null);
-    setCopiedCode(null);
+    resetCopied();
     try {
       const authHeaders = await getAuthHeaders();
       const pending = acquirePendingIdempotencyKey(pendingGiftCardKeyRef.current, 'gift-card');

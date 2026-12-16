@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fetchStaticJsonFallback } from '@/lib/data/static-json-loader';
+import { createStaticJsonAssetCache } from '@/lib/data/static-json-loader';
 import type { LegalBody, PrivacyBody } from './types';
 
 /**
@@ -21,39 +20,20 @@ const PUBLIC_RULES_CORE_HE_PATH = path.join(process.cwd(), 'public', 'data', 'le
 const PUBLIC_RULES_EXTRA_HE_PATH = path.join(process.cwd(), 'public', 'data', 'legal', 'rules-extra.he.json');
 const PUBLIC_PRIVACY_HE_PATH = path.join(process.cwd(), 'public', 'data', 'legal', 'privacy.he.json');
 
-/**
- * Plain-value per-isolate cache (`key` -> resolved JSON payload).
- * Never store `fetch()` Promises here: `workerd` forbids sharing request-scoped I/O Promises
- * across requests.
- */
-const hebrewLegalCache = new Map<string, unknown>();
+const hebrewLegalCache = createStaticJsonAssetCache<LegalBody | PrivacyBody>('legal-he');
 
 /** Test seam: clears the in-process Hebrew legal JSON cache. */
 export function resetHebrewLegalCacheForTests(): void {
   hebrewLegalCache.clear();
 }
 
-async function loadHebrewLegalJson<T>(cacheKey: string, diskPath: string, assetPath: string): Promise<T> {
-  const cached = hebrewLegalCache.get(cacheKey);
-  if (cached !== undefined) {
-    return cached as T;
-  }
-
-  try {
-    const raw = await readFile(diskPath, 'utf8');
-    const parsed = JSON.parse(raw) as T;
-    hebrewLegalCache.set(cacheKey, parsed);
-    return parsed;
-  } catch {
-    // Worker runtime without local public/ filesystem access: fall through to ASSETS or HTTP.
-  }
-
-  const fallback = await fetchStaticJsonFallback<T>(assetPath, 'legal-he');
-  if (fallback !== null) {
-    hebrewLegalCache.set(cacheKey, fallback);
-    return fallback;
-  }
-
+async function loadHebrewLegalJson<T extends LegalBody | PrivacyBody>(
+  key: string,
+  diskPath: string,
+  assetPath: string
+): Promise<T> {
+  const loaded = await hebrewLegalCache.load({ key, diskPath, assetPath });
+  if (loaded !== null) return loaded as T;
   throw new Error(`[legal-he] Failed to load static JSON for "${assetPath}".`);
 }
 

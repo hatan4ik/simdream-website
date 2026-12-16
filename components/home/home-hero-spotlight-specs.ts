@@ -6,7 +6,8 @@ import {
   BIRTHDAY_60M_DISCOUNT_PERCENT,
   BIRTHDAY_DISCOUNT_PERCENT,
 } from '@/lib/discounts/birthday/constants';
-import type { LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
+import { INTL_DATE_LOCALES } from '@/lib/i18n/calendar-presentation';
+import type { SupportedLanguage } from '@/lib/i18n/languages';
 import {
   CURRENCY_BONUS_DAYS,
   CURRENCY_BONUS_MULTIPLIER,
@@ -143,22 +144,12 @@ const DEFAULT_REVIEWS_SUMMARY: HeroSpotlightReviewsInput = {
   directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
 };
 
-const REVIEW_COUNT_LOCALES: LocalizedRecord<string> = {
-  en: 'en',
-  he: 'he-IL',
-  ru: 'ru',
-  fr: 'fr',
-  ar: 'ar-u-nu-latn',
-  es: 'es',
-  de: 'de-DE',
-};
-
 const reviewCountFormatters = new Map<SupportedLanguage, Intl.NumberFormat>();
 
 function formatSpotlightReviewCount(language: SupportedLanguage, count: number): string {
   let formatter = reviewCountFormatters.get(language);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(REVIEW_COUNT_LOCALES[language] ?? 'en');
+    formatter = new Intl.NumberFormat(INTL_DATE_LOCALES[language] ?? INTL_DATE_LOCALES.en);
     reviewCountFormatters.set(language, formatter);
   }
   return formatter.format(count);

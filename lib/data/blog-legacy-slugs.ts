@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { BlogPost } from './blog-categories';
 import {
@@ -8,7 +6,7 @@ import {
   isBlogSeoLang,
   type BlogSeoLang,
 } from './blog-short-slugs';
-import { fetchStaticJsonFallback } from './static-json-loader';
+import { createStaticJsonAssetCache } from './static-json-loader';
 
 export interface BlogSlugMapEntry {
   translationId: string;
@@ -37,46 +35,27 @@ export interface ShortSlugMatch {
 
 // Keep literal path segments so Turbopack traces only this asset, not the full project.
 const PUBLIC_BLOG_SLUG_MAP_PATH = path.join(process.cwd(), 'public', 'data', 'blog-slug-map.json');
-let cachedSlugMap: BlogSlugMap | null = null;
+const blogSlugMapCache = createStaticJsonAssetCache<BlogSlugMap>('blog-slug-map');
 
 /** Test seam: clears the in-process blog slug-map cache. */
 export function resetBlogSlugMapCacheForTests(): void {
-  cachedSlugMap = null;
+  blogSlugMapCache.clear();
 }
 
 function loadFromDiskSync(): BlogSlugMap | null {
-  if (cachedSlugMap) return cachedSlugMap;
-  try {
-    const parsed = JSON.parse(readFileSync(PUBLIC_BLOG_SLUG_MAP_PATH, 'utf8')) as BlogSlugMap;
-    cachedSlugMap = parsed;
-    return parsed;
-  } catch {
-    return null;
-  }
+  return blogSlugMapCache.loadSync('blog-slug-map', PUBLIC_BLOG_SLUG_MAP_PATH);
 }
 
 /**
  * Loads `public/data/blog-slug-map.json` from disk (Node/tests), Cloudflare ASSETS, or HTTP
  * static assets, keeping ~79 KiB of legacy slug tables out of `.wix-worker/worker.js`.
  */
-export async function loadBlogSlugMap(): Promise<BlogSlugMap | null> {
-  if (cachedSlugMap) return cachedSlugMap;
-
-  try {
-    const raw = await readFile(PUBLIC_BLOG_SLUG_MAP_PATH, 'utf8');
-    const parsed = JSON.parse(raw) as BlogSlugMap;
-    cachedSlugMap = parsed;
-    return parsed;
-  } catch {
-    // Worker runtime without local public/ filesystem access: fall through to ASSETS or HTTP.
-  }
-
-  const fallback = await fetchStaticJsonFallback<BlogSlugMap>('/data/blog-slug-map.json', 'blog-slug-map');
-  if (fallback) {
-    cachedSlugMap = fallback;
-    return fallback;
-  }
-  return null;
+export function loadBlogSlugMap(): Promise<BlogSlugMap | null> {
+  return blogSlugMapCache.load({
+    key: 'blog-slug-map',
+    diskPath: PUBLIC_BLOG_SLUG_MAP_PATH,
+    assetPath: '/data/blog-slug-map.json',
+  });
 }
 
 function normalizeSlugInput(slugOrId: string | undefined): { raw: string; decoded: string; lower: string } | null {

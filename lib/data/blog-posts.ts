@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { BlogPost } from './blog-categories';
-import { fetchStaticJsonFallback } from './static-json-loader';
+import { createStaticJsonAssetCache } from './static-json-loader';
 
 /**
  * Server-side blog corpus stored in `public/data/blog-posts.json` rather than
@@ -13,42 +11,26 @@ export * from './blog-categories';
 
 // Keep literal path segments so Turbopack traces only this asset, not the full project.
 const PUBLIC_BLOG_POSTS_PATH = path.join(process.cwd(), 'public', 'data', 'blog-posts.json');
-let cachedPosts: readonly BlogPost[] | null = null;
+const blogPostsCache = createStaticJsonAssetCache<readonly BlogPost[]>('blog-posts');
 
 /** Test seam: clears the in-process blog corpus cache. */
 export function resetBlogPostsCacheForTests(): void {
-  cachedPosts = null;
+  blogPostsCache.clear();
 }
 
 function loadFromDiskSync(): readonly BlogPost[] {
-  if (cachedPosts) return cachedPosts;
-  try {
-    const parsed = JSON.parse(readFileSync(PUBLIC_BLOG_POSTS_PATH, 'utf8')) as BlogPost[];
-    cachedPosts = parsed;
-    return parsed;
-  } catch {
-    return [];
-  }
+  return blogPostsCache.loadSync('blog-posts', PUBLIC_BLOG_POSTS_PATH) ?? [];
 }
 
 /** Loads the Hebrew fallback corpus from disk (Node/tests), Cloudflare ASSETS, or HTTP static assets. */
 export async function loadBlogPosts(): Promise<readonly BlogPost[]> {
-  if (cachedPosts && cachedPosts.length > 0) return cachedPosts;
-
-  try {
-    const parsed = JSON.parse(await readFile(PUBLIC_BLOG_POSTS_PATH, 'utf8')) as BlogPost[];
-    cachedPosts = parsed;
-    return parsed;
-  } catch {
-    // Worker runtime without local public/ filesystem access: fall through to ASSETS or HTTP.
-  }
-
-  const fallback = await fetchStaticJsonFallback<BlogPost[]>('/data/blog-posts.json', 'blog-posts');
-  if (fallback) {
-    cachedPosts = fallback;
-    return fallback;
-  }
-  return [];
+  return (
+    (await blogPostsCache.load({
+      key: 'blog-posts',
+      diskPath: PUBLIC_BLOG_POSTS_PATH,
+      assetPath: '/data/blog-posts.json',
+    })) ?? []
+  );
 }
 
 /** Returns all published blog posts in reverse-chronological order. */

@@ -3,7 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { buildWixConsentNote } from '@/lib/booking/client/wix-consent-note';
 import { GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
-import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { cancelResponseBody } from '@/lib/http/timeouts';
 import type { GroundSchoolCheckoutCommand } from '@/lib/validation';
 import { createWixCartHostedCheckout } from './cart-v2-server';
 import { wixCatalogLineItem } from './cart-v2-shared';
@@ -13,17 +13,12 @@ import {
   wixGroundSchoolFormId,
   wixGroundSchoolProductId,
 } from './catalog';
-import { normalizeWixPhone } from './checkout-prefill';
+import { normalizeWixPhone, splitWixContactName } from './checkout-prefill';
 import { createWixClient, wixPost } from './client';
-import {
-  fetchManagedWixApi,
-  getManagedWixAppAuthEpoch,
-  getManagedWixAppCredentials,
-} from './managed-app-auth';
+import { attachWixContactLabel, findOrCreateWixContactLabelKey } from './loyalty-referral-contacts';
+import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 
 const WIX_FORM_SUBMISSIONS_URL = 'https://www.wixapis.com/form-submission-service/v4/submissions';
-const WIX_CONTACTS_URL = 'https://www.wixapis.com/contacts/v4/contacts';
-const WIX_CONTACTS_LABELS_URL = 'https://www.wixapis.com/contacts/v4/labels';
 
 const formSubmissionResponseSchema = z
   .object({
@@ -36,14 +31,6 @@ const formSubmissionResponseSchema = z
       .optional(),
   })
   .loose();
-
-const labelResponseSchema = z
-  .object({
-    label: z.object({ key: z.string().min(1) }).loose().optional(),
-  })
-  .loose();
-
-let cachedGroundSchoolLabelKey: { epoch: number; key: string } | null = null;
 
 interface GroundSchoolWixInquiryInput {
   fullName: string;
@@ -62,64 +49,15 @@ interface GroundSchoolWixInquiryResult {
   labeled?: boolean;
 }
 
-async function findOrCreateGroundSchoolLabelKey(): Promise<string | null> {
-  const epoch = getManagedWixAppAuthEpoch();
-  if (cachedGroundSchoolLabelKey && cachedGroundSchoolLabelKey.epoch === epoch) {
-    return cachedGroundSchoolLabelKey.key;
-  }
-  try {
-    const res = await fetchManagedWixApi(WIX_CONTACTS_LABELS_URL, {
-      method: 'POST',
-      body: { displayName: WIX_GROUND_SCHOOL_CONTACT_LABEL },
-      readOnly: false,
-      timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
-    });
-    if (!res.ok) {
-      await cancelResponseBody(res);
-      return null;
-    }
-    const parsed = labelResponseSchema.safeParse(await res.json());
-    const key = parsed.success ? parsed.data.label?.key.trim() : '';
-    if (!key) return null;
-    if (getManagedWixAppAuthEpoch() === epoch) {
-      cachedGroundSchoolLabelKey = { epoch, key };
-    }
-    return key;
-  } catch {
-    return null;
-  }
-}
-
 async function attachGroundSchoolLabel(contactId: string): Promise<boolean> {
-  const labelKey = await findOrCreateGroundSchoolLabelKey();
-  if (!labelKey) return false;
-  try {
-    const res = await fetchManagedWixApi(
-      `${WIX_CONTACTS_URL}/${encodeURIComponent(contactId)}/labels`,
-      {
-        method: 'POST',
-        body: { labelKeys: [labelKey] },
-        readOnly: false,
-        timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
-      }
-    );
-    const ok = res.ok;
-    await cancelResponseBody(res);
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
-function splitInquiryName(fullName: string): { firstName: string; lastName?: string } {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return { firstName: 'SimDream' };
-  if (parts.length === 1) return { firstName: parts[0]!.slice(0, 100) };
-  return { firstName: parts[0]!.slice(0, 100), lastName: parts.slice(1).join(' ').slice(0, 100) };
+  const labelKey = await findOrCreateWixContactLabelKey(WIX_GROUND_SCHOOL_CONTACT_LABEL);
+  return labelKey ? attachWixContactLabel(contactId, labelKey) : false;
 }
 
 function buildSubmissionPayload(input: GroundSchoolWixInquiryInput) {
-  const name = splitInquiryName(input.fullName);
+  const name = splitWixContactName(input.fullName, { optionalLastName: true, maxLength: 100 }) ?? {
+    firstName: 'SimDream',
+  };
   const phone = normalizeWixPhone(input.phone) ?? input.phone.trim();
   const submissions: Record<string, string> = {
     first_name: name.firstName,

@@ -60,7 +60,7 @@ export default async function RootLayout({
   const routedLanguageHeader = requestHeaders.get('x-simdream-locale');
   const routedLanguage = isSecondaryWixLanguage(routedLanguageHeader) ? routedLanguageHeader : undefined;
   const initialLanguage = routedLanguage ?? DEFAULT_LANGUAGE;
-  const initialLocaleBundle = getServerLocaleBundle(initialLanguage);
+  const initialLocaleBundle = await getServerLocaleBundle(initialLanguage);
   // Hides the page only for a returning visitor whose saved language differs from the server's Hebrew
   // (lib/i18n/language-bootstrap.ts); first-time, Hebrew and routed-locale visitors see the HTML at once.
   const languageBootstrap = languagePreferenceBootstrap(routedLanguage);

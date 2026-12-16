@@ -2,7 +2,6 @@ import 'server-only';
 
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { cancelResponseBody } from '@/lib/http/timeouts';
 import { israelDateMinutes } from '@/lib/scheduler/israel-clock';
 import { verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
 import { queryWixExtendedBookings } from './bookings-reader';
@@ -17,7 +16,7 @@ import {
 } from './loyalty';
 import { isUnappliedLoyaltyClaim } from './loyalty-claim-pricing';
 import { isBookingPaidWithPlan, resolveExtendedBookingPaidPriceIls } from './loyalty-rank-history';
-import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
+import { fetchManagedWixJson, getManagedWixAppCredentials } from './managed-app-auth';
 import { extendedBookingWithOrderSchema } from './schemas';
 
 /** Abandoned checkout holds expire after 20 minutes unless matched by a confirmed or pending booking. */
@@ -206,30 +205,28 @@ export async function ensureWixLoyaltyAccountRevision(
   if (trimmed) return trimmed;
   const trimmedAccountId = accountId.trim();
   if (!trimmedAccountId) return undefined;
-  const response = await fetchManagedWixApi(
-    `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(trimmedAccountId)}`,
-    {
-      method: 'GET',
-      readOnly: true,
-      onError: (status, message) => new WixLoyaltyUpstreamError(message, status),
-    }
-  );
-  if (!response.ok) {
-    await cancelResponseBody(response);
-    throw new WixLoyaltyUpstreamError(
-      `Wix Loyalty account revision lookup returned HTTP ${response.status}.`,
-      response.status
-    );
-  }
   try {
-    const raw = (await response.json()) as {
-      account?: { revision?: number | string };
-      revision?: number | string;
-    };
+    const raw = await fetchManagedWixJson(
+      `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(trimmedAccountId)}`,
+      {
+        method: 'GET',
+        readOnly: true,
+        onError: (status, message) => new WixLoyaltyUpstreamError(message, status),
+        operation: 'Wix Loyalty account revision lookup',
+        parse: (data) =>
+          (data && typeof data === 'object' ? data : {}) as {
+            account?: { revision?: number | string };
+            revision?: number | string;
+          },
+      }
+    );
     const rev = raw.account?.revision ?? raw.revision;
     return rev !== undefined && String(rev).trim() ? String(rev).trim() : undefined;
-  } catch {
-    return undefined;
+  } catch (error) {
+    if (error instanceof WixLoyaltyUpstreamError && error.status === 502 && error.message.includes('malformed')) {
+      return undefined;
+    }
+    throw error;
   }
 }
 

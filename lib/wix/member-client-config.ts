@@ -80,3 +80,11 @@ export async function getWixMemberAuthHeaders(): Promise<Record<string, string>>
   const token = await getWixMemberBearerToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
+
+/** Clears a rejected Wix member session and notifies listeners when browser Wix auth is configured. */
+export async function clearUnauthorizedWixSession(): Promise<void> {
+  if (!isWixBrowserClientConfigured()) return;
+  const { clearWixMemberSession, notifyWixMemberSessionChanged } = await import('./member-client');
+  clearWixMemberSession();
+  notifyWixMemberSessionChanged();
+}

@@ -54,6 +54,9 @@ const WIX_PLAN_ENV_BY_PASS: Readonly<Record<SubscriptionPassId, { server: string
   'pro-interview-5x60': { server: 'WIX_PLAN_ID_PRO_5X60', public: 'NEXT_PUBLIC_WIX_PLAN_ID_PRO_5X60' },
 };
 
+/** Server-side env var names overriding Wix Pricing Plan IDs (reused by Wix CLI scripts). */
+export const WIX_PLAN_ENV_KEYS: readonly string[] = Object.values(WIX_PLAN_ENV_BY_PASS).map((entry) => entry.server);
+
 function readPublicPlanIdEnv(passId: SubscriptionPassId): string | null {
   // Static property reads so Next.js can inline NEXT_PUBLIC_* values into the browser bundle.
   const value = (() => {

@@ -2,7 +2,9 @@ import 'server-only';
 
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
-import { cancelResponseBody } from '@/lib/http/timeouts';
+import { createTtlCache } from '@/lib/cache/ttl-cache';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { splitWixContactName } from './checkout-prefill';
 import { fetchManagedWixApi, fetchManagedWixJson, getManagedWixAppAuthEpoch } from './managed-app-auth';
 import { phoneDigitVariants } from './loyalty-referral-wix';
 
@@ -38,11 +40,15 @@ const createContactResponseSchema = z
   .object({ contact: z.object({ id: z.string().optional(), _id: z.string().optional() }).loose().optional() })
   .loose();
 
-let cachedLabelKey: { epoch: number; key: string } | null = null;
+const contactLabelKeyCache = createTtlCache<string, string>({
+  maxEntries: 16,
+  ttlMs: Infinity,
+  epoch: getManagedWixAppAuthEpoch,
+});
 
-/** Test seam: resets the per-isolate cached `"Wingman Referred"` contact label key. */
+/** Test seam: resets the per-isolate cached Wix Contacts V4 label keys. */
 export function resetWingmanContactLabelCacheForTests(): void {
-  cachedLabelKey = null;
+  contactLabelKeyCache.clear();
 }
 
 interface UpsertWingmanFriendContactResult {
@@ -51,37 +57,32 @@ interface UpsertWingmanFriendContactResult {
   labeled: boolean;
 }
 
-function splitFriendName(rawName: string | undefined): { first?: string; last?: string } | undefined {
-  const trimmed = rawName?.trim();
-  if (!trimmed) return undefined;
-  const parts = trimmed.split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return undefined;
-  const first = parts[0]!.slice(0, 100);
-  const last = parts.length > 1 ? parts.slice(1).join(' ').slice(0, 100) : undefined;
-  return { first, ...(last ? { last } : {}) };
-}
-
 function isIsraeliPhone(phone: string): boolean {
   return phoneDigitVariants(phone).some((digits) => digits.startsWith('972') && !digits.startsWith('9720') && digits.length >= 11);
 }
 
-async function findOrCreateWingmanLabelKey(): Promise<string | null> {
+/** Finds or creates a Wix Contacts V4 label by `displayName` with auth-epoch-scoped caching. Never throws. */
+export async function findOrCreateWixContactLabelKey(
+  displayName: string,
+  timeoutMs: number = UPSTREAM_READ_TIMEOUT_MS
+): Promise<string | null> {
+  const trimmedName = displayName.trim();
+  if (!trimmedName) return null;
+  const cached = contactLabelKeyCache.get(trimmedName);
+  if (cached) return cached;
   const epoch = getManagedWixAppAuthEpoch();
-  if (cachedLabelKey && cachedLabelKey.epoch === epoch) return cachedLabelKey.key;
   try {
-    const res = await fetchManagedWixApi(WIX_CONTACTS_LABELS_URL, {
+    const parsed = await fetchManagedWixJson(WIX_CONTACTS_LABELS_URL, {
       method: 'POST',
-      body: { displayName: WINGMAN_REFERRED_LABEL_DISPLAY_NAME },
+      body: { displayName: trimmedName },
       readOnly: false,
+      timeoutMs,
+      operation: 'Wix Contacts label lookup',
+      parse: (raw) => labelResponseSchema.safeParse(raw),
     });
-    if (!res.ok) {
-      await cancelResponseBody(res);
-      return null;
-    }
-    const parsed = labelResponseSchema.safeParse(await res.json());
     const key = parsed.success ? parsed.data.label?.key.trim() : '';
     if (!key) return null;
-    if (getManagedWixAppAuthEpoch() === epoch) cachedLabelKey = { epoch, key };
+    contactLabelKeyCache.set(trimmedName, key, { epoch });
     return key;
   } catch {
     return null;
@@ -115,15 +116,25 @@ export async function queryFirstWixContactId(filter: Record<string, unknown>): P
 const findExistingContactIdByEmail = (normalizedEmail: string): Promise<string | null> =>
   queryFirstWixContactId({ 'primaryInfo.email': { $eq: normalizedEmail } });
 
-async function attachLabelToContact(contactId: string, labelKey: string): Promise<boolean> {
-  const res = await fetchManagedWixApi(`${WIX_CONTACTS_URL}/${encodeURIComponent(contactId)}/labels`, {
-    method: 'POST',
-    body: { labelKeys: [labelKey] },
-    readOnly: false,
-  });
-  const ok = res.ok;
-  await cancelResponseBody(res);
-  return ok;
+/** Best-effort Wix Contacts V4 label attachment. Never throws. */
+export async function attachWixContactLabel(
+  contactId: string,
+  labelKey: string,
+  timeoutMs: number = UPSTREAM_READ_TIMEOUT_MS
+): Promise<boolean> {
+  try {
+    const res = await fetchManagedWixApi(`${WIX_CONTACTS_URL}/${encodeURIComponent(contactId)}/labels`, {
+      method: 'POST',
+      body: { labelKeys: [labelKey] },
+      readOnly: false,
+      timeoutMs,
+    });
+    const ok = res.ok;
+    await cancelResponseBody(res);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 interface WixReferralPhoneContactsMatch {
@@ -197,15 +208,20 @@ export async function upsertWixWingmanFriendContact(input: {
   try {
     const [existingId, labelKey] = await Promise.all([
       findExistingContactIdByEmail(normalizedEmail).catch(() => null),
-      findOrCreateWingmanLabelKey(),
+      findOrCreateWixContactLabelKey(WINGMAN_REFERRED_LABEL_DISPLAY_NAME),
     ]);
 
     if (existingId) {
-      const labeled = labelKey ? await attachLabelToContact(existingId, labelKey).catch(() => false) : false;
+      const labeled = labelKey ? await attachWixContactLabel(existingId, labelKey) : false;
       return { contactId: existingId, created: false, labeled };
     }
 
-    const name = splitFriendName(input.friendName);
+    const splitName = input.friendName
+      ? splitWixContactName(input.friendName, { optionalLastName: true, maxLength: 100 })
+      : null;
+    const name = splitName
+      ? { first: splitName.firstName, ...(splitName.lastName ? { last: splitName.lastName } : {}) }
+      : undefined;
     const baseInfo: Record<string, unknown> = {
       ...(name ? { name } : {}),
       emails: { items: [{ tag: 'MAIN', email: normalizedEmail, primary: true }] },

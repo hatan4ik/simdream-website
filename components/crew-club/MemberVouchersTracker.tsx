@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Check, Copy, Gift, Mail, MessageCircle, Ticket } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -9,6 +9,7 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
+import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { BidiText } from '@/components/ui/BidiText';
 import { formatCrewDate } from './format-crew-date';
 
@@ -65,7 +66,6 @@ function giftCardStatusBadge(
 }
 
 const MAX_VISIBLE_GIFT_CARDS = 5;
-const COPIED_RESET_MS = 2500;
 
 function isActiveGiftCard(gc: MemberGiftCardItem): boolean {
   return !gc.disabled && gc.balanceIls > 0;
@@ -90,27 +90,10 @@ export function MemberVouchersTracker({
     vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
   );
   const localHref = useLocalizedInternalHref();
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const { copiedKey: copiedCode, copy: handleCopy } = useCopyToClipboard();
   const [showAllGiftCards, setShowAllGiftCards] = useState(false);
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://simdream.co.il';
   const normalizedMemberEmail = memberEmail?.trim().toLowerCase() ?? '';
-
-  useEffect(() => () => {
-    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-  }, []);
-
-  const handleCopy = async (code: string) => {
-    if (!code || typeof navigator === 'undefined' || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedCode(code);
-      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = setTimeout(() => setCopiedCode(null), COPIED_RESET_MS);
-    } catch {
-      // Clipboard may be unavailable; code stays visible for manual copy.
-    }
-  };
 
   const buildShareText = (voucher: MemberVoucherItem): string => {
     const url = `${origin}${localHref(voucher.scope === 'plan' ? '/subscriptions' : '/book')}`;

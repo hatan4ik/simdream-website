@@ -1,8 +1,7 @@
 import 'server-only';
 
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fetchStaticJsonFallback } from '@/lib/data/static-json-loader';
+import { createStaticJsonAssetCache } from '@/lib/data/static-json-loader';
 import type { Language } from './languages';
 import type { NamespaceCopyMap } from './namespace-registry';
 
@@ -27,47 +26,22 @@ type ServerCopyNamespace =
 // Capture the repo-relative static namespace root once at module load.
 const PUBLIC_NAMESPACE_DIR = path.join(process.cwd(), 'public', 'data', 'i18n', 'ns');
 
-/**
- * Plain-value per-isolate cache (`${namespace}:${language}` -> resolved JSON payload).
- * Never store `fetch()` Promises here: `workerd` forbids sharing request-scoped I/O
- * Promises across requests.
- */
-const serverNamespaceCache = new Map<string, unknown>();
+const serverNamespaceCache = createStaticJsonAssetCache<unknown>('server-namespace');
 
 /** Test seam: clears the in-process server namespace cache. */
 export function resetServerNamespaceCacheForTests(): void {
   serverNamespaceCache.clear();
 }
 
-async function loadServerNamespaceAsset<K extends ServerCopyNamespace>(
+function loadServerNamespaceAsset<K extends ServerCopyNamespace>(
   namespace: K,
   language: Language
 ): Promise<NamespaceCopyMap[K] | null> {
-  const cacheKey = `${namespace}:${language}`;
-  const cached = serverNamespaceCache.get(cacheKey);
-  if (cached !== undefined) {
-    return cached as NamespaceCopyMap[K];
-  }
-
-  try {
-    const raw = await readFile(path.join(PUBLIC_NAMESPACE_DIR, namespace, `${language}.json`), 'utf8');
-    const parsed = JSON.parse(raw) as NamespaceCopyMap[K];
-    serverNamespaceCache.set(cacheKey, parsed);
-    return parsed;
-  } catch {
-    // Worker runtime without local public/ filesystem access: fall through to ASSETS or HTTP.
-  }
-
-  const fallback = await fetchStaticJsonFallback<NamespaceCopyMap[K]>(
-    `/data/i18n/ns/${namespace}/${language}.json`,
-    'server-namespace'
-  );
-  if (fallback !== null) {
-    serverNamespaceCache.set(cacheKey, fallback);
-    return fallback;
-  }
-
-  return null;
+  return serverNamespaceCache.load({
+    key: `${namespace}:${language}`,
+    diskPath: path.join(PUBLIC_NAMESPACE_DIR, namespace, `${language}.json`),
+    assetPath: `/data/i18n/ns/${namespace}/${language}.json`,
+  }) as Promise<NamespaceCopyMap[K] | null>;
 }
 
 /**

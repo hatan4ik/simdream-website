@@ -156,8 +156,8 @@ function buildClient(clientId: string, shared: boolean): WixClient {
  * customerInfo prefill, redirect sessions) so concurrent buyers on the same
  * Worker isolate never share a Wix visitor context.
  */
-export function createWixClient(): WixClient {
-  const clientId = getWixClientId();
+export function createWixClient(clientIdOverride?: string): WixClient {
+  const clientId = clientIdOverride?.trim() || getWixClientId();
   if (!clientId) throw new WixNotConfiguredError();
   return buildClient(clientId, false);
 }

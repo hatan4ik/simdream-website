@@ -13,7 +13,7 @@ import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/lo
 import { DIRECT_REDEEM_POINTS_PER_ILS, REDEEM_MIN_POINTS } from '@/lib/loyalty/loyalty-rules';
 import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
-import { getWixMemberAuthHeaders, isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
+import { clearUnauthorizedWixSession, getWixMemberAuthHeaders, isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import { formatCrewDate } from './format-crew-date';
 import {
@@ -28,7 +28,6 @@ import { MemberRankPerksBar } from './MemberRankPerksBar';
 import { MemberVoucherConverter } from './MemberVoucherConverter';
 import { MemberVouchersTracker } from './MemberVouchersTracker';
 import { MemberWingmanReferralCard } from './MemberWingmanReferralCard';
-import { clearUnauthorizedWixSession } from './voucher-converter-helpers';
 
 export {
   parseLoyaltyAccountResponse,

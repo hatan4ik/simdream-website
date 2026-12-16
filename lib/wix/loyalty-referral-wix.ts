@@ -119,12 +119,12 @@ export function buildReferralPhoneQueryCandidates(phone: string): string[] {
   return [...candidates];
 }
 
-export function callManagedWixReferralApi(
+/** @deprecated Retained for `tests/unit/wix-loyalty-phase2.test.ts` until PR A merges; production callers use `fetchManagedWixApi` directly. */
+export const callManagedWixReferralApi = (
   url: string, method: 'GET' | 'POST', body: unknown | undefined, readOnly: boolean,
   onError: (status: number, message: string) => Error, timeoutMs?: number
-): Promise<Response> {
-  return fetchManagedWixApi(url, { method, body, readOnly, ...(timeoutMs !== undefined ? { timeoutMs } : {}), onError });
-}
+): Promise<Response> =>
+  fetchManagedWixApi(url, { method, body, readOnly, ...(timeoutMs !== undefined ? { timeoutMs } : {}), onError });
 
 export async function fetchWixReferralContact(
   contactId: string,
@@ -172,7 +172,7 @@ export async function createWixWingmanCoupon(
   onError: (status: number, message: string) => Error,
   onDuplicate?: () => Error
 ): Promise<void> {
-  const response = await callManagedWixReferralApi(WIX_COUPONS_CREATE_URL, 'POST', { specification }, false, onError);
+  const response = await fetchManagedWixApi(WIX_COUPONS_CREATE_URL, { method: 'POST', body: { specification }, readOnly: false, onError });
   if (!response.ok) {
     if (onDuplicate && (response.status === 400 || response.status === 409)) {
       const errText = await response.text().catch(() => '');

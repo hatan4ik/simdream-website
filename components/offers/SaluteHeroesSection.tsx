@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
 import Link from 'next/link';
 import {
   Building2,
@@ -19,6 +19,7 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { fillTemplate, formatWholeIls } from '@/lib/utils';
 import type { SaluteHeroesOffer } from '@/lib/offers/offers-data';
 import { OFFERS_NAMESPACE_COPY_HE } from '@/lib/offers/offers-he';
@@ -48,32 +49,7 @@ interface SaluteHeroesSectionProps {
 export function SaluteHeroesSection({ language, offer }: SaluteHeroesSectionProps) {
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopyForLanguage('offers', language, 'he', OFFERS_NAMESPACE_COPY_HE).saluteHeroes;
-  const [copied, setCopied] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleCopyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(offer.couponCode);
-      setCopied(true);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopied(false);
-        copyTimerRef.current = null;
-      }, 2500);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const { copied, copy: copyToClipboard } = useCopyToClipboard();
 
   const templateValues = {
     percent: offer.discountPercent,
@@ -146,7 +122,7 @@ export function SaluteHeroesSection({ language, offer }: SaluteHeroesSectionProp
           </code>
           <button
             type="button"
-            onClick={handleCopyCode}
+            onClick={() => void copyToClipboard(offer.couponCode)}
             data-ui-control="button"
             data-button-variant="secondary"
             className={buttonClassName('secondary', 'sm', 'inline-flex items-center gap-1.5')}

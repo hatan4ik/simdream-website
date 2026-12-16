@@ -20,18 +20,10 @@
  *   npm run wix:provision -- --dry-run
  */
 import { parseArgs } from 'node:util';
+import { WIX_PLAN_ENV_KEYS } from '../lib/wix/catalog';
 import { loadWixLocalEnv } from './wix-env';
 
-const PLAN_ENV_KEYS = [
-  'WIX_PLAN_ID_FOUNDATIONS_5X60',
-  'WIX_PLAN_ID_ADVANCED_5X90',
-  'WIX_PLAN_ID_ATPL_10X60',
-  'WIX_PLAN_ID_AIRLINE_10X90',
-  'WIX_PLAN_ID_PRO_3X90',
-  'WIX_PLAN_ID_PRO_5X60',
-] as const;
-
-loadWixLocalEnv(['NEXT_PUBLIC_WIX_CLIENT_ID', 'WIX_SITE_ID', ...PLAN_ENV_KEYS]);
+loadWixLocalEnv(['NEXT_PUBLIC_WIX_CLIENT_ID', 'WIX_SITE_ID', ...WIX_PLAN_ENV_KEYS]);
 
 const [
   { getWixSiteId, isWixConfigured },
@@ -98,36 +90,15 @@ function parseCliArgs(argv: readonly string[]): {
   };
 }
 
-async function wixAdminPost(
+async function wixAdminMutation(
+  method: 'POST' | 'PATCH',
   url: string,
   siteId: string,
   adminApiKey: string,
   body: Record<string, unknown>
 ): Promise<Record<string, unknown>> {
   const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: adminApiKey,
-      'wix-site-id': siteId,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Wix Admin API ${res.status} on ${url}: ${text.slice(0, 300)}`);
-  }
-  return (await res.json()) as Record<string, unknown>;
-}
-
-async function wixAdminPatch(
-  url: string,
-  siteId: string,
-  adminApiKey: string,
-  body: Record<string, unknown>
-): Promise<Record<string, unknown>> {
-  const res = await fetch(url, {
-    method: 'PATCH',
+    method,
     headers: {
       Authorization: adminApiKey,
       'wix-site-id': siteId,
@@ -168,7 +139,7 @@ async function inspectPromoTraceabilityLiveState(
 ): Promise<{ ledgerCollectionExists: boolean; existingContactFieldDisplayNames: string[] }> {
   const [existingCollection, extRes] = await Promise.all([
     wixAdminGet(`https://www.wixapis.com/wix-data/v2/collections/${PROMO_LEDGER_COLLECTION_ID}`, siteId, adminApiKey),
-    wixAdminPost('https://www.wixapis.com/contacts/v4/extended-fields/query', siteId, adminApiKey, {
+    wixAdminMutation('POST', 'https://www.wixapis.com/contacts/v4/extended-fields/query', siteId, adminApiKey, {
       query: { paging: { limit: 100 } },
     }),
   ]);
@@ -189,7 +160,8 @@ async function provisionPromoTraceabilitySchema(siteId: string, adminApiKey: str
   if (ledgerCollectionExists) {
     console.log(`CMS collection ${PROMO_LEDGER_COLLECTION_ID} already exists (skipping).`);
   } else {
-    await wixAdminPost(
+    await wixAdminMutation(
+      'POST',
       'https://www.wixapis.com/wix-data/v2/collections',
       siteId,
       adminApiKey,
@@ -205,7 +177,8 @@ async function provisionPromoTraceabilitySchema(siteId: string, adminApiKey: str
       console.log(`Contact extended field "${displayName}" already exists (skipping).`);
       continue;
     }
-    await wixAdminPost(
+    await wixAdminMutation(
+      'POST',
       'https://www.wixapis.com/contacts/v4/extended-fields',
       siteId,
       adminApiKey,
@@ -329,7 +302,8 @@ for (const item of plan.services) {
   const spec = WIX_BACKEND_BLUEPRINT.bookingsServices.find((s) => s.packageId === item.localId);
   if (!spec) continue;
   const payload = buildWixServiceCreatePayload(spec, sharedResourceTypeId);
-  const created = await wixAdminPost(
+  const created = await wixAdminMutation(
+    'POST',
     'https://www.wixapis.com/_api/bookings/v2/services',
     targetSiteId,
     adminApiKey,
@@ -343,7 +317,8 @@ for (const item of plan.pricingPlans) {
   const spec = WIX_BACKEND_BLUEPRINT.pricingPlans.find((p) => p.passId === item.localId);
   if (!spec) continue;
   const payload = buildWixPricingPlanCreatePayload(spec);
-  const created = await wixAdminPost(
+  const created = await wixAdminMutation(
+    'POST',
     'https://www.wixapis.com/pricing-plans/v3/plans',
     targetSiteId,
     adminApiKey,
@@ -357,7 +332,8 @@ if (needsGiftCardPatch) {
   const existingProduct = giftCardProducts[0];
   const payload = buildWixGiftCardProductPayload(existingProduct);
   const productId = existingProduct?.id ?? WIX_BACKEND_BLUEPRINT.giftCardProduct.productId;
-  const updated = await wixAdminPatch(
+  const updated = await wixAdminMutation(
+    'PATCH',
     `https://www.wixapis.com/gift-cards/v1/gift-card-products/${productId}`,
     targetSiteId,
     adminApiKey,

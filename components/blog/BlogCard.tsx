@@ -6,6 +6,8 @@ import {
   getBlogCategoryLabel,
   type BlogIndexPost,
 } from '@/lib/data/blog-categories';
+import { getLocalizedDateFormatter, INTL_DATE_LOCALES } from '@/lib/i18n/calendar-presentation';
+import type { Language } from '@/lib/i18n/languages';
 
 interface BlogCardProps {
   post: BlogIndexPost;
@@ -60,31 +62,9 @@ const READ_MORE_LABELS: Record<string, { short: string; full: string }> = {
   de: { short: 'Mehr lesen', full: 'Vollständigen Artikel lesen' },
 };
 
-const LOCALE_BY_LANG: Record<string, string> = {
-  he: 'he-IL',
-  en: 'en-US',
-  ru: 'ru-RU',
-  fr: 'fr-FR',
-  es: 'es-ES',
-  ar: 'ar-u-nu-latn',
-  de: 'de-DE',
-};
-
-const blogDateFormatters = new Map<string, Intl.DateTimeFormat>();
-
 function formatBlogDate(datePublished: string, lang: string): string {
-  const locale = LOCALE_BY_LANG[lang] || 'he-IL';
-  let formatter = blogDateFormatters.get(locale);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
-    blogDateFormatters.set(locale, formatter);
-  }
-  return formatter.format(new Date(datePublished));
+  const safeLang: Language = lang in INTL_DATE_LOCALES ? (lang as Language) : 'he';
+  return getLocalizedDateFormatter(safeLang, { month: 'long', timeZone: 'UTC' }).format(new Date(datePublished));
 }
 
 export function BlogCard({ post, featured = false, useIconSprite = false }: BlogCardProps) {

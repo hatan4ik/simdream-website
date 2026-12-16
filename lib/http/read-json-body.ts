@@ -56,8 +56,11 @@ async function readCappedText(request: Request, maxBytes: number): Promise<strin
 }
 
 /** Reads a raw text body (for example a signed webhook or JWT) with a hard streaming byte cap. */
-export async function readTextBody(request: Request, options: { maxBytes: number }): Promise<ReadTextBodyResult> {
-  const { maxBytes } = options;
+export async function readTextBody(
+  request: Request,
+  options: { maxBytes: number; invalidBodyError?: string }
+): Promise<ReadTextBodyResult> {
+  const { maxBytes, invalidBodyError = 'Invalid request body.' } = options;
   const declaredLength = Number(request.headers.get('content-length') ?? 0);
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return refuse('Request body is too large.', 413);
 
@@ -65,7 +68,7 @@ export async function readTextBody(request: Request, options: { maxBytes: number
   try {
     text = await readCappedText(request, maxBytes);
   } catch {
-    return refuse('Invalid request body.', 400);
+    return refuse(invalidBodyError, 400);
   }
   if (text === null) return refuse('Request body is too large.', 413);
   return { ok: true, text };
@@ -78,20 +81,11 @@ export async function readJsonBody(request: Request, options: ReadJsonBodyOption
     return refuse('Send the request as application/json.', 415);
   }
 
-  const declaredLength = Number(request.headers.get('content-length') ?? 0);
-  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return refuse('Request body is too large.', 413);
-
-  let text: string | null;
-  try {
-    text = await readCappedText(request, maxBytes);
-  } catch {
-    // The connection dropped or the stream failed mid-body: there is no usable JSON.
-    return refuse('Invalid JSON request body.', 400);
-  }
-  if (text === null) return refuse('Request body is too large.', 413);
+  const read = await readTextBody(request, { maxBytes, invalidBodyError: 'Invalid JSON request body.' });
+  if (!read.ok) return read;
 
   try {
-    return { ok: true, body: JSON.parse(text) as unknown };
+    return { ok: true, body: JSON.parse(read.text) as unknown };
   } catch {
     return refuse('Invalid JSON request body.', 400);
   }
