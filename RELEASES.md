@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.78.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.78.2) — 2026-12-16
+
+#### Bug Fixes
+
+- **wix-apps,loyalty:** harden pricing/coupon SPIs, phone parity, health 504, and close high-risk test gaps (#705) (b03f808)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.78.2).
+
 ### [v1.78.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.78.1) — 2026-12-15
 
 #### Performance Improvements
