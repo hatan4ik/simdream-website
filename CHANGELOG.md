@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.80.0](https://github.com/hatan4ik/simdream-website/compare/v1.79.0...v1.80.0) (2026-12-16)
+
+
+### Features
+
+* **fear-of-flying:** add CBT & Graduated Exposure Therapy, 5-level ladder, and ₪350 CBT Therapist add-on ([#713](https://github.com/hatan4ik/simdream-website/issues/713)) ([fc85314](https://github.com/hatan4ik/simdream-website/commit/fc853148dedc2e004aed7f6ebd10c75ad717c438))
+
 ## [1.79.0](https://github.com/hatan4ik/simdream-website/compare/v1.78.3...v1.79.0) (2026-12-16)
 
 
