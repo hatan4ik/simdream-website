@@ -86,7 +86,7 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 | Every language of two articles, the language-sync loop and both blog indexes on the deployed staging site, in a real Chromium | `wix-release.yml` (`verify-deployed-tag`) runs `npm run test:staging:content` automatically in CI after every publish (`npm run test:staging:content:docker` available for local ad-hoc runs) |
 | Every mapped group has all seven languages on live Wix | `tests/unit/blog-multilingual.test.ts` (logic, fake responses) and the nightly job (live) |
 | Article JSON-LD and breadcrumbs | `tests/unit/blog-ssr-and-seo.test.ts`, `tests/e2e/seo-contract.spec.ts` |
-| API route | `tests/integration/blog-api.test.ts` |
+| API route | `tests/integration/public-feeds-api.test.ts` |
 | A translated article after a Wix publish | the shared smoke check `scripts/wix-deploy-smoke.sh` (called by `ci.yml` and `wix-release.yml`) |
 
 ## Live contract check (nightly)
