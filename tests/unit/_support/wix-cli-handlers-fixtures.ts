@@ -45,6 +45,8 @@ export async function mkBirthdayClaim(input: {
   serviceId: string;
   discountPercent: 10 | 15;
   flightDate?: string;
+  now?: Date;
+  ttlSeconds?: number;
 }) {
   const identityKeys = await birthdayClaimIdentityKeys(PILOT_CONTACT, TEST_SECRET);
   return createWixBirthdayPricingClaim({
@@ -54,6 +56,8 @@ export async function mkBirthdayClaim(input: {
     birthdayMonth: 12,
     birthdayDay: 25,
     discountPercent: input.discountPercent,
+    ...(input.now ? { now: input.now } : {}),
+    ...(input.ttlSeconds ? { ttlSeconds: input.ttlSeconds } : {}),
     identityKeys,
     secret: TEST_SECRET,
   });

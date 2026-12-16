@@ -752,6 +752,44 @@ describe('SendGrid email, health check, MemberLedgerList, Burn Path #3 & phase2-
     expect((await runWixLoyaltyHealthCheck(NOW)).ok).toBe(false);
   });
 
+  it('runWixLoyaltyHealthCheck reports 504 OAuth timeout detail and maps probeEndpoint WixManagedAppAuthError 504/502/refresh failures', async () => {
+    stubManagedWixEnv({ WIX_LOYALTY_ENABLED: 'true' });
+
+    // OAuth token TimeoutError wrapped as WixManagedAppAuthError(..., 504) -> accurate timeout message (#8)
+    createWixMockRouter({
+      oauthToken: () => {
+        throw new DOMException('aborted by timeout', 'TimeoutError');
+      },
+    });
+    const oauthTimeout = await runWixLoyaltyHealthCheck(NOW);
+    expect(oauthTimeout.ok).toBe(false);
+    expect(oauthTimeout.probes.loyaltyProgram).toEqual({
+      ok: false,
+      status: 504,
+      detail: 'Wix OAuth token read timed out.',
+    });
+    expect(Object.values(oauthTimeout.probes).every((p) => p.status === 504 && p.detail === 'Wix OAuth token read timed out.')).toBe(true);
+
+    // Individual probeEndpoint error mapping: 504 timeout, 502 network error, and 401 -> failed OAuth refresh (403)
+    resetManagedWixAppAuthForTests();
+    let oauthCalls = 0;
+    healthRouter({
+      oauthToken: () => (++oauthCalls === 1 ? { access_token: 'tok-initial', expires_in: 3600 } : jsonResponse({ error: 'revoked' }, 403)),
+      contactsQuery: () => {
+        throw new DOMException('probe timed out', 'TimeoutError');
+      },
+      giftCardsQuery: () => {
+        throw new Error('ECONNRESET');
+      },
+      ordersSearch: jsonResponse({ error: 'expired' }, 401),
+    });
+    const probeErrs = await runWixLoyaltyHealthCheck(NOW);
+    expect(probeErrs.ok).toBe(false);
+    expect(probeErrs.probes.contacts).toEqual({ ok: false, status: 504, detail: 'Upstream read timed out.' });
+    expect(probeErrs.probes.giftCards).toEqual({ ok: false, status: null, detail: 'Upstream request failed.' });
+    expect(probeErrs.probes.ecomOrders).toEqual({ ok: false, status: 403, detail: 'Wix OAuth refresh failed.' });
+  });
+
   it('MemberLedgerList strips internal tags, caps at 8 rows, and phase2-copy covers all 7 locales', () => {
     expect(stripInternalLedgerTags('Crew Club checkout hold (pkg-captain-60 2026-11-15) [hold:abc12345]')).toBe('Crew Club checkout hold (pkg-captain-60 2026-11-15)');
     expect(stripInternalLedgerTags('Hold release [HOLD-RELEASE:abc12345] [wingman-gc:ord-9] [ref:contact-7]')).toBe('Hold release');

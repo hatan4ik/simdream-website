@@ -10,6 +10,9 @@ import {
   durationForWixServiceId, mkBirthdayClaim, mkBooking, mkLoyaltyClaim, mkPeer, rasterSlots,
 } from './_support/wix-cli-handlers-fixtures';
 import {
+  splitWindowsByNonBookingBlocks,
+} from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/availability-slots';
+import {
   PACKAGE_DURATION_MINUTES,
   isOnCapacityPreservingGrid,
 } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/schedule-grid';
@@ -113,6 +116,78 @@ describe('Wix CLI Custom App — duration parity & grid edge cases', () => {
     expect(isOnCapacityPreservingGrid({ packageId: 'pkg-captain-60', startDate: T.sun1035, flightDate: '2026-12-27', activeBookings: tightPeers })).toBe(false);
     expect(isOnCapacityPreservingGrid({ packageId: 'pkg-captain-60', startDate: T.sun0900, endDate: T.sun0930, flightDate: '2026-12-27', activeBookings: [] })).toBe(false);
     expect(isOnCapacityPreservingGrid({ packageId: 'pkg-captain-60', startDate: '2026-12-27T07:00:30.000Z', flightDate: '2026-12-27', activeBookings: [] })).toBe(false);
+  });
+
+  it('handles autumn DST fall-back guard, peer missing endDate fallback, right-side preservesAdjacentCapacity, and splitWindowsByNonBookingBlocks', () => {
+    // 1. Autumn DST fall-back (2026-10-25, 01:00–02:00 repeated): 01:45 IDT -> 01:30 IST (45m true UTC duration)
+    const dstPeer = [
+      {
+        _id: 'dst-peer',
+        status: 'CONFIRMED',
+        startDate: '2026-10-24T22:45:00.000Z',
+        endDate: '2026-10-24T23:30:00.000Z',
+      },
+    ];
+    expect(
+      isOnCapacityPreservingGrid({
+        packageId: 'pkg-captain-60',
+        startDate: '2026-10-25T07:00:00.000Z', // 09:00 IST
+        flightDate: '2026-10-25',
+        activeBookings: dstPeer,
+      })
+    ).toBe(true);
+
+    // 2. Peer booking missing endDate falls back to PACKAGE_DURATION_MINUTES[spec.packageId] (60m for Captain 60)
+    const peerMissingEnd = [
+      {
+        _id: 'peer-no-end',
+        status: 'CONFIRMED',
+        bookedEntity: { slot: { serviceId: CAPTAIN_60_ID, startDate: T.sun1000 } },
+      },
+    ];
+    expect(isOnCapacityPreservingGrid({ packageId: 'pkg-captain-60', startDate: T.sun1015, flightDate: '2026-12-27', activeBookings: peerMissingEnd })).toBe(false);
+    expect(isOnCapacityPreservingGrid({ packageId: 'pkg-captain-60', startDate: '2026-12-27T09:15:00.000Z', flightDate: '2026-12-27', activeBookings: peerMissingEnd })).toBe(true);
+
+    // 3. Right-side preservesAdjacentCapacity: window [10:05..12:00] with leftBooking ending 10:05 and rightBooking at 12:00.
+    //    For 60m: minStart=10:20 (620m), maxEnd=11:45 (705m). At 10:25 (625m -> ends 11:25), 35m gap to 12:00 fails fitsAfter while alt 10:20 fitsAfter.
+    const rightSidePeers = [
+      { _id: 'left-p', status: 'CONFIRMED', startDate: '2026-12-27T07:00:00.000Z', endDate: '2026-12-27T08:05:00.000Z' },
+      { _id: 'right-p', status: 'CONFIRMED', startDate: '2026-12-27T10:00:00.000Z', endDate: '2026-12-27T11:00:00.000Z' },
+    ];
+    expect(isOnCapacityPreservingGrid({ packageId: 'pkg-captain-60', startDate: '2026-12-27T08:20:00.000Z', flightDate: '2026-12-27', activeBookings: rightSidePeers })).toBe(true);
+    expect(isOnCapacityPreservingGrid({ packageId: 'pkg-captain-60', startDate: '2026-12-27T08:25:00.000Z', flightDate: '2026-12-27', activeBookings: rightSidePeers })).toBe(false);
+
+    // 4. splitWindowsByNonBookingBlocks: <30m gap coalesces, >=30m gap splits, empty openIntervals returns copy
+    const fullWindow = [{ startMinutes: 540, endMinutes: 900, leftBooking: { startMinutes: 480, endMinutes: 530 }, rightBooking: { startMinutes: 910, endMinutes: 970 } }];
+    expect(splitWindowsByNonBookingBlocks(fullWindow, [])).toEqual(fullWindow);
+    // 20m gap (660..680 < 30m) coalesces into single window [540, 900]
+    expect(
+      splitWindowsByNonBookingBlocks(fullWindow, [
+        { startMinutes: 540, endMinutes: 660 },
+        { startMinutes: 680, endMinutes: 900 },
+      ])
+    ).toEqual([
+      {
+        startMinutes: 540,
+        endMinutes: 900,
+        leftBooking: { startMinutes: 480, endMinutes: 530 },
+        rightBooking: { startMinutes: 910, endMinutes: 970 },
+      },
+    ]);
+    // 40m gap (660..700 >= 30m) splits into [540, 660] and [700, 900], dropping far-side peer references
+    expect(
+      splitWindowsByNonBookingBlocks(fullWindow, [
+        { startMinutes: 540, endMinutes: 660 },
+        { startMinutes: 700, endMinutes: 900 },
+      ])
+    ).toEqual([
+      { startMinutes: 540, endMinutes: 660, leftBooking: { startMinutes: 480, endMinutes: 530 }, rightBooking: undefined },
+      { startMinutes: 700, endMinutes: 900, leftBooking: undefined, rightBooking: { startMinutes: 910, endMinutes: 970 } },
+    ]);
+    // Non-overlapping window is preserved verbatim
+    expect(splitWindowsByNonBookingBlocks([{ startMinutes: 1000, endMinutes: 1200 }], [{ startMinutes: 540, endMinutes: 660 }])).toEqual([
+      { startMinutes: 1000, endMinutes: 1200 },
+    ]);
   });
 });
 
@@ -323,6 +398,134 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     mocks.queryExtendedBookings.mockResolvedValue({ extendedBookings: [mkPeer('booking-new', 'PENDING', T.sun1045, T.sun1215, holdClaim)] });
     await expect(calculatePrice({ request: { booking: holdBooking() } })).resolves.toEqual({ calculatedPrice: 690 });
   });
+
+  it('allows expired claims when re-pricing CONFIRMED/PENDING bookings while rejecting expired claims on CREATED drafts (#1)', async () => {
+    const calculatePrice = mocks.calculatePriceHandler!;
+    const pastIssuedAt = new Date(Date.now() - 3_600_000);
+    const expiredBday = await mkBirthdayClaim({
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_ID,
+      discountPercent: 10,
+      now: pastIssuedAt,
+      ttlSeconds: 60,
+    });
+    const expiredLoyalty = await mkLoyaltyClaim({
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_ID,
+      discountIls: 200,
+      now: pastIssuedAt,
+      ttlSeconds: 60,
+    });
+
+    // CONFIRMED and PENDING re-pricing accept valid-HMAC expired claims
+    for (const status of ['CONFIRMED', 'PENDING'] as const) {
+      await expect(
+        calculatePrice({ request: { booking: mkBooking({ status, additionalFields: [{ _id: CLAIM_FIELD_ID, value: expiredBday }] }) } })
+      ).resolves.toEqual({ calculatedPrice: 621 });
+      await expect(
+        calculatePrice({ request: { booking: mkBooking({ status, additionalFields: [{ _id: CLAIM_FIELD_ID, value: expiredLoyalty }] }) } })
+      ).resolves.toEqual({ calculatedPrice: 490 });
+    }
+
+    // CREATED drafts still enforce the strict 10-minute claim TTL
+    await expect(
+      calculatePrice({ request: { booking: mkBooking({ status: 'CREATED', additionalFields: [{ _id: CLAIM_FIELD_ID, value: expiredBday }] }) } })
+    ).rejects.toThrow(/Invalid or expired promotion claim/);
+    await expect(
+      calculatePrice({ request: { booking: mkBooking({ status: 'CREATED', additionalFields: [{ _id: CLAIM_FIELD_ID, value: expiredLoyalty }] }) } })
+    ).rejects.toThrow(/Invalid or expired promotion claim/);
+  });
+
+  it('paginates fetchDayAvailabilityTimeSlots across cursors and fails closed on missing cursor or >5 pages', async () => {
+    const calculatePrice = mocks.calculatePriceHandler!;
+    const fullDay = rasterSlots('2026-12-27', 60).timeSlots;
+    const mid = Math.floor(fullDay.length / 2);
+
+    // 2-page cursor pagination succeeds and passes next cursor on page 2
+    mocks.listAvailabilityTimeSlots
+      .mockReset()
+      .mockResolvedValueOnce({
+        timeSlots: fullDay.slice(0, mid),
+        cursorPagingMetadata: { hasNext: true, cursors: { next: 'ts-cur-2' } },
+      })
+      .mockResolvedValueOnce({
+        timeSlots: fullDay.slice(mid),
+        cursorPagingMetadata: { hasNext: false },
+      });
+    await expect(calculatePrice({ request: { booking: mkBooking() } })).resolves.toEqual({ calculatedPrice: 690 });
+    expect(mocks.listAvailabilityTimeSlots).toHaveBeenCalledTimes(2);
+    expect(mocks.listAvailabilityTimeSlots.mock.calls[1]?.[0]).toEqual({ cursorPaging: { limit: 1000, cursor: 'ts-cur-2' } });
+
+    // Missing cursor when hasNext is true -> fail-closed throw
+    mocks.listAvailabilityTimeSlots
+      .mockReset()
+      .mockResolvedValueOnce({ timeSlots: [], cursorPagingMetadata: { hasNext: true } });
+    await expect(calculatePrice({ request: { booking: mkBooking() } })).rejects.toThrow(/without a cursor/);
+
+    // 5-page overflow (TIME_SLOTS_MAX_PAGES) -> fail-closed throw
+    mocks.listAvailabilityTimeSlots.mockReset().mockResolvedValue({
+      timeSlots: [],
+      cursorPagingMetadata: { hasNext: true, cursors: { next: 'ts-next-loop' } },
+    });
+    await expect(calculatePrice({ request: { booking: mkBooking() } })).rejects.toThrow(/exceeded 5-page limit/);
+    expect(mocks.listAvailabilityTimeSlots).toHaveBeenCalledTimes(5);
+  });
+
+  it('rejects unsupported serviceId, invalid startDate, missing secret, mismatched claims, and clamps ineligible/15%->10% birthday claims', async () => {
+    const calculatePrice = mocks.calculatePriceHandler!;
+
+    await expect(calculatePrice({ request: { booking: mkBooking({ slot: { serviceId: 'unknown-service-id' } }) } })).rejects.toThrow(/Unsupported SimDream service/);
+    await expect(calculatePrice({ request: { booking: mkBooking({ slot: { serviceId: undefined } }) } })).rejects.toThrow(/Unsupported SimDream service: unknown/);
+    await expect(calculatePrice({ request: { booking: mkBooking({ slot: { startDate: 'not-a-date' } }) } })).rejects.toThrow(/Invalid booking startDate/);
+    await expect(calculatePrice({ request: { booking: mkBooking({ slot: { startDate: undefined } }) } })).rejects.toThrow(/Invalid booking startDate/);
+
+    const validBday10 = await mkBirthdayClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountPercent: 10 });
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
+    await expect(
+      calculatePrice({ request: { booking: mkBooking({ additionalFields: [{ _id: CLAIM_FIELD_ID, value: validBday10 }] }) } })
+    ).rejects.toThrow(/Birthday claim secret is not configured/);
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', TEST_SECRET);
+
+    // Valid HMAC with mismatched serviceId, packageId, or flightDate -> rejected
+    const wrongServiceClaim = await mkBirthdayClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountPercent: 15 });
+    const wrongDateClaim = await mkBirthdayClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountPercent: 10, flightDate: '2026-12-28' });
+    const wrongPkgClaim = await mkBirthdayClaim({ packageId: 'pkg-ultimate-90', serviceId: CAPTAIN_60_ID, discountPercent: 10 });
+    for (const mismatchedToken of [wrongServiceClaim, wrongDateClaim, wrongPkgClaim]) {
+      await expect(
+        calculatePrice({ request: { booking: mkBooking({ additionalFields: [{ _id: CLAIM_FIELD_ID, value: mismatchedToken }] }) } })
+      ).rejects.toThrow(/Invalid or expired promotion claim/);
+    }
+
+    // Ineligible packages (pkg-discovery-30 and pkg-promo-45) ignore birthday claims and return standard price
+    const disc30Bday = await mkBirthdayClaim({ packageId: 'pkg-discovery-30', serviceId: DISCOVERY_30_ID, discountPercent: 15 });
+    const promo45Bday = await mkBirthdayClaim({ packageId: 'pkg-promo-45', serviceId: PROMO_45_ID, discountPercent: 15 });
+    await expect(
+      calculatePrice({
+        request: {
+          booking: mkBooking({
+            slot: { serviceId: DISCOVERY_30_ID, startDate: T.sun1030 },
+            additionalFields: [{ _id: CLAIM_FIELD_ID, value: disc30Bday }],
+          }),
+        },
+      })
+    ).resolves.toEqual({ calculatedPrice: 450 });
+    await expect(
+      calculatePrice({
+        request: {
+          booking: mkBooking({
+            slot: { serviceId: PROMO_45_ID, startDate: T.sun1000 },
+            additionalFields: [{ _id: CLAIM_FIELD_ID, value: promo45Bday }],
+          }),
+        },
+      })
+    ).resolves.toEqual({ calculatedPrice: 490 });
+
+    // 15% birthday token on pkg-captain-60 is clamped to 10% (₪621, never 15% = ₪586)
+    const overPctCaptain60 = await mkBirthdayClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountPercent: 15 });
+    await expect(
+      calculatePrice({ request: { booking: mkBooking({ additionalFields: [{ _id: CLAIM_FIELD_ID, value: overPctCaptain60 }] }) } })
+    ).resolves.toEqual({ calculatedPrice: 621 });
+  });
 });
 
 describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', () => {
@@ -394,6 +597,111 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
       severity: 'ERROR',
       target: { other: { name: 'OTHER_DEFAULT' } },
     });
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it('fails closed on missing/rotated claim secret and unset claimFieldId (#2), handles inline claim/coupon shapes, non-Bookings plans, and >50 booking chunking', async () => {
+    const getViolations = mocks.validationHandler!;
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const bdayClaim = await mkBirthdayClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountPercent: 10 });
+    const loyaltyClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountIls: 100 });
+    const bookingItem = { _id: 'li-bk', catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'booking-99' } };
+
+    // 1. Inline claim token extraction across coupon shapes (COUPON, LOYALTY, discount.loyalty, validationInfo.coupons, item.appliedDiscounts)
+    mocks.queryExtendedBookings.mockClear();
+    const inlineShapes: Array<Record<string, unknown>> = [
+      { appliedDiscounts: [{ discountType: 'COUPON' }], lineItems: [{ _id: 'li-a', additionalFields: [{ _id: CLAIM_FIELD_ID, value: bdayClaim }] }] },
+      { appliedDiscounts: [{ discountType: 'LOYALTY' }], lineItems: [{ _id: 'li-b', bookingAdditionalFields: { [CLAIM_FIELD_ID]: { value: loyaltyClaim } } }] },
+      { appliedDiscounts: [{ loyalty: { couponId: 'lc-1' } }], lineItems: [{ _id: 'li-c', customFields: { [CLAIM_FIELD_ID]: bdayClaim } }] },
+      { coupons: [{ code: 'SAVE15' }], lineItems: [{ _id: 'li-d', catalogReference: { options: { customFields: [{ fieldId: CLAIM_FIELD_ID, value: bdayClaim }] } } }] },
+      {
+        lineItems: [
+          {
+            _id: 'li-e',
+            appliedDiscounts: [{ coupon: 'LINE-COUPON' }],
+            catalogReference: { options: { bookingAdditionalFields: { [CLAIM_FIELD_ID]: loyaltyClaim } } },
+          },
+        ],
+      },
+      { coupons: ['RAW-CODE'], lineItems: [{ _id: 'li-f', catalogReference: { options: { [CLAIM_FIELD_ID]: bdayClaim } } }] },
+    ];
+    for (const validationInfo of inlineShapes) {
+      const res = await getViolations({ request: { validationInfo } });
+      expect(res.violations).toHaveLength(2);
+    }
+    expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
+
+    // 2. Non-Bookings Pricing Plan cart with a coupon applied -> early allow with zero Bookings queries
+    const pricingPlanItem = { _id: 'li-plan', catalogReference: { appId: '1522827f-c56c-a5c9-2ac9-00f9e6ae12d3', catalogItemId: 'plan-5x60' } };
+    await expect(
+      getViolations({ request: { validationInfo: { coupon: { code: 'TRACK-VOUCHER' }, lineItems: [pricingPlanItem] } } })
+    ).resolves.toEqual({ violations: [] });
+    expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
+
+    // 3. Missing WIX_BIRTHDAY_CLAIM_SECRET fails closed on populated claim field (inline & booking-level), allows plain booking
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
+    expect(
+      (await getViolations({
+        request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [{ _id: 'li-ms', additionalFields: [{ _id: CLAIM_FIELD_ID, value: bdayClaim }] }] } },
+      })).violations
+    ).toHaveLength(2);
+
+    mocks.queryExtendedBookings.mockResolvedValueOnce({
+      extendedBookings: [{ booking: { _id: 'booking-99', bookedEntity: { slot: { serviceId: CAPTAIN_60_ID } }, additionalFields: [{ _id: CLAIM_FIELD_ID, value: bdayClaim }] } }],
+    });
+    expect((await getViolations({ request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [bookingItem] } } })).violations).toHaveLength(2);
+
+    mocks.queryExtendedBookings.mockResolvedValueOnce({
+      extendedBookings: [{ booking: { _id: 'booking-99', bookedEntity: { slot: { serviceId: CAPTAIN_60_ID } }, additionalFields: [] } }],
+    });
+    await expect(
+      getViolations({ request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [bookingItem] } } })
+    ).resolves.toEqual({ violations: [] });
+
+    // 4. Rotated WIX_BIRTHDAY_CLAIM_SECRET fails closed on populated claim field (inline & booking-level)
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', 'rotated-secret-different-from-issuer-at-least-32-bytes');
+    expect(
+      (await getViolations({
+        request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [{ _id: 'li-rot', additionalFields: [{ _id: CLAIM_FIELD_ID, value: bdayClaim }] }] } },
+      })).violations
+    ).toHaveLength(2);
+    mocks.queryExtendedBookings.mockResolvedValueOnce({
+      extendedBookings: [{ booking: { _id: 'booking-99', bookedEntity: { slot: { serviceId: CAPTAIN_60_ID } }, additionalFields: [{ _id: CLAIM_FIELD_ID, value: loyaltyClaim }] } }],
+    });
+    expect((await getViolations({ request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [bookingItem] } } })).violations).toHaveLength(2);
+
+    // 5. Unset WIX_BIRTHDAY_CLAIM_FIELD_ID fails closed on coupon+booking cart, still allows Pricing Plan cart
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', TEST_SECRET);
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', '');
+    mocks.queryExtendedBookings.mockClear();
+    const unsetFieldRes = await getViolations({
+      request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [bookingItem] } },
+    });
+    expect(unsetFieldRes.violations).toHaveLength(2);
+    expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
+    await expect(
+      getViolations({ request: { validationInfo: { coupon: { code: 'TRACK-VOUCHER' }, lineItems: [pricingPlanItem] } } })
+    ).resolves.toEqual({ violations: [] });
+
+    // 6. >50 booking-ID batch chunking (55 distinct bookings -> 2 queries of 50 + 5)
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
+    const fiftyFiveItems = Array.from({ length: 55 }, (_, i) => ({
+      _id: `li-${i + 1}`,
+      catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: `bk-batch-${i + 1}` },
+    }));
+    mocks.queryExtendedBookings.mockReset().mockImplementation(async (arg: { filter: { 'booking._id': { $in: string[] } } }) => ({
+      extendedBookings: arg.filter['booking._id'].$in.map((id) => ({
+        booking: { _id: id, bookedEntity: { slot: { serviceId: CAPTAIN_60_ID } }, additionalFields: [] },
+      })),
+    }));
+    await expect(
+      getViolations({ request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: fiftyFiveItems } } })
+    ).resolves.toEqual({ violations: [] });
+    expect(mocks.queryExtendedBookings).toHaveBeenCalledTimes(2);
+    expect(mocks.queryExtendedBookings.mock.calls[0]?.[0]?.filter['booking._id'].$in).toHaveLength(50);
+    expect(mocks.queryExtendedBookings.mock.calls[1]?.[0]?.filter['booking._id'].$in).toHaveLength(5);
+
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });

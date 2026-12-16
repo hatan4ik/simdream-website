@@ -1035,4 +1035,71 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
     expect(healthRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     expect((await postJson(await loadRouteHandler('/api/loyalty/convert-gift-card'), '/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'raw-gc-01' }, bearer('tok-captain'))).status).toBe(503);
   });
+
+  it('POST /api/wix/loyalty/claim handles 409 revision conflict, maxRedeemable < REDEEM_MIN_ILS, and 409-retry + double-failure rollback catch', async () => {
+    // 1. HTTP 409 revision conflict on adjustWixLoyaltyPoints hold -> 409 with balance-changed message
+    await loadApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-409-claim', contactId: 'contact-captain-1', revision: 7, balance: 4000 }),
+      loyaltyTransactions: [],
+      adjustPoints: jsonResponse({ error: 'revision mismatch' }, 409),
+    });
+    const postClaim409 = await loadRouteHandler('/api/wix/loyalty/claim');
+    const conflictRes = await postJson<{ error: string }>(postClaim409, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
+    expect(conflictRes.status).toBe(409);
+    expect(conflictRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(conflictRes.body).toEqual({ error: 'Your Flight Points balance changed. Please try again.' });
+
+    // 2. maxRedeemable < REDEEM_MIN_ILS returns { applied: false } (200) without placing a hold
+    await loadApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    try {
+      vi.doMock('@/lib/loyalty/loyalty-rules', async (importOriginal) => ({
+        ...(await importOriginal<typeof import('@/lib/loyalty/loyalty-rules')>()),
+        calculateMaxRedeemableIls: vi.fn().mockReturnValue(0),
+      }));
+      const wixCapZero = createWixMockRouter({
+        loyaltyAccount: makeLoyaltyAccount({ id: 'acc-cap-zero', contactId: 'contact-captain-1', revision: 2, balance: 4000 }),
+        loyaltyTransactions: [],
+      });
+      const postCapZero = await loadRouteHandler('/api/wix/loyalty/claim');
+      const notApplied = await postJson(postCapZero, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
+      expect(notApplied.status).toBe(200);
+      expect(notApplied.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+      expect(notApplied.body).toEqual({ applied: false });
+      expect(wixCapZero.callsFor('/adjust-points')).toHaveLength(0);
+    } finally {
+      vi.doUnmock('@/lib/loyalty/loyalty-rules');
+    }
+
+    // 3. Double-failure rollback catch: mint fails -> rollback with revision gets 409 -> revisionless retry fails (500) -> logs & returns 503
+    await loadApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.doMock('@/lib/wix/birthday-pricing-server', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/wix/birthday-pricing-server')>()),
+      issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValue(new Error('mint failed')),
+    }));
+    let rollbackCalls = 0;
+    const wixDblFail = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-dbl-rb', contactId: 'contact-captain-1', revision: 4, balance: 4000 }),
+      loyaltyTransactions: [],
+      adjustPoints: (c) => {
+        const body = c.body as { amount: number; revision?: number };
+        if (body.amount < 0) return { account: { id: 'acc-dbl-rb', revision: 5, points: { balance: 2000 } } };
+        rollbackCalls += 1;
+        if (rollbackCalls === 1) return jsonResponse({ error: 'revision conflict' }, 409);
+        return jsonResponse({ error: 'retry failed' }, 500);
+      },
+    });
+    const postDblFail = await loadRouteHandler('/api/wix/loyalty/claim');
+    const dblRes = await postJson(postDblFail, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
+    expect(dblRes.status).toBe(503);
+    expect(rollbackCalls).toBe(2);
+    const rbBodies = wixDblFail.bodiesFor<{ amount: number; revision?: number }>('/adjust-points');
+    expect(rbBodies[0]).toMatchObject({ amount: -2000, revision: 4 });
+    expect(rbBodies[1]).toMatchObject({ amount: 2000, revision: 5 });
+    expect(rbBodies[2]).toMatchObject({ amount: 2000 });
+    expect(rbBodies[2]).not.toHaveProperty('revision');
+    expect(errSpy).toHaveBeenCalledWith('Crew Club claim hold rollback failed', 'WixLoyaltyUpstreamError');
+    expect(errSpy).toHaveBeenCalledWith('Crew Club claim minting failed', 'Error');
+  });
 });

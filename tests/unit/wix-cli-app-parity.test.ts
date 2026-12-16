@@ -186,7 +186,20 @@ describe('Wix CLI Custom App — verifyClaimToken() & contact identity binding',
 
     await expect(contactMatchesIdentityKeys({ email: 'pilot@simdream.co.il' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
     await expect(contactMatchesIdentityKeys({ phone: '+972-50-123-4567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
+    await expect(contactMatchesIdentityKeys({ phone: '00972501234567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
+    await expect(contactMatchesIdentityKeys({ phone: '+972-050-123-4567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
+    await expect(contactMatchesIdentityKeys({ phone: '00972-050-123-4567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
+    await expect(contactMatchesIdentityKeys({ phone: '00501234567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(false);
     await expect(contactMatchesIdentityKeys({ email: 'other@example.com', phone: '0529999999' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(false);
+
+    // Reverse parity: claim minted with international +972-50-123-4567 matches 00972 / +972-050 / local 050 forms
+    const intlKeys = await birthdayClaimIdentityKeys({ email: 'other-email@example.com', phone: '+972-50-123-4567' }, TEST_SECRET);
+    await expect(contactMatchesIdentityKeys({ phone: '00972501234567' }, intlKeys, TEST_SECRET)).resolves.toBe(true);
+    await expect(contactMatchesIdentityKeys({ phone: '+972-050-123-4567' }, intlKeys, TEST_SECRET)).resolves.toBe(true);
+    await expect(contactMatchesIdentityKeys({ phone: '050-123-4567' }, intlKeys, TEST_SECRET)).resolves.toBe(true);
+    const landlineKeys = await birthdayClaimIdentityKeys({ email: 'other-email@example.com', phone: '03-555-1234' }, TEST_SECRET);
+    await expect(contactMatchesIdentityKeys({ phone: '0097235551234' }, landlineKeys, TEST_SECRET)).resolves.toBe(true);
+    await expect(contactMatchesIdentityKeys({ phone: '+972-03-555-1234' }, landlineKeys, TEST_SECRET)).resolves.toBe(true);
   });
 
   it('rejects unknown promoKind, retired prepaid, missing birthday b, invalid d, expired, and tampered tokens', async () => {

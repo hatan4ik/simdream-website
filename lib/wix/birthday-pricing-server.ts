@@ -286,11 +286,13 @@ export async function calculateWixBookingPrice(
   // No claim means a normal booking. Returning the registry-backed standard
   // price is essential because an active provider overrides Wix's default
   // Bookings calculator for every mapped service.
-  if (!value) {
-    return { ok: true, calculatedPrice: basePriceIls, birthdayApplied: false, discountApplied: false, discountPercent: 0 };
-  }
+  if (!value) return standardPriceDecision(basePriceIls);
 
-  const claim = await verifyPromotionClaim(value, config.claimSecret, options.now);
+  const normalizedStatus = booking.status?.trim().toUpperCase();
+  const isAlreadyBooked = normalizedStatus === 'CONFIRMED' || normalizedStatus === 'PENDING';
+  const claim = isAlreadyBooked
+    ? await verifyPromotionClaimForSettlement(value, config.claimSecret)
+    : await verifyPromotionClaim(value, config.claimSecret, options.now);
   if (!claim || !claimMatchesBooking(claim, packageId, serviceId, departure.flightDate)) {
     return { ok: false, code: 'invalid-birthday-claim' };
   }
