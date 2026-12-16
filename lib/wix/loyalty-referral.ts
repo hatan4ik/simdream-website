@@ -3,7 +3,6 @@ import 'server-only';
 import { z } from 'zod';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
-import { cancelResponseBody } from '@/lib/http/timeouts';
 import {
   WELCOME_JUMPSEAT_MIN_ORDER_ILS, WINGMAN_ANNUAL_CAP, WINGMAN_FRIEND_PROMO_ILS,
   WINGMAN_REFERRAL_MIN_DURATION_MINUTES, WINGMAN_REFERRER_GIFTCARD_ILS, WINGMAN_SETTLEMENT_DELAY_HOURS,
@@ -14,11 +13,11 @@ import { getWixLoyaltyAccountByContactId, resolveMemberCrewClubSnapshot, WixLoya
 import { getWixLoyaltyReferralSecret } from './loyalty-config';
 import { sendWingmanGiftCardEmail } from './loyalty-referral-email';
 import { issueWingmanReferralCode, verifyWingmanReferralCode } from './loyalty-referral-token';
-import { findWixReferralContactsByPhone, upsertWixWingmanFriendContact } from './loyalty-referral-contacts';
+import { eqOrIn, findWixReferralContactsByPhone, upsertWixWingmanFriendContact } from './loyalty-referral-contacts';
 import { getOrCreateWixReferringCustomer, isWixNativeReferralCode, lookupWixReferringCustomerByCode, registerWixReferredFriend, WixReferralProgramError } from './wix-referral-program';
-import { getManagedWixAppAuthEpoch } from './managed-app-auth';
+import { fetchManagedWixJson, getManagedWixAppAuthEpoch } from './managed-app-auth';
 import {
-  buildReferralPhoneQueryCandidates, callManagedWixReferralApi, canonicalizeReferralEmail, canonicalPhoneDigits,
+  buildReferralPhoneQueryCandidates, canonicalizeReferralEmail, canonicalPhoneDigits,
   createWixWingmanCoupon, extractReferrerContactId, fetchWixReferralContact,
   isIneligibleReferralOrderStatus, meetsWingmanMinFlightDuration, phoneDigitVariants, resolveReferralOrderBookings,
   resolveReferralOrderCompletionMs, searchUsedWingmanPaidOrders, sha256Hex12, type ParsedWixContact, type ResolvedReferralBooking,
@@ -107,15 +106,15 @@ function fetchAnnualWingmanGiftCardsStrictCached(yearStartIso: string): Promise<
 }
 
 async function hasExistingWingmanCoupon(code: string): Promise<boolean> {
-  const res = await callManagedWixReferralApi(
-    WIX_COUPONS_QUERY_URL,
-    'POST',
-    { query: { filter: JSON.stringify({ 'specification.code': { $eq: code } }), paging: { limit: 1 } } },
-    true,
-    upstreamError
-  );
-  if (!res.ok) { await cancelResponseBody(res); throw upstreamError(res.status, `Wix Coupons query returned HTTP ${res.status}.`); }
-  return couponsQuerySchema.parse(await res.json()).coupons.length > 0;
+  const parsed = await fetchManagedWixJson(WIX_COUPONS_QUERY_URL, {
+    method: 'POST',
+    body: { query: { filter: JSON.stringify({ 'specification.code': { $eq: code } }), paging: { limit: 1 } } },
+    readOnly: true,
+    onError: upstreamError,
+    operation: 'Wix Coupons query',
+    parse: couponsQuerySchema,
+  });
+  return parsed.coupons.length > 0;
 }
 
 function indexWingmanGiftCards(cards: readonly WixGiftCardRecord[], currentYear: number): { issuedOrderIds: Set<string>; annualCountByRefLower: Map<string, number> } {
@@ -231,7 +230,6 @@ export async function claimWingmanFriendCoupon(input: {
 
   const emailCandidates = canonicalFriendEmail === normalizedFriendEmail ? [normalizedFriendEmail] : [canonicalFriendEmail, normalizedFriendEmail];
   const phoneCandidates = buildReferralPhoneQueryCandidates(input.friendPhone);
-  const eqOrIn = (field: string, vals: string[]) => (vals.length === 1 ? { [field]: { $eq: vals[0] } } : { [field]: { $in: vals } });
   let hasPriorBooking = false, phoneContacts: { contactIds: string[]; hasWingmanReferredLabel: boolean } = { contactIds: [], hasWingmanReferredLabel: false };
   try {
     const [emailPriorRes, resolvedPhoneContacts] = await Promise.all([

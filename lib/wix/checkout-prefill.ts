@@ -57,13 +57,28 @@ export function normalizeWixPhone(value: string): string | null {
 }
 
 /** Split a full name into Wix `firstName` and `lastName`, returning `null` if fewer parts exist than required. */
-export function splitWixContactName(fullName: string, requireLastName = false): WixContactName | null {
+export function splitWixContactName(fullName: string, requireLastName?: boolean): WixContactName | null;
+export function splitWixContactName(
+  fullName: string,
+  options: { optionalLastName: true; maxLength?: number }
+): { firstName: string; lastName?: string } | null;
+export function splitWixContactName(
+  fullName: string,
+  option: boolean | { optionalLastName: true; maxLength?: number } = false
+): { firstName: string; lastName?: string } | null {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (typeof option === 'object') {
+    if (parts.length === 0) return null;
+    const cap = option.maxLength ?? Infinity;
+    const firstName = parts[0]!.slice(0, cap);
+    const lastName = parts.length > 1 ? parts.slice(1).join(' ').slice(0, cap) : undefined;
+    return { firstName, ...(lastName ? { lastName } : {}) };
+  }
   if (parts.length === 0) {
-    return requireLastName ? null : { firstName: 'SimDream', lastName: 'Guest' };
+    return option ? null : { firstName: 'SimDream', lastName: 'Guest' };
   }
   if (parts.length === 1) {
-    return requireLastName ? null : { firstName: parts[0]!, lastName: parts[0]! };
+    return option ? null : { firstName: parts[0]!, lastName: parts[0]! };
   }
   return { firstName: parts[0]!, lastName: parts.slice(1).join(' ') };
 }

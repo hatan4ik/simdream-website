@@ -17,13 +17,14 @@ import { MemberCrewClubPanel } from '@/components/crew-club/MemberCrewClubPanel'
 import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscriptionPanel';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
-import type { LocalizedRecord } from '@/lib/i18n/translations';
+import { getLocalizedDateFormatter } from '@/lib/i18n/calendar-presentation';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { ON_REQUEST_ROUTE_STATUS_COPY, getOnRequestRouteTitle } from '@/lib/data/on-request-route-index';
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import {
+  clearUnauthorizedWixSession,
   getWixMemberAuthHeaders,
   hasStoredWixMemberSession,
   isWixBrowserClientConfigured,
@@ -62,28 +63,12 @@ function apiErrorKey(
   return (typeof data?.error === 'string' && known.get(data.error)) || fallback;
 }
 
-/** English keeps the shared `formatDate` output (en-GB); Arabic keeps Latin digits like the rest of the telemetry. */
-const DATE_LOCALES: LocalizedRecord<string> = {
-  en: 'en-GB',
-  he: 'he-IL',
-  ru: 'ru-RU',
-  fr: 'fr-FR',
-  ar: 'ar-u-nu-latn',
-  es: 'es-ES',
-  de: 'de-DE',
-};
-
 function formatMissionDate(ymd: string, language: Language): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
   if (!match) return formatDate(ymd);
   // Local calendar date, not UTC midnight, so the day never shifts (same rule as formatDate).
   const localDate = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return new Intl.DateTimeFormat(DATE_LOCALES[language] ?? DATE_LOCALES.en, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(localDate);
+  return getLocalizedDateFormatter(language, { weekday: 'short', month: 'short' }).format(localDate);
 }
 
 function bookingStatusKey(booking: Booking): BookingStatusKey {
@@ -169,10 +154,8 @@ export function DashboardView({ initialLanguage, initialVouchersCopy }: Dashboar
         const data = await response.json().catch(() => null);
         if (!active || controller.signal.aborted) return;
         if (!response.ok) {
-          if (response.status === 401 && isWixBrowserClientConfigured()) {
-            const { clearWixMemberSession, notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
-            clearWixMemberSession();
-            notifyWixMemberSessionChanged();
+          if (response.status === 401) {
+            await clearUnauthorizedWixSession();
           }
           if (active) {
             setBookings([]);

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, ExternalLink, Star, X } from 'lucide-react';
+import { INTL_DATE_LOCALES } from '@/lib/i18n/calendar-presentation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { fillTemplate } from '@/lib/utils';
@@ -21,7 +22,7 @@ const pluralRulesCache = new Map<Language, Intl.PluralRules>();
 function formatReviewCount(language: Language, count: number): string {
   let formatter = numberFormatCache.get(language);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(localeFor(language));
+    formatter = new Intl.NumberFormat(INTL_DATE_LOCALES[language] ?? INTL_DATE_LOCALES.en);
     numberFormatCache.set(language, formatter);
   }
   return formatter.format(count);
@@ -32,7 +33,7 @@ type ReviewNouns = Record<Intl.LDMLPluralRule, string>;
 function reviewNoun(language: Language, count: number, nouns: ReviewNouns): string {
   let rules = pluralRulesCache.get(language);
   if (!rules) {
-    rules = new Intl.PluralRules(localeFor(language));
+    rules = new Intl.PluralRules(INTL_DATE_LOCALES[language] ?? INTL_DATE_LOCALES.en);
     pluralRulesCache.set(language, rules);
   }
   return nouns[rules.select(count)] ?? nouns.other;
@@ -81,20 +82,6 @@ function RatingRow({
       </span>
     </>
   );
-}
-
-function localeFor(language: Language): string {
-  return (
-    {
-      en: 'en',
-      he: 'he-IL',
-      ru: 'ru',
-      fr: 'fr',
-      ar: 'ar-u-nu-latn',
-      es: 'es',
-      de: 'de-DE',
-    } satisfies Record<Language, string>
-  )[language];
 }
 
 /**

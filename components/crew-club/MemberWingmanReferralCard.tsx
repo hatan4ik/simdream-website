@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, Check, Clock, Copy, Lock, Users } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +15,7 @@ import {
   WINGMAN_REFERRER_GIFTCARD_ILS,
 } from '@/lib/loyalty/loyalty-rules';
 import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
+import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import { WingmanInviteComposer } from './WingmanInviteComposer';
@@ -94,12 +95,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
   const [status, setStatus] = useState<ReferralStatusResponse | null>(() =>
     prefetchedStatus ? normalizeReferralFields(prefetchedStatus as unknown as Record<string, unknown>) : null
   );
-  const [copied, setCopied] = useState(false);
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-  }, []);
+  const { copied, copy: copyLink } = useCopyToClipboard();
 
   useEffect(() => {
     if (prefetchedStatus !== undefined) {
@@ -143,18 +139,6 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
     : '';
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const shareUrl = sharePath ? `${origin}${sharePath}` : '';
-
-  const handleCopyLink = async () => {
-    if (!shareUrl || typeof navigator === 'undefined' || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Clipboard may be unavailable; the link remains visible for manual copy.
-    }
-  };
 
   const [capBefore, capAfter = ''] = copy.annualCapLabel.split('{used} / {cap}');
 
@@ -215,7 +199,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => void handleCopyLink()}
+                onClick={() => void copyLink(shareUrl)}
                 className="whitespace-nowrap shrink-0"
               >
                 {copied ? (

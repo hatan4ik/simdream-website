@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { cancelResponseBody } from '@/lib/http/timeouts';
 
@@ -119,4 +121,58 @@ export async function fetchStaticJsonFallback<T>(assetPath: string, logTag: stri
   }
 
   return null;
+}
+
+interface StaticJsonAssetRequest {
+  key: string;
+  diskPath: string;
+  assetPath: string;
+}
+
+interface StaticJsonAssetCache<T> {
+  load(request: StaticJsonAssetRequest): Promise<T | null>;
+  loadSync(key: string, diskPath: string): T | null;
+  clear(): void;
+}
+
+/**
+ * Plain-value per-isolate cache for static JSON assets under `public/`.
+ * Never stores `fetch()` Promises (`workerd` forbids sharing request-scoped I/O across requests).
+ * Callers pass literal `path.join(process.cwd(), ...)` paths so Turbopack traces only that asset.
+ */
+export function createStaticJsonAssetCache<T>(logTag: string): StaticJsonAssetCache<T> {
+  const cache = new Map<string, T>();
+  return {
+    async load({ key, diskPath, assetPath }): Promise<T | null> {
+      const cached = cache.get(key);
+      if (cached !== undefined) return cached;
+      try {
+        const parsed = JSON.parse(await readFile(diskPath, 'utf8')) as T;
+        cache.set(key, parsed);
+        return parsed;
+      } catch {
+        // Worker runtime without local public/ filesystem access: fall through to ASSETS or HTTP.
+      }
+      const fallback = await fetchStaticJsonFallback<T>(assetPath, logTag);
+      if (fallback !== null) {
+        cache.set(key, fallback);
+        return fallback;
+      }
+      return null;
+    },
+    loadSync(key: string, diskPath: string): T | null {
+      const cached = cache.get(key);
+      if (cached !== undefined) return cached;
+      try {
+        const parsed = JSON.parse(readFileSync(diskPath, 'utf8')) as T;
+        cache.set(key, parsed);
+        return parsed;
+      } catch {
+        return null;
+      }
+    },
+    clear(): void {
+      cache.clear();
+    },
+  };
 }

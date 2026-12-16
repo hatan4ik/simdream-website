@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Check, Copy, Gift } from 'lucide-react';
@@ -14,6 +14,7 @@ import { useNamespaceCopy, useNamespaceCopyForLanguage } from '@/lib/i18n/use-na
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import type { CrewClubReferralClaimCopy } from '@/lib/loyalty/phase2-copy/types';
+import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
@@ -73,12 +74,7 @@ function WingmanFriendClaimCardContent({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isExistingCustomerError, setIsExistingCustomerError] = useState(false);
   const [claimed, setClaimed] = useState<ClaimedReferralCode | null>(null);
-  const [copied, setCopied] = useState(false);
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-  }, []);
+  const { copied, copy: copyCode, reset: resetCopied } = useCopyToClipboard();
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -93,7 +89,7 @@ function WingmanFriendClaimCardContent({
     setSubmitting(true);
     setErrorMessage(null);
     setIsExistingCustomerError(false);
-    setCopied(false);
+    resetCopied();
 
     try {
       // Only attach the active member token when the signed-in member IS the friend claiming
@@ -147,18 +143,6 @@ function WingmanFriendClaimCardContent({
     }
   };
 
-  const handleCopyCode = async () => {
-    if (!claimed || typeof navigator === 'undefined' || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(claimed.code);
-      setCopied(true);
-      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Clipboard may be unavailable; the minted code stays visible for manual copy.
-    }
-  };
-
   return (
     <section
       aria-labelledby="wingman-claim-title"
@@ -199,7 +183,7 @@ function WingmanFriendClaimCardContent({
             <p className="text-xs text-slate-300 leading-relaxed"><BidiText text={copy.successHint} /></p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopyCode()}>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void copyCode(claimed.code)}>
               {copied
                 ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
                 : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}

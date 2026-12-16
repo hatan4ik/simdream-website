@@ -88,11 +88,11 @@ const makeSeoPayload = (tid: string) => ({
   [tid]: { he: ['t', 'd'], en: ['t', 'd'], ru: ['t', 'd'], fr: ['t', 'd'], es: ['t', 'd'], ar: ['t', 'd'], de: ['t', 'd'] },
 });
 
-const renderWithLang = (children: React.ReactNode, language: Language = 'he', withBundle = false) =>
+const renderWithLang = async (children: React.ReactNode, language: Language = 'he', withBundle = false) =>
   renderToStaticMarkup(
     React.createElement(LanguageProvider, {
       initialLanguage: language,
-      ...(withBundle ? { routedLanguage: language, initialBundle: getServerLocaleBundle(language) } : {}),
+      ...(withBundle ? { routedLanguage: language, initialBundle: await getServerLocaleBundle(language) } : {}),
       children,
     })
   );
@@ -419,10 +419,10 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     ]);
   });
 
-  it('escapes hostile script-closing payloads via serializeJsonLd on BlogPostPageView', () => {
+  it('escapes hostile script-closing payloads via serializeJsonLd on BlogPostPageView', async () => {
     const BREAKOUT = '</script><script>alert(1)</script>';
     const hostile: BlogPost = { ...samplePost, title: `Title ${BREAKOUT}`, seoDescription: `Description ${BREAKOUT}` };
-    const markup = renderWithLang(React.createElement(BlogPostPageView, { post: hostile }), 'he');
+    const markup = await renderWithLang(React.createElement(BlogPostPageView, { post: hostile }), 'he');
     const payloads = [...markup.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
 
     expect(markup.match(/<script/g)).toHaveLength(2);
@@ -484,7 +484,7 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
     const pageElement = await BlogPage();
     expect(mockState.listWixBlogPosts).toHaveBeenCalledWith({ language: 'en' });
 
-    const html = renderWithLang(pageElement, 'en', true);
+    const html = await renderWithLang(pageElement, 'en', true);
     expect(html).toContain('Mastering Crosswind Landings in the Boeing 737 MAX');
     expect(html).toContain('Inside the Legendary Kai Tak Checkerboard Approach');
     expect(html).toContain('href="/post/en/737-crosswind"');
@@ -572,7 +572,7 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
       language: 'en',
     });
 
-    const html = renderWithLang(pageElement, 'en', true);
+    const html = await renderWithLang(pageElement, 'en', true);
     expect(html).not.toContain(heavyBodyMarker);
     expect(html).not.toMatch(HEBREW_RE);
     expect(new Set(html.match(/href="\/post\/en\/737-guide-\d+"/g) ?? []).size).toBe(39);

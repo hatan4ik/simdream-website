@@ -1,16 +1,26 @@
 import { isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import type { Language, LocalizedRecord } from './translations';
 
-export const CALENDAR_LOCALES: LocalizedRecord<string> = {
+const BASE_LOCALES = {
   // Israel-facing English has historically used the site's UK-style date order;
   // week-start behavior remains Sunday to match the customer calendar expectation.
   en: 'en-GB',
   he: 'he-IL',
   ru: 'ru-RU',
   fr: 'fr-FR',
-  ar: 'ar-IL',
   es: 'es-ES',
   de: 'de-DE',
+} as const;
+
+export const CALENDAR_LOCALES: LocalizedRecord<string> = {
+  ...BASE_LOCALES,
+  ar: 'ar-IL',
+};
+
+/** 7-locale BCP 47 tags for dates, numbers, and plurals (`ar` enforces Western Latin digits). */
+export const INTL_DATE_LOCALES: LocalizedRecord<string> = {
+  ...BASE_LOCALES,
+  ar: 'ar-u-nu-latn',
 };
 
 /** Sunday is customary in Israel and the US; French and Russian calendars begin on Monday. */
@@ -115,6 +125,27 @@ function formatter(language: Language, options: Intl.DateTimeFormatOptions): Int
   let cached = dateFormatters.get(key);
   if (!cached) {
     cached = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
+    dateFormatters.set(key, cached);
+  }
+  return cached;
+}
+
+/** Cached `Intl.DateTimeFormat` using `INTL_DATE_LOCALES` (`ar` uses Western Latin digits). */
+export function getLocalizedDateFormatter(
+  language: Language,
+  options: { month: 'short' | 'long'; weekday?: 'short'; timeZone?: string }
+): Intl.DateTimeFormat {
+  const locale = INTL_DATE_LOCALES[language] ?? INTL_DATE_LOCALES.en;
+  const key = `intl|${locale}|${options.weekday ?? ''}|${options.month}|${options.timeZone ?? ''}`;
+  let cached = dateFormatters.get(key);
+  if (!cached) {
+    cached = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: options.month,
+      year: 'numeric',
+      ...(options.weekday ? { weekday: options.weekday } : {}),
+      ...(options.timeZone ? { timeZone: options.timeZone } : {}),
+    });
     dateFormatters.set(key, cached);
   }
   return cached;

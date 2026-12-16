@@ -11,18 +11,10 @@
  *   npm run wix:readiness
  *   npm run wix:smoke        (runs with --slots to also inspect tomorrow's 60m slots)
  */
+import { WIX_PLAN_ENV_KEYS } from '../lib/wix/catalog';
 import { loadWixLocalEnv } from './wix-env';
 
 const includeSlots = process.argv.includes('--slots');
-
-const PLAN_ENV_KEYS = [
-  'WIX_PLAN_ID_FOUNDATIONS_5X60',
-  'WIX_PLAN_ID_ADVANCED_5X90',
-  'WIX_PLAN_ID_ATPL_10X60',
-  'WIX_PLAN_ID_AIRLINE_10X90',
-  'WIX_PLAN_ID_PRO_3X90',
-  'WIX_PLAN_ID_PRO_5X60',
-] as const;
 
 // Read for the scheduling-grid line only: their presence is checked, their values never printed.
 const GRID_ENFORCEMENT_ENV_KEYS = [
@@ -53,15 +45,13 @@ const MANAGED_APP_ENV_KEYS = [
 loadWixLocalEnv([
   'NEXT_PUBLIC_WIX_CLIENT_ID',
   'WIX_SITE_ID',
-  ...PLAN_ENV_KEYS,
+  ...WIX_PLAN_ENV_KEYS,
   ...GRID_ENFORCEMENT_ENV_KEYS,
   ...LOYALTY_ENV_KEYS,
   ...MANAGED_APP_ENV_KEYS,
 ]);
 
-// The Wix catalog module reads its optional plan-id mapping at module load.
-// Import it only after .env.local has been read, so this command behaves the
-// same with shell-provided and locally configured non-secret identifiers.
+// Load runtime Wix modules after .env.local has been read so shell and local env behave identically.
 const [
   { SUBSCRIPTION_PASSES },
   { listWixAvailability, listWixServices, reconcileCatalog, sharedWixResourceTypeIds },
@@ -71,6 +61,7 @@ const [
   { listWixGiftCardProducts, reconcileGiftCardProduct },
   { assessWixReadiness, wixGridEnforcement, wixGridEnforcementReport },
   { getWixLoyaltyCronSecret, getWixLoyaltyWebhookConfig, isWixLoyaltyFlagEnabled },
+  { fetchManagedWixJson, getManagedWixAppCredentials },
 ] = await Promise.all([
   import('../lib/data/subscription-passes'),
   import('../lib/wix/bookings'),
@@ -80,6 +71,7 @@ const [
   import('../lib/wix/gift-cards'),
   import('../lib/wix/readiness'),
   import('../lib/wix/loyalty-config'),
+  import('../lib/wix/managed-app-auth'),
 ]);
 
 // Who binds Wix-created bookings to the local grid, from this environment alone: no Wix request,
@@ -180,41 +172,24 @@ try {
 }
 
 async function probeWixSearchOrders(): Promise<{ ok: boolean; summary: string }> {
-  const clientId = process.env.WIX_CLIENT_ID?.trim();
-  const clientSecret = process.env.WIX_CLIENT_SECRET?.trim();
-  const instanceId = process.env.WIX_CLIENT_INSTANCE_ID?.trim();
-  if (!clientId || !clientSecret || !instanceId) {
+  if (!getManagedWixAppCredentials()) {
     return { ok: true, summary: 'skipped (managed app credentials not configured)' };
   }
   try {
-    const tokenRes = await fetch('https://www.wixapis.com/oauth2/token', {
+    const orders = await fetchManagedWixJson('https://www.wixapis.com/ecom/v1/orders/search', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        grant_type: 'client_credentials',
-        client_id: clientId,
-        client_secret: clientSecret,
-        instance_id: instanceId,
-      }),
-      signal: AbortSignal.timeout(8_000),
+      body: { search: { cursorPaging: { limit: 1 } } },
+      readOnly: true,
+      operation: 'SearchOrders',
+      parse: (raw) => {
+        const list = (raw as { orders?: unknown } | null)?.orders;
+        if (!Array.isArray(list)) throw new Error('SearchOrders returned malformed payload');
+        return list;
+      },
     });
-    if (!tokenRes.ok) return { ok: false, summary: `OAuth token failed (HTTP ${tokenRes.status})` };
-    const tokenBody = (await tokenRes.json()) as { access_token?: string };
-    if (!tokenBody.access_token) return { ok: false, summary: 'OAuth token response missing access_token' };
-
-    const searchRes = await fetch('https://www.wixapis.com/ecom/v1/orders/search', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: tokenBody.access_token },
-      body: JSON.stringify({ search: { cursorPaging: { limit: 1 } } }),
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!searchRes.ok) return { ok: false, summary: `SearchOrders failed (HTTP ${searchRes.status})` };
-    const searchBody = (await searchRes.json()) as { orders?: unknown[] };
-    if (!Array.isArray(searchBody.orders)) return { ok: false, summary: 'SearchOrders returned malformed payload' };
-    return { ok: true, summary: `ok (sample orders returned: ${searchBody.orders.length})` };
+    return { ok: true, summary: `ok (sample orders returned: ${orders.length})` };
   } catch (error) {
-    const name = error instanceof Error ? error.name : 'unknown';
-    return { ok: false, summary: `request error (${name})` };
+    return { ok: false, summary: error instanceof Error ? error.message : 'request error (unknown)' };
   }
 }
 

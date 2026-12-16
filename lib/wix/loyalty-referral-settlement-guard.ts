@@ -3,7 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { queryWixExtendedBookings } from './bookings-reader';
-import { findWixReferralContactsByPhone } from './loyalty-referral-contacts';
+import { eqOrIn, findWixReferralContactsByPhone } from './loyalty-referral-contacts';
 import {
   buildReferralPhoneQueryCandidates,
   canonicalizeReferralEmail,
@@ -100,8 +100,6 @@ export function buyerMatchesReferrerContact(
   }
   return buyer.phones.some((phone) => referrerContact.phones.includes(phone));
 }
-
-const eqOrIn = (field: string, vals: string[]) => (vals.length === 1 ? { [field]: { $eq: vals[0] } } : { [field]: { $in: vals } });
 
 /**
  * Checks Wix Bookings Reader for any prior CONFIRMED booking belonging to the Wingman order's

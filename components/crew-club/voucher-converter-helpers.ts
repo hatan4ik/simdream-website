@@ -138,16 +138,6 @@ export function isValidEmail(raw: string): boolean {
   return BASIC_EMAIL_PATTERN.test(raw.trim());
 }
 
-export async function clearUnauthorizedWixSession(): Promise<void> {
-  const { isWixBrowserClientConfigured, clearWixMemberSession, notifyWixMemberSessionChanged } = await import(
-    '@/lib/wix/member-client'
-  );
-  if (isWixBrowserClientConfigured()) {
-    clearWixMemberSession();
-    notifyWixMemberSessionChanged();
-  }
-}
-
 export function formatPointsLabel(pts: number, ptsUnit: string): string {
   return `${pts.toLocaleString('en-US')} ${ptsUnit}`;
 }

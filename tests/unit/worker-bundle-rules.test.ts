@@ -62,6 +62,20 @@ describe('the root layout graph does not bundle the translation tables a second 
       expect(importsValueFrom(file, (specifier) => /(^|\/)i18n\/translations$/.test(specifier))).toBe(false);
     }
   );
+
+  it('keeps lib/i18n/translations.ts and lib/i18n/de.ts out of server-locale.ts and every Server Component', () => {
+    const serverLocaleFile = path.join(REPO_ROOT, 'lib/i18n/server-locale.ts');
+    const serverComponents = sourceFiles('app').filter(
+      (file) => !/^\s*['"]use client['"];?/.test(readFileSync(file, 'utf8'))
+    );
+    const forbidden = /^lib\/i18n\/(translations|de)\.ts$/;
+    const offenders = [serverLocaleFile, ...serverComponents].flatMap((file) =>
+      importEdgesOf(file)
+        .filter((edge) => !edge.typeOnly && forbidden.test(relative(edge.to)))
+        .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`)
+    );
+    expect(offenders).toEqual([]);
+  });
 });
 
 /**
@@ -535,6 +549,56 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
       expect(await diskless.getServerNamespaceCopy('pro', 'en')).toEqual({ heroTitle: 'HE FALLBACK' });
       await expect(diskless.getServerNamespaceCopy('fear-of-flying', 'he')).rejects.toThrow(
         'Failed to load static JSON for namespace "fear-of-flying"'
+      );
+    });
+  });
+
+  it('loads server locale bundles from disk, caches resolved values, and falls back via ASSETS/en/he when disk is absent', async () => {
+    const { getServerLocaleBundle, resetServerLocaleCacheForTests } = await import('@/lib/i18n/server-locale');
+    resetServerLocaleCacheForTests();
+
+    const enBundle = await getServerLocaleBundle('en');
+    const enBundleCached = await getServerLocaleBundle('en');
+    expect(enBundleCached).toBe(enBundle);
+    expect(enBundle.t.nav.experiences).toBeTruthy();
+
+    await withDiskAbsent(async () => {
+      const diskless = await import('@/lib/i18n/server-locale');
+      diskless.resetServerLocaleCacheForTests();
+
+      const assetsFetch = vi.fn(async (url: string) => {
+        if (url === 'https://assets.local/data/i18n/fr.json') return Response.json({ t: { nav: { home: 'FR ASSETS' } } });
+        if (url === 'https://assets.local/data/i18n/en.json') return Response.json({ t: { nav: { home: 'EN FALLBACK' } } });
+        if (url === 'https://assets.local/data/i18n/he.json') return Response.json({ t: { nav: { home: 'HE FALLBACK' } } });
+        return new Response('not found', { status: 404 });
+      });
+      (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not found', { status: 404 })));
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(await diskless.getServerLocaleBundle('fr')).toEqual({ t: { nav: { home: 'FR ASSETS' } } });
+      expect(await diskless.getServerLocaleBundle('es')).toEqual({ t: { nav: { home: 'EN FALLBACK' } } });
+
+      diskless.resetServerLocaleCacheForTests();
+      (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = {
+        env: {
+          ASSETS: {
+            fetch: vi.fn(async (url: string) =>
+              url === 'https://assets.local/data/i18n/he.json'
+                ? Response.json({ t: { nav: { home: 'HE FALLBACK' } } })
+                : new Response('not found', { status: 404 })
+            ),
+          },
+        },
+      };
+      expect(await diskless.getServerLocaleBundle('en')).toEqual({ t: { nav: { home: 'HE FALLBACK' } } });
+
+      diskless.resetServerLocaleCacheForTests();
+      (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = {
+        env: { ASSETS: { fetch: vi.fn().mockResolvedValue(new Response('not found', { status: 404 })) } },
+      };
+      await expect(diskless.getServerLocaleBundle('he')).rejects.toThrow(
+        'Failed to load static JSON for locale "he"'
       );
     });
   });

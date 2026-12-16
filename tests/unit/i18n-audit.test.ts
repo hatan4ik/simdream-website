@@ -37,7 +37,15 @@ import {
 } from '@/lib/ground-school';
 import { GROUND_SCHOOL_COPY } from '@/lib/ground-school/copy';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
-import { LANGUAGES, getLocalizedAddons, getLocalizedPackages, translations, type Language } from '@/lib/i18n/translations';
+import {
+  LANGUAGES,
+  MISSION_ADDONS_TRANSLATIONS,
+  PROMO_45_TRANSLATIONS,
+  getLocalizedAddons,
+  getLocalizedPackages,
+  translations,
+  type Language,
+} from '@/lib/i18n/translations';
 import {
   ALL_LANGUAGES as CODES,
   ARABIC_RE as ARABIC,
@@ -382,11 +390,17 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     expect(stringLeaves(translations[code].vouchers, 'vouchers').filter(([, text]) => /\bstripe\b/i.test(text))).toEqual([]);
   });
 
-  it('keeps public/data/i18n JSON bundles and namespaces in exact parity with server/registry sources', () => {
+  it('keeps public/data/i18n JSON bundles and namespaces in exact parity with server/registry sources', async () => {
     for (const { code } of LANGUAGES) {
+      const expectedBundle = {
+        t: translations[code],
+        promo45: PROMO_45_TRANSLATIONS[code],
+        missionAddons: MISSION_ADDONS_TRANSLATIONS[code],
+      };
       expect(JSON.parse(readFileSync(path.join(REPO_ROOT, 'public/data/i18n', `${code}.json`), 'utf8'))).toEqual(
-        getServerLocaleBundle(code)
+        expectedBundle
       );
+      expect(await getServerLocaleBundle(code)).toEqual(expectedBundle);
       for (const ns of COPY_NAMESPACES) {
         expect(
           JSON.parse(readFileSync(path.join(REPO_ROOT, 'public/data/i18n/ns', ns, `${code}.json`), 'utf8')),

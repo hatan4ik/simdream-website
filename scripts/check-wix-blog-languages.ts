@@ -29,8 +29,8 @@ import {
   type BlogQueryOutcome,
   type BlogQueryPost,
 } from '../lib/wix/blog-language-contract';
+import { createWixClient, type WixClient } from '../lib/wix/client';
 
-const TOKEN_URL = 'https://www.wixapis.com/oauth2/token';
 const QUERY_URL = 'https://www.wixapis.com/blog/v3/posts/query';
 const PACE_MS = 600;
 
@@ -42,29 +42,17 @@ function readAppId(): string {
   return wixManagedProject.appId;
 }
 
-async function fetchVisitorToken(clientId: string): Promise<string> {
-  const response = await fetch(TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ clientId, grantType: 'anonymous' }),
-  });
-  if (!response.ok) throw new Error(`anonymous token request answered HTTP ${response.status}`);
-  const json = (await response.json()) as { access_token?: unknown };
-  if (typeof json.access_token !== 'string') throw new Error('anonymous token response has no access_token');
-  return json.access_token;
-}
-
 async function runQuery(
-  token: string,
+  client: WixClient,
   body: BlogPostQueryBody,
   language: string,
   slugs: readonly string[],
   probe: boolean
 ): Promise<BlogQueryOutcome> {
   try {
-    const response = await fetch(QUERY_URL, {
+    const response = await client.fetchWithAuth(QUERY_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: token },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     const text = await response.text();
@@ -85,7 +73,7 @@ async function runQuery(
 
 async function main(): Promise<number> {
   const groups = slugMap.byTranslationId as unknown as BlogLanguageGroups;
-  const token = await fetchVisitorToken(readAppId());
+  const client = createWixClient(readAppId());
   const plan = planQueries(groups, BLOG_SEO_LANGS);
   const firstGroup = Object.values(groups)[0];
 
@@ -94,7 +82,7 @@ async function main(): Promise<number> {
   const send = async (body: BlogPostQueryBody, language: string, slugs: readonly string[], probe: boolean) => {
     if (stopped) return;
     if (outcomes.length > 0) await sleep(PACE_MS);
-    const outcome = await runQuery(token, body, language, slugs, probe);
+    const outcome = await runQuery(client, body, language, slugs, probe);
     outcomes.push(outcome);
     if (outcome.status === 429) {
       stopped = true;

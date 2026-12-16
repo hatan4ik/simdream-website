@@ -267,7 +267,7 @@ async function renderExperiencesSsr(locale: Language): Promise<string> {
       React.createElement(LanguageProvider, {
         initialLanguage: locale,
         routedLanguage: locale === 'he' ? undefined : locale,
-        initialBundle: getServerLocaleBundle(locale),
+        initialBundle: await getServerLocaleBundle(locale),
         children: pageElement,
       })
     )

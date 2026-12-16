@@ -3,7 +3,13 @@ import 'server-only';
 import { z } from 'zod';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { cancelResponseBody } from '@/lib/http/timeouts';
-import { fetchManagedWixApi, fetchManagedWixJson, getManagedWixAppAuthEpoch, getManagedWixAppCredentials } from './managed-app-auth';
+import {
+  fetchManagedWixApi,
+  fetchManagedWixJson,
+  getManagedWixAppAuthEpoch,
+  getManagedWixAppCredentials,
+  WixUpstreamError,
+} from './managed-app-auth';
 import { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID } from './promo-traceability-schema';
 
 export { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID };
@@ -151,14 +157,20 @@ export async function stampContactPromoTraceability(
 
     const contactUrl = `${WIX_CONTACTS_BASE_URL}/${encodeURIComponent(trimmedContactId)}`;
     const fetchRevision = async (): Promise<number | null> => {
-      const getRes = await fetchManagedWixApi(contactUrl, { method: 'GET', readOnly: true });
-      if (!getRes.ok) {
-        await cancelResponseBody(getRes);
-        console.warn('Promo traceability contact revision lookup failed', { status: getRes.status });
+      try {
+        const parsedContact = await fetchManagedWixJson(contactUrl, {
+          method: 'GET',
+          readOnly: true,
+          operation: 'Promo traceability contact revision lookup',
+          parse: contactGetResponseSchema,
+        });
+        return parseContactRevision(parsedContact.contact?.revision ?? parsedContact.revision);
+      } catch (error) {
+        console.warn('Promo traceability contact revision lookup failed', {
+          status: error instanceof WixUpstreamError ? error.status : undefined,
+        });
         return null;
       }
-      const parsedContact = contactGetResponseSchema.parse(await getRes.json());
-      return parseContactRevision(parsedContact.contact?.revision ?? parsedContact.revision);
     };
     const patchOnce = async (revision: number): Promise<{ ok: boolean; status: number }> => {
       const patchRes = await fetchManagedWixApi(contactUrl, {
@@ -191,7 +203,7 @@ export async function stampContactPromoTraceability(
 export async function queryPromoLedgerItems(filter: Record<string, unknown>, limit = 10): Promise<PromoLedgerItem[]> {
   if (!getManagedWixAppCredentials()) return [];
   try {
-    const res = await fetchManagedWixApi(WIX_DATA_QUERY_URL, {
+    const parsed = await fetchManagedWixJson(WIX_DATA_QUERY_URL, {
       method: 'POST',
       body: {
         dataCollectionId: PROMO_LEDGER_COLLECTION_ID,
@@ -199,13 +211,9 @@ export async function queryPromoLedgerItems(filter: Record<string, unknown>, lim
         consistentRead: true,
       },
       readOnly: true,
+      operation: 'Promo ledger query',
+      parse: dataItemsQueryResponseSchema,
     });
-    if (!res.ok) {
-      await cancelResponseBody(res);
-      console.warn('Promo ledger query failed', { status: res.status });
-      return [];
-    }
-    const parsed = dataItemsQueryResponseSchema.parse(await res.json());
     const items: PromoLedgerItem[] = [];
     for (const raw of parsed.dataItems) {
       const id = (raw.id ?? raw._id ?? '').trim();

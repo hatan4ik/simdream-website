@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { CheckCircle2, Copy, Printer } from 'lucide-react';
 import { REFUND_POLICY, formatInstantInIsrael, type RefundCopy } from '@/lib/refund';
+import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { fillTemplate } from '@/lib/utils';
 import type { Language } from '@/lib/i18n/translations';
 import { Button } from '@/components/ui/Button';
@@ -27,19 +28,10 @@ interface RefundSuccessProps {
 
 /** The confirmation: the reference to quote, what happens next (only what the rules promise), and a printable copy. */
 export function RefundSuccess({ receipt, values, copy, language, onAnother }: RefundSuccessProps) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy: copyToClipboard } = useCopyToClipboard();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   React.useEffect(() => headingRef.current?.focus(), []);
-
-  async function copyReference() {
-    try {
-      await navigator.clipboard.writeText(receipt.reference);
-      setCopied(true);
-    } catch {
-      // Clipboard access can be refused; the reference is on screen and in the print copy.
-    }
-  }
 
   const receivedAt = new Date(receipt.receivedAt);
   const timeline = copy.success.timeline.map((step) =>
@@ -82,7 +74,7 @@ export function RefundSuccess({ receipt, values, copy, language, onAnother }: Re
       </p>
 
       <div data-print-hide className="flex flex-wrap gap-3">
-        <Button type="button" variant="secondary" onClick={copyReference}>
+        <Button type="button" variant="secondary" onClick={() => void copyToClipboard(receipt.reference)}>
           <Copy aria-hidden="true" className="h-4 w-4" />
           {copied ? copy.success.copied : copy.success.copy}
         </Button>
