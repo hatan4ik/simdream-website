@@ -320,6 +320,11 @@ export const germanTranslations = {
       description:
         'Tiefer Einstieg mit Ihrem Instruktor in die Boeing 737 MAX FMC-Flugcomputerprogrammierung, Routenplanung, V-Geschwindigkeiten und Anflugkarten.',
     },
+    'addon-cbt-therapist': {
+      name: 'Approbierter CBT-Therapeut als Co-Begleitung',
+      description:
+        'Ergänzen Sie Ihre 60-minütige Flugangst-Session um einen approbierten Verhaltenstherapeuten (CBT) an der Seite des Linienflugkapitäns – für fundierte Angstregulation und gestufte Exposition im 3DoF-Cockpit.',
+    },
   },
   booking: {
     slotsLoadError: 'Die Abflugzeiten für dieses Datum konnten nicht geladen werden.',

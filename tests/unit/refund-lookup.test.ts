@@ -148,6 +148,96 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
       expected: { outcome: 'already_refunded', clauses: ['4.24'], amounts: { estimatedNetRefundIls: 0, refundPercent: 0 } },
       primaryFigure: '₪0',
     },
+    {
+      name: 'voucher_booking cash refund within 14d & >7 non-rest days (Clause 4.4.1 / Scenario 46)',
+      input: { productKind: 'voucher_booking', reason: 'gift_voucher', orderDate: '2026-12-06', sessionDateTime: '2026-12-24T10:00', paidIls: 690, requestedAt: at('2026-12-10') },
+      expected: {
+        outcome: 'full_refund_possible',
+        clauses: ['4.4.1', '4.2', '4.10', '4.23', '4.4.2', '4.19', '4.12'],
+        alsoPossible: ['voucher_booking_restore', 'reschedule_free'],
+        amounts: { paidIls: 690, cancellationFeeIls: 34.5, estimatedNetRefundIls: 655.5 },
+      },
+      primaryFigure: '₪655.50',
+    },
+    {
+      name: 'voucher_booking cash refund >14d falls back to free restore with blocker (Scenario 45)',
+      input: { productKind: 'voucher_booking', reason: 'gift_voucher', orderDate: '2026-11-10', sessionDateTime: '2026-12-24T10:00', paidIls: 690, requestedAt: at('2026-12-10') },
+      expected: {
+        outcome: 'voucher_booking_restore',
+        clauses: ['4.4.1', '4.4.2', '4.19', '4.12'],
+        refundBlockers: ['order_older_than_14_days'],
+      },
+      primaryFigure: '₪0',
+    },
+    {
+      name: 'voucher_booking cash refund within 7 non-rest days falls back to free restore with blocker (4.4.1)',
+      input: { productKind: 'voucher_booking', reason: 'gift_voucher', orderDate: '2026-12-09', sessionDateTime: '2026-12-15T10:00', paidIls: 690, requestedAt: at('2026-12-10') },
+      expected: {
+        outcome: 'voucher_booking_restore',
+        clauses: ['4.4.1', '4.4.2', '4.19', '4.12'],
+        refundBlockers: ['within_7_non_rest_days'],
+      },
+      primaryFigure: '₪0',
+    },
+    {
+      name: 'subscription consumer 5x60 with 2 used sessions (Chapter 7 pro-rata)',
+      input: { productKind: 'subscription', reason: 'subscription', paidIls: 2750, subscription: { audience: 'consumer', usedSessions: { 60: 2 } }, requestedAt: at('2026-12-10') },
+      expected: {
+        outcome: 'subscription_prorata',
+        clauses: ['7.3', '7.4', '7.5', '7.7'],
+        amounts: { paidIls: 2750, subscription: { usedValueIls: 1380, refundIls: 1370 }, estimatedNetRefundIls: 1370 },
+      },
+      primaryFigure: '₪1,370',
+    },
+    {
+      name: 'subscription PRO 3x90 with 1 used session (Chapter 7.11)',
+      input: { productKind: 'subscription', reason: 'subscription', paidIls: 2565, subscription: { audience: 'pro', usedSessions: { 90: 1 } }, requestedAt: at('2026-12-10') },
+      expected: {
+        outcome: 'subscription_prorata',
+        amounts: { paidIls: 2565, subscription: { usedValueIls: 1285, refundIls: 1280 }, estimatedNetRefundIls: 1280 },
+      },
+      primaryFigure: '₪1,280',
+    },
+    {
+      name: 'unused subscription within 14d deducts Clause 4.10 fee (5% / ₪100 cap)',
+      input: { productKind: 'subscription', reason: 'subscription', orderDate: '2026-12-05', paidIls: 2750, subscription: { audience: 'consumer', usedSessions: { 60: 0 } }, requestedAt: at('2026-12-10') },
+      expected: {
+        outcome: 'subscription_prorata',
+        clauses: ['7.3', '7.4', '7.5', '7.7', '4.10', '4.23'],
+        amounts: { paidIls: 2750, cancellationFeeIls: 100, estimatedNetRefundIls: 2650 },
+      },
+      primaryFigure: '₪2,650',
+    },
+    {
+      name: 'in-person PRO flight uses Clause 4.6 (14 non-rest days, not distance-only 4.5)',
+      input: { productKind: 'pro_flight', purchaseChannel: 'in_person', reason: 'change_of_plans', orderDate: '2026-12-01', sessionDateTime: '2026-12-17T10:00', requestedAt: at('2026-12-06') },
+      expected: { outcome: 'reschedule_free', clauses: ['4.12', '4.6'], refundBlockers: ['within_14_non_rest_days'] },
+      flag: 'in_person_purchase',
+    },
+    {
+      name: 'in-person voucher within 14d cites Clause 4.6 & 4.19',
+      input: { productKind: 'voucher', purchaseChannel: 'in_person', reason: 'gift_voucher', orderDate: '2026-12-01', paidIls: 690, requestedAt: at('2026-12-10') },
+      expected: { outcome: 'full_refund_possible', clauses: ['4.6', '4.19', '4.10', '4.23'], amounts: { estimatedNetRefundIls: 655.5 } },
+      primaryFigure: '₪655.50',
+    },
+    {
+      name: 'force_majeure routes to high-priority manual review under Chapter 20',
+      input: { productKind: 'flight', reason: 'force_majeure', orderDate: '2026-12-01', sessionDateTime: '2026-12-20T10:00', paidIls: 690, requestedAt: at('2026-12-10') },
+      expected: { outcome: 'manual_review', clauses: ['20.1', '20.2', '20.5', '20.7'], staff: { priority: 'high' } },
+      flag: 'force_majeure',
+    },
+    {
+      name: 'free promotional coupon (₪0 paid) cites Clause 4.18',
+      input: { productKind: 'flight', reason: 'change_of_plans', orderDate: '2026-12-05', sessionDateTime: '2026-12-24T10:00', paidIls: 0, requestedAt: at('2026-12-10') },
+      expected: { outcome: 'full_refund_possible', clauses: ['4.3', '4.10', '4.23', '4.12', '4.18'], amounts: { paidIls: 0, cancellationFeeIls: 0, estimatedNetRefundIls: 0 } },
+      primaryFigure: '₪0',
+    },
+    {
+      name: 'partial prior refund surfaces Clause 4.24 in amounts and clauses',
+      input: { productKind: 'flight', reason: 'change_of_plans', orderDate: '2026-12-05', sessionDateTime: '2026-12-24T10:00', paidIls: 490, alreadyRefundedIls: 200, requestedAt: at('2026-12-10') },
+      expected: { outcome: 'full_refund_possible', clauses: ['4.3', '4.10', '4.23', '4.12', '4.24'], amounts: { paidIls: 490, alreadyRefundedIls: 200, cancellationFeeIls: 24.5, estimatedNetRefundIls: 465.5 } },
+      primaryFigure: '₪465.50',
+    },
   ])('evaluates $name', ({ input, expected, flag, primaryFigure }) => {
     const res = evaluateRefundEligibility(input);
     expect(res).toMatchObject(expected);

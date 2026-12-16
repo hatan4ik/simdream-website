@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight, BookOpen, Clock, CloudLightning, Compass, Globe, GraduationCap,
-  MapPin, Plane, Quote, Users, Video, Zap, type LucideIcon,
+  HeartHandshake, MapPin, Plane, Quote, Users, Video, Zap, type LucideIcon,
 } from 'lucide-react';
 import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
@@ -36,7 +36,7 @@ import {
 import type { AddonIconName } from '@/types';
 
 const ICONS: Record<AddonIconName, LucideIcon> = {
-  Zap, CloudLightning, Compass, Globe, Video, BookOpen, Users, GraduationCap,
+  Zap, CloudLightning, Compass, Globe, Video, BookOpen, Users, GraduationCap, HeartHandshake,
 };
 
 const addonFor = (route: WorldRouteMeta) => (route.addonId ? FLIGHT_ADDONS.find((a) => a.id === route.addonId) : undefined);

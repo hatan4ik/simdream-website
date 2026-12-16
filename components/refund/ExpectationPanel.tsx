@@ -91,6 +91,14 @@ export function ExpectationPanel({ evaluation, copy, language, idBase }: Expecta
                     <bdi dir="ltr">{view.amountSummary.breakdown.paid}</bdi>
                   </dd>
                 </div>
+                {view.amountSummary.breakdown.alreadyRefunded && (
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-slate-400">{copy.panel.amountBox.alreadyRefundedLabel}</dt>
+                    <dd className="font-mono text-slate-200">
+                      <bdi dir="ltr">{view.amountSummary.breakdown.alreadyRefunded}</bdi>
+                    </dd>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-slate-400">{view.amountSummary.breakdown.feeLabel}</dt>
                   <dd className="font-mono text-slate-200">
@@ -123,6 +131,12 @@ export function ExpectationPanel({ evaluation, copy, language, idBase }: Expecta
             </ul>
           )}
           {view.timeAssumed && <p className="text-xs leading-relaxed text-amber-300">{copy.panel.facts.assumedTime}</p>}
+          {view.orderDateAssumed && (
+            <p className="text-xs leading-relaxed text-amber-300">{copy.panel.facts.orderDateMissing}</p>
+          )}
+          {view.voucherRefundAlsoPossible && (
+            <p className="text-xs leading-relaxed text-sky-300">{copy.panel.facts.voucherRefundHint}</p>
+          )}
           {view.clauses && <p className="text-xs font-medium text-slate-400">{view.clauses}</p>}
 
           {view.nudge && (

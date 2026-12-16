@@ -249,6 +249,38 @@ test.describe('refund request form', () => {
     await expect(panel(page)).toContainText('Clause 4.2');
     await expect(page.getByRole('radio', { name: /A gift voucher/ })).toBeVisible();
     await expect(page.getByRole('radio', { name: /My plans changed/ })).toHaveCount(0);
+
+    // Chapter 7 live subscription pro-rata calculator (consumer 5x60 -> PRO 3x90)
+    await back(page).click();
+    await page.getByTestId('refund-kind-subscription').check();
+    await page.getByTestId('refund-paid-ils').fill('2750');
+    await page.getByTestId('refund-sub-used').fill('2');
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'subscription_prorata');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪1,370');
+    await expect(panel(page).locator('[data-refund-breakdown]')).toContainText('₪2,750');
+    await expect(panel(page).locator('[data-refund-breakdown]')).toContainText('₪1,380');
+
+    await page.getByTestId('refund-sub-audience-pro').check();
+    await page.getByTestId('refund-sub-minutes').selectOption('90');
+    await page.getByTestId('refund-paid-ils').fill('2565');
+    await page.getByTestId('refund-sub-used').fill('1');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪1,280');
+
+    // Clause 4.4.1 voucher-booked flight money-back refund when original voucher is within 14d & >7 non-rest days
+    await page.getByTestId('refund-kind-voucher_booking').check();
+    await fillOrder(page, {
+      reference: 'WIX-VB-441',
+      email: 'dana@example.com',
+      orderDate: '2026-12-02',
+      paidIls: '690',
+      sessionDate: '2026-12-20',
+    });
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'voucher_booking_restore');
+    await next(page).click();
+    await page.getByRole('radio', { name: /A gift voucher/ }).check();
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪655.50');
+    await expect(panel(page)).toContainText('4.4.1');
   });
   test('validates step 1 inline, moves focus to the first problem and sends nothing', async ({ page }) => {
     const submissions = recordRequests(page, '/api/refund-requests');

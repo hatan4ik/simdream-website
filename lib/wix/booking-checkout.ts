@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { computeRequiredMissionMinutes } from '@/lib/booking/client/slot-selection';
 import { is45MinutePromoDay } from '@/lib/scheduler/kantorovich-engine';
-import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
+import { isAddonAllowedForPackage } from '@/lib/scheduler/mission-calculator';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
 import { getWixCapacityPreservingSlots } from './availability-adapter';
@@ -39,7 +39,7 @@ export const wixBookingCheckoutSchema = z
   .superRefine((data, ctx) => {
     const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === data.packageId);
     const uniqueAddons = [...new Set(data.addonIds ?? [])];
-    if (pkg && uniqueAddons.length > 0 && !packageAllowsAddons(pkg)) {
+    if (pkg && uniqueAddons.some((id) => !isAddonAllowedForPackage(id, pkg))) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['addonIds'],
@@ -132,7 +132,7 @@ export async function resolveWixBookingCheckout(
   if (addonIds.some((id) => !isKnownAddonId(id))) {
     throw new WixBookingUnavailableError('One or more selected mission add-ons are unavailable.');
   }
-  if (addonIds.length > 0 && !packageAllowsAddons(pkg)) {
+  if (addonIds.some((id) => !isAddonAllowedForPackage(id, pkg))) {
     throw new WixBookingUnavailableError('Mission add-ons are not available for this package.');
   }
   if (countSelectedMissionAddons(addonIds, FLIGHT_ADDONS) > MAX_MISSION_ADDONS) {

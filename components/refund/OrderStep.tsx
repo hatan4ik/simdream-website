@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Info, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import {
   REFUND_POLICY,
   REFUND_PRODUCT_KINDS,
@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/Button';
 import { ChoiceCard } from './ChoiceCard';
 import { ContactLinks } from './ContactLinks';
 import { FormField, inputClassName, withLtrTokens } from './FormField';
+import { OrderLookupBanner } from './OrderLookupBanner';
+import { SubscriptionUsageFields } from './SubscriptionUsageFields';
 import type { RefundForm } from './use-refund-form';
 
 interface StepProps {
@@ -25,6 +27,7 @@ type ErrorField =
   | 'orderReference'
   | 'orderDate'
   | 'paidIls'
+  | 'subscriptionUsedSessions'
   | 'email'
   | 'name'
   | 'phone'
@@ -38,6 +41,7 @@ function errorText(copy: RefundCopy, field: ErrorField, code: FieldErrorCode | u
     orderReference: copy.errors.reference,
     orderDate: copy.errors.date,
     paidIls: copy.errors.paidIls,
+    subscriptionUsedSessions: copy.errors.usedSessions,
     email: copy.errors.email,
     name: copy.errors.required,
     phone: copy.errors.phone,
@@ -238,42 +242,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
               </Button>
             </div>
 
-            {lookupState.status === 'need_both' && (
-              <p role="status" data-refund-lookup="need_both" className="rounded-lg border border-amber-500/40 bg-amber-950/40 p-3 text-sm text-amber-300">
-                {copy.order.checkNeedBoth}
-              </p>
-            )}
-            {lookupState.status === 'matched' && (
-              <p
-                role="status"
-                data-refund-lookup="matched"
-                className={
-                  lookupState.alreadyCanceled
-                    ? 'flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-950/40 p-3 text-sm text-amber-300'
-                    : 'flex items-start gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-3 text-sm text-emerald-300'
-                }
-              >
-                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
-                  {fillTemplate(
-                    lookupState.alreadyCanceled ? copy.order.lookupAlreadyCanceled : copy.order.lookupMatched,
-                    { orderNumber: lookupState.orderNumber }
-                  )}
-                </span>
-              </p>
-            )}
-            {(lookupState.status === 'not_found' || lookupState.status === 'unavailable') && (
-              <p
-                role="status"
-                data-refund-lookup={lookupState.status}
-                className="flex items-start gap-2 rounded-lg border border-sky-500/40 bg-sky-950/20 p-3 text-sm text-slate-200"
-              >
-                <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
-                <span>
-                  {lookupState.status === 'not_found' ? copy.order.lookupNotFound : copy.order.lookupUnavailable}
-                </span>
-              </p>
-            )}
+            <OrderLookupBanner lookupState={lookupState} copy={copy} />
           </div>
 
           <fieldset className="space-y-3">
@@ -338,6 +307,15 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
                 )}
               </FormField>
             </div>
+          )}
+
+          {values.productKind === 'subscription' && (
+            <SubscriptionUsageFields
+              form={form}
+              copy={copy}
+              idBase={idBase}
+              usedSessionsError={e('subscriptionUsedSessions')}
+            />
           )}
 
           <div className="grid gap-6 sm:grid-cols-2">

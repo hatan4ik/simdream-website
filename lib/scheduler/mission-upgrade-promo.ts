@@ -4,6 +4,9 @@ import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog'
 /** Maximum time-extending mission upgrades / World Trios allowed in one recreational session. */
 export const MAX_MISSION_ADDONS = 2;
 
+/** Exclusive Fear of Flying co-lead add-on (Wix Stores product, 0 extra flight minutes). */
+export const CBT_THERAPIST_ADDON_ID = 'addon-cbt-therapist';
+
 const CAPTAIN_60_PACKAGE_ID = 'pkg-captain-60';
 const CAPTAIN_60_PRICE_ILS = 690;
 
@@ -56,8 +59,16 @@ export function canUpgradedDurationFit(
   return nextDurationMinutes <= maxSlotMinutes;
 }
 
-/** True for cockpit/weather/World Trio upgrades that extend flight time; false for Extra Seat (0m). */
-export function isMissionAddon(addon: Pick<FlightAddon, 'durationMinutes'>): boolean {
+/** True for cockpit/weather/World Trio upgrades that extend flight time; false for Extra Seat and CBT Therapist (0m). */
+export function isMissionAddon(
+  addon: string | (Pick<FlightAddon, 'durationMinutes'> & Partial<Pick<FlightAddon, 'id'>>)
+): boolean {
+  if (typeof addon === 'string') {
+    if (addon === CBT_THERAPIST_ADDON_ID) return false;
+    const catalogAddon = FLIGHT_ADDONS.find((candidate) => candidate.id === addon);
+    return Boolean(catalogAddon && (catalogAddon.durationMinutes || 0) > 0);
+  }
+  if (addon.id === CBT_THERAPIST_ADDON_ID) return false;
   return (addon.durationMinutes || 0) > 0;
 }
 

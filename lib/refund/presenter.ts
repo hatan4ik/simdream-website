@@ -62,6 +62,7 @@ interface PanelAmountSummary {
   /** Present when exact paid/fee/net numbers were calculated. */
   breakdown: {
     paid: string;
+    alreadyRefunded?: string;
     feeLabel: string;
     feeAmount: string;
     net: string;
@@ -80,6 +81,8 @@ interface PanelView {
   clauses: string | null;
   nudge: { title: string; body: string } | null;
   timeAssumed: boolean;
+  orderDateAssumed: boolean;
+  voucherRefundAlsoPossible: boolean;
 }
 
 const TONES: Record<RefundOutcome, PanelTone> = {
@@ -133,6 +136,11 @@ function buildAmountSummary(
   const { amountBox } = copy.panel;
   const { amounts, outcome } = evaluation;
 
+  const alreadyRefunded =
+    amounts.alreadyRefundedIls !== undefined && amounts.alreadyRefundedIls > 0
+      ? formatRefundIls(amounts.alreadyRefundedIls)
+      : undefined;
+
   if (outcome === 'already_refunded') {
     return {
       primaryFigure: formatRefundIls(0),
@@ -155,11 +163,17 @@ function buildAmountSummary(
         amounts.cancellationFeeIls > 0
           ? `−${formatRefundIls(amounts.cancellationFeeIls)}`
           : formatRefundIls(0);
+      const subline = isFault
+        ? amountBox.faultFallback
+        : amounts.paidIls === 0
+          ? amountBox.freeCouponNote
+          : fillTemplate(amountBox.feeLabel, values);
       return {
         primaryFigure: formatRefundIls(amounts.estimatedNetRefundIls),
-        subline: isFault ? amountBox.faultFallback : fillTemplate(amountBox.feeLabel, values),
+        subline,
         breakdown: {
           paid: formatRefundIls(amounts.paidIls),
+          ...(alreadyRefunded ? { alreadyRefunded } : {}),
           feeLabel,
           feeAmount,
           net: formatRefundIls(amounts.estimatedNetRefundIls),
@@ -175,6 +189,42 @@ function buildAmountSummary(
 
   if (outcome === 'subscription_prorata') {
     if (amounts.subscription) {
+      if (
+        amounts.paidIls !== undefined &&
+        amounts.cancellationFeeIls !== undefined &&
+        amounts.estimatedNetRefundIls !== undefined
+      ) {
+        const feeLabel = fillTemplate(amountBox.feeLabel, values);
+        const feeAmount =
+          amounts.cancellationFeeIls > 0
+            ? `−${formatRefundIls(amounts.cancellationFeeIls)}`
+            : formatRefundIls(0);
+        return {
+          primaryFigure: formatRefundIls(amounts.estimatedNetRefundIls),
+          subline: amounts.paidIls === 0 ? amountBox.freeCouponNote : feeLabel,
+          breakdown: {
+            paid: formatRefundIls(amounts.paidIls),
+            ...(alreadyRefunded ? { alreadyRefunded } : {}),
+            feeLabel,
+            feeAmount,
+            net: formatRefundIls(amounts.estimatedNetRefundIls),
+          },
+        };
+      }
+      if (amounts.paidIls !== undefined) {
+        const used = amounts.subscription.usedValueIls;
+        return {
+          primaryFigure: formatRefundIls(amounts.subscription.refundIls),
+          subline: amountBox.subscriptionFallback,
+          breakdown: {
+            paid: formatRefundIls(amounts.paidIls),
+            ...(alreadyRefunded ? { alreadyRefunded } : {}),
+            feeLabel: amountBox.subscriptionUsedLabel,
+            feeAmount: used > 0 ? `−${formatRefundIls(used)}` : formatRefundIls(0),
+            net: formatRefundIls(amounts.subscription.refundIls),
+          },
+        };
+      }
       return {
         primaryFigure: formatRefundIls(amounts.subscription.refundIls),
         subline: amountBox.subscriptionFallback,
@@ -204,7 +254,7 @@ function buildAmountSummary(
 
 /** Turns a policy evaluation into the words of the "what to expect" panel. Pure. */
 export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCopy, language: Language): PanelView {
-  const { fullRefund, freeReschedule, rescheduleFee, subscription, voucher } = REFUND_POLICY;
+  const { fullRefund, freeReschedule, rescheduleFee, subscription, voucher, response } = REFUND_POLICY;
   const { facts } = evaluation;
   const until = facts.freeRescheduleUntil ? formatInstantInIsrael(language, facts.freeRescheduleUntil) : '';
   const values: Record<string, string | number> = {
@@ -223,6 +273,10 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
     p30: subscription.fullSessionPriceIls[30],
     p60: subscription.fullSessionPriceIls[60],
     p90: subscription.fullSessionPriceIls[90],
+    pPro60: subscription.proFullSessionPriceIls[60],
+    pPro90: subscription.proFullSessionPriceIls[90],
+    payoutDays: response.days,
+    payoutInPersonDays: response.inPersonBusinessDays,
     until,
   };
 
@@ -232,7 +286,8 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
     const { flags } = evaluation.staff;
     const manual = copy.panel.manual;
     if (flags.includes('duplicate_charge')) body = fillTemplate(manual.duplicate, values);
-    else if (evaluation.clauses.includes('4.2')) {
+    else if (flags.includes('force_majeure')) body = fillTemplate(manual.forceMajeure, values);
+    else if (evaluation.clauses.includes('4.2') || (evaluation.clauses.includes('4.6') && evaluation.clauses.includes('6.3'))) {
       body = fillTemplate(manual.voucher, values);
     } else if (flags.includes('session_date_missing')) body = fillTemplate(manual.noDate, values);
     else if (flags.includes('session_passed')) body = fillTemplate(manual.sessionOver, values);
@@ -247,12 +302,33 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
     details.push(fillTemplate(factCopy.orderAge, { days: facts.daysSinceOrder }));
   }
   if (until) details.push(fillTemplate(factCopy.freeUntil, { until }));
+  if (
+    evaluation.outcome === 'full_refund_possible' ||
+    evaluation.outcome === 'centre_fault_review' ||
+    evaluation.outcome === 'subscription_prorata'
+  ) {
+    details.push(
+      fillTemplate(
+        facts.purchaseChannel === 'in_person' ? factCopy.payoutInPerson : factCopy.payoutDistance,
+        values
+      )
+    );
+  }
   if (evaluation.outcome === 'full_refund_possible' && facts.fullRefundDeadline) {
     details.push(
       fillTemplate(factCopy.fullRefundUntil, {
         deadline: formatSessionDate(language, facts.fullRefundDeadline),
         feePct: fullRefund.cancellationFeePercent,
         feeCap: fullRefund.cancellationFeeCapIls,
+      })
+    );
+  } else if (
+    facts.fullRefundDeadline &&
+    evaluation.refundBlockers.some((blocker) => DISPLAYED_BLOCKERS.has(blocker))
+  ) {
+    details.push(
+      fillTemplate(factCopy.deadlinePassed, {
+        deadline: formatSessionDate(language, facts.fullRefundDeadline),
       })
     );
   }
@@ -275,5 +351,9 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
     clauses: evaluation.clauses.length ? fillTemplate(factCopy.clauses, { clauses: evaluation.clauses.join(', ') }) : null,
     nudge: nudged ? { title: copy.panel.nudge.title, body: fillTemplate(copy.panel.nudge.body, values) } : null,
     timeAssumed: facts.sessionTimeAssumed,
+    orderDateAssumed:
+      evaluation.outcome === 'full_refund_possible' && evaluation.staff.flags.includes('order_date_unknown'),
+    voucherRefundAlsoPossible:
+      evaluation.outcome === 'voucher_booking_restore' && evaluation.alsoPossible.includes('full_refund_possible'),
   };
 }

@@ -361,4 +361,12 @@ export const FLIGHT_ADDONS: FlightAddon[] = [
     durationMinutes: 0,
     icon: 'Users',
   },
+  {
+    id: 'addon-cbt-therapist',
+    name: 'Licensed CBT Therapist Co-Lead',
+    description: 'Add a licensed Cognitive Behavioral Therapy (CBT) therapist to co-lead your 60-minute Fear of Flying session alongside our airline captain — combining evidence-based anxiety grounding with graduated 3DoF cockpit exposure.',
+    priceIls: 350,
+    durationMinutes: 0,
+    icon: 'HeartHandshake',
+  },
 ];

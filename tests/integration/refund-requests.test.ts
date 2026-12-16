@@ -132,6 +132,42 @@ describe('POST /api/refund-requests', () => {
     expect(staff?.html).toContain('Clause 4.20');
   });
 
+  it('computes Chapter 7 subscription pro-rata refund in API and staff email, and rejects invalid PRO 30m duration', async () => {
+    await loadApp({ reuseModules: true, env: MAIL_ENV });
+    await mockMail();
+    const api = await routes();
+
+    const ok = await api.post(
+      submission({
+        productKind: 'subscription',
+        reason: 'subscription',
+        paidIls: 2750,
+        sessionDate: undefined,
+        sessionTime: undefined,
+        subscription: { audience: 'consumer', sessionMinutes: 60, usedSessionsCount: 2 },
+      })
+    );
+    expect(ok.status).toBe(201);
+    expect(ok.body.evaluation).toMatchObject({
+      outcome: 'subscription_prorata',
+      estimatedNetRefundIls: 1370,
+    });
+    const staff = sent.find((mail) => mail.to === 'desk@simdream.co.il');
+    expect(staff?.html).toContain('Consumer · 60m · 2 used');
+    expect(staff?.html).toContain('₪1,370');
+
+    const bad = await api.post(
+      submission({
+        productKind: 'subscription',
+        reason: 'subscription',
+        sessionDate: undefined,
+        sessionTime: undefined,
+        subscription: { audience: 'pro', sessionMinutes: 30, usedSessionsCount: 0 },
+      })
+    );
+    expect(bad.status).toBe(400);
+  });
+
   it('returns the same reference for a retry with the same clientRequestId', async () => {
     await loadApp({ reuseModules: true });
     const api = await routes();

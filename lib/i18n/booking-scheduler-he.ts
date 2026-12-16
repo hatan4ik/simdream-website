@@ -90,6 +90,9 @@ export const BOOKING_SCHEDULER_COPY_HE: BookingSchedulerNamespaceCopy = {
     filterWorldBundles: 'שלישיות יעדים',
     filterCockpitOps: 'תא טייס ומזג אוויר',
     filterGuestExtras: 'אורחים נוספים',
+    cbtOptionalBadge: 'ליווי CBT אופציונלי',
+    cbtAddLabel: 'הוספת מטפל CBT מוסמך',
+    cbtSelectedLabel: 'כולל מטפל CBT מוסמך',
   },
   express: {
     heroBadgePrimary: 'קוקפיט בואינג 737 MAX',

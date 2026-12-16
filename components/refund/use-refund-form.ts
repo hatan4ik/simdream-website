@@ -5,25 +5,29 @@ import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import {
   REFUND_REASONS_BY_KIND,
   checkEmail,
-  checkName,
   checkOrderDate,
   checkOrderReference,
   checkPaidIls,
-  checkPhone,
   checkSessionDate,
   checkSessionTime,
   evaluateRefundEligibility,
   hasSessionFields,
   normalizeOrderReference,
   parsePaidIls,
+  parseUsedSessionsCount,
   reasonFitsProduct,
   type RefundEvaluation,
   type RefundProductKind,
   type RefundReason,
+  type SubscriptionAudience,
+  type SubscriptionSessionMinutes,
 } from '@/lib/refund';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 import {
+  DEFAULT_REASON,
   EMPTY_VALUES,
+  newRequestId,
+  validateOrderStep,
   type BannerKind,
   type FormErrors,
   type OrderLookupState,
@@ -33,42 +37,6 @@ import {
 } from './refund-form-types';
 
 const JSON_HEADERS = { 'content-type': 'application/json' };
-const DEFAULT_REASON: Record<RefundProductKind, RefundReason> = {
-  flight: 'change_of_plans',
-  pro_flight: 'change_of_plans',
-  voucher: 'gift_voucher',
-  voucher_booking: 'change_of_plans',
-  subscription: 'subscription',
-};
-
-/** A random UUID, with a fallback for browsers that only expose randomUUID in secure contexts. */
-function newRequestId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
-function validateOrderStep(values: RefundFormValues): FormErrors {
-  const errors: FormErrors = {};
-  const sessionActive = hasSessionFields(values.productKind);
-  const found = {
-    orderReference: checkOrderReference(values.orderReference),
-    orderDate: checkOrderDate(values.orderDate),
-    paidIls: checkPaidIls(values.paidIls),
-    email: checkEmail(values.email),
-    name: checkName(values.name),
-    phone: checkPhone(values.phone),
-    sessionDate: sessionActive ? checkSessionDate(values.sessionDate) : null,
-    sessionTime: sessionActive
-      ? checkSessionTime(values.sessionTime) ?? (values.sessionTime && !values.sessionDate ? 'invalid' : null)
-      : null,
-  } as const;
-  for (const [field, code] of Object.entries(found)) if (code) errors[field as keyof FormErrors] = code;
-  return errors;
-}
 
 /**
  * All state of the refund form: the three steps, live invoice lookup, inline validation,
@@ -139,6 +107,9 @@ export function useRefundForm(language: string) {
       const next = { ...current, [field]: value };
       if (field === 'productKind' && next.reason && !reasonFitsProduct(next.productKind, next.reason)) next.reason = '';
       if (field === 'purchaseChannel' && value === 'in_person') next.extendedConsumerRight = false;
+      if (field === 'subscriptionAudience' && value === 'pro' && next.subscriptionMinutes === 30) {
+        next.subscriptionMinutes = 60;
+      }
       return next;
     });
     if (field === 'name') updateCustomerDraft({ fullName: String(value) });
@@ -188,6 +159,8 @@ export function useRefundForm(language: string) {
       const body = (await response.json().catch(() => null)) as {
         status?: string; orderNumber?: string; orderDate?: string; paidIls?: number;
         alreadyRefundedIls?: number; alreadyCanceled?: boolean; detectedProductKind?: RefundProductKind | null;
+        detectedSubscriptionAudience?: SubscriptionAudience | null;
+        detectedSubscriptionMinutes?: SubscriptionSessionMinutes | null;
         sessionDate?: string | null; sessionTime?: string | null;
       } | null;
       if (isStale()) return;
@@ -196,9 +169,13 @@ export function useRefundForm(language: string) {
         const matchedPaid = body.paidIls;
         setValues((current) => {
           const nextKind = body.detectedProductKind ?? current.productKind;
+          const nextAudience = body.detectedSubscriptionAudience ?? current.subscriptionAudience;
+          const nextMinutes = body.detectedSubscriptionMinutes ?? (nextAudience === 'pro' && current.subscriptionMinutes === 30 ? 60 : current.subscriptionMinutes);
           return {
             ...current,
             productKind: nextKind,
+            subscriptionAudience: nextAudience,
+            subscriptionMinutes: nextMinutes,
             reason: current.reason && !reasonFitsProduct(nextKind, current.reason) ? '' : current.reason,
             paidIls: String(matchedPaid),
             sessionDate: body.sessionDate ?? current.sessionDate,
@@ -241,6 +218,8 @@ export function useRefundForm(language: string) {
     const time = sessionActive && checkSessionTime(values.sessionTime) === null ? values.sessionTime : '';
     const validOrderDate = values.orderDate && checkOrderDate(values.orderDate) === null ? values.orderDate : null;
     const paidIls = parsePaidIls(values.paidIls);
+    const usedSessionsCount = kind === 'subscription' ? parseUsedSessionsCount(values.subscriptionUsedSessions) : null;
+    const alreadyRefundedIls = lookupState.status === 'matched' && lookupState.alreadyRefundedIls > 0 ? lookupState.alreadyRefundedIls : null;
     return evaluateRefundEligibility({
       productKind: kind,
       purchaseChannel: values.purchaseChannel,
@@ -248,8 +227,18 @@ export function useRefundForm(language: string) {
       reason,
       orderDate: validOrderDate,
       paidIls,
+      alreadyRefundedIls,
       alreadyCanceled,
       sessionDateTime: hasDate ? (time ? `${values.sessionDate}T${time}` : values.sessionDate) : null,
+      ...(kind === 'subscription' && paidIls !== null && usedSessionsCount !== null
+        ? {
+            subscription: {
+              paidIls,
+              audience: values.subscriptionAudience,
+              usedSessions: { [values.subscriptionMinutes]: usedSessionsCount },
+            },
+          }
+        : {}),
       requestedAt: now,
     });
   }, [
@@ -262,6 +251,9 @@ export function useRefundForm(language: string) {
     values.paidIls,
     values.sessionDate,
     values.sessionTime,
+    values.subscriptionAudience,
+    values.subscriptionMinutes,
+    values.subscriptionUsedSessions,
     lookupState,
   ]);
 
@@ -302,6 +294,7 @@ export function useRefundForm(language: string) {
     setSubmit({ phase: 'sending' });
     const sessionActive = hasSessionFields(values.productKind);
     const paidAmount = parsePaidIls(values.paidIls);
+    const usedSessionsCount = values.productKind === 'subscription' ? parseUsedSessionsCount(values.subscriptionUsedSessions) : null;
     try {
       const response = await fetch('/api/refund-requests', {
         method: 'POST',
@@ -315,6 +308,15 @@ export function useRefundForm(language: string) {
           orderReference: normalizeOrderReference(values.orderReference),
           orderDate: values.orderDate || undefined,
           paidIls: paidAmount ?? undefined,
+          ...(values.productKind === 'subscription' && usedSessionsCount !== null
+            ? {
+                subscription: {
+                  audience: values.subscriptionAudience,
+                  sessionMinutes: values.subscriptionMinutes,
+                  usedSessionsCount,
+                },
+              }
+            : {}),
           contactName: values.name.trim(),
           email: values.email.trim(),
           phone: values.phone.trim(),

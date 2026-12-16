@@ -13,10 +13,17 @@ function formatAmountRow(request: StoredRefundRequest): string {
   const { amounts } = request.evaluation;
   if (request.paidIls === null) return 'unknown';
   const source = request.verification === 'wix_verified' ? 'verified from order' : 'customer-entered, verify against invoice';
+  const prior =
+    amounts.alreadyRefundedIls !== undefined && amounts.alreadyRefundedIls > 0
+      ? `, already refunded ${formatRefundIls(amounts.alreadyRefundedIls)}`
+      : '';
   if (amounts.estimatedNetRefundIls !== undefined && amounts.cancellationFeeIls !== undefined) {
-    return `${formatRefundIls(request.paidIls)} (${source}) — fee ${formatRefundIls(amounts.cancellationFeeIls)}, est. refund ${formatRefundIls(amounts.estimatedNetRefundIls)}`;
+    return `${formatRefundIls(request.paidIls)} (${source}${prior}) — fee ${formatRefundIls(amounts.cancellationFeeIls)}, est. refund ${formatRefundIls(amounts.estimatedNetRefundIls)}`;
   }
-  return `${formatRefundIls(request.paidIls)} (${source})`;
+  if (amounts.subscription) {
+    return `${formatRefundIls(request.paidIls)} (${source}${prior}) — used sessions value ${formatRefundIls(amounts.subscription.usedValueIls)}, est. pro-rata refund ${formatRefundIls(amounts.subscription.refundIls)}`;
+  }
+  return `${formatRefundIls(request.paidIls)} (${source}${prior})`;
 }
 
 /** Renders the operations-inbox triage HTML email for one refund submission (all fields escaped). */
@@ -43,6 +50,16 @@ export function staffNoticeHtml(request: StoredRefundRequest): string {
     row('Order / Invoice ref', escapeHtml(request.orderReference)),
     row('Purchase date', escapeHtml(orderDateText)),
     row('Paid & est. refund', escapeHtml(formatAmountRow(request))),
+    ...(request.subscriptionUsage
+      ? [
+          row(
+            'Subscription usage',
+            escapeHtml(
+              `${request.subscriptionUsage.audience === 'pro' ? 'PRO' : 'Consumer'} · ${request.subscriptionUsage.sessionMinutes}m · ${request.subscriptionUsage.usedSessionsCount} used`
+            )
+          ),
+        ]
+      : []),
     row('Session', escapeHtml(session)),
     row('Reason', escapeHtml(request.reason)),
     row('Name', escapeHtml(request.contactName)),

@@ -36,11 +36,15 @@ export const REFUND_REASONS = [
   'illness',
   'centre_fault',
   'duplicate_payment',
+  'force_majeure',
   'gift_voucher',
   'subscription',
   'other',
 ] as const;
 export type RefundReason = (typeof REFUND_REASONS)[number];
+
+export type SubscriptionAudience = 'consumer' | 'pro';
+export type SubscriptionSessionMinutes = 30 | 60 | 90;
 
 export type RefundOutcome =
   | 'full_refund_possible'
@@ -67,6 +71,7 @@ export type RefundBlocker =
 export type RefundStaffFlag =
   | 'illness'
   | 'duplicate_charge'
+  | 'force_majeure'
   | 'order_not_verified'
   | 'order_date_unknown'
   | 'session_date_missing'
@@ -105,12 +110,13 @@ export interface RefundEligibilityInput {
   orderDate?: string | Date | null;
   sessionDateTime?: string | Date | null;
   paidIls?: number | null;
+  alreadyRefundedIls?: number | null;
   alreadyCanceled?: boolean;
   requestedAt: Date;
   subscription?: {
     paidIls?: number;
-    usedSessions?: Partial<Record<30 | 60 | 90, number>>;
-    audience?: 'consumer' | 'pro';
+    usedSessions?: Partial<Record<SubscriptionSessionMinutes, number>>;
+    audience?: SubscriptionAudience;
     packageId?: string;
   };
 }
@@ -148,6 +154,7 @@ export interface RefundEvaluation {
     cancellationFeePercent?: number;
     cancellationFeeCapIls?: number;
     paidIls?: number;
+    alreadyRefundedIls?: number;
     cancellationFeeIls?: number;
     estimatedNetRefundIls?: number;
     subscription?: SubscriptionRefund;
@@ -189,8 +196,16 @@ export const REFUND_POLICY = {
     specificValidityYears: SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS,
     monetaryValidityYears: MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS,
   },
-  voucherBooking: { clauses: ['4.4.2', '4.19'] as const, lateClause: '4.4.4', rescheduleClause: '4.4.3' },
+  voucherBooking: {
+    clauses: ['4.4.2', '4.19'] as const,
+    purchaseClause: '4.4.1',
+    lateClause: '4.4.4',
+    rescheduleClause: '4.4.3',
+    deliveredClause: '4.4.5',
+  },
+  freeCoupon: { clause: '4.18' },
   duplicatePayment: { clauses: ['4.24', '17.5'] as const },
+  forceMajeure: { clauses: ['20.1', '20.2', '20.5', '20.7'] as const },
   subscription: {
     clause: '7.4',
     clauses: ['7.3', '7.4', '7.5', '7.7'] as const,

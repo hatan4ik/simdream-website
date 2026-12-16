@@ -70,8 +70,8 @@ Prices and durations below are the live registry values the booking engine charg
 ### Corporate Workshops
 - **Corporate CRM Leadership Workshop** (240 min): ₪4,500. High-stakes leadership and team decision-making workshop adapted from commercial aviation Crew Resource Management. Up to 10 participants.
 
-### Flight Mission Upgrades & Add-Ons (consumer flights only)
-Add-ons extend a consumer Experience Flight (max 2 time-extending add-ons). Professional and Fear of Flying sessions carry no add-ons.
+### Flight Mission Upgrades & Add-Ons (consumer flights)
+Add-ons extend a consumer Experience Flight (max 2 time-extending add-ons). Professional sessions carry no add-ons; Fear of Flying sessions accept only the optional Licensed CBT Therapist Co-Lead add-on.
 - **Boeing 737 Cold & Dark Cockpit Startup** (+30 min): ₪200
 - **X-Wind / Live METAR / IFR Instrument Conditions** (+30 min): ₪250
 - **Extreme World Airports Trio — Paro (VQPR), Hong Kong Kai Tak (VHHX) & Innsbruck (LOWI)** (+25 min): ₪450
@@ -91,6 +91,9 @@ Add-ons extend a consumer Experience Flight (max 2 time-extending add-ons). Prof
 - **Red Sea Rift & Spice Route Trio — Aqaba (OJAQ), Sharm el-Sheikh (HESH) & Muscat (OOMS)** (+40 min): ₪450
 - **Aegean Meltemi Holiday Trio — Rhodes (LGRP), Santorini (LGSR) & Paphos Cyprus (LCPH)** (+40 min): ₪450
 - **Extra Cockpit Jumpseat Passenger**: ₪90
+
+### Fear of Flying Optional Co-Lead Add-On (Fear of Flying sessions only)
+- **Licensed CBT Therapist Co-Lead**: ₪350
 
 ## Flight Tracks (Multi-Flight Subscriptions)
 Single-payment multi-session packages with an airline captain, booked at the customer’s pace:
@@ -122,7 +125,7 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - **Do I need prior flight experience?** No. Consumer Experience Flights require zero aviation background; an active airline captain guides every step from briefing to touchdown.
 - **Can friends or family watch?** Yes. Up to 2 guests sit inside the cockpit jumpseats at no extra charge on every flight session. On 90-min and 120-min consumer flights, 1 or 2 pilots may alternate at the controls.
 - **Does Sim Dream grant pilot licenses, logbook hours, or signed certificates?** No. Sessions are experiential flights and airline-screening preparation; they do not grant FAA/EASA/CAAI flight-hour credit, type ratings, or signed flight certificates.
-- **Is the Fear of Flying session medical therapy?** No. It is calm, private, captain-led aviation coaching inside the cockpit to demystify aircraft sounds, systems, and turbulence.
+- **Is the Fear of Flying session medical therapy?** Captain-only sessions are calm, private aviation coaching and graduated simulator exposure inside the cockpit (not clinical psychotherapy). Clinical CBT & Exposure Therapy is delivered when booking the optional Licensed CBT Therapist Co-Lead add-on (+₪350) or bringing your own licensed therapist in the free cockpit jumpseat, in accordance with `/rules#fear-of-flying`.
 
 ## Key URLs (Hebrew root; prefix `/en`, `/ru`, `/fr`, `/ar`, `/es`, `/de` for localized editions)
 - [Home](https://www.simdream.co.il)
