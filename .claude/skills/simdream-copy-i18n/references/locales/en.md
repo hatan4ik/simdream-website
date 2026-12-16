@@ -4,7 +4,7 @@ Distilled from `blader/humanizer` and `gencharitaci/humanize-skills` (`en.md`) f
 
 ## 1. Voice & Register
 - **Consumer / Gift (`/`, `/experiences`, `/gifts`, `/subscriptions`):** Direct, vivid, grounded English — concrete 737 MAX cockpit reality over vague superlatives. Short active verbs ("Take the left seat", "Fly Ben Gurion to Kai Tak with an active airline captain beside you").
-- **Fear of Flying (`/fear-of-flying`):** Calm, plain-spoken, reassuring. Explain what happens in the flight deck without clinical or therapeutic promises.
+- **Fear of Flying (`/fear-of-flying`):** Calm, plain-spoken, reassuring. Frame captain-only sessions as structured aviation coaching & graduated exposure with zero guaranteed-cure claims; scope clinical CBT & Exposure Therapy strictly to the optional Licensed CBT Therapist Co-Lead (`+₪350`) or BYOT jumpseat per Chapter 9 (`9.2–9.3`).
 - **PRO / Booking / Legal (`/pro`, `/book`, `/rules`, errors):** Crisp ICAO/Boeing operational tone — zero exclamation marks, zero hype, one clear action per sentence.
 
 ## 2. English AI-Slop Tells to Strip

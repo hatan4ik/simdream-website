@@ -9,7 +9,7 @@
 1. **Full Captain's Command:** 70 tons of Boeing 737 MAX (LEAP-1B) airliner power and authentic full-scale 1:1 cockpit immersion on a **3DoF motion platform** — never framed as an arcade game, amusement ride, or plastic toy. *(Hardware truth: the physical 3DoF motion platform is highlighted on Home as well as inside `/pro` and `/about` technical specs drawers. Never claim "motorized control loading". Keep minimum pilot age `10+` details on `/about` and `/rules`, never on the `/` Home page.)*
 2. **Active Airline Captain Mentorship:** 1-on-1 personal coaching beside an active commercial airline captain; zero prior flight experience required for recreational flyers.
 3. **Unrestricted Global Freedom:** 24,000+ real-world airports (Ben Gurion `LLBG`, Kai Tak `VHHX`, Paro `VQPR`, Innsbruck `LOWI`) with live or custom extreme weather.
-4. **Transformative Milestones & Fear of Flying:** Bucket-list birthday/anniversary gifts, executive CRM workshops, and calm, non-clinical flight-anxiety coaching.
+4. **Transformative Milestones & Fear of Flying:** Bucket-list birthday/anniversary gifts, executive CRM workshops, and calm aviation-coaching / graduated simulator exposure (with optional clinical CBT & Exposure Therapy strictly when booking the Licensed CBT Therapist Co-Lead `+₪350` add-on or bringing one's own licensed therapist per `/rules#fear-of-flying` Cl. `9.2–9.3`).
 5. **Authentic Aviation Integrity:** Strict fidelity to Boeing flight deck procedures, ICAO terminology, and airline operations.
 
 ---
@@ -20,7 +20,7 @@ Never duplicate or guess prices, durations, denominations, percentages, hours, p
 
 | Fact Domain | Executable Source of Truth | Copy & Framing Rules |
 | :--- | :--- | :--- |
-| **Flight Packages, Add-ons & Tier Bump-Up** | `lib/catalog/flight-catalog.ts` | Keep PRO and Fear-of-Flying flows noise-free (no recreational add-ons). Keep Corporate B2B on `/workshops` only (never consumer `/book`). Note any promo time/day restrictions and birthday/loyalty exclusions directly from the catalog. |
+| **Flight Packages, Add-ons & Tier Bump-Up** | `lib/catalog/flight-catalog.ts` | **20** add-ons (`19` consumer + `1` Fear of Flying native `addon-cbt-therapist`, `+₪350`). Keep PRO strictly `addons = []` and Fear of Flying free of recreational add-ons (CBT Co-Lead only). Keep Corporate B2B on `/workshops` only (never consumer `/book`). Note promo windows and birthday/loyalty exclusions directly from the catalog. |
 | **Flight Tracks (Subscriptions)** | `lib/data/subscription-passes.ts` | **Consumer (`/subscriptions`, `/experiences`)**: **NEVER** use airline interview/assessment/SOP/QRH/V1/Raw Data/ATPL terms. **PRO**: `/pro` only. **Validity phrasing**: disclose 12-month commercial validity **only** in the billing FAQ — never lead marketing headlines or bullet lists with expiry pressure. |
 | **Gift Certificates & Digital Gift Cards** | `lib/catalog/gift-card-designs.ts` | Derive all certificate prices and stored-value denominations from the registry; follow the Canonical Gift Taxonomy below. |
 | **Birthday Discount** | `lib/discounts/birthday/constants.ts` | Recreational only; verify eligible packages, percentages, eligibility window (relative to the **flight date**), and pilot age bounds from constants. |
@@ -52,7 +52,7 @@ NEVER write, imply, or translate any of the following:
 - **"Pure / net / נטו / чистого flight time"** claims that contradict `/rules` Clause 1.4 (the reserved session includes the pre-flight briefing inside the cockpit).
 - Retired **"Stripe"** mentions or internal **"Wix"** platform branding in customer-facing copy (only `/privacy-policy` names `Wix.com` as third-party hosting/sub-processor).
 - **"Ben Gurion (LLBG)"** as the facility address (the simulator is at **Gershon Shatz St 36, Tel Aviv-Yafo**; `LLBG` is only a virtual flight destination).
-- Clinical **"therapy" / `טיפול`** wording, psychiatric/medical claims, or guaranteed "cures" for Fear of Flying (always frame as calm, non-clinical aviation coaching).
+- Blanket clinical **"therapy" / `טיפול`** wording on captain-only sessions or non-`/fear-of-flying` pages, psychiatric/medical diagnosis claims, or guaranteed "cures" (captain-only Fear of Flying is calm aviation coaching & graduated exposure; clinical CBT & Exposure Therapy applies *only* when describing the optional Licensed CBT Therapist Co-Lead `+₪350` add-on or Bring Your Own CBT Therapist jumpseat per `/rules#fear-of-flying` Cl. `9.2–9.3`).
 - **"Motorized control loading"** claims anywhere, or hardware vendor attribution on `/` Home page cards (the 3DoF motion platform is highlighted on Home as well as `/pro` and `/about` technical specs drawers).
 - Arcade/game/amusement-ride framing.
 - Unverified star ratings, hardcoded Google review counts, fake testimonials, or artificial countdown scarcity ("Only 2 slots left!").
@@ -64,6 +64,6 @@ NEVER write, imply, or translate any of the following:
 | Persona | Routes | Tone & Style | Never Do |
 | :--- | :--- | :--- | :--- |
 | **1. Consumer & Gift Buyers** | `/`, `/experiences`, `/gifts`, `/about`, `/subscriptions` | Warm, vivid, grounded spoken register. Concrete 737 MAX sensory detail (70 tons, motorized throttles, captain beside you, 2 free jumpseats). | Never sound poetic/cheesy; never inject PRO jargon (`SOP`, `QRH`, `V1`, `Raw Data`, `ATPL`, airline interviews) on `/subscriptions`. |
-| **2. Anxious Flyers** | `/fear-of-flying` | Calm, unhurried, reassuring, plain-spoken demystification of how the aircraft, sounds, and redundancy work. | Never use clinical/medical cure language; never push extreme-weather or engine-failure adrenaline copy. |
+| **2. Anxious Flyers** | `/fear-of-flying` | Calm, unhurried, reassuring, plain-spoken demystification of how the aircraft, sounds, and redundancy work (scoping clinical CBT & Exposure Therapy strictly to optional Licensed CBT Therapist Co-Lead / BYOT per Chapter 9). | Never promise a guaranteed cure or medical/psychiatric diagnosis; never describe captain-only sessions as clinical psychotherapy; never push extreme-weather or engine-failure adrenaline copy. |
 | **3. Pilots, Cadets & Operational / Legal** | `/pro`, `/ground-school`, `/book`, `/rules`, `/privacy-policy`, UI errors | Crisp operational precision (ASD-STE100 style): active voice, one instruction per sentence, exact ICAO terms, zero tourist hype. | Never link PRO pilots to consumer `/subscriptions`; never renumber legal chapters `1–24` (`2026.12.2 Rev2`); never bury prerequisites. |
 | **4. Value Seekers & Returning Flyers** | `/offers`, `/dashboard`, Loyalty / Referral copy | Transparent, plain-spoken math (`1 ₪ → 1 Flight Point`, `10 pts = ₪1`, `One offer per booking`, `Never expires`). | Never hardcode registry numbers in copy files that expect placeholders; never use trick phrasing or fake urgency. |

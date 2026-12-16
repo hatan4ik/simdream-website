@@ -5,7 +5,7 @@ Distilled from `gencharitaci/humanize-skills` (`es.md`) + authentic Spanish avia
 ## 1. Voice & Register
 - Use clear, neutral international Spanish (clean `tú` or plural `ustedes`/impersonal forms consistently per page; avoid region-locked slang).
 - **Consumer / Gift:** Direct, sensory, natural Spanish — concrete 737 MAX cockpit facts instead of inflated adjectives.
-- **Fear of Flying:** Calm, empathetic, non-clinical explanation of flight sounds, turbulence, and aircraft redundancy.
+- **Fear of Flying:** Calm, empathetic explanation of flight sounds, turbulence, and aircraft redundancy — zero cure promises; frame captain-only sessions as aviation coaching & graduated exposure, scoping clinical CBT strictly to the optional Licensed CBT Therapist Co-Lead (`+₪350`) or BYOT jumpseat per Chapter 9 (`9.2–9.3`).
 - **PRO / Legal:** Direct operational Spanish + uppercase Latin ICAO codes (`737 MAX`, `ILS`, `RNAV`, `Raw Data`, `V1 Cut`, `QRH`, `SOP`, `CRM`).
 
 ## 2. Spanish AI-Slop Tells to Strip
