@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { BookingViewSwitcher } from '@/components/booking/BookingViewSwitcher';
+import { ConsentBlock } from '@/components/booking/ConsentBlock';
+import type { BookingConsent } from '@/components/booking/hooks';
+import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
+import { PackageSelectorStrip } from '@/components/scheduler/PackageSelectorStrip';
 import {
   CHECKOUT_EXTRAS_COPY,
   WIX_CART_NOTE_MAX_LENGTH,
@@ -11,6 +17,7 @@ import {
   resolveBirthdayPathMode,
   type BirthdayFieldInputs,
 } from '@/lib/booking/client';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import {
   BIRTHDAY_MAX_PILOT_AGE_YEARS,
   BIRTHDAY_MIN_PILOT_AGE_YEARS,
@@ -19,8 +26,15 @@ import {
   formatIsoDate,
   parseIsoDate,
 } from '@/lib/discounts/birthday';
+import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
+import { LANGUAGES, type Language } from '@/lib/i18n/translations';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal';
-import { LANGUAGES } from '@/lib/i18n/translations';
+import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
+import { ALL_LANGUAGES, ARABIC_RE, HEBREW_RE, renderInLanguage } from './_support/i18n-helpers';
+
+// ---------------------------------------------------------------------------
+// Checkout extras: birthday preview, Wix consent note, copy & checkout blockers
+// ---------------------------------------------------------------------------
 
 const FLIGHT = '2026-11-13';
 const TODAY = '2026-11-01';
@@ -50,11 +64,9 @@ describe('resolveBirthdayPathMode', () => {
 
 describe('resolveBirthdayDiscountBaseIls', () => {
   it('uses the full subtotal on local checkout and the flight tier price on native Wix checkout', () => {
-    // Local checkout discounts the full subtotal (base + Extra Seat).
     expect(
       resolveBirthdayDiscountBaseIls({ canUseWixNativeCheckout: false, subtotalIls: 940, basePriceIls: 490, effectiveTierPriceIls: 850 })
     ).toBe(940);
-    // Native Wix checkout discounts only the flight tier because Wix adds native Extra Seat on top of calculatedPrice.
     expect(
       resolveBirthdayDiscountBaseIls({ canUseWixNativeCheckout: true, subtotalIls: 940, basePriceIls: 490, effectiveTierPriceIls: 850 })
     ).toBe(850);
@@ -71,9 +83,7 @@ describe('birthdayDateBounds (the date control min and max)', () => {
   it('never blocks a date the engine accepts, and blocks only dates the engine refuses by more than a day', () => {
     const bounds = birthdayDateBounds(FLIGHT, TODAY)!;
     const verdict = (birthDate: string) => evaluateBirthdayDiscount({ birthDate, flightDate: FLIGHT, today: TODAY });
-    // The loosest dates the control lets through: the engine is the final judge of each.
     expect(verdict(bounds.min).valid || verdict(dayAfter(bounds.min)).valid).toBe(true);
-    // Everything inside the bounds that the engine calls valid stays inside: probe the edges.
     expect(verdict(dayAfter(bounds.min)).valid).toBe(true);
     expect(verdict(dayBefore(bounds.min)).error).toBe('pilot_too_old');
     expect(bounds.max <= TODAY).toBe(true);
@@ -88,7 +98,6 @@ describe('birthdayDateBounds (the date control min and max)', () => {
 
   it('never lets the control pass today (only reachable for a flight more than ten years away)', () => {
     expect(birthdayDateBounds('2040-06-10', '2026-11-01')!.max).toBe('2026-11-01');
-    // A near flight: ten years before the flight, plus the one-day loosening.
     expect(birthdayDateBounds(FLIGHT, '2026-11-13')!.max).toBe(`${2026 - BIRTHDAY_MIN_PILOT_AGE_YEARS}-11-14`);
   });
 
@@ -205,7 +214,7 @@ describe('buildWixConsentNote (the Wix cart note)', () => {
 describe('CHECKOUT_EXTRAS_COPY', () => {
   const codes = LANGUAGES.map((language) => language.code);
 
-  it('has every key in all six languages, none empty', () => {
+  it('has every key in all languages, none empty', () => {
     expect(Object.keys(CHECKOUT_EXTRAS_COPY).sort()).toEqual([...codes].sort());
     const keys = Object.keys(CHECKOUT_EXTRAS_COPY.en);
     for (const code of codes) {
@@ -216,12 +225,10 @@ describe('CHECKOUT_EXTRAS_COPY', () => {
   });
 
   it('keeps scripts apart: no Hebrew in Arabic, no Arabic in Hebrew, no Hebrew or Arabic in the Latin and Cyrillic languages', () => {
-    const hebrew = /[֐-׿]/;
-    const arabic = /[؀-ۿ]/;
     for (const code of codes) {
       const text = Object.values(CHECKOUT_EXTRAS_COPY[code]).join(' ');
-      if (code !== 'he') expect(hebrew.test(text), `${code} has Hebrew`).toBe(false);
-      if (code !== 'ar') expect(arabic.test(text), `${code} has Arabic`).toBe(false);
+      if (code !== 'he') expect(HEBREW_RE.test(text), `${code} has Hebrew`).toBe(false);
+      if (code !== 'ar') expect(ARABIC_RE.test(text), `${code} has Arabic`).toBe(false);
     }
   });
 
@@ -242,4 +249,131 @@ describe('the extras block every checkout path before anything is launched', () 
     expect(findBookingBlocker({ ...ready, ...overrides, extraValidation: unmet })).toEqual({ kind: 'extra', message: unmet() });
     expect(findBookingBlocker({ ...ready, ...overrides, extraValidation: () => null })).toBeNull();
   });
+});
+
+// ---------------------------------------------------------------------------
+// Mobile booking UX & unified checkout consent markup
+// ---------------------------------------------------------------------------
+
+describe('BookingViewSwitcher mobile visibility', () => {
+  it('hides the mode-switcher pill container on mobile (< sm) while preserving both desktop buttons', () => {
+    const html = renderInLanguage(
+      'en',
+      React.createElement(BookingViewSwitcher, { mode: 'wizard', onChange: vi.fn() })
+    );
+
+    expect(html).toContain('class="hidden sm:inline-flex');
+    expect(html).toContain('data-testid="booking-mode-express"');
+    expect(html).toContain('data-testid="booking-mode-guided"');
+    expect(html).toContain('data-booking-view="storefront"');
+    expect(html).toContain('data-booking-view="wizard"');
+  });
+});
+
+describe('PackageSelectorStrip per-card (i) button and selected-card pill', () => {
+  const packages = SIMULATOR_PACKAGES.filter((pkg) => pkg.category === 'recreational').slice(0, 3);
+  const selectedPackage = packages[1]!;
+
+  function renderStrip(language: Language, isRTL = false): string {
+    return renderInLanguage(
+      language,
+      React.createElement(PackageSelectorStrip, {
+        options: packages.map((pkg) => ({
+          pkg,
+          isSelected: pkg.id === selectedPackage.id,
+          isSoldOut: false,
+          fromPriceIls: pkg.priceIls,
+        })),
+        selectedPackage,
+        onSelectPackage: vi.fn(),
+        onOpenBlueprint: vi.fn(),
+        language,
+        isRTL,
+        copy: SCHEDULER_STEP1_COPY[language],
+        whatIncludedBtn: "See what's included",
+      })
+    );
+  }
+
+  it('renders a non-nested sibling (i) button on every card and an inline pill only on the selected card', () => {
+    const html = renderStrip('en');
+
+    const nestedButtons = html.match(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/g);
+    expect(nestedButtons).toBeNull();
+
+    for (const pkg of packages) {
+      expect(html).toContain(`data-package-id="${pkg.id}"`);
+      expect(html).toContain(`data-package-info="${pkg.id}"`);
+    }
+
+    expect(html).toContain(`class="px-3 pb-3 pt-1 sm:hidden"><button type="button" data-package-included-cta="${selectedPackage.id}"`);
+    for (const pkg of packages) {
+      if (pkg.id !== selectedPackage.id) {
+        expect(html).not.toContain(`data-package-included-cta="${pkg.id}"`);
+      }
+    }
+
+    expect(html).toContain('class="hidden sm:inline-flex min-h-11');
+    expect(html).toContain('pe-11');
+  });
+
+  it('mirrors the selected-card chevron in RTL', () => {
+    const rtlHtml = renderStrip('he', true);
+    expect(rtlHtml).toContain('rotate-180');
+    expect(rtlHtml).toContain(`data-package-included-cta="${selectedPackage.id}"`);
+  });
+});
+
+describe('PackageInclusionsDialog valid HTML nesting', () => {
+  it('never nests a <div> inside a <span> when rendering World Trio packages', () => {
+    const pkgWithTrio = SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-ultimate-90')!;
+    const html = renderInLanguage(
+      'en',
+      React.createElement(PackageInclusionsDialog, {
+        pkg: pkgWithTrio,
+        copy: BOOKING_BLUEPRINT_COPY.en,
+        isRTL: false,
+        onClose: vi.fn(),
+        onSelect: vi.fn(),
+        overlayClassName: '',
+        panelClassName: '',
+      })
+    );
+
+    expect(html).toContain('data-world-trio-trigger');
+    expect(html).toContain('<span class="mt-1 block">');
+    const divInsideSpan = html.match(/<span\b[^>]*>(?:(?!<\/span>)[\s\S])*<div\b/g);
+    expect(divInsideSpan).toBeNull();
+  });
+});
+
+describe('ConsentBlock unified checkout consent', () => {
+  const uncheckedConsent: BookingConsent = {
+    id: 'test-consent-rules',
+    checked: false,
+    error: '',
+    setRules: vi.fn(),
+    validate: vi.fn(() => null),
+  };
+
+  it.each(ALL_LANGUAGES)(
+    'renders exactly one unchecked checkbox with rules, refunds and privacy links in order without media-release bundling (%s)',
+    (language) => {
+      const html = renderInLanguage(
+        language,
+        React.createElement(ConsentBlock, { consent: uncheckedConsent })
+      );
+
+      expect(html.match(/type="checkbox"/g)).toHaveLength(1);
+      expect(html).toContain('data-consent-agreement="rules"');
+      expect(html).not.toContain('data-consent-agreement="media"');
+      expect(html).not.toContain('checked=""');
+
+      const linkKeys = [...html.matchAll(/data-consent-link="([^"]+)"/g)].map((match) => match[1]);
+      expect(linkKeys).toEqual(['rules', 'refunds', 'privacy']);
+
+      expect(html).toContain('href="/rules#changes"');
+      expect(html).not.toContain('href="/rules#media-release"');
+    }
+  );
 });

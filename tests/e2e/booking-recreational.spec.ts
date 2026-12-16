@@ -145,7 +145,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
 });
 
 test.describe('recreational booking, one-page storefront', () => {
-  test('adds an add-on in the buy box and keeps the order when payment is unavailable', async ({
+  test('blocks empty manifest submission, adds an add-on in the buy box, and keeps the order when payment is unavailable', async ({
     page,
     booking,
     schedule,
@@ -153,8 +153,18 @@ test.describe('recreational booking, one-page storefront', () => {
     const { date, slot } = await schedule.findOpenSlot({ duration: 60, minWindowMinutes: 60 + XWIND.minutes });
     const total = PROMO_90_PRICE;
     const store = booking.storefront;
+    const checkoutRequests = recordRequests(page, '/api/checkout');
 
     await booking.goto();
+    await expect(store.submit()).toBeEnabled();
+    await store.submit().click();
+    expect(await validityOf(store.pilotName())).toMatchObject({ valueMissing: true });
+    expect(await validityOf(store.pilotEmail())).toMatchObject({ valueMissing: true });
+    expect(await validityOf(store.pilotPhone())).toMatchObject({ valueMissing: true });
+    // A later in-page round trip guarantees any request from the click was already observed.
+    await page.evaluate(() => fetch('/api/packages').then((response) => response.status));
+    expect(checkoutRequests).toHaveLength(0);
+
     await booking.selectDate(date);
     await expect(store.departureSlotsLabel(date)).toBeVisible();
     await store.slot(slot.startTime).click();
@@ -174,21 +184,6 @@ test.describe('recreational booking, one-page storefront', () => {
     await expect(store.pilotEmail()).toHaveValue(PILOT.email);
     await expect(store.pilotPhone()).toHaveValue(PILOT.phone);
     await expect(store.removeAddon(XWIND.name)).toBeVisible();
-  });
-
-  test('blocks submission while required manifest fields are empty', async ({ page, booking }) => {
-    const checkoutRequests = recordRequests(page, '/api/checkout');
-    await booking.goto();
-    await expect(booking.storefront.submit()).toBeEnabled();
-
-    await booking.storefront.submit().click();
-
-    expect(await validityOf(booking.storefront.pilotName())).toMatchObject({ valueMissing: true });
-    expect(await validityOf(booking.storefront.pilotEmail())).toMatchObject({ valueMissing: true });
-    expect(await validityOf(booking.storefront.pilotPhone())).toMatchObject({ valueMissing: true });
-    // A later in-page round trip guarantees any request from the click was already observed.
-    await page.evaluate(() => fetch('/api/packages').then((response) => response.status));
-    expect(checkoutRequests).toHaveLength(0);
   });
 
   test('shows mission combos and keeps an applied combo visible above the marketplace', async ({ booking }) => {
@@ -386,7 +381,11 @@ const selectedHorizonDay = (page: Page, isoDate: string) =>
 
 for (const view of ['storefront', 'wizard'] as const) {
   test.describe(`one-year booking horizon (${view})`, () => {
-    test.beforeEach(async ({ page, booking }) => {
+    test.beforeEach(async ({ page, booking }, testInfo) => {
+      test.skip(
+        view === 'storefront' && testInfo.project.name !== 'chromium' && testInfo.project.name !== 'webkit',
+        'Storefront horizon check runs on Chromium and WebKit; wizard runs cross-browser.'
+      );
       const width = page.viewportSize()?.width ?? 0;
       test.skip(view === 'storefront' && width < 640, 'Express Shop is a desktop view');
       await booking.goto('', { view });

@@ -119,13 +119,6 @@ export function buildReferralPhoneQueryCandidates(phone: string): string[] {
   return [...candidates];
 }
 
-/** @deprecated Retained for `tests/unit/wix-loyalty-phase2.test.ts` until PR A merges; production callers use `fetchManagedWixApi` directly. */
-export const callManagedWixReferralApi = (
-  url: string, method: 'GET' | 'POST', body: unknown | undefined, readOnly: boolean,
-  onError: (status: number, message: string) => Error, timeoutMs?: number
-): Promise<Response> =>
-  fetchManagedWixApi(url, { method, body, readOnly, ...(timeoutMs !== undefined ? { timeoutMs } : {}), onError });
-
 export async function fetchWixReferralContact(
   contactId: string,
   onError: (status: number, message: string) => Error

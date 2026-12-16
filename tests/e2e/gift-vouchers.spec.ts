@@ -43,12 +43,15 @@ test.describe('gift vouchers', () => {
     expect(checkoutRequests).toHaveLength(0);
   });
 
-  test('requires explicit consent, explains online payment is unavailable, and keeps order details', async ({ page, vouchers }) => {
+  test('requires explicit consent, accepts omitted optional recipient email (E2E-2), explains online payment is unavailable, and keeps order details', async ({
+    page,
+    vouchers,
+  }) => {
     const checkoutRequests = recordRequests(page, '/api/checkout');
     await vouchers.goto();
     await expect(vouchers.consentCheckbox()).not.toBeChecked();
 
-    await vouchers.fill(ORDER, { acceptConsent: false });
+    await vouchers.fill({ ...ORDER, recipientEmail: '' }, { acceptConsent: false });
     await vouchers.submit().click();
     await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toBeVisible();
     await expect(vouchers.consentCheckbox()).toBeFocused();
@@ -57,6 +60,15 @@ test.describe('gift vouchers', () => {
     await vouchers.consentCheckbox().check();
     await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toHaveCount(0);
 
+    // Optional recipient email omitted (E2E-2): reaches the payment gate cleanly without validation error.
+    const withoutEmailResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
+    await vouchers.submit().click();
+    expect((await withoutEmailResponse).status()).toBe(503);
+    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE })).toBeVisible();
+    await expect(page.getByText('Invalid request.')).toHaveCount(0);
+
+    // Add recipient email and re-submit: full payload + consent stamps are preserved.
+    await vouchers.recipientEmail().fill(ORDER.recipientEmail);
     const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await vouchers.submit().click();
     const response = await checkoutResponse;
@@ -81,19 +93,6 @@ test.describe('gift vouchers', () => {
     await expect(vouchers.recipientEmail()).toHaveValue(ORDER.recipientEmail);
     await expect(vouchers.senderName()).toHaveValue(ORDER.senderName);
     await expect(vouchers.senderEmail()).toHaveValue(ORDER.senderEmail);
-  });
-
-  test('accepts an order without the optional recipient email (E2E-2)', async ({ page, vouchers }) => {
-    await vouchers.goto();
-    await vouchers.fill({ ...ORDER, recipientEmail: '' });
-
-    const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
-    await vouchers.submit().click();
-
-    // With the field optional, the request reaches the payment gate like any complete order.
-    expect((await checkoutResponse).status()).toBe(503);
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE })).toBeVisible();
-    await expect(page.getByText('Invalid request.')).toHaveCount(0);
   });
 
   test('switches between Certificate and Gift Card modes, syncs all 7 swatches/chips, and restores Certificate UI', async ({

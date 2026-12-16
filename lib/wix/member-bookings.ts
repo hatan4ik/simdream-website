@@ -14,7 +14,7 @@ const WIX_TIME_ZONE = ISRAEL_TIME_ZONE;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const pad2 = (value: number) => String(value).padStart(2, '0');
 
-export type WixMemberBookingScope = Pick<VerifiedMemberIdentity, 'id' | 'email' | 'emailVerified' | 'contactId'>;
+type WixMemberBookingScope = Pick<VerifiedMemberIdentity, 'id' | 'email' | 'emailVerified' | 'contactId'>;
 
 interface WixCalendarEvent {
   id?: unknown;

@@ -55,7 +55,6 @@ import {
 import { WIX_EMAIL_PATTERN } from '@/lib/wix/checkout-prefill';
 import { parseWixBirthdayClaimRequest } from '@/lib/wix/birthday-pricing-server';
 import { RateLimitUnavailableError } from '@/lib/security/rate-limit';
-import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 
 const config = {
   claimFieldId: 'a4722fd-b7a0-4df0-b01d-b9b81f01bd11',
@@ -222,43 +221,6 @@ describe('POST /api/wix/birthday/claim issuance limits', () => {
   });
 });
 
-describe('the in-process fallback limiter', () => {
-  const rule = (subject: string): RateLimitRule => ({ scope: 'birthday-claim-identity', subject, limit: 1, windowSeconds: 60 });
-
-  it('counts per subject in fixed windows', async () => {
-    let now = Date.UTC(2026, 10, 15, 12, 0, 0);
-    const fallback = createFixedWindowLimiter({ maxBuckets: 10, now: () => now });
-    await expect(fallback.consume(rule('a'))).resolves.toEqual({ allowed: true, retryAfterSeconds: 60 });
-    await expect(fallback.consume(rule('a'))).resolves.toEqual({ allowed: false, retryAfterSeconds: 60 });
-    await expect(fallback.consume(rule('b'))).resolves.toMatchObject({ allowed: true });
-    now += 60_000;
-    await expect(fallback.consume(rule('a'))).resolves.toMatchObject({ allowed: true });
-  });
-
-  it('never tracks more subjects than its cap, dropping expired windows first and then the oldest', async () => {
-    let now = Date.UTC(2026, 10, 15, 12, 0, 0);
-    const fallback = createFixedWindowLimiter({ maxBuckets: 2, now: () => now });
-    await fallback.consume(rule('a'));
-    await fallback.consume(rule('b'));
-    await fallback.consume(rule('c'));
-    expect(fallback.size()).toBe(2);
-    // 'c' is still counted; 'a' was the oldest and was dropped, so it starts a fresh count.
-    await expect(fallback.consume(rule('c'))).resolves.toMatchObject({ allowed: false });
-    await expect(fallback.consume(rule('a'))).resolves.toMatchObject({ allowed: true });
-    await expect(fallback.consume(rule('a'))).resolves.toMatchObject({ allowed: false });
-    expect(fallback.size()).toBe(2);
-
-    // Once both windows have closed, a new subject replaces both expired buckets.
-    now += 60_000;
-    await fallback.consume({ ...rule('d'), windowSeconds: 3_600 });
-    expect(fallback.size()).toBe(1);
-    await fallback.consume({ ...rule('e'), windowSeconds: 3_600 });
-    expect(fallback.size()).toBe(2);
-    fallback.clear();
-    expect(fallback.size()).toBe(0);
-  });
-});
-
 describe('browser birthday claim request', () => {
   const FIELD = { fieldId: config.claimFieldId, token: 'opaque-proof' };
   const INPUT = { ...SELECTION, pilotEmail: ' Captain@Example.com ', pilotPhone: '050-123 4567' };
@@ -374,75 +336,62 @@ describe('browser birthday claim request', () => {
 });
 
 describe('POST /api/wix/birthday-pricing/v1/calculate-price', () => {
-  it('only accepts a Wix-authenticated booking', async () => {
-    pricing.verifyBooking.mockResolvedValue(null);
-    const response = await readJson<{ error: string }>(
-      await calculatePrice(apiRequest('/api/wix/birthday-pricing/v1/calculate-price', { rawBody: 'unsigned' }))
-    );
-    expect(response).toMatchObject({ status: 401, body: { error: 'Invalid Wix pricing-provider request.' } });
-  });
+  const postCalc = (rawBody = 'signed-wix-jwt') =>
+    calculatePrice(apiRequest('/api/wix/birthday-pricing/v1/calculate-price', { rawBody }));
 
   it('returns the provider price only for a priceable booking', async () => {
     const booking = { bookedEntity: { slot: { serviceId: 'service' } } };
     pricing.verifyBooking.mockResolvedValue(booking);
     pricing.calculate.mockResolvedValue({ ok: true, calculatedPrice: 807, birthdayApplied: true });
-    const response = await readJson<{ calculatedPrice: number }>(
-      await calculatePrice(apiRequest('/api/wix/birthday-pricing/v1/calculate-price', { rawBody: 'signed-wix-jwt' }))
-    );
+    const response = await readJson<{ calculatedPrice: number }>(await postCalc());
     expect(response).toMatchObject({ status: 200, body: { calculatedPrice: 807 } });
     expect(pricing.calculate).toHaveBeenCalledWith(booking, { config });
   });
 
-  it('refuses an off-grid departure with the same error as any booking it cannot price', async () => {
-    pricing.verifyBooking.mockResolvedValue({ bookedEntity: { slot: { serviceId: 'service' } } });
-    pricing.calculate.mockResolvedValue({ ok: false, code: 'off-grid-departure' });
-    const response = await readJson<{ error: string; calculatedPrice?: number }>(
-      await calculatePrice(apiRequest('/api/wix/birthday-pricing/v1/calculate-price', { rawBody: 'signed-wix-jwt' }))
-    );
-    expect(response).toMatchObject({ status: 400, body: { error: 'Wix booking could not be priced.' } });
+  it.each<{ name: string; setup: () => void; status: number; error: string }>([
+    { name: 'unauthenticated request', setup: () => { pricing.verifyBooking.mockResolvedValue(null); }, status: 401, error: 'Invalid Wix pricing-provider request.' },
+    {
+      name: 'off-grid departure',
+      setup: () => {
+        pricing.verifyBooking.mockResolvedValue({ bookedEntity: { slot: { serviceId: 'service' } } });
+        pricing.calculate.mockResolvedValue({ ok: false, code: 'off-grid-departure' });
+      },
+      status: 400, error: 'Wix booking could not be priced.',
+    },
+    {
+      name: 'unsupported service',
+      setup: () => { pricing.verifyBooking.mockResolvedValue({}); pricing.calculate.mockResolvedValue({ ok: false, code: 'unsupported-service' }); },
+      status: 400, error: 'Wix booking could not be priced.',
+    },
+    {
+      name: 'calculator outage',
+      setup: () => { pricing.verifyBooking.mockResolvedValue({}); pricing.calculate.mockRejectedValue(new Error('offline')); },
+      status: 503, error: 'Pricing provider is temporarily unavailable.',
+    },
+    { name: 'missing provider config', setup: () => { pricing.getConfig.mockReturnValue(null); }, status: 503, error: 'Pricing provider is not configured.' },
+  ])('maps $name to HTTP $status', async ({ setup, status, error }) => {
+    setup();
+    const response = await readJson<{ error: string; calculatedPrice?: number }>(await postCalc('signed'));
+    expect(response).toMatchObject({ status, body: { error } });
     expect(response.body.calculatedPrice).toBeUndefined();
   });
 
-  it('fails closed for an unsupported booking, a calculator outage, or missing config', async () => {
-    pricing.verifyBooking.mockResolvedValue({});
-    pricing.calculate.mockResolvedValueOnce({ ok: false, code: 'unsupported-service' }).mockRejectedValueOnce(new Error('offline'));
-    await expect(readJson(await calculatePrice(apiRequest('/api/wix/birthday-pricing/v1/calculate-price', { rawBody: 'signed' })))).resolves.toMatchObject({
-      status: 400,
-      body: { error: 'Wix booking could not be priced.' },
-    });
-    await expect(readJson(await calculatePrice(apiRequest('/api/wix/birthday-pricing/v1/calculate-price', { rawBody: 'signed' })))).resolves.toMatchObject({
-      status: 503,
-      body: { error: 'Pricing provider is temporarily unavailable.' },
-    });
-    pricing.getConfig.mockReturnValue(null);
-    await expect(readJson(await calculatePrice(apiRequest('/api/wix/birthday-pricing/v1/calculate-price', { rawBody: 'signed' })))).resolves.toMatchObject({
-      status: 503,
-      body: { error: 'Pricing provider is not configured.' },
-    });
-  });
-
-  it('returns 413 with Cache-Control: no-store on oversized raw body before JWT verification', async () => {
+  it('returns 413 with Cache-Control: no-store on oversized raw body and 403 on cross-origin claim', async () => {
     const res = await calculatePrice(
       new Request('https://simdream.co.il/api/wix/birthday-pricing/v1/calculate-price', {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: 'x'.repeat(70 * 1024),
+        method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'x'.repeat(70 * 1024),
       })
     );
     expect(res.status).toBe(413);
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(pricing.verifyBooking).not.toHaveBeenCalled();
-  });
 
-  it('rejects cross-origin POST on /api/wix/birthday/claim with 403', async () => {
-    const res = await issueClaim(
+    const crossOrigin = await issueClaim(
       new Request('https://simdream.co.il/api/wix/birthday/claim', {
-        method: 'POST',
-        headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },
-        body: '{}',
+        method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: '{}',
       })
     );
-    expect(res.status).toBe(403);
+    expect(crossOrigin.status).toBe(403);
   });
 });
 

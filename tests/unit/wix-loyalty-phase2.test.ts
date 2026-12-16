@@ -37,7 +37,6 @@ import {
 import { sendWingmanGiftCardEmail } from '@/lib/wix/loyalty-referral-email';
 import { issueWingmanReferralCode, verifyWingmanReferralCode, WINGMAN_REFERRAL_CODE_PREFIX } from '@/lib/wix/loyalty-referral-token';
 import {
-  callManagedWixReferralApi,
   extractReferrerContactId,
   fetchWixReferralContact,
   phoneDigitVariants,
@@ -46,7 +45,7 @@ import {
   searchUsedWingmanPaidOrders,
 } from '@/lib/wix/loyalty-referral-wix';
 import { reverseOrderLoyalty } from '@/lib/wix/loyalty-settlement';
-import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
+import { fetchManagedWixApi, resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
 import { getOrCreateWixReferringCustomer, lookupWixReferringCustomerByCode, WixReferralProgramError } from '@/lib/wix/wix-referral-program';
 import { stringLeaves as collectStrings } from './_support/i18n-helpers';
@@ -208,7 +207,7 @@ describe('lib/wix/gift-card-issuer & loyalty-referral-wix helpers', () => {
     await expect(queryWixGiftCardsSince('2026-01-01T00:00:00.000Z')).rejects.toMatchObject({ status: 500 });
   });
 
-  it('normalizes phone variants, handles callManagedWixReferralApi/fetchWixReferralContact errors, and paginates searchPaidWixOrders', async () => {
+  it('normalizes phone variants, handles fetchManagedWixApi/fetchWixReferralContact errors, and paginates searchPaidWixOrders', async () => {
     expect(phoneDigitVariants('')).toEqual([]);
     expect(phoneDigitVariants('---')).toEqual([]);
     expect(phoneDigitVariants('050-123-4567')).toEqual(['0501234567', '972501234567']);
@@ -216,16 +215,18 @@ describe('lib/wix/gift-card-issuer & loyalty-referral-wix helpers', () => {
     expect(phoneDigitVariants('03-5551234')).toEqual(['035551234', '97235551234']);
     expect(phoneDigitVariants('+1 (415) 555-0199')).toEqual(['14155550199']);
 
+    const callManaged = () =>
+      fetchManagedWixApi('https://www.wixapis.com/x', { method: 'GET', readOnly: true, onError: mkReferralErr });
     vi.stubEnv('WIX_CLIENT_ID', '');
-    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkReferralErr)).rejects.toMatchObject({ status: 503 });
+    await expect(callManaged()).rejects.toMatchObject({ status: 503 });
     stubManagedWixEnv();
     createWixMockRouter({ oauthToken: jsonResponse({ error: 'nope' }, 502) });
-    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkReferralErr)).rejects.toMatchObject({ code: 'upstream' });
+    await expect(callManaged()).rejects.toMatchObject({ code: 'upstream' });
     resetManagedWixAppAuthForTests();
     createWixMockRouter({ fallback: () => { throw new DOMException('timeout', 'TimeoutError'); } });
-    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkReferralErr)).rejects.toMatchObject({ status: 504 });
+    await expect(callManaged()).rejects.toMatchObject({ status: 504 });
     createWixMockRouter({ fallback: () => { throw new Error('socket hang up'); } });
-    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkReferralErr)).rejects.toMatchObject({ status: 502 });
+    await expect(callManaged()).rejects.toMatchObject({ status: 502 });
 
     createWixMockRouter({
       contactById: (c) =>

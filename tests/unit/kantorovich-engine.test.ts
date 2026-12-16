@@ -32,7 +32,6 @@ import {
 const PRIME_TIME_START = 18 * 60;
 const EXHAUSTIVE = process.env.FAST_CHECK_EXHAUSTIVE === '1';
 const RUNS = { numRuns: EXHAUSTIVE ? 200 : 50 };
-const EXHAUSTIVE_CAPACITY_RUNS = { numRuns: EXHAUSTIVE ? 120 : 40 };
 const TILING_RUNS = { numRuns: EXHAUSTIVE ? 500 : 100 };
 const MIN_CHECKED = EXHAUSTIVE ? 200 : 50;
 const MIN_OUTSIDE_CHECKED = EXHAUSTIVE ? 100 : 25;
@@ -205,7 +204,7 @@ describe('getKantorovichPricing', () => {
 describe('generateKantorovichSlots: invariants over engine-built days', () => {
   const scenario = fc.record({ date: dateArb, steps: bookingStepsArb, duration: fc.constantFrom(...ENGINE_DURATIONS) });
 
-  it('offers only in-window, non-overlapping departures with accurate end times and untouched bookings', () => {
+  it('enforces window, overlap, end-time, tight maxAvailableMinutes, and zero-orphan invariants over engine-built days', () => {
     let checkedWindow = 0;
     let checkedOverlap = 0;
     let pairs = 0;
@@ -240,21 +239,8 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
         checkedOverlap += open.length * live.length;
         expect(open.filter((s) => { const iv = reservedInterval(s.startTime, duration); return iv.start < config.openMinutes || iv.end > config.closeMinutes; })).toEqual([]);
         expect(open.filter((s) => live.some((iv) => overlaps(iv, reservedInterval(s.startTime, duration))))).toEqual([]);
-      }),
-      RUNS
-    );
-    expect(checkedWindow).toBeGreaterThan(MIN_CHECKED);
-    expect(checkedOverlap).toBeGreaterThan(MIN_CHECKED);
-    expect(pairs).toBeGreaterThan(MIN_CHECKED);
-  });
 
-  it('reports tight maxAvailableMinutes whose every shorter length fits the window', () => {
-    let checked = 0;
-    fc.assert(
-      fc.property(scenario, ({ date, steps, duration }) => {
-        const bookings = bookEngineOfferedSlots(date, steps);
-        const open = slotsFor(date, duration, bookings).filter((s) => s.available);
-        checked += open.length;
+        // Tight maxAvailableMinutes: every shorter length fits the window, max + 1 overflows.
         for (const slot of open) {
           const start = timeToMinutes(slot.startTime);
           const window = nextHardStop(bookings, date, start) - start;
@@ -265,10 +251,20 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
           }
           expect(getReservedMinutesForFlight(max + 1)).toBeGreaterThan(window);
         }
+
+        // Orphan capacity: only through the UNIT-2 path (a daytime block running past 18:00).
+        const before = countOrphanGapMinutes(date, bookings);
+        const stranding = open
+          .filter((s) => !(!s.isPrimeTime && reservedInterval(s.startTime, duration).end > PRIME_TIME_START))
+          .filter((s) => countOrphanGapMinutes(date, [...bookings, bk(date, s.startTime, duration)]) > before)
+          .map((s) => `${duration}m at ${s.startTime}`);
+        expect(stranding).toEqual([]);
       }),
-      EXHAUSTIVE_CAPACITY_RUNS
+      RUNS
     );
-    expect(checked).toBeGreaterThan(MIN_CHECKED);
+    expect(checkedWindow).toBeGreaterThan(MIN_CHECKED);
+    expect(checkedOverlap).toBeGreaterThan(MIN_CHECKED);
+    expect(pairs).toBeGreaterThan(MIN_CHECKED);
   });
 
   it('ignores cancelled bookings and bookings on other dates', () => {
@@ -282,25 +278,6 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
       }),
       RUNS
     );
-  });
-
-  it('adds orphan capacity only through the UNIT-2 path (a daytime block running past 18:00)', () => {
-    let checked = 0;
-    fc.assert(
-      fc.property(scenario, ({ date, steps, duration }) => {
-        const bookings = bookEngineOfferedSlots(date, steps);
-        const before = countOrphanGapMinutes(date, bookings);
-        const open = slotsFor(date, duration, bookings).filter((s) => s.available);
-        checked += open.length;
-        const stranding = open
-          .filter((s) => !(!s.isPrimeTime && reservedInterval(s.startTime, duration).end > PRIME_TIME_START))
-          .filter((s) => countOrphanGapMinutes(date, [...bookings, bk(date, s.startTime, duration)]) > before)
-          .map((s) => `${duration}m at ${s.startTime}`);
-        expect(stranding).toEqual([]);
-      }),
-      RUNS
-    );
-    expect(checked).toBeGreaterThan(MIN_CHECKED);
   });
 });
 

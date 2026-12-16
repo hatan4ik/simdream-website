@@ -94,7 +94,7 @@ interface LegacyPlaceDetailsResponse {
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
-export interface FetchGoogleReviewsOptions {
+interface FetchGoogleReviewsOptions {
   key: string;
   /** Key for Cloud Translation; defaults to the Places key (one key, two APIs allowed on it). */
   translationKey?: string | null;
@@ -138,7 +138,7 @@ export function safeHttpsUrl(value: string | undefined, allowedHosts?: readonly 
 }
 
 /** Lightweight script fallback so untranslated Hebrew/Arabic/Cyrillic reviews keep proper text direction. */
-export function inferScriptLanguage(text: string): ReviewLanguage | null {
+function inferScriptLanguage(text: string): ReviewLanguage | null {
   if (/[\u0590-\u05FF]/.test(text)) return 'he';
   if (/[\u0600-\u06FF]/.test(text)) return 'ar';
   if (/[\u0400-\u04FF]/.test(text)) return 'ru';

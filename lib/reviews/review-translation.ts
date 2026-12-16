@@ -12,7 +12,7 @@ import { isReviewLanguage, type ReviewLanguage } from './review-language';
  * API restriction. One request per page language carries every review that was not written in
  * that language; the response keeps the request order.
  */
-export const CLOUD_TRANSLATION_URL = 'https://translation.googleapis.com/language/translate/v2';
+const CLOUD_TRANSLATION_URL = 'https://translation.googleapis.com/language/translate/v2';
 
 /** Google tags Hebrew with the legacy code `iw` and sometimes mislabels it as Yiddish (`yi`). */
 const GOOGLE_LANGUAGE_ALIASES: Record<string, ReviewLanguage> = { iw: 'he', yi: 'he' };
@@ -25,7 +25,7 @@ export function reviewLanguageFromGoogle(value: string | undefined | null): Revi
   return isReviewLanguage(normalized) ? normalized : null;
 }
 
-export type TranslateFetch = (url: string, init?: RequestInit) => Promise<Response>;
+type TranslateFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export class ReviewTranslationError extends Error {
   constructor(message: string) {
@@ -34,7 +34,7 @@ export class ReviewTranslationError extends Error {
   }
 }
 
-export interface Translation {
+interface Translation {
   text: string;
   /** Google's detected source language, mapped to a site language when it is one. */
   detectedLanguage: ReviewLanguage | null;

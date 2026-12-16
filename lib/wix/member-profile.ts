@@ -8,7 +8,7 @@ import type { UserProfile } from '@/types';
  * contact record instead of `loginEmail`, so the UI must not mistake a member
  * with a missing display email for an anonymous visitor.
  */
-export interface WixMemberProfile {
+interface WixMemberProfile {
   id: string;
   contactId?: string;
   email?: string;

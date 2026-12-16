@@ -16,8 +16,33 @@ test.describe('mobile affordances', () => {
     test.skip(!isMobile, 'Mobile-only affordances; desktop engines render the inline header and grid ribbon.');
   });
 
-  test('opens the menu drawer by touch and closes it after navigating', async ({ page, chrome }) => {
+  test('keeps sticky utility/WhatsApp controls reachable while scrolling and opens/closes the touch menu drawer', async ({
+    page,
+    chrome,
+  }) => {
     await page.goto('/');
+    const utility = chrome.utilityBar;
+    const before = await utility.boundingBox();
+    expect(before?.y ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
+
+    await expect(utility.getByRole('link', { name: 'Instagram', exact: true })).toBeVisible();
+    await expect(utility.getByRole('link', { name: 'Facebook', exact: true })).toBeVisible();
+    await expect(utility.getByRole('link', { name: 'YouTube', exact: true })).toBeVisible();
+    // On phones WhatsApp sits beside Book in the navbar (between the logo and the menu), which keeps
+    // the top bar free for the reviews, the social icons and the language selector.
+    const whatsapp = chrome.navbar.getByRole('link', { name: 'Contact Sim Dream on WhatsApp: +972 55 507 1307' });
+    await expect(whatsapp).toBeVisible();
+    await expect(whatsapp).toHaveAttribute('href', 'https://wa.me/972555071307');
+    await expect(whatsapp.locator('[data-whatsapp-native-icon]')).toBeVisible();
+    await expect(whatsapp).toHaveAttribute('data-whatsapp-placement', 'navbar');
+    await expect(utility.getByRole('link', { name: /WhatsApp/ })).toHaveCount(0);
+    await expect(chrome.languageButton()).toBeVisible();
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const after = await utility.boundingBox();
+    expect(after?.y ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.scrollTo(0, 0));
+
     const vouchersLink = chrome.navbar.getByRole('link', { name: 'Gifts & Gift Cards', exact: true });
     await expect(vouchersLink).toBeHidden();
 
@@ -66,27 +91,35 @@ test.describe('mobile affordances', () => {
     await expect(drawer).toBeHidden();
   });
 
-  test('defaults to a week calendar and selects a date by touch', async ({ page, booking }) => {
+  test('keeps Express Shop hidden, exposes per-card inclusions dialogs, pins the wizard action bar, and selects a far date by touch', async ({
+    page,
+    booking,
+  }) => {
     const farDay = israelDate(12);
     await booking.goto();
     const wizard = await booking.openWizard();
-    const dayButton = booking.dateButton(farDay);
-    await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    // Twelve days ahead can fall in a later week near a month end.
-    await booking.revealDate(farDay);
-    await expect(dayButton).toBeVisible();
 
-    await dayButton.tap();
-
-    await expect(wizard.departureHeading(farDay)).toBeVisible();
-  });
-
-  test('keeps Express Shop and the desktop mode switcher out of the phone booking flow', async ({ page, booking }) => {
-    await booking.goto();
     await expect(page.getByTestId('booking-mode-guided')).toBeHidden();
     await expect(page.getByTestId('booking-mode-express')).toBeHidden();
     await expect(booking.wizard.progressStep('DATE & SLOT')).toBeVisible();
     await expect(page.locator('#storefront-buy-box')).toHaveCount(0);
+
+    // Sticky confirmation bar rests just above the screen edge and stays in view on scroll.
+    const bar = wizard.actionBar();
+    await expect(bar).toHaveCSS('position', 'sticky');
+    await expect(wizard.continueToAddons()).toBeInViewport();
+    const geometry = await bar.evaluate((element) => ({
+      barBottom: element.getBoundingClientRect().bottom,
+      flowBottom: (element.parentElement as HTMLElement).getBoundingClientRect().bottom,
+      screenBottom: window.innerHeight,
+    }));
+    expect(geometry.flowBottom).toBeGreaterThan(geometry.screenBottom);
+    expect(geometry.screenBottom - geometry.barBottom).toBeGreaterThanOrEqual(0);
+    expect(geometry.screenBottom - geometry.barBottom).toBeLessThanOrEqual(24);
+    await page.evaluate(() => window.scrollBy(0, 600));
+    await expect(wizard.continueToAddons()).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 0));
+
     // Every package card exposes a non-nested (i) info button and the selected card exposes its inline "What's included" pill.
     const selectedInfo = page.locator('[data-package-info="pkg-captain-60"]');
     const otherInfo = page.locator('[data-package-info="pkg-ultimate-90"]');
@@ -95,7 +128,6 @@ test.describe('mobile affordances', () => {
     await expect(otherInfo).toBeVisible();
     await expect(selectedCta).toBeVisible();
 
-    // Tapping (i) on an unselected card opens the inclusions dialog directly for that package without selecting it first.
     await otherInfo.tap();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
@@ -103,35 +135,19 @@ test.describe('mobile affordances', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
 
-    // Tapping the selected card's inline "What's included" pill opens the inclusions dialog for the selected package.
     await selectedCta.tap();
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('60');
     await page.keyboard.press('Escape');
-  });
+    await expect(dialog).toBeHidden();
 
-  test('keeps the social, language and WhatsApp controls reachable while the page scrolls', async ({ page, chrome }) => {
-    await page.goto('/');
-    const utility = chrome.utilityBar;
-    const before = await utility.boundingBox();
-    expect(before?.y ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
-
-    await expect(utility.getByRole('link', { name: 'Instagram', exact: true })).toBeVisible();
-    await expect(utility.getByRole('link', { name: 'Facebook', exact: true })).toBeVisible();
-    await expect(utility.getByRole('link', { name: 'YouTube', exact: true })).toBeVisible();
-    // On phones WhatsApp sits beside Book in the navbar (between the logo and the menu), which keeps
-    // the top bar free for the reviews, the social icons and the language selector.
-    const whatsapp = chrome.navbar.getByRole('link', { name: 'Contact Sim Dream on WhatsApp: +972 55 507 1307' });
-    await expect(whatsapp).toBeVisible();
-    await expect(whatsapp).toHaveAttribute('href', 'https://wa.me/972555071307');
-    await expect(whatsapp.locator('[data-whatsapp-native-icon]')).toBeVisible();
-    await expect(whatsapp).toHaveAttribute('data-whatsapp-placement', 'navbar');
-    await expect(utility.getByRole('link', { name: /WhatsApp/ })).toHaveCount(0);
-    await expect(chrome.languageButton()).toBeVisible();
-
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    const after = await utility.boundingBox();
-    expect(after?.y ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
+    // Defaults to a week calendar and selects a far date by touch.
+    const dayButton = booking.dateButton(farDay);
+    await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await booking.revealDate(farDay);
+    await expect(dayButton).toBeVisible();
+    await dayButton.tap();
+    await expect(wizard.departureHeading(farDay)).toBeVisible();
   });
 
   test('keeps About Us menu navigation, responsive mobile footer and Russian booking controls within the viewport', async ({
@@ -159,27 +175,6 @@ test.describe('mobile affordances', () => {
     await expect(page.locator('[data-package-id="pkg-captain-60"]')).toBeVisible();
     const width = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
     expect(width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
-  });
-
-  test('pins the wizard confirmation bar to the bottom of the screen', async ({ page, booking }) => {
-    await booking.goto();
-    const wizard = await booking.openWizard();
-    const bar = wizard.actionBar();
-
-    await expect(bar).toHaveCSS('position', 'sticky');
-    await expect(wizard.continueToAddons()).toBeInViewport();
-    const geometry = await bar.evaluate((element) => ({
-      barBottom: element.getBoundingClientRect().bottom,
-      flowBottom: (element.parentElement as HTMLElement).getBoundingClientRect().bottom,
-      screenBottom: window.innerHeight,
-    }));
-    // Its place in the page flow is below the fold, yet it rests just above the screen edge.
-    expect(geometry.flowBottom).toBeGreaterThan(geometry.screenBottom);
-    expect(geometry.screenBottom - geometry.barBottom).toBeGreaterThanOrEqual(0);
-    expect(geometry.screenBottom - geometry.barBottom).toBeLessThanOrEqual(24);
-
-    await page.evaluate(() => window.scrollBy(0, 600));
-    await expect(wizard.continueToAddons()).toBeInViewport();
   });
 
   test('completes the guided booking journey by touch alone', async ({ page, booking, schedule }) => {

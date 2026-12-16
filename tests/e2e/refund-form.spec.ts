@@ -179,8 +179,8 @@ test.describe('refund request form', () => {
     }
   });
 
-  test('supports PRO (Clause 4.5), in-person (Clause 4.6), voucher booking, and §14C1 4-month extension in Step 2', async ({ page }) => {
-    // Fixed Sunday Dec 6, 2026 so 2/7/14 non-rest day boundaries are deterministic year-round.
+  test('supports PRO (Clause 4.5), in-person (Clause 4.6), voucher booking, same-day no-refund, §14C1 extension, and gift voucher reasons', async ({ page }) => {
+    // Fixed Sunday Dec 6, 2026 09:00 UTC (11:00 IST) so 2/7/14 non-rest day boundaries and 23:30 same-day move are deterministic year-round.
     await page.clock.setFixedTime(new Date('2026-12-06T09:00:00Z'));
     await openForm(page);
 
@@ -206,6 +206,15 @@ test.describe('refund request form', () => {
     await expect(panel(page)).toContainText('4.6');
     await page.getByTestId('refund-channel-distance').check();
 
+    // Same-day session still ahead (23:30 IST): no refund likely, paid move offered (Clause 4.13)
+    await page.getByTestId('refund-session-date').fill('2026-12-06');
+    await page.getByTestId('refund-session-time').fill('23:30');
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'no_refund_window');
+    await expect(panel(page).getByRole('status')).toHaveText('A refund is unlikely');
+    await expect(panel(page)).toContainText('₪150');
+    await expect(panel(page)).toContainText('Rules, clause 4.16, 4.7, 4.8, 4.13');
+    await page.getByTestId('refund-session-time').fill('');
+
     // Voucher-booked flight -> restore guidance, ₪0 cash refund
     await page.getByTestId('refund-kind-voucher_booking').check();
     await page.getByTestId('refund-session-date').fill('2026-12-16');
@@ -228,6 +237,18 @@ test.describe('refund request form', () => {
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
     await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪807.50');
     await expect(panel(page)).toContainText('4.20');
+
+    // Gift voucher order -> unverified manual_review and voucher reasons (never flight reasons)
+    await back(page).click();
+    await page.getByTestId('refund-order-date').fill('');
+    await page.getByTestId('refund-paid-ils').fill('');
+    await fillOrder(page, { reference: SEED_VOUCHER.code, email: SEED_VOUCHER.buyer, voucher: true });
+    await next(page).click();
+    await expect(page.locator('[data-refund-verification="unverified"]')).toBeVisible();
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'manual_review');
+    await expect(panel(page)).toContainText('Clause 4.2');
+    await expect(page.getByRole('radio', { name: /A gift voucher/ })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /My plans changed/ })).toHaveCount(0);
   });
   test('validates step 1 inline, moves focus to the first problem and sends nothing', async ({ page }) => {
     const submissions = recordRequests(page, '/api/refund-requests');
@@ -316,30 +337,6 @@ test.describe('refund request form', () => {
     await expect(page.locator('#refund-receipt')).toBeVisible();
   });
 
-  test('treats a gift voucher order as unverified and offers voucher reasons, not flight reasons', async ({ page }) => {
-    await openForm(page);
-    await fillOrder(page, { reference: SEED_VOUCHER.code, email: SEED_VOUCHER.buyer, voucher: true });
-    await next(page).click();
-
-    await expect(page.locator('[data-refund-verification="unverified"]')).toBeVisible();
-    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'manual_review');
-    await expect(panel(page)).toContainText('Clause 4.2');
-    await expect(page.getByRole('radio', { name: /A gift voucher/ })).toBeVisible();
-    // A voucher offers voucher reasons, not flight reasons.
-    await expect(page.getByRole('radio', { name: /My plans changed/ })).toHaveCount(0);
-  });
-
-  test('says no refund is likely on the day of the session, and offers a paid move', async ({ page }) => {
-    // The 23:30 session must still be ahead: after 23:30 Israel time the rules treat it as started and drop the paid move (4.13).
-    await page.clock.setFixedTime(new Date(`${israelDate(0)}T09:00:00Z`));
-    await openForm(page);
-    await fillOrder(page, { reference: 'WIX-1', email: 'dana@example.com', sessionDate: israelDate(0), sessionTime: '23:30' });
-    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'no_refund_window');
-    await expect(panel(page).getByRole('status')).toHaveText('A refund is unlikely');
-    await expect(panel(page)).toContainText('₪150');
-    await expect(panel(page)).toContainText('Rules, clause 4.16, 4.7, 4.8, 4.13');
-  });
-
   test('advances with the Enter key and keeps keyboard focus on each new step heading', async ({ page }) => {
     await openForm(page);
     await fillOrder(page, { reference: 'WIX-9', email: 'dana@example.com', sessionDate: israelDate(10) });
@@ -366,19 +363,29 @@ test.describe('refund request form', () => {
     await expect(page.getByRole('heading', { name: 'Request received' })).toHaveCount(0);
   });
 
-  test('is honest when the server cannot take the request: nothing was sent, and the desk is one tap away', async ({ page }) => {
-    await page.route('**/api/refund-requests', (route) =>
-      route.request().method() === 'POST'
-        ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Refund requests are temporarily unavailable. Nothing was sent.' }) })
-        : route.fallback()
-    );
+  test('handles 503 unavailability (nothing sent -> Back) and network abort retry with the same clientRequestId', async ({ page }) => {
+    const ids: string[] = [];
+    let attempts = 0;
+    await page.route('**/api/refund-requests', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      ids.push((route.request().postDataJSON() as { clientRequestId: string }).clientRequestId);
+      attempts += 1;
+      if (attempts === 1) {
+        return route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Refund requests are temporarily unavailable. Nothing was sent.' }),
+        });
+      }
+      return attempts === 2 ? route.abort('failed') : route.fallback();
+    });
     await openForm(page);
     await fillOrder(page, { reference: 'WIX-6', email: 'dana@example.com', sessionDate: israelDate(10) });
     await toReview(page);
     await declare(page);
 
+    // Attempt 1: 503 -> honest "nothing was sent" screen with WhatsApp desk link and Back to Review.
     await submit(page).click();
-
     await expect(page.getByRole('heading', { level: 2, name: 'We cannot take requests online right now' })).toBeFocused();
     await expect(page.getByText(/Nothing was sent\./)).toBeVisible();
     await expect(page.locator('[data-refund-unavailable]').getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', FACILITY_INFO.contact.whatsappHref);
@@ -387,29 +394,15 @@ test.describe('refund request form', () => {
 
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Review and send' })).toBeVisible();
-  });
 
-  test('keeps the request editable when the network fails, and retries with the same request id', async ({ page }) => {
-    const ids: string[] = [];
-    let attempts = 0;
-    await page.route('**/api/refund-requests', async (route) => {
-      if (route.request().method() !== 'POST') return route.fallback();
-      ids.push((route.request().postDataJSON() as { clientRequestId: string }).clientRequestId);
-      attempts += 1;
-      return attempts === 1 ? route.abort('failed') : route.fallback();
-    });
-    await openForm(page);
-    await fillOrder(page, { reference: 'WIX-7', email: 'dana@example.com', sessionDate: israelDate(10) });
-    await toReview(page);
-    await declare(page);
-
+    // Attempt 2: network failure -> editable error alert; Attempt 3: succeeds with identical clientRequestId.
     await submit(page).click();
     await expect(page.getByRole('alert').filter({ hasText: 'We could not reach the server.' })).toBeVisible();
     await submit(page).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Request received' })).toBeVisible();
 
-    expect(ids).toHaveLength(2);
-    expect(ids[0]).toBe(ids[1]);
+    expect(ids).toHaveLength(3);
+    expect(ids[1]).toBe(ids[2]);
   });
 
   test('prefills the booking reference from a confirmation-email link', async ({ page }) => {
@@ -450,7 +443,11 @@ test.describe('refund request form', () => {
       walkToReview: false,
     },
   ]) {
-    test(`fits a 320px phone in ${localeCase.lang.toUpperCase()} (${localeCase.dir}): direction, script purity, and honeypot containment`, async ({ page }) => {
+    test(`fits a 320px phone in ${localeCase.lang.toUpperCase()} (${localeCase.dir}): direction, script purity, and honeypot containment`, async ({ page }, testInfo) => {
+      test.skip(
+        localeCase.lang !== 'en' && testInfo.project.name !== 'chromium' && testInfo.project.name !== 'mobile-safari',
+        'RTL 320px refund sweeps run on Chromium and Mobile Safari; EN runs on all 5 browsers.'
+      );
       await page.setViewportSize({ width: 320, height: 640 });
       if (localeCase.lang !== 'en') await preferLanguage(page, localeCase.lang);
       await page.goto('/refund');

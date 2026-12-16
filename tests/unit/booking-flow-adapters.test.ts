@@ -200,6 +200,9 @@ describe('startWixSubscriptionCheckout', () => {
 });
 
 const DRAFT: WixCheckoutDraftState = { inputKey: 'k', cartId: 'cart-1', totalIls: 500 };
+const draftWith = (overrides: Partial<WixCheckoutDraftState> = {}): WixCheckoutDraftState => ({ ...DRAFT, ...overrides });
+const COUPON_FIELDS = { couponId: 'c1', couponCode: 'OFF-100', couponDiscountIls: 100 };
+const GIFT_CARD_FIELDS = { giftCardId: 'g1', giftCardObfuscatedCode: '****K98D', giftCardCreditIls: 400 };
 
 describe('Wix checkout cart operations', () => {
   const PREPARE_INPUT = {
@@ -220,20 +223,15 @@ describe('Wix checkout cart operations', () => {
     paymentOptions: { online: true },
   };
 
-  it('prepares a cart from the live Wix slot and the pilot manifest', async () => {
-    fetchMock.mockImplementation(async () => json(CANDIDATE));
+  it('prepares a cart from the live Wix slot and fails on 409 or incomplete slot', async () => {
+    fetchMock.mockResolvedValueOnce(json(CANDIDATE));
     wix.prepareWixBookingCheckout.mockResolvedValue({ cartId: 'cart-1', price: { totalIls: 500 } });
-    await expect(prepareWixCheckoutDraft(PREPARE_INPUT)).resolves.toEqual({ inputKey: 'k', cartId: 'cart-1', totalIls: 500 });
+    await expect(prepareWixCheckoutDraft(PREPARE_INPUT)).resolves.toEqual(DRAFT);
     expect(wix.prepareWixBookingCheckout).toHaveBeenCalledWith(wix.client, {
-      ...CANDIDATE,
-      pilotName: 'Ada',
-      pilotEmail: 'ada@example.com',
-      pilotPhone: '+972501234567',
-      notes: 'window seat',
+      ...CANDIDATE, pilotName: 'Ada', pilotEmail: 'ada@example.com', pilotPhone: '+972501234567', notes: 'window seat',
     });
-  });
 
-  it('fails with the endpoint message, or the fallback, when the Wix slot is incomplete', async () => {
+    wix.prepareWixBookingCheckout.mockClear();
     fetchMock.mockResolvedValueOnce(json({ error: 'No slot' }, 409));
     await expect(prepareWixCheckoutDraft(PREPARE_INPUT)).rejects.toThrow('No slot');
     fetchMock.mockResolvedValueOnce(json({ slotAvailability: {}, timeZone: 'x' }));
@@ -241,165 +239,117 @@ describe('Wix checkout cart operations', () => {
     expect(wix.prepareWixBookingCheckout).not.toHaveBeenCalled();
   });
 
-  it('applies a coupon and records Wix\'s calculated discount and total', async () => {
-    wix.applyWixCoupon.mockResolvedValue({ couponId: 'c1', price: { discountIls: 50, totalIls: 450 } });
-    const result = await applyCouponToDraft(DRAFT, 'SAVE50');
-    expect(wix.applyWixCoupon).toHaveBeenCalledWith(wix.client, 'cart-1', 'SAVE50', 500);
-    expect(result).toEqual({
-      kind: 'applied',
-      discountIls: 50,
-      totalIls: 450,
-      percentageOff: undefined,
-      draft: {
-        ...DRAFT,
-        codeKind: 'coupon',
-        couponId: 'c1',
-        couponCode: 'SAVE50',
-        couponDiscountIls: 50,
-        couponPercentageOff: undefined,
-        totalIls: 450,
+  it.each<{
+    name: string;
+    start: WixCheckoutDraftState;
+    code: string;
+    expectedBaseIls: number;
+    couponRes: Record<string, unknown>;
+    removeRes?: Record<string, unknown>;
+    expected: Record<string, unknown>;
+  }>([
+    {
+      name: 'plain coupon on base cart',
+      start: DRAFT,
+      code: 'SAVE50',
+      expectedBaseIls: 500,
+      couponRes: { couponId: 'c1', price: { discountIls: 50, totalIls: 450 } },
+      expected: {
+        kind: 'applied', discountIls: 50, totalIls: 450, percentageOff: undefined,
+        draft: draftWith({ codeKind: 'coupon', couponId: 'c1', couponCode: 'SAVE50', couponDiscountIls: 50, couponPercentageOff: undefined, totalIls: 450 }),
       },
-    });
+    },
+    {
+      name: 'zero-discount coupon removed and total restored',
+      start: DRAFT,
+      code: 'NOPE',
+      expectedBaseIls: 500,
+      couponRes: { couponId: 'c1', price: { discountIls: 0, totalIls: 500 } },
+      removeRes: { totalIls: 520 },
+      expected: { kind: 'not-eligible', draft: draftWith({ totalIls: 520 }) },
+    },
+    {
+      name: 'coupon stacked on existing gift card without dropping gift card',
+      start: draftWith({ totalIls: 200, ...GIFT_CARD_FIELDS }),
+      code: 'OFF-100',
+      expectedBaseIls: 600,
+      couponRes: { couponId: 'c1', price: { discountIls: 100, giftCardAppliedIls: 400, totalIls: 100 } },
+      expected: {
+        kind: 'applied', discountIls: 100, totalIls: 100, percentageOff: undefined,
+        draft: draftWith({ codeKind: 'coupon', ...COUPON_FIELDS, couponPercentageOff: undefined, ...GIFT_CARD_FIELDS, totalIls: 100 }),
+      },
+    },
+    {
+      name: '100% coupon zeros remaining gift card credit',
+      start: draftWith({ ...GIFT_CARD_FIELDS, giftCardCreditIls: 500, totalIls: 190 }),
+      code: '100-OFF',
+      expectedBaseIls: 690,
+      couponRes: { couponId: 'c100', percentageOff: 100, price: { discountIls: 690, totalIls: 0 } },
+      expected: { kind: 'applied', discountIls: 690, percentageOff: 100, totalIls: 0, draft: expect.objectContaining({ giftCardCreditIls: 0, totalIls: 0 }) },
+    },
+  ])('applyCouponToDraft: $name', async ({ start, code, expectedBaseIls, couponRes, removeRes, expected }) => {
+    wix.applyWixCoupon.mockResolvedValue(couponRes);
+    if (removeRes) wix.removeWixCoupon.mockResolvedValue(removeRes);
+    const result = await applyCouponToDraft(start, code);
+    expect(wix.applyWixCoupon).toHaveBeenCalledWith(wix.client, 'cart-1', code, expectedBaseIls);
+    if (removeRes) expect(wix.removeWixCoupon).toHaveBeenCalledWith(wix.client, 'cart-1', 'c1');
+    expect(result).toEqual(expected);
   });
 
-  it('takes a zero-discount coupon back off the cart and restores the original total', async () => {
-    wix.applyWixCoupon.mockResolvedValue({ couponId: 'c1', price: { discountIls: 0, totalIls: 500 } });
-    wix.removeWixCoupon.mockResolvedValue({ totalIls: 520 });
-    const result = await applyCouponToDraft(DRAFT, 'NOPE');
-    expect(wix.removeWixCoupon).toHaveBeenCalledWith(wix.client, 'cart-1', 'c1');
-    expect(result).toEqual({ kind: 'not-eligible', draft: { ...DRAFT, totalIls: 520 } });
-  });
-
-  it('applies a gift card without keeping its bearer code while preserving an existing coupon on the same cart', async () => {
-    wix.applyWixGiftCard.mockResolvedValue({
-      giftCardId: 'g1',
-      obfuscatedCode: '****1234',
-      price: { totalIls: 100, giftCardAppliedIls: 400, discountIls: 100 },
+  it('applies gift cards without leaking bearer codes and handles zero reported credit', async () => {
+    wix.applyWixGiftCard.mockResolvedValueOnce({
+      giftCardId: 'g1', obfuscatedCode: '****1234', price: { totalIls: 100, giftCardAppliedIls: 400, discountIls: 100 },
     });
-    const result = await applyGiftCardToDraft(
-      { ...DRAFT, couponId: 'c1', couponCode: 'OFF-100', couponDiscountIls: 100 },
-      '8AQMJWNT1V5RK98D'
-    );
+    const stacked = await applyGiftCardToDraft(draftWith(COUPON_FIELDS), '8AQMJWNT1V5RK98D');
     expect(wix.applyWixGiftCard).toHaveBeenCalledWith(wix.client, 'cart-1', '8AQMJWNT1V5RK98D');
-    expect(result.appliedCreditIls).toBe(400);
-    expect(result.draft).toMatchObject({
-      codeKind: 'gift-card',
-      couponId: 'c1',
-      couponCode: 'OFF-100',
-      couponDiscountIls: 100,
-      giftCardId: 'g1',
-      giftCardObfuscatedCode: '****1234',
-      giftCardCreditIls: 400,
-      totalIls: 100,
+    expect(stacked.appliedCreditIls).toBe(400);
+    expect(stacked.draft).toMatchObject({
+      codeKind: 'gift-card', ...COUPON_FIELDS, giftCardId: 'g1', giftCardObfuscatedCode: '****1234', giftCardCreditIls: 400, totalIls: 100,
     });
-    expect(JSON.stringify(result)).not.toContain('8AQMJWNT1V5RK98D');
-  });
+    expect(JSON.stringify(stacked)).not.toContain('8AQMJWNT1V5RK98D');
 
-  it('applies a coupon on top of an already-applied gift card without dropping the gift card', async () => {
-    wix.applyWixCoupon.mockResolvedValue({
-      couponId: 'c1',
-      price: { discountIls: 100, giftCardAppliedIls: 400, totalIls: 100 },
-    });
-    const result = await applyCouponToDraft(
-      { ...DRAFT, totalIls: 200, giftCardId: 'g1', giftCardObfuscatedCode: '****K98D', giftCardCreditIls: 400 },
-      'OFF-100'
-    );
-    expect(wix.applyWixCoupon).toHaveBeenCalledWith(wix.client, 'cart-1', 'OFF-100', 600);
-    expect(result).toEqual({
-      kind: 'applied',
-      discountIls: 100,
-      totalIls: 100,
-      percentageOff: undefined,
-      draft: {
-        ...DRAFT,
-        codeKind: 'coupon',
-        couponId: 'c1',
-        couponCode: 'OFF-100',
-        couponDiscountIls: 100,
-        couponPercentageOff: undefined,
-        giftCardId: 'g1',
-        giftCardObfuscatedCode: '****K98D',
-        giftCardCreditIls: 400,
-        totalIls: 100,
-      },
-    });
-  });
-
-  it('treats a gift card with no reported credit as zero credit', async () => {
-    wix.applyWixGiftCard.mockResolvedValue({ giftCardId: 'g1', obfuscatedCode: '****', price: { totalIls: 500, discountIls: 0 } });
+    wix.applyWixGiftCard.mockResolvedValueOnce({ giftCardId: 'g1', obfuscatedCode: '****', price: { totalIls: 500, discountIls: 0 } });
     expect((await applyGiftCardToDraft(DRAFT, 'c')).appliedCreditIls).toBe(0);
   });
 
-  it('removes an applied gift card or coupon independently and resets the draft to the recalculated total', async () => {
-    wix.removeWixGiftCard.mockResolvedValue({ totalIls: 500 });
-    const cleared = await removeAppliedCodeFromDraft({ ...DRAFT, codeKind: 'gift-card', giftCardId: 'g1', giftCardObfuscatedCode: '****' });
-    expect(wix.removeWixGiftCard).toHaveBeenCalledWith(wix.client, 'cart-1', 'g1');
-    expect(cleared).toEqual({
-      ...DRAFT,
-      totalIls: 500,
-      codeKind: undefined,
-      giftCardId: undefined,
-      giftCardObfuscatedCode: undefined,
-      giftCardCreditIls: undefined,
-    });
-
-    wix.removeWixGiftCard.mockResolvedValue({ totalIls: 400 });
-    const clearedGiftCardWithCoupon = await removeAppliedCodeFromDraft({
-      ...DRAFT,
-      codeKind: 'gift-card',
-      couponId: 'c1',
-      couponCode: 'OFF-100',
-      couponDiscountIls: 100,
-      giftCardId: 'g1',
-      giftCardObfuscatedCode: '****K98D',
-      giftCardCreditIls: 400,
-    }, 'gift-card');
-    expect(clearedGiftCardWithCoupon.codeKind).toBe('coupon');
-
-    wix.removeWixCoupon.mockResolvedValue({ totalIls: 500 });
-    const clearedOnlyCoupon = await removeAppliedCodeFromDraft({
-      ...DRAFT,
-      codeKind: 'coupon',
-      couponId: 'c1',
-      couponCode: 'OFF-100',
-      couponDiscountIls: 100,
-    });
-    expect(clearedOnlyCoupon.codeKind).toBeUndefined();
-
-    wix.removeWixCoupon.mockResolvedValue({ totalIls: 500 });
-    const clearedCoupon = await removeAppliedCodeFromDraft({
-      ...DRAFT,
-      codeKind: 'coupon',
-      couponId: 'c1',
-      couponCode: 'OFF-100',
-      couponDiscountIls: 100,
-      giftCardId: 'g1',
-      giftCardObfuscatedCode: '****K98D',
-      giftCardCreditIls: 400,
-    }, 'coupon');
-    expect(wix.removeWixCoupon).toHaveBeenCalledWith(wix.client, 'cart-1', 'c1');
-    expect(clearedCoupon).toMatchObject({
-      codeKind: 'gift-card',
-      couponId: undefined,
-      couponCode: undefined,
-      couponDiscountIls: undefined,
-      giftCardId: 'g1',
-      giftCardObfuscatedCode: '****K98D',
-      giftCardCreditIls: 400,
-      totalIls: 500,
-    });
-
-    wix.applyWixCoupon.mockResolvedValue({
-      couponId: 'c100',
-      percentageOff: 100,
-      price: { discountIls: 690, totalIls: 0 },
-    });
-    const zeroAfterCoupon = await applyCouponToDraft(
-      { ...DRAFT, giftCardId: 'g1', giftCardObfuscatedCode: '****K98D', giftCardCreditIls: 500, totalIls: 190 },
-      '100-OFF'
-    );
-    expect(zeroAfterCoupon.kind).toBe('applied');
-    expect(zeroAfterCoupon.draft.giftCardCreditIls).toBe(0);
+  it.each<{
+    name: string;
+    start: WixCheckoutDraftState;
+    kind?: 'coupon' | 'gift-card';
+    removeKind: 'coupon' | 'gift-card';
+    totalIls: number;
+    expected: Record<string, unknown>;
+  }>([
+    {
+      name: 'gift card alone',
+      start: draftWith({ codeKind: 'gift-card', giftCardId: 'g1', giftCardObfuscatedCode: '****' }),
+      removeKind: 'gift-card', totalIls: 500,
+      expected: { ...DRAFT, totalIls: 500, codeKind: undefined, giftCardId: undefined, giftCardObfuscatedCode: undefined, giftCardCreditIls: undefined },
+    },
+    {
+      name: 'gift card while keeping coupon',
+      start: draftWith({ codeKind: 'gift-card', ...COUPON_FIELDS, ...GIFT_CARD_FIELDS }),
+      kind: 'gift-card', removeKind: 'gift-card', totalIls: 400,
+      expected: { codeKind: 'coupon', ...COUPON_FIELDS, giftCardId: undefined, totalIls: 400 },
+    },
+    {
+      name: 'coupon alone',
+      start: draftWith({ codeKind: 'coupon', ...COUPON_FIELDS }),
+      removeKind: 'coupon', totalIls: 500,
+      expected: { codeKind: undefined, couponId: undefined, totalIls: 500 },
+    },
+    {
+      name: 'coupon while keeping gift card',
+      start: draftWith({ codeKind: 'coupon', ...COUPON_FIELDS, ...GIFT_CARD_FIELDS }),
+      kind: 'coupon', removeKind: 'coupon', totalIls: 500,
+      expected: { codeKind: 'gift-card', couponId: undefined, couponCode: undefined, couponDiscountIls: undefined, ...GIFT_CARD_FIELDS, totalIls: 500 },
+    },
+  ])('removeAppliedCodeFromDraft: $name', async ({ start, kind, removeKind, totalIls, expected }) => {
+    const spy = removeKind === 'gift-card' ? wix.removeWixGiftCard : wix.removeWixCoupon;
+    spy.mockResolvedValue({ totalIls });
+    const cleared = await removeAppliedCodeFromDraft(start, kind);
+    expect(spy).toHaveBeenCalledWith(wix.client, 'cart-1', removeKind === 'gift-card' ? 'g1' : 'c1');
+    expect(cleared).toMatchObject(expected);
   });
 
   it('returns the Wix-hosted payment URL of the draft cart', async () => {

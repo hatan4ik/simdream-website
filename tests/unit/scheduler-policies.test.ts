@@ -14,6 +14,7 @@ import {
 } from '@/lib/i18n/calendar-presentation';
 import { clampToBookingHorizon, isBeyondBookingHorizon, maxBookableDate } from '@/lib/scheduler/booking-horizon';
 import {
+  canTileIntervalZeroWaste,
   generateKantorovichSlots,
   getDayOperatingConfig,
   getReservedMinutesForFlight,
@@ -27,11 +28,9 @@ import {
   WEEKDAY_DATES,
   bookEngineOfferedSlots,
   bookingStepsArb,
-  countOrphanGapMinutes,
   dateArb,
   liveIntervals,
   makeBooking,
-  overlaps,
 } from './_support/scheduler';
 
 const availabilityMocks = vi.hoisted(() => ({ getWixCapacityPreservingSlots: vi.fn() }));
@@ -238,22 +237,55 @@ describe('Wix pricing departure policy', () => {
  * 75 upwards tiles with 45- and 75-minute blocks alone, so the discounted-promotion 60-minute block
  * is only ever needed for a 60-minute gap, and such a gap is tileable only on a Sun–Tue daytime.
  */
-function safeStarts(date: string, duration: number, bookings: readonly Booking[]): number[] {
+type FreeWindow = { start: number; end: number };
+
+/** Maximal free windows between live bookings and the operating-window edges. */
+function freeWindows(date: string, bookings: readonly Booking[]): FreeWindow[] {
   const config = getDayOperatingConfig(date);
+  const windows: FreeWindow[] = [];
+  let cursor = config.openMinutes;
+  for (const interval of liveIntervals(bookings, date).sort((a, b) => a.start - b.start)) {
+    if (interval.start > cursor) windows.push({ start: cursor, end: interval.start });
+    cursor = Math.max(cursor, interval.end);
+  }
+  if (cursor < config.closeMinutes) windows.push({ start: cursor, end: config.closeMinutes });
+  return windows;
+}
+
+/**
+ * Exact O(1)-per-candidate zero-waste oracle: inserting a non-overlapping booking inside maximal
+ * free window `[w.start, w.end)` changes total day orphan minutes by
+ * `(orphan(before) + orphan(after)) - orphan(w)`, mathematically identical to
+ * `countOrphanGapMinutes(date, [...bookings, candidate]) - countOrphanGapMinutes(date, bookings)`.
+ */
+function safeStarts(
+  date: string,
+  duration: number,
+  bookings: readonly Booking[],
+  windows: readonly FreeWindow[] = freeWindows(date, bookings)
+): number[] {
+  const config = getDayOperatingConfig(date);
+  const isPromoDay = is45MinutePromoDay(date);
   const reserved = getReservedMinutesForFlight(duration);
-  const baseline = countOrphanGapMinutes(date, [...bookings]);
-  const live = liveIntervals(bookings, date);
+  const orphanMinutes = (gap: number, gapStart: number) =>
+    gap === 0 || canTileIntervalZeroWaste(gap, config.isSaturday || gapStart > 18 * 60, isPromoDay, gapStart) ? 0 : gap;
   const safe: number[] = [];
-  for (let start = config.openMinutes; start + reserved <= config.closeMinutes; start += 15) {
-    const interval = { start, end: start + reserved };
-    if (live.some((booked) => overlaps(booked, interval))) continue;
-    // The promotion departs 10:00-18:00 inclusive on its days; stated here independently of the engine.
-    if (duration === 45 && (!is45MinutePromoDay(date) || start < 10 * 60 || start > 18 * 60)) {
-      continue;
+  for (const window of windows) {
+    if (window.end - window.start < reserved) continue;
+    const windowOrphan = orphanMinutes(window.end - window.start, window.start);
+    const offset = (window.start - config.openMinutes) % 15;
+    const first = offset === 0 ? window.start : window.start + (15 - offset);
+    for (let start = first; start + reserved <= window.end; start += 15) {
+      // The promotion departs 10:00-18:00 inclusive on its days; stated here independently of the engine.
+      if (duration === 45 && (!isPromoDay || start < 10 * 60 || start > 18 * 60)) {
+        continue;
+      }
+      const afterOrphan =
+        orphanMinutes(start - window.start, window.start) +
+        orphanMinutes(window.end - (start + reserved), start + reserved);
+      if (afterOrphan > windowOrphan) continue;
+      safe.push(start);
     }
-    const candidate = makeBooking({ bookingDate: date, startTime: minutesToTime(start), durationMinutes: duration });
-    if (countOrphanGapMinutes(date, [...bookings, candidate]) > baseline) continue;
-    safe.push(start);
   }
   return safe;
 }
@@ -262,19 +294,6 @@ function offeredStarts(date: string, duration: number, bookings: readonly Bookin
   return generateKantorovichSlots(date, duration, [...bookings])
     .filter((slot) => slot.available)
     .map((slot) => timeToMinutes(slot.startTime));
-}
-
-/** Maximal free windows between live bookings and the operating-window edges. */
-function freeWindows(date: string, bookings: readonly Booking[]): Array<{ start: number; end: number }> {
-  const config = getDayOperatingConfig(date);
-  const windows: Array<{ start: number; end: number }> = [];
-  let cursor = config.openMinutes;
-  for (const interval of liveIntervals(bookings, date).sort((a, b) => a.start - b.start)) {
-    if (interval.start > cursor) windows.push({ start: cursor, end: interval.start });
-    cursor = Math.max(cursor, interval.end);
-  }
-  if (cursor < config.closeMinutes) windows.push({ start: cursor, end: config.closeMinutes });
-  return windows;
 }
 
 const EXHAUSTIVE = process.env.FAST_CHECK_EXHAUSTIVE === '1';
@@ -346,13 +365,14 @@ describe('slot engine completeness: duration-aware cadence', () => {
     let darkWindows = 0;
     for (const { date, steps } of sample) {
       const bookings = bookEngineOfferedSlots(date, steps);
+      const dayWindows = freeWindows(date, bookings);
       for (const duration of ENGINE_DURATIONS) {
-        const safe = safeStarts(date, duration, bookings);
+        const safe = safeStarts(date, duration, bookings, dayWindows);
         const offered = offeredStarts(date, duration, bookings);
         pairs += 1;
         if (safe.length > 0 && offered.length === 0) darkPairs += 1;
         const reserved = getReservedMinutesForFlight(duration);
-        for (const window of freeWindows(date, bookings)) {
+        for (const window of dayWindows) {
           const fits = (start: number) => start >= window.start && start + reserved <= window.end;
           if (!safe.some(fits)) continue;
           windows += 1;

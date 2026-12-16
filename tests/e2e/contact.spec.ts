@@ -35,19 +35,15 @@ test.describe('contact page', () => {
     });
   });
 
-  test('loads without a React hydration error (E2E-12)', async ({ page }) => {
+  test('hydrates cleanly without React errors (E2E-12) and submits a Dispatch inquiry only after the API accepts it', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error' && /hydrat|Minified React error|did not match/i.test(message.text())) {
+        errors.push(message.text());
+      }
+    });
     await page.clock.setFixedTime(new Date('2026-11-02T14:07:00+02:00'));
-
-    await page.goto('/contact');
-    // This clock reading only appears once React has rendered on the client.
-    await expect(page.getByText('Tel Aviv Time: 14:07 IST (Closes in 9h 53m)')).toBeVisible();
-
-    expect(errors).toEqual([]);
-  });
-
-  test('submits a Dispatch inquiry only after the API accepts it', async ({ page }) => {
     await page.route('**/api/contact', async (route) => {
       expect(route.request().method()).toBe('POST');
       await route.fulfill({
@@ -58,6 +54,10 @@ test.describe('contact page', () => {
     });
 
     await page.goto('/contact');
+    // This clock reading only appears once React has rendered on the client.
+    await expect(page.getByText('Tel Aviv Time: 14:07 IST (Closes in 9h 53m)')).toBeVisible();
+    expect(errors).toEqual([]);
+
     await page.getByTestId('contact-name').fill('Dana Probe');
     await page.getByTestId('contact-email').fill('dana@probe.test');
     await page.getByTestId('contact-phone').fill('+972501112233');

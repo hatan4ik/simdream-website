@@ -72,6 +72,33 @@ function waitForSlotsSettlement(page: BookingTestPage, targetDate: string) {
   return Promise.race([page.waitForEvent('requestfinished', matches), page.waitForEvent('requestfailed', matches)]);
 }
 
+async function openFailingBookingPage(
+  page: BookingTestPage,
+  baseURL: string | undefined,
+  fail: (route: Route) => Promise<void> | void,
+  options?: { view?: 'storefront' | 'wizard' }
+) {
+  let healthy = false;
+  const requested: string[] = [];
+  await openBookingPage(
+    page,
+    baseURL,
+    async (route) => {
+      requested.push(requestedDate(route.request()));
+      if (healthy) return fulfillOpenSlots(route);
+      await fail(route);
+    },
+    options
+  );
+  await expect.poll(() => requested.length).toBeGreaterThan(0);
+  return {
+    requested,
+    setHealthy: () => {
+      healthy = true;
+    },
+  };
+}
+
 // The storefront renders its empty "sold-out" panel before the first slots response
 // arrives, so every test below waits until the page has actually received its
 // first (failed or fulfilled) response before asserting or changing behaviour.
@@ -82,14 +109,7 @@ test.describe('/book when the slots API fails', () => {
       page,
       baseURL,
     }) => {
-      let healthy = false;
-      const requested: string[] = [];
-      await openBookingPage(page, baseURL, async (route) => {
-        requested.push(requestedDate(route.request()));
-        if (healthy) return fulfillOpenSlots(route);
-        await mode.fail(route);
-      });
-      await expect.poll(() => requested.length).toBeGreaterThan(0);
+      const api = await openFailingBookingPage(page, baseURL, mode.fail);
       await settleFrames(page);
 
       await expect(page.getByText(/could(n['’]t| not) load|unable to load|temporarily unavailable/i)).toBeVisible();
@@ -101,14 +121,14 @@ test.describe('/book when the slots API fails', () => {
       await expect(checkoutButton(page)).toBeEnabled();
 
       // Retry reloads departures for the same date once healthy again.
-      healthy = true;
-      const firstDate = requested[0]!;
-      const countBeforeRetry = requested.length;
+      api.setHealthy();
+      const firstDate = api.requested[0]!;
+      const countBeforeRetry = api.requested.length;
       const retry = page.getByRole('button', { name: /retry|try again/i });
       await expect(retry).toBeVisible();
       await retry.click();
-      await expect.poll(() => requested.length).toBeGreaterThan(countBeforeRetry);
-      expect(requested.at(-1)).toBe(firstDate);
+      await expect.poll(() => api.requested.length).toBeGreaterThan(countBeforeRetry);
+      expect(api.requested.at(-1)).toBe(firstDate);
       await expectDepartureSelected(page);
     });
   }
@@ -118,19 +138,7 @@ test.describe('/book when the slots API fails', () => {
       page,
       baseURL,
     }) => {
-      let healthy = false;
-      let failuresServed = 0;
-      await openBookingPage(
-        page,
-        baseURL,
-        async (route) => {
-          if (healthy) return fulfillOpenSlots(route);
-          await mode.fail(route);
-          failuresServed += 1;
-        },
-        { view: 'wizard' }
-      );
-      await expect.poll(() => failuresServed).toBeGreaterThan(0);
+      const api = await openFailingBookingPage(page, baseURL, mode.fail, { view: 'wizard' });
 
       // The wizard owns the same failure contract as the storefront: an alert, never a sold-out day.
       const failed = page.locator('[data-wizard-slots-failed]');
@@ -138,7 +146,7 @@ test.describe('/book when the slots API fails', () => {
       await expect(page.getByText(/no open runway slots/i)).toBeHidden();
       await expect(page.locator('[data-wizard-try-duration]')).toHaveCount(0);
 
-      healthy = true;
+      api.setHealthy();
       const recovered = page.waitForResponse((response) => isSlotsApi(new URL(response.url())));
       await failed.getByRole('button', { name: 'Try again' }).click();
       await recovered;
@@ -148,16 +156,9 @@ test.describe('/book when the slots API fails', () => {
   }
 
   test('recovers when the customer picks another date once the API is healthy again', async ({ page, baseURL }) => {
-    let healthy = false;
-    let failuresServed = 0;
-    await openBookingPage(page, baseURL, async (route) => {
-      if (healthy) return fulfillOpenSlots(route);
-      await failWith500(route);
-      failuresServed += 1;
-    });
-    await expect.poll(() => failuresServed).toBeGreaterThan(0);
+    const api = await openFailingBookingPage(page, baseURL, failWith500);
     await expect(page.getByTestId('booking-next-day')).toBeVisible();
-    healthy = true;
+    api.setHealthy();
     const targetDate = addDays(await selectedCalendarDate(page), 7);
     const recovered = page.waitForResponse((response) => isSlotsApi(new URL(response.url())) && requestedDate(response.request()) === targetDate);
 

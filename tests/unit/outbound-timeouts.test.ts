@@ -1,4 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchNewestGoogleReviews } from '@/lib/reviews/google-reviews-source';
+import { isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
+import { resetWixBookingsReaderAuthForTests } from '@/lib/wix/bookings-reader';
+import { createWixClient, resetWixClientForTests, warmWixVisitorAuth, WixApiError, wixPost } from '@/lib/wix/client';
+import { WixUpstreamError } from '@/lib/wix/managed-app-auth';
+import { getWixMemberIdentity, WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
+import { listWixMemberBookings } from '@/lib/wix/member-bookings';
+import { paginateWixCursor, paginateWixOffset } from '@/lib/wix/pagination';
 import { createWixMockRouter, jsonResponse, makeGoogleReview, stubManagedWixEnv } from './_support/wix-mock-harness';
 
 const VALID_MEMBER_TOKEN = 'wix-member-token.' + 'x'.repeat(96);
@@ -15,7 +23,6 @@ afterEach(() => {
 describe('wixPost', () => {
   it('applies read deadline signal to OAuth and REST, omits signal for writes, and maps timeouts (read & OAuth stall) to 504 WixApiError', async () => {
     const spy = vi.spyOn(AbortSignal, 'timeout');
-    const { createWixClient, resetWixClientForTests, WixApiError, wixPost } = await import('@/lib/wix/client');
 
     // Read with deadline
     resetWixClientForTests();
@@ -65,7 +72,6 @@ describe('wixPost', () => {
         return jsonResponse({ auth: c.headers.authorization });
       },
     });
-    const { createWixClient, resetWixClientForTests, warmWixVisitorAuth, wixPost } = await import('@/lib/wix/client');
     resetWixClientForTests();
 
     await warmWixVisitorAuth(8_000);
@@ -87,20 +93,17 @@ describe('Wix member & Google reads deadlines', () => {
   it('enforces 5s member auth deadline, 8s member calendar deadline, and single OAuth warm-up before member fan-out', async () => {
     const spy = vi.spyOn(AbortSignal, 'timeout');
     const authWix = createWixMockRouter({ membersMy: () => { throw timeoutError(); } });
-    const { getWixMemberIdentity, WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
     await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).rejects.toBeInstanceOf(WixMemberAuthUnavailableError);
     expect(spy).toHaveBeenCalledWith(5_000);
     expect(authWix.calls[0]?.signal).toBeInstanceOf(AbortSignal);
 
     const calWix = createWixMockRouter({ fallback: () => jsonResponse({ events: [] }) });
-    const { listWixMemberBookings } = await import('@/lib/wix/member-bookings');
     await listWixMemberBookings(VALID_MEMBER_TOKEN, new Date('2026-11-10T12:00:00Z'));
     expect(spy).toHaveBeenCalledWith(8_000);
     for (const c of calWix.calls) expect(c.signal).toBeInstanceOf(AbortSignal);
 
     vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
     stubManagedWixEnv();
-    const { resetWixBookingsReaderAuthForTests } = await import('@/lib/wix/bookings-reader');
     resetWixBookingsReaderAuthForTests();
     const fanoutWix = createWixMockRouter({
       oauthToken: 'managed-token-once',
@@ -115,7 +118,6 @@ describe('Wix member & Google reads deadlines', () => {
   });
 
   it('asks Google Places and Cloud Translation with a deadline', async () => {
-    const { fetchNewestGoogleReviews } = await import('@/lib/reviews/google-reviews-source');
     const fetchImpl = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
       String(url).includes('translate')
         ? jsonResponse({ data: { translations: [{ translatedText: 'translated', detectedSourceLanguage: 'en' }] } })
@@ -133,8 +135,6 @@ describe('Wix pagination helpers (cursor & offset)', () => {
   it('checkDeadline allows page 0 and stops page > 0 with stopOnTimeout, else throws 504', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-10T10:00:00.000Z'));
-    const { paginateWixCursor } = await import('@/lib/wix/pagination');
-    const { WixUpstreamError } = await import('@/lib/wix/managed-app-auth');
 
     const pages: number[] = [];
     const stopped = await paginateWixCursor({
@@ -163,9 +163,6 @@ describe('Wix pagination helpers (cursor & offset)', () => {
   });
 
   it('paginateWixCursor handles blank nextCursor (strict 502 vs non-strict truncated), maxPages, and result.stop', async () => {
-    const { paginateWixCursor } = await import('@/lib/wix/pagination');
-    const { WixUpstreamError } = await import('@/lib/wix/managed-app-auth');
-
     // hasNext: true with blank nextCursor -> non-strict truncates, strict throws 502
     const blankNonStrict = await paginateWixCursor({
       maxPages: 3,
@@ -210,8 +207,6 @@ describe('Wix pagination helpers (cursor & offset)', () => {
   it('paginateWixOffset compares advanceByCount vs page * pageSize, plus stop/truncation/timeout', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-10T10:00:00.000Z'));
-    const { paginateWixOffset } = await import('@/lib/wix/pagination');
-    const { WixUpstreamError } = await import('@/lib/wix/managed-app-auth');
 
     const countOffsets: number[] = [];
     const byCount = await paginateWixOffset({
@@ -263,8 +258,6 @@ describe('Wix pagination helpers (cursor & offset)', () => {
 
 describe('sendgrid-transport', () => {
   it('evaluates SENDGRID_API_KEY lazily, strips subject newlines, and trims Authorization key', async () => {
-    const { isSendgridConfiguredNow, sendSendgridMail } = await import('@/lib/sendgrid-transport');
-
     vi.stubEnv('SENDGRID_API_KEY', '');
     expect(isSendgridConfiguredNow()).toBe(false);
     vi.stubEnv('SENDGRID_API_KEY', 'SG.fixture-key');

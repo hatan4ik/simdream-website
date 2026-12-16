@@ -38,6 +38,9 @@ vi.mock('@/lib/wix/plans', async (original) => ({
   createPlanCheckoutUrl: throttleMocks.createPlanCheckoutUrl,
 }));
 
+import { GET as subscriptionCheckoutGet, POST as subscriptionCheckoutPost } from '@/app/api/subscriptions/checkout/route';
+import { POST as bookingCheckoutPost } from '@/app/api/wix/bookings/checkout/route';
+import { checkRateLimitScope } from '@/lib/security/throttle';
 import { resolveWixBookingCheckout, wixBookingCheckoutSchema, WixBookingUnavailableError } from '@/lib/wix/booking-checkout';
 
 const DRAFT_INPUT = {
@@ -219,13 +222,12 @@ describe('POST /api/wix/bookings/checkout validation and guards', () => {
     ['unknown add-on', { Origin: THROTTLE_ORIGIN }, { packageId: 'pkg-captain-60', bookingDate: '2027-01-10', startTime: '10:00', addonIds: ['addon-bogus'] }, 400],
     ['PRO add-on', { Origin: THROTTLE_ORIGIN }, { packageId: 'pkg-pro-60', bookingDate: '2027-01-10', startTime: '10:00', addonIds: ['addon-cold-dark'] }, 400],
   ])('rejects %s with HTTP %i', async (_label, headers, body, status) => {
-    const { POST } = await import('@/app/api/wix/bookings/checkout/route');
     const req = new Request(`${THROTTLE_ORIGIN}/api/wix/bookings/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(body),
     });
-    expect((await POST(req)).status).toBe(status);
+    expect((await bookingCheckoutPost(req)).status).toBe(status);
   });
 
   it('enforces the 2-mission-addon cap and rejects pkg-promo-45 on Wed–Sat before any Wix fetch', async () => {
@@ -270,32 +272,30 @@ describe('Wix checkout start throttling', () => {
   afterEach(() => { throttleMocks.mockBookingResolve = false; vi.useRealTimers(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
   it('throttles POST /api/wix/bookings/checkout per-IP (30/10m), ignores schema 400s, and caps unknown clients at 240', async () => {
-    const { POST } = await import('@/app/api/wix/bookings/checkout/route');
-    await repeatStatus(30, () => POST(bookingRequest(ADDRESS_A)), 200);
-    const refused = await POST(bookingRequest(ADDRESS_A));
+    await repeatStatus(30, () => bookingCheckoutPost(bookingRequest(ADDRESS_A)), 200);
+    const refused = await bookingCheckoutPost(bookingRequest(ADDRESS_A));
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
     expect(await refused.json()).toEqual({ error: 'Too many checkout attempts. Please wait and try again.' });
     expect(throttleMocks.resolveWixBookingCheckout).toHaveBeenCalledTimes(30);
-    expect((await POST(bookingRequest(ADDRESS_B))).status).toBe(200);
+    expect((await bookingCheckoutPost(bookingRequest(ADDRESS_B))).status).toBe(200);
 
     vi.setSystemTime(new Date('2026-11-01T10:10:00Z'));
-    await repeatStatus(40, () => POST(bookingRequest(ADDRESS_A, { packageId: '' })), 400);
-    expect((await POST(bookingRequest(ADDRESS_A))).status).toBe(200);
+    await repeatStatus(40, () => bookingCheckoutPost(bookingRequest(ADDRESS_A, { packageId: '' })), 400);
+    expect((await bookingCheckoutPost(bookingRequest(ADDRESS_A))).status).toBe(200);
 
     resetInMemoryRateLimitsForTests();
-    await repeatStatus(240, () => POST(bookingRequest()), 200);
-    expect((await POST(bookingRequest())).status).toBe(429);
+    await repeatStatus(240, () => bookingCheckoutPost(bookingRequest()), 200);
+    expect((await bookingCheckoutPost(bookingRequest())).status).toBe(429);
   });
 
   it('throttles /api/subscriptions/checkout (10/10m), redirects page/form posts, rejects JSON/member with 429, and ignores unknown plans', async () => {
-    const { GET, POST } = await import('@/app/api/subscriptions/checkout/route');
-    await repeatStatus(10, () => POST(subscriptionJson(ADDRESS_A)), 200);
-    const refused = await POST(subscriptionJson(ADDRESS_A));
+    await repeatStatus(10, () => subscriptionCheckoutPost(subscriptionJson(ADDRESS_A)), 200);
+    const refused = await subscriptionCheckoutPost(subscriptionJson(ADDRESS_A));
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
     expect([throttleMocks.resolveWixPlanId.mock.calls.length, throttleMocks.createPlanCheckoutUrl.mock.calls.length]).toEqual([10, 10]);
-    expect((await POST(subscriptionJson(ADDRESS_B))).status).toBe(200);
+    expect((await subscriptionCheckoutPost(subscriptionJson(ADDRESS_B))).status).toBe(200);
 
     const formPost = new NextRequest(`${THROTTLE_ORIGIN}/api/subscriptions/checkout`, {
       method: 'POST', headers: { accept: 'text/html', 'content-type': 'application/x-www-form-urlencoded', ...ADDRESS_A },
@@ -305,27 +305,26 @@ describe('Wix checkout start throttling', () => {
       method: 'POST', headers: { 'content-type': 'application/json', ...ADDRESS_A },
       body: JSON.stringify({ planId: 'flight-foundations-5x60', wixMemberCheckout: true }),
     });
-    const pageRes = await POST(formPost);
+    const pageRes = await subscriptionCheckoutPost(formPost);
     expect(pageRes.status).toBe(303);
     expect(pageRes.headers.get('location')).toContain('/contact?subject=subscription&plan=flight-foundations-5x60');
-    expect((await POST(memberCall)).status).toBe(429);
+    expect((await subscriptionCheckoutPost(memberCall)).status).toBe(429);
 
     resetInMemoryRateLimitsForTests();
-    for (let i = 0; i < 10; i += 1) expect((await GET(subscriptionPage(ADDRESS_A))).headers.get('location')).toBe('https://checkout.wix.com/plan');
-    const throttledGet = await GET(subscriptionPage(ADDRESS_A));
+    for (let i = 0; i < 10; i += 1) expect((await subscriptionCheckoutGet(subscriptionPage(ADDRESS_A))).headers.get('location')).toBe('https://checkout.wix.com/plan');
+    const throttledGet = await subscriptionCheckoutGet(subscriptionPage(ADDRESS_A));
     expect(throttledGet.status).toBe(303);
     expect(throttledGet.headers.get('location')).toContain('/contact?subject=subscription&plan=flight-foundations-5x60');
 
     resetInMemoryRateLimitsForTests();
-    await repeatStatus(20, () => POST(subscriptionJson(ADDRESS_A, 'no-such-plan')), 400);
-    expect((await POST(subscriptionJson(ADDRESS_A))).status).toBe(200);
+    await repeatStatus(20, () => subscriptionCheckoutPost(subscriptionJson(ADDRESS_A, 'no-such-plan')), 400);
+    expect((await subscriptionCheckoutPost(subscriptionJson(ADDRESS_A))).status).toBe(200);
   });
 
   it('collapses spoofed x-forwarded-for in production without IP header, isolates scopes, and enforces 25/60s wix-slots-read-ip burst cap', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('RATE_LIMIT_CLIENT_IP_HEADER', '');
     vi.stubEnv('VERCEL', '');
-    const { checkRateLimitScope } = await import('@/lib/security/throttle');
 
     for (let i = 0; i < 240; i += 1) {
       expect((await checkRateLimitScope(bookingRequest({ 'x-forwarded-for': `198.51.100.${i % 250}` }), 'wix-booking-checkout-ip')).allowed).toBe(true);
@@ -335,11 +334,9 @@ describe('Wix checkout start throttling', () => {
     expect(refused.retryAfterSeconds).toBeGreaterThan(0);
 
     resetInMemoryRateLimitsForTests();
-    const booking = await import('@/app/api/wix/bookings/checkout/route');
-    const subscription = await import('@/app/api/subscriptions/checkout/route');
-    expect((await booking.POST(bookingRequest(ADDRESS_A))).status).toBe(200);
-    await repeatStatus(60, () => subscription.POST(subscriptionJson(ADDRESS_A)), 200);
-    expect((await subscription.POST(subscriptionJson(ADDRESS_A))).status).toBe(429);
+    expect((await bookingCheckoutPost(bookingRequest(ADDRESS_A))).status).toBe(200);
+    await repeatStatus(60, () => subscriptionCheckoutPost(subscriptionJson(ADDRESS_A)), 200);
+    expect((await subscriptionCheckoutPost(subscriptionJson(ADDRESS_A))).status).toBe(429);
 
     vi.unstubAllEnvs();
     resetInMemoryRateLimitsForTests();

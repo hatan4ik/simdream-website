@@ -124,70 +124,63 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
         '/gifts',
       ]);
 
-      const [offers, reviews, worldTrios, daytime, crewClub, pro, blogStory, gifts] = copy.slides;
-
-      const offersText = `${offers.tag} ${offers.headline} ${offers.subline}`;
-      expect(offers.external).toBe(false);
-      expect(offers.preLocalized).toBe(false);
-      expect(offersText).toContain(`${BIRTHDAY_60M_DISCOUNT_PERCENT}%–${BIRTHDAY_DISCOUNT_PERCENT}%`);
-      expect(offersText).toContain('BRAVO15');
-      expect(offersText).toContain(String(CAPTAIN_PKG.durationMinutes));
-      expect(offersText).toContain(String(GRAND_PKG.durationMinutes));
-      expect(offersText).toContain(String(ULTIMATE_PKG.durationMinutes));
-
-      const reviewsText = `${reviews.tag} ${reviews.headline} ${reviews.subline} ${reviews.cta}`;
-      expect(reviews.external).toBe(true);
-      expect(reviews.accent).toBe('amber');
-      expect(reviews.imageSrc).toBe('/media/cockpit/captain-mentorship.webp');
-      expect(reviewsText).toContain(`${expectedRating} ★`);
-      expect(reviewsText).toContain(expectedCount);
-      expect(reviewsText).toContain('SimDream');
-      expect(reviewsText).toMatch(/Google/i);
-
-      const worldTriosText = `${worldTrios.tag} ${worldTrios.headline} ${worldTrios.subline} ${worldTrios.cta}`;
-      expect(worldTrios.external).toBe(false);
-      expect(worldTrios.imageSrc).toBe('/media/cockpit/alpine-approach.webp');
-      expect(worldTriosText).toContain('World Trio');
-      expect(worldTriosText).toContain(String(WORLD_ROUTES_META.length));
       const expectedAirportsCount = language === 'fr' ? '24 000+' : language === 'de' ? '24.000+' : '24,000+';
-      expect(worldTriosText).toContain(expectedAirportsCount);
-      expect(worldTriosText).toContain(String(CAPTAIN_PKG.durationMinutes));
+      const slideExpectations: Array<{
+        index: number;
+        attrs?: Partial<(typeof copy.slides)[number]>;
+        contains: string[];
+        matches?: RegExp[];
+      }> = [
+        {
+          index: 0,
+          attrs: { external: false, preLocalized: false },
+          contains: [`${BIRTHDAY_60M_DISCOUNT_PERCENT}%–${BIRTHDAY_DISCOUNT_PERCENT}%`, 'BRAVO15', String(CAPTAIN_PKG.durationMinutes), String(GRAND_PKG.durationMinutes), String(ULTIMATE_PKG.durationMinutes)],
+        },
+        {
+          index: 1,
+          attrs: { external: true, accent: 'amber', imageSrc: '/media/cockpit/captain-mentorship.webp' },
+          contains: [`${expectedRating} ★`, expectedCount, 'SimDream'],
+          matches: [/Google/i],
+        },
+        {
+          index: 2,
+          attrs: { external: false, imageSrc: '/media/cockpit/alpine-approach.webp' },
+          contains: ['World Trio', String(WORLD_ROUTES_META.length), expectedAirportsCount, String(CAPTAIN_PKG.durationMinutes)],
+        },
+        {
+          index: 3,
+          attrs: { imageSrc: '/media/cockpit/final-approach-poster.webp' },
+          contains: [String(DAYTIME_PKG.durationMinutes), formatWholeIls(DAYTIME_PKG.priceIls), '10:00–18:00', String(DAYTIME_PKG.guestSeats)],
+        },
+        {
+          index: 4,
+          contains: ['SimDream', '₪1', String(POINTS_PER_ILS_SPENT), `${CURRENCY_BONUS_MULTIPLIER}×`, String(CURRENCY_BONUS_DAYS), formatWholeIls(WINGMAN_FRIEND_PROMO_ILS), formatWholeIls(WINGMAN_REFERRER_GIFTCARD_ILS)],
+        },
+        {
+          index: 5,
+          contains: ['PRO', 'Raw Data', 'V1', 'ILS', 'EL AL · Arkia · Ryanair'],
+        },
+        {
+          index: 6,
+          attrs: { external: false, preLocalized: true, imageSrc: '/media/cockpit/final-approach-poster.webp' },
+          contains: ['SimDream'],
+        },
+        {
+          index: 7,
+          attrs: { imageSrc: '/media/cockpit/captain-seat-daylight.webp' },
+          contains: ['Boeing 737 MAX', `${GIFT_MIN_ILS}–${GIFT_MAX_ILS}`, String(DAYTIME_PKG.guestSeats)],
+        },
+      ];
 
-      const daytimeText = `${daytime.tag} ${daytime.headline} ${daytime.subline}`;
-      expect(daytime.imageSrc).toBe('/media/cockpit/final-approach-poster.webp');
-      expect(daytimeText).toContain(String(DAYTIME_PKG.durationMinutes));
-      expect(daytimeText).toContain(formatWholeIls(DAYTIME_PKG.priceIls));
-      expect(daytimeText).toContain('10:00–18:00');
-      expect(daytimeText).toContain(String(DAYTIME_PKG.guestSeats));
-
-      const crewText = `${crewClub.tag} ${crewClub.headline} ${crewClub.subline}`;
-      expect(crewText).toContain('SimDream');
-      expect(crewText).toContain('₪1');
-      expect(crewText).toContain(String(POINTS_PER_ILS_SPENT));
-      expect(crewText).toContain(`${CURRENCY_BONUS_MULTIPLIER}×`);
-      expect(crewText).toContain(String(CURRENCY_BONUS_DAYS));
-      expect(crewText).toContain(formatWholeIls(WINGMAN_FRIEND_PROMO_ILS));
-      expect(crewText).toContain(formatWholeIls(WINGMAN_REFERRER_GIFTCARD_ILS));
-
-      const proText = `${pro.tag} ${pro.headline} ${pro.subline}`;
-      expect(proText).toContain('PRO');
-      expect(proText).toContain('Raw Data');
-      expect(proText).toContain('V1');
-      expect(proText).toContain('ILS');
-      expect(proText).toContain('EL AL · Arkia · Ryanair');
-
-      const blogText = `${blogStory.tag} ${blogStory.headline} ${blogStory.subline} ${blogStory.cta}`;
-      expect(blogStory.external).toBe(false);
-      expect(blogStory.preLocalized).toBe(true);
-      expect(blogStory.imageSrc).toBe('/media/cockpit/final-approach-poster.webp');
-      expect(blogText).toContain('SimDream');
-
-      const giftsText = `${gifts.tag} ${gifts.headline} ${gifts.subline}`;
-      expect(gifts.imageSrc).toBe('/media/cockpit/captain-seat-daylight.webp');
-      expect(giftsText).toContain('Boeing 737 MAX');
-      expect(giftsText).toContain(`${GIFT_MIN_ILS}–${GIFT_MAX_ILS}`);
-      expect(giftsText).toContain(String(DAYTIME_PKG.guestSeats));
-      expect(giftsText, `Slide 8 (${language}) 2–5 year validity`).not.toMatch(
+      for (const spec of slideExpectations) {
+        const slide = copy.slides[spec.index]!;
+        const text = `${slide.tag} ${slide.headline} ${slide.subline} ${slide.cta}`;
+        if (spec.attrs) expect(slide, `${language}[${spec.index}]`).toMatchObject(spec.attrs);
+        for (const token of spec.contains) expect(text, `${language}[${spec.index}]`).toContain(token);
+        for (const re of spec.matches ?? []) expect(text, `${language}[${spec.index}]`).toMatch(re);
+      }
+      const gifts = copy.slides[7]!;
+      expect(`${gifts.tag} ${gifts.headline} ${gifts.subline}`, `Slide 8 (${language}) 2–5 year validity`).not.toMatch(
         /never expires|ללא תפוגה|без срока|sans expiration|بلا انتهاء|sin caducidad|ohne verfall/i
       );
       expect(gifts.tag, `Slide 8 tag (${language}) mentions 2–5 years`).toContain('2–5');

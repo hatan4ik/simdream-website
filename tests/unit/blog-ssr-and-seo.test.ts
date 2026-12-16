@@ -250,86 +250,58 @@ describe('blog-seo.json registry & short canonical URLs', () => {
     expect(await loadBlogSeoData()).toBe(await loadBlogSeoData());
   });
 
-  it('fetches blog-posts.json, blog-seo.json, and blog-slug-map.json from NEXT_PUBLIC_APP_URL when local public/ disk is absent', async () => {
-    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/');
-    const slugMapPayload = {
-      bySlug: { 'legacy-test-slug': { translationId: '67660d2d-af7a-402d-b9db-408e73d5c114', language: 'en' } },
-      byTranslationId: {},
-    };
-    const fetchMock = vi.fn(async (url: string) => {
-      if (url.endsWith('/data/blog-posts.json')) return Response.json([makeBlogPost({ id: 'p1', slug: 'test-post', title: 'Test', excerpt: 'Excerpt' })]);
-      if (url.endsWith('/data/blog-seo.json')) return Response.json(makeSeoPayload('tid-1'));
-      if (url.endsWith('/data/blog-slug-map.json')) return Response.json(slugMapPayload);
+  const makeBlogStaticFetch = (prefix: string, id: string, legacySlug: string, lang: string, tid: string) =>
+    vi.fn(async (url: string) => {
+      if (url === `${prefix}/data/blog-posts.json`) return Response.json([makeBlogPost({ id, slug: `${id}-slug`, title: 'Static Post', excerpt: 'Excerpt' })]);
+      if (url === `${prefix}/data/blog-seo.json`) return Response.json(makeSeoPayload(tid));
+      if (url === `${prefix}/data/blog-slug-map.json`) {
+        return Response.json({ bySlug: { [legacySlug]: { translationId: '67660d2d-af7a-402d-b9db-408e73d5c114', language: lang } }, byTranslationId: {} });
+      }
       return new Response('not found', { status: 404 });
     });
-    vi.stubGlobal('fetch', fetchMock);
+
+  it('fetches blog static JSON via HTTP or Cloudflare ASSETS when disk is absent, and logs warnings on failover errors', async () => {
+    const appOrigin = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', `${appOrigin}/`);
+    const httpFetch = makeBlogStaticFetch(appOrigin, 'p1', 'legacy-test-slug', 'en', 'tid-1');
+    vi.stubGlobal('fetch', httpFetch);
 
     await withDiskAbsent(async ({ blogPosts, blogSeo, blogLegacySlugs }) => {
       expect(await blogPosts.loadBlogPosts()).toHaveLength(1);
       expect(await blogSeo.loadBlogSeoData()).toHaveProperty('tid-1');
-      expect(await blogLegacySlugs.getShortSlugMatch('legacy-test-slug')).toMatchObject({
-        shortSlug: 'aircraft-systems-guide',
-        language: 'en',
-        isLegacy: true,
-      });
-      expect(fetchMock).toHaveBeenCalledWith(
-        'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/blog-posts.json',
-        expect.objectContaining({ redirect: 'error' })
-      );
-      expect(fetchMock).toHaveBeenCalledWith(
-        'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/blog-seo.json',
-        expect.objectContaining({ redirect: 'error' })
-      );
-      expect(fetchMock).toHaveBeenCalledWith(
-        'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/blog-slug-map.json',
-        expect.objectContaining({ redirect: 'error' })
-      );
+      expect(await blogLegacySlugs.getShortSlugMatch('legacy-test-slug')).toMatchObject({ shortSlug: 'aircraft-systems-guide', language: 'en', isLegacy: true });
+      for (const file of ['blog-posts.json', 'blog-seo.json', 'blog-slug-map.json']) {
+        expect(httpFetch).toHaveBeenCalledWith(`${appOrigin}/data/${file}`, expect.objectContaining({ redirect: 'error' }));
+      }
     });
-  });
 
-  it('prefers Cloudflare ASSETS binding over HTTP fallback and logs warnings on fallback errors', async () => {
-    const slugMapPayload = {
-      bySlug: { 'cf-legacy-slug': { translationId: '67660d2d-af7a-402d-b9db-408e73d5c114', language: 'fr' } },
-      byTranslationId: {},
-    };
-    const assetsFetch = vi.fn(async (url: string) => {
-      if (url === 'https://assets.local/data/blog-posts.json') return Response.json([makeBlogPost({ id: 'cf-1', slug: 'cf-post', title: 'CF Post', excerpt: 'CF Excerpt' })]);
-      if (url === 'https://assets.local/data/blog-seo.json') return Response.json(makeSeoPayload('cf-tid'));
-      if (url === 'https://assets.local/data/blog-slug-map.json') return Response.json(slugMapPayload);
-      return new Response('not found', { status: 404 });
-    });
+    const assetsFetch = makeBlogStaticFetch('https://assets.local', 'cf-1', 'cf-legacy-slug', 'fr', 'cf-tid');
     (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
-    const httpFetch = vi.fn();
-    vi.stubGlobal('fetch', httpFetch);
+    const fallbackHttp = vi.fn();
+    vi.stubGlobal('fetch', fallbackHttp);
 
     await withDiskAbsent(async ({ blogPosts, blogSeo, blogLegacySlugs }) => {
-      const posts = await blogPosts.loadBlogPosts();
-      expect(posts).toHaveLength(1);
-      expect(posts[0]?.id).toBe('cf-1');
+      expect((await blogPosts.loadBlogPosts())[0]?.id).toBe('cf-1');
       expect(await blogSeo.loadBlogSeoData()).toHaveProperty('cf-tid');
-      expect(await blogLegacySlugs.getShortSlugMatch('cf-legacy-slug')).toMatchObject({
-        shortSlug: 'aircraft-systems-guide',
-        language: 'fr',
-        isLegacy: true,
-      });
-      expect(assetsFetch).toHaveBeenCalledWith('https://assets.local/data/blog-posts.json');
-      expect(assetsFetch).toHaveBeenCalledWith('https://assets.local/data/blog-seo.json');
-      expect(assetsFetch).toHaveBeenCalledWith('https://assets.local/data/blog-slug-map.json');
-      expect(httpFetch).not.toHaveBeenCalled();
+      expect(await blogLegacySlugs.getShortSlugMatch('cf-legacy-slug')).toMatchObject({ shortSlug: 'aircraft-systems-guide', language: 'fr', isLegacy: true });
+      for (const file of ['blog-posts.json', 'blog-seo.json', 'blog-slug-map.json']) {
+        expect(assetsFetch).toHaveBeenCalledWith(`https://assets.local/data/${file}`);
+      }
+      expect(fallbackHttp).not.toHaveBeenCalled();
 
       blogPosts.resetBlogPostsCacheForTests();
       blogSeo.resetBlogSeoCacheForTests();
       blogLegacySlugs.resetBlogSlugMapCacheForTests();
       delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
-      httpFetch.mockRejectedValue(new Error('network down'));
+      fallbackHttp.mockRejectedValue(new Error('network down'));
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       expect(await blogPosts.loadBlogPosts()).toEqual([]);
       expect(await blogSeo.loadBlogSeoData()).toBeNull();
       expect(await blogLegacySlugs.loadBlogSlugMap()).toBeNull();
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[blog-posts]'), 'network down');
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[blog-seo]'), 'network down');
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[blog-slug-map]'), 'network down');
+      for (const tag of ['[blog-posts]', '[blog-seo]', '[blog-slug-map]']) {
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(tag), 'network down');
+      }
     });
   });
 });

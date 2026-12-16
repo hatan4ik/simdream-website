@@ -63,6 +63,14 @@ const cachedAt = new Map<ReviewLanguage, number>();
 const snapshotRequests = new Map<ReviewLanguage, Promise<LiveGoogleReviewsSnapshot | null>>();
 const nextPageRequests = new Map<string, Promise<LiveGoogleReviewsSnapshot | null>>();
 
+/** Clears module-scoped review caches between unit tests without reloading modules. */
+export function resetGoogleReviewsHookForTests(): void {
+  cachedSnapshots.clear();
+  cachedAt.clear();
+  snapshotRequests.clear();
+  nextPageRequests.clear();
+}
+
 /** A feed is usable when Google supplied a rating and a count; the review texts may be absent. */
 function isUsableFeed(value: unknown): value is GoogleReviewsFeed {
   if (!value || typeof value !== 'object') return false;
