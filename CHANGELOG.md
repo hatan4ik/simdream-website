@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.80.2](https://github.com/hatan4ik/simdream-website/compare/v1.80.1...v1.80.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **refund,wix,scheduler:** resolve Wave-9 Must-Fix items [#1](https://github.com/hatan4ik/simdream-website/issues/1)-[#7](https://github.com/hatan4ik/simdream-website/issues/7) ([#721](https://github.com/hatan4ik/simdream-website/issues/721)) ([3278f50](https://github.com/hatan4ik/simdream-website/commit/3278f5037b415886c4641133681c7e83b3e628de))
+
 ## [1.80.1](https://github.com/hatan4ik/simdream-website/compare/v1.80.0...v1.80.1) (2026-12-16)
 
 
