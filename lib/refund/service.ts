@@ -22,6 +22,9 @@ import {
   type RefundProductKind,
   type RefundPurchaseChannel,
   type RefundReason,
+  type RefundStaffFlag,
+  type SubscriptionAudience,
+  type SubscriptionSessionMinutes,
 } from './policy';
 import { staffNoticeHtml } from './staff-notice';
 import {
@@ -239,6 +242,10 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
   }
 
   let verification: RefundVerification = 'unverified';
+  let effectiveProductKind: RefundProductKind = submission.productKind;
+  let productKindMismatch = false;
+  let detectedSubAudience: SubscriptionAudience | null = null;
+  let detectedSubMinutes: SubscriptionSessionMinutes | null = null;
   let resolvedOrderDate = submission.orderDate ?? null;
   let resolvedPaidIls = submission.paidIls ?? null;
   let resolvedAlreadyRefundedIls = 0;
@@ -256,6 +263,15 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
         resolvedPaidIls = lookup.paidIls;
         resolvedAlreadyRefundedIls = lookup.alreadyRefundedIls;
         alreadyCanceled = lookup.alreadyCanceled;
+        if (lookup.detectedProductKind) {
+          if (submission.productKind !== lookup.detectedProductKind) productKindMismatch = true;
+          const keepVoucherBooking =
+            submission.productKind === 'voucher_booking' &&
+            (lookup.detectedProductKind === 'flight' || lookup.detectedProductKind === 'pro_flight');
+          if (!keepVoucherBooking) effectiveProductKind = lookup.detectedProductKind;
+        }
+        detectedSubAudience = lookup.detectedSubscriptionAudience ?? null;
+        detectedSubMinutes = lookup.detectedSubscriptionMinutes ?? null;
         if (lookup.sessionDate) {
           const submittedDateChanged = Boolean(submission.sessionDate && submission.sessionDate !== lookup.sessionDate);
           const submittedTimeChanged = Boolean(submission.sessionTime && submission.sessionTime !== lookup.sessionTime);
@@ -272,11 +288,21 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
   }
 
   const purchaseChannel: RefundPurchaseChannel = submission.purchaseChannel ?? 'distance';
-  const extendedConsumerRight = submission.extendedConsumerRight ?? false;
-  const subscriptionUsage = submission.productKind === 'subscription' ? (submission.subscription ?? null) : null;
+  const extendedConsumerRight = Boolean(submission.extendedConsumerRight) && purchaseChannel !== 'in_person';
+  const rawSub = effectiveProductKind === 'subscription' ? (submission.subscription ?? null) : null;
+  const subscriptionUsage = rawSub
+    ? {
+        audience: detectedSubAudience ?? rawSub.audience,
+        sessionMinutes: detectedSubMinutes ?? rawSub.sessionMinutes,
+        usedSessionsCount: rawSub.usedSessionsCount,
+      }
+    : null;
+  if (rawSub && (subscriptionUsage?.audience !== rawSub.audience || subscriptionUsage?.sessionMinutes !== rawSub.sessionMinutes)) {
+    productKindMismatch = true;
+  }
 
   const evaluation = evaluateRefundEligibility({
-    productKind: submission.productKind,
+    productKind: effectiveProductKind,
     purchaseChannel,
     extendedConsumerRight,
     reason: submission.reason,
@@ -284,11 +310,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     paidIls: resolvedPaidIls,
     alreadyRefundedIls: resolvedAlreadyRefundedIls > 0 ? resolvedAlreadyRefundedIls : null,
     alreadyCanceled,
-    sessionDateTime: resolvedSessionDate
-      ? resolvedSessionTime
-        ? `${resolvedSessionDate}T${resolvedSessionTime}`
-        : resolvedSessionDate
-      : null,
+    sessionDateTime: resolvedSessionDate ? (resolvedSessionTime ? `${resolvedSessionDate}T${resolvedSessionTime}` : resolvedSessionDate) : null,
     ...(subscriptionUsage && resolvedPaidIls !== null
       ? {
           subscription: {
@@ -300,12 +322,12 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
       : {}),
     requestedAt: now,
   });
-  if (verification === 'unverified' && !evaluation.staff.flags.includes('order_not_verified')) {
-    evaluation.staff.flags.push('order_not_verified');
-  }
-  if (sessionDateOverriddenFromOrder && !evaluation.staff.flags.includes('session_date_overridden_from_order')) {
-    evaluation.staff.flags.push('session_date_overridden_from_order');
-  }
+  const addFlag = (flag: RefundStaffFlag) => {
+    if (!evaluation.staff.flags.includes(flag)) evaluation.staff.flags.push(flag);
+  };
+  if (verification === 'unverified') addFlag('order_not_verified');
+  if (sessionDateOverriddenFromOrder) addFlag('session_date_overridden_from_order');
+  if (productKindMismatch) addFlag('order_product_kind_mismatch');
 
   const reference = generateRefundReference();
   const submittedAt = now.toISOString();
@@ -318,12 +340,8 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
       clauses: evaluation.clauses,
       alsoPossible: evaluation.alsoPossible,
       urgent: evaluation.staff.priority === 'urgent',
-      ...(evaluation.amounts.estimatedNetRefundIls !== undefined
-        ? { estimatedNetRefundIls: evaluation.amounts.estimatedNetRefundIls }
-        : {}),
-      ...(evaluation.amounts.cancellationFeeIls !== undefined
-        ? { cancellationFeeIls: evaluation.amounts.cancellationFeeIls }
-        : {}),
+      ...(evaluation.amounts.estimatedNetRefundIls !== undefined ? { estimatedNetRefundIls: evaluation.amounts.estimatedNetRefundIls } : {}),
+      ...(evaluation.amounts.cancellationFeeIls !== undefined ? { cancellationFeeIls: evaluation.amounts.cancellationFeeIls } : {}),
     },
     acknowledged: false,
   };
@@ -336,7 +354,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     id: reference,
     reference,
     clientRequestId: submission.clientRequestId,
-    productKind: submission.productKind,
+    productKind: effectiveProductKind,
     purchaseChannel,
     extendedConsumerRight,
     reason: submission.reason,

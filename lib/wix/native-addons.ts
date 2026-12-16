@@ -14,7 +14,7 @@
  * browser creates the booking, and both read this one map.
  */
 
-type AddOnGroupKind = 'mission' | 'trios' | 'guests';
+type AddOnGroupKind = 'mission' | 'trios' | 'guests' | 'clinical';
 
 interface WixNativeAddOnEntry {
   /** Wix Bookings add-on id. */
@@ -51,10 +51,11 @@ export const WIX_NATIVE_ADDON_ENTRIES: Readonly<Record<string, WixNativeAddOnEnt
   'addon-red-sea-rift': { id: 'e46805be-b353-4b96-9d61-bd7d4aa9a550', group: 'guests', durationBased: true },
   'addon-aegean-meltemi': { id: 'e6cdfede-f17c-4bd1-8159-cc024885419f', group: 'guests', durationBased: true },
   'addon-extra-seat': { id: 'fc135398-ed27-49e0-9505-3b7efa7f2502', group: 'guests', durationBased: false },
+  'addon-cbt-therapist': { id: '7f8391cd-bc98-400d-8862-032ec13f9fdb', group: 'clinical', durationBased: false },
 };
 
 /** SimDream package id → the add-on group ids of its Wix service, by group kind. */
-const GROUP_IDS_BY_PACKAGE: Readonly<Record<string, Readonly<Record<AddOnGroupKind, string>>>> = {
+const GROUP_IDS_BY_PACKAGE: Readonly<Record<string, Readonly<Partial<Record<AddOnGroupKind, string>>>>> = {
   'pkg-discovery-30': {
     mission: '8b1f7a06-b0bf-4bdc-992a-4bc42dacdb0c',
     trios: 'a87da7d1-7af5-43de-bb21-3662d6ebaefb',
@@ -80,6 +81,9 @@ const GROUP_IDS_BY_PACKAGE: Readonly<Record<string, Readonly<Record<AddOnGroupKi
     trios: 'c69ce01b-f72e-4027-8ec0-dd0d58c1523a',
     guests: '08c84946-5cd7-4090-8b33-13e839f68081',
   },
+  'pkg-fear-of-flying-90': {
+    clinical: '9d2c8058-cdd2-46b0-8f77-556e33a92eed',
+  },
 };
 
 interface ResolvedNativeAddOn {
@@ -94,7 +98,8 @@ function resolveNativeAddOns(packageId: string, addonIds: readonly string[] | un
   const resolved: ResolvedNativeAddOn[] = [];
   for (const simdreamId of new Set(addonIds ?? [])) {
     const entry = WIX_NATIVE_ADDON_ENTRIES[simdreamId];
-    if (entry) resolved.push({ simdreamId, entry, groupId: groups[entry.group] });
+    const groupId = entry ? groups[entry.group] : undefined;
+    if (entry && groupId) resolved.push({ simdreamId, entry, groupId });
   }
   return resolved;
 }

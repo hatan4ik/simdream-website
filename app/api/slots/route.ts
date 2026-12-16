@@ -4,7 +4,7 @@ import { isProduction } from '@/lib/config/server-env';
 import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { closeDepartedSlots, generateKantorovichSlots } from '@/lib/scheduler/kantorovich-engine';
-import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
+import { isAddonAllowedForPackage } from '@/lib/scheduler/mission-calculator';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
 import {
@@ -135,7 +135,7 @@ export async function GET(request: Request) {
       if (!selectedPkg || !wixServiceIdFor(selectedPkg.id)) {
         return NextResponse.json({ error: 'Use a valid packageId to load live departure slots.' }, { status: 400 });
       }
-      if (addonIds.length > 0 && !packageAllowsAddons(selectedPkg)) {
+      if (addonIds.some((id) => !isAddonAllowedForPackage(id, selectedPkg))) {
         return NextResponse.json({ error: 'Add-ons are not available for this package.' }, { status: 400 });
       }
       if (rawDuration !== null && addonIds.length === 0 && duration !== selectedPkg.durationMinutes) {

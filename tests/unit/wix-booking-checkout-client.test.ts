@@ -355,6 +355,27 @@ describe('Wix native booking checkout with native add-ons', () => {
     await prepareWixBookingCheckout(m2.client, BASE_INPUT);
     expect(m2.bodiesFor('/time-slots/get')[0]?.customerChoices).toBeUndefined();
     expect((m2.bodiesFor<{ booking: Record<string, unknown> }>('/bookings')[0])?.booking.bookedAddOns).toBeUndefined();
+
+    // Native CBT Therapist quantity add-on on Fear of Flying: booked natively, no Stores cart line item, no shipping checkout PATCH
+    const cbtMock = checkoutMock({ calculate: () => calculation('0', '1040.00') });
+    await expect(
+      prepareWixBookingCheckout(cbtMock.client, {
+        ...BASE_INPUT,
+        addonIds: ['addon-cbt-therapist'],
+        bookedAddOns: [{ id: '7f8391cd-bc98-400d-8862-032ec13f9fdb', groupId: '9d2c8058-cdd2-46b0-8f77-556e33a92eed', quantity: 1 }],
+        availabilityAddOnIds: [],
+        nativeAddonIds: ['addon-cbt-therapist'],
+      })
+    ).resolves.toEqual({ cartId: 'cart-1', price: { discountIls: 0, totalIls: 1040 } });
+    expect(cbtMock.bodiesFor('/time-slots/get')[0]?.customerChoices).toBeUndefined();
+    expect(cbtMock.bodiesFor<{ booking: { bookedAddOns: unknown } }>('/bookings')[0]!.booking.bookedAddOns).toEqual([
+      { id: '7f8391cd-bc98-400d-8862-032ec13f9fdb', groupId: '9d2c8058-cdd2-46b0-8f77-556e33a92eed', quantity: 1 },
+    ]);
+    expect(
+      cbtMock.bodiesFor<{ catalogItems: Array<{ catalogReference: { catalogItemId: string } }> }>('/ecom/v2/carts')[0]!
+        .catalogItems.map((i) => i.catalogReference.catalogItemId)
+    ).toEqual(['booking-1']);
+    expect(cbtMock.calls.some((c) => c.pathname.includes('/ecom/v1/checkouts/'))).toBe(false);
   });
 
   it('drops ghost Gift Card credit to 0 when a full-value coupon covers the cart after a Gift Card', async () => {

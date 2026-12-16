@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { israelTimeOf, israelToday } from '@/lib/scheduler/israel-clock';
 import { queryWixExtendedBookings } from '@/lib/wix/bookings-reader';
+import { WIX_BOOKINGS_APP_ID } from '@/lib/wix/cart-v2-shared';
 import {
   packageIdForWixService,
   subscriptionPassIdForWixPlan,
@@ -105,7 +106,10 @@ function kindFromServiceId(serviceId: string | undefined): 'flight' | 'pro_fligh
   return PRO_PACKAGE_IDS.has(packageId) ? 'pro_flight' : 'flight';
 }
 
-function detectProductKind(lineItems: WixLineItem[]): DetectedLookupProductKind | null {
+function detectProductKind(
+  lineItems: WixLineItem[],
+  resolvedBookingServiceId?: string | null
+): DetectedLookupProductKind | null {
   const found = new Set<DetectedLookupProductKind>();
   const groundSchoolId = wixGroundSchoolProductId();
 
@@ -132,6 +136,8 @@ function detectProductKind(lineItems: WixLineItem[]): DetectedLookupProductKind 
       if (serviceKind) found.add(serviceKind);
     }
   }
+  const resolvedBookingKind = kindFromServiceId(resolvedBookingServiceId ?? undefined);
+  if (resolvedBookingKind) found.add(resolvedBookingKind);
   return found.size === 1 ? [...found][0] : null;
 }
 
@@ -151,6 +157,20 @@ function detectSubscriptionSpec(
   return null;
 }
 
+function extractBookingId(item: WixLineItem): string {
+  if (item.bookingId?.trim()) return item.bookingId.trim();
+  const ref = item.catalogReference;
+  if (typeof ref?.options?.bookingId === 'string' && ref.options.bookingId.trim()) {
+    return ref.options.bookingId.trim();
+  }
+  const itemId = ref?.catalogItemId?.trim() ?? '';
+  const appId = ref?.appId?.trim() ?? '';
+  if (appId === WIX_BOOKINGS_APP_ID && itemId && !packageIdForWixService(itemId)) {
+    return itemId;
+  }
+  return '';
+}
+
 async function resolveSessionFromOrder(
   lineItems: WixLineItem[]
 ): Promise<{ sessionDate: string | null; sessionTime: string | null; serviceId: string | null }> {
@@ -163,19 +183,29 @@ async function resolveSessionFromOrder(
       }
     }
   }
-  const bookingId = lineItems
-    .map((item) => item.bookingId ?? (typeof item.catalogReference?.options?.bookingId === 'string' ? item.catalogReference.options.bookingId : ''))
-    .find((id) => id.trim() !== '')
-    ?.trim();
+  const bookingId = lineItems.map(extractBookingId).find((id) => id !== '');
   if (!bookingId) return { sessionDate: null, sessionTime: null, serviceId: null };
 
   try {
-    const { extendedBookings } = await queryWixExtendedBookings({ id: { $eq: bookingId } }, 5, 1, { allowTruncated: true });
+    const { extendedBookings } = await queryWixExtendedBookings(
+      { 'booking.id': { $eq: bookingId } },
+      5,
+      1,
+      { allowTruncated: true }
+    );
     const matched = extendedBookings.find(
       (entry) => (entry as { booking?: { id?: string } })?.booking?.id === bookingId
-    ) as { booking?: { id?: string; startDate?: string; bookedEntity?: { slot?: { serviceId?: string } } } } | undefined;
-    const startRaw = matched?.booking?.startDate;
-    const serviceId = matched?.booking?.bookedEntity?.slot?.serviceId ?? null;
+    ) as
+      | {
+          booking?: {
+            id?: string;
+            startDate?: string;
+            bookedEntity?: { slot?: { serviceId?: string; startDate?: string } };
+          };
+        }
+      | undefined;
+    const startRaw = matched?.booking?.startDate ?? matched?.booking?.bookedEntity?.slot?.startDate;
+    const serviceId = matched?.booking?.bookedEntity?.slot?.serviceId?.trim() || null;
     const instant = startRaw ? new Date(startRaw) : null;
     if (instant && !Number.isNaN(instant.getTime())) {
       return { sessionDate: israelToday(instant), sessionTime: israelTimeOf(instant), serviceId };
@@ -234,7 +264,7 @@ export async function lookupWixOrderForRefund(
     if (grossPaid <= 0 && !alreadyCanceled) return { status: 'not_found' };
 
     const sessionInfo = await resolveSessionFromOrder(match.lineItems);
-    const detectedProductKind = detectProductKind(match.lineItems) ?? kindFromServiceId(sessionInfo.serviceId ?? undefined);
+    const detectedProductKind = detectProductKind(match.lineItems, sessionInfo.serviceId);
     const detectedSubscription = detectedProductKind === 'subscription' ? detectSubscriptionSpec(match.lineItems) : null;
 
     return {

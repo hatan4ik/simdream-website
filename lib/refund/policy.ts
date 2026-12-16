@@ -85,6 +85,7 @@ export type RefundStaffFlag =
   | 'in_person_purchase'
   | 'voucher_booking_slot_cancel'
   | 'order_already_canceled'
+  | 'order_product_kind_mismatch'
   | 'subscription_check_used_sessions';
 
 export type RefundCoverage = 'explicit' | 'partial' | 'none';
@@ -254,5 +255,6 @@ export function computeSubscriptionRefund(
     if (price === undefined || !Number.isInteger(count) || (count as number) < 0) return null;
     usedValueIls += price * (count as number);
   }
-  return { usedValueIls, refundIls: Math.max(0, subscription.paidIls - usedValueIls) };
+  const refundIls = Math.max(0, Math.round((subscription.paidIls - usedValueIls) * 100) / 100);
+  return { usedValueIls, refundIls };
 }

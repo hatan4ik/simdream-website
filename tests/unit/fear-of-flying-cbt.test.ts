@@ -20,7 +20,13 @@ import { isMissionAddon, resolveMissionUpgradePromo } from '@/lib/scheduler/miss
 import { wixBookingCheckoutSchema } from '@/lib/wix/booking-checkout';
 import { WIX_ADDON_PRODUCT_IDS, wixAddonProductIdFor } from '@/lib/wix/catalog';
 import { isUnappliedLoyaltyClaim } from '@/lib/wix/loyalty-claim-pricing';
-import { WIX_NATIVE_ADDON_ENTRIES, wixCartAddonIds, wixNativeAddonIdsFor } from '@/lib/wix/native-addons';
+import {
+  WIX_NATIVE_ADDON_ENTRIES,
+  wixAvailabilityAddOnIds,
+  wixBookedAddOnsFor,
+  wixCartAddonIds,
+  wixNativeAddonIdsFor,
+} from '@/lib/wix/native-addons';
 import {
   ALL_LANGUAGES,
   EASTERN_ARABIC_DIGITS_RE,
@@ -55,7 +61,7 @@ describe('Fear of Flying — Licensed CBT Therapist add-on catalog, Wix mapping 
   const proPkg = pkgById('pkg-pro-60');
   const corpPkg = pkgById('pkg-corporate-crm');
 
-  it('registers addon-cbt-therapist in FLIGHT_ADDONS and WIX_ADDON_PRODUCT_IDS as a Stores-only Fear of Flying add-on', () => {
+  it('registers addon-cbt-therapist in FLIGHT_ADDONS, WIX_NATIVE_ADDON_ENTRIES (native clinical group), and WIX_ADDON_PRODUCT_IDS fallback', () => {
     const addon = FLIGHT_ADDONS.find((candidate) => candidate.id === CBT_THERAPIST_ADDON_ID);
     expect(addon).toMatchObject({
       id: 'addon-cbt-therapist',
@@ -65,9 +71,18 @@ describe('Fear of Flying — Licensed CBT Therapist add-on catalog, Wix mapping 
     });
     expect(WIX_ADDON_PRODUCT_IDS[CBT_THERAPIST_ADDON_ID]).toBe('a73ebe15-f0dd-4384-bf9a-f68a88f19e0b');
     expect(wixAddonProductIdFor(CBT_THERAPIST_ADDON_ID)).toBe('a73ebe15-f0dd-4384-bf9a-f68a88f19e0b');
-    expect(WIX_NATIVE_ADDON_ENTRIES[CBT_THERAPIST_ADDON_ID]).toBeUndefined();
-    expect(wixNativeAddonIdsFor('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([]);
-    expect(wixCartAddonIds([CBT_THERAPIST_ADDON_ID], { nativeAddonIds: [] })).toEqual([CBT_THERAPIST_ADDON_ID]);
+    expect(WIX_NATIVE_ADDON_ENTRIES[CBT_THERAPIST_ADDON_ID]).toEqual({
+      id: '7f8391cd-bc98-400d-8862-032ec13f9fdb',
+      group: 'clinical',
+      durationBased: false,
+    });
+    expect(wixBookedAddOnsFor('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([
+      { id: '7f8391cd-bc98-400d-8862-032ec13f9fdb', groupId: '9d2c8058-cdd2-46b0-8f77-556e33a92eed', quantity: 1 },
+    ]);
+    expect(wixAvailabilityAddOnIds('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([]);
+    expect(wixNativeAddonIdsFor('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([CBT_THERAPIST_ADDON_ID]);
+    expect(wixCartAddonIds([CBT_THERAPIST_ADDON_ID], { nativeAddonIds: [CBT_THERAPIST_ADDON_ID] })).toEqual([]);
+    expect(wixBookedAddOnsFor('pkg-captain-60', [CBT_THERAPIST_ADDON_ID])).toEqual([]);
     expect(isMissionAddon(CBT_THERAPIST_ADDON_ID)).toBe(false);
     expect(isMissionAddon(addon!)).toBe(false);
   });
@@ -159,7 +174,15 @@ describe('Fear of Flying — Licensed CBT Therapist add-on catalog, Wix mapping 
         pkg: captainPkg,
       })
     ).toBe(true);
-    // Explicit Fear of Flying booking with CBT Therapist Stores product ID resolves exact undiscounted ₪1,040 total.
+    // Explicit Fear of Flying booking with CBT Therapist native Bookings ID or Stores fallback ID resolves exact undiscounted ₪1,040 total.
+    expect(
+      isUnappliedLoyaltyClaim({
+        claim: { promoKind: 'loyalty', packageId: 'pkg-fear-of-flying-90', discountIls: 100 },
+        paidPriceIls: 1040,
+        pkg: fofPkg,
+        bookedAddOns: [{ id: WIX_NATIVE_ADDON_ENTRIES[CBT_THERAPIST_ADDON_ID].id, quantity: 1 }],
+      })
+    ).toBe(true);
     expect(
       isUnappliedLoyaltyClaim({
         claim: { promoKind: 'loyalty', packageId: 'pkg-fear-of-flying-90', discountIls: 100 },

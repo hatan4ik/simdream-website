@@ -270,7 +270,7 @@ describe('other products, staff priority, input handling & invariants', () => {
       clauses: ['7.3', '7.4', '7.5', '7.7'],
       amounts: { subscription: { usedValueIls: 1_540, refundIls: 2_460 } },
     });
-    expect(subKnown.staff.flags).not.toContain('subscription_check_used_sessions');
+    expect(subKnown.staff.flags).toContain('subscription_check_used_sessions');
 
     const subUnknown = evaluateRefundEligibility({ productKind: 'subscription', reason: 'subscription', requestedAt: at('2026-12-07') });
     expect(subUnknown).toMatchObject({ outcome: 'subscription_prorata', clauses: ['7.3', '7.4', '7.5', '7.7'], amounts: {} });
@@ -486,6 +486,124 @@ describe('refund service and notification hygiene', () => {
     expect(fallbackReceipt.evaluation.estimatedNetRefundIls).toBe(655.5);
     const fallbackHtml = String(staffSpy.mock.calls[1]?.[0]?.html ?? '');
     expect(fallbackHtml).toContain('order_not_verified');
+  });
+
+  it('enforces server-authoritative detectedProductKind & subscription spec, preserves voucher_booking, and strips §14C1 on in_person orders', async () => {
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
+    const staffSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
+    vi.spyOn(wixOrderLookup, 'lookupWixOrderForRefund')
+      .mockResolvedValueOnce({
+        status: 'matched',
+        orderNumber: '10080',
+        orderDate: '2026-12-01',
+        paidIls: 690,
+        alreadyRefundedIls: 0,
+        alreadyCanceled: false,
+        detectedProductKind: 'flight',
+        sessionDate: '2026-12-10',
+        sessionTime: '14:00',
+      })
+      .mockResolvedValueOnce({
+        status: 'matched',
+        orderNumber: '10081',
+        orderDate: '2026-12-01',
+        paidIls: 4165,
+        alreadyRefundedIls: 0,
+        alreadyCanceled: false,
+        detectedProductKind: 'subscription',
+        detectedSubscriptionAudience: 'pro',
+        detectedSubscriptionMinutes: 60,
+        sessionDate: null,
+        sessionTime: null,
+      })
+      .mockResolvedValueOnce({
+        status: 'matched',
+        orderNumber: '10082',
+        orderDate: '2026-12-01',
+        paidIls: 690,
+        alreadyRefundedIls: 0,
+        alreadyCanceled: false,
+        detectedProductKind: 'flight',
+        sessionDate: '2026-12-10',
+        sessionTime: '14:00',
+      });
+
+    // 1) Matched leisure flight overrides spoofed pro_flight (5 non-rest days before session -> leisure 7d blocks cash refund)
+    const spoofedPro = await submitRefundRequest(
+      makeSubmission({
+        clientRequestId: '66666666-6666-4666-8666-666666666666',
+        productKind: 'pro_flight',
+        orderReference: '#10080',
+        orderDate: '2026-12-01',
+        paidIls: 950,
+        sessionDate: '2026-12-10',
+        sessionTime: '14:00',
+      }),
+      at('2026-12-04', '10:00')
+    );
+    expect(spoofedPro.evaluation.outcome).toBe('reschedule_free');
+    const spoofedProHtml = String(staffSpy.mock.calls[0]?.[0]?.html ?? '');
+    expect(spoofedProHtml).toContain('order_product_kind_mismatch');
+    expect(spoofedProHtml).toMatch(/Product<\/td><td[^>]*>flight<\/td>/);
+
+    // 2) Matched PRO 60m subscription overrides spoofed consumer 30m in pro-rata math (4165 - 2*950 = 2265)
+    const spoofedSub = await submitRefundRequest(
+      makeSubmission({
+        clientRequestId: '77777777-7777-4777-8777-777777777777',
+        productKind: 'subscription',
+        reason: 'subscription',
+        orderReference: '#10081',
+        orderDate: '2026-12-01',
+        paidIls: 4165,
+        sessionDate: undefined,
+        sessionTime: undefined,
+        subscription: { audience: 'consumer', sessionMinutes: 30, usedSessionsCount: 2 },
+      }),
+      at('2026-12-04', '10:00')
+    );
+    expect(spoofedSub.evaluation.outcome).toBe('subscription_prorata');
+    expect(spoofedSub.evaluation.estimatedNetRefundIls).toBe(2265);
+    const spoofedSubHtml = String(staffSpy.mock.calls[1]?.[0]?.html ?? '');
+    expect(spoofedSubHtml).toContain('PRO · 60m · 2 used');
+    expect(spoofedSubHtml).toContain('order_product_kind_mismatch');
+    expect(spoofedSubHtml).toContain('subscription_check_used_sessions');
+
+    // 3) voucher_booking stays voucher_booking when matched order is a flight, while flagging mismatch for staff
+    const voucherBooking = await submitRefundRequest(
+      makeSubmission({
+        clientRequestId: '88888888-8888-4888-8888-888888888888',
+        productKind: 'voucher_booking',
+        reason: 'change_of_plans',
+        orderReference: '#10082',
+        orderDate: '2026-12-01',
+        sessionDate: '2026-12-10',
+        sessionTime: '14:00',
+      }),
+      at('2026-12-04', '10:00')
+    );
+    expect(voucherBooking.evaluation.outcome).toBe('voucher_booking_restore');
+    const voucherBookingHtml = String(staffSpy.mock.calls[2]?.[0]?.html ?? '');
+    expect(voucherBookingHtml).toMatch(/Product<\/td><td[^>]*>voucher_booking<\/td>/);
+    expect(voucherBookingHtml).toContain('order_product_kind_mismatch');
+
+    // 4) in_person + extendedConsumerRight: true must NEVER emit protected_consumer_14c1 or "Yes" in staff email
+    await submitRefundRequest(
+      makeSubmission({
+        clientRequestId: '99999999-9999-4999-8999-999999999999',
+        purchaseChannel: 'in_person',
+        extendedConsumerRight: true,
+        orderReference: 'INPERSON-42',
+        orderDate: '2026-12-01',
+        sessionDate: '2026-12-24',
+        sessionTime: '14:00',
+      }),
+      at('2026-12-04', '10:00')
+    );
+    const inPersonHtml = String(staffSpy.mock.calls[3]?.[0]?.html ?? '');
+    expect(inPersonHtml).not.toContain('protected_consumer_14c1');
+    expect(inPersonHtml).not.toContain('Yes — verify certificate');
+    expect(inPersonHtml).toMatch(/Protected consumer \(§14C1\)<\/td><td[^>]*>No<\/td>/);
   });
 });
 
