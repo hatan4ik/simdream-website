@@ -209,6 +209,24 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
     vi.stubGlobal('fetch', clientFetch);
     await expect(verifyVoucherOrWixCode('100-off')).resolves.toEqual({ kind: 'wix-coupon', code: '100-OFF', percentageOff: 100, isActive: true });
     expect(clientFetch).toHaveBeenCalledTimes(1);
+
+    // Blank/whitespace guard throws without calling fetch
+    clientFetch.mockClear();
+    await expect(verifyVoucherOrWixCode('   ', 'Custom blank fallback')).rejects.toThrow('Custom blank fallback');
+    expect(clientFetch).not.toHaveBeenCalled();
+
+    // Non-OK server error, invalid JSON, and OK response missing code all throw cleanly
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ error: 'Code expired.' }, 404))
+        .mockResolvedValueOnce(new Response('not-json', { status: 500 }))
+        .mockResolvedValueOnce(jsonResponse({ kind: 'wix-coupon' }, 200))
+    );
+    await expect(verifyVoucherOrWixCode('EXPIRED1')).rejects.toThrow('Code expired.');
+    await expect(verifyVoucherOrWixCode('BROKEN1', 'Fallback err')).rejects.toThrow('Fallback err');
+    await expect(verifyVoucherOrWixCode('NOCODE1', 'Missing code fallback')).rejects.toThrow('Missing code fallback');
   });
 });
 

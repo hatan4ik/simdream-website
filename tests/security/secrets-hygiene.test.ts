@@ -168,29 +168,32 @@ describe('repository contents', () => {
     expect(findings).toEqual([]);
   });
 
-  it.each([
-    '.env',
-    '.env.local',
-    '.env.production',
-    '.env.staging',
-    '.env.production.local',
-    '.env.development.local',
-    '.envrc',
-    '.npmrc',
-    'private.pem',
-    'deploy.key',
-    'certificate.p12',
-    'service-account.json',
-  ])(
-    'git-ignores %s so local secrets cannot be committed',
-    (file) => {
-      const result = spawnSync('git', ['check-ignore', '--quiet', '--no-index', file], {
-        cwd: ROOT,
-        env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' },
-      });
-      expect(result.status, `git check-ignore exit status for ${file}`).toBe(0);
+  it('git-ignores all local secret and credential paths so they cannot be committed', () => {
+    const files = [
+      '.env',
+      '.env.local',
+      '.env.production',
+      '.env.staging',
+      '.env.production.local',
+      '.env.development.local',
+      '.envrc',
+      '.npmrc',
+      'private.pem',
+      'deploy.key',
+      'certificate.p12',
+      'service-account.json',
+    ];
+    const result = spawnSync('git', ['check-ignore', '--no-index', ...files], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' },
+    });
+    expect(result.status, result.stderr).toBe(0);
+    const ignored = new Set(result.stdout.split(/\r?\n/).filter(Boolean));
+    for (const file of files) {
+      expect(ignored.has(file), `${file} must be git-ignored`).toBe(true);
     }
-  );
+  });
 
   it('does not track .env.local', () => {
     expect(git('ls-files', '--', '.env.local').trim()).toBe('');

@@ -39,6 +39,7 @@ import {
   startWixSubscriptionCheckout,
   type WixCheckoutDraftState,
 } from '@/lib/booking/client';
+import { createWixBrowserClientMock, jsonResponse } from './_support/wix-mock-harness';
 
 const assign = vi.fn();
 const setItem = vi.fn();
@@ -356,5 +357,101 @@ describe('Wix checkout cart operations', () => {
     wix.getWixBookingCheckoutUrl.mockResolvedValue({ checkoutUrl: 'https://pay.wix.test/c' });
     await expect(getWixCheckoutUrl(DRAFT)).resolves.toBe('https://pay.wix.test/c');
     expect(wix.getWixBookingCheckoutUrl).toHaveBeenCalledWith(wix.client, 'cart-1');
+  });
+});
+
+describe('lib/wix/booking-checkout-client fail-closed guards', () => {
+  const VALID_SLOT = {
+    serviceId: 'svc-60',
+    scheduleId: 'sched-1',
+    localStartDate: '2026-11-09T10:00:00',
+    localEndDate: '2026-11-09T11:00:00',
+    bookable: true,
+  };
+  const BASE_INPUT = {
+    slotAvailability: VALID_SLOT,
+    timeZone: 'Asia/Jerusalem',
+    location: { id: 'loc-1', locationType: 'BUSINESS' as const },
+    paymentOptions: { online: true, inPerson: false },
+    pilotName: 'Ada Lovelace',
+    pilotEmail: 'ada@example.com',
+    pilotPhone: '+972501234567',
+  };
+
+  it('rolls back a zero-balance Gift Card via removeWixGiftCard and rejects with balance error', async () => {
+    const real = await vi.importActual<typeof import('@/lib/wix/booking-checkout-client')>('@/lib/wix/booking-checkout-client');
+    const calcSummary = { summary: { priceSummary: { total: { amount: '690' }, subtotal: { amount: '690' }, discount: { amount: '0' } } } };
+    const mock = createWixBrowserClientMock([
+      { cart: { paymentInfo: { giftCards: [{ id: 'gc-zero', obfuscatedCode: '****0000' }] } } },
+      calcSummary,
+      { cart: {} },
+      calcSummary,
+    ]);
+
+    await expect(real.applyWixGiftCard(mock.client, 'cart-1', 'ZERO-BAL-CODE')).rejects.toThrow(
+      /no available balance for this booking/i
+    );
+    expect(mock.callsFor('/remove-gift-card', 'POST')).toHaveLength(1);
+    expect(mock.bodiesFor('/remove-gift-card', 'POST')[0]).toEqual({ giftCardId: 'gc-zero' });
+  });
+
+  it('rejects insecure (http://, javascript:) and unparseable checkout URLs plus missing URLs', async () => {
+    const real = await vi.importActual<typeof import('@/lib/wix/booking-checkout-client')>('@/lib/wix/booking-checkout-client');
+    for (const checkoutUrl of ['http://pay.wix.test/checkout', 'javascript:alert(1)', 'not a valid url']) {
+      const mock = createWixBrowserClientMock([{ checkoutUrl }]);
+      await expect(real.getWixBookingCheckoutUrl(mock.client, 'cart-1'), checkoutUrl).rejects.toThrow(
+        /secure checkout page/i
+      );
+    }
+    const missing = createWixBrowserClientMock([{}]);
+    await expect(real.getWixBookingCheckoutUrl(missing.client, 'cart-1')).rejects.toThrow(/could not open the checkout page/i);
+  });
+
+  it('handles incomplete slots, OFFLINE in-person fallback, and unconfigured paymentOptions', async () => {
+    const real = await vi.importActual<typeof import('@/lib/wix/booking-checkout-client')>('@/lib/wix/booking-checkout-client');
+    const noCalls = createWixBrowserClientMock([]);
+    await expect(
+      real.prepareWixBookingCheckout(noCalls.client, { ...BASE_INPUT, slotAvailability: { serviceId: 'svc-60' } })
+    ).rejects.toThrow(/could not confirm this departure/i);
+    expect(noCalls.calls).toHaveLength(0);
+
+    const offlineMock = createWixBrowserClientMock([
+      { timeSlot: VALID_SLOT },
+      { booking: { id: 'bk-offline-1' } },
+      { cart: { id: 'cart-offline-1' } },
+      { cart: { id: 'cart-offline-1' } },
+      { summary: { priceSummary: { total: { amount: '690' }, subtotal: { amount: '690' }, discount: { amount: '0' } } } },
+    ]);
+    const draft = await real.prepareWixBookingCheckout(offlineMock.client, {
+      ...BASE_INPUT,
+      paymentOptions: { online: false, inPerson: true },
+    });
+    expect(draft.cartId).toBe('cart-offline-1');
+    expect(offlineMock.bodiesFor<{ booking: { selectedPaymentOption: string } }>('/bookings/v2/bookings')[0]?.booking.selectedPaymentOption).toBe('OFFLINE');
+
+    const unconfiguredMock = createWixBrowserClientMock([{ timeSlot: VALID_SLOT }]);
+    await expect(
+      real.prepareWixBookingCheckout(unconfiguredMock.client, {
+        ...BASE_INPUT,
+        paymentOptions: { online: false, inPerson: false },
+      })
+    ).rejects.toThrow(/not currently configured for online checkout/i);
+  });
+
+  it('maps blank, network, and missing-ID errors for applyWixCoupon and applyWixGiftCard', async () => {
+    const real = await vi.importActual<typeof import('@/lib/wix/booking-checkout-client')>('@/lib/wix/booking-checkout-client');
+    const idle = createWixBrowserClientMock([]);
+    await expect(real.applyWixCoupon(idle.client, 'cart-1', '   ')).rejects.toThrow(/Enter a coupon code/i);
+    await expect(real.applyWixGiftCard(idle.client, 'cart-1', '   ')).rejects.toThrow(/Enter a Gift Card code/i);
+
+    const couponNetFail = createWixBrowserClientMock([jsonResponse({ message: 'boom' }, 500)]);
+    await expect(real.applyWixCoupon(couponNetFail.client, 'cart-1', 'SAVE10')).rejects.toThrow(/could not apply this coupon/i);
+    const couponNoId = createWixBrowserClientMock([{ cart: { coupons: [] } }]);
+    await expect(real.applyWixCoupon(couponNoId.client, 'cart-1', 'SAVE10')).rejects.toThrow(/could not apply this coupon/i);
+
+    const gcNetFail = createWixBrowserClientMock([jsonResponse({ message: 'boom' }, 500)]);
+    await expect(real.applyWixGiftCard(gcNetFail.client, 'cart-1', 'GC-CODE-1')).rejects.toThrow(/could not apply this Gift Card/i);
+    const gcMissingFields = createWixBrowserClientMock([{ cart: { paymentInfo: { giftCards: [{ id: 'gc-1' }] } } }]);
+    await expect(real.applyWixGiftCard(gcMissingFields.client, 'cart-1', 'GC-CODE-1')).rejects.toThrow(/could not apply this Gift Card/i);
   });
 });

@@ -25,7 +25,7 @@ import { wixGridEnforcement, wixGridEnforcementReport } from '@/lib/wix/readines
 import { resetWixAvailabilityCacheForTests } from '@/lib/wix/availability-adapter';
 import { resetWixClientForTests } from '@/lib/wix/client';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
-import { signLegacyUnboundBirthdayClaimForTests } from '../support/legacy-birthday-claim';
+import { signRawClaimPayload } from './_support/wix-mock-harness';
 import {
   BIRTHDAY_TEST_CONFIG,
   BIRTHDAY_TEST_SECRET as SECRET,
@@ -293,14 +293,17 @@ describe('Wix birthday claim is bound to the pilot contact it was issued for', (
   });
 
   it('refuses to discount a legacy claim without identity keys', async () => {
-    const legacy = await signLegacyUnboundBirthdayClaimForTests({
-      packageId: 'pkg-captain-60',
-      serviceId: CAPTAIN_60,
-      flightDate: '2026-11-13',
-      birthdayMonthDay: '11-25',
-      secret: SECRET,
-      now: NOW,
-    });
+    const legacy = await signRawClaimPayload(
+      {
+        v: 1,
+        p: 'pkg-captain-60',
+        s: CAPTAIN_60,
+        f: '2026-11-13',
+        b: '11-25',
+        e: Math.floor(NOW.getTime() / 1_000) + 600,
+      },
+      SECRET
+    );
     await expect(priceBooking({ serviceId: CAPTAIN_60, startDate: START, token: legacy })).resolves.toEqual(STANDARD);
     await expect(
       priceBooking({ serviceId: CAPTAIN_60, startDate: START, token: legacy, contact: { email: 'other@example.com' } })

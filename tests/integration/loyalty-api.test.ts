@@ -956,12 +956,10 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
   });
 
   it('POST /api/wix/loyalty/claim rolls back holds on mint failure and handles rollback/raw-string throws', async () => {
-    await loadApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
     const mintErr = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.doMock('@/lib/wix/birthday-pricing-server', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('@/lib/wix/birthday-pricing-server')>()),
-      issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValue(new Error('hmac boom')),
-    }));
+    const bdayServer = await import('@/lib/wix/birthday-pricing-server');
+    const mintSpy = vi.spyOn(bdayServer, 'issueWixLoyaltyPricingClaimToken').mockRejectedValue(new Error('hmac boom'));
 
     let rollbackShouldFail = false;
     const wixRb = createWixMockRouter({
@@ -990,32 +988,44 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
     expect((await postJson(postMintFail, '/api/wix/loyalty/claim', noPhoneClaim, bearer('tok-captain'))).status).toBe(503);
     expect(mintErr).toHaveBeenCalled();
 
-    await loadApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.doMock('@/lib/wix/loyalty', () => ({
-      WixLoyaltyUpstreamError: class extends Error { constructor(m: string, readonly status?: number) { super(m); } },
-      getWixLoyaltyAccountByContactId: vi.fn().mockRejectedValueOnce('raw-read-err').mockResolvedValue({ accountId: 'acc-raw', contactId: 'contact-captain-1', revision: '1', balanceIls: 3000, totalEarnedIls: 3000, lastActivityAt: null, transactions: [] }),
-      adjustWixLoyaltyPoints: vi.fn().mockRejectedValueOnce('raw-hold-err').mockResolvedValueOnce({ newBalanceIls: 1000 }).mockRejectedValueOnce('raw-rb-err'),
-    }));
-    vi.doMock('@/lib/wix/birthday-pricing-server', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('@/lib/wix/birthday-pricing-server')>()),
-      issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValueOnce('raw-mint-err'),
-    }));
-    const postRaw = await loadRouteHandler('/api/wix/loyalty/claim');
-    for (let i = 0; i < 3; i += 1) expect((await postJson(postRaw, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
+    mintSpy.mockReset().mockRejectedValueOnce('raw-mint-err');
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    const loyaltyMod = await import('@/lib/wix/loyalty');
+    vi.spyOn(loyaltyMod, 'getWixLoyaltyAccountByContactId')
+      .mockRejectedValueOnce('raw-read-err')
+      .mockResolvedValue({ accountId: 'acc-raw', contactId: 'contact-captain-1', revision: '1', balanceIls: 3000, totalEarnedIls: 3000, lastActivityAt: null, transactions: [] });
+    vi.spyOn(loyaltyMod, 'adjustWixLoyaltyPoints')
+      .mockRejectedValueOnce('raw-hold-err')
+      .mockResolvedValueOnce({ revision: '2', newBalanceIls: 1000 })
+      .mockRejectedValueOnce('raw-rb-err');
+    for (let i = 0; i < 3; i += 1) expect((await postJson(postMintFail, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
   });
 
   it('handles defensive non-Error / unexpected service throws with 503 across all remaining Loyalty routes', async () => {
     const referralCode = await issueWingmanReferralCode({ contactId: 'contact-referrer-int', memberId: 'member-referrer-int', secret: REFERRAL_SECRET });
-    await loadApp({ members: LOYALTY_MEMBERS, env: { ...webhookEnv(), WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET, WIX_LOYALTY_CRON_SECRET: CRON_SECRET } });
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...webhookEnv(), WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET, WIX_LOYALTY_CRON_SECRET: CRON_SECRET } });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    vi.doMock('@/lib/wix/loyalty', async (o) => ({ ...(await o<typeof import('@/lib/wix/loyalty')>()), resolveMemberCrewClubSnapshot: vi.fn().mockRejectedValueOnce('raw-account-err'), getWixLoyaltyAccountByContactId: vi.fn().mockRejectedValueOnce('raw-reconcile-err') }));
-    vi.doMock('@/lib/wix/loyalty-coupon-convert', async (o) => ({ ...(await o<typeof import('@/lib/wix/loyalty-coupon-convert')>()), convertWixLoyaltyCreditsToCoupon: vi.fn().mockRejectedValueOnce('raw-convert-err') }));
-    vi.doMock('@/lib/wix/loyalty-settlement', () => ({ settlePaidOrderLoyalty: vi.fn().mockRejectedValueOnce('raw-settle-err'), reverseOrderLoyalty: vi.fn().mockRejectedValueOnce('raw-reverse-err') }));
-    vi.doMock('@/lib/wix/loyalty-referral', async (o) => ({ ...(await o<typeof import('@/lib/wix/loyalty-referral')>()), getMemberWingmanReferralStatus: vi.fn().mockRejectedValueOnce('raw-ref-status-err'), claimWingmanFriendCoupon: vi.fn().mockRejectedValueOnce(new Error('unexpected-claim-boom')).mockRejectedValueOnce('raw-claim-err'), settleEligibleWingmanReferrals: vi.fn().mockRejectedValueOnce('raw-ref-settle-err') }));
-    vi.doMock('@/lib/wix/loyalty-health', () => ({ runWixLoyaltyHealthCheck: vi.fn().mockRejectedValueOnce(new Error('health crash')) }));
-    vi.doMock('@/lib/wix/loyalty-gift-card-convert', async (o) => ({ ...(await o<typeof import('@/lib/wix/loyalty-gift-card-convert')>()), convertWixLoyaltyCreditsToGiftCard: vi.fn().mockRejectedValueOnce('raw-gc-err') }));
+    const [loyaltyMod, couponMod, settlementMod, referralMod, healthMod, gcMod] = await Promise.all([
+      import('@/lib/wix/loyalty'),
+      import('@/lib/wix/loyalty-coupon-convert'),
+      import('@/lib/wix/loyalty-settlement'),
+      import('@/lib/wix/loyalty-referral'),
+      import('@/lib/wix/loyalty-health'),
+      import('@/lib/wix/loyalty-gift-card-convert'),
+    ]);
+    vi.spyOn(loyaltyMod, 'resolveMemberCrewClubSnapshot').mockRejectedValueOnce('raw-account-err');
+    vi.spyOn(loyaltyMod, 'getWixLoyaltyAccountByContactId').mockRejectedValueOnce('raw-reconcile-err');
+    vi.spyOn(couponMod, 'convertWixLoyaltyCreditsToCoupon').mockRejectedValueOnce('raw-convert-err');
+    vi.spyOn(settlementMod, 'settlePaidOrderLoyalty').mockRejectedValueOnce('raw-settle-err');
+    vi.spyOn(settlementMod, 'reverseOrderLoyalty').mockRejectedValueOnce('raw-reverse-err');
+    vi.spyOn(referralMod, 'getMemberWingmanReferralStatus').mockRejectedValueOnce('raw-ref-status-err');
+    vi.spyOn(referralMod, 'claimWingmanFriendCoupon')
+      .mockRejectedValueOnce(new Error('unexpected-claim-boom'))
+      .mockRejectedValueOnce('raw-claim-err');
+    vi.spyOn(referralMod, 'settleEligibleWingmanReferrals').mockRejectedValueOnce('raw-ref-settle-err');
+    vi.spyOn(healthMod, 'runWixLoyaltyHealthCheck').mockRejectedValueOnce(new Error('health crash'));
+    vi.spyOn(gcMod, 'convertWixLoyaltyCreditsToGiftCard').mockRejectedValueOnce('raw-gc-err');
 
     const earnJwt = await signWh({ eventType: 'ORDER_PAID', entity: { id: 'ord-raw-1', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] } });
     const revJwt = await signWh({ eventType: 'ORDER_REFUNDED', entity: { id: 'ord-raw-2', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] } });
@@ -1038,46 +1048,41 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
 
   it('POST /api/wix/loyalty/claim handles 409 revision conflict, maxRedeemable < REDEEM_MIN_ILS, and 409-retry + double-failure rollback catch', async () => {
     // 1. HTTP 409 revision conflict on adjustWixLoyaltyPoints hold -> 409 with balance-changed message
-    await loadApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
     createWixMockRouter({
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-409-claim', contactId: 'contact-captain-1', revision: 7, balance: 4000 }),
       loyaltyTransactions: [],
       adjustPoints: jsonResponse({ error: 'revision mismatch' }, 409),
     });
-    const postClaim409 = await loadRouteHandler('/api/wix/loyalty/claim');
-    const conflictRes = await postJson<{ error: string }>(postClaim409, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
+    const postClaim = await loadRouteHandler('/api/wix/loyalty/claim');
+    const conflictRes = await postJson<{ error: string }>(postClaim, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
     expect(conflictRes.status).toBe(409);
     expect(conflictRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     expect(conflictRes.body).toEqual({ error: 'Your Flight Points balance changed. Please try again.' });
 
     // 2. maxRedeemable < REDEEM_MIN_ILS returns { applied: false } (200) without placing a hold
-    await loadApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    const loyaltyRules = await import('@/lib/loyalty/loyalty-rules');
+    const capSpy = vi.spyOn(loyaltyRules, 'calculateMaxRedeemableIls').mockReturnValue(0);
     try {
-      vi.doMock('@/lib/loyalty/loyalty-rules', async (importOriginal) => ({
-        ...(await importOriginal<typeof import('@/lib/loyalty/loyalty-rules')>()),
-        calculateMaxRedeemableIls: vi.fn().mockReturnValue(0),
-      }));
       const wixCapZero = createWixMockRouter({
         loyaltyAccount: makeLoyaltyAccount({ id: 'acc-cap-zero', contactId: 'contact-captain-1', revision: 2, balance: 4000 }),
         loyaltyTransactions: [],
       });
-      const postCapZero = await loadRouteHandler('/api/wix/loyalty/claim');
-      const notApplied = await postJson(postCapZero, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
+      const notApplied = await postJson(postClaim, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
       expect(notApplied.status).toBe(200);
       expect(notApplied.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
       expect(notApplied.body).toEqual({ applied: false });
       expect(wixCapZero.callsFor('/adjust-points')).toHaveLength(0);
     } finally {
-      vi.doUnmock('@/lib/loyalty/loyalty-rules');
+      capSpy.mockRestore();
     }
 
     // 3. Double-failure rollback catch: mint fails -> rollback with revision gets 409 -> revisionless retry fails (500) -> logs & returns 503
-    await loadApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.doMock('@/lib/wix/birthday-pricing-server', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('@/lib/wix/birthday-pricing-server')>()),
-      issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValue(new Error('mint failed')),
-    }));
+    const bdayServer = await import('@/lib/wix/birthday-pricing-server');
+    vi.spyOn(bdayServer, 'issueWixLoyaltyPricingClaimToken').mockRejectedValue(new Error('mint failed'));
     let rollbackCalls = 0;
     const wixDblFail = createWixMockRouter({
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-dbl-rb', contactId: 'contact-captain-1', revision: 4, balance: 4000 }),
@@ -1090,8 +1095,7 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
         return jsonResponse({ error: 'retry failed' }, 500);
       },
     });
-    const postDblFail = await loadRouteHandler('/api/wix/loyalty/claim');
-    const dblRes = await postJson(postDblFail, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
+    const dblRes = await postJson(postClaim, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
     expect(dblRes.status).toBe(503);
     expect(rollbackCalls).toBe(2);
     const rbBodies = wixDblFail.bodiesFor<{ amount: number; revision?: number }>('/adjust-points');

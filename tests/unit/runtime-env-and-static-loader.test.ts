@@ -1,9 +1,10 @@
+import path from 'node:path';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasUsableValue } from '@/lib/config/server-env';
-import { fetchStaticJsonFallback, resolveTrustedRequestOrigin } from '@/lib/data/static-json-loader';
+import { createStaticJsonAssetCache, fetchStaticJsonFallback, resolveTrustedRequestOrigin } from '@/lib/data/static-json-loader';
 import { apiRequest } from '../support/http';
-import { CF_CONTEXT_SYMBOL as CF_SYMBOL } from './_support/source';
+import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT } from './_support/source';
 
 /** `isProduction` is evaluated at import time, so cases that flip NODE_ENV re-import the module. */
 async function loadServerEnv(env: Record<string, string>) {
@@ -191,5 +192,45 @@ describe('fetchStaticJsonFallback hardening & failover', () => {
 
     expect(await fetchStaticJsonFallback<{ recovered: string }>('/data/test.json', 'test-tag')).toEqual({ recovered: 'after-assets-throw' });
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[test-tag] Cloudflare ASSETS read failed'), 'ASSETS boom');
+
+    // Non-Error throw in ASSETS & HTTP network throw returns null cleanly
+    (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = {
+      env: { ASSETS: { fetch: vi.fn().mockRejectedValueOnce('raw-assets-err') } },
+    };
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network unreachable')));
+    expect(await fetchStaticJsonFallback('/data/missing.json', 'test-tag')).toBeNull();
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[test-tag] Cloudflare ASSETS read failed'), 'unknown');
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[test-tag] HTTP asset fallback failed'), 'network unreachable');
+  });
+
+  it('createStaticJsonAssetCache supports loadSync caching/missing-file null, load disk+ASSETS fallback, and clear()', async () => {
+    const cache = createStaticJsonAssetCache<Record<string, unknown>>('cache-test');
+    const pkgPath = path.join(REPO_ROOT, 'package.json');
+    const missingPath = path.join(REPO_ROOT, 'public/data/__does_not_exist__.json');
+
+    // loadSync reads disk, returns cached reference on second call, returns null on ENOENT, and clears
+    const first = cache.loadSync('pkg', pkgPath);
+    expect(first?.name).toBe('simdream-website');
+    expect(cache.loadSync('pkg', missingPath)).toBe(first);
+    expect(cache.loadSync('missing', missingPath)).toBeNull();
+    cache.clear();
+    expect(cache.loadSync('pkg', missingPath)).toBeNull();
+
+    // load() reads disk and caches; when disk fails, loads from ASSETS and caches; returns null when all fail
+    const fromDisk = await cache.load({ key: 'pkg-async', diskPath: pkgPath, assetPath: '/data/pkg.json' });
+    expect(fromDisk?.name).toBe('simdream-website');
+    expect(await cache.load({ key: 'pkg-async', diskPath: missingPath, assetPath: '/data/pkg.json' })).toBe(fromDisk);
+
+    const assetsFetch = vi.fn().mockResolvedValueOnce(Response.json({ from: 'assets' }));
+    (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
+    const fromAssets = await cache.load({ key: 'edge-1', diskPath: missingPath, assetPath: '/data/edge.json' });
+    expect(fromAssets).toEqual({ from: 'assets' });
+    expect(await cache.load({ key: 'edge-1', diskPath: missingPath, assetPath: '/data/edge.json' })).toBe(fromAssets);
+    expect(assetsFetch).toHaveBeenCalledTimes(1);
+
+    delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue('offline'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await cache.load({ key: 'edge-miss', diskPath: missingPath, assetPath: '/data/miss.json' })).toBeNull();
   });
 });

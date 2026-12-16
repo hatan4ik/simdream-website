@@ -13,6 +13,7 @@ export interface DaySchedule {
 export interface OpenSlot {
   date: string;
   slot: FlightSlot;
+  openStartTimes: string[];
 }
 
 const LAST_RIBBON_OFFSET = 12;
@@ -31,18 +32,21 @@ export class ScheduleApi {
   async findOpenSlot(options: {
     duration: number;
     minWindowMinutes?: number;
+    minOpenSlots?: number;
     weekdays?: readonly number[];
     fromOffset?: number;
   }): Promise<OpenSlot> {
-    const { duration, minWindowMinutes = duration, weekdays, fromOffset = 2 } = options;
+    const { duration, minWindowMinutes = duration, minOpenSlots = 1, weekdays, fromOffset = 2 } = options;
     for (let offset = fromOffset; offset <= LAST_RIBBON_OFFSET; offset++) {
       const date = israelDate(offset);
       if (weekdays && !weekdays.includes(weekdayOf(date))) continue;
       const { slots } = await this.day(date, duration);
-      const slot = slots.find(
+      const matching = slots.filter(
         (candidate) => candidate.available && (candidate.maxAvailableMinutes ?? duration) >= minWindowMinutes
       );
-      if (slot) return { date, slot };
+      if (matching.length >= minOpenSlots) {
+        return { date, slot: matching[0]!, openStartTimes: matching.map((s) => s.startTime) };
+      }
     }
     throw new Error(`No open ${duration}m slot with a ${minWindowMinutes}m window inside the date ribbon.`);
   }

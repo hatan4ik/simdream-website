@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { translations } from '@/lib/i18n/translations';
 import { GiftVoucherPage, WorkshopsPage } from '../e2e/pages/forms';
-import { expect, preferLanguage } from '../support/e2e';
+import { expect, preferLanguage, test } from '../support/e2e';
 import {
   checkoutButton,
   fillStorefrontManifest,
@@ -12,7 +12,6 @@ import {
   PAYMENTS_UNAVAILABLE_MESSAGE,
   storefrontVoucher,
 } from './support/booking';
-import { test } from './support/fixtures';
 import { HONEYPOT_FIELD } from '../../lib/security/honeypot';
 import { measureHorizontalOverflow } from './support/geometry';
 import { freezeCssMotion, gotoSettled, isolateFromThirdParties } from './support/page';
@@ -24,45 +23,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   await isolateFromThirdParties(page, baseURL);
 });
 
-interface FormUnderTest {
-  form: string;
-  open: (page: Page) => Promise<void>;
-  /** Known defect when some visible label is not programmatically associated with its control. */
-  unassociatedLabels?: string;
-  /** Known defect when some control has no accessible name at all. */
-  unnamedControls?: string;
-}
-
-const FORMS: readonly FormUnderTest[] = [
-  {
-    form: 'storefront captain manifest (/book)',
-    open: async (page) => {
-      await gotoSettled(page, '/book');
-      await openStorefrontView(page);
-    },
-  },
-  { form: 'contact form (/contact)', open: (page) => gotoSettled(page, '/contact') },
-  {
-    form: 'gift voucher purchase (/gifts)',
-    open: (page) => gotoSettled(page, '/gifts'),
-  },
-  {
-    form: 'corporate workshop inquiry (/workshops)',
-    open: (page) => gotoSettled(page, '/workshops'),
-  },
-  {
-    form: 'ground school registration & inquiry (/ground-school)',
-    open: (page) => gotoSettled(page, '/ground-school'),
-  },
-  {
-    form: 'guided wizard add-on selection (/book step 2)',
-    open: (page) => openWizardStep(page, 2),
-  },
-  {
-    form: 'guided wizard pilot details (/book step 3)',
-    open: (page) => openWizardStep(page, 3),
-  },
-];
+const STATIC_PUBLIC_FORM_ROUTES = ['/contact', '/gifts', '/workshops', '/ground-school'] as const;
 
 /** The controls a person can reach. A honeypot (`[data-honeypot]`) is hidden from people and assistive technology on purpose, so it is not one of them. */
 function visibleControls(page: Page): Locator {
@@ -70,34 +31,58 @@ function visibleControls(page: Page): Locator {
   return page.locator(`input:not([type="hidden"])${reachable}:visible, select${reachable}:visible, textarea${reachable}:visible`);
 }
 
-test.describe('form control labelling', () => {
-  for (const { form, open, unassociatedLabels, unnamedControls } of FORMS) {
-    test(`${form}: every control has a programmatic label and non-empty accessible name`, async ({ page }) => {
-      test.fail(Boolean(unassociatedLabels || unnamedControls), unassociatedLabels ?? unnamedControls);
-      await open(page);
-      await expect(visibleControls(page).first()).toBeVisible();
+async function assertFormControlsLabelled(page: Page, contextLabel: string): Promise<void> {
+  await expect(visibleControls(page).first(), `${contextLabel}: visible controls`).toBeVisible();
 
-      const unlabelled = await visibleControls(page).evaluateAll((controls) =>
-        controls
-          .filter((control) => {
-            const field = control as HTMLInputElement;
-            const labelled = Array.from(field.labels ?? []).some((label) => (label.textContent ?? '').trim() !== '');
-            return !labelled && !field.getAttribute('aria-label')?.trim() && !field.getAttribute('aria-labelledby');
-          })
-          .map((control) => {
-            const field = control as HTMLInputElement;
-            return `<${field.tagName.toLowerCase()} type=${field.type}> placeholder="${field.placeholder ?? ''}"`;
-          })
-      );
-      expect(unlabelled).toEqual([]);
+  const unlabelled = await visibleControls(page).evaluateAll((controls) =>
+    controls
+      .filter((control) => {
+        const field = control as HTMLInputElement;
+        const labelled = Array.from(field.labels ?? []).some((label) => (label.textContent ?? '').trim() !== '');
+        return !labelled && !field.getAttribute('aria-label')?.trim() && !field.getAttribute('aria-labelledby');
+      })
+      .map((control) => {
+        const field = control as HTMLInputElement;
+        return `<${field.tagName.toLowerCase()} type=${field.type}> placeholder="${field.placeholder ?? ''}"`;
+      })
+  );
+  expect(unlabelled, contextLabel).toEqual([]);
 
-      // Soft assertions report every unnamed control, not just the first. The DOM is settled, so no retry window is needed.
-      for (const control of await visibleControls(page).all()) {
-        const tag = await control.evaluate((element) => `<${element.tagName.toLowerCase()} type=${(element as HTMLInputElement).type}>`);
-        await expect.soft(control, `${tag} needs an accessible name`).toHaveAccessibleName(/\S/, { timeout: 500 });
-      }
-    });
+  // Soft assertions report every unnamed control, not just the first. The DOM is settled, so no retry window is needed.
+  for (const control of await visibleControls(page).all()) {
+    const tag = await control.evaluate((element) => `<${element.tagName.toLowerCase()} type=${(element as HTMLInputElement).type}>`);
+    await expect.soft(control, `${contextLabel} ${tag} needs an accessible name`).toHaveAccessibleName(/\S/, { timeout: 500 });
   }
+}
+
+test.describe('form control labelling', () => {
+  test('static public form routes (/contact, /gifts, /workshops, /ground-school): every control has a programmatic label and non-empty accessible name', async ({
+    page,
+  }) => {
+    for (const route of STATIC_PUBLIC_FORM_ROUTES) {
+      await gotoSettled(page, route);
+      await assertFormControlsLabelled(page, route);
+    }
+  });
+
+  test('storefront captain manifest (/book): every control has a programmatic label and non-empty accessible name', async ({
+    page,
+  }) => {
+    await gotoSettled(page, '/book');
+    await openStorefrontView(page);
+    await assertFormControlsLabelled(page, 'storefront (/book)');
+  });
+
+  test('guided wizard step 2 and step 3 (/book): every control has a programmatic label and non-empty accessible name', async ({
+    page,
+  }) => {
+    await openWizardStep(page, 2);
+    await assertFormControlsLabelled(page, 'wizard step 2 (/book)');
+
+    await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
+    await expect(page.getByRole('heading', { name: 'Pilot in Command Details' })).toBeVisible();
+    await assertFormControlsLabelled(page, 'wizard step 3 (/book)');
+  });
 });
 
 test('member login delegates identity to the accessible Wix Member handoff', async ({ page }) => {

@@ -1,11 +1,9 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { translations } from '@/lib/i18n/translations';
-import { expect, LANGUAGES, preferLanguage, PUBLIC_ROUTES, RTL_LANGUAGES, type Language } from '../support/e2e';
+import { expect, LANGUAGES, preferLanguage, PUBLIC_ROUTES, RTL_LANGUAGES, test, type Language } from '../support/e2e';
 import { findBookableDate, openStorefrontOn } from './support/booking';
-import { showPaidBoardingPass } from './support/boarding-pass';
-import { test } from './support/fixtures';
 import { ARABIC_LETTERS, BROKEN_TEXT_PATTERNS, HEBREW_LETTERS, inspectTelemetryDirection } from './support/i18n';
-import { expectLanguageRendered, gotoSettled, isolateFromThirdParties } from './support/page';
+import { expectLanguageRendered, gotoSettled, isolateFromThirdParties, showPaidBoardingPass } from './support/page';
 
 test.use({ reducedMotion: 'reduce', video: 'off' });
 test.describe.configure({ timeout: 90_000 });

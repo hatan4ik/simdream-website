@@ -3,8 +3,7 @@ import { CONSENT_COPY } from '../../components/consent/consent-copy';
 import { CONSENT_LINK_LABEL } from '../../components/consent/link-label';
 import { CONSENT_STORAGE_KEY } from '../../lib/consent/config';
 import { NO_SEEDED_CONSENT } from '../support/consent';
-import { preferLanguage, RTL_LANGUAGES } from '../support/e2e';
-import { expect, test } from './support/fixtures';
+import { expect, preferLanguage, RTL_LANGUAGES, test } from '../support/e2e';
 import { afterNextPaint, focusIsInDialogOrBrowserUi, gotoSettled, isolateFromThirdParties } from './support/page';
 
 /**

@@ -583,5 +583,40 @@ describe('Wix CLI handlers — order-approved, order-canceled, order-payment-upd
     vi.stubEnv('SIMDREAM_SITE_ORIGIN', SITE_ORIGIN);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('fail', { status: 502 })));
     await expect(mocks.orderPaymentUpdatedHandler!({ data: { order: BASE_ORDER } })).rejects.toThrow(/HTTP 502/);
+
+    // Invalid SIMDREAM_SITE_ORIGIN values must fail closed before calling fetch
+    const spyFetch = vi.fn();
+    vi.stubGlobal('fetch', spyFetch);
+    for (const badOrigin of [
+      'http://simdream.co.il',
+      'not-a-valid-url',
+      'https://user:pass@simdream.co.il',
+      'https://simdream.co.il/api',
+      'https://simdream.co.il?x=1',
+      'https://simdream.co.il#frag',
+    ]) {
+      vi.stubEnv('SIMDREAM_SITE_ORIGIN', badOrigin);
+      await expect(mocks.orderApprovedHandler!({ data: { order: BASE_ORDER } }), badOrigin).rejects.toThrow(
+        /SIMDREAM_SITE_ORIGIN must be a valid https:\/\/ origin/
+      );
+    }
+    expect(spyFetch).not.toHaveBeenCalled();
+
+    // Missing/non-object order is a safe no-op
+    vi.stubEnv('SIMDREAM_SITE_ORIGIN', SITE_ORIGIN);
+    await mocks.orderCanceledHandler!({ data: {} });
+    expect(spyFetch).not.toHaveBeenCalled();
+
+    // Network/timeout fetch rejection wraps reason + preserves cause so Wix retries delivery
+    const timeoutErr = new DOMException('request timed out', 'TimeoutError');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(timeoutErr).mockRejectedValueOnce('raw-net-error'));
+    await expect(mocks.orderApprovedHandler!({ data: { order: BASE_ORDER } })).rejects.toMatchObject({
+      message: expect.stringContaining('order_paid forward failed (TimeoutError: request timed out)'),
+      cause: timeoutErr,
+    });
+    await expect(mocks.orderCanceledHandler!({ data: { order: BASE_ORDER } })).rejects.toMatchObject({
+      message: expect.stringContaining('order_canceled forward failed (raw-net-error)'),
+      cause: 'raw-net-error',
+    });
   });
 });
