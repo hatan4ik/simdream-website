@@ -147,15 +147,25 @@ describe('Cart V2 note, draft key, consent note & mission summary', () => {
 });
 
 describe('native Wix Bookings add-ons', () => {
-  it('maps every consumer flight add-on with accurate durationBased flag, keeps CBT Therapist as Stores-only, and covers only Wix-backed services', () => {
-    const consumerAddons = FLIGHT_ADDONS.filter((a) => a.id !== CBT_THERAPIST_ADDON_ID);
-    expect(Object.keys(WIX_NATIVE_ADDON_ENTRIES).sort()).toEqual(consumerAddons.map((a) => a.id).sort());
-    expect(WIX_NATIVE_ADDON_ENTRIES[CBT_THERAPIST_ADDON_ID]).toBeUndefined();
-    for (const addon of consumerAddons) {
+  it('maps every flight add-on (consumer + CBT Therapist clinical) with accurate durationBased flag and strict group isolation', () => {
+    expect(Object.keys(WIX_NATIVE_ADDON_ENTRIES).sort()).toEqual(FLIGHT_ADDONS.map((a) => a.id).sort());
+    expect(WIX_NATIVE_ADDON_ENTRIES[CBT_THERAPIST_ADDON_ID]).toEqual({
+      id: '7f8391cd-bc98-400d-8862-032ec13f9fdb',
+      group: 'clinical',
+      durationBased: false,
+    });
+    for (const addon of FLIGHT_ADDONS) {
       expect(WIX_NATIVE_ADDON_ENTRIES[addon.id].durationBased, addon.id).toBe((addon.durationMinutes ?? 0) > 0);
     }
-    expect(wixNativeAddonIdsFor('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([]);
-    expect(wixCartAddonIds([CBT_THERAPIST_ADDON_ID], { nativeAddonIds: [] })).toEqual([CBT_THERAPIST_ADDON_ID]);
+    expect(wixBookedAddOnsFor('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([
+      { id: '7f8391cd-bc98-400d-8862-032ec13f9fdb', groupId: '9d2c8058-cdd2-46b0-8f77-556e33a92eed', quantity: 1 },
+    ]);
+    expect(wixAvailabilityAddOnIds('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([]);
+    expect(wixNativeAddonIdsFor('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([CBT_THERAPIST_ADDON_ID]);
+    expect(wixCartAddonIds([CBT_THERAPIST_ADDON_ID], { nativeAddonIds: [CBT_THERAPIST_ADDON_ID] })).toEqual([]);
+    // Cross-category group isolation: consumer packages never resolve clinical; Fear of Flying never resolves mission/trios/guests.
+    expect(wixBookedAddOnsFor('pkg-captain-60', [CBT_THERAPIST_ADDON_ID])).toEqual([]);
+    expect(wixBookedAddOnsFor('pkg-fear-of-flying-90', ['addon-cold-dark', 'addon-extra-seat'])).toEqual([]);
     const covered = SIMULATOR_PACKAGES.filter((p) => wixNativeAddonIdsFor(p.id, ['addon-cold-dark']).length > 0);
     expect(covered.length).toBeGreaterThan(0);
     for (const pkg of covered) expect(WIX_SERVICE_IDS[pkg.id], pkg.id).toBeTruthy();

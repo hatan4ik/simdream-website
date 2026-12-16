@@ -291,7 +291,7 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
   if (input.reason === 'illness') flags.add('illness');
   if (session?.assumed) flags.add('session_time_assumed');
   if (hoursUntil !== null && hoursUntil > 0 && hoursUntil < REFUND_POLICY.urgentWithinHours) flags.add('session_within_48h');
-  if (extendedConsumerRight) flags.add('protected_consumer_14c1');
+  if (extendedConsumerRightApplied) flags.add('protected_consumer_14c1');
   if (purchaseChannel === 'in_person') flags.add('in_person_purchase');
 
   const clauses = [...verdict.clauses];

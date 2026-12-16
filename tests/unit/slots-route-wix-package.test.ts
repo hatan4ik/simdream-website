@@ -181,4 +181,26 @@ describe('GET /api/slots package-specific Wix authority', () => {
     );
     expect(pastDate.status).toBe(400);
   });
+
+  it('enforces add-on category isolation: allows Fear of Flying + CBT Therapist and rejects cross-category combinations with HTTP 400', async () => {
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([]);
+
+    const allowed = await GET(request('packageId=pkg-fear-of-flying-90&duration=60&addonIds=addon-cbt-therapist'));
+    expect(allowed.status).toBe(200);
+    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(israelToday(), 'pkg-fear-of-flying-90', {
+      useCache: true,
+    });
+
+    mocks.getWixCapacityPreservingSlots.mockClear();
+    for (const query of [
+      'packageId=pkg-captain-60&duration=60&addonIds=addon-cbt-therapist',
+      'packageId=pkg-fear-of-flying-90&duration=60&addonIds=addon-cold-dark',
+      'packageId=pkg-pro-60&duration=60&addonIds=addon-cbt-therapist',
+      'packageId=pkg-pro-60&duration=60&addonIds=addon-cold-dark',
+    ]) {
+      const rejected = await GET(request(query));
+      expect(rejected.status, query).toBe(400);
+    }
+    expect(mocks.getWixCapacityPreservingSlots).not.toHaveBeenCalled();
+  });
 });

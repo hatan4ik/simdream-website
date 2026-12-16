@@ -200,9 +200,12 @@ export function judgeVoucherBooking(reason: RefundReason, facts: RefundFacts, pa
 }
 
 /**
- * Chapter 7 (Clauses 7.3–7.7) + Clause 4.10:
+ * Chapter 7 (Clauses 7.2–7.7, 7.9) + Clause 4.10:
  * - Unused subscription cancelled within statutory window: paid minus statutory 5% / ₪100 fee.
+ * - Unused subscription past statutory window or with blank purchase date: team review under
+ *   Clause 7.2 (classification) without quoting a 100% no-fee cash refund.
  * - Partially used subscription: paid minus full single-session reference value of delivered sessions.
+ * - Always flags `subscription_check_used_sessions` because session counts are customer-reported.
  */
 export function judgeSubscription(
   input: RefundEligibilityInput,
@@ -227,25 +230,45 @@ export function judgeSubscription(
   }
 
   const effectivePaid = Math.round(subInput.paidIls * 100) / 100;
-  if (computed.usedValueIls === 0 && facts.orderWithinRefundWindow === true) {
-    const feeBreakdown = computeCancellationFee(effectivePaid);
+  if (computed.usedValueIls === 0) {
+    if (facts.orderWithinRefundWindow === true) {
+      const feeBreakdown = computeCancellationFee(effectivePaid);
+      return {
+        outcome: 'subscription_prorata',
+        clauses: [
+          ...subscription.clauses,
+          ...(facts.purchaseChannel === 'in_person' ? [fullRefund.inPersonClause] : []),
+          ...(facts.extendedConsumerRightApplied ? [fullRefund.extendedRightClause] : []),
+          fullRefund.cancellationFeeClause,
+          response.clause,
+        ],
+        coverage: 'explicit',
+        amounts: {
+          subscription: computed,
+          cancellationFeePercent: fullRefund.cancellationFeePercent,
+          cancellationFeeCapIls: fullRefund.cancellationFeeCapIls,
+          ...(feeBreakdown ?? {}),
+        },
+        flags: ['subscription_check_used_sessions'],
+      };
+    }
+    if (facts.orderWithinRefundWindow === false) {
+      const windowCode = windowBlockerFor(facts);
+      return {
+        outcome: 'manual_review',
+        clauses: ['7.2', ...subscription.clauses, '7.9'],
+        coverage: 'partial',
+        blockers: [windowCode],
+        amounts: { paidIls: effectivePaid },
+        flags: [windowCode, 'subscription_check_used_sessions'],
+      };
+    }
     return {
-      outcome: 'subscription_prorata',
-      clauses: [
-        ...subscription.clauses,
-        ...(facts.purchaseChannel === 'in_person' ? [fullRefund.inPersonClause] : []),
-        ...(facts.extendedConsumerRightApplied ? [fullRefund.extendedRightClause] : []),
-        fullRefund.cancellationFeeClause,
-        response.clause,
-      ],
-      coverage: 'explicit',
-      amounts: {
-        subscription: computed,
-        cancellationFeePercent: fullRefund.cancellationFeePercent,
-        cancellationFeeCapIls: fullRefund.cancellationFeeCapIls,
-        ...(feeBreakdown ?? {}),
-      },
-      flags: [],
+      outcome: 'manual_review',
+      clauses: ['7.2', ...subscription.clauses],
+      coverage: 'partial',
+      amounts: { paidIls: effectivePaid },
+      flags: ['order_date_unknown', 'subscription_check_used_sessions'],
     };
   }
 
@@ -258,6 +281,6 @@ export function judgeSubscription(
       subscription: computed,
       estimatedNetRefundIls: computed.refundIls,
     },
-    flags: [],
+    flags: ['subscription_check_used_sessions'],
   };
 }

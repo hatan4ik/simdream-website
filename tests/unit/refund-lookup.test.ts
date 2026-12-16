@@ -7,10 +7,11 @@ import {
   isIsraelStatutoryHoliday,
   subtractIsraelNonRestDays,
 } from '@/lib/refund/israel-non-rest-days';
-import { computeCancellationFee, type RefundEligibilityInput } from '@/lib/refund/policy';
+import { computeCancellationFee, computeSubscriptionRefund, type RefundEligibilityInput } from '@/lib/refund/policy';
 import { describeEvaluation, formatRefundIls } from '@/lib/refund/presenter';
 import { lookupWixOrderForRefund, parseWixOrderNumber } from '@/lib/refund/wix-order-lookup';
 import * as bookingsReader from '@/lib/wix/bookings-reader';
+import { WIX_BOOKINGS_APP_ID } from '@/lib/wix/cart-v2-shared';
 import {
   WIX_ADDON_PRODUCT_IDS,
   WIX_GIFT_CARD_PRODUCT_ID,
@@ -75,6 +76,11 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
     expect(computeCancellationFee(0)).toEqual({ paidIls: 0, cancellationFeeIls: 0, estimatedNetRefundIls: 0 });
     expect(computeCancellationFee(-5)).toBeNull();
     expect([formatRefundIls(655.5), formatRefundIls(1900)]).toEqual(['₪655.50', '₪1,900']);
+    // IEEE-754 rounding guard in computeSubscriptionRefund (2999.9 - 690 must be exact 2309.9)
+    expect(computeSubscriptionRefund({ paidIls: 2999.9, usedSessions: { 60: 1 } })).toEqual({
+      usedValueIls: 690,
+      refundIls: 2309.9,
+    });
   });
 
   it.each<{
@@ -206,6 +212,7 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
         clauses: ['7.3', '7.4', '7.5', '7.7', '4.10', '4.23'],
         amounts: { paidIls: 2750, cancellationFeeIls: 100, estimatedNetRefundIls: 2650 },
       },
+      flag: 'subscription_check_used_sessions',
       primaryFigure: '₪2,650',
     },
     {
@@ -243,6 +250,57 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
     expect(res).toMatchObject(expected);
     if (flag) expect(res.staff.flags).toContain(flag);
     if (primaryFigure) expect(describeEvaluation(res, REFUND_COPY.en, 'en').amountSummary.primaryFigure).toBe(primaryFigure);
+  });
+
+  it('routes unused subscriptions past 14d or with blank orderDate to manual_review, always flags subscription_check_used_sessions, and omits §14C1 flag on in-person orders', () => {
+    const day5 = evaluateRefundEligibility({
+      productKind: 'subscription', reason: 'subscription', orderDate: '2026-12-05', paidIls: 2750,
+      subscription: { audience: 'consumer', usedSessions: { 60: 0 } }, requestedAt: at('2026-12-10'),
+    });
+    expect(day5.outcome).toBe('subscription_prorata');
+    expect(day5.amounts.estimatedNetRefundIls).toBe(2650);
+    expect(day5.staff.flags).toContain('subscription_check_used_sessions');
+
+    const day45 = evaluateRefundEligibility({
+      productKind: 'subscription', reason: 'subscription', orderDate: '2026-10-26', paidIls: 2750,
+      subscription: { audience: 'consumer', usedSessions: { 60: 0 } }, requestedAt: at('2026-12-10'),
+    });
+    expect(day45).toMatchObject({
+      outcome: 'manual_review',
+      clauses: ['7.2', '7.3', '7.4', '7.5', '7.7', '7.9'],
+      refundBlockers: ['order_older_than_14_days'],
+      amounts: { paidIls: 2750 },
+    });
+    expect(day45.amounts.estimatedNetRefundIls).toBeUndefined();
+    expect(day45.staff.flags).toEqual(expect.arrayContaining(['order_older_than_14_days', 'subscription_check_used_sessions']));
+    expect(describeEvaluation(day45, REFUND_COPY.en, 'en').amountSummary.primaryFigure).toBeNull();
+
+    const blankDate = evaluateRefundEligibility({
+      productKind: 'subscription', reason: 'subscription', paidIls: 2750,
+      subscription: { audience: 'consumer', usedSessions: { 60: 0 } }, requestedAt: at('2026-12-10'),
+    });
+    expect(blankDate).toMatchObject({
+      outcome: 'manual_review',
+      clauses: ['7.2', '7.3', '7.4', '7.5', '7.7'],
+      amounts: { paidIls: 2750 },
+    });
+    expect(blankDate.amounts.estimatedNetRefundIls).toBeUndefined();
+    expect(blankDate.staff.flags).toEqual(expect.arrayContaining(['order_date_unknown', 'subscription_check_used_sessions']));
+    expect(describeEvaluation(blankDate, REFUND_COPY.en, 'en').amountSummary.primaryFigure).toBeNull();
+
+    const usedSub = evaluateRefundEligibility({
+      productKind: 'subscription', reason: 'subscription', orderDate: '2026-10-26', paidIls: 2750,
+      subscription: { audience: 'consumer', usedSessions: { 60: 1 } }, requestedAt: at('2026-12-10'),
+    });
+    expect(usedSub.staff.flags).toContain('subscription_check_used_sessions');
+
+    const inPersonProtected = evaluateRefundEligibility({
+      productKind: 'voucher', purchaseChannel: 'in_person', extendedConsumerRight: true,
+      reason: 'gift_voucher', orderDate: '2026-10-01', requestedAt: at('2026-11-15'),
+    });
+    expect(inPersonProtected.facts.extendedConsumerRightApplied).toBe(false);
+    expect(inPersonProtected.staff.flags).not.toContain('protected_consumer_14c1');
+    expect(inPersonProtected.staff.flags).toContain('in_person_purchase');
   });
 });
 
@@ -410,6 +468,75 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
     expect(await lookupWixOrderForRefund('10107', '2026-12-01', 'secret@example.com')).toMatchObject({
       status: 'matched',
       detectedProductKind: 'pro_flight',
+      sessionDate: null,
+      sessionTime: null,
+    });
+  });
+
+  it('resolves live Wix eCom Orders V1 Bookings line items (catalogItemId=bookingId, empty options) using booking.id filter and fails closed on mismatch', async () => {
+    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        makeWixRefundOrder({
+          number: '12654',
+          balanceSummary: { paid: { amount: '690' }, refunded: { amount: '0' } },
+          lineItems: [
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bkg-real-1', options: {} } },
+          ],
+        }),
+      ],
+    });
+    const bookingsSpy = vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockResolvedValueOnce({
+      extendedBookings: [
+        {
+          booking: {
+            id: 'bkg-real-1',
+            startDate: '2026-12-20T08:30:00Z', // 10:30 Israel winter time
+            bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-captain-60'] } },
+          },
+        },
+      ],
+    });
+
+    const matched = await lookupWixOrderForRefund('#12654', '2026-12-01', 'secret@example.com');
+    expect(bookingsSpy).toHaveBeenCalledWith({ 'booking.id': { $eq: 'bkg-real-1' } }, 5, 1, { allowTruncated: true });
+    expect(matched).toEqual({
+      status: 'matched',
+      orderNumber: '12654',
+      orderDate: '2026-12-01',
+      paidIls: 690,
+      alreadyRefundedIls: 0,
+      alreadyCanceled: false,
+      detectedProductKind: 'flight',
+      sessionDate: '2026-12-20',
+      sessionTime: '10:30',
+    });
+
+    // Fail-closed when extendedBookings returns a different booking.id
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        makeWixRefundOrder({
+          number: '12655',
+          lineItems: [
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bkg-real-2', options: {} } },
+          ],
+        }),
+      ],
+    });
+    vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockResolvedValueOnce({
+      extendedBookings: [
+        {
+          booking: {
+            id: 'bkg-wrong-id',
+            startDate: '2026-12-20T08:30:00Z',
+            bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-pro-60'] } },
+          },
+        },
+      ],
+    });
+    expect(await lookupWixOrderForRefund('12655', '2026-12-01', 'secret@example.com')).toMatchObject({
+      status: 'matched',
+      detectedProductKind: null,
       sessionDate: null,
       sessionTime: null,
     });
