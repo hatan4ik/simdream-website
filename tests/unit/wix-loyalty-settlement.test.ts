@@ -1000,4 +1000,170 @@ describe('lib/wix/loyalty-settlement', () => {
     expect(await reverseOrderLoyalty(basePaidEvent({ eventType: 'order_canceled', orderId: 'ord-a9-mixed', orderTotalIls: 922, lineItems: [{ serviceId: DISCOVERY_30_SERVICE_ID, packageId: 'pkg-discovery-30', quantity: 1, priceIls: 382, claimToken: inlineBdayTok }, { serviceId: BK_MIXED, quantity: 1, priceIls: 540 }] }), { claimSecret: CLAIM_SECRET, claimFieldId: CLAIM_FIELD_ID, now: NOW })).toEqual({ action: 'reversed', restoredIls: 1500, revokedIls: 0, newBalanceIls: 1750 });
     expect(wA9.bodiesFor<{ amount: number; description: string }>('/adjust-points')).toEqual([{ amount: 1500, description: expect.stringContaining('[hold-release:hold-mixed-bk2]'), revision: 8 }]);
   });
+
+  it('covers CLI HMAC webhook edge branches, order.totals.total fallback, and extractVerifiedBookingClaim fallback scan across additionalFields', async () => {
+    const cliSecret = 'simdream-test-hmac-secret-32-bytes-minimum!!';
+    const validBody = JSON.stringify({
+      eventType: 'order_paid',
+      order: {
+        id: 'cli-totals-fallback',
+        paymentStatus: 'PAID',
+        buyerInfo: { contactId: 'c-tot' },
+        totals: { total: { amount: '540' } },
+        lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: { amount: '540' } }],
+      },
+    });
+    const validHdrs = await signCliOrderWebhook(validBody, cliSecret, NOW_SEC);
+
+    // order.totals.total fallback when priceSummary is absent
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: validBody,
+        headers: new Headers(validHdrs),
+        webhookConfig: null,
+        claimSecret: cliSecret,
+        now: NOW,
+      })
+    ).toMatchObject({ eventType: 'order_paid', orderId: 'cli-totals-fallback', orderTotalIls: 540 });
+
+    // priceSummary.totalPrice fallback when priceSummary.total is absent
+    const totalPriceBody = JSON.stringify({
+      eventType: 'order_paid',
+      order: {
+        id: 'cli-totalprice-fallback',
+        paymentStatus: 'PAID',
+        priceSummary: { totalPrice: { amount: '690' } },
+        lineItems: [],
+      },
+    });
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: totalPriceBody,
+        headers: new Headers(await signCliOrderWebhook(totalPriceBody, cliSecret, NOW_SEC)),
+        webhookConfig: null,
+        claimSecret: cliSecret,
+        now: NOW,
+      })
+    ).toMatchObject({ orderId: 'cli-totalprice-fallback', orderTotalIls: 690 });
+
+    // CLI HMAC edge rejections: missing timestamp, missing secret, <32B secret, non-integer timestamp, malformed base64url, non-JSON & array body
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: validBody,
+        headers: new Headers({ 'x-simdream-webhook-signature': validHdrs['x-simdream-webhook-signature'] }),
+        webhookConfig: null,
+        claimSecret: cliSecret,
+        now: NOW,
+      })
+    ).toBeNull();
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: validBody,
+        headers: new Headers(validHdrs),
+        webhookConfig: null,
+        claimSecret: undefined,
+        now: NOW,
+      })
+    ).toBeNull();
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: validBody,
+        headers: new Headers(validHdrs),
+        webhookConfig: null,
+        claimSecret: 'short-under-32-bytes',
+        now: NOW,
+      })
+    ).toBeNull();
+    for (const badTs of ['not-a-number', '1700000000.5']) {
+      expect(
+        await verifyWixLoyaltyWebhookRequest({
+          rawBody: validBody,
+          headers: new Headers({
+            'x-simdream-webhook-timestamp': badTs,
+            'x-simdream-webhook-signature': validHdrs['x-simdream-webhook-signature'],
+          }),
+          webhookConfig: null,
+          claimSecret: cliSecret,
+          now: NOW,
+        })
+      ).toBeNull();
+    }
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: validBody,
+        headers: new Headers({
+          'x-simdream-webhook-timestamp': String(NOW_SEC),
+          'x-simdream-webhook-signature': '!!!bad+base64url===',
+        }),
+        webhookConfig: null,
+        claimSecret: cliSecret,
+        now: NOW,
+      })
+    ).toBeNull();
+    for (const badBody of ['not-json-at-all', '[1,2,3]']) {
+      const signedBad = await signCliOrderWebhook(badBody, cliSecret, NOW_SEC);
+      expect(
+        await verifyWixLoyaltyWebhookRequest({
+          rawBody: badBody,
+          headers: new Headers(signedBad),
+          webhookConfig: null,
+          claimSecret: cliSecret,
+          now: NOW,
+        })
+      ).toBeNull();
+    }
+
+    // extractVerifiedBookingClaim fallback scan across additionalFields when claimFieldId is unset
+    resetManagedWixAppAuthForTests();
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', '');
+    const FALLBACK_BK = 'ffffffff-1111-4222-8333-ffffffffffff';
+    const fallbackTok = await mkLoyaltyClaim({ holdId: 'hold-fallback-scan-1', flightDate: '2026-11-28', discountIls: 150, now: NOW, ttlSeconds: 600 });
+    const bookingWithMultipleFields = {
+      booking: {
+        id: FALLBACK_BK,
+        status: 'CONFIRMED',
+        bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+        additionalFields: [
+          { id: 'field-blank', value: '   ' },
+          { id: 'field-notes', value: 'Window seat requested' },
+          { id: 'unknown-hidden-claim-field', value: fallbackTok },
+        ],
+      },
+      order: { bookingPrice: { amount: '540' } },
+    };
+    mountSettlement({
+      existingAccount: { id: 'acc-fb', balance: 200, revision: 2 },
+      extendedBookings: [bookingWithMultipleFields],
+    });
+    expect(
+      await settlePaidOrderLoyalty(
+        basePaidEvent({ orderId: 'ord-fb-scan', lineItems: [{ serviceId: FALLBACK_BK, quantity: 1, priceIls: 540 }] }),
+        { claimSecret: CLAIM_SECRET, now: NOW }
+      )
+    ).toEqual({ action: 'settled-hold', earnedIls: 0, holdId: 'hold-fallback-scan-1', discountIls: 150 });
+
+    // Fallback scan with no matching claim token returns null and settles normally
+    resetManagedWixAppAuthForTests();
+    const PLAIN_FB_BK = 'ffffffff-2222-4333-8444-ffffffffffff';
+    mountSettlement({
+      existingAccount: { id: 'acc-fb-plain', balance: 0, revision: 1 },
+      extendedBookings: [
+        {
+          booking: {
+            id: PLAIN_FB_BK,
+            status: 'CONFIRMED',
+            bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+            additionalFields: [{ id: 'field-notes', value: 'No token here' }],
+          },
+          order: { bookingPrice: { amount: '690' } },
+        },
+      ],
+    });
+    expect(
+      await settlePaidOrderLoyalty(
+        basePaidEvent({ orderId: 'ord-fb-plain', lineItems: [{ serviceId: PLAIN_FB_BK, quantity: 1, priceIls: 690 }] }),
+        { claimSecret: CLAIM_SECRET, now: NOW }
+      )
+    ).toMatchObject({ action: 'earned', earnedIls: 690 });
+  });
 });

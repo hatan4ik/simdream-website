@@ -215,7 +215,7 @@ pricingProvider.provideHandlers({
       throw new Error('Birthday claim secret is not configured');
     }
 
-    const claim = await verifyClaimToken(claimEntry.value.trim(), claimSecret);
+    const claim = await verifyClaimToken(claimEntry.value.trim(), claimSecret, { allowExpired: isAlreadyBooked });
     if (
       !claim ||
       claim.serviceId !== serviceId ||

@@ -19,6 +19,20 @@ import {
   resetRefundRequestsForTests,
   submitRefundRequest,
 } from '@/lib/refund/service';
+import {
+  checkEmail,
+  checkName,
+  checkOrderDate,
+  checkOrderReference,
+  checkPaidIls,
+  checkPhone,
+  checkSessionDate,
+  checkSessionTime,
+  hasSessionFields,
+  parsePaidIls,
+  reasonFitsProduct,
+  REFUND_FIELD_LIMITS,
+} from '@/lib/refund/validation';
 import * as wixOrderLookup from '@/lib/refund/wix-order-lookup';
 import {
   calendarDaysBetween,
@@ -621,5 +635,69 @@ describe('the /refund page is noindex/nofollow, surfaced in Footer (§14ט(ב)(4
     expect(he.header.title).not.toBe(refundCopyFor('en').header.title);
     expect(loadRefundCopy.getCached('he')).toBe(he);
     expect(await loadRefundCopy('he')).toBe(he);
+  });
+});
+
+describe('lib/refund/validation direct field rules', () => {
+  it('validates parsePaidIls, checkPaidIls, checkName, checkSessionDate, checkSessionTime, hasSessionFields, and core validators', () => {
+    // parsePaidIls & checkPaidIls
+    expect(parsePaidIls('690')).toBe(690);
+    expect(parsePaidIls('655.50')).toBe(655.5);
+    expect(parsePaidIls(' ₪1,250.5 ')).toBe(1250.5);
+    expect(parsePaidIls('0')).toBe(0);
+    expect(parsePaidIls(String(REFUND_FIELD_LIMITS.maxPaidIls))).toBe(REFUND_FIELD_LIMITS.maxPaidIls);
+    for (const invalid of ['', '   ', '-10', '100000.01', '12.345', 'abc', '₪']) {
+      expect(parsePaidIls(invalid), `parsePaidIls(${JSON.stringify(invalid)})`).toBeNull();
+    }
+    expect(checkPaidIls('')).toBeNull();
+    expect(checkPaidIls('   ')).toBeNull();
+    expect(checkPaidIls('₪690.50')).toBeNull();
+    expect(checkPaidIls('abc')).toBe('invalid');
+    expect(checkPaidIls('100001')).toBe('invalid');
+
+    // checkName
+    expect(checkName('')).toBe('required');
+    expect(checkName('   ')).toBe('required');
+    expect(checkName('Dana Levi')).toBeNull();
+    expect(checkName('a'.repeat(REFUND_FIELD_LIMITS.nameMax))).toBeNull();
+    expect(checkName('a'.repeat(REFUND_FIELD_LIMITS.nameMax + 1))).toBe('invalid');
+
+    // checkSessionDate / checkOrderDate
+    expect(checkSessionDate('')).toBeNull();
+    expect(checkSessionDate('   ')).toBeNull();
+    expect(checkSessionDate('2026-12-17')).toBeNull();
+    expect(checkOrderDate('2026-12-01')).toBeNull();
+    expect(checkSessionDate('2026-02-30')).toBe('invalid');
+    expect(checkSessionDate('not-a-date')).toBe('invalid');
+
+    // checkSessionTime
+    expect(checkSessionTime('')).toBeNull();
+    expect(checkSessionTime('   ')).toBeNull();
+    for (const validTime of ['00:00', '09:30', '14:45', '23:59']) {
+      expect(checkSessionTime(validTime), validTime).toBeNull();
+    }
+    for (const badTime of ['24:00', '9:00', '12:60', 'noon']) {
+      expect(checkSessionTime(badTime), badTime).toBe('invalid');
+    }
+
+    // hasSessionFields & reasonFitsProduct
+    expect(hasSessionFields('flight')).toBe(true);
+    expect(hasSessionFields('pro_flight')).toBe(true);
+    expect(hasSessionFields('voucher_booking')).toBe(true);
+    expect(hasSessionFields('voucher')).toBe(false);
+    expect(hasSessionFields('subscription')).toBe(false);
+    expect(reasonFitsProduct('voucher', 'gift_voucher')).toBe(true);
+    expect(reasonFitsProduct('flight', 'subscription')).toBe(false);
+
+    // checkOrderReference, checkEmail, checkPhone
+    expect(checkOrderReference('   ')).toBe('required');
+    expect(checkOrderReference('ab')).toBe('invalid');
+    expect(checkOrderReference('#10042')).toBeNull();
+    expect(checkEmail('')).toBe('required');
+    expect(checkEmail('bad-email')).toBe('invalid');
+    expect(checkEmail('pilot@example.com')).toBeNull();
+    expect(checkPhone('')).toBe('required');
+    expect(checkPhone('123')).toBe('invalid');
+    expect(checkPhone('+972-50-123-4567')).toBeNull();
   });
 });
