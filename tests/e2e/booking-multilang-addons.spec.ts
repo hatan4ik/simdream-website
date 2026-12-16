@@ -1,6 +1,7 @@
 import { translations, type Language } from '@/lib/i18n/translations';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { completeBookingExtras } from '../support/booking-extras';
+import { preferLanguage } from '../support/e2e';
 import { mockWixCheckoutCartFlow } from '../support/playwright-routes';
 import { expect, recordRequests, test } from './fixtures';
 import { waitUntilInteractive } from './pages/hydration';
@@ -8,7 +9,6 @@ import {
   clickCalendarDateAndWait,
   findMultiAddonDay,
   openLocalizedBook,
-  preferPageLanguage,
   slotButtonByTime,
 } from './pages/multilang-booking';
 import { assertClearOfStickyChrome } from './pages/sticky-clearance';
@@ -161,7 +161,7 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
         ? LANGUAGES
         : LANGUAGES.filter(({ lang }) => lang === 'he' || lang === 'en');
     for (const { lang } of locales) {
-      await preferPageLanguage(page, lang);
+      await preferLanguage(page, lang);
       const path = localizeInternalHref('/gifts', lang);
       await page.goto(path);
       await expect(page.locator('html')).not.toHaveAttribute('data-language-pending', /.*/);

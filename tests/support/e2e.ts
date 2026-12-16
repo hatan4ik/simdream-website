@@ -1,14 +1,10 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { TEST_ADMIN } from './test-env';
 
 export type Language = 'he' | 'en' | 'ru' | 'fr' | 'ar' | 'es' | 'de';
 export type UiTheme = 'cockpit' | 'brand' | 'studio';
 
 export const LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 export const RTL_LANGUAGES: readonly Language[] = ['he', 'ar'];
-
-/** Use as Playwright `httpCredentials` to pass the interim admin Basic auth. */
-export const ADMIN_CREDENTIALS = { username: TEST_ADMIN.user, password: TEST_ADMIN.password };
 
 /** Public routes every quality suite should visit. Redirecting aliases are excluded. */
 export const PUBLIC_ROUTES = [

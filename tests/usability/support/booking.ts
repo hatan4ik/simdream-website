@@ -1,11 +1,12 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
+import { BookingPage } from '../../e2e/pages/booking-page';
+import { ScheduleApi } from '../../e2e/pages/schedule-api';
 import { expect, nextIsraelWeekday, type Language } from '../../support/e2e';
 import { noDiscountBirthDate } from '../../support/booking-extras';
 import {
   PAYMENTS_UNAVAILABLE_MESSAGE,
   checkoutButton,
   fillPilotDetails,
-  israelDate,
   openStorefrontView,
   revealCalendarDate,
   stripDayButton,
@@ -16,9 +17,11 @@ import { gotoSettled, storefrontSlotButtons, tabTo, zeroSlotHeading } from './pa
 
 export { PAYMENTS_UNAVAILABLE_MESSAGE, checkoutButton, openStorefrontView, stripDayButton, wizardToggle };
 
-interface SlotsResponse {
-  slots: Array<{ startTime: string; available: boolean }>;
-}
+const WIZARD_STEP_HEADING: Record<1 | 2 | 3, string> = {
+  1: 'Choose Flight Date & Operational Slot',
+  2: 'Cockpit Upgrades & Route Add-Ons',
+  3: 'Pilot in Command Details',
+};
 
 /** Ensures an ISO date is visible without coupling browser checks to a displayed language. */
 export function ensureStorefrontDateVisible(page: Page, isoDate: string): Promise<Locator> {
@@ -31,15 +34,11 @@ export async function findBookableDate(
   durationMinutes = 60,
   minimumOpenSlots = 2
 ): Promise<{ date: string; openStartTimes: string[] }> {
-  for (let offset = 2; offset <= 12; offset += 1) {
-    const date = israelDate(offset);
-    const response = await request.get(`/api/slots?date=${date}&duration=${durationMinutes}&includeEfficiency=true`);
-    expect(response.status(), `GET /api/slots for ${date}`).toBe(200);
-    const body = (await response.json()) as SlotsResponse;
-    const openStartTimes = body.slots.filter((slot) => slot.available).map((slot) => slot.startTime);
-    if (openStartTimes.length >= minimumOpenSlots) return { date, openStartTimes };
-  }
-  throw new Error(`No date in the next 12 days has ${minimumOpenSlots} open ${durationMinutes}-minute slots.`);
+  const { date, openStartTimes } = await new ScheduleApi(request).findOpenSlot({
+    duration: durationMinutes,
+    minOpenSlots: minimumOpenSlots,
+  });
+  return { date, openStartTimes };
 }
 
 export async function openStorefrontOn(page: Page, date: string, _language: Language = 'en'): Promise<void> {
@@ -66,20 +65,8 @@ export async function showZeroSlotState(page: Page): Promise<void> {
 }
 
 export async function openWizardStep(page: Page, step: 1 | 2 | 3): Promise<void> {
-  const response = await page.goto('/book');
-  expect(response?.status(), 'HTTP status of /book').toBe(200);
-  await expect(wizardToggle(page)).toBeVisible();
-  await wizardToggle(page).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
-  if (step === 1) return;
-
-  const continueToAddons = page.getByRole('button', { name: 'Continue to Add-ons' });
-  await expect(continueToAddons).toBeEnabled({ timeout: 20_000 });
-  await continueToAddons.click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Cockpit Upgrades & Route Add-Ons' })).toBeVisible();
-  if (step === 2) return;
-  await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
-  await expect(page.getByRole('heading', { name: 'Pilot in Command Details' })).toBeVisible();
+  await new BookingPage(page).openWizardAtStep(step);
+  await expect(page.getByRole('heading', { name: WIZARD_STEP_HEADING[step] })).toBeVisible();
 }
 
 export function storefrontVoucher(page: Page): { input: Locator; apply: Locator } {

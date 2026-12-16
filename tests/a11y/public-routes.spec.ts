@@ -1,8 +1,6 @@
 import { devices, type Page } from '@playwright/test';
-import { expect, preferLanguage, preferTheme } from '../support/e2e';
-import { showPaidBoardingPass } from '../usability/support/boarding-pass';
-import { test } from '../usability/support/fixtures';
-import { expectLanguageRendered, gotoSettled, isolateFromThirdParties } from '../usability/support/page';
+import { expect, preferLanguage, preferTheme, test } from '../support/e2e';
+import { expectLanguageRendered, gotoSettled, isolateFromThirdParties, showPaidBoardingPass } from '../usability/support/page';
 import { expectAxeBaseline, scanThemesInPlace } from './support/axe-baseline';
 import {
   MOBILE_SCAN_ROUTES,

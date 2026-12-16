@@ -272,6 +272,57 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
     vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
     vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockRejectedValueOnce(new Error('Wix eCom 502'));
     expect(await lookupWixOrderForRefund('10105', '2026-12-01', 'secret@example.com')).toEqual({ status: 'unavailable' });
+
+    // Invalid inline slot.startDate falls through to options.bookingId -> extendedBookings resolves serviceId fallback & kindFromServiceId
+    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        makeWixRefundOrder({
+          number: '10106',
+          lineItems: [
+            {
+              catalogReference: {
+                catalogItemId: 'opaque-item-id',
+                options: { slot: { startDate: 'not-a-date' }, bookingId: 'bkg-fallback-1' },
+              },
+            },
+          ],
+        }),
+      ],
+    });
+    vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockResolvedValueOnce({
+      extendedBookings: [
+        { booking: { id: 'bkg-fallback-1', bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-captain-60'] } } } },
+      ],
+    });
+    expect(await lookupWixOrderForRefund('10106', '2026-12-01', 'secret@example.com')).toMatchObject({
+      status: 'matched',
+      detectedProductKind: 'flight',
+      sessionDate: null,
+      sessionTime: null,
+    });
+
+    // Extended bookings throw is caught softly (order stays matched with null session) & options.serviceId detects pro_flight
+    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        makeWixRefundOrder({
+          number: '10107',
+          lineItems: [
+            {
+              catalogReference: { options: { serviceId: WIX_SERVICE_IDS['pkg-pro-60'], bookingId: 'bkg-err-1' } },
+            },
+          ],
+        }),
+      ],
+    });
+    vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockRejectedValueOnce(new Error('Bookings Reader 503'));
+    expect(await lookupWixOrderForRefund('10107', '2026-12-01', 'secret@example.com')).toMatchObject({
+      status: 'matched',
+      detectedProductKind: 'pro_flight',
+      sessionDate: null,
+      sessionTime: null,
+    });
   });
 });
 

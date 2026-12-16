@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, expectThemeApplied, preferLanguage, preferTheme } from '../support/e2e';
-import { test } from '../usability/support/fixtures';
+import { expect, expectThemeApplied, preferLanguage, preferTheme, test } from '../support/e2e';
 import { afterNextPaint, gotoSettled, isolateFromThirdParties } from '../usability/support/page';
 import { scanThemesInPlace } from './support/axe-baseline';
 import { refundScanKey } from './support/scan-keys';

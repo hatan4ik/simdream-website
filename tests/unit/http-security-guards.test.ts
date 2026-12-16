@@ -474,3 +474,107 @@ describe('lib/http/api-route wrappers', () => {
     expect(errSpy).toHaveBeenCalledTimes(2);
   });
 });
+
+// ---------------------------------------------------------------------------
+// SendGrid inquiry mailers (HTML escaping, recipient fallback & fail-closed)
+// ---------------------------------------------------------------------------
+
+describe('lib/sendgrid inquiry mailers', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('escapes HTML across contact, workshop, and ground-school emails, applies recipient fallback, and fails closed on errors', async () => {
+    const { sendContactInquiryEmail, sendGroundSchoolInquiryEmail, sendWorkshopInquiryEmail } = await import('@/lib/sendgrid');
+    const { FACILITY_INFO } = await import('@/lib/config/facility-info');
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    // Unconfigured SendGrid fails closed without calling fetch
+    vi.stubEnv('SENDGRID_API_KEY', '');
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    expect(await sendContactInquiryEmail({ name: 'A', email: 'a@b.test', phone: '', subject: 'Hi', message: 'Body' })).toEqual({
+      success: false,
+      message: 'Contact delivery is unavailable.',
+    });
+    expect(
+      await sendWorkshopInquiryEmail({ companyName: 'Co', contactName: 'A', email: 'a@b.test', phone: '+972501234567', teamSize: 6, primaryGoal: 'leadership' })
+    ).toEqual({ success: false, message: 'Workshop inquiry email delivery is unavailable.' });
+    expect(
+      await sendGroundSchoolInquiryEmail({ fullName: 'A', email: 'a@b.test', phone: '+972501234567', pathway: 'faa', modality: 'hybrid' })
+    ).toEqual({ success: false, message: 'Ground School inquiry email delivery is unavailable.' });
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // Configured SendGrid: verify HTML escaping, recipient env override vs FACILITY_INFO fallback, and newlines -> <br>
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.simdream-fake-key-value');
+    vi.stubEnv('SENDGRID_FROM_EMAIL', 'ops@simdream.co.il');
+    vi.stubEnv('CONTACT_INQUIRY_RECIPIENT', '  dispatch-override@simdream.co.il  ');
+    const sentPayloads: Array<{ personalizations: Array<{ to: Array<{ email: string }> }>; content: Array<{ type: string; value: string }> }> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+        sentPayloads.push(JSON.parse(String(init?.body)));
+        return new Response('', { status: 202 });
+      })
+    );
+
+    const xss = '<script>alert("x")&\'y\'</script>\nLine 2';
+    expect(
+      await sendContactInquiryEmail({ name: xss, email: 'a@b.test', phone: '', subject: 'Sub <tag>', message: xss })
+    ).toEqual({ success: true, message: 'Contact inquiry delivered.' });
+    expect(sentPayloads[0]?.personalizations[0]?.to[0]?.email).toBe('dispatch-override@simdream.co.il');
+    const contactHtml = sentPayloads[0]?.content.find((c) => c.type === 'text/html')?.value ?? '';
+    expect(contactHtml).toContain('&lt;script&gt;alert(&quot;x&quot;)&amp;&#039;y&#039;&lt;/script&gt;');
+    expect(contactHtml).toContain('<br>Line 2');
+    expect(contactHtml).not.toContain('<script>');
+    expect(contactHtml).toContain('Not supplied');
+
+    // Empty CONTACT_INQUIRY_RECIPIENT falls back to FACILITY_INFO.contact.email
+    vi.stubEnv('CONTACT_INQUIRY_RECIPIENT', '   ');
+    expect(
+      await sendWorkshopInquiryEmail({
+        companyName: 'Acme & <Co>',
+        contactName: 'Dana "Ops"',
+        email: 'dana@acme.test',
+        phone: '+972501234567',
+        teamSize: 12,
+        primaryGoal: 'leadership',
+      })
+    ).toEqual({ success: true, message: 'Workshop inquiry delivered.' });
+    expect(sentPayloads[1]?.personalizations[0]?.to[0]?.email).toBe(FACILITY_INFO.contact.email);
+    const workshopHtml = sentPayloads[1]?.content.find((c) => c.type === 'text/html')?.value ?? '';
+    expect(workshopHtml).toContain('Acme &amp; &lt;Co&gt;');
+    expect(workshopHtml).toContain('Dana &quot;Ops&quot;');
+    expect(workshopHtml).toContain('Flexible');
+
+    expect(
+      await sendGroundSchoolInquiryEmail({
+        fullName: 'Pilot <737>',
+        email: 'pilot@acme.test',
+        phone: '+972501234567',
+        pathway: 'easa',
+        modality: 'online',
+        focusTopics: 'METAR & <TAF>\nOral prep',
+      })
+    ).toEqual({ success: true, message: 'Ground School inquiry delivered.' });
+    const gsHtml = sentPayloads[2]?.content.find((c) => c.type === 'text/html')?.value ?? '';
+    expect(gsHtml).toContain('Pilot &lt;737&gt;');
+    expect(gsHtml).toContain('METAR &amp; &lt;TAF&gt;<br>Oral prep');
+
+    // Upstream SendGrid error fails closed with { success: false } across all 3 mailers
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('sendgrid down', { status: 502 })));
+    expect(await sendContactInquiryEmail({ name: 'A', email: 'a@b.test', phone: '+972501234567', subject: 'Hi', message: 'Body' })).toEqual({
+      success: false,
+      message: 'Contact delivery failed.',
+    });
+    expect(
+      await sendWorkshopInquiryEmail({ companyName: 'Co', contactName: 'A', email: 'a@b.test', phone: '+972501234567', teamSize: 6, targetDate: '2026-12-20', primaryGoal: 'leadership', message: 'Notes' })
+    ).toEqual({ success: false, message: 'Workshop inquiry email delivery failed.' });
+    expect(
+      await sendGroundSchoolInquiryEmail({ fullName: 'A', email: 'a@b.test', phone: '+972501234567', pathway: 'faa', modality: 'in_person' })
+    ).toEqual({ success: false, message: 'Ground School inquiry email delivery failed.' });
+    expect(errSpy).toHaveBeenCalled();
+  });
+});

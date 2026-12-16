@@ -1,5 +1,4 @@
-import { expect, PUBLIC_ROUTES } from '../support/e2e';
-import { test } from './support/fixtures';
+import { expect, PUBLIC_ROUTES, test } from '../support/e2e';
 import { findUndersizedTargets, measureHorizontalOverflow } from './support/geometry';
 import { afterNextPaint, freezeCssMotion, gotoSettled, isolateFromThirdParties } from './support/page';
 

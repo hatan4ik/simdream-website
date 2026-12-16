@@ -1,10 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path, { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { afterEach, describe, expect, it } from 'vitest';
+import { prepareOpenNextForWix } from '../../scripts/prepare-opennext-for-wix.mjs';
 import { restoreUtf8Literals } from '../../scripts/wix-worker-charset.mjs';
 import { findBrokenCookieImports } from '../../scripts/wix-worker-guards.mjs';
 import { REPO_ROOT } from './_support/source';
@@ -171,28 +173,25 @@ function runPrepare(root: string) {
 }
 
 /**
- * Runs the script with a file system that accepts at most `bytesPerWrite` bytes per write call, as a
- * nearly full disk or a slow device may. A preload module caps `FileHandle.write`; no shell is involved.
+ * Runs `prepareOpenNextForWix` in-process while capping `FileHandle.write` to `bytesPerWrite`,
+ * simulating a nearly full disk or slow device without spawning a child Node process.
  */
-function runWithShortWrites(root: string, bytesPerWrite: number) {
-  const preload = join(root, 'short-writes.mjs');
-  writeFileSync(
-    preload,
-    [
-      "import { open } from 'node:fs/promises';",
-      'const probe = await open(new URL(import.meta.url), "r");',
-      'const fileHandle = Object.getPrototypeOf(probe);',
-      'await probe.close();',
-      'const write = fileHandle.write;',
-      `const cap = ${bytesPerWrite};`,
-      'fileHandle.write = function (buffer, offset, length, position) {',
-      '  if (cap === 0) return Promise.resolve({ bytesWritten: 0, buffer });',
-      '  return write.call(this, buffer, offset, Math.min(length, cap), position);',
-      '};',
-      '',
-    ].join('\n')
-  );
-  return spawnSync(process.execPath, ['--import', pathToFileURL(preload).href, PREPARE_SCRIPT], { cwd: root, encoding: 'utf8' });
+async function runWithShortWritesInProcess(root: string, bytesPerWrite: number): Promise<void> {
+  const probe = await open(fileURLToPath(import.meta.url), 'r');
+  const fileHandleProto = Object.getPrototypeOf(probe) as {
+    write: (buffer: Buffer, offset: number, length: number, position: number) => Promise<{ bytesWritten: number; buffer: Buffer }>;
+  };
+  await probe.close();
+  const originalWrite = fileHandleProto.write;
+  fileHandleProto.write = function (buffer: Buffer, offset: number, length: number, position: number) {
+    if (bytesPerWrite === 0) return Promise.resolve({ bytesWritten: 0, buffer });
+    return originalWrite.call(this, buffer, offset, Math.min(length, bytesPerWrite), position);
+  };
+  try {
+    await prepareOpenNextForWix(root);
+  } finally {
+    fileHandleProto.write = originalWrite;
+  }
 }
 
 describe('prepare-opennext-for-wix', () => {
@@ -200,10 +199,12 @@ describe('prepare-opennext-for-wix', () => {
     for (const root of workspaces.splice(0)) rmSync(root, { recursive: true, force: true });
   });
 
-  it('points the worker at a visible folder and replaces the Cloudflare base class', () => {
+  // Keep 1 real Node CLI subprocess smoke to verify the import.meta.url CLI entrypoint & stdout.
+  it('points the worker at a visible folder and replaces the Cloudflare base class (CLI subprocess smoke)', () => {
     const root = createWorkspace();
     const result = runPrepare(root);
     expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Normalized OpenNext optional Durable Object modules');
 
     const worker = readFileSync(join(root, '.open-next/worker.js'), 'utf8');
     expect(worker).toBe(WORKER_FIXTURE.replaceAll('./.build/durable-objects/', './durable-objects/'));
@@ -218,29 +219,28 @@ describe('prepare-opennext-for-wix', () => {
     }
   });
 
-  it('writes a shorter worker without leaving bytes of the longer one behind', () => {
+  it('writes a shorter worker without leaving bytes of the longer one behind', async () => {
     const root = createWorkspace();
-    expect(runPrepare(root).status).toBe(0);
+    await prepareOpenNextForWix(root);
     const worker = readFileSync(join(root, '.open-next/worker.js'), 'utf8');
     expect(worker.endsWith('export default { fetch() {} };\n')).toBe(true);
     expect(worker.length).toBe(WORKER_FIXTURE.length - 3 * '.build/'.length);
   });
 
-  it('keeps multi-byte text intact', () => {
+  it('keeps multi-byte text intact', async () => {
     const text = `// עברית, العربية, русский, 🛫\n${WORKER_FIXTURE}`;
     const root = createWorkspace({ worker: text });
-    expect(runPrepare(root).status).toBe(0);
+    await prepareOpenNextForWix(root);
     expect(readFileSync(join(root, '.open-next/worker.js'), 'utf8')).toBe(
       text.replaceAll('./.build/durable-objects/', './durable-objects/')
     );
   });
 
-  it('writes the whole file when the file system takes it in pieces', () => {
+  it('writes the whole file when the file system takes it in pieces', async () => {
     // A write may store fewer bytes than asked. Stopping after the first piece would exit 0 with a
     // truncated worker, which a release would then ship.
     const root = createWorkspace();
-    const result = runWithShortWrites(root, 7);
-    expect(result.status, result.stderr).toBe(0);
+    await runWithShortWritesInProcess(root, 7);
     expect(readFileSync(join(root, '.open-next/worker.js'), 'utf8')).toBe(
       WORKER_FIXTURE.replaceAll('./.build/durable-objects/', './durable-objects/')
     );
@@ -251,39 +251,32 @@ describe('prepare-opennext-for-wix', () => {
     }
   });
 
-  it('fails when the file system accepts no more bytes', () => {
-    const result = runWithShortWrites(createWorkspace(), 0);
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('the rewritten file is incomplete');
+  it('fails when the file system accepts no more bytes', async () => {
+    await expect(runWithShortWritesInProcess(createWorkspace(), 0)).rejects.toThrow('the rewritten file is incomplete');
   });
 
-  it('leaves the worker untouched when the generated Durable Object folder is missing', () => {
+  it('leaves the worker untouched when the generated Durable Object folder is missing', async () => {
     const root = createWorkspace();
     rmSync(join(root, '.open-next/.build'), { recursive: true, force: true });
-    const result = runPrepare(root);
-    expect(result.status).not.toBe(0);
+    await expect(prepareOpenNextForWix(root)).rejects.toThrow();
     expect(readFileSync(join(root, '.open-next/worker.js'), 'utf8')).toBe(WORKER_FIXTURE);
   });
 
-  it('fails when the OpenNext worker is missing', () => {
-    const result = runPrepare(createWorkspace({ worker: null }));
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('worker.js');
+  it('fails when the OpenNext worker is missing', async () => {
+    await expect(prepareOpenNextForWix(createWorkspace({ worker: null }))).rejects.toThrow(/worker\.js/);
   });
 
-  it('fails when the worker has no Durable Object imports to rewrite', () => {
+  it('fails when the worker has no Durable Object imports to rewrite', async () => {
     const root = createWorkspace({ worker: 'export default { fetch() {} };\n' });
-    const result = runPrepare(root);
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('Expected OpenNext Durable Object imports were not found in worker.js.');
+    await expect(prepareOpenNextForWix(root)).rejects.toThrow('Expected OpenNext Durable Object imports were not found in worker.js.');
     expect(readFileSync(join(root, '.open-next/worker.js'), 'utf8')).toBe('export default { fetch() {} };\n');
   });
 
-  it('fails when a Durable Object module does not import the Cloudflare base class', () => {
-    const result = runPrepare(
-      createWorkspace({ durableObjectSource: (file) => (file === 'queue.js' ? 'export class Handler {}\n' : `${CLOUDFLARE_IMPORT}\n`) })
-    );
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('Expected Cloudflare DurableObject import was not found in queue.js.');
+  it('fails when a Durable Object module does not import the Cloudflare base class', async () => {
+    await expect(
+      prepareOpenNextForWix(
+        createWorkspace({ durableObjectSource: (file) => (file === 'queue.js' ? 'export class Handler {}\n' : `${CLOUDFLARE_IMPORT}\n`) })
+      )
+    ).rejects.toThrow('Expected Cloudflare DurableObject import was not found in queue.js.');
   });
 });

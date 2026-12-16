@@ -283,5 +283,36 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       { designId: 'pkg-ultimate-90', amountIls: 850, field: 'variant_missing', expected: WIX_GIFT_CARD_VARIANT_IDS[850], actual: 'missing' },
     ]);
     expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: [...baseVariants, { id: WIX_GIFT_CARD_VARIANT_IDS[850]!, price: { amount: '850' } }] }])).toEqual([]);
+
+    // Empty product list -> product_missing; wrong variant ID -> variant_id; wrong amount -> price
+    expect(reconcileGiftCardProduct([])).toEqual([
+      { designId: 'product', amountIls: 0, field: 'product_missing', expected: WIX_GIFT_CARD_PRODUCT_ID, actual: 'no gift card product found' },
+    ]);
+    const driftedVariants = [
+      ...baseVariants.filter((v) => v.id !== WIX_GIFT_CARD_VARIANT_IDS[500] && v.id !== WIX_GIFT_CARD_VARIANT_IDS[690]),
+      { id: 'drifted-500-uuid', price: { amount: '500' } },
+      { id: WIX_GIFT_CARD_VARIANT_IDS[690]!, price: { amount: '705' } },
+      { id: WIX_GIFT_CARD_VARIANT_IDS[850]!, price: { amount: '850' } },
+    ];
+    expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: driftedVariants }])).toEqual([
+      { designId: 'sunset', amountIls: 500, field: 'variant_id', expected: WIX_GIFT_CARD_VARIANT_IDS[500], actual: 'drifted-500-uuid' },
+      { designId: 'pkg-captain-60', amountIls: 690, field: 'price', expected: '690', actual: '705' },
+    ]);
+
+    // Network throw in listWixGiftCardProducts warns and returns []; giftCardDesignId non-matching custom amount falls back to null variantId
+    resetWixGiftCardProductsCacheForTests();
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(clientModule, 'wixPost').mockRejectedValueOnce(new Error('network down'));
+    expect(await listWixGiftCardProducts()).toEqual([]);
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Failed to query Wix gift card products'), 'Error');
+
+    vi.spyOn(clientModule, 'wixPost').mockResolvedValueOnce({ giftCardProducts: [] });
+    expect(await resolveWixGiftCardVariant({ amountIls: 400, giftCardDesignId: 'sunset' })).toEqual({
+      productId: WIX_GIFT_CARD_PRODUCT_ID,
+      variantId: null,
+    });
+
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
+    expect(await listWixGiftCardProducts()).toEqual([]);
   });
 });

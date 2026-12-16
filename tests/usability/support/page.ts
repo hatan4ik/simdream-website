@@ -47,8 +47,16 @@ export async function freezeCssMotion(page: Page): Promise<void> {
 }
 
 /** The single top-level page heading. Every public route renders one after hydration. */
-export function pageHeading(page: Page): Locator {
+function pageHeading(page: Page): Locator {
   return page.getByRole('heading', { level: 1 });
+}
+
+const PAID_BOOKING_REFERENCE = 'SD-737-QAUXBOARDING2345';
+
+/** Opens /book/success with a booking reference and waits until the confirmation renders. */
+export async function showPaidBoardingPass(page: Page): Promise<void> {
+  await page.goto(`/book/success?ref=${PAID_BOOKING_REFERENCE}`);
+  await expect(page.locator('#main-content').getByText(PAID_BOOKING_REFERENCE)).toBeVisible();
 }
 
 /**

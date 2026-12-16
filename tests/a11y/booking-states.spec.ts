@@ -1,6 +1,5 @@
 import { translations } from '@/lib/i18n/translations';
-import { expect, preferTheme } from '../support/e2e';
-import { test } from '../usability/support/fixtures';
+import { expect, preferTheme, test } from '../support/e2e';
 import {
   checkoutButton,
   fillStorefrontManifest,

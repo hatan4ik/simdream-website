@@ -2,7 +2,6 @@ import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadApp, type TestApp } from '../support/app';
 import { apiRequest, readJson } from '../support/http';
-import { EMPTY_DAY, getSlots } from './api-helpers';
 import {
   DURATION_KEYS,
   errorBody,
@@ -11,7 +10,17 @@ import {
   simulatorPackage,
   slotList,
   slotsWithEfficiency,
+  type FlightSlotContract,
 } from './contracts';
+
+const EMPTY_DAY = { friday: '2026-12-11', saturday: '2026-12-12', sunday: '2026-12-13' } as const;
+
+async function getSlots(app: TestApp, date: string, duration: number): Promise<FlightSlotContract[]> {
+  const { GET } = await app.routes.slots();
+  const response = await readJson(await GET(apiRequest(`/api/slots?date=${date}&duration=${duration}`)));
+  if (response.status !== 200) throw new Error(`GET /api/slots returned ${response.status}`);
+  return expectContract(slotList, response.body);
+}
 
 const RESERVED_MINUTES: Record<number, number> = { 20: 45, 30: 45, 45: 60, 60: 75, 90: 105, 120: 150 };
 const SLOTS_PARAMETER_ERROR = 'Use a valid YYYY-MM-DD date and supported duration.';

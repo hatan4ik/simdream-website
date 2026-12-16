@@ -288,12 +288,6 @@ export function makeLoyaltyAccount(
   return { id, contactId, revision, points: { balance, earned }, ...(tier ? { tier } : {}), ...(lastActivityDate ? { lastActivityDate } : {}) };
 }
 
-export function makeLoyaltyTx(
-  input: { id?: string; type?: string; amount?: number; createdDate?: string; description?: string } = {}
-): Record<string, unknown> {
-  return { id: input.id ?? 'tx-1', type: input.type ?? 'ADJUST', amount: input.amount ?? 0, createdDate: input.createdDate ?? '2026-11-10T10:00:00.000Z', description: input.description ?? '' };
-}
-
 export function makeExtendedBooking(
   input: {
     id?: string;
@@ -349,21 +343,6 @@ export function makeExtendedBooking(
 
 export function makeOrderEvent(overrides: Partial<WixOrderWebhookEvent> = {}): WixOrderWebhookEvent {
   return { eventType: 'order_paid', orderId: 'order-1', contactId: 'contact-1', appliedCouponCodes: [], hasAnyDiscount: false, lineItems: [], ...overrides };
-}
-
-export function makeContact(
-  input: { id?: string; revision?: number; email?: string; phone?: string; first?: string; last?: string; extendedFields?: Record<string, unknown> } = {}
-): Record<string, unknown> {
-  const { id = 'contact-1', revision = 1, email, phone, first, last, extendedFields } = input;
-  return {
-    id, revision,
-    info: {
-      ...(first || last ? { name: { ...(first ? { first } : {}), ...(last ? { last } : {}) } } : {}),
-      ...(email ? { emails: { items: [{ email, primary: true }] } } : {}),
-      ...(phone ? { phones: { items: [{ phone, e164Phone: phone, primary: true }] } } : {}),
-      ...(extendedFields ? { extendedFields: { items: extendedFields } } : {}),
-    },
-  };
 }
 
 export function makeGoogleReview(overrides: Record<string, unknown> = {}): Record<string, unknown> {

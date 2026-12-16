@@ -1,5 +1,3 @@
-import { TEST_ADMIN } from './test-env';
-
 export const TEST_ORIGIN = 'http://localhost:3000';
 
 export interface ApiRequestInit {
@@ -47,15 +45,6 @@ export function basicAuth(user: string, password: string): string {
   return `Basic ${Buffer.from(`${user}:${password}`, 'utf8').toString('base64')}`;
 }
 
-export function adminHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  return { authorization: basicAuth(TEST_ADMIN.user, TEST_ADMIN.password), ...extra };
-}
-
 export function bearer(token: string): Record<string, string> {
   return { authorization: `Bearer ${token}` };
-}
-
-/** Second argument for dynamic route handlers such as `[bookingReference]`. */
-export function routeParams<T extends Record<string, string>>(params: T): { params: Promise<T> } {
-  return { params: Promise.resolve(params) };
 }
