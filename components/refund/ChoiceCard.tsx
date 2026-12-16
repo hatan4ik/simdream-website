@@ -7,7 +7,7 @@ interface ChoiceCardProps {
   checked: boolean;
   onSelect: (value: string) => void;
   title: string;
-  hint: string;
+  hint: React.ReactNode;
   /** Optional `data-testid` applied directly to the native radio input. */
   testId?: string;
   /** The first radio of an invalid group receives programmatic focus after a failed Continue. */

@@ -17,7 +17,6 @@ import type { WixOrderWebhookEvent, WixOrderWebhookLineItem } from './loyalty-we
 import { listWixPlans, matchLiveWixPlan } from './plans';
 import { recordOrderPaidTraceability, recordOrderReversedTraceability } from './promo-traceability-orders';
 import { bookingAdditionalFieldSchema, extendedBookingWithOrderSchema } from './schemas';
-import { STAGING_PASS_ID_BY_WIX_PLAN_ID } from './subscription-redemption';
 
 const MINIMUM_CLAIM_SECRET_BYTES = 32;
 const NON_BOOKING_CATALOG_IDS: ReadonlySet<string> = new Set([WIX_GIFT_CARD_PRODUCT_ID, ...Object.values(WIX_ADDON_PRODUCT_IDS)]);
@@ -52,7 +51,7 @@ const resolveClaimFieldId = (options: LoyaltySettlementOptions): string | undefi
 const resolveEligiblePlanPass = (serviceId: string | undefined): SubscriptionPassMeta | undefined => {
   const id = serviceId?.trim();
   if (!id) return undefined;
-  const passId = subscriptionPassIdForWixPlan(id) ?? STAGING_PASS_ID_BY_WIX_PLAN_ID[id] ?? id;
+  const passId = subscriptionPassIdForWixPlan(id) ?? id;
   return SUBSCRIPTION_PASSES_META.find((candidate) => candidate.id === passId);
 };
 

@@ -10,6 +10,7 @@ import {
 import { HoneypotField } from '@/components/ui/HoneypotField';
 import type { Language } from '@/lib/i18n/translations';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
+import { formatDurationOptionNodes } from './SubscriptionUsageFields';
 import type { RefundForm } from './use-refund-form';
 
 interface ReviewStepProps {
@@ -33,6 +34,12 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
   const { values, setField, errors, lookupState, evaluation } = form;
   const isVerified = lookupState.status === 'matched';
   const netRefund = evaluation?.amounts.estimatedNetRefundIls ?? evaluation?.amounts.subscription?.refundIls;
+  const subRates =
+    values.subscriptionAudience === 'pro'
+      ? REFUND_POLICY.subscription.proFullSessionPriceIls
+      : REFUND_POLICY.subscription.fullSessionPriceIls;
+  const subRateIls = subRates[values.subscriptionMinutes];
+  const declaredUsedSessions = values.subscriptionUsedSessions.trim();
 
   const declaration = (field: 'acceptedTruth' | 'acceptedRules', label: React.ReactNode) => (
     <div className="space-y-1">
@@ -74,7 +81,25 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
         )}
         {values.productKind === 'subscription' && (
           <Row label={copy.review.summary.subscriptionUsage}>
-            {`${copy.order.subscription.audiences[values.subscriptionAudience]} · ${values.subscriptionMinutes}m · ${values.subscriptionUsedSessions || '0'}`}
+            <span>{copy.order.subscription.audiences[values.subscriptionAudience]}</span>
+            {' · '}
+            {subRateIls !== undefined ? (
+              formatDurationOptionNodes(
+                copy.order.subscription.durationOption,
+                values.subscriptionMinutes,
+                formatRefundIls(subRateIls)
+              )
+            ) : (
+              <bdi dir="ltr">{values.subscriptionMinutes}</bdi>
+            )}
+            {' · '}
+            {declaredUsedSessions !== '' ? (
+              <bdi dir="ltr" className="font-mono">
+                {declaredUsedSessions}
+              </bdi>
+            ) : (
+              <span>{copy.review.summary.sessionUnknown}</span>
+            )}
           </Row>
         )}
         {netRefund !== undefined && (

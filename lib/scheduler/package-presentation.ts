@@ -11,7 +11,7 @@ interface PackageFormulaBadge {
 const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<FormulaKey, string>> = {
   en: {
     training: '🎯 Airline Checkride • Raw Data & V1 Failure',
-    fear_of_flying: '🕊️ Private Therapy & Captain Coaching • Gentle Pacing',
+    fear_of_flying: '🕊️ Captain Coaching & Graduated Exposure • Gentle Pacing',
     30: '🛫 Guided Takeoff, Hands-On Flight & Landing',
     45: '🌤️ Daytime Flight • 2 Landings (until 18:00)',
     60: '⭐ Takeoff/Landing + 1 World Trio (3 Airports Included)',
@@ -21,7 +21,7 @@ const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<FormulaKey, string>> = {
   },
   he: {
     training: '🎯 הכנה למבדקי חברות תעופה • Raw Data ותקלות V1',
-    fear_of_flying: '🕊️ טיפול מותאם והדרכת קברניט • בקצב רגוע ואישי',
+    fear_of_flying: '🕊️ הדרכת קברניט וחשיפה הדרגתית • בקצב רגוע ואישי',
     30: '🛫 המראה, הטסה מעשית ונחיתה בליווי קברניט',
     45: '🌤️ מבצע יום • 2 נחיתות (עד 18:00)',
     60: '⭐ המראה/נחיתה + שלישיית שדות תעופה עולמית (3 יעדים)',
@@ -31,7 +31,7 @@ const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<FormulaKey, string>> = {
   },
   ru: {
     training: '🎯 Скрининг в авиакомпании • Raw Data и отказ V1',
-    fear_of_flying: '🕊️ Терапия страха полетов и коучинг с капитаном',
+    fear_of_flying: '🕊️ Коучинг с капитаном и поэтапная экспозиция • В вашем темпе',
     30: '🛫 Взлет, ручное пилотирование и посадка с капитаном',
     45: '🌤️ Дневной полет • 2 посадки (до 18:00)',
     60: '⭐ Взлет/посадка + 1 World Trio (3 аэропорта мира)',
@@ -51,7 +51,7 @@ const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<FormulaKey, string>> = {
   },
   ar: {
     training: '🎯 اختبارات شركات الطيران • Raw Data وطوارئ V1',
-    fear_of_flying: '🕊️ علاج الخوف من الطيران مع القبطان • وتيرة مريحة',
+    fear_of_flying: '🕊️ إرشاد قبطان وتعرّض تدريجي • بوتيرة هادئة',
     30: '🛫 إقلاع وطيران عملي وهبوط بإرشاد كابتن',
     45: '🌤️ رحلة نهارية • هبوطان كاملان (حتى 18:00)',
     60: '⭐ إقلاع/هبوط + باقة ثلاثية مطارات عالمية (3 مطارات)',

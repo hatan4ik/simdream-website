@@ -137,11 +137,12 @@ export function judgeVoucherBooking(reason: RefundReason, facts: RefundFacts, pa
     if (facts.orderWithinRefundWindow === null) extraFlags.push('order_date_unknown');
     if (facts.sessionDate === null) extraFlags.push('session_date_missing');
 
-    if (facts.sessionDate === null && blockers.length === 0) {
+    if ((facts.sessionDate === null || facts.orderWithinRefundWindow === null) && blockers.length === 0) {
       return {
         outcome: 'manual_review',
         clauses: [voucherBooking.purchaseClause, facts.purchaseChannel === 'in_person' ? fullRefund.inPersonClause : '4.2', ...voucherBooking.clauses],
         coverage: 'partial',
+        alsoPossible: freeWindow ? ['voucher_booking_restore', 'reschedule_free'] : [],
         flags: extraFlags,
       };
     }

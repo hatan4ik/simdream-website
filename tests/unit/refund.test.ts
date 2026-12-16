@@ -527,6 +527,17 @@ describe('refund service and notification hygiene', () => {
         detectedProductKind: 'flight',
         sessionDate: '2026-12-10',
         sessionTime: '14:00',
+      })
+      .mockResolvedValueOnce({
+        status: 'matched',
+        orderNumber: '10083',
+        orderDate: '2026-12-01',
+        paidIls: 690,
+        alreadyRefundedIls: 0,
+        alreadyCanceled: false,
+        detectedProductKind: 'voucher',
+        sessionDate: null,
+        sessionTime: null,
       });
 
     // 1) Matched leisure flight overrides spoofed pro_flight (5 non-rest days before session -> leisure 7d blocks cash refund)
@@ -587,6 +598,26 @@ describe('refund service and notification hygiene', () => {
     expect(voucherBookingHtml).toMatch(/Product<\/td><td[^>]*>voucher_booking<\/td>/);
     expect(voucherBookingHtml).toContain('order_product_kind_mismatch');
 
+    // 3b) voucher_booking + reason 'gift_voucher' matched against a Wix 'voucher' order stays voucher_booking
+    // and respects the booked session date (tomorrow -> within 7 non-rest days -> NOT full_refund_possible)
+    const bookedVoucherCashReq = await submitRefundRequest(
+      makeSubmission({
+        clientRequestId: '88888888-8888-4888-8888-888888888889',
+        productKind: 'voucher_booking',
+        reason: 'gift_voucher',
+        orderReference: '#10083',
+        orderDate: '2026-12-01',
+        sessionDate: '2026-12-05',
+        sessionTime: '14:00',
+      }),
+      at('2026-12-04', '10:00')
+    );
+    expect(bookedVoucherCashReq.evaluation.outcome).toBe('voucher_booking_restore');
+    expect(bookedVoucherCashReq.evaluation.outcome).not.toBe('full_refund_possible');
+    const bookedVoucherHtml = String(staffSpy.mock.calls[3]?.[0]?.html ?? '');
+    expect(bookedVoucherHtml).toMatch(/Product<\/td><td[^>]*>voucher_booking<\/td>/);
+    expect(bookedVoucherHtml).toContain('order_product_kind_mismatch');
+
     // 4) in_person + extendedConsumerRight: true must NEVER emit protected_consumer_14c1 or "Yes" in staff email
     await submitRefundRequest(
       makeSubmission({
@@ -600,7 +631,7 @@ describe('refund service and notification hygiene', () => {
       }),
       at('2026-12-04', '10:00')
     );
-    const inPersonHtml = String(staffSpy.mock.calls[3]?.[0]?.html ?? '');
+    const inPersonHtml = String(staffSpy.mock.calls[4]?.[0]?.html ?? '');
     expect(inPersonHtml).not.toContain('protected_consumer_14c1');
     expect(inPersonHtml).not.toContain('Yes — verify certificate');
     expect(inPersonHtml).toMatch(/Protected consumer \(§14C1\)<\/td><td[^>]*>No<\/td>/);

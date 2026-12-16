@@ -202,9 +202,12 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
         if (config.claimSecret) {
           const verified = await verifyPromotionClaimForSettlement(token, config.claimSecret);
           if (verified) return blockingViolationResponse();
-        } else {
+          console.warn(
+            '[wix:ecom-validations] Non-empty booking claim field failed verification (secret rotated or invalid); failing closed.'
+          );
           return blockingViolationResponse();
         }
+        return blockingViolationResponse();
       }
     }
     if (bookingIds.some((id) => !foundBookingIds.has(id))) {
