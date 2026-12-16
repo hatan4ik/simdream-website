@@ -31,7 +31,7 @@ flowchart TD
     OAuth --> SubPanel["WixMemberSubscriptionPanel (compact)<br/>Active Wix Pricing Plan Orders & Covered-Session Links"]
     OAuth --> LoyaltyAPI["GET /api/loyalty/account?include=referral,vouchers<br/>POST /api/loyalty/convert-coupon & convert-gift-card"]
     LoyaltyAPI --> CrewClub["MemberCrewClubPanel<br/>Wallet & Rewards • Wingman Referrals • Points Activity"]
-    API -.->|HTTP 401| ClearSession["clearUnauthorizedWixSession()<br/>(lib/wix/member-session-reset.ts)"]
+    API -.->|HTTP 401| ClearSession["clearUnauthorizedWixSession()<br/>(lib/wix/member-client-config.ts)"]
 ```
 
 Back-office staff operations (bookings CRUD, vouchers/gift cards, Pricing Plans, corporate inquiries) are handled directly in the **Wix Dashboard** rather than in Next.js `/admin` routes.
@@ -46,7 +46,7 @@ Back-office staff operations (bookings CRUD, vouchers/gift cards, Pricing Plans,
   - Renders the sticky (`lg:sticky lg:top-24`) left Pilot Sidebar with pilot display name, LTR-isolated truncated email, active-flyer status badge (proportional font, never `font-mono` in RTL), localized navigation links (`useLocalizedInternalHref()` for `/dashboard`, `/book`, `/gifts`, inside `<nav aria-label=... data-dashboard-nav="">` excluded from global header-glass rules), and `Sign Out` button.
 - **Page & Client View**: [`app/dashboard/page.tsx`](../../app/dashboard/page.tsx) renders [`components/dashboard/DashboardView.tsx`](../../components/dashboard/DashboardView.tsx) (`'use client'`; `dashboard-vouchers` copy hydrates client-side via `useNamespaceCopy('dashboard-vouchers')` after PR `#673` removed it from `server-namespace.ts` to keep non-Hebrew member copy out of the Worker bundle).
   - `DashboardView.tsx` consumes `useAuth()`, `useLanguage()`, and `useLocalizedInternalHref()`.
-  - Uses `lib/wix/member-client-config.ts` (`getWixMemberAuthHeaders`, `hasStoredWixMemberSession`, `isWixBrowserClientConfigured`) and delegates HTTP `401` cleanup to `clearUnauthorizedWixSession()` (`lib/wix/member-session-reset.ts`, which lazily imports `lib/wix/member-client.ts`) so anonymous visitors on other routes do not pay the Wix SDK bundle cost.
+  - Uses `lib/wix/member-client-config.ts` (`getWixMemberAuthHeaders`, `hasStoredWixMemberSession`, `isWixBrowserClientConfigured`, `clearUnauthorizedWixSession`) which lazily imports `lib/wix/member-client.ts` only on HTTP `401` cleanup so anonymous visitors on other routes do not pay the Wix SDK bundle cost.
   - Unauthenticated state renders an inline sign-in prompt card linking to `/login` (and a loading card while auth resolves).
   - Date filtering uses Israeli calendar time (`israelToday()` from `lib/scheduler/israel-clock.ts`, timezone `Asia/Jerusalem`).
   - Pilot-first vertical hierarchy:
@@ -84,7 +84,7 @@ interface DashboardState {
 
 ### C. Security Invariants (Fail-Closed & Verified Wix Member Identity)
 1. **Verified Wix Site Members OAuth Only**: `app/wix/members/callback/page.tsx` delegates the PKCE code exchange and return-path validation (`completeWixMemberCallback` + `safeWixCallbackReturnPath`) to `lib/wix/member-callback-return.ts`. `GET /api/my-bookings` (`app/api/my-bookings/route.ts`) enforces per-IP rate limiting (`wix-my-bookings-ip`), validates the Bearer token via `requireAuthenticatedUser()` (`lib/auth/request-auth.ts` → `lib/wix/member-auth.ts`) against Wix Members' current-member endpoint, and requires `emailVerified === true`. `lib/wix/member-auth.ts` returns `null` (`401`) only on malformed tokens or Wix `401`/`403`, and throws `WixMemberAuthUnavailableError` (`503`) on transient Wix 5xx/429/network/timeout errors so `/dashboard` never logs out members on transient Wix hiccups (returning `401` if unauthenticated, `403` if email is unconfirmed, `503` if Wix upstream is unavailable, all with `Cache-Control: private, no-store`).
-2. **Stale Session Cleanup on `401`**: When `GET /api/my-bookings` returns HTTP `401` and Wix browser client is configured, `components/dashboard/DashboardView.tsx` immediately calls `clearUnauthorizedWixSession()` (`lib/wix/member-session-reset.ts`, shared with booking checkout/loyalty hooks) so expired or revoked member tokens are cleared from `sessionStorage` and listeners are notified.
+2. **Stale Session Cleanup on `401`**: When `GET /api/my-bookings` returns HTTP `401` and Wix browser client is configured, `components/dashboard/DashboardView.tsx` immediately calls `clearUnauthorizedWixSession()` (`lib/wix/member-client-config.ts`, shared with booking checkout/loyalty hooks) so expired or revoked member tokens are cleared from `sessionStorage` and listeners are notified.
 3. **Combined Wix Bookings Reader V2 + Calendar V3 Projection**: `listWixMemberBookings()` in `lib/wix/member-bookings.ts` queries Wix Bookings Reader V2 (when reader credentials are configured) alongside Wix Calendar V3 (`https://www.wixapis.com/calendar/v3/events/memberId/me`), strictly scoped to the verified member's immutable ID / contact / confirmed email — never a browser-supplied email or member ID.
 4. **No Price/Receipt Fabrication on Wix Projections**: For `booking.source === 'wix'` records, the dashboard displays status, reference, localized package title (plus any saved on-request route title), Israel date/time, and duration — hiding total price and omitting any Stripe receipt or local boarding-pass action because Wix Calendar/Reader projections are not statutory tax invoices.
 
@@ -99,7 +99,7 @@ Server errors from `GET /api/my-bookings` are mapped strictly to the 4 localizat
 | *(Any other HTTP error or network/JSON exception)* | `loadFailed` |
 
 ### E. Date Formatting Across 7 Languages
-Use `INTL_DATE_LOCALES` / `getLocalizedDateFormatter()` (`lib/i18n/date-locales.ts`, `LocalizedRecord<string>`) with local-calendar date construction (never UTC midnight parsing) so mission dates never shift across timezones:
+Use `INTL_DATE_LOCALES` / `getLocalizedDateFormatter()` (`lib/i18n/calendar-presentation.ts`, `LocalizedRecord<string>`) with local-calendar date construction (never UTC midnight parsing) so mission dates never shift across timezones:
 - `he`: `'he-IL'` (RTL)
 - `en`: `'en-GB'`
 - `ru`: `'ru-RU'`
