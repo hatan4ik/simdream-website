@@ -61,7 +61,7 @@ Probes that never submit: `addons.mjs <date> <Sun-Tue date>` (are time-adding ad
 | ID | Area | Cases | Pass when |
 | :--- | :--- | :--- | :--- |
 | A | Availability | Every date of the round × all packages against the oracle; empty days show the full grid; promotion only Sun–Tue 10:00–18:00; a date past one year or more than 2 time-adding add-ons gives 400 | 0 differences and 0 starts Wix refuses |
-| B | Package orders | 30, 45 promo, 60, 90, 120; PRO 60/90/120 (2-step, no add-ons); Fear of Flying (2-step) | Wix start, length and price match the page |
+| B | Package orders | 30, 45 promo, 60, 90, 120; PRO 60/90/120 (2-step, no add-ons); Fear of Flying (2-step, optional native `+₪350` Licensed CBT Therapist Co-Lead add-on) | Wix start, length and price match the page |
 | C | Neighbours | Back-to-back pair (15 min apart); late 23:00 booking; tight gap with the 5-minute exception; booking that ends at midnight | No rule break afterwards; turnaround kept |
 | D | Add-ons and ladder | 30 + Cold & Dark → 60 at ₪690; 45/60 + 1 add-on → 90 at ₪850; 90 + 1 or any + 2 → 120 at ₪1,200; cap of 2; Extra Seat excluded; module named in the order note | Price, length and note match the registry |
 | E | Entry paths | Direct `/book`, Express Shop, fast-track World Trio (90 min, ₪850), on-request trio, Flight Adventure, preselected links | The right package and add-ons arrive, with the adventure or trio in the order note |

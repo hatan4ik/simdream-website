@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current suite baseline on `main` (`d7704ff4`, post-`v1.78.2` + Wave-7 PRs `#649`/`#650`/`#652`/`#661`/`#662`/`#676`/`#687`/`#702`/`#705`/`#708`/`#710`/`#712`): **83** Vitest `*.test.ts` files (`72` unit + `7` integration + `3` security + `1` reliability; **`2,604` tests**, `~25s` CI Vitest+coverage / `41s`–`1m09s` CI quality job, **`96.06%` lines / `86.88%` branches** incl. `wix-apps/` coverage) and **26** Playwright `*.spec.ts` files (`14` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current suite baseline on `main` (`cae346ea`, post-`v1.80.0` + Wave-8 Must-Fix PRs `#649`/`#650`/`#652`/`#661`/`#662`/`#676`/`#687`/`#702`/`#705`/`#708`/`#710`/`#712`/`#713`/`#714`/`#718`): **84** Vitest `*.test.ts` files (`73` unit + `7` integration + `3` security + `1` reliability; **`2,637` tests**, `41s`–`1m14s` CI quality job, **`96.02%` lines / `86.71%` branches** incl. `wix-apps/` coverage) and **26** Playwright `*.spec.ts` files (`14` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
