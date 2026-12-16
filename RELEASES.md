@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.79.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.79.0) — 2026-12-16
+
+#### Features
+
+- **refund:** align /refund calculator with full /rules cancellation and Chapter 7 policy (#714) (a5dda4b)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.79.0).
+
 ### [v1.78.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.78.3) — 2026-12-16
 
 #### Bug Fixes

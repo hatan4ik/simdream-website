@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.79.0](https://github.com/hatan4ik/simdream-website/compare/v1.78.3...v1.79.0) (2026-12-16)
+
+
+### Features
+
+* **refund:** align /refund calculator with full /rules cancellation and Chapter 7 policy ([#714](https://github.com/hatan4ik/simdream-website/issues/714)) ([a5dda4b](https://github.com/hatan4ik/simdream-website/commit/a5dda4b034daa367a7b834d50a1b9b868f2bbcb7))
+
 ## [1.78.3](https://github.com/hatan4ik/simdream-website/compare/v1.78.2...v1.78.3) (2026-12-16)
 
 
