@@ -20,5 +20,5 @@ Distilled from `gencharitaci/humanize-skills` (`ar.md`) + SimDream RTL/Bidi & nu
 ## 4. Arabic Aviation Glossary Guard
 - `مقعد القبطان` (Captain's seat — never `مقعد السائق`).
 - `قبطان طيران تجاري مدرب` / `الضابط الأول` (instructor / right seat).
-- `مقعد المراقب في القمرة (Jumpseat)` (2 free on 45m–120m).
+- `مقعد المراقب في القمرة (Jumpseat)` (2 free on 30m–120m).
 - `تشغيل Cold & Dark`, `طيران يدوي (Raw Data)`, `مقابض دفع آلية`.

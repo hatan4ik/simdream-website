@@ -15,6 +15,6 @@ Distilled from `gencharitaci/humanize-skills` (`es.md`) + authentic Spanish avia
 ## 3. Spanish Aviation Glossary Guard
 - `asiento del comandante` (Captain's seat — never `asiento del conductor`).
 - `comandante instructor` / `piloto de aerolínea en activo` (right seat).
-- `asiento de observador (jumpseat)` (2 free on 45m–120m).
+- `asiento de observador (jumpseat)` (2 free on 30m–120m).
 - `arranque Cold & Dark`, `vuelo manual (Raw Data)`, `palancas de empuje motorizadas`, `briefing previo al vuelo`.
 - Remember: `LocalizedRecord<T>` requires real Spanish copy in every 7-locale module — never leave English fallbacks in `es:`.

@@ -16,6 +16,6 @@ Distilled from `gencharitaci/humanize-skills` (`ru.md`) + authentic Russian civi
 ## 3. Russian Aviation Glossary Guard
 - `кресло командира (КВС)` — never `водительское кресло`.
 - `действующий командир / инструктор` (right seat).
-- `откидное кресло в кабине` (observer jumpseat; 2 free on 45m–120m).
+- `откидное кресло в кабине` (observer jumpseat; 2 free on 30m–120m).
 - `запуск из состояния Cold & Dark`, `ручное пилотирование (Raw Data)`, `моторизованные РУДы` (motorized throttles).
 - Keep currency cleanly formatted (`₪690` or `690 ₪`) and time ranges in 24h format (`10:00–18:00`).

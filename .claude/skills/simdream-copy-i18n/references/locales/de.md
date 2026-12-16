@@ -17,6 +17,6 @@ Distilled from `gencharitaci/humanize-skills` (`de.md`) + authentic German aviat
 ## 3. German Aviation Glossary Guard
 - `Kapitänssitz` / `linker Sitz` (Captain's seat — never `Fahrersitz`).
 - `aktiver Verkehrspilot` / `Flugkapitän` / `Erster Offizier` (right seat).
-- `Cockpit-Jumpseat` / `Beobachtersitz im Cockpit` (2 free on 45m–120m).
+- `Cockpit-Jumpseat` / `Beobachtersitz im Cockpit` (2 free on 30m–120m).
 - `Cold & Dark-Start`, `Manueller Flug (Raw Data)`, `motorisierte Schubhebel`, `Briefing` / `Debriefing`.
 - Watch button/card width: German compounds run 20–30% longer than English/Hebrew — keep CTA labels concise so mobile cards never overflow.

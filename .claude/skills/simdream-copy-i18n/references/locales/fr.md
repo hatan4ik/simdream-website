@@ -14,6 +14,6 @@ Distilled from `gencharitaci/humanize-skills` (`fr.md`) + authentic French aviat
 ## 3. French Aviation Glossary Guard
 - `siège du commandant` (left seat — never `siège conducteur`).
 - `commandant instructeur` / `pilote de ligne en activité` (right seat).
-- `siège observateur (jumpseat)` (2 free on 45m–120m).
+- `siège observateur (jumpseat)` (2 free on 30m–120m).
 - `démarrage Cold & Dark`, `vol manuel (Raw Data)`, `manettes des gaz motorisées`, `briefing pré-vol`.
 - Keep uppercase Latin ICAO/Boeing codes (`737 MAX`, `LLBG`, `ILS`, `QRH`, `SOP`, `CRM`). Never inject PRO screening vocabulary into consumer `/subscriptions` tracks.
