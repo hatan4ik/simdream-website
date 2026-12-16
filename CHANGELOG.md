@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.80.1](https://github.com/hatan4ik/simdream-website/compare/v1.80.0...v1.80.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **refund,bookings,slots:** resolve Wave-8 Must-Fix items [#1](https://github.com/hatan4ik/simdream-website/issues/1)-[#7](https://github.com/hatan4ik/simdream-website/issues/7) ([#718](https://github.com/hatan4ik/simdream-website/issues/718)) ([cae346e](https://github.com/hatan4ik/simdream-website/commit/cae346eae56d7077ccdafeee0312b8407611533e))
+
 ## [1.80.0](https://github.com/hatan4ik/simdream-website/compare/v1.79.0...v1.80.0) (2026-12-16)
 
 
