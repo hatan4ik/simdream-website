@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CircleAlert, CreditCard, Lock } from 'lucide-react';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import { useBookingConsent } from '@/components/booking/hooks';
@@ -36,6 +36,20 @@ export function GroundSchoolCheckoutCard({ copy, language }: GroundSchoolCheckou
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const inFlightRef = useRef(false);
+
+  // Reset pending/redirecting state when mobile browsers restore this page from bfcache after Back from Wix Checkout.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        inFlightRef.current = false;
+        setIsSubmitting(false);
+        setIsRedirecting(false);
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   const { updateCustomerDraft } = useCustomerContactSeed((contact) => {
     setForm((current) => ({
@@ -58,6 +72,7 @@ export function GroundSchoolCheckoutCard({ copy, language }: GroundSchoolCheckou
 
   const submitCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (inFlightRef.current) return;
     setErrorMessage('');
     const consentError = consent.validate(true);
     if (consentError) {
@@ -65,7 +80,9 @@ export function GroundSchoolCheckoutCard({ copy, language }: GroundSchoolCheckou
       return;
     }
 
+    inFlightRef.current = true;
     setIsSubmitting(true);
+    let redirecting = false;
     try {
       const response = await fetch('/api/ground-school/checkout', {
         method: 'POST',
@@ -93,12 +110,14 @@ export function GroundSchoolCheckoutCard({ copy, language }: GroundSchoolCheckou
             : payload?.error || copy.checkoutError;
         throw new Error(message);
       }
+      redirecting = true;
       setIsRedirecting(true);
       window.location.assign(payload.url);
     } catch (error) {
       setIsRedirecting(false);
       setErrorMessage(error instanceof Error ? error.message : copy.checkoutError);
     } finally {
+      if (!redirecting) inFlightRef.current = false;
       setIsSubmitting(false);
     }
   };

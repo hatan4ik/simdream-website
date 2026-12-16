@@ -413,5 +413,20 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
       )
     ).toEqual(EXPECTED_VIOLATION);
     expect(warnSpy).toHaveBeenCalled();
+
+    // Missing Bookings Reader credentials MUST fail closed (never silently allow coupon stacking).
+    warnSpy.mockClear();
+    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_SECRET', '');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
+    resetManagedWixAppAuthForTests();
+    expect(
+      await evaluateBirthdayCouponViolationsWithBookings(
+        { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: BDAY_BK } }], appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }] } },
+        { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+      )
+    ).toEqual(EXPECTED_VIOLATION);
+    expect(warnSpy).toHaveBeenCalled();
   });
 });

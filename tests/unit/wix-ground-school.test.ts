@@ -13,6 +13,7 @@ import {
 } from '@/lib/wix/catalog';
 import { createGroundSchoolWixCheckout, submitGroundSchoolWixInquiry } from '@/lib/wix/ground-school';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
+import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 import { createWixMockRouter, jsonResponse, stubManagedWixEnv } from './_support/wix-mock-harness';
 
 function checkoutInput(overrides: Partial<GroundSchoolCheckoutCommand> = {}): GroundSchoolCheckoutCommand {
@@ -355,5 +356,103 @@ describe('submitGroundSchoolWixInquiry', () => {
     resetManagedWixAppAuthForTests();
     labelCreateMode = 'ok';
     expect((await submitGroundSchoolWixInquiry(inquiryInput())).labeled).toBe(true);
+  });
+});
+
+describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', () => {
+  it('blocks duplicate concurrent submits via inFlightRef and resets redirecting state on persisted pageshow', async () => {
+    vi.resetModules();
+    const h = getReactHookHarness();
+    h.reset();
+    h.active = true;
+
+    const listeners = new Map<string, Array<(e: PageTransitionEvent) => void>>();
+    const assign = vi.fn();
+    vi.stubGlobal('window', {
+      location: { assign },
+      addEventListener: (type: string, cb: (e: PageTransitionEvent) => void) => {
+        const list = listeners.get(type) ?? [];
+        list.push(cb);
+        listeners.set(type, list);
+      },
+      removeEventListener: (type: string, cb: (e: PageTransitionEvent) => void) => {
+        listeners.set(type, (listeners.get(type) ?? []).filter((fn) => fn !== cb));
+      },
+    });
+
+    let resolveFetch!: (res: Response) => void;
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => { resolveFetch = resolve; }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    vi.doMock('react', async () => {
+      const actual = await vi.importActual<typeof import('react')>('react');
+      const wrapped = wrapReactWithHookHarness(actual);
+      return { ...wrapped, useId: () => 'gs-checkout-id', default: { ...wrapped.default, useId: () => 'gs-checkout-id' } };
+    });
+    vi.doMock('@/components/booking/hooks', () => ({
+      useBookingConsent: () => ({ validate: () => null, accepted: true, setAccepted: vi.fn(), error: '' }),
+    }));
+    vi.doMock('@/lib/customer/customer-draft', () => ({
+      useCustomerContactSeed: () => ({ updateCustomerDraft: vi.fn() }),
+    }));
+
+    type El = { type: unknown; props?: Record<string, unknown> };
+    const findEl = (node: unknown, pred: (el: El) => boolean): El | null => {
+      if (!node || typeof node !== 'object') return null;
+      if (Array.isArray(node)) {
+        for (const c of node) { const found = findEl(c, pred); if (found) return found; }
+        return null;
+      }
+      const el = node as El;
+      return pred(el) ? el : el.props?.children ? findEl(el.props.children, pred) : null;
+    };
+
+    try {
+      const { GROUND_SCHOOL_COPY_HE } = await import('@/lib/ground-school/copy/he');
+      const { GroundSchoolCheckoutCard } = await import('@/components/ground-school/GroundSchoolCheckoutCard');
+      const renderTree = () => {
+        h.beginRender();
+        const tree = GroundSchoolCheckoutCard({ copy: GROUND_SCHOOL_COPY_HE, language: 'he' });
+        h.flushChangedEffects();
+        return tree;
+      };
+
+      const tree1 = renderTree();
+      const form1 = findEl(tree1, (el) => el.type === 'form');
+      expect(form1).not.toBeNull();
+      const onSubmit1 = form1!.props!.onSubmit as (e: { preventDefault: () => void }) => Promise<void>;
+
+      // Rapid double-submit fires only one /api/ground-school/checkout request
+      const firstSubmit = onSubmit1({ preventDefault: vi.fn() });
+      const secondSubmit = onSubmit1({ preventDefault: vi.fn() });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      resolveFetch(jsonResponse({ url: 'https://checkout.wix.com/gs-bfcache' }));
+      await Promise.all([firstSubmit, secondSubmit]);
+      expect(assign).toHaveBeenCalledWith('https://checkout.wix.com/gs-bfcache');
+
+      // While redirecting, button is disabled and another submit is ignored
+      const treeRedirecting = renderTree();
+      const btnRedirecting = findEl(treeRedirecting, (el) => el.props?.type === 'submit');
+      expect(btnRedirecting?.props?.disabled).toBe(true);
+      const onSubmitRedirecting = findEl(treeRedirecting, (el) => el.type === 'form')!.props!.onSubmit as (e: { preventDefault: () => void }) => Promise<void>;
+      await onSubmitRedirecting({ preventDefault: vi.fn() });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // Persisted pageshow (Browser Back from Wix Checkout) unlocks button and inFlightRef
+      for (const cb of listeners.get('pageshow') ?? []) {
+        cb({ persisted: true } as PageTransitionEvent);
+      }
+      const treeRestored = renderTree();
+      const btnRestored = findEl(treeRestored, (el) => el.props?.type === 'submit');
+      expect(btnRestored?.props?.disabled).toBe(false);
+    } finally {
+      h.reset();
+      vi.doUnmock('react');
+      vi.doUnmock('@/components/booking/hooks');
+      vi.doUnmock('@/lib/customer/customer-draft');
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 });

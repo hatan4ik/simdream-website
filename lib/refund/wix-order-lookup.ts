@@ -174,17 +174,29 @@ function extractBookingId(item: WixLineItem): string {
 async function resolveSessionFromOrder(
   lineItems: WixLineItem[]
 ): Promise<{ sessionDate: string | null; sessionTime: string | null; serviceId: string | null }> {
+  let inlineSessionDate: string | null = null;
+  let inlineSessionTime: string | null = null;
   for (const item of lineItems) {
     const slot = item.catalogReference?.options?.slot;
-    if (slot && typeof slot === 'object' && 'startDate' in slot && typeof slot.startDate === 'string') {
-      const instant = new Date(slot.startDate);
-      if (!Number.isNaN(instant.getTime())) {
-        return { sessionDate: israelToday(instant), sessionTime: israelTimeOf(instant), serviceId: null };
+    if (slot && typeof slot === 'object') {
+      const slotServiceId =
+        'serviceId' in slot && typeof slot.serviceId === 'string' && slot.serviceId.trim() !== ''
+          ? slot.serviceId.trim()
+          : null;
+      const instant =
+        'startDate' in slot && typeof slot.startDate === 'string' ? new Date(slot.startDate) : null;
+      if (instant && !Number.isNaN(instant.getTime())) {
+        inlineSessionDate = israelToday(instant);
+        inlineSessionTime = israelTimeOf(instant);
+        if (slotServiceId) {
+          return { sessionDate: inlineSessionDate, sessionTime: inlineSessionTime, serviceId: slotServiceId };
+        }
+        break;
       }
     }
   }
   const bookingId = lineItems.map(extractBookingId).find((id) => id !== '');
-  if (!bookingId) return { sessionDate: null, sessionTime: null, serviceId: null };
+  if (!bookingId) return { sessionDate: inlineSessionDate, sessionTime: inlineSessionTime, serviceId: null };
 
   try {
     const { extendedBookings } = await queryWixExtendedBookings(
@@ -210,9 +222,9 @@ async function resolveSessionFromOrder(
     if (instant && !Number.isNaN(instant.getTime())) {
       return { sessionDate: israelToday(instant), sessionTime: israelTimeOf(instant), serviceId };
     }
-    return { sessionDate: null, sessionTime: null, serviceId };
+    return { sessionDate: inlineSessionDate, sessionTime: inlineSessionTime, serviceId };
   } catch {
-    return { sessionDate: null, sessionTime: null, serviceId: null };
+    return { sessionDate: inlineSessionDate, sessionTime: inlineSessionTime, serviceId: null };
   }
 }
 

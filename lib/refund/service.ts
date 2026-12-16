@@ -209,7 +209,7 @@ async function sendRefundStaffNotice(request: StoredRefundRequest): Promise<bool
 
 interface RecentRefundEntry {
   status: 'pending' | 'done';
-  receipt: RefundReceipt;
+  receipt?: RefundReceipt;
 }
 
 const recentByDedupeKey = createTtlCache<string, RecentRefundEntry>({
@@ -237,155 +237,162 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
   const nowMs = now.getTime();
   const existing = recentByDedupeKey.get(dedupeKey, nowMs);
   if (existing) {
-    if (existing.status === 'pending') throw new RefundInProgressError();
+    if (existing.status === 'pending' || !existing.receipt) throw new RefundInProgressError();
     return { ...existing.receipt, duplicate: true, acknowledged: false };
   }
 
-  let verification: RefundVerification = 'unverified';
-  let effectiveProductKind: RefundProductKind = submission.productKind;
-  let productKindMismatch = false;
-  let detectedSubAudience: SubscriptionAudience | null = null;
-  let detectedSubMinutes: SubscriptionSessionMinutes | null = null;
-  let resolvedOrderDate = submission.orderDate ?? null;
-  let resolvedPaidIls = submission.paidIls ?? null;
-  let resolvedAlreadyRefundedIls = 0;
-  let resolvedSessionDate = submission.sessionDate ?? null;
-  let resolvedSessionTime = submission.sessionTime ?? null;
-  let alreadyCanceled = false;
-  let sessionDateOverriddenFromOrder = false;
-
-  if (resolvedOrderDate && getManagedWixAppCredentials()) {
-    try {
-      const lookup = await lookupWixOrderForRefund(submission.orderReference, resolvedOrderDate, submission.email);
-      if (lookup.status === 'matched') {
-        verification = 'wix_verified';
-        resolvedOrderDate = lookup.orderDate;
-        resolvedPaidIls = lookup.paidIls;
-        resolvedAlreadyRefundedIls = lookup.alreadyRefundedIls;
-        alreadyCanceled = lookup.alreadyCanceled;
-        if (lookup.detectedProductKind) {
-          if (submission.productKind !== lookup.detectedProductKind) productKindMismatch = true;
-          const keepVoucherBooking =
-            submission.productKind === 'voucher_booking' &&
-            (lookup.detectedProductKind === 'flight' ||
-              lookup.detectedProductKind === 'pro_flight' ||
-              lookup.detectedProductKind === 'voucher');
-          if (!keepVoucherBooking) effectiveProductKind = lookup.detectedProductKind;
-        }
-        detectedSubAudience = lookup.detectedSubscriptionAudience ?? null;
-        detectedSubMinutes = lookup.detectedSubscriptionMinutes ?? null;
-        if (lookup.sessionDate) {
-          const submittedDateChanged = Boolean(submission.sessionDate && submission.sessionDate !== lookup.sessionDate);
-          const submittedTimeChanged = Boolean(submission.sessionTime && submission.sessionTime !== lookup.sessionTime);
-          if (submittedDateChanged || submittedTimeChanged) {
-            sessionDateOverriddenFromOrder = true;
-          }
-          resolvedSessionDate = lookup.sessionDate;
-          resolvedSessionTime = lookup.sessionTime;
-        }
-      }
-    } catch {
-      // Never block a statutory cancellation submission if upstream lookup fails (Clauses 4.21–4.22).
-    }
-  }
-
-  const purchaseChannel: RefundPurchaseChannel = submission.purchaseChannel ?? 'distance';
-  const extendedConsumerRight = Boolean(submission.extendedConsumerRight) && purchaseChannel !== 'in_person';
-  const rawSub = effectiveProductKind === 'subscription' ? (submission.subscription ?? null) : null;
-  const subscriptionUsage = rawSub
-    ? {
-        audience: detectedSubAudience ?? rawSub.audience,
-        sessionMinutes: detectedSubMinutes ?? rawSub.sessionMinutes,
-        usedSessionsCount: rawSub.usedSessionsCount,
-      }
-    : null;
-  if (rawSub && (subscriptionUsage?.audience !== rawSub.audience || subscriptionUsage?.sessionMinutes !== rawSub.sessionMinutes)) {
-    productKindMismatch = true;
-  }
-
-  const evaluation = evaluateRefundEligibility({
-    productKind: effectiveProductKind,
-    purchaseChannel,
-    extendedConsumerRight,
-    reason: submission.reason,
-    orderDate: resolvedOrderDate,
-    paidIls: resolvedPaidIls,
-    alreadyRefundedIls: resolvedAlreadyRefundedIls > 0 ? resolvedAlreadyRefundedIls : null,
-    alreadyCanceled,
-    sessionDateTime: resolvedSessionDate ? (resolvedSessionTime ? `${resolvedSessionDate}T${resolvedSessionTime}` : resolvedSessionDate) : null,
-    ...(subscriptionUsage && resolvedPaidIls !== null
-      ? {
-          subscription: {
-            paidIls: resolvedPaidIls,
-            audience: subscriptionUsage.audience,
-            usedSessions: { [subscriptionUsage.sessionMinutes]: subscriptionUsage.usedSessionsCount },
-          },
-        }
-      : {}),
-    requestedAt: now,
-  });
-  const addFlag = (flag: RefundStaffFlag) => {
-    if (!evaluation.staff.flags.includes(flag)) evaluation.staff.flags.push(flag);
-  };
-  if (verification === 'unverified') addFlag('order_not_verified');
-  if (sessionDateOverriddenFromOrder) addFlag('session_date_overridden_from_order');
-  if (productKindMismatch) addFlag('order_product_kind_mismatch');
-
-  const reference = generateRefundReference();
-  const submittedAt = now.toISOString();
-  const receipt: RefundReceipt = {
-    reference,
-    receivedAt: submittedAt,
-    duplicate: false,
-    evaluation: {
-      outcome: evaluation.outcome,
-      clauses: evaluation.clauses,
-      alsoPossible: evaluation.alsoPossible,
-      urgent: evaluation.staff.priority === 'urgent',
-      ...(evaluation.amounts.estimatedNetRefundIls !== undefined ? { estimatedNetRefundIls: evaluation.amounts.estimatedNetRefundIls } : {}),
-      ...(evaluation.amounts.cancellationFeeIls !== undefined ? { cancellationFeeIls: evaluation.amounts.cancellationFeeIls } : {}),
-    },
-    acknowledged: false,
-  };
-
-  const entry: RecentRefundEntry = { status: mailAvailable ? 'pending' : 'done', receipt };
+  // Reserve immediately so concurrent retries during Wix lookup cannot send duplicate staff emails.
+  const entry: RecentRefundEntry = { status: 'pending' };
   recentByDedupeKey.set(dedupeKey, entry, { nowMs });
-  if (!mailAvailable) return receipt;
-
-  const stored: StoredRefundRequest = {
-    id: reference,
-    reference,
-    clientRequestId: submission.clientRequestId,
-    productKind: effectiveProductKind,
-    purchaseChannel,
-    extendedConsumerRight,
-    reason: submission.reason,
-    orderReference: submission.orderReference,
-    orderDate: resolvedOrderDate,
-    paidIls: resolvedPaidIls,
-    contactName: submission.contactName,
-    email: submission.email.toLowerCase(),
-    phone: submission.phone,
-    sessionDate: resolvedSessionDate,
-    sessionTime: resolvedSessionTime,
-    subscriptionUsage,
-    verification,
-    message: submission.message ?? null,
-    language: submission.language,
-    priority: evaluation.staff.priority,
-    evaluation,
-    status: 'new',
-    submittedAt,
-  };
 
   try {
+    let verification: RefundVerification = 'unverified';
+    let effectiveProductKind: RefundProductKind = submission.productKind;
+    let productKindMismatch = false;
+    let detectedSubAudience: SubscriptionAudience | null = null;
+    let detectedSubMinutes: SubscriptionSessionMinutes | null = null;
+    let resolvedOrderDate = submission.orderDate ?? null;
+    let resolvedPaidIls = submission.paidIls ?? null;
+    let resolvedAlreadyRefundedIls = 0;
+    let resolvedSessionDate = submission.sessionDate ?? null;
+    let resolvedSessionTime = submission.sessionTime ?? null;
+    let alreadyCanceled = false;
+    let sessionDateOverriddenFromOrder = false;
+
+    if (resolvedOrderDate && getManagedWixAppCredentials()) {
+      try {
+        const lookup = await lookupWixOrderForRefund(submission.orderReference, resolvedOrderDate, submission.email);
+        if (lookup.status === 'matched') {
+          verification = 'wix_verified';
+          resolvedOrderDate = lookup.orderDate;
+          resolvedPaidIls = lookup.paidIls;
+          resolvedAlreadyRefundedIls = lookup.alreadyRefundedIls;
+          alreadyCanceled = lookup.alreadyCanceled;
+          if (lookup.detectedProductKind) {
+            if (submission.productKind !== lookup.detectedProductKind) productKindMismatch = true;
+            const keepVoucherBooking =
+              submission.productKind === 'voucher_booking' &&
+              (lookup.detectedProductKind === 'flight' ||
+                lookup.detectedProductKind === 'pro_flight' ||
+                lookup.detectedProductKind === 'voucher');
+            if (!keepVoucherBooking) effectiveProductKind = lookup.detectedProductKind;
+          }
+          detectedSubAudience = lookup.detectedSubscriptionAudience ?? null;
+          detectedSubMinutes = lookup.detectedSubscriptionMinutes ?? null;
+          if (lookup.sessionDate) {
+            const submittedDateChanged = Boolean(submission.sessionDate && submission.sessionDate !== lookup.sessionDate);
+            const submittedTimeChanged = Boolean(submission.sessionTime && submission.sessionTime !== lookup.sessionTime);
+            if (submittedDateChanged || submittedTimeChanged) {
+              sessionDateOverriddenFromOrder = true;
+            }
+            resolvedSessionDate = lookup.sessionDate;
+            resolvedSessionTime = lookup.sessionTime;
+          }
+        }
+      } catch {
+        // Never block a statutory cancellation submission if upstream lookup fails (Clauses 4.21–4.22).
+      }
+    }
+
+    const purchaseChannel: RefundPurchaseChannel = submission.purchaseChannel ?? 'distance';
+    const extendedConsumerRight = Boolean(submission.extendedConsumerRight) && purchaseChannel !== 'in_person';
+    const rawSub = effectiveProductKind === 'subscription' ? (submission.subscription ?? null) : null;
+    const subscriptionUsage = rawSub
+      ? {
+          audience: detectedSubAudience ?? rawSub.audience,
+          sessionMinutes: detectedSubMinutes ?? rawSub.sessionMinutes,
+          usedSessionsCount: rawSub.usedSessionsCount,
+        }
+      : null;
+    if (rawSub && (subscriptionUsage?.audience !== rawSub.audience || subscriptionUsage?.sessionMinutes !== rawSub.sessionMinutes)) {
+      productKindMismatch = true;
+    }
+
+    const evaluation = evaluateRefundEligibility({
+      productKind: effectiveProductKind,
+      purchaseChannel,
+      extendedConsumerRight,
+      reason: submission.reason,
+      orderDate: resolvedOrderDate,
+      paidIls: resolvedPaidIls,
+      alreadyRefundedIls: resolvedAlreadyRefundedIls > 0 ? resolvedAlreadyRefundedIls : null,
+      alreadyCanceled,
+      sessionDateTime: resolvedSessionDate ? (resolvedSessionTime ? `${resolvedSessionDate}T${resolvedSessionTime}` : resolvedSessionDate) : null,
+      ...(subscriptionUsage && resolvedPaidIls !== null
+        ? {
+            subscription: {
+              paidIls: resolvedPaidIls,
+              audience: subscriptionUsage.audience,
+              usedSessions: { [subscriptionUsage.sessionMinutes]: subscriptionUsage.usedSessionsCount },
+            },
+          }
+        : {}),
+      requestedAt: now,
+    });
+    const addFlag = (flag: RefundStaffFlag) => {
+      if (!evaluation.staff.flags.includes(flag)) evaluation.staff.flags.push(flag);
+    };
+    if (verification === 'unverified') addFlag('order_not_verified');
+    if (sessionDateOverriddenFromOrder) addFlag('session_date_overridden_from_order');
+    if (productKindMismatch) addFlag('order_product_kind_mismatch');
+
+    const reference = generateRefundReference();
+    const submittedAt = now.toISOString();
+    const receipt: RefundReceipt = {
+      reference,
+      receivedAt: submittedAt,
+      duplicate: false,
+      evaluation: {
+        outcome: evaluation.outcome,
+        clauses: evaluation.clauses,
+        alsoPossible: evaluation.alsoPossible,
+        urgent: evaluation.staff.priority === 'urgent',
+        ...(evaluation.amounts.estimatedNetRefundIls !== undefined ? { estimatedNetRefundIls: evaluation.amounts.estimatedNetRefundIls } : {}),
+        ...(evaluation.amounts.cancellationFeeIls !== undefined ? { cancellationFeeIls: evaluation.amounts.cancellationFeeIls } : {}),
+      },
+      acknowledged: false,
+    };
+
+    if (!mailAvailable) {
+      entry.receipt = receipt;
+      entry.status = 'done';
+      return receipt;
+    }
+
+    const stored: StoredRefundRequest = {
+      id: reference,
+      reference,
+      clientRequestId: submission.clientRequestId,
+      productKind: effectiveProductKind,
+      purchaseChannel,
+      extendedConsumerRight,
+      reason: submission.reason,
+      orderReference: submission.orderReference,
+      orderDate: resolvedOrderDate,
+      paidIls: resolvedPaidIls,
+      contactName: submission.contactName,
+      email: submission.email.toLowerCase(),
+      phone: submission.phone,
+      sessionDate: resolvedSessionDate,
+      sessionTime: resolvedSessionTime,
+      subscriptionUsage,
+      verification,
+      message: submission.message ?? null,
+      language: submission.language,
+      priority: evaluation.staff.priority,
+      evaluation,
+      status: 'new',
+      submittedAt,
+    };
+
     const staffNotified = await sendRefundStaffNotice(stored);
     if (!staffNotified) throw new RefundUnavailableError();
+
+    entry.receipt = receipt;
+    entry.status = 'done';
+    return { ...receipt };
   } catch (error) {
     recentByDedupeKey.delete(dedupeKey);
     throw error;
   }
-
-  entry.status = 'done';
-  return { ...receipt };
 }
