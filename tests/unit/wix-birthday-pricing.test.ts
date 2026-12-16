@@ -26,6 +26,12 @@ import { resetWixAvailabilityCacheForTests } from '@/lib/wix/availability-adapte
 import { resetWixClientForTests } from '@/lib/wix/client';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { signLegacyUnboundBirthdayClaimForTests } from '../support/legacy-birthday-claim';
+import {
+  BIRTHDAY_TEST_CONFIG,
+  BIRTHDAY_TEST_SECRET as SECRET,
+  LOYALTY_DEFAULT_APP_ID,
+  makePricingProviderEnv,
+} from './_support/loyalty-fixtures';
 
 const policy = vi.hoisted(() => ({ offeredWixDepartureFor: vi.fn() }));
 vi.mock('@/lib/wix/config', async (importOriginal) => ({
@@ -37,12 +43,10 @@ vi.mock('@/lib/wix/booking-grid-policy', async (importOriginal) => ({
   offeredWixDepartureFor: policy.offeredWixDepartureFor,
 }));
 
-const SECRET = 'birthday-pricing-secret-that-is-longer-than-thirty-two-bytes';
 const CONFIG: WixBirthdayPricingProviderConfig = {
+  ...BIRTHDAY_TEST_CONFIG,
   claimFieldId: 'a4722fd-b7a0-4df0-b01d-b9b81f01bd11',
-  claimSecret: SECRET,
   providerAppId: 'b4722fd-b7a0-4df0-b01d-b9b81f01bd11',
-  providerPublicKey: '-----BEGIN PUBLIC KEY-----\nnot-used-in-price-unit-tests\n-----END PUBLIC KEY-----',
 };
 const NOW = new Date('2026-11-01T12:00:00.000Z');
 const PILOT = { email: '  Captain@Example.com ', phone: '050-123 4567' };
@@ -435,13 +439,8 @@ describe('Wix pricing-provider request authentication', () => {
     const { POST } = await import('@/app/api/wix/birthday-pricing/v1/calculate-price/route');
     const { privateKey, publicKey } = await generateKeyPair('RS256');
     const spki = await exportSPKI(publicKey);
-    const providerAppId = '66666666-7777-4888-9999-aaaaaaaaaaaa';
-
-    vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED', 'true');
-    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', '11111111-2222-4333-8444-555555555555');
-    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', SECRET);
-    vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID', providerAppId);
-    vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY', spki);
+    const providerAppId = LOYALTY_DEFAULT_APP_ID;
+    for (const [k, v] of Object.entries(makePricingProviderEnv({ providerPublicKey: spki }))) vi.stubEnv(k, v);
 
     const nowSec = Math.floor(Date.now() / 1_000);
     const booking = makeBooking({ serviceId: CAPTAIN_60, startDate: '2026-11-13T08:15:00.000Z', timezone: 'Asia/Jerusalem' });
@@ -505,13 +504,7 @@ describe('Wix pricing-provider request authentication', () => {
 });
 
 describe('Scheduling grid enforcement state', () => {
-  const PROVIDER_ENV: Readonly<Record<string, string>> = {
-    WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'true',
-    WIX_BIRTHDAY_CLAIM_FIELD_ID: '11111111-2222-4333-8444-555555555555',
-    WIX_BIRTHDAY_CLAIM_SECRET: SECRET,
-    WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '66666666-7777-4888-9999-aaaaaaaaaaaa',
-    WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\nkey\n-----END PUBLIC KEY-----',
-  };
+  const PROVIDER_ENV = makePricingProviderEnv();
 
   it("is 'provider' only while the pricing provider is fully configured", () => {
     for (const [name, value] of Object.entries(PROVIDER_ENV)) vi.stubEnv(name, value);

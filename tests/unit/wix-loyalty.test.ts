@@ -45,7 +45,7 @@ import {
 import { checkGuestLoyaltyBenefits } from '@/lib/wix/loyalty-guest-benefits';
 import { paginateWixCursor } from '@/lib/wix/pagination';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
-import { collectStrings } from './_support/loyalty-fixtures';
+import { stringLeaves as collectStrings } from './_support/i18n-helpers';
 import {
   createWixMockRouter,
   jsonResponse,

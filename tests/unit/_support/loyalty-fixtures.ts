@@ -1,5 +1,6 @@
 import { SignJWT } from 'jose';
 import { issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
+import type { WixBirthdayPricingProviderConfig } from '@/lib/wix/birthday-pricing-server';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import type { WixLoyaltyAccountSummary, WixLoyaltyTransaction } from '@/lib/wix/loyalty';
 import { formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
@@ -11,8 +12,37 @@ import {
 
 export const LOYALTY_CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
 
+export const LOYALTY_CLAIM_FIELD_ID = '11111111-2222-4333-8444-555555555555';
 export const LOYALTY_DEFAULT_CLAIM_SECRET = 'crew-club-settlement-hmac-secret-at-least-32-bytes-long';
 export const LOYALTY_DEFAULT_APP_ID = '66666666-7777-4888-9999-aaaaaaaaaaaa';
+
+export const BIRTHDAY_TEST_SECRET = 'birthday-pricing-secret-that-is-longer-than-thirty-two-bytes';
+
+export const BIRTHDAY_TEST_CONFIG: WixBirthdayPricingProviderConfig = {
+  claimFieldId: LOYALTY_CLAIM_FIELD_ID,
+  claimSecret: BIRTHDAY_TEST_SECRET,
+  providerAppId: LOYALTY_DEFAULT_APP_ID,
+  providerPublicKey: '-----BEGIN PUBLIC KEY-----\ntest-pricing-provider-key\n-----END PUBLIC KEY-----',
+};
+
+export function makePricingProviderEnv(
+  overrides: Partial<{
+    enabled: string;
+    claimFieldId: string;
+    claimSecret: string;
+    providerAppId: string;
+    providerPublicKey: string;
+  }> = {}
+): Record<string, string> {
+  return {
+    WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: overrides.enabled ?? 'true',
+    WIX_BIRTHDAY_CLAIM_FIELD_ID: overrides.claimFieldId ?? LOYALTY_CLAIM_FIELD_ID,
+    WIX_BIRTHDAY_CLAIM_SECRET: overrides.claimSecret ?? BIRTHDAY_TEST_SECRET,
+    WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: overrides.providerAppId ?? LOYALTY_DEFAULT_APP_ID,
+    WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY:
+      overrides.providerPublicKey ?? BIRTHDAY_TEST_CONFIG.providerPublicKey,
+  };
+}
 
 export async function mkLoyaltyClaim(opts: {
   holdId: string;
@@ -240,13 +270,4 @@ export async function resetLoyaltyTestCachesDynamic(): Promise<void> {
   ref.resetWingmanReferralReadCacheForTests();
   contacts.resetWingmanContactLabelCacheForTests();
   ledger.resetPromoTraceabilityCachesForTests();
-}
-
-export function collectStrings(value: unknown, path = ''): Array<[string, string]> {
-  if (typeof value === 'string') return [[path, value]];
-  if (Array.isArray(value)) return value.flatMap((child, idx) => collectStrings(child, `${path}[${idx}]`));
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([k, v]) => collectStrings(v, path ? `${path}.${k}` : k));
-  }
-  return [];
 }

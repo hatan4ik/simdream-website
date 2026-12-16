@@ -8,7 +8,7 @@ import { hasUsableValue, isProduction } from '@/lib/config/server-env';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { isSupportedLanguage } from '@/lib/i18n/language-preference';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
-import { isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
+import { defaultSenderEmail, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 import { isCalendarDate } from '@/lib/utils';
 import { getManagedWixAppCredentials } from '@/lib/wix/managed-app-auth';
 import { evaluateRefundEligibility } from './eligibility';
@@ -168,14 +168,12 @@ export function refundInbox(): string {
   return hasUsableValue(configured) && configured.includes('@') ? configured : FACILITY_INFO.contact.email;
 }
 
-const senderEmail = (): string => process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || 'info@simdream.co.il';
-
 async function sendRefundStaffNotice(request: StoredRefundRequest): Promise<boolean> {
   if (!isSendgridConfiguredNow()) return false;
   try {
     await sendSendgridMail({
       to: refundInbox(),
-      from: senderEmail(),
+      from: defaultSenderEmail(),
       replyTo: request.email,
       subject: `[Refund request ${request.reference}] ${request.priority.toUpperCase()}: ${request.evaluation.outcome}`,
       html: staffNoticeHtml(request),

@@ -153,6 +153,8 @@ test.describe('ground school registration & inquiry', () => {
 
     await page.goto('/ground-school');
 
+    await expect(page.locator('#why-us ol > li')).toHaveCount(5);
+
     const checkoutCard = page.locator('#register-checkout');
     await checkoutCard.locator('input[name="fullName"]').fill('Dana Candidate');
     await checkoutCard.locator('input[name="email"]').fill('dana.candidate@example.test');

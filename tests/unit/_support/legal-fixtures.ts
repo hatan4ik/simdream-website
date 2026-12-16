@@ -21,8 +21,6 @@ import PRIVACY_HE from '@/lib/legal/content/privacy.he';
 import PRIVACY_RU from '@/lib/legal/content/privacy.ru';
 import type { LegalBody, LegalClause, LegalLanguage, PrivacyBody } from '@/lib/legal/types';
 
-export const LANGUAGES: readonly LegalLanguage[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
-
 export const RULES_CORE: Record<LegalLanguage, LegalBody> = {
   he: RULES_CORE_HE as LegalBody,
   en: RULES_CORE_EN as LegalBody,
@@ -52,41 +50,6 @@ export const PRIVACY: Record<LegalLanguage, PrivacyBody> = {
   es: PRIVACY_ES,
   de: PRIVACY_DE,
 };
-
-export const HEBREW = /[֐-׿]/;
-export const ARABIC = /[؀-ۿ]/;
-
-/** Scripts that must never appear in each language's copy (AGENTS.md section 5). */
-export const FORBIDDEN_SCRIPTS: Record<LegalLanguage, Array<{ name: string; pattern: RegExp }>> = {
-  he: [{ name: 'Arabic', pattern: ARABIC }],
-  ar: [{ name: 'Hebrew', pattern: HEBREW }],
-  en: [{ name: 'Hebrew', pattern: HEBREW }, { name: 'Arabic', pattern: ARABIC }],
-  ru: [{ name: 'Hebrew', pattern: HEBREW }, { name: 'Arabic', pattern: ARABIC }],
-  fr: [{ name: 'Hebrew', pattern: HEBREW }, { name: 'Arabic', pattern: ARABIC }],
-  es: [{ name: 'Hebrew', pattern: HEBREW }, { name: 'Arabic', pattern: ARABIC }],
-  de: [{ name: 'Hebrew', pattern: HEBREW }, { name: 'Arabic', pattern: ARABIC }],
-};
-
-/** Every string leaf of a value, with its path. */
-export function stringLeaves(value: unknown, path = ''): Array<[string, string]> {
-  if (typeof value === 'string') return [[path, value]];
-  if (Array.isArray(value)) return value.flatMap((child, index) => stringLeaves(child, `${path}[${index}]`));
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([key, child]) => stringLeaves(child, path ? `${path}.${key}` : key));
-  }
-  return [];
-}
-
-/** Paths of every leaf (strings, booleans) as a sorted list, to compare the key structure of two languages. */
-export function keyPaths(value: unknown, path = ''): string[] {
-  if (Array.isArray(value)) return value.flatMap((child, index) => keyPaths(child, `${path}[${index}]`));
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .flatMap(([key, child]) => keyPaths(child, path ? `${path}.${key}` : key));
-  }
-  return [path];
-}
 
 export function allClauses(body: LegalBody | PrivacyBody): LegalClause[] {
   return body.sections.flatMap((section) => [...section.clauses]);

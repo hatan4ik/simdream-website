@@ -34,16 +34,42 @@ const fullyBooked = (route: Route) =>
     ),
   });
 
-async function visibleWeekDates(page: Parameters<typeof openBookingPage>[0]): Promise<string[]> {
+type BookingTestPage = Parameters<typeof openBookingPage>[0];
+
+async function visibleWeekDates(page: BookingTestPage): Promise<string[]> {
   return page.locator('[data-calendar-date]:visible').evaluateAll((buttons) =>
     buttons.map((button) => button.getAttribute('data-calendar-date') ?? '').filter(Boolean)
   );
 }
 
-async function selectedCalendarDate(page: Parameters<typeof openBookingPage>[0]): Promise<string> {
+async function selectedCalendarDate(page: BookingTestPage): Promise<string> {
   const date = await page.locator('[data-calendar-date][aria-pressed="true"]').first().getAttribute('data-calendar-date');
   if (!date) throw new Error('Expected a selected calendar date');
   return date;
+}
+
+async function expectCheckNextDayAdvances(page: BookingTestPage, baseURL: string | undefined): Promise<void> {
+  const requested: string[] = [];
+  await openBookingPage(page, baseURL, (route) => {
+    requested.push(requestedDate(route.request()));
+    return fullyBooked(route);
+  });
+  // The first request is sent from a post-hydration effect, so the button is now interactive.
+  await expect.poll(() => requested.length).toBe(1);
+  await page.getByTestId('booking-next-day').click();
+  await expect.poll(() => requested).toEqual([requested[0], addDays(requested[0], 1)]);
+}
+
+async function advanceToNextWeekDates(page: BookingTestPage): Promise<string[]> {
+  const nextWeekLoad = page.waitForResponse((response) => isSlotsApi(new URL(response.url())));
+  await page.locator('[data-calendar-next-week]').click();
+  await nextWeekLoad;
+  return visibleWeekDates(page);
+}
+
+function waitForSlotsSettlement(page: BookingTestPage, targetDate: string) {
+  const matches = (request: Request) => isSlotsApi(new URL(request.url())) && requestedDate(request) === targetDate;
+  return Promise.race([page.waitForEvent('requestfinished', matches), page.waitForEvent('requestfailed', matches)]);
 }
 
 // The storefront renders its empty "sold-out" panel before the first slots response
@@ -144,35 +170,14 @@ test.describe('/book when the slots API fails', () => {
 });
 
 test.describe('/book "Check Next Day" on a sold-out day', () => {
-  test('moves the calendar to the following day', async ({ page, baseURL }) => {
-    const requested: string[] = [];
-    await openBookingPage(page, baseURL, (route) => {
-      requested.push(requestedDate(route.request()));
-      return fullyBooked(route);
-    });
-    // The first request is sent from a post-hydration effect, so the button is now interactive.
-    await expect.poll(() => requested.length).toBe(1);
-
-    await page.getByTestId('booking-next-day').click();
-
-    await expect.poll(() => requested).toEqual([requested[0], addDays(requested[0], 1)]);
-  });
+  test('moves the calendar to the following day', ({ page, baseURL }) => expectCheckNextDayAdvances(page, baseURL));
 
   test.describe('for a visitor whose device is west of UTC', () => {
     test.use({ timezoneId: 'America/New_York' });
 
-    test('moves the calendar to the following day (REL-15)', async ({ page, baseURL }) => {
-      const requested: string[] = [];
-      await openBookingPage(page, baseURL, (route) => {
-        requested.push(requestedDate(route.request()));
-        return fullyBooked(route);
-      });
-      await expect.poll(() => requested.length).toBe(1);
-
-      await page.getByTestId('booking-next-day').click();
-
-      await expect.poll(() => requested).toEqual([requested[0], addDays(requested[0], 1)]);
-    });
+    test('moves the calendar to the following day (REL-15)', ({ page, baseURL }) =>
+      expectCheckNextDayAdvances(page, baseURL)
+    );
   });
 });
 
@@ -226,42 +231,27 @@ test.describe('/book when the slots API is slow', () => {
     await expectDepartureSelected(page);
 
     // Move to next week so every day (Sunday–Saturday) is in the future and enabled regardless of today's weekday.
-    const nextWeekLoad = page.waitForResponse((response) => isSlotsApi(new URL(response.url())));
-    await page.locator('[data-calendar-next-week]').click();
-    await nextWeekLoad;
-
-    const weekDates = await visibleWeekDates(page);
+    const weekDates = await advanceToNextWeekDates(page);
     const saturdayDate = weekDates.find((date) => new Date(`${date}T12:00:00Z`).getUTCDay() === 6);
     const initiallySelectedDate = await selectedCalendarDate(page);
     const weekdayDate = weekDates.find(
       (date) => date !== initiallySelectedDate && new Date(`${date}T12:00:00Z`).getUTCDay() <= 4
     );
     if (!saturdayDate || !weekdayDate) throw new Error(`Expected a Saturday and weekday in ${weekDates.join(', ')}`);
-    const saturday = { date: saturdayDate };
-    heldSaturdayDate = saturday.date;
-    const weekday = {
-      date: weekdayDate,
-    };
+    heldSaturdayDate = saturdayDate;
 
     // A default booking can land on Saturday. Move to a weekday first so clicking
     // Saturday below always starts a real request that can be superseded.
     const weekdayInitialLoad = page.waitForResponse(
-      (response) => isSlotsApi(new URL(response.url())) && requestedDate(response.request()) === weekday.date
+      (response) => isSlotsApi(new URL(response.url())) && requestedDate(response.request()) === weekdayDate
     );
-    await page.locator(`[data-calendar-date="${weekday.date}"]`).click();
+    await page.locator(`[data-calendar-date="${weekdayDate}"]`).click();
     await weekdayInitialLoad;
 
-    // The superseded Saturday request settles either way: aborted by the page the moment the
-    // weekday is chosen (requestfailed), or answered late and discarded (requestfinished).
-    // Listen before clicking, so an immediate abort is not missed.
-    const isSaturdaySlots = (request: Request) => isSlotsApi(new URL(request.url())) && requestedDate(request) === saturday.date;
-    const late = Promise.race([
-      page.waitForEvent('requestfinished', isSaturdaySlots),
-      page.waitForEvent('requestfailed', isSaturdaySlots),
-    ]);
-    await page.locator(`[data-calendar-date="${saturday.date}"]`).click();
-    await page.locator(`[data-calendar-date="${weekday.date}"]`).click();
-    const weekdayTimes = openStartTimes(urlByDate.get(weekday.date) ?? '');
+    const late = waitForSlotsSettlement(page, saturdayDate);
+    await page.locator(`[data-calendar-date="${saturdayDate}"]`).click();
+    await page.locator(`[data-calendar-date="${weekdayDate}"]`).click();
+    const weekdayTimes = openStartTimes(urlByDate.get(weekdayDate) ?? '');
     await expect(slotButton(page, weekdayTimes[0])).toBeVisible();
     expect(weekdayTimes).not.toContain(saturdayOnlyStart);
     holdSaturday.open();
@@ -295,21 +285,13 @@ test.describe('/book when the slots API is slow', () => {
     );
     await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60m\)$/ }).first()).toBeVisible();
 
-    const nextWeekLoad = page.waitForResponse((response) => isSlotsApi(new URL(response.url())));
-    await page.locator('[data-calendar-next-week]').click();
-    await nextWeekLoad;
-
-    const weekDates = await visibleWeekDates(page);
+    const weekDates = await advanceToNextWeekDates(page);
     const current = await selectedCalendarDate(page);
     const [firstCandidate, secondCandidate] = weekDates.filter((d) => d !== current);
     if (!firstCandidate || !secondCandidate) throw new Error(`Expected two distinct dates in ${weekDates.join(', ')}`);
 
     heldDate = firstCandidate;
-    const isHeldSlots = (request: Request) => isSlotsApi(new URL(request.url())) && requestedDate(request) === firstCandidate;
-    const staleSettled = Promise.race([
-      page.waitForEvent('requestfinished', isHeldSlots),
-      page.waitForEvent('requestfailed', isHeldSlots),
-    ]);
+    const staleSettled = waitForSlotsSettlement(page, firstCandidate);
     await page.locator(`[data-calendar-date="${firstCandidate}"]`).click();
     const secondLoaded = page.waitForResponse(
       (response) => isSlotsApi(new URL(response.url())) && requestedDate(response.request()) === secondCandidate

@@ -9,12 +9,17 @@ import { verifiedWixEcomValidationRequest } from '@/lib/wix/birthday-pricing-pro
 import { WIX_BOOKINGS_APP_ID } from '@/lib/wix/cart-v2-shared';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
-import { mkBirthdayClaim, mkLoyaltyClaim, signOrderWebhook } from './_support/loyalty-fixtures';
+import {
+  BIRTHDAY_TEST_SECRET as CLAIM_SECRET,
+  LOYALTY_CLAIM_FIELD_ID as CLAIM_FIELD_ID,
+  LOYALTY_DEFAULT_APP_ID as PROVIDER_APP_ID,
+  makePricingProviderEnv,
+  mkBirthdayClaim,
+  mkLoyaltyClaim,
+  signOrderWebhook,
+} from './_support/loyalty-fixtures';
 import { createWixMockRouter, makeExtendedBooking, stubManagedWixEnv } from './_support/wix-mock-harness';
 
-const CLAIM_FIELD_ID = '11111111-2222-4333-8444-555555555555';
-const PROVIDER_APP_ID = '66666666-7777-4888-9999-aaaaaaaaaaaa';
-const CLAIM_SECRET = 'birthday-pricing-secret-that-is-longer-than-thirty-two-bytes';
 const EXPECTED_VIOLATION = {
   violations: [{ severity: 'ERROR', target: { other: { name: 'OTHER_DEFAULT' } }, description: BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION }],
 };
@@ -22,13 +27,7 @@ const EXPECTED_VIOLATION = {
 async function setupSignedEnv() {
   const { privateKey, publicKey } = await generateKeyPair('RS256');
   const spkiPublicKey = await exportSPKI(publicKey);
-  for (const [k, v] of Object.entries({
-    WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'true',
-    WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID,
-    WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET,
-    WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: PROVIDER_APP_ID,
-    WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: spkiPublicKey,
-  })) vi.stubEnv(k, v);
+  for (const [k, v] of Object.entries(makePricingProviderEnv({ providerPublicKey: spkiPublicKey }))) vi.stubEnv(k, v);
 
   const nowSec = Math.floor(Date.now() / 1_000);
   const signRequest = (request: Record<string, unknown>, opts: { iss?: string; aud?: string; iat?: number; exp?: number } = {}) =>

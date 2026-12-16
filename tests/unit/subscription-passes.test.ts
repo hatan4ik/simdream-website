@@ -19,17 +19,15 @@ import {
   subscriptionPassMetaReturnPath,
 } from '@/lib/data/subscription-passes-meta';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
-import { ALL_LANGUAGES as CODES, ARABIC_RE as ARABIC, HEBREW_RE as HEBREW } from './_support/i18n-helpers';
+import {
+  ALL_LANGUAGES as CODES,
+  ARABIC_RE as ARABIC,
+  FORBIDDEN_SCRIPTS,
+  HEBREW_RE as HEBREW,
+  stringLeaves as collectStringLeaves,
+} from './_support/i18n-helpers';
 
-const FORBIDDEN: Record<Language, RegExp[]> = {
-  he: [ARABIC],
-  ar: [HEBREW],
-  en: [HEBREW, ARABIC],
-  ru: [HEBREW, ARABIC],
-  fr: [HEBREW, ARABIC],
-  es: [HEBREW, ARABIC],
-  de: [HEBREW, ARABIC],
-};
+const stringLeaves = (value: unknown): string[] => collectStringLeaves(value).map(([, text]) => text);
 const LEGACY_TERMS: Record<Language, RegExp[]> = {
   en: [/\bpass(?:es)?\b/i, /multi-flight/i],
   he: [/כרטיסי/],
@@ -48,13 +46,6 @@ const SUBSCRIPTION_TERMS: Record<Language, RegExp> = {
   es: /subscription|suscripci[oó]n/i,
   de: /abonnement|abo/i,
 };
-
-function stringLeaves(value: unknown): string[] {
-  if (typeof value === 'string') return [value];
-  if (Array.isArray(value)) return value.flatMap(stringLeaves);
-  if (value !== null && typeof value === 'object') return Object.values(value).flatMap(stringLeaves);
-  return [];
-}
 
 describe('flight subscription catalogue', () => {
   it('ships exactly the four consumer tracks and the two PRO tracks', () => {
@@ -167,7 +158,7 @@ describe('flight subscription five-language discipline', () => {
       ...stringLeaves(SUBSCRIPTION_PAGE_COPY[language] ?? SUBSCRIPTION_PAGE_COPY.en),
       ...SUBSCRIPTION_PASSES.flatMap((pass) => stringLeaves(pass.copy[language] ?? pass.copy.en)),
     ];
-    expect(copy.filter((text) => FORBIDDEN[language].some((pattern) => pattern.test(text)))).toEqual([]);
+    expect(copy.filter((text) => FORBIDDEN_SCRIPTS[language].some(({ pattern }) => pattern.test(text)))).toEqual([]);
   });
 
   it.each(CODES)('uses localized subscription vocabulary in %s without legacy pass terminology', (language) => {

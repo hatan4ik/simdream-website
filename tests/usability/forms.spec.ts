@@ -117,47 +117,41 @@ function isAnnounced(target: Locator): Promise<boolean> {
 }
 
 test.describe('validation and error feedback', () => {
-  test('blocks checkout and focuses the first empty required manifest field', async ({ page }) => {
-    await gotoSettled(page, '/book');
-    await openStorefrontView(page);
+  test('validates empty manifest, recovers from failed checkout, and announces voucher errors on /book', async ({
+    page,
+    request,
+  }) => {
+    const { date } = await findBookableDate(request);
+    await openStorefrontOn(page, date);
     let checkoutCalls = 0;
-    page.on('request', (request) => {
-      if (new URL(request.url()).pathname === '/api/checkout') checkoutCalls += 1;
+    page.on('request', (req) => {
+      if (new URL(req.url()).pathname === '/api/checkout') checkoutCalls += 1;
     });
 
+    // 1. Empty required manifest blocks checkout and focuses first missing field.
     await checkoutButton(page).click();
-
     const nameField = page.getByTestId('booking-pilot-name');
     await expect(nameField).toBeFocused();
     expect(await nameField.evaluate((field) => (field as HTMLInputElement).validity.valueMissing)).toBe(true);
     expect(checkoutCalls).toBe(0);
-  });
 
-  test('announces a voucher error to screen readers and ties it to the voucher field', async ({ page }) => {
-    await gotoSettled(page, '/book');
-    await openStorefrontView(page);
-    const voucher = storefrontVoucher(page);
-    await voucher.input.fill('SD-VOUCH-NOTAREALCODE0000');
-    await voucher.apply.click();
-    const message = page.getByText(translations.en.booking.wixBookingAuthorityRequired).first();
-    await expect(message).toBeVisible();
-
-    expect(await isAnnounced(message)).toBe(true);
-    await expect(voucher.input).toHaveAttribute('aria-invalid', 'true', { timeout: 2_000 });
-    await expect(voucher.input).toHaveAccessibleDescription(/online booking system/);
-  });
-
-  test('announces a failed checkout once in a user-friendly alert and re-enables checkout', async ({ page, request }) => {
-    const { date } = await findBookableDate(request);
-    await openStorefrontOn(page, date);
+    // 2. Filled manifest with payments offline announces one user-friendly alert and re-enables checkout.
     await fillStorefrontManifest(page);
-
     await checkoutButton(page).click();
-
     const alerts = page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired });
     await expect(alerts.first()).toBeVisible();
     await expect(alerts).toHaveCount(1, { timeout: 2_000 });
     await expect(checkoutButton(page)).toBeEnabled();
+
+    // 3. Invalid voucher error is announced to screen readers and tied to the voucher input.
+    const voucher = storefrontVoucher(page);
+    await voucher.input.fill('SD-VOUCH-NOTAREALCODE0000');
+    await voucher.apply.click();
+    const voucherError = page.locator(`#${await voucher.input.getAttribute('aria-describedby')}`);
+    await expect(voucherError).toContainText(translations.en.booking.wixBookingAuthorityRequired);
+    expect(await isAnnounced(voucherError)).toBe(true);
+    await expect(voucher.input).toHaveAttribute('aria-invalid', 'true', { timeout: 2_000 });
+    await expect(voucher.input).toHaveAccessibleDescription(/online booking system/);
   });
 
   test('announces a failed gift voucher purchase in an alert (with and without optional recipient email)', async ({ page }) => {

@@ -49,7 +49,15 @@ import { reverseOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
 import { getOrCreateWixReferringCustomer, lookupWixReferringCustomerByCode, WixReferralProgramError } from '@/lib/wix/wix-referral-program';
-import { collectStrings, healthRouter, mkLoyaltyClaim, unlockedSnapshot, wingmanOrder } from './_support/loyalty-fixtures';
+import { stringLeaves as collectStrings } from './_support/i18n-helpers';
+import {
+  BIRTHDAY_TEST_CONFIG,
+  LOYALTY_CLAIM_FIELD_ID as CLAIM_FIELD_ID,
+  healthRouter,
+  mkLoyaltyClaim,
+  unlockedSnapshot,
+  wingmanOrder,
+} from './_support/loyalty-fixtures';
 import {
   createWixMockRouter,
   encodeBase64Url,
@@ -72,12 +80,9 @@ vi.mock('@/lib/wix/booking-grid-policy', async (importOriginal) => ({
 
 const REFERRAL_SECRET = 'wingman-referral-hmac-secret-at-least-thirty-two-bytes-long';
 const OTHER_SECRET = 'different-wingman-referral-secret-at-least-thirty-two-bytes';
-const CLAIM_FIELD_ID = '11111111-2222-4333-8444-555555555555';
 const CONFIG: WixBirthdayPricingProviderConfig = {
-  claimFieldId: CLAIM_FIELD_ID,
+  ...BIRTHDAY_TEST_CONFIG,
   claimSecret: REFERRAL_SECRET,
-  providerAppId: '66666666-7777-4888-9999-aaaaaaaaaaaa',
-  providerPublicKey: '-----BEGIN PUBLIC KEY-----\nphase2-unit-key\n-----END PUBLIC KEY-----',
 };
 const NOW = new Date('2026-11-15T12:00:00.000Z');
 const PILOT_CONTACT = { email: 'captain@example.com', phone: '+972501234567' };

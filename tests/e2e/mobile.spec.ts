@@ -38,6 +38,12 @@ test.describe('mobile affordances', () => {
     await expect(page).toHaveURL('/gifts');
     await expect(page.getByRole('heading', { level: 1, name: 'Give the Ultimate Flight Experience' })).toBeVisible();
     await expect(vouchersLink).toBeHidden();
+
+    // Ground School is also reachable through the touch menu.
+    await chrome.openMenu('tap');
+    await follow(chrome.navbar.getByRole('link', { name: 'Ground School', exact: true }), '/ground-school', 'tap');
+    await expect(page).toHaveURL('/ground-school');
+    await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Exam Preparation' })).toBeVisible();
   });
 
   test('keeps the navigation sheet reachable, named (E2E-9), and dismissible on a narrow phone', async ({ page, chrome }) => {
@@ -58,15 +64,6 @@ test.describe('mobile affordances', () => {
     await page.keyboard.press('Escape');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(drawer).toBeHidden();
-  });
-
-  test('keeps Ground School reachable through the touch menu', async ({ page, chrome }) => {
-    await page.goto('/');
-    await chrome.openMenu('tap');
-
-    await follow(chrome.navbar.getByRole('link', { name: 'Ground School', exact: true }), '/ground-school', 'tap');
-    await expect(page).toHaveURL('/ground-school');
-    await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Exam Preparation' })).toBeVisible();
   });
 
   test('defaults to a week calendar and selects a date by touch', async ({ page, booking }) => {

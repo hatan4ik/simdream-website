@@ -101,7 +101,7 @@ test.describe('refund request form', () => {
     await expect(next(page)).toBeVisible();
   });
 
-  test('looks up an invoice + purchase date + buyer email live and shows exact Section 4 net refund breakdown (and already-canceled state)', async ({ page }) => {
+  test('looks up an invoice + purchase date + buyer email live and handles matched, canceled, not_found, unavailable, and 429 states', async ({ page }) => {
     await page.route('**/api/refund-requests/lookup', async (route) => {
       const body = route.request().postDataJSON() as { orderReference: string; orderDate: string; email: string };
       expect(body.email).toBe('dana@example.com');
@@ -121,6 +121,15 @@ test.describe('refund request form', () => {
             sessionTime: '14:00',
           }),
         });
+      }
+      if (body.orderReference === '#10404') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'not_found' }) });
+      }
+      if (body.orderReference === '#10503') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'unavailable' }) });
+      }
+      if (body.orderReference === '#10429') {
+        return route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'Too many requests.' }) });
       }
       return route.fulfill({
         status: 200,
@@ -157,13 +166,49 @@ test.describe('refund request form', () => {
     await page.getByTestId('refund-check-eligibility').click();
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'already_refunded');
     await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪0');
+
+    // Non-blocking error states: not_found, unavailable, and 429 rate-limited
+    for (const [ref, expectedState] of [
+      ['#10404', 'not_found'],
+      ['#10503', 'unavailable'],
+      ['#10429', 'unavailable'],
+    ] as const) {
+      await page.getByTestId('refund-order-ref').fill(ref);
+      await page.getByTestId('refund-check-eligibility').click();
+      await expect(page.locator(`[data-refund-lookup="${expectedState}"]`)).toBeVisible();
+    }
   });
 
-  test('supports new transaction kinds (PRO, voucher booking) and §14C1 4-month extension in Step 2', async ({ page }) => {
+  test('supports PRO (Clause 4.5), in-person (Clause 4.6), voucher booking, and §14C1 4-month extension in Step 2', async ({ page }) => {
+    // Fixed Sunday Dec 6, 2026 so 2/7/14 non-rest day boundaries are deterministic year-round.
+    await page.clock.setFixedTime(new Date('2026-12-06T09:00:00Z'));
     await openForm(page);
+
+    // PRO session 4 days out (2026-12-10): inside 7 non-rest days for leisure, but eligible under PRO Clause 4.5 (2 non-rest days)
+    await page.getByTestId('refund-kind-pro_flight').check();
+    await fillOrder(page, {
+      reference: 'WIX-PRO-45',
+      email: 'dana@example.com',
+      orderDate: '2026-12-05',
+      paidIls: '950',
+      sessionDate: '2026-12-10',
+    });
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
+    await expect(panel(page)).toContainText('4.5');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪902.50');
+
+    // In-person leisure channel (Clause 4.6: 14 non-rest days) blocks a session 11 days out that distance allows
+    await page.getByTestId('refund-kind-flight').check();
+    await page.getByTestId('refund-session-date').fill('2026-12-17');
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
+    await page.getByTestId('refund-channel-in_person').check();
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'reschedule_free');
+    await expect(panel(page)).toContainText('4.6');
+    await page.getByTestId('refund-channel-distance').check();
+
     // Voucher-booked flight -> restore guidance, ₪0 cash refund
     await page.getByTestId('refund-kind-voucher_booking').check();
-    await page.getByTestId('refund-session-date').fill(israelDate(10));
+    await page.getByTestId('refund-session-date').fill('2026-12-16');
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'voucher_booking_restore');
     await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪0');
 
@@ -172,9 +217,9 @@ test.describe('refund request form', () => {
     await fillOrder(page, {
       reference: 'WIX-14C1',
       email: 'dana@example.com',
-      orderDate: israelDate(-45),
+      orderDate: '2026-10-22',
       paidIls: '850',
-      sessionDate: israelDate(14),
+      sessionDate: '2026-12-20',
     });
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'reschedule_free');
 
@@ -376,67 +421,80 @@ test.describe('refund request form', () => {
     await expect(page.getByTestId('refund-order-ref')).toHaveValue('');
   });
 
-  test('fits a 320px phone LTR: no horizontal scroll, 44px controls, and review honeypot contained', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await openForm(page);
-    // No session date: keeps the estimate panel compact at 320px so honeypot containment is isolated.
-    await fillOrder(page, { reference: 'WIX-4', email: 'dana@example.com' });
-    for (const step of ['order', 'reason', 'review']) {
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow, `horizontal overflow on the ${step} step`).toBeLessThanOrEqual(0);
-      const small = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('[data-refund-form] button, [data-refund-form] input:not([type=radio]):not([type=checkbox]), [data-refund-form] textarea, [data-refund-form] label:has(input[type=radio]), [data-refund-form] label:has(input[type=checkbox])')]
-          .filter((element) => !element.closest('[aria-hidden="true"]'))
-          .map((element) => ({ name: element.tagName + ' ' + (element.textContent ?? '').slice(0, 24), height: element.getBoundingClientRect().height }))
-          .filter((item) => item.height > 0 && item.height < 44)
-      );
-      expect(small, `controls under 44px on the ${step} step`).toEqual([]);
-      if (step === 'order') await next(page).click();
-      else if (step === 'reason') {
-        await page.getByRole('radio', { name: /My plans changed/ }).check();
-        await next(page).click();
+  for (const localeCase of [
+    {
+      lang: 'en' as const,
+      dir: 'ltr',
+      h1: 'Ask for a refund',
+      reasonH2: 'What happened?',
+      reviewH2: 'Review and send',
+      reasonRe: /My plans changed/,
+      checkTouchTargets: true,
+      walkToReview: true,
+    },
+    {
+      lang: 'he' as const,
+      dir: 'rtl',
+      h1: HE.header.title,
+      reasonH2: HE.reason.title,
+      reviewH2: HE.review.title,
+      reasonRe: new RegExp(HE.reason.options.change_of_plans.title),
+      forbiddenScript: /[؀-ۿ]/,
+      walkToReview: true,
+    },
+    {
+      lang: 'ar' as const,
+      dir: 'rtl',
+      h1: 'اطلبوا استرداد المبلغ',
+      forbiddenScript: /[֐-׿]/,
+      walkToReview: false,
+    },
+  ]) {
+    test(`fits a 320px phone in ${localeCase.lang.toUpperCase()} (${localeCase.dir}): direction, script purity, and honeypot containment`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      if (localeCase.lang !== 'en') await preferLanguage(page, localeCase.lang);
+      await page.goto('/refund');
+      await expect(page.locator('html')).toHaveAttribute('dir', localeCase.dir);
+      await expect(page.getByRole('heading', { level: 1, name: localeCase.h1 })).toBeVisible();
+      if (localeCase.dir === 'rtl') {
+        await expect(page.getByTestId('refund-order-ref')).toHaveAttribute('dir', 'ltr');
+        await expect(page.getByTestId('refund-email')).toHaveAttribute('dir', 'ltr');
       }
-    }
-    await expect(page.locator('[data-honeypot]')).toHaveCount(1);
-    const measured = await measureHorizontalOverflow(page);
-    expect(measured.offenders).toEqual([]);
-    expect(measured.documentWidth).toBe(measured.viewportWidth);
-  });
+      if (localeCase.forbiddenScript) {
+        expect(await page.locator('[data-refund-form]').innerText()).not.toMatch(localeCase.forbiddenScript);
+      }
+      if (!localeCase.walkToReview) return;
 
-  test('renders Hebrew RTL with LTR ref/email and keeps 320px review honeypot contained', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await preferLanguage(page, 'he');
-    await page.goto('/refund');
-    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.getByRole('heading', { level: 1, name: HE.header.title })).toBeVisible();
-    await expect(page.getByTestId('refund-order-ref')).toHaveAttribute('dir', 'ltr');
-    await expect(page.getByTestId('refund-email')).toHaveAttribute('dir', 'ltr');
-    expect(await page.locator('[data-refund-form]').innerText()).not.toMatch(/[؀-ۿ]/);
-
-    // Hebrew shows the server HTML at once: wait for hydration before typing.
-    await waitUntilInteractive(page.getByTestId('refund-order-ref'));
-    await page.getByTestId('refund-order-ref').fill('WIX-4');
-    await page.getByTestId('refund-email').fill('dana@example.com');
-    await page.getByTestId('refund-name').fill('Dana Pilot');
-    await page.getByTestId('refund-phone').fill('+972501234567');
-    await next(page).click();
-    await expect(page.getByRole('heading', { level: 2, name: HE.reason.title })).toBeFocused();
-    await page.getByRole('radio', { name: new RegExp(HE.reason.options.change_of_plans.title) }).check();
-    await next(page).click();
-    await expect(page.getByRole('heading', { level: 2, name: HE.review.title })).toBeFocused();
-    await expect(page.locator('[data-honeypot]')).toHaveCount(1);
-
-    const overflow = await measureHorizontalOverflow(page);
-    expect(overflow.offenders).toEqual([]);
-    expect(overflow.documentWidth).toBe(overflow.viewportWidth);
-  });
-
-  test('renders in Arabic, right to left, without Hebrew letters', async ({ page }) => {
-    await preferLanguage(page, 'ar');
-    await page.goto('/refund');
-    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.getByRole('heading', { level: 1, name: 'اطلبوا استرداد المبلغ' })).toBeVisible();
-    const text = await page.locator('[data-refund-form]').innerText();
-    expect(text).not.toMatch(/[֐-׿]/);
-  });
+      // Hebrew shows the server HTML at once: wait for hydration before typing.
+      if (localeCase.lang === 'he') await waitUntilInteractive(page.getByTestId('refund-order-ref'));
+      await fillOrder(page, { reference: 'WIX-4', email: 'dana@example.com' });
+      for (const step of ['order', 'reason', 'review'] as const) {
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          `horizontal overflow on ${step}`
+        ).toBeLessThanOrEqual(0);
+        if (localeCase.checkTouchTargets) {
+          const small = await page.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>('[data-refund-form] button, [data-refund-form] input:not([type=radio]):not([type=checkbox]), [data-refund-form] textarea, [data-refund-form] label:has(input[type=radio]), [data-refund-form] label:has(input[type=checkbox])')]
+              .filter((element) => !element.closest('[aria-hidden="true"]'))
+              .map((element) => ({ name: element.tagName + ' ' + (element.textContent ?? '').slice(0, 24), height: element.getBoundingClientRect().height }))
+              .filter((item) => item.height > 0 && item.height < 44)
+          );
+          expect(small, `controls under 44px on ${step}`).toEqual([]);
+        }
+        if (step === 'order') {
+          await next(page).click();
+          await expect(page.getByRole('heading', { level: 2, name: localeCase.reasonH2! })).toBeFocused();
+        } else if (step === 'reason') {
+          await page.getByRole('radio', { name: localeCase.reasonRe! }).check();
+          await next(page).click();
+          await expect(page.getByRole('heading', { level: 2, name: localeCase.reviewH2! })).toBeFocused();
+        }
+      }
+      await expect(page.locator('[data-honeypot]')).toHaveCount(1);
+      const measured = await measureHorizontalOverflow(page);
+      expect(measured.offenders).toEqual([]);
+      expect(measured.documentWidth).toBe(measured.viewportWidth);
+    });
+  }
 });

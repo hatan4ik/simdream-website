@@ -101,8 +101,8 @@ describe('POST /api/refund-requests', () => {
   });
 
   it('computes net refund and includes Chapter 4 metadata in staff email when orderDate, paidIls, and §14C1 are provided', async () => {
-    mockMail();
-    await loadApp({ env: MAIL_ENV });
+    await loadApp({ reuseModules: true, env: MAIL_ENV });
+    await mockMail();
     const api = await routes();
 
     const response = await api.post(
@@ -346,12 +346,6 @@ describe('production fail-closed and delivery', () => {
 });
 
 describe('POST /api/refund-requests when the service fails', () => {
-  type ServerModule = typeof import('@/lib/refund/server');
-  const behaviour: { submit: () => Promise<never> } = {
-    submit: async () => {
-      throw new Error('unset');
-    },
-  };
   let logged: unknown[][];
 
   beforeEach(() => {
@@ -361,22 +355,15 @@ describe('POST /api/refund-requests when the service fails', () => {
     });
   });
 
-  async function loadRoute() {
-    vi.doMock('@/lib/refund/server', async (importOriginal) => ({
-      ...(await importOriginal<ServerModule>()),
-      submitRefundRequest: () => behaviour.submit(),
-    }));
-    await loadApp();
-    const route = await import('@/app/api/refund-requests/route');
-    const server = await import('@/lib/refund/server');
-    return { route, RefundUnavailableError: server.RefundUnavailableError };
-  }
-
   async function submitWith(makeError: (classes: { RefundUnavailableError: new () => Error }) => unknown) {
-    const { route, RefundUnavailableError } = await loadRoute();
-    behaviour.submit = async () => {
-      throw makeError({ RefundUnavailableError });
-    };
+    await loadApp({ reuseModules: true });
+    const [route, service] = await Promise.all([
+      import('@/app/api/refund-requests/route'),
+      import('@/lib/refund/service'),
+    ]);
+    vi.spyOn(service, 'submitRefundRequest').mockRejectedValueOnce(
+      makeError({ RefundUnavailableError: service.RefundUnavailableError })
+    );
     return readJson<{ error: string; contact?: unknown }>(
       await route.POST(apiRequest('/api/refund-requests', { body: submission() }))
     );
@@ -446,21 +433,19 @@ describe('POST /api/refund-requests/lookup', () => {
   });
 
   it('returns matched non-PII facts and enforces per-order (10/hr) and per-IP (20/hr) throttling', async () => {
-    vi.doMock('@/lib/refund/server', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('@/lib/refund/server')>()),
-      lookupWixOrderForRefund: vi.fn(async () => ({
-        status: 'matched' as const,
-        orderNumber: '10042',
-        orderDate: '2026-11-01',
-        paidIls: 690,
-        alreadyRefundedIls: 0,
-        alreadyCanceled: false,
-        detectedProductKind: 'flight' as const,
-        sessionDate: '2026-11-20',
-        sessionTime: '18:30',
-      })),
-    }));
-    await loadApp();
+    await loadApp({ reuseModules: true });
+    const wixOrderLookup = await import('@/lib/refund/wix-order-lookup');
+    vi.spyOn(wixOrderLookup, 'lookupWixOrderForRefund').mockResolvedValue({
+      status: 'matched' as const,
+      orderNumber: '10042',
+      orderDate: '2026-11-01',
+      paidIls: 690,
+      alreadyRefundedIls: 0,
+      alreadyCanceled: false,
+      detectedProductKind: 'flight' as const,
+      sessionDate: '2026-11-20',
+      sessionTime: '18:30',
+    });
 
     const ipHeader = { 'x-forwarded-for': '203.0.113.88' };
     const first = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01', email: 'dana@pilots.test' }, ipHeader);

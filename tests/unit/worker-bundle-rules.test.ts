@@ -7,7 +7,7 @@ import blogSitemapEntries from '@/lib/data/blog-sitemap-entries.json';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { LANGUAGES } from '@/lib/i18n/translations';
 import { importEdges, importEdgesOf, rel } from './_support/import-graph';
-import { REPO_ROOT, parseSource, sourceFiles } from './_support/source';
+import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT, parseSource, sourceFiles, withDiskAbsent } from './_support/source';
 
 /**
  * Guards for the Wix worker budget (docs/modules/wix-bundle-diet.md). The worker is bundled from
@@ -458,16 +458,10 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
 });
 
 describe('getServerNamespaceCopy static JSON asset loader', () => {
-  const CF_SYMBOL = Symbol.for('__cloudflare-context__');
-
   afterEach(() => {
-    delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
-    vi.doUnmock('node:fs/promises');
     vi.doUnmock('next/headers');
     vi.resetModules();
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
   });
 
   it('resolves trusted Wix preview/staging request hosts over primaryDomain without force-cache and blocks SSRF hosts', async () => {
@@ -482,34 +476,32 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
     expect(resolveTrustedRequestOrigin('a.b.wix-site-host.com')).toBeNull();
     expect(resolveTrustedRequestOrigin('user@www.simdream.co.il')).toBeNull();
 
-    vi.resetModules();
-    vi.doMock('node:fs/promises', () => ({
-      readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
-    }));
-    vi.doMock('next/headers', () => ({
-      headers: vi.fn().mockResolvedValue(
-        new Headers({ host: 'q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com' })
-      ),
-    }));
-    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://www.simdream.co.il');
+    await withDiskAbsent(async () => {
+      vi.doMock('next/headers', () => ({
+        headers: vi.fn().mockResolvedValue(
+          new Headers({ host: 'q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com' })
+        ),
+      }));
+      vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://www.simdream.co.il');
 
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      // workerd rejects cache: 'force-cache' — verify it is never sent and redirects are blocked
-      expect(init?.cache).toBeUndefined();
-      expect(init?.redirect).toBe('error');
-      if (url === 'https://q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/i18n/ns/hero-spotlight/he.json') {
-        return Response.json({ controls: { carouselLabel: 'PREVIEW OK' } });
-      }
-      return new Response('not found', { status: 404 });
+      const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+        // workerd rejects cache: 'force-cache' — verify it is never sent and redirects are blocked
+        expect(init?.cache).toBeUndefined();
+        expect(init?.redirect).toBe('error');
+        if (url === 'https://q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/i18n/ns/hero-spotlight/he.json') {
+          return Response.json({ controls: { carouselLabel: 'PREVIEW OK' } });
+        }
+        return new Response('not found', { status: 404 });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const diskless = await import('@/lib/i18n/server-namespace');
+      diskless.resetServerNamespaceCacheForTests();
+      const copy = await diskless.getServerNamespaceCopy('hero-spotlight', 'he');
+      expect(copy).toEqual({ controls: { carouselLabel: 'PREVIEW OK' } });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
-    vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    const diskless = await import('@/lib/i18n/server-namespace');
-    diskless.resetServerNamespaceCacheForTests();
-    const copy = await diskless.getServerNamespaceCopy('hero-spotlight', 'he');
-    expect(copy).toEqual({ controls: { carouselLabel: 'PREVIEW OK' } });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('loads all 7 SSR namespaces from disk, caches resolved values, and falls back via ASSETS/HTTP/en/he when disk is absent', async () => {
@@ -524,28 +516,26 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
     const deAbout = await getServerNamespaceCopy('about', 'de');
     expect(deAbout.heroTitle).toBeTruthy();
 
-    vi.resetModules();
-    vi.doMock('node:fs/promises', () => ({
-      readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
-    }));
-    const diskless = await import('@/lib/i18n/server-namespace');
-    diskless.resetServerNamespaceCacheForTests();
+    await withDiskAbsent(async () => {
+      const diskless = await import('@/lib/i18n/server-namespace');
+      diskless.resetServerNamespaceCacheForTests();
 
-    const assetsFetch = vi.fn(async (url: string) => {
-      if (url === 'https://assets.local/data/i18n/ns/about/fr.json') return Response.json({ heroTitle: 'FR ASSETS' });
-      if (url === 'https://assets.local/data/i18n/ns/about/en.json') return Response.json({ heroTitle: 'EN FALLBACK' });
-      if (url === 'https://assets.local/data/i18n/ns/pro/he.json') return Response.json({ heroTitle: 'HE FALLBACK' });
-      return new Response('not found', { status: 404 });
+      const assetsFetch = vi.fn(async (url: string) => {
+        if (url === 'https://assets.local/data/i18n/ns/about/fr.json') return Response.json({ heroTitle: 'FR ASSETS' });
+        if (url === 'https://assets.local/data/i18n/ns/about/en.json') return Response.json({ heroTitle: 'EN FALLBACK' });
+        if (url === 'https://assets.local/data/i18n/ns/pro/he.json') return Response.json({ heroTitle: 'HE FALLBACK' });
+        return new Response('not found', { status: 404 });
+      });
+      (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not found', { status: 404 })));
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(await diskless.getServerNamespaceCopy('about', 'fr')).toEqual({ heroTitle: 'FR ASSETS' });
+      expect(await diskless.getServerNamespaceCopy('about', 'es')).toEqual({ heroTitle: 'EN FALLBACK' });
+      expect(await diskless.getServerNamespaceCopy('pro', 'en')).toEqual({ heroTitle: 'HE FALLBACK' });
+      await expect(diskless.getServerNamespaceCopy('fear-of-flying', 'he')).rejects.toThrow(
+        'Failed to load static JSON for namespace "fear-of-flying"'
+      );
     });
-    (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not found', { status: 404 })));
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    expect(await diskless.getServerNamespaceCopy('about', 'fr')).toEqual({ heroTitle: 'FR ASSETS' });
-    expect(await diskless.getServerNamespaceCopy('about', 'es')).toEqual({ heroTitle: 'EN FALLBACK' });
-    expect(await diskless.getServerNamespaceCopy('pro', 'en')).toEqual({ heroTitle: 'HE FALLBACK' });
-    await expect(diskless.getServerNamespaceCopy('fear-of-flying', 'he')).rejects.toThrow(
-      'Failed to load static JSON for namespace "fear-of-flying"'
-    );
   });
 });

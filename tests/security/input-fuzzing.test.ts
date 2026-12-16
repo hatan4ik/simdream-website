@@ -1,8 +1,9 @@
 import fc from 'fast-check';
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadApp, validConsentBody, voucherCheckoutBody, type TestApp } from '../support/app';
 import { apiRequest, bearer, TEST_ORIGIN } from '../support/http';
+import { makePricingProviderEnv } from '../unit/_support/loyalty-fixtures';
 import {
   MEMBER_TOKENS,
   MEMBERS,
@@ -114,16 +115,13 @@ interface JsonEndpoint {
   valid: () => Record<string, unknown>;
 }
 
-const BIRTHDAY_PROVIDER_FUZZ_ENV: Record<string, string> = {
-  WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'true',
-  WIX_BIRTHDAY_CLAIM_FIELD_ID: '11111111-2222-4333-8444-555555555555',
-  WIX_BIRTHDAY_CLAIM_SECRET: 'birthday-pricing-secret-that-is-longer-than-thirty-two-bytes',
-  WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '66666666-7777-4888-9999-aaaaaaaaaaaa',
-  WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\nfuzz-test-key\n-----END PUBLIC KEY-----',
-};
-
+const BIRTHDAY_PROVIDER_FUZZ_ENV = makePricingProviderEnv();
 const LOYALTY_RECONCILE_FUZZ_CRON_SECRET = 'fuzz-loyalty-reconcile-cron-secret-32-bytes-minimum';
 const LOYALTY_REFERRAL_FUZZ_SECRET = 'fuzz-loyalty-referral-signing-secret-32-bytes-minimum';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const JSON_ENDPOINTS: JsonEndpoint[] = [
   { label: 'POST /api/checkout (gift voucher)', path: '/api/checkout', route: 'checkout', method: 'POST', valid: () => voucherCheckoutBody() },
@@ -187,6 +185,17 @@ const JSON_ENDPOINTS: JsonEndpoint[] = [
       reason: 'change_of_plans',
       acceptedTruth: true,
       acceptedRules: true,
+    }),
+  },
+  {
+    label: 'POST /api/refund-requests/lookup',
+    path: '/api/refund-requests/lookup',
+    route: 'refundRequestsLookup',
+    method: 'POST',
+    valid: () => ({
+      orderReference: '#10042',
+      orderDate: '2026-11-01',
+      email: 'fuzz@corp.test',
     }),
   },
   {
@@ -316,7 +325,7 @@ describe('JSON endpoint fuzzing', () => {
   it.each(JSON_ENDPOINTS)(
     '$label never answers malformed or hostile JSON with a 500, a leak or prototype pollution',
     async ({ path, route, load, method, useNextRequest, env, headers: extraHeaders, valid }) => {
-      const app = await loadApp({ members: MEMBERS, env });
+      const app = await loadApp({ reuseModules: true, members: MEMBERS, env });
       const handler = route
         ? await handlerFor(app, route, method)
         : (((await load!()) as Record<string, unknown>)[method] as Handler);
@@ -375,7 +384,7 @@ describe('query parameter fuzzing', () => {
   it.each(QUERY_ENDPOINTS)(
     '$label never answers hostile query parameters with a 500 or a leak',
     async ({ route, query }) => {
-      const app = await loadApp({ members: MEMBERS });
+      const app = await loadApp({ reuseModules: true, members: MEMBERS });
       const handler = await handlerFor(app, route, 'GET');
 
       await fc.assert(
@@ -393,7 +402,7 @@ describe('query parameter fuzzing', () => {
 
 describe('calendar date validation', () => {
   it('rejects an impossible calendar date (2026-13-45) on GET /api/slots with 400 (SEC-1)', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const { GET } = await app.routes.slots();
 
     const response = await readRaw(await GET(apiRequest('/api/slots?date=2026-13-45&duration=60')));
@@ -403,7 +412,7 @@ describe('calendar date validation', () => {
   });
 
   it('rejects a workshop inquiry with an impossible target date with 400 (SEC-1)', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const { POST } = await app.routes.workshops();
 
     const response = await readRaw(

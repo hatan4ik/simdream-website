@@ -253,11 +253,9 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
     expect(sendGroundSchoolInquiryEmail).toHaveBeenCalledTimes(1);
     vi.doUnmock('@/lib/sendgrid');
 
-    const rlApp = await loadApp();
-    vi.doMock('@/lib/security/rate-limit', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('@/lib/security/rate-limit')>()),
-      consumeRateLimit: vi.fn().mockRejectedValue(new Error('rate limiter unavailable')),
-    }));
+    const rlApp = await loadApp({ reuseModules: true });
+    const rateLimit = await import('@/lib/security/rate-limit');
+    vi.spyOn(rateLimit, 'consumeRateLimit').mockRejectedValueOnce(new Error('rate limiter unavailable'));
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const rlRes = await postRaw(endpoint, rlApp, { body: groundSchoolBody() });
     expect(rlRes.status).toBe(503);
@@ -500,25 +498,30 @@ describe('POST /api/contact', () => {
       rateFailure?: 'unavailable' | 'unexpected';
     } = {}
   ) {
-    vi.resetModules();
-    const sendContactInquiryEmail = vi.fn(async () => options.result ?? { success: true, message: 'Delivered.' });
-    class RateLimitUnavailableError extends Error {}
-    const consumeRateLimit = vi.fn(async () => {
-      if (options.rateFailure === 'unavailable') throw new RateLimitUnavailableError();
+    await loadApp({ reuseModules: true });
+    const [sendgrid, rateLimit, { POST }] = await Promise.all([
+      import('@/lib/sendgrid'),
+      import('@/lib/security/rate-limit'),
+      import('@/app/api/contact/route'),
+    ]);
+    const sendContactInquiryEmail = vi
+      .spyOn(sendgrid, 'sendContactInquiryEmail')
+      .mockReset()
+      .mockResolvedValue(options.result ?? { success: true, message: 'Delivered.' });
+    vi.spyOn(rateLimit, 'rateLimitClientAddress').mockReset().mockReturnValue('203.0.113.24');
+    const consumeRateLimit = vi
+      .spyOn(rateLimit, 'consumeRateLimit')
+      .mockReset()
+      .mockImplementation(async () => {
+      if (options.rateFailure === 'unavailable') throw new rateLimit.RateLimitUnavailableError();
       if (options.rateFailure === 'unexpected') throw new Error('rate limiter connection reset');
-      return options.rateDecision ?? { allowed: true, retryAfterSeconds: 1 };
+      return {
+        allowed: options.rateDecision?.allowed ?? true,
+        limit: 5,
+        remaining: 4,
+        retryAfterSeconds: options.rateDecision?.retryAfterSeconds ?? 1,
+      };
     });
-    vi.doMock('@/lib/sendgrid', () => ({ sendContactInquiryEmail }));
-    vi.doMock('@/lib/security/rate-limit', () => ({
-      consumeRateLimit,
-      rateLimitClientAddress: () => '203.0.113.24',
-      rateLimitHeaders: (decision: { retryAfterSeconds: number }) => ({
-        'Retry-After': String(decision.retryAfterSeconds),
-        'Cache-Control': 'no-store',
-      }),
-      RateLimitUnavailableError,
-    }));
-    const { POST } = await import('@/app/api/contact/route');
     const response = await readJson(await POST(apiRequest('/api/contact', { body })));
     return { response, sendContactInquiryEmail, consumeRateLimit };
   }
@@ -558,14 +561,17 @@ describe('POST /api/contact', () => {
   });
 
   it('cannot be evaded by rotating a spoofed leftmost x-forwarded-for entry with the real rate limiter', async () => {
-    vi.resetModules();
-    vi.doUnmock('@/lib/security/rate-limit');
-    vi.stubEnv('VERCEL', '');
-    vi.stubEnv('RATE_LIMIT_CLIENT_IP_HEADER', '');
-    vi.stubEnv('RATE_LIMIT_TRUSTED_PROXY_HOPS', '');
-    const sendContactInquiryEmail = vi.fn(async () => ({ success: true, message: 'Delivered.' }));
-    vi.doMock('@/lib/sendgrid', () => ({ sendContactInquiryEmail }));
-    const { POST } = await import('@/app/api/contact/route');
+    await loadApp({
+      reuseModules: true,
+      env: { VERCEL: '', RATE_LIMIT_CLIENT_IP_HEADER: '', RATE_LIMIT_TRUSTED_PROXY_HOPS: '' },
+    });
+    const [sendgrid, { POST }] = await Promise.all([
+      import('@/lib/sendgrid'),
+      import('@/app/api/contact/route'),
+    ]);
+    const sendContactInquiryEmail = vi
+      .spyOn(sendgrid, 'sendContactInquiryEmail')
+      .mockResolvedValue({ success: true, message: 'Delivered.' });
     const send = (forwardedFor: string) =>
       POST(apiRequest('/api/contact', { body: CONTACT_BODY, headers: { 'x-forwarded-for': forwardedFor } }));
 

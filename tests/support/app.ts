@@ -14,6 +14,8 @@ export interface LoadAppOptions {
   env?: Record<string, string>;
   /** Bearer token → verified member identity, replacing Wix member token lookups. */
   members?: Record<string, VerifiedMemberIdentity>;
+  /** Optional custom auth override (e.g., to inject auth errors or count auth calls without resetting modules). */
+  authenticate?: (request: Request) => Promise<unknown>;
   /**
    * When `true`, skip `vi.resetModules()` and reuse the already-imported route/service modules
    * while still applying `vi.stubEnv`, frozen clock, member map updates, and clean rate-limit/cache resets.
@@ -31,11 +33,13 @@ interface CachedAppModules {
 
 let cachedAppModules: CachedAppModules | null = null;
 let activeMembersMap: Record<string, VerifiedMemberIdentity> | null = null;
+let activeAuthenticate: ((request: Request) => Promise<unknown>) | null = null;
 
 function installDynamicMembersAuthMock(): void {
   vi.doMock('@/lib/auth/request-auth', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/lib/auth/request-auth')>();
     const requireAuthenticatedUser = async (request: Request) => {
+      if (activeAuthenticate) return activeAuthenticate(request) as ReturnType<typeof actual.requireAuthenticatedUser>;
       if (!activeMembersMap) return actual.requireAuthenticatedUser(request);
       const header = request.headers.get('authorization') ?? '';
       const token = header.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
@@ -66,6 +70,7 @@ function buildRoutes() {
     workshops: () => import('@/app/api/workshops/route'),
     groundSchoolInquiries: () => import('@/app/api/ground-school/inquiries/route'),
     groundSchoolCheckout: () => import('@/app/api/ground-school/checkout/route'),
+    refundRequestsLookup: () => import('@/app/api/refund-requests/lookup/route'),
     blog: () => import('@/app/api/blog/route'),
   };
 }
@@ -79,6 +84,7 @@ export async function loadApp(options: LoadAppOptions = {}) {
   const needsFreshModules = !reuse || reused === null;
 
   activeMembersMap = options.members ?? null;
+  activeAuthenticate = options.authenticate ?? null;
 
   if (options.now !== null) {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(options.now ?? DEFAULT_TEST_NOW) });
@@ -95,7 +101,7 @@ export async function loadApp(options: LoadAppOptions = {}) {
     cachedAppModules = null;
     vi.resetModules();
     vi.doUnmock('@/lib/auth/request-auth');
-    if (options.members || reuse) installDynamicMembersAuthMock();
+    if (options.members || options.authenticate || reuse) installDynamicMembersAuthMock();
 
     const [seed, reviewsCache, rateLimit] = await Promise.all([
       import('@/lib/catalog/flight-catalog'),
