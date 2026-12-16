@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.80.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.3) — 2026-12-16
+
+#### Bug Fixes
+
+- **refund,wix,ground-school:** resolve Wave-10 Must-Fix items #1-#4 (#724) (d3ab39d)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.3).
+
 ### [v1.80.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.2) — 2026-12-16
 
 #### Bug Fixes
