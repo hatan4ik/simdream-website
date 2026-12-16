@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.78.3](https://github.com/hatan4ik/simdream-website/compare/v1.78.2...v1.78.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **runtime,ui,staging:** Wave 7 reviews pagination, refund race, loyalty horizon, SSoT & staging cache ([#710](https://github.com/hatan4ik/simdream-website/issues/710)) ([3238a80](https://github.com/hatan4ik/simdream-website/commit/3238a8074a4d91a6960919f0f8ce244eefa44f1e))
+
 ## [1.78.2](https://github.com/hatan4ik/simdream-website/compare/v1.78.1...v1.78.2) (2026-12-16)
 
 
