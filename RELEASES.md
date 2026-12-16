@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.80.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.1) — 2026-12-16
+
+#### Bug Fixes
+
+- **refund,bookings,slots:** resolve Wave-8 Must-Fix items #1-#7 (#718) (cae346e)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.1).
+
 ### [v1.80.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.0) — 2026-12-16
 
 #### Features
