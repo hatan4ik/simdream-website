@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.80.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.0) — 2026-12-16
+
+#### Features
+
+- **fear-of-flying:** add CBT & Graduated Exposure Therapy, 5-level ladder, and ₪350 CBT Therapist add-on (#713) (fc85314)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.0).
+
 ### [v1.79.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.79.0) — 2026-12-16
 
 #### Features
