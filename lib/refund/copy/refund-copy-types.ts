@@ -56,6 +56,15 @@ export interface RefundCopy {
     sessionDateLabel: string;
     sessionTimeLabel: string;
     sessionHint: string;
+    subscription: {
+      legend: string;
+      audienceLabel: string;
+      audiences: { consumer: string; pro: string };
+      durationLabel: string;
+      durationOption: string;
+      usedSessionsLabel: string;
+      usedSessionsHint: string;
+    };
   };
   verification: {
     verifiedTitle: string;
@@ -92,8 +101,11 @@ export interface RefundCopy {
       subscriptionFallback: string;
       manualFallback: string;
       paidLabel: string;
+      alreadyRefundedLabel: string;
       feeLabel: string;
       zeroFeeLabel: string;
+      subscriptionUsedLabel: string;
+      freeCouponNote: string;
       netLabel: string;
       rescheduleFreeNote: string;
       rescheduleFeeNote: string;
@@ -101,8 +113,20 @@ export interface RefundCopy {
     };
     outcomes: Record<RefundOutcome, { headline: string; body: string }>;
     blockers: Record<RefundBlocker, string>;
-    manual: { voucher: string; duplicate: string; noDate: string; sessionOver: string };
-    facts: { session: string; assumedTime: string; orderAge: string; freeUntil: string; fullRefundUntil: string; clauses: string };
+    manual: { voucher: string; duplicate: string; forceMajeure: string; noDate: string; sessionOver: string };
+    facts: {
+      session: string;
+      assumedTime: string;
+      orderDateMissing: string;
+      voucherRefundHint: string;
+      orderAge: string;
+      freeUntil: string;
+      fullRefundUntil: string;
+      deadlinePassed: string;
+      payoutDistance: string;
+      payoutInPerson: string;
+      clauses: string;
+    };
     nudge: { title: string; body: string; whatsapp: string; contact: string };
     disclaimer: string;
   };
@@ -117,6 +141,7 @@ export interface RefundCopy {
       extendedRight: string;
       extendedRightYes: string;
       estimatedRefund: string;
+      subscriptionUsage: string;
       contact: string;
       session: string;
       reason: string;
@@ -157,6 +182,7 @@ export interface RefundCopy {
     date: string;
     time: string;
     paidIls: string;
+    usedSessions: string;
     reason: string;
     declaration: string;
     network: string;

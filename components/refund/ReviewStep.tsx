@@ -32,7 +32,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
   const { values, setField, errors, lookupState, evaluation } = form;
   const isVerified = lookupState.status === 'matched';
-  const netRefund = evaluation?.amounts.estimatedNetRefundIls;
+  const netRefund = evaluation?.amounts.estimatedNetRefundIls ?? evaluation?.amounts.subscription?.refundIls;
 
   const declaration = (field: 'acceptedTruth' | 'acceptedRules', label: React.ReactNode) => (
     <div className="space-y-1">
@@ -71,6 +71,11 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
         )}
         {values.extendedConsumerRight && values.purchaseChannel === 'distance' && (
           <Row label={copy.review.summary.extendedRight}>{copy.review.summary.extendedRightYes}</Row>
+        )}
+        {values.productKind === 'subscription' && (
+          <Row label={copy.review.summary.subscriptionUsage}>
+            {`${copy.order.subscription.audiences[values.subscriptionAudience]} · ${values.subscriptionMinutes}m · ${values.subscriptionUsedSessions || '0'}`}
+          </Row>
         )}
         {netRefund !== undefined && (
           <Row label={copy.review.summary.estimatedRefund}>
