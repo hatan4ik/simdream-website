@@ -314,6 +314,10 @@ const baseTranslations = {
         name: 'Extended 30-Min Pre-Flight Masterclass',
         description: 'Deep dive with your instructor into Boeing 737 MAX FMC flight computer setup, route planning, performance V-speeds, and navigation chart reading.',
       },
+      'addon-cbt-therapist': {
+        name: 'Licensed CBT Therapist Co-Lead',
+        description: 'Add a licensed Cognitive Behavioral Therapy (CBT) therapist to co-lead your 60-minute Fear of Flying session alongside our airline captain — combining evidence-based anxiety grounding with graduated 3DoF cockpit exposure.',
+      },
     },
     booking: {
       slotsLoadError: 'We couldn\'t load departures for this date.',
@@ -1059,6 +1063,10 @@ const baseTranslations = {
         name: 'תדריך מקדים מורחב (מאסטר-קלאס 30 דק׳)',
         description: 'צלילת עומק מקצועית עם המדריך לתכנות מחשב הטיסה (FMC), תכנון נתיב, חישוב מהירויות המראה וקריאת מפות ניווט תעופתיות.',
       },
+      'addon-cbt-therapist': {
+        name: 'ליווי משותף של מטפל CBT מוסמך',
+        description: 'הוסיפו מטפל מוסמך ב-CBT להובלה משותפת של מפגש פחד הטיסה (60 דקות) לצד קברניט חברת תעופה — שילוב של כלים קוגניטיביים להרגעת חרדה וחשיפה הדרגתית ומבוקרת בתא הטייס ב-3DoF.',
+      },
     },
     booking: {
       slotsLoadError: 'לא הצלחנו לטעון את מועדי ההמראה לתאריך זה.',
@@ -1803,6 +1811,10 @@ const baseTranslations = {
       'addon-extended-briefing': {
         name: 'Расширенный предполётный мастер-класс (30 мин)',
         description: 'Глубокий разбор программирования компьютера FMC Boeing 737 MAX, расчёта взлётных скоростей V-speeds и аэронавигационных карт.',
+      },
+      'addon-cbt-therapist': {
+        name: 'Сопровождение лицензированного CBT-психотерапевта',
+        description: 'Добавьте лицензированного специалиста по когнитивно-поведенческой терапии (CBT) к 60-минутному занятию с командиром лайнера — сочетание техник снижения тревоги и поэтапной экспозиции в кабине 3DoF.',
       },
     },
     booking: {
@@ -2550,6 +2562,10 @@ const baseTranslations = {
         name: 'Masterclass Pré-Vol Approfondie (30 min)',
         description: 'Étude technique approfondie avec votre instructeur : programmation du calculateur FMC, calcul des vitesses de décollage V-speeds et lecture des cartes Jeppesen.',
       },
+      'addon-cbt-therapist': {
+        name: 'Co-animation par un thérapeute TCC (CBT) diplômé',
+        description: 'Ajoutez un thérapeute diplômé en thérapie cognitivo-comportementale (TCC / CBT) aux côtés du commandant de ligne pour votre séance de 60 minutes — alliant outils d’apaisement et exposition graduée en cockpit 3DoF.',
+      },
     },
     booking: {
       slotsLoadError: 'Impossible de charger les départs pour cette date.',
@@ -3295,6 +3311,10 @@ const baseTranslations = {
         name: 'جلسة تمهيدية متقدمة (ماستركلاس 30 دقيقة)',
         description: 'دراسة فنية معمقة مع المدرب لبرمجة كمبيوتر الملاحة FMC وحساب سرعات الإقلاع V-speeds وقراءة الخرائط الملاحية الاحترافية.',
       },
+      'addon-cbt-therapist': {
+        name: 'مرافقة معالج معرفي سلوكي (CBT) مرخّص',
+        description: 'أضف معالجًا مرخّصًا في العلاج المعرفي السلوكي (CBT) ليشارك القبطان قيادة جلسة الـ 60 دقيقة — دمج أدوات تهدئة القلق مع التعرّض التدريجي المنضبط داخل قمرة 3DoF.',
+      },
     },
     booking: {
       slotsLoadError: 'تعذّر تحميل مواعيد الإقلاع لهذا التاريخ.',
@@ -4029,6 +4049,10 @@ const spanishTranslations = {
     'addon-extended-briefing': {
       name: 'Masterclass previa al vuelo ampliada (30 min)',
       description: 'Profundiza con tu comandante instructor en la programación del ordenador de vuelo FMC del Boeing 737 MAX, planificación de ruta, velocidades V y lectura de cartas.',
+    },
+    'addon-cbt-therapist': {
+      name: 'Terapeuta CBT titulado como co-facilitador',
+      description: 'Añade un terapeuta cognitivo-conductual (CBT) titulado junto al comandante de aerolínea en tu sesión de 60 minutos — combinando técnicas de regulación de la ansiedad y exposición gradual en cabina 3DoF.',
     },
   },
   booking: {

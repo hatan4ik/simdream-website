@@ -275,6 +275,56 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
     await expectNoUpsells(booking);
     await expectTwoStepWizard(booking, schedule, 60);
   });
+
+  test('upgrades /fear-of-flying with CBT Therapist toggle (₪690 -> ₪1,040) and preserves calm 2-step /book flow', async ({
+    page,
+    chrome,
+    booking,
+    schedule,
+  }) => {
+    // Hebrew render check via real language switcher
+    await page.goto('/fear-of-flying');
+    await chrome.switchLanguage('he');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('להבין את המטוס');
+    await expect(page.getByText('מדרג החשיפה המבוקר')).toBeVisible();
+    await expect(page.getByTestId('fof-session-total')).toHaveText('₪690');
+    await expect(page.getByTestId('fof-cbt-toggle')).toBeVisible();
+
+    // English CBT toggle -> ₪1,040 breakdown -> /en/book?package=fear-of-flying-course&addons=addon-cbt-therapist
+    await page.goto('/en/fear-of-flying');
+    await expect(page.getByRole('heading', { name: 'Aviation facts, CBT tools, and controlled cockpit exposure' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Five gentle levels — you choose where to start and stop' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bring Your Own CBT Therapist' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '3-Session Progressive Exposure Track' })).toBeVisible();
+
+    const fofTotal = page.getByTestId('fof-session-total');
+    const fofCta = page.getByTestId('fof-book-cta');
+    const fofToggle = page.getByTestId('fof-cbt-toggle');
+    await expect(fofTotal).toHaveText('₪690');
+    await expect(fofCta).toHaveAttribute('href', /^(\/en)?\/book\?package=fear-of-flying-course$/);
+
+    await activate(fofToggle);
+    await expect(fofTotal).toHaveText('₪1,040');
+    await expect(page.getByTestId('fof-cbt-breakdown')).toContainText('₪690 + ₪350 = ₪1,040');
+    await expect(fofCta).toHaveAttribute('href', /^(\/en)?\/book\?package=fear-of-flying-course&addons=addon-cbt-therapist$/);
+
+    await follow(fofCta, /(\/en)?\/book\?package=fear-of-flying-course&addons=addon-cbt-therapist$/);
+
+    const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
+    const wizard = await booking.openWizard();
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+    await expect(page.getByTestId('booking-cbt-toggle')).toHaveAttribute('data-cbt-selected', 'true');
+
+    await booking.selectDate(date);
+    await wizard.slot(slot.startTime).click();
+    await expect(wizard.actionBar()).toContainText(ilsPattern(1040));
+    await expect(wizard.continueToAddons()).toHaveCount(0);
+    await wizard.continueToPilot().click();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Pilot in Command Details' })).toBeVisible();
+    await expect(page.getByText('+ Licensed CBT Therapist Co-Lead')).toBeVisible();
+    await expect(wizard.submit()).toHaveText(ilsPattern(1040));
+  });
 });
 
 function collectHydrationErrors(page: Page): string[] {

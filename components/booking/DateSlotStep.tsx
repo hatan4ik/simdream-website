@@ -3,11 +3,13 @@
 import { ChevronRight } from 'lucide-react';
 import type { FlightAddon, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
+import { NoiseFreeAddonsBanner } from '@/components/scheduler/FearOfFlyingCbtToggle';
 import { KantorovichCalendarScheduler } from '@/components/scheduler/KantorovichCalendarScheduler';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { formatBookingTemplate } from '@/lib/booking/client';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
+import { CBT_THERAPIST_ADDON_ID } from '@/lib/scheduler/mission-calculator';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { BookingSchedule } from './hooks';
@@ -21,6 +23,7 @@ interface DateSlotStepProps {
   manifest: MissionManifestCalculation;
   selectedAddonIds?: readonly string[];
   addons?: readonly FlightAddon[];
+  onToggleAddon?: (addonId: string) => void;
   onClearDurationAddons?: () => void;
   isNoiseFreeBooking: boolean;
   /** True when the flow skips Step 2 by default (noise-free OR preselected World Trio fast-track). */
@@ -39,6 +42,7 @@ export function DateSlotStep({
   manifest,
   selectedAddonIds,
   addons,
+  onToggleAddon,
   onClearDurationAddons,
   isNoiseFreeBooking,
   skipAddonsStep = isNoiseFreeBooking,
@@ -46,7 +50,11 @@ export function DateSlotStep({
   onContinue,
 }: DateSlotStepProps) {
   const { t, language, isRTL } = useLanguage();
-  const { getPackageIdentity } = useBookingSchedulerCopy();
+  const { addons: addonCopy, getPackageIdentity } = useBookingSchedulerCopy();
+  const cbtAddon =
+    selectedPackage.category === 'fear_of_flying'
+      ? addons?.find((addon) => addon.id === CBT_THERAPIST_ADDON_ID)
+      : undefined;
   const { selectedSlot, selectedDate, loadingSlots } = schedule;
   const hasValidSelectedSlot =
     !loadingSlots && Boolean(selectedSlot && selectedSlot.available && selectedSlot.date === selectedDate);
@@ -92,6 +100,16 @@ export function DateSlotStep({
         onClearDurationAddons={onClearDurationAddons}
         missionLockedSummary={missionLockedSummary}
       />
+
+      {cbtAddon && onToggleAddon && (
+        <NoiseFreeAddonsBanner
+          category={selectedPackage.category}
+          addonCopy={addonCopy}
+          cbtAddon={cbtAddon}
+          cbtSelected={Boolean(selectedAddonIds?.includes(cbtAddon.id))}
+          onToggleCbt={() => onToggleAddon(cbtAddon.id)}
+        />
+      )}
 
       {/* Sticky Mobile-First Action Bar */}
       <div className="sticky bottom-safe-area-3 z-30 flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-950/95 p-3.5 shadow-2xl backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:p-4">

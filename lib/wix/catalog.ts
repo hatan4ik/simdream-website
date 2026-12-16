@@ -169,6 +169,7 @@ export const WIX_ADDON_PRODUCT_IDS: Readonly<Record<string, string>> = {
   'addon-red-sea-rift': '0d637307-1e6e-4533-9d24-033aae6dcf29',
   'addon-aegean-meltemi': 'a0da3294-27e6-4059-922e-88510e35dedf',
   'addon-extra-seat': '5c873a27-0e54-4736-bccd-9ed7755a23fc',
+  'addon-cbt-therapist': 'a73ebe15-f0dd-4384-bf9a-f68a88f19e0b', // gitleaks:allow public Wix Stores product UUID
 };
 
 export function wixAddonProductIdFor(addonId: string): string | null {

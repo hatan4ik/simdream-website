@@ -8,6 +8,7 @@ import {
 } from '@/types';
 import { getKantorovichPricing, minutesToTime, timeToMinutes } from './kantorovich-engine';
 import {
+  CBT_THERAPIST_ADDON_ID,
   MAX_MISSION_ADDONS,
   canUpgradedDurationFit,
   isMissionAddon,
@@ -16,11 +17,41 @@ import {
   type DurationAvailabilitySummary,
 } from './mission-upgrade-promo';
 
+export { CBT_THERAPIST_ADDON_ID };
+
 const DEFAULT_MAX_SLOT_MINUTES = 180;
 
-/** Professional training and Fear of Flying run a noise-free flow with no add-ons (AGENTS.md section 3). */
+/**
+ * Recreational packages allow mission/guest add-ons and Crew Club add-on perks.
+ * Professional training and Fear of Flying run a calm 2-step flow (AGENTS.md §2);
+ * Fear of Flying additionally accepts ONLY `CBT_THERAPIST_ADDON_ID` via `isAddonAllowedForPackage`.
+ */
 export function packageAllowsAddons(pkg: Pick<SimulatorPackage, 'category'>): boolean {
   return pkg.category !== 'training' && pkg.category !== 'fear_of_flying';
+}
+
+/**
+ * Strict category isolation for flight add-ons:
+ * - `training` (PRO): no add-ons allowed
+ * - `fear_of_flying`: ONLY `addon-cbt-therapist` allowed (all recreational/mission/guest add-ons forbidden)
+ * - `recreational`: all consumer add-ons allowed EXCEPT `addon-cbt-therapist`
+ * - `corporate`: no online booking add-ons
+ */
+export function isAddonAllowedForPackage(
+  addonId: string,
+  pkg: Pick<SimulatorPackage, 'category'>
+): boolean {
+  if (pkg.category === 'training' || pkg.category === 'corporate') return false;
+  if (pkg.category === 'fear_of_flying') return addonId === CBT_THERAPIST_ADDON_ID;
+  return addonId !== CBT_THERAPIST_ADDON_ID;
+}
+
+/** Filters and deduplicates add-on IDs to only those allowed for `pkg`'s category. */
+export function filterAddonsForPackage(
+  addonIds: readonly string[],
+  pkg: Pick<SimulatorPackage, 'category'>
+): string[] {
+  return Array.from(new Set(addonIds)).filter((id) => isAddonAllowedForPackage(id, pkg));
 }
 
 /**

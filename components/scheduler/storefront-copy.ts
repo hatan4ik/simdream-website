@@ -56,6 +56,9 @@ export interface StorefrontAddonCopy {
   filterWorldBundles: string;
   filterCockpitOps: string;
   filterGuestExtras: string;
+  cbtOptionalBadge: string;
+  cbtAddLabel: string;
+  cbtSelectedLabel: string;
 }
 
 function formatEnOpenSlots(count: number): string {
@@ -270,6 +273,7 @@ export const STOREFRONT_ADDON_COPY: LocalizedRecord<StorefrontAddonCopy> = {
     bundlesHint: 'Adds modules and updates runway duration automatically',
     customizeTitle: 'Customize flight plan — world trio routes & cockpit modules',
     filterAll: 'All', filterWorldBundles: 'World trio routes', filterCockpitOps: 'Cockpit & weather', filterGuestExtras: 'Guest extras',
+    cbtOptionalBadge: 'Optional CBT Co-Lead', cbtAddLabel: 'Add Licensed CBT Therapist', cbtSelectedLabel: 'Licensed CBT Therapist Included',
   },
   he: {
     selectedPlanEyebrow: 'תכנית הטיסה נטענה',
@@ -288,6 +292,7 @@ export const STOREFRONT_ADDON_COPY: LocalizedRecord<StorefrontAddonCopy> = {
     bundlesHint: 'מוסיף מודולים ומעדכן אוטומטית את משך המשבצת',
     customizeTitle: 'התאמת תכנית הטיסה — שלישיות יעדים ומודולי תא טייס',
     filterAll: 'הכול', filterWorldBundles: 'שלישיות יעדים', filterCockpitOps: 'תא טייס ומזג אוויר', filterGuestExtras: 'אורחים נוספים',
+    cbtOptionalBadge: 'ליווי CBT אופציונלי', cbtAddLabel: 'הוספת מטפל CBT מוסמך', cbtSelectedLabel: 'כולל מטפל CBT מוסמך',
   },
   ru: {
     selectedPlanEyebrow: 'План полёта загружен',
@@ -306,6 +311,7 @@ export const STOREFRONT_ADDON_COPY: LocalizedRecord<StorefrontAddonCopy> = {
     bundlesHint: 'Добавляет модули и автоматически пересчитывает длительность',
     customizeTitle: 'Настройка плана полёта — тройки аэропортов и модули кабины',
     filterAll: 'Все', filterWorldBundles: 'Тройки аэропортов', filterCockpitOps: 'Кабина и погода', filterGuestExtras: 'Для гостей',
+    cbtOptionalBadge: 'Опция CBT-терапевта', cbtAddLabel: 'Добавить CBT-психотерапевта', cbtSelectedLabel: 'CBT-психотерапевт включён',
   },
   fr: {
     selectedPlanEyebrow: 'Plan de vol chargé',
@@ -324,6 +330,7 @@ export const STOREFRONT_ADDON_COPY: LocalizedRecord<StorefrontAddonCopy> = {
     bundlesHint: 'Ajoute les modules et ajuste automatiquement la durée',
     customizeTitle: 'Personnaliser le plan de vol — trios d’aéroports et modules cockpit',
     filterAll: 'Tous', filterWorldBundles: 'Trios d’aéroports', filterCockpitOps: 'Cockpit et météo', filterGuestExtras: 'Invités',
+    cbtOptionalBadge: 'Option thérapeute TCC / CBT', cbtAddLabel: 'Ajouter un thérapeute CBT diplômé', cbtSelectedLabel: 'Thérapeute CBT diplômé inclus',
   },
   ar: {
     selectedPlanEyebrow: 'تم تحميل خطة الرحلة',
@@ -342,6 +349,7 @@ export const STOREFRONT_ADDON_COPY: LocalizedRecord<StorefrontAddonCopy> = {
     bundlesHint: 'يضيف الوحدات ويحدّث مدة الموعد تلقائياً',
     customizeTitle: 'تخصيص خطة الرحلة — مسارات ثلاثية ووحدات القمرة',
     filterAll: 'الكل', filterWorldBundles: 'مسارات ثلاثية', filterCockpitOps: 'القمرة والطقس', filterGuestExtras: 'مرافقون إضافيون',
+    cbtOptionalBadge: 'مرافقة CBT اختيارية', cbtAddLabel: 'إضافة معالج CBT مرخّص', cbtSelectedLabel: 'يشمل معالج CBT مرخّصاً',
   },
   es: {
     selectedPlanEyebrow: 'Plan de vuelo cargado',
@@ -360,6 +368,7 @@ export const STOREFRONT_ADDON_COPY: LocalizedRecord<StorefrontAddonCopy> = {
     bundlesHint: 'Añade módulos y ajusta la duración automáticamente',
     customizeTitle: 'Personalizar plan de vuelo — tríos de aeropuertos y módulos de cabina',
     filterAll: 'Todos', filterWorldBundles: 'Tríos de aeropuertos', filterCockpitOps: 'Cabina y clima', filterGuestExtras: 'Acompañantes',
+    cbtOptionalBadge: 'Opción terapeuta CBT', cbtAddLabel: 'Añadir terapeuta CBT titulado', cbtSelectedLabel: 'Terapeuta CBT titulado incluido',
   },
   de: {
     selectedPlanEyebrow: 'Flugplan geladen',
@@ -378,5 +387,6 @@ export const STOREFRONT_ADDON_COPY: LocalizedRecord<StorefrontAddonCopy> = {
     bundlesHint: 'Fügt Module hinzu und passt die Flugdauer automatisch an',
     customizeTitle: 'Flugplan anpassen — Welt-Trio-Routen & Cockpit-Module',
     filterAll: 'Alle', filterWorldBundles: 'Welt-Trio-Routen', filterCockpitOps: 'Cockpit & Wetter', filterGuestExtras: 'Begleitpersonen',
+    cbtOptionalBadge: 'Optionale CBT-Begleitung', cbtAddLabel: 'Approbierten CBT-Therapeuten hinzufügen', cbtSelectedLabel: 'CBT-Therapeut inklusive',
   },
 };

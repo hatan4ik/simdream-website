@@ -10,9 +10,13 @@ import { setWixCartNote } from '@/lib/wix/cart-v2-client';
 import { WIX_SERVICE_IDS } from '@/lib/wix/catalog';
 import * as memberClient from '@/lib/wix/member-client';
 import {
+  CBT_THERAPIST_ADDON_ID,
+} from '@/lib/scheduler/mission-calculator';
+import {
   WIX_NATIVE_ADDON_ENTRIES,
   wixAvailabilityAddOnIds,
   wixBookedAddOnsFor,
+  wixCartAddonIds,
   wixNativeAddonIdsFor,
 } from '@/lib/wix/native-addons';
 
@@ -143,11 +147,15 @@ describe('Cart V2 note, draft key, consent note & mission summary', () => {
 });
 
 describe('native Wix Bookings add-ons', () => {
-  it('maps every flight add-on with accurate durationBased flag and covers only Wix-backed services', () => {
-    expect(Object.keys(WIX_NATIVE_ADDON_ENTRIES).sort()).toEqual(FLIGHT_ADDONS.map((a) => a.id).sort());
-    for (const addon of FLIGHT_ADDONS) {
+  it('maps every consumer flight add-on with accurate durationBased flag, keeps CBT Therapist as Stores-only, and covers only Wix-backed services', () => {
+    const consumerAddons = FLIGHT_ADDONS.filter((a) => a.id !== CBT_THERAPIST_ADDON_ID);
+    expect(Object.keys(WIX_NATIVE_ADDON_ENTRIES).sort()).toEqual(consumerAddons.map((a) => a.id).sort());
+    expect(WIX_NATIVE_ADDON_ENTRIES[CBT_THERAPIST_ADDON_ID]).toBeUndefined();
+    for (const addon of consumerAddons) {
       expect(WIX_NATIVE_ADDON_ENTRIES[addon.id].durationBased, addon.id).toBe((addon.durationMinutes ?? 0) > 0);
     }
+    expect(wixNativeAddonIdsFor('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([]);
+    expect(wixCartAddonIds([CBT_THERAPIST_ADDON_ID], { nativeAddonIds: [] })).toEqual([CBT_THERAPIST_ADDON_ID]);
     const covered = SIMULATOR_PACKAGES.filter((p) => wixNativeAddonIdsFor(p.id, ['addon-cold-dark']).length > 0);
     expect(covered.length).toBeGreaterThan(0);
     for (const pkg of covered) expect(WIX_SERVICE_IDS[pkg.id], pkg.id).toBeTruthy();
@@ -221,6 +229,10 @@ describe('POST /api/wix/bookings/checkout validation and guards', () => {
     ['past date', { Origin: THROTTLE_ORIGIN }, { packageId: 'pkg-captain-60', bookingDate: '1999-01-01', startTime: '10:00' }, 400],
     ['unknown add-on', { Origin: THROTTLE_ORIGIN }, { packageId: 'pkg-captain-60', bookingDate: '2027-01-10', startTime: '10:00', addonIds: ['addon-bogus'] }, 400],
     ['PRO add-on', { Origin: THROTTLE_ORIGIN }, { packageId: 'pkg-pro-60', bookingDate: '2027-01-10', startTime: '10:00', addonIds: ['addon-cold-dark'] }, 400],
+    ['PRO CBT add-on', { Origin: THROTTLE_ORIGIN }, { packageId: 'pkg-pro-60', bookingDate: '2027-01-10', startTime: '10:00', addonIds: [CBT_THERAPIST_ADDON_ID] }, 400],
+    ['recreational CBT add-on', { Origin: THROTTLE_ORIGIN }, { packageId: 'pkg-captain-60', bookingDate: '2027-01-10', startTime: '10:00', addonIds: [CBT_THERAPIST_ADDON_ID] }, 400],
+    ['Fear of Flying recreational add-on', { Origin: THROTTLE_ORIGIN }, { packageId: 'pkg-fear-of-flying-90', bookingDate: '2027-01-10', startTime: '10:00', addonIds: ['addon-cold-dark'] }, 400],
+    ['Fear of Flying Extra Seat add-on', { Origin: THROTTLE_ORIGIN }, { packageId: 'pkg-fear-of-flying-90', bookingDate: '2027-01-10', startTime: '10:00', addonIds: ['addon-extra-seat'] }, 400],
   ])('rejects %s with HTTP %i', async (_label, headers, body, status) => {
     const req = new Request(`${THROTTLE_ORIGIN}/api/wix/bookings/checkout`, {
       method: 'POST',
@@ -231,6 +243,12 @@ describe('POST /api/wix/bookings/checkout validation and guards', () => {
   });
 
   it('enforces the 2-mission-addon cap and rejects pkg-promo-45 on Wed–Sat before any Wix fetch', async () => {
+    expect(
+      wixBookingCheckoutSchema.safeParse({
+        packageId: 'pkg-fear-of-flying-90', bookingDate: '2027-01-18', startTime: '10:00',
+        addonIds: [CBT_THERAPIST_ADDON_ID],
+      }).success
+    ).toBe(true);
     expect(
       wixBookingCheckoutSchema.safeParse({
         packageId: 'pkg-captain-60', bookingDate: '2027-01-18', startTime: '10:00',

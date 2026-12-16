@@ -201,6 +201,7 @@ function BookContent() {
               manifest={manifest}
               selectedAddonIds={selectedAddons}
               addons={selection.scopedAddons}
+              onToggleAddon={addonControls.toggleAddon}
               onClearDurationAddons={addonControls.clearDurationAddons}
               isNoiseFreeBooking={isNoiseFreeBooking}
               skipAddonsStep={skipAddonsStep}

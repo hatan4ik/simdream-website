@@ -1,5 +1,5 @@
 import type { FlightAddon, PackageCategory } from '@/types';
-import { canAddonFitInSlot } from '@/lib/scheduler/mission-calculator';
+import { canAddonFitInSlot, isAddonAllowedForPackage } from '@/lib/scheduler/mission-calculator';
 import {
   MAX_MISSION_ADDONS,
   canUpgradedDurationFit,
@@ -33,6 +33,9 @@ export function resolveAddonToggle(inputs: AddonToggleInputs): AddonToggleResult
   const { addonId, selectedAddonIds, addons } = inputs;
   if (selectedAddonIds.includes(addonId)) {
     return { kind: 'set', ids: selectedAddonIds.filter((id) => id !== addonId) };
+  }
+  if (inputs.packageCategory && !isAddonAllowedForPackage(addonId, { category: inputs.packageCategory })) {
+    return { kind: 'set', ids: [...selectedAddonIds] };
   }
   const addon = addons.find((candidate) => candidate.id === addonId);
   if (addon && isMissionAddon(addon)) {

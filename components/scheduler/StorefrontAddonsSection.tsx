@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, CloudLightning, Compass, Globe, HeartHandshake, Layers, Mountain, Plane, Plus, ShieldCheck, Target, Users } from 'lucide-react';
+import { Check, CloudLightning, Compass, Globe, Layers, Mountain, Plane, Plus, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { WORLD_TRIO_ADDON_IDS } from '@/lib/data/experience-routes-meta';
+import { NoiseFreeAddonsBanner } from '@/components/scheduler/FearOfFlyingCbtToggle';
 import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
 import type { StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
@@ -15,7 +16,7 @@ import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import type { DurationAvailability } from '@/lib/scheduler/availability-view-model';
-import { canUpgradedDurationFit, previewAddonUpgrade, resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
+import { CBT_THERAPIST_ADDON_ID, canUpgradedDurationFit, previewAddonUpgrade, resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
 import type { SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import type { SlotAdjustment, UpgradePromoCopy } from '@/lib/booking/client';
 
@@ -96,25 +97,17 @@ export function StorefrontAddonsSection({
   const hasSelectedAddons = selectedAddonItems.length > 0;
   const { totalDurationMinutes, maxAvailableMinutes } = manifest;
 
-  if (addons.length === 0) {
-    const isTraining = selectedPackage.category === 'training';
-    const isFearOfFlying = selectedPackage.category === 'fear_of_flying';
-    const bannerIcon = isTraining
-      ? <Target className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
-      : isFearOfFlying
-      ? <HeartHandshake className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-      : <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />;
-    const bannerTitle = isTraining ? addonCopy.noiseFreeTrainingTitle : isFearOfFlying ? addonCopy.noiseFreeFearTitle : addonCopy.noiseFreeDirectTitle;
-    const bannerDesc = isTraining ? addonCopy.noiseFreeTrainingDesc : isFearOfFlying ? addonCopy.noiseFreeFearDesc : addonCopy.noiseFreeDirectDesc;
+  const isFearOfFlying = selectedPackage.category === 'fear_of_flying';
+  if (addons.length === 0 || isFearOfFlying) {
+    const cbtAddon = isFearOfFlying ? addons.find((addon) => addon.id === CBT_THERAPIST_ADDON_ID) : undefined;
     return (
-      /* NOISE-FREE REASSURANCE BANNER FOR SPECIALIZED SESSIONS (PRO TRAINING & FEAR OF FLYING) */
-      <div className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-medium text-sky-400">
-          {bannerIcon}
-          <span>{bannerTitle}</span>
-        </div>
-        <p className="text-sm font-medium text-white leading-relaxed">{bannerDesc}</p>
-      </div>
+      <NoiseFreeAddonsBanner
+        category={selectedPackage.category}
+        addonCopy={addonCopy}
+        cbtAddon={cbtAddon}
+        cbtSelected={Boolean(cbtAddon && selectedAddons.includes(cbtAddon.id))}
+        onToggleCbt={cbtAddon ? () => onToggleAddon(cbtAddon.id) : undefined}
+      />
     );
   }
 

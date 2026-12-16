@@ -8,6 +8,7 @@ import {
   type SubscriptionPass,
 } from '@/lib/data/subscription-passes';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { CBT_THERAPIST_ADDON_ID } from '@/lib/scheduler/mission-calculator';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import {
   BIRTHDAY_60M_DISCOUNT_PERCENT,
@@ -169,9 +170,12 @@ export function buildLlmsTxt(): string {
 
   lines.push(
     '',
-    '### Flight Mission Upgrades & Add-Ons (consumer flights only)',
-    'Add-ons extend a consumer Experience Flight (max 2 time-extending add-ons). Professional and Fear of Flying sessions carry no add-ons.',
-    ...FLIGHT_ADDONS.map(addonLine),
+    '### Flight Mission Upgrades & Add-Ons (consumer flights)',
+    'Add-ons extend a consumer Experience Flight (max 2 time-extending add-ons). Professional sessions carry no add-ons; Fear of Flying sessions accept only the optional Licensed CBT Therapist Co-Lead add-on.',
+    ...FLIGHT_ADDONS.filter((addon) => addon.id !== CBT_THERAPIST_ADDON_ID).map(addonLine),
+    '',
+    '### Fear of Flying Optional Co-Lead Add-On (Fear of Flying sessions only)',
+    ...FLIGHT_ADDONS.filter((addon) => addon.id === CBT_THERAPIST_ADDON_ID).map(addonLine),
     '',
     '## Flight Tracks (Multi-Flight Subscriptions)',
     'Single-payment multi-session packages with an airline captain, booked at the customer’s pace:',
@@ -199,7 +203,7 @@ export function buildLlmsTxt(): string {
     '- **Do I need prior flight experience?** No. Consumer Experience Flights require zero aviation background; an active airline captain guides every step from briefing to touchdown.',
     `- **Can friends or family watch?** Yes. Up to ${requirements.maxJumpseatGuests} guests sit inside the cockpit jumpseats at no extra charge on every flight session. On 90-min and 120-min consumer flights, 1 or 2 pilots may alternate at the controls.`,
     `- **Does Sim Dream grant pilot licenses, logbook hours, or signed certificates?** No. Sessions are experiential flights and airline-screening preparation; they do not grant FAA/EASA/CAAI flight-hour credit, type ratings, or signed flight certificates.`,
-    '- **Is the Fear of Flying session medical therapy?** No. It is calm, private, captain-led aviation coaching inside the cockpit to demystify aircraft sounds, systems, and turbulence.',
+    '- **Is the Fear of Flying session medical therapy?** Captain-only sessions are calm, private aviation coaching and graduated simulator exposure inside the cockpit (not clinical psychotherapy). Clinical CBT & Exposure Therapy is delivered when booking the optional Licensed CBT Therapist Co-Lead add-on (+₪350) or bringing your own licensed therapist in the free cockpit jumpseat, in accordance with `/rules#fear-of-flying`.',
     '',
     '## Key URLs (Hebrew root; prefix `/en`, `/ru`, `/fr`, `/ar`, `/es`, `/de` for localized editions)',
     ...PUBLIC_SITE_ROUTES.map((route) => `- [${route.labelEn}](${siteUrl(base, route.path)})`),
