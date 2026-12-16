@@ -12,6 +12,7 @@ vi.mock('@/lib/wix/bookings-reader', () => ({ listConfirmedWixBookingIntervals }
 import {
   computeWixMaxAvailableMinutes,
   getWixCapacityPreservingSlots,
+  getWixCapacityPreservingSlotsWithSummary,
   mergeOpenIntervals,
   resetWixAvailabilityCacheForTests,
 } from '@/lib/wix/availability-adapter';
@@ -293,5 +294,89 @@ describe('Wix capacity-preserving adapter', () => {
     const springSlots = await getWixCapacityPreservingSlots(springForwardDate, 'pkg-captain-60');
     expect(springSlots.map((slot) => slot.startTime)).toEqual(['03:45']);
     expect(springSlots[0]?.available).toBe(true);
+  });
+
+  it('returns durationAvailability summary via getWixCapacityPreservingSlotsWithSummary (promo day, non-promo day, and with add-ons)', async () => {
+    // 1. Promo day (Sunday 2026-12-27): all 5 durations (30, 45, 60, 90, 120) summarized
+    listWixAvailability.mockImplementation(async ({ serviceId, addOnIds }: { serviceId: string; addOnIds?: string[] }) => {
+      if (serviceId === WIX_SERVICE_IDS['pkg-captain-60'] && addOnIds?.length) {
+        return { timeSlots: [timeSlot('10:00', '11:30')], timeZone: 'Asia/Jerusalem' };
+      }
+      if (serviceId === WIX_SERVICE_IDS['pkg-captain-60']) {
+        return { timeSlots: [timeSlot('10:00', '11:00'), timeSlot('11:15', '12:15')], timeZone: 'Asia/Jerusalem' };
+      }
+      if (serviceId === WIX_SERVICE_IDS['pkg-discovery-30']) {
+        return { timeSlots: [timeSlot('10:00', '10:30')], timeZone: 'Asia/Jerusalem' };
+      }
+      if (serviceId === WIX_SERVICE_IDS['pkg-promo-45']) {
+        return { timeSlots: [timeSlot('10:00', '10:45')], timeZone: 'Asia/Jerusalem' };
+      }
+      return { timeSlots: [], timeZone: 'Asia/Jerusalem' };
+    });
+    listConfirmedWixBookingIntervals.mockResolvedValue([]);
+
+    const promoSummary = await getWixCapacityPreservingSlotsWithSummary(DATE, 'pkg-captain-60');
+    expect(promoSummary.slots.map((s) => s.startTime)).toEqual(['10:00', '11:15']);
+    expect(promoSummary.durationAvailability).toEqual({
+      30: { availableCount: 1, minPriceIls: 450 },
+      45: { availableCount: 1, minPriceIls: 490 },
+      60: { availableCount: 2, minPriceIls: 690 },
+      90: { availableCount: 0, minPriceIls: 0 },
+      120: { availableCount: 0, minPriceIls: 0 },
+    });
+
+    // With duration add-on selected: selected slots use extended availability while 60m summary recomputes base 60m slots
+    const withAddonSummary = await getWixCapacityPreservingSlotsWithSummary(DATE, 'pkg-captain-60', {
+      selectedAvailabilityAddOnIds: ['3f25e6d1-1c6b-4f6a-825e-10daf5603a02'],
+    });
+    expect(withAddonSummary.slots.map((s) => `${s.startTime}-${s.endTime}`)).toEqual(['10:00-11:30']);
+    expect(withAddonSummary.durationAvailability[60]).toEqual({ availableCount: 2, minPriceIls: 690 });
+
+    // 2. Non-promo day (Wednesday 2026-12-30): 45m has no representative target -> { availableCount: 0, minPriceIls: 0 }
+    const wednesday = '2026-12-30';
+    listWixAvailability.mockImplementation(async ({ serviceId }: { serviceId: string }) => ({
+      timeSlots: serviceId === WIX_SERVICE_IDS['pkg-captain-60'] ? [timeSlot('10:00', '11:00', wednesday)] : [],
+      timeZone: 'Asia/Jerusalem',
+    }));
+    const wedSummary = await getWixCapacityPreservingSlotsWithSummary(wednesday, 'pkg-captain-60');
+    expect(wedSummary.durationAvailability[45]).toEqual({ availableCount: 0, minPriceIls: 0 });
+    expect(wedSummary.durationAvailability[60]).toEqual({ availableCount: 1, minPriceIls: 690 });
+  });
+
+  it('rejects unknown packages, invalid signed slots, signed-slot + add-on mutual exclusion, and fast-returns [] for non-promo-day pkg-promo-45', async () => {
+    await expect(getWixCapacityPreservingSlots(DATE, 'pkg-does-not-exist')).rejects.toThrow(
+      'No Wix availability service maps to the requested package.'
+    );
+    await expect(getWixCapacityPreservingSlotsWithSummary(DATE, 'pkg-does-not-exist')).rejects.toThrow(
+      'No Wix availability service maps to the requested package.'
+    );
+
+    // Signed-slot + add-on mutual exclusion
+    const mutualExclusionOpts = {
+      selectedTimeSlot: timeSlot('12:00', '13:30'),
+      selectedAvailabilityAddOnIds: ['3f25e6d1-1c6b-4f6a-825e-10daf5603a02'],
+    };
+    await expect(getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', mutualExclusionOpts)).rejects.toThrow(
+      'A Wix signed pricing slot cannot be combined with an availability add-on query.'
+    );
+    await expect(getWixCapacityPreservingSlotsWithSummary(DATE, 'pkg-captain-60', mutualExclusionOpts)).rejects.toThrow(
+      'A Wix signed pricing slot cannot be combined with an availability add-on query.'
+    );
+
+    // Invalid signed-slot interval (e.g., bookable: false or end <= start -> normalized count !== 1)
+    listWixAvailability.mockResolvedValue({ timeSlots: [timeSlot('12:00', '13:00')], timeZone: 'Asia/Jerusalem' });
+    listConfirmedWixBookingIntervals.mockResolvedValue([]);
+    await expect(
+      getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', {
+        selectedTimeSlot: { localStartDate: `${DATE}T12:00:00`, localEndDate: `${DATE}T12:00:00`, bookable: true },
+      })
+    ).rejects.toThrow('Wix pricing provider supplied an invalid signed slot interval.');
+
+    // Non-promo-day pkg-promo-45 fast-returns [] with zero Wix upstream calls
+    listWixAvailability.mockClear();
+    listConfirmedWixBookingIntervals.mockClear();
+    await expect(getWixCapacityPreservingSlots('2026-12-30', 'pkg-promo-45')).resolves.toEqual([]);
+    expect(listWixAvailability).not.toHaveBeenCalled();
+    expect(listConfirmedWixBookingIntervals).not.toHaveBeenCalled();
   });
 });

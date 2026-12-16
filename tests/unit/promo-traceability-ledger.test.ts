@@ -494,4 +494,96 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
       claimedAt: { $date: '2026-12-01T11:00:00.000Z' }, notes: 'giftCardId:gc-friend-4321; pointsSpent:2200; sender:pilot@example.com',
     });
   });
+
+  it('matches gift-card rows by (orderId, code) without giftCardPaymentId, matches unattached codes without orderId, and handles contact GET/PATCH non-200', async () => {
+    stubManagedWixEnv();
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const wix = createWixMockRouter({
+      oauthToken: 'tok-gaps',
+      contactExtendedFields: SAMPLE_EXTENDED_FIELDS,
+      contactById: (c) =>
+        c.pathname.endsWith('/c-get-404')
+          ? jsonResponse({ error: 'missing contact' }, 404)
+          : { contact: { id: 'c-patch-500', revision: 7 } },
+      contactPatch: () => jsonResponse({ error: 'patch failed' }, 500),
+      inMemoryCms: [
+        cmsRow('gc-order-nopay', {
+          orderId: 'ord-gc-nopay',
+          code: '****-7788',
+          giftCardCode: '****-7788',
+          instrumentKind: 'GIFT_CARD',
+          status: 'REDEEMED',
+          giftCardPaidIls: 200,
+        }),
+        cmsRow('gc-unattached-1', {
+          code: '****-5544',
+          giftCardCode: '****-5544',
+          instrumentKind: 'GIFT_CARD',
+          status: 'ISSUED',
+          notes: 'giftCardId:gc-unattached-id',
+        }),
+        cmsRow('wing-unattached-1', {
+          code: 'WINGMAN-UNAT1234',
+          instrumentKind: 'WINGMAN_REFERRAL',
+          status: 'ISSUED',
+          referrerContactId: 'c-ref-u',
+        }),
+      ],
+    });
+
+    // 1. Gift card match by (orderId, code) when neither row nor entry has giftCardPaymentId
+    expect(
+      await upsertPromoLedgerEntry({
+        orderId: 'ord-gc-nopay',
+        code: '****-7788',
+        instrumentKind: 'GIFT_CARD',
+        status: 'REVERSED',
+        reversedAt: NOW.toISOString(),
+      })
+    ).toBe(true);
+    expect(wix.cmsStore.filter((r) => r.data.orderId === 'ord-gc-nopay')).toHaveLength(1);
+    expect(wix.cmsStore.find((r) => r.id === 'gc-order-nopay')?.data).toMatchObject({
+      status: 'REVERSED',
+      reversedAt: { $date: NOW.toISOString() },
+    });
+
+    // 2. Unattached code match without orderId (both GIFT_CARD with matching giftCardId and WINGMAN_REFERRAL)
+    expect(
+      await upsertPromoLedgerEntry({
+        code: 'RAW-GC-5544',
+        instrumentKind: 'GIFT_CARD',
+        giftCardId: 'gc-unattached-id',
+        status: 'ISSUED',
+        notes: 'emailed:true',
+      })
+    ).toBe(true);
+    expect(wix.cmsStore.filter((r) => r.data.code === '****-5544')).toHaveLength(1);
+    expect(wix.cmsStore.find((r) => r.id === 'gc-unattached-1')?.data).toMatchObject({
+      status: 'ISSUED',
+      notes: 'giftCardId:gc-unattached-id | emailed:true',
+    });
+
+    expect(
+      await upsertPromoLedgerEntry({
+        code: 'WINGMAN-UNAT1234',
+        instrumentKind: 'WINGMAN_REFERRAL',
+        status: 'ISSUED',
+        notes: 'reminder-sent',
+      })
+    ).toBe(true);
+    expect(wix.cmsStore.filter((r) => r.data.code === 'WINGMAN-UNAT1234')).toHaveLength(1);
+    expect(wix.cmsStore.find((r) => r.id === 'wing-unattached-1')?.data).toMatchObject({
+      referrerContactId: 'c-ref-u',
+      notes: 'reminder-sent',
+    });
+
+    // 3. Contact GET non-200 aborts before PATCH and logs warning; Contact PATCH 500 logs warning and returns false
+    expect(await stampContactPromoTraceability('c-get-404', { wingmanStatus: 'CLAIMED' })).toBe(false);
+    expect(wix.callsFor('/contacts/v4/contacts/c-get-404', 'PATCH')).toHaveLength(0);
+    expect(warnSpy).toHaveBeenCalledWith('Promo traceability contact revision lookup failed', { status: 404 });
+
+    expect(await stampContactPromoTraceability('c-patch-500', { wingmanStatus: 'REDEEMED' })).toBe(false);
+    expect(wix.callsFor('/contacts/v4/contacts/c-patch-500', 'PATCH')).toHaveLength(1);
+    expect(warnSpy).toHaveBeenCalledWith('Promo traceability contact patch failed', { status: 500 });
+  });
 });

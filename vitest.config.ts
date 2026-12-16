@@ -24,8 +24,13 @@ export default defineConfig({
     outputFile: { junit: 'test-results/vitest-junit.xml' },
     coverage: {
       provider: 'v8',
-      include: ['lib/**/*.ts', 'app/api/**/*.ts'],
-      exclude: ['lib/i18n/translations.ts', '**/*.d.ts'],
+      include: ['lib/**/*.ts', 'app/api/**/*.ts', 'wix-apps/sim-dream-birthday-pricing/src/**/*.ts'],
+      exclude: [
+        'lib/i18n/translations.ts',
+        '**/*.d.ts',
+        'wix-apps/sim-dream-birthday-pricing/src/**/*.extension.ts',
+        'wix-apps/sim-dream-birthday-pricing/src/extensions.ts',
+      ],
       reporter: ['text-summary', 'html', 'lcov', 'json-summary'],
       reportsDirectory: 'test-results/coverage',
       // Ratchet: a little below measured coverage (2026-10-25). Raise these as coverage

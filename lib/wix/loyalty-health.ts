@@ -159,10 +159,7 @@ export async function runWixLoyaltyHealthCheck(now = new Date()): Promise<WixLoy
     await getManagedWixAppToken(creds);
   } catch (error) {
     const status = error instanceof WixManagedAppAuthError ? (error.status ?? null) : null;
-    const detail =
-      error instanceof DOMException && error.name === 'TimeoutError'
-        ? 'Wix OAuth token read timed out.'
-        : 'Wix OAuth token acquisition failed.';
+    const detail = status === 504 ? 'Wix OAuth token read timed out.' : 'Wix OAuth token acquisition failed.';
     return {
       ok: false,
       checkedAt,

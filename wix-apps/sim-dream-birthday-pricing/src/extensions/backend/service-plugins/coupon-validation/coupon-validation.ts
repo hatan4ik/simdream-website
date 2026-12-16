@@ -113,6 +113,19 @@ function blockingViolation(lineItemId?: string) {
   return { violations: list };
 }
 
+async function hasBlockingClaimToken(token: string, claimSecret: string | undefined): Promise<boolean> {
+  if (!claimSecret) {
+    console.warn('[birthday-coupon-validation] WIX_BIRTHDAY_CLAIM_SECRET is not configured; failing closed on claim field');
+    return true;
+  }
+  const verified = await verifyClaimToken(token, claimSecret, { allowExpired: true });
+  if (verified && (verified.promoKind === 'birthday' || verified.promoKind === 'loyalty')) {
+    return true;
+  }
+  console.warn('[birthday-coupon-validation] non-empty claim field failed verification (secret rotated or invalid); failing closed');
+  return true;
+}
+
 validations.provideHandlers({
   getValidationViolations: async ({ request }) => {
     const validationInfo = request.validationInfo;
@@ -130,13 +143,10 @@ validations.provideHandlers({
 
     for (const item of lineItems) {
       const lineItemId = isRecord(item) ? nonEmptyString(item._id) ?? nonEmptyString(item.id) : undefined;
-      if (claimFieldId && claimSecret) {
+      if (claimFieldId) {
         const inlineToken = extractInlineClaimToken(item, claimFieldId);
-        if (inlineToken) {
-          const verified = await verifyClaimToken(inlineToken, claimSecret, { allowExpired: true });
-          if (verified && (verified.promoKind === 'birthday' || verified.promoKind === 'loyalty')) {
-            return blockingViolation(lineItemId);
-          }
+        if (inlineToken && (await hasBlockingClaimToken(inlineToken, claimSecret))) {
+          return blockingViolation(lineItemId);
         }
       }
 
@@ -152,6 +162,11 @@ validations.provideHandlers({
     // No Wix Bookings line item (e.g., Pricing Plan purchase with a Track Voucher) -> always allowed.
     if (bookingIds.length === 0) {
       return { violations: [] };
+    }
+
+    if (!claimFieldId) {
+      console.warn('[birthday-coupon-validation] WIX_BIRTHDAY_CLAIM_FIELD_ID is not configured on coupon+booking cart; failing closed');
+      return blockingViolation(lineItemIdByBookingId.get(bookingIds[0]));
     }
 
     const uniqueBookingIds = [...new Set(bookingIds)];
@@ -178,11 +193,9 @@ validations.provideHandlers({
             return blockingViolation(lineItemId);
           }
 
-          if (!claimFieldId || !claimSecret) continue;
           const token = findFieldValue(booking?.additionalFields, claimFieldId);
           if (!token) continue;
-          const verified = await verifyClaimToken(token, claimSecret, { allowExpired: true });
-          if (verified && (verified.promoKind === 'birthday' || verified.promoKind === 'loyalty')) {
+          if (await hasBlockingClaimToken(token, claimSecret)) {
             return blockingViolation(lineItemId);
           }
         }

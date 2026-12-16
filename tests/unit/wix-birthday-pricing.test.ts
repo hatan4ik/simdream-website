@@ -71,6 +71,7 @@ type BookingOpts = {
   token?: string;
   contact?: WixPricingContactDetails | null | undefined;
   id?: string;
+  status?: string;
 };
 
 function makeBooking(opts: BookingOpts) {
@@ -83,6 +84,7 @@ function makeBooking(opts: BookingOpts) {
   const additionalFields = opts.fields ?? (opts.token ? [{ id: CONFIG.claimFieldId, value: opts.token }] : undefined);
   return {
     ...(opts.id ? { id: opts.id } : {}),
+    ...(opts.status ? { status: opts.status } : {}),
     bookedEntity: { slot },
     ...(additionalFields ? { additionalFields } : {}),
     ...('contact' in opts && opts.contact !== undefined
@@ -642,5 +644,54 @@ describe('calculateWixBookingPrice integrated with unmocked offeredWixDepartureF
       await expect(priceBooking({ ...base, id }, { full: true }), `${status}/${id}`).resolves.toMatchObject(expected);
     }
     expect(JSON.stringify(capturedFilters[0])).toContain('"CONFIRMED","PENDING"');
+  });
+
+  it('allows expired promotion claims when re-pricing CONFIRMED or PENDING bookings while enforcing strict TTL on CREATED drafts', async () => {
+    const expiredAt = new Date('2026-11-01T12:20:00.000Z'); // 20m after NOW (past 10m TTL)
+    const bdayToken = await mintClaim('pkg-captain-60', '2026-11-13', 11, 25);
+    const loyaltyToken = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      discountIls: 200,
+      identityKeys: await pilotIdentityKeys(),
+      secret: SECRET,
+      now: NOW,
+    });
+
+    // Birthday expired claim: CONFIRMED and PENDING succeed; CREATED and omitted status fail closed
+    for (const status of ['CONFIRMED', 'PENDING', 'confirmed'] as const) {
+      await expect(
+        priceBooking(
+          { serviceId: CAPTAIN_60, startDate: '2026-11-13T08:15:00.000Z', token: bdayToken, contact: PILOT_CONTACT, status },
+          { full: true, now: expiredAt }
+        )
+      ).resolves.toMatchObject({ ok: true, calculatedPrice: 621, birthdayApplied: true, discountPercent: 10 });
+    }
+    for (const status of ['CREATED', undefined] as const) {
+      await expect(
+        priceBooking(
+          { serviceId: CAPTAIN_60, startDate: '2026-11-13T08:15:00.000Z', token: bdayToken, contact: PILOT_CONTACT, status },
+          { full: true, now: expiredAt }
+        )
+      ).resolves.toEqual({ ok: false, code: 'invalid-birthday-claim' });
+    }
+
+    // Loyalty expired claim: CONFIRMED and PENDING succeed; CREATED fails closed
+    for (const status of ['CONFIRMED', 'PENDING'] as const) {
+      await expect(
+        priceBooking(
+          { serviceId: CAPTAIN_60, startDate: '2026-11-15T09:00:00.000Z', token: loyaltyToken, contact: PILOT_CONTACT, status },
+          { full: true, now: expiredAt }
+        )
+      ).resolves.toMatchObject({ ok: true, calculatedPrice: 490, discountApplied: true, discountIls: 200, promoKind: 'loyalty' });
+    }
+    await expect(
+      priceBooking(
+        { serviceId: CAPTAIN_60, startDate: '2026-11-15T09:00:00.000Z', token: loyaltyToken, contact: PILOT_CONTACT, status: 'CREATED' },
+        { full: true, now: expiredAt }
+      )
+    ).resolves.toEqual({ ok: false, code: 'invalid-birthday-claim' });
   });
 });

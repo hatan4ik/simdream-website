@@ -228,16 +228,17 @@ function contactCandidates(contact: ContactDetailsLike): string[] {
   }
   const digits = typeof contact.phone === 'string' ? contact.phone.replace(/\D/g, '') : '';
   if (digits) {
-    candidates.add(digits);
-    candidates.add(`phone:${digits}`);
-    if (digits.startsWith('972') && digits.length >= 11) {
-      const local = `0${digits.slice(3)}`;
-      candidates.add(local);
-      candidates.add(`phone:${local}`);
+    const variants = new Set<string>([digits]);
+    const no00 = digits.startsWith('00972') && digits.length >= 13 ? digits.slice(2) : digits;
+    const israelBody =
+      no00.startsWith('9720') && no00.length >= 12 ? no00.slice(4) : no00.startsWith('972') && no00.length >= 11 ? no00.slice(3) : null;
+    if (israelBody) {
+      variants.add(`972${israelBody}`).add(`0${israelBody}`);
     } else if (digits.startsWith('0') && (digits.length === 9 || digits.length === 10)) {
-      const intl = `972${digits.slice(1)}`;
-      candidates.add(intl);
-      candidates.add(`phone:${intl}`);
+      variants.add(`972${digits.slice(1)}`);
+    }
+    for (const v of variants) {
+      candidates.add(v).add(`phone:${v}`);
     }
   }
   return [...candidates];
