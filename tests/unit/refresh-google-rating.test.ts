@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { fetchRating, PLACE_ID } from '../../scripts/refresh-google-rating.mjs';
+import { fetchRating, PLACE_ID, runCli } from '../../scripts/refresh-google-rating.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../../scripts/refresh-google-rating.mjs', import.meta.url));
 const respond = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -75,43 +75,59 @@ describe('refresh-google-rating', () => {
 
   describe('as the CLI that the workflow runs', () => {
     const STUB = fileURLToPath(new URL('./_support/stub-places-fetch.mjs', import.meta.url));
-    const run = (env: Record<string, string>, google?: { status: number; body: string }) =>
-      spawnSync(process.execPath, [...(google ? ['--import', STUB] : []), SCRIPT], {
+    const invokeInProcess = async (env: Record<string, string>, fetchImpl?: () => Promise<Response>) => {
+      let stdout = '';
+      let stderr = '';
+      const status = await runCli({
+        env,
+        fetchImpl,
+        stdout: (chunk) => { stdout += chunk; },
+        stderr: (line) => { stderr += `${line}\n`; },
+      });
+      return { status, stdout, stderr };
+    };
+
+    it('prints exactly the data file text on stdout and nothing else (real Node subprocess smoke)', () => {
+      const result = spawnSync(process.execPath, ['--import', STUB, SCRIPT], {
         encoding: 'utf8',
         env: {
           PATH: process.env.PATH ?? '',
           NODE_ENV: 'test',
-          ...(google && { STUB_PLACES_STATUS: String(google.status), STUB_PLACES_BODY: google.body }),
-          ...env,
+          STUB_PLACES_STATUS: '200',
+          STUB_PLACES_BODY: '{"rating":4.86,"userRatingCount":500}',
+          GOOGLE_PLACES_API_KEY: 'k',
         },
       });
-
-    it('prints exactly the data file text on stdout and nothing else', () => {
-      const result = run({ GOOGLE_PLACES_API_KEY: 'k' }, { status: 200, body: '{"rating":4.86,"userRatingCount":500}' });
 
       expect(result.status).toBe(0);
       expect(result.stdout).toBe(fileText(4.9, 500));
       expect(result.stderr).toBe('');
     });
 
-    it('exits 0 with a notice on stderr and an empty stdout when the key is missing', () => {
-      const result = run({});
+    it('exits 0 with a notice on stderr and an empty stdout when the key is missing', async () => {
+      const result = await invokeInProcess({});
 
       expect(result.status).toBe(0);
       expect(result.stdout).toBe('');
       expect(result.stderr).toMatch(/^::notice::GOOGLE_PLACES_API_KEY is not set/);
     });
 
-    it('exits 1 with an error annotation and an empty stdout when Google answers badly', () => {
-      const result = run({ GOOGLE_PLACES_API_KEY: 'k' }, { status: 500, body: 'nope' });
+    it('exits 1 with an error annotation and an empty stdout when Google answers badly', async () => {
+      const result = await invokeInProcess(
+        { GOOGLE_PLACES_API_KEY: 'k' },
+        () => Promise.resolve(new Response('nope', { status: 500 }))
+      );
 
       expect(result.status).toBe(1);
       expect(result.stdout).toBe('');
       expect(result.stderr).toContain('::error::Places API answered HTTP 500: nope');
     });
 
-    it('exits 1 with an empty stdout on an implausible payload', () => {
-      const result = run({ GOOGLE_PLACES_API_KEY: 'k' }, { status: 200, body: '{"rating":5,"userRatingCount":0}' });
+    it('exits 1 with an empty stdout on an implausible payload', async () => {
+      const result = await invokeInProcess(
+        { GOOGLE_PLACES_API_KEY: 'k' },
+        () => respond({ rating: 5, userRatingCount: 0 })
+      );
 
       expect(result.status).toBe(1);
       expect(result.stdout).toBe('');

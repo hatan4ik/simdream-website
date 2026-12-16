@@ -19,12 +19,9 @@ import { follow, waitUntilInteractive, waitUntilPageHydrated } from './pages/hyd
 const ils = (amount: number) => `₪${amount.toLocaleString('en-US')}`;
 
 test.describe('Offers & Benefits page', () => {
-  for (const language of LANGUAGES) {
-    test(`opens from the header menu and carries the page direction (${language})`, async ({ page, chrome }, testInfo) => {
-      test.skip(
-        testInfo.project.name !== 'chromium' && language !== 'he' && language !== 'en',
-        'Full 7-language matrix runs on Chromium; cross-browser engines run he/en smoke.'
-      );
+  test('opens from the header menu and carries the page direction across languages', async ({ page, chrome }, testInfo) => {
+    const langs = testInfo.project.name === 'chromium' ? LANGUAGES : (['he', 'en'] as const);
+    for (const language of langs) {
       await preferLanguage(page, language);
       await page.goto('/');
       await waitUntilPageHydrated(page);
@@ -35,8 +32,8 @@ test.describe('Offers & Benefits page', () => {
       await expect(page).toHaveURL('/offers');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(OFFERS_COPY[language].heroTitle);
       await expect(page.locator('html')).toHaveAttribute('dir', RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr');
-    });
-  }
+    }
+  });
 
   test('anchors #birthday, derives every offer card from registries, and evaluates eligible/ineligible/invalid birthday dates without storing PII', async ({
     page,
@@ -62,7 +59,7 @@ test.describe('Offers & Benefits page', () => {
     await expect(page.locator('[data-offer-card="vouchers"]')).toContainText(`${ils(gifts.minIls)} to ${ils(gifts.maxIls)}`);
     await expect(page.locator('[data-offer-card="vouchers"] a')).toHaveAttribute('href', '/gifts');
 
-    // Pure calendar edge math is property-tested in tests/unit/birthday/evaluate.test.ts; verify real UI wiring here.
+    // Pure calendar edge math is property-tested in tests/unit/birthday-discount.test.ts; verify real UI wiring here.
     await waitUntilInteractive(page.locator('[data-birthday-input="birth"]'));
     await expect(page.locator('[data-birthday-input="flight"]')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
     await expect(page.locator('[data-birthday-result]')).toContainText(OFFERS_COPY.en.calcPrompt);

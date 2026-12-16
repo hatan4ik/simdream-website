@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import {
+  configuredBusinessProfileConfig,
+  parseBusinessProfileComment,
+} from '@/lib/reviews/google-business-profile-source';
+import {
   getCachedGoogleReviews,
   MAX_TRANSLATED_GBP_PAGES,
   resetGoogleReviewsCacheForTests,
@@ -11,6 +15,7 @@ import {
   sortNewestFirst,
 } from '@/lib/reviews/google-reviews-source';
 import { REVIEW_LANGUAGES } from '@/lib/reviews/review-language';
+import { MAX_TRANSLATE_SEGMENTS_PER_REQUEST, translateTexts } from '@/lib/reviews/review-translation';
 import { snapshotWindowId } from '@/lib/reviews/snapshot-window';
 import { jsonResponse, makeGoogleReview } from './_support/wix-mock-harness';
 
@@ -117,6 +122,18 @@ function gbpFetch(
     if (url.hostname === 'translation.googleapis.com') return Promise.resolve(translatePayload(JSON.parse(String(init?.body)) as { q: string[]; target: string }));
     return Promise.resolve(jsonResponse(LEGACY_ORIGINALS));
   });
+}
+
+function setupGbpPages(
+  pages: Parameters<typeof gbpFetch>[0],
+  options: Parameters<typeof gbpFetch>[1] & { env?: Partial<Record<string, string>> } = {}
+) {
+  const { env, ...fetchOpts } = options;
+  stubGbpEnv(env);
+  const fetchSpy = gbpFetch(pages, fetchOpts);
+  vi.stubGlobal('fetch', fetchSpy);
+  resetGoogleReviewsCacheForTests();
+  return fetchSpy;
 }
 
 afterEach(() => {
@@ -360,16 +377,17 @@ describe('Google reviews cache (stored snapshot)', () => {
 });
 
 describe('Google Business Profile paginated reviews', () => {
-  it('strips inline (Translated by Google) / (Original) wrappers and validates GBP resource IDs', async () => {
-    const { parseBusinessProfileComment, configuredBusinessProfileConfig } = await import(
-      '@/lib/reviews/google-business-profile-source'
-    );
-    expect(parseBusinessProfileComment('(Translated by Google) Amazing cockpit!\n\n(Original)\nקוקפיט מדהים!')).toBe('קוקפיט מדהים!');
-    expect(parseBusinessProfileComment('Amazing cockpit!\n\n(Original)\nקוקפיט מדהים!')).toBe('קוקפיט מדהים!');
-    expect(parseBusinessProfileComment('חוויה בלתי נשכחת\n\n(Translated by Google)\nUnforgettable experience')).toBe('חוויה בלתי נשכחת');
-    expect(parseBusinessProfileComment('Plain English review.')).toBe('Plain English review.');
-    expect(parseBusinessProfileComment('   ')).toBe('');
+  it.each([
+    ['(Translated by Google) Amazing cockpit!\n\n(Original)\nקוקפיט מדהים!', 'קוקפיט מדהים!'],
+    ['Amazing cockpit!\n\n(Original)\nקוקפיט מדהים!', 'קוקפיט מדהים!'],
+    ['חוויה בלתי נשכחת\n\n(Translated by Google)\nUnforgettable experience', 'חוויה בלתי נשכחת'],
+    ['Plain English review.', 'Plain English review.'],
+    ['   ', ''],
+  ])('parseBusinessProfileComment strips wrappers (%#)', (raw, expected) => {
+    expect(parseBusinessProfileComment(raw)).toBe(expected);
+  });
 
+  it('validates GBP resource IDs', () => {
     stubGbpEnv();
     expect(configuredBusinessProfileConfig()).toMatchObject({ accountId: '10123456789', locationId: '9876543210' });
     stubGbpEnv({ GOOGLE_BUSINESS_PROFILE_ACCOUNT_ID: '../bad/path' });
@@ -377,8 +395,7 @@ describe('Google Business Profile paginated reviews', () => {
   });
 
   it('paginates GBP reviews, skips star-only pages, caches translations lazily, refreshes 401 OAuth, and falls back to Places', async () => {
-    stubGbpEnv();
-    const fetchSpy = gbpFetch([
+    const fetchSpy = setupGbpPages([
       {
         averageRating: 5,
         totalReviewCount: 455,
@@ -391,8 +408,6 @@ describe('Google Business Profile paginated reviews', () => {
       { averageRating: 5, totalReviewCount: 455, nextPageToken: 'page-2', reviews: [{ reviewId: 'r-silent-2', reviewer: { displayName: 'Quiet' }, starRating: 'FIVE' }] },
       { averageRating: 5, totalReviewCount: 455, reviews: [{ reviewId: 'r-older', reviewer: { isAnonymous: true, profilePhotoUrl: 'http://evil.example/a.jpg' }, starRating: 'FOUR', comment: 'Great captain mentorship.', createTime: '2026-10-01T10:00:00Z' }] },
     ]);
-    vi.stubGlobal('fetch', fetchSpy);
-    resetGoogleReviewsCacheForTests();
 
     const p1He = await getCachedGoogleReviews('he', 1);
     expect(p1He).toMatchObject({ overallRating: 5, totalReviewsCount: 455, hasMore: true, nextPage: 2 });
@@ -408,16 +423,15 @@ describe('Google Business Profile paginated reviews', () => {
     expect(fetchSpy.mock.calls.filter(([u]) => String(u).includes('mybusiness.googleapis.com'))).toHaveLength(3);
 
     // 401 refresh + cold-start OAuth 400 fallback to Places with redacted secrets
-    stubGbpEnv({ GOOGLE_PLACES_API_KEY: 'fallback-places-key' });
-    const retryFetch = gbpFetch([{ averageRating: 4.9, totalReviewCount: 455, reviews: [gbpReview('r-ok', 'Dan', 'Smooth landing.', '2026-11-11T10:00:00Z')] }], { failFirstReviewsWith401: true });
-    vi.stubGlobal('fetch', retryFetch);
-    resetGoogleReviewsCacheForTests();
+    const retryFetch = setupGbpPages(
+      [{ averageRating: 4.9, totalReviewCount: 455, reviews: [gbpReview('r-ok', 'Dan', 'Smooth landing.', '2026-11-11T10:00:00Z')] }],
+      { failFirstReviewsWith401: true, env: { GOOGLE_PLACES_API_KEY: 'fallback-places-key' } }
+    );
     expect((await getCachedGoogleReviews('en', 1)).reviews[0]?.id).toBe('gbp-r-ok');
     expect(retryFetch.mock.calls.filter(([u]) => String(u).includes('oauth2.googleapis.com'))).toHaveLength(2);
 
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    vi.stubGlobal('fetch', gbpFetch([], { oauthStatus: 400 }));
-    resetGoogleReviewsCacheForTests();
+    setupGbpPages([], { oauthStatus: 400, env: { GOOGLE_PLACES_API_KEY: 'fallback-places-key' } });
     const fallback = await getCachedGoogleReviews('en', 1);
     expect(fallback.totalReviewsCount).toBe(127);
     expect(fallback.source).toMatch(/reviews_sort=newest/);
@@ -427,7 +441,6 @@ describe('Google Business Profile paginated reviews', () => {
   });
 
   it('chunks Cloud Translation requests into batches of at most 50 segments', async () => {
-    const { translateTexts, MAX_TRANSLATE_SEGMENTS_PER_REQUEST } = await import('@/lib/reviews/review-translation');
     const seenBatchSizes: number[] = [];
     const fetchImpl = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as { q: string[]; target: string };

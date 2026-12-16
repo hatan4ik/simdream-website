@@ -1,0 +1,329 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET as myBookingsGet } from '@/app/api/my-bookings/route';
+import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
+import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
+import { wixServiceIdFor } from '@/lib/wix/catalog';
+import {
+  getManagedWixAppToken,
+  invalidateManagedWixAppToken,
+  resetManagedWixAppAuthForTests,
+  WixManagedAppAuthError,
+} from '@/lib/wix/managed-app-auth';
+import { getWixMemberIdentity, WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
+import { listWixMemberBookings } from '@/lib/wix/member-bookings';
+import * as memberClient from '@/lib/wix/member-client';
+import * as memberClientConfig from '@/lib/wix/member-client-config';
+import { readWixMemberProfile } from '@/lib/wix/member-profile';
+import { createWixMockRouter, jsonResponse, makeExtendedBooking } from './_support/wix-mock-harness';
+
+const VALID_MEMBER_TOKEN = 'wix-member-token.' + 'x'.repeat(96);
+const NOW_DEC = new Date('2026-12-04T00:00:00Z');
+
+function stubReaderEnv() {
+  vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', 'wix-read-key-test');
+  vi.stubEnv('WIX_SITE_ID', '317b0c6d-6608-499a-bb3c-b1c37650e460');
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe('Wix member identity verification', () => {
+  it('verifies the caller with Wix, rejects malformed tokens without fetching, and handles Google/email-less members', async () => {
+    const wix = createWixMockRouter({
+      membersMy: { member: { id: 'wix-member-123', loginEmail: 'captain@example.test', loginEmailVerified: true, profile: { firstName: 'Captain', lastName: 'Test' } } },
+    });
+
+    await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).resolves.toEqual({
+      id: 'wix-member-123', email: 'captain@example.test', emailVerified: true, fullName: 'Captain Test', provider: 'wix',
+    });
+    expect(wix.calls[0]?.url).toBe('https://www.wixapis.com/members/v1/members/my?fieldSet=FULL');
+    expect(wix.calls[0]?.headers.authorization).toBe(VALID_MEMBER_TOKEN);
+
+    const noopFetch = vi.fn();
+    vi.stubGlobal('fetch', noopFetch);
+    await expect(getWixMemberIdentity('forged.jwt.token')).resolves.toBeNull();
+    expect(noopFetch).not.toHaveBeenCalled();
+
+    createWixMockRouter({
+      membersMy: { member: { _id: 'wix-google-123', loginEmailVerified: true, profile: { nickname: 'Google Captain' }, contact: { emails: ['captain@gmail.example'] } } },
+    });
+    await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).resolves.toEqual({
+      id: 'wix-google-123', email: 'captain@gmail.example', emailVerified: false, fullName: 'Google Captain', provider: 'wix',
+    });
+  });
+
+  it('fails closed on 401/403, throws WixMemberAuthUnavailableError on 503/429/timeout, and maps GET /api/my-bookings statuses without leaking details', async () => {
+    for (const status of [401, 403]) {
+      createWixMockRouter({ membersMy: new Response(null, { status }) });
+      await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).resolves.toBeNull();
+    }
+    for (const handle of [
+      () => new Response(null, { status: 503 }),
+      () => new Response(null, { status: 429 }),
+      () => { throw new DOMException('timeout', 'TimeoutError'); },
+    ]) {
+      createWixMockRouter({ membersMy: handle });
+      await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).rejects.toBeInstanceOf(WixMemberAuthUnavailableError);
+    }
+
+    resetInMemoryRateLimitsForTests();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const makeReq = (ip: string) => new Request('https://simdream.co.il/api/my-bookings', { headers: { authorization: `Bearer ${VALID_MEMBER_TOKEN}`, 'x-forwarded-for': ip } });
+
+    createWixMockRouter({ membersMy: new Response(null, { status: 401 }) });
+    const unauth = await myBookingsGet(makeReq('203.0.113.88'));
+    expect(unauth.status).toBe(401);
+    expect(unauth.headers.get('cache-control')).toBe('private, no-store');
+
+    for (const handle of [() => new Response(null, { status: 503 }), () => { throw new DOMException('timeout', 'TimeoutError'); }]) {
+      createWixMockRouter({ membersMy: handle });
+      const res = await myBookingsGet(makeReq('203.0.113.88'));
+      expect(res.status).toBe(503);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
+      expect(await res.json()).toEqual({ error: 'Booking data is temporarily unavailable.' });
+    }
+
+    // Email-less authenticated member -> 403 emailNotConfirmed; TypeError -> 503 logging only error.name
+    createWixMockRouter({ membersMy: { member: { _id: 'wix-no-email-1', profile: { nickname: 'Phone Only Pilot' } } } });
+    await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).resolves.toEqual({ id: 'wix-no-email-1', email: '', emailVerified: false, fullName: 'Phone Only Pilot', provider: 'wix' });
+
+    const forbidden = await myBookingsGet(makeReq('203.0.113.89'));
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.headers.get('cache-control')).toBe('private, no-store');
+    expect(await forbidden.json()).toEqual({ error: 'Confirm your email address to access member purchases.', code: 'emailNotConfirmed' });
+
+    createWixMockRouter({ membersMy: () => { throw new TypeError('sensitive-token-leak-details'); } });
+    expect((await myBookingsGet(makeReq('203.0.113.89'))).status).toBe(503);
+    expect(errorSpy).toHaveBeenCalledWith('My booking lookup failed', 'WixMemberAuthUnavailableError');
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('sensitive-token-leak-details');
+  });
+
+  it('#16: AuthProvider logout clears sessionStorage on pagehide and on hung remote logout timeout', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const store = new Map<string, string>([
+      ['simdream_wix_member_tokens', JSON.stringify({ accessToken: { value: 'tok', expiresAt: 9_999_999_999 }, refreshToken: { value: 'ref', role: 'member' } })],
+      ['simdream_wix_member_oauth_data', '{"state":"s1"}'],
+    ]);
+    const listeners = new Map<string, Set<() => void>>();
+    const fakeWindow = {
+      location: { href: 'https://simdream.co.il/dashboard', origin: 'https://simdream.co.il', assign: vi.fn() },
+      sessionStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => { store.set(k, v); },
+        removeItem: (k: string) => { store.delete(k); },
+      },
+      addEventListener: (e: string, fn: () => void) => { (listeners.get(e) ?? listeners.set(e, new Set()).get(e)!).add(fn); },
+      removeEventListener: (e: string, fn: () => void) => { listeners.get(e)?.delete(fn); },
+      dispatchEvent: vi.fn(),
+    };
+    vi.stubGlobal('window', fakeWindow);
+
+    vi.spyOn(memberClientConfig, 'isWixBrowserClientConfigured').mockReturnValue(true);
+    const clearSpy = vi.spyOn(memberClient, 'clearWixMemberSession');
+    const notifySpy = vi.spyOn(memberClient, 'notifyWixMemberSessionChanged').mockImplementation(() => {});
+    const getClientSpy = vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({ auth: { loggedIn: () => true, setTokens: vi.fn(), logout: vi.fn(() => new Promise(() => {})) } } as never);
+
+    let capturedLogout!: () => void;
+    function Probe() { capturedLogout = useAuth().logout; return null; }
+    renderToStaticMarkup(React.createElement(AuthProvider, null, React.createElement(Probe)));
+
+    capturedLogout();
+    expect(listeners.get('pagehide')?.size).toBe(1);
+    for (const fn of listeners.get('pagehide') ?? []) fn();
+    expect(store.has('simdream_wix_member_tokens')).toBe(false);
+    expect(store.has('simdream_wix_member_oauth_data')).toBe(false);
+
+    // Wait for dynamic import('@/lib/wix/member-client') inside AuthProvider.logout to settle
+    // and arm the 3s logout timeout before advancing fake timers.
+    for (let i = 0; i < 50 && getClientSpy.mock.calls.length === 0; i += 1) {
+      await new Promise((r) => setImmediate(r));
+    }
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(notifySpy).toHaveBeenCalledTimes(1);
+    expect(fakeWindow.location.assign).not.toHaveBeenCalled();
+  });
+});
+
+describe('Wix member profile projection', () => {
+  it.each([
+    [
+      'Google-linked contact fallback email stays unverified',
+      { _id: 'wix-google-member', loginEmailVerified: true, profile: { nickname: 'Google Captain' }, contact: { emails: ['captain@gmail.example'], phones: ['+972501234567'] }, _createdDate: '2026-11-06T10:00:00.000Z' },
+      { id: 'wix-google-member', email: 'captain@gmail.example', emailVerified: false, fullName: 'Google Captain', phone: '+972501234567', createdAt: '2026-11-06T10:00:00.000Z' },
+    ],
+    [
+      'member ID without email stays authenticated',
+      { _id: 'wix-member-without-email', profile: { nickname: 'Captain' } },
+      { id: 'wix-member-without-email', email: undefined, emailVerified: false, fullName: 'Captain', phone: undefined, createdAt: undefined },
+    ],
+    [
+      'prefers loginEmail and uses contact data for display profile',
+      { _id: ' ', id: 'wix-member-by-id', loginEmail: '  captain@example.test  ', loginEmailVerified: false, contact: { emails: ['backup@example.test'], phones: [' ', '+972501234567'], firstName: '  Ada ', lastName: ' Lovelace  ' }, createdDate: new Date('2026-11-06T11:00:00.000Z') },
+      { id: 'wix-member-by-id', email: 'captain@example.test', emailVerified: false, fullName: 'Ada Lovelace', phone: '+972501234567', createdAt: '2026-11-06T11:00:00.000Z' },
+    ],
+    [
+      'ignores malformed optional fields and invalid dates',
+      { _id: 'wix-member-with-unusable-details', loginEmail: ' ', profile: { nickname: ' ' }, contact: { emails: [null, 42], phones: 'not-an-array', firstName: ' ', lastName: ' ' }, _createdDate: new Date('not a date'), createdDate: 42 },
+      { id: 'wix-member-with-unusable-details', email: undefined, emailVerified: false, fullName: undefined, phone: undefined, createdAt: undefined },
+    ],
+    [
+      'marks emailVerified true only when loginEmail is present and verified',
+      { _id: 'wix-member-login-email', loginEmail: 'login@example.test', loginEmailVerified: true, contact: { emails: ['contact-only@example.test'] } },
+      { id: 'wix-member-login-email', email: 'login@example.test', emailVerified: true, fullName: undefined, phone: undefined, createdAt: undefined },
+    ],
+    ['rejects payload without member ID', { loginEmail: 'captain@example.test' }, null],
+    ['rejects null payload', null, null],
+  ])('%s', (_label, input, expected) => {
+    expect(readWixMemberProfile(input)).toEqual(expected);
+  });
+
+  it('extracts contactId in readWixMemberProfile when present and omits it when absent', () => {
+    expect(readWixMemberProfile({ _id: 'member-1', contactId: 'contact-99', loginEmail: 'hatan4ik@gmail.com', loginEmailVerified: true }))
+      .toMatchObject({ id: 'member-1', contactId: 'contact-99', email: 'hatan4ik@gmail.com', emailVerified: true });
+    expect(readWixMemberProfile({ _id: 'member-2', loginEmail: 'pilot@example.com', loginEmailVerified: true })).not.toHaveProperty('contactId');
+  });
+});
+
+describe('managed-app-auth', () => {
+  beforeEach(resetManagedWixAppAuthForTests);
+
+  it('caches tokens, ignores stale writes after invalidation, and wraps malformed JSON', async () => {
+    const creds = { clientId: 'cid', clientSecret: 'csec', instanceId: 'iid' };
+    let resolveFirst!: (res: Response) => void;
+    const firstPromise = new Promise<Response>((r) => { resolveFirst = r; });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockReturnValueOnce(firstPromise)
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'fresh-token', expires_in: 3600 }))
+      .mockResolvedValueOnce(new Response('not-json', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const p1 = getManagedWixAppToken(creds);
+    invalidateManagedWixAppToken();
+    expect(await getManagedWixAppToken(creds)).toBe('fresh-token');
+
+    resolveFirst(jsonResponse({ access_token: 'revoked-token', expires_in: 3600 }));
+    await p1;
+    expect(await getManagedWixAppToken(creds)).toBe('fresh-token');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    invalidateManagedWixAppToken();
+    await expect(getManagedWixAppToken(creds)).rejects.toBeInstanceOf(WixManagedAppAuthError);
+  });
+});
+
+describe('Wix member appointment projection & /api/my-bookings throttling', () => {
+  it('uses the signed-in member endpoint, spans 366 days, and safely handles malformed/cancelled events', async () => {
+    const event = {
+      id: 'calendar-event-123',
+      scheduleName: 'Captain’s Command 60',
+      status: 'CONFIRMED',
+      start: { localDate: '2026-11-12T10:00:00', utcDate: '2026-11-12T08:00:00Z' },
+      end: { localDate: '2026-11-12T11:00:00', utcDate: '2026-11-12T09:00:00Z' },
+    };
+    const farFuture = {
+      id: 'calendar-event-day366',
+      scheduleName: 'Ultimate Aviator 90',
+      status: 'CONFIRMED',
+      start: { localDate: '2027-11-10T14:00:00.000', utcDate: '2027-11-10T12:00:00Z' },
+      end: { localDate: '2027-11-10T15:30:00.000', utcDate: '2027-11-10T13:30:00Z' },
+    };
+    let seq = 0;
+    const wix = createWixMockRouter({
+      fallback: () => jsonResponse({ events: [[event], [event], [farFuture]][seq++] ?? [] }),
+    });
+
+    const bookings = await listWixMemberBookings(VALID_MEMBER_TOKEN, new Date('2026-11-10T12:00:00Z'));
+    expect(bookings).toEqual([
+      expect.objectContaining({
+        id: 'calendar-event-123', source: 'wix', bookingReference: 'SD-CALENDAR', pilotName: 'Sim Dream member',
+        packageTitle: 'Captain’s Command 60', bookingDate: '2026-11-12', startTime: '10:00', endTime: '11:00',
+        durationMinutes: 60, status: 'confirmed', paymentStatus: 'pending', paymentMethod: 'desk', totalIls: 0,
+      }),
+      expect.objectContaining({ id: 'calendar-event-day366', bookingDate: '2027-11-10', startTime: '14:00', endTime: '15:30', durationMinutes: 90 }),
+    ]);
+    expect(wix.calls).toHaveLength(3);
+    for (const c of wix.calls) {
+      expect(c.url).toContain('/calendar/v3/events/memberId/me?');
+      expect(c.headers.authorization).toBe(VALID_MEMBER_TOKEN);
+    }
+
+    const cancelled = { id: 'calendar-event-cancelled', status: 'CANCELLED', start: { localDate: '2026-11-12T10:00:00' }, end: { localDate: '2026-11-12T10:30:00' } };
+    let seq2 = 0;
+    createWixMockRouter({ fallback: () => jsonResponse({ events: [[{ id: 'missing-start' }, cancelled], [cancelled], []][seq2++] ?? [] }) });
+    await expect(listWixMemberBookings(VALID_MEMBER_TOKEN, new Date('2026-11-10T12:00:00Z'))).resolves.toEqual([
+      expect.objectContaining({ id: 'calendar-event-cancelled', packageTitle: 'Sim Dream flight session', status: 'cancelled', durationMinutes: 30 }),
+    ]);
+  });
+
+  it('merges Bookings Reader V2 records, skips CREATED drafts/unowned records, keeps rebookings, paginates cursors, and filters statuses', async () => {
+    stubReaderEnv();
+    const captain60ServiceId = wixServiceIdFor('pkg-captain-60')!;
+
+    createWixMockRouter({
+      extendedBookings: [
+        makeExtendedBooking({ id: 'booking-confirmed-60', serviceId: captain60ServiceId, startDate: '2026-12-10T10:00:00.000Z', endDate: '2026-12-10T11:00:00.000Z', createdDate: '2026-12-04T03:00:00.000Z', contactDetails: { contactId: 'contact-1', email: 'hatan4ik@gmail.com' } }),
+        makeExtendedBooking({ id: 'booking-draft-created', status: 'CREATED', startDate: '2026-12-11T10:00:00.000Z', endDate: '2026-12-11T11:00:00.000Z', contactDetails: { contactId: 'contact-1', email: 'hatan4ik@gmail.com' } }),
+        makeExtendedBooking({ id: 'booking-other-user', startDate: '2026-12-12T10:00:00.000Z', endDate: '2026-12-12T11:00:00.000Z', contactDetails: { contactId: 'contact-other', email: 'other@example.com' } }),
+      ],
+      fallback: () => jsonResponse({ events: [{ id: 'calendar-dup-event', scheduleName: 'Dup', status: 'CONFIRMED', start: { localDate: '2026-12-10T12:00:00', utcDate: '2026-12-10T10:00:00Z' }, end: { localDate: '2026-12-10T13:00:00', utcDate: '2026-12-10T11:00:00Z' } }] }),
+    });
+    const merged = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, { id: 'member-1', contactId: 'contact-1', email: 'hatan4ik@gmail.com', emailVerified: true });
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ id: 'booking-confirmed-60', source: 'wix', bookingReference: 'SD-BOOKING-', packageId: 'pkg-captain-60', bookingDate: '2026-12-10', startTime: '12:00', endTime: '13:00', durationMinutes: 60, status: 'confirmed' });
+
+    createWixMockRouter({
+      extendedBookings: [
+        makeExtendedBooking({ id: 'booking-cancelled-old', status: 'CANCELED', startDate: '2026-12-10T10:00:00.000Z', endDate: '2026-12-10T11:00:00.000Z', contactDetails: { contactId: 'c-1', email: 'hatan4ik@gmail.com' } }),
+        makeExtendedBooking({ id: 'booking-confirmed-rebook', status: 'CONFIRMED', startDate: '2026-12-10T10:00:00.000Z', endDate: '2026-12-10T11:00:00.000Z', contactDetails: { contactId: 'c-1', email: 'hatan4ik@gmail.com' } }),
+      ],
+      fallback: () => jsonResponse({ events: [] }),
+    });
+    const rebooked = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, { id: 'm-1', contactId: 'c-1', email: 'hatan4ik@gmail.com', emailVerified: true });
+    expect(rebooked.map((b) => [b.id, b.status])).toEqual([['booking-cancelled-old', 'cancelled'], ['booking-confirmed-rebook', 'confirmed']]);
+
+    const pagedWix = createWixMockRouter({
+      extendedBookings: (c) => {
+        const cursor = (c.body as { query?: { cursorPaging?: { cursor?: string } } })?.query?.cursorPaging?.cursor;
+        return cursor === 'cursor-page-2'
+          ? { extendedBookings: [makeExtendedBooking({ id: 'booking-page-2', startDate: '2026-12-11T10:00:00.000Z', endDate: '2026-12-11T11:00:00.000Z', contactDetails: { email: 'repeat@example.com' } })], pagingMetadata: { hasNext: false } }
+          : { extendedBookings: [makeExtendedBooking({ id: 'booking-page-1', startDate: '2026-12-10T10:00:00.000Z', endDate: '2026-12-10T11:00:00.000Z', contactDetails: { email: 'repeat@example.com' } })], pagingMetadata: { hasNext: true, cursors: { next: 'cursor-page-2' } } };
+      },
+      fallback: () => jsonResponse({ events: [] }),
+    });
+    const paged = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, { id: 'm-repeat', email: 'repeat@example.com', emailVerified: true });
+    expect(paged.map((b) => b.id)).toEqual(['booking-page-1', 'booking-page-2']);
+    const firstFilter = (pagedWix.callsFor('/extended-bookings/query')[0]?.body as { query?: { filter?: { $and?: unknown[] } } })?.query?.filter?.$and;
+    expect(firstFilter).toContainEqual({ 'booking.status': { $ne: 'CREATED' } });
+
+    const mk = (id: string, status: string, h: string) =>
+      makeExtendedBooking({ id, status, startDate: `2026-12-12T${h}:00:00.000Z`, endDate: `2026-12-12T${String(Number(h) + 1).padStart(2, '0')}:00:00.000Z`, contactDetails: { email: 'pilot@example.com' } });
+    createWixMockRouter({
+      extendedBookings: [mk('b-pending', 'PENDING', '09'), mk('b-waitlist', 'WAITING_LIST', '11'), mk('b-created', 'CREATED', '13'), mk('b-unknown', 'MYSTERY_STATE', '15'), mk('b-confirmed', 'CONFIRMED', '17')],
+      fallback: () => jsonResponse({ events: [] }),
+    });
+    const filtered = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, { id: 'm-1', email: 'pilot@example.com', emailVerified: true });
+    expect(filtered.map((b) => [b.id, b.status])).toEqual([['b-pending', 'pending'], ['b-confirmed', 'confirmed']]);
+  });
+
+  it('GET /api/my-bookings throttles burst requests and sets private, no-store on errors', async () => {
+    resetInMemoryRateLimitsForTests();
+    const headers = { 'x-forwarded-for': '203.0.113.55' };
+
+    const first = await myBookingsGet(new Request('https://simdream.co.il/api/my-bookings', { headers }));
+    expect(first.status).toBe(401);
+    expect(first.headers.get('cache-control')).toBe('private, no-store');
+
+    for (let i = 1; i < 30; i += 1) expect((await myBookingsGet(new Request('https://simdream.co.il/api/my-bookings', { headers }))).status).toBe(401);
+    const throttled = await myBookingsGet(new Request('https://simdream.co.il/api/my-bookings', { headers }));
+    expect(throttled.status).toBe(429);
+    expect(throttled.headers.get('cache-control')).toBe('no-store');
+  });
+});

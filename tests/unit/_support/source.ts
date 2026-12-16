@@ -35,7 +35,22 @@ export function sourceFiles(...directories: string[]): string[] {
   return directories.flatMap((directory) => walk(path.join(REPO_ROOT, directory)));
 }
 
-export function parseSource(file: string, text = readFileSync(file, 'utf8')): ts.SourceFile {
+const parsedSourceCache = new Map<string, ts.SourceFile>();
+
+export function parseSource(file: string, text?: string): ts.SourceFile {
+  if (text === undefined) {
+    const cached = parsedSourceCache.get(file);
+    if (cached) return cached;
+    const parsed = ts.createSourceFile(
+      file,
+      readFileSync(file, 'utf8'),
+      ts.ScriptTarget.Latest,
+      true,
+      file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+    );
+    parsedSourceCache.set(file, parsed);
+    return parsed;
+  }
   return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 }
 

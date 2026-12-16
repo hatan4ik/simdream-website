@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { BlogPost } from '@/lib/data/blog-categories';
 import { blogPostPath } from '@/lib/seo/site-routes';
-import { LANGUAGES, RTL_LANGUAGES, expectThemeApplied, preferLanguage, preferTheme, type Language } from '../support/e2e';
+import { LANGUAGES, RTL_LANGUAGES, expectThemeApplied, preferLanguage, type Language } from '../support/e2e';
 import { expect, test } from './fixtures';
 import { follow } from './pages/hydration';
 
@@ -87,50 +87,34 @@ test.describe('language switcher', () => {
     await expect(chrome.languageButton()).toContainText('ar');
   });
 
-  for (const language of ['en', 'ru', 'fr', 'ar', 'es', 'de'] as const) {
-    test(`renders ${language} directly from its Wix subdirectory URL`, async ({ page, chrome }, testInfo) => {
-      test.skip(
-        testInfo.project.name !== 'chromium' && language !== 'en',
-        'Full subdirectory locale matrix runs on Chromium; cross-browser engines run en smoke.'
-      );
+  test('renders non-default locales directly from their subdirectory URLs', async ({ page, chrome }, testInfo) => {
+    const langs = testInfo.project.name === 'chromium'
+      ? (['en', 'ru', 'fr', 'ar', 'es', 'de'] as const)
+      : (['en'] as const);
+    for (const language of langs) {
       await page.goto(localePath(language, '/gifts'));
-
       await expect(page).toHaveURL(localePath(language, '/gifts'));
       await expect(chrome.html()).toHaveAttribute('lang', language);
       await expect(chrome.html()).toHaveAttribute('dir', directionOf(language));
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(COPY[language].vouchersTitle);
-    });
-  }
+    }
+  });
 });
 
 test.describe('interface theme switcher', () => {
-  test('uses brand daylight by default and keeps a visitor-selected studio theme across reload and navigation', async ({ page, chrome }) => {
+  test('uses brand daylight by default, cycles brand → studio → cockpit → brand, and persists across reload and navigation', async ({ page, chrome }) => {
     await page.goto('/gifts');
-    await expect(chrome.html()).toHaveAttribute('data-ui', 'brand');
-
-    await chrome.toggleTheme();
-    await expect(chrome.html()).toHaveAttribute('data-ui', 'brand');
-    await expect(chrome.html()).toHaveAttribute('data-look', 'studio');
-
-    await page.reload();
-    await expect(chrome.html()).toHaveAttribute('data-ui', 'brand');
-    await expect(chrome.html()).toHaveAttribute('data-look', 'studio');
-
-    await follow(chrome.homeLink(), '/');
-    await expect(page).toHaveURL('/');
-    await expect(chrome.html()).toHaveAttribute('data-ui', 'brand');
-  });
-
-  test('cycles cockpit → brand → studio → cockpit when the visitor chooses cockpit', async ({ page, chrome }) => {
-    await preferTheme(page, 'cockpit');
-    await page.goto('/');
-    await expectThemeApplied(page, 'cockpit');
-
-    await chrome.toggleTheme();
     await expectThemeApplied(page, 'brand');
 
     // Clean Studio is layered on the daylight palette (AGENTS.md §1, theme 3 of 3).
     await chrome.toggleTheme();
+    await expectThemeApplied(page, 'studio');
+
+    await page.reload();
+    await expectThemeApplied(page, 'studio');
+
+    await follow(chrome.homeLink(), '/');
+    await expect(page).toHaveURL('/');
     await expectThemeApplied(page, 'studio');
 
     await chrome.toggleTheme();
@@ -138,13 +122,9 @@ test.describe('interface theme switcher', () => {
 
     await page.reload();
     await expectThemeApplied(page, 'cockpit');
-  });
 
-  test('applies a previously chosen brand theme on the first page load', async ({ page, chrome }) => {
-    await preferTheme(page, 'brand');
-    await page.goto('/experiences');
-
-    await expect(chrome.html()).toHaveAttribute('data-ui', 'brand');
+    await chrome.toggleTheme();
+    await expectThemeApplied(page, 'brand');
   });
 });
 

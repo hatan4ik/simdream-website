@@ -13,7 +13,7 @@ const RECREATIONAL_TITLES: Record<number, string> = {
 const tryButton = (minutes: number) => new RegExp(`^Try ${minutes}m \\(`);
 
 test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
-  test('keeps the 45m promo selected on Saturday, offers open longer durations, and advances with "Check Next Day"', async ({
+  test('keeps the 45m promo selected on Saturday, advances with "Check Next Day", and switches to an open longer duration (E2E-13)', async ({
     page,
     booking,
     schedule,
@@ -49,24 +49,13 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
     await store.nextDay().click();
     await expect(store.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
     await expect(store.packageCard(45)).toContainText('Selected');
-  });
 
-  test('switches to the recreational flight of the offered duration (E2E-13)', async ({
-    page,
-    booking,
-    schedule,
-  }) => {
-    const saturday = nextSaturday();
-    const { durationAvailability } = await schedule.day(saturday, 45);
-    const [minutes] = [60, 90].filter((candidate) => durationAvailability[candidate].availableCount > 0);
-    expect(minutes, `Saturday ${saturday} needs at least one bookable longer flight`).toBeDefined();
-    await booking.goto(PROMO_45);
+    // Return to Saturday and switch to the first offered longer recreational duration (E2E-13).
     await booking.selectDate(saturday);
-
-    await page.getByRole('button', { name: tryButton(minutes) }).click();
-
-    await expect(page.getByRole('heading', { level: 1, name: RECREATIONAL_TITLES[minutes] })).toBeVisible();
-    await expect(booking.storefront.departureSlotsLabel(saturday)).toBeVisible();
+    const targetMinutes = open[0]!;
+    await page.getByRole('button', { name: tryButton(targetMinutes) }).click();
+    await expect(page.getByRole('heading', { level: 1, name: RECREATIONAL_TITLES[targetMinutes] })).toBeVisible();
+    await expect(store.departureSlotsLabel(saturday)).toBeVisible();
   });
 
   test.describe('for a visitor browsing from New York', () => {
@@ -88,7 +77,7 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
 });
 
 test.describe('zero-slot recovery (AGENTS.md section 4), guided wizard', () => {
-  test('shows a 0-slot status & badge (E2E-4), keeps the promo package, and advances with "Check Next Day"', async ({
+  test('shows a 0-slot status & badge (E2E-4), advances with "Check Next Day", and switches to 60m from recovery (E2E-13)', async ({
     page,
     booking,
   }) => {
@@ -111,19 +100,10 @@ test.describe('zero-slot recovery (AGENTS.md section 4), guided wizard', () => {
 
     await wizard.nextDay().click();
     await expect(wizard.departureHeading(addDays(saturday, 1))).toBeVisible();
-  });
 
-  test('switches to the recreational 60-minute flight from the recovery panel (E2E-13)', async ({
-    page,
-    booking,
-  }) => {
-    const saturday = nextSaturday();
-    await booking.goto(PROMO_45, { view: 'wizard' });
-    const wizard = await booking.openWizard();
+    // Return to Saturday and switch to 60m directly from the zero-slot recovery panel (E2E-13).
     await booking.selectDate(saturday);
-
     await page.locator('[data-wizard-try-duration="60"]').click();
-
     await expect(wizard.durationPill(60)).toHaveAttribute('aria-pressed', 'true');
     await expect(wizard.departureHeading(saturday)).toBeVisible();
   });

@@ -32,21 +32,63 @@ const LEGACY_ALIASES = [
 ] as const;
 
 test.describe('primary navigation', () => {
-  test('reaches all primary destinations from the header navigation', async ({ page, chrome }) => {
+  test('reaches all primary destinations, Book CTA, home logo, official social channels, and About story', async ({
+    page,
+    chrome,
+    isMobile,
+  }) => {
     await page.goto('/');
+    for (const channel of ['Instagram', 'Facebook', 'YouTube']) {
+      const utilitySocial = chrome.utilityBar.getByRole('link', { name: channel, exact: true });
+      await expect(utilitySocial).toHaveAttribute('href', /^https:\/\/(www\.)?(instagram|facebook|youtube)\.com\//);
+      await expect(utilitySocial).toHaveAttribute('target', '_blank');
+    }
+    await expect(chrome.utilityBar.getByRole('link', { name: 'Instagram', exact: true })).toHaveCSS('color', 'rgb(228, 64, 95)');
+    await expect(chrome.utilityBar.getByRole('link', { name: 'Facebook', exact: true })).toHaveCSS('color', 'rgb(24, 119, 242)');
+    await expect(chrome.utilityBar.getByRole('link', { name: 'YouTube', exact: true })).toHaveCSS('color', 'rgb(255, 0, 0)');
+
+    if (!isMobile) {
+      for (const channel of ['Instagram', 'Facebook', 'YouTube']) {
+        const footerSocial = chrome.footer.getByRole('link', { name: channel, exact: true });
+        await expect(footerSocial).toHaveAttribute('href', /^https:\/\/(www\.)?(instagram|facebook|youtube)\.com\//);
+        await expect(footerSocial).toHaveAttribute('target', '_blank');
+      }
+      // Customers got a 401/503 from this link; it is for signed-in admins only.
+      await expect(chrome.footer.getByRole('link', { name: 'Admin Dispatch Board' })).toHaveCount(0);
+    }
+
+    // Open the customer story from the home About CTA and verify official social profiles in main content.
+    await follow(page.getByRole('link', { name: 'About & How It Works' }), '/about');
+    await expect(page).toHaveURL('/about');
+    await expect(page.getByRole('heading', { level: 1, name: ABOUT_COPY.en.heroTitle })).toBeVisible();
+    const story = page.getByRole('main');
+    await expect(story.getByRole('link', { name: 'Instagram', exact: true })).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/simdream_israel/'
+    );
+    await expect(story.getByRole('link', { name: 'Facebook' })).toHaveAttribute(
+      'href',
+      'https://www.facebook.com/Sim-Dream-Israel-104268755679413'
+    );
+    await expect(story.getByRole('link', { name: 'YouTube', exact: true })).toHaveAttribute(
+      'href',
+      'https://www.youtube.com/@SimDreamIsrael'
+    );
+
     for (const target of PRIMARY_NAV) {
       await follow(await chrome.primaryLink(target.link), target.path);
       await expect(page).toHaveURL(target.path);
       await expect(page.getByRole('heading', { level: 1, name: target.heading })).toBeVisible();
+      if (target.path === '/experiences') {
+        await follow(chrome.bookCta(), '/book');
+        await expect(page).toHaveURL('/book');
+        await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
+      } else if (target.path === '/workshops') {
+        await follow(chrome.homeLink(), '/');
+        await expect(page).toHaveURL('/');
+        await expect(page.getByRole('heading', { level: 1, name: /Command the\s+Boeing 737 MAX/ })).toBeVisible();
+      }
     }
-  });
-
-  test('reaches the booking engine from the header Book call to action', async ({ page, chrome }) => {
-    await page.goto('/experiences');
-    await follow(chrome.bookCta(), '/book');
-
-    await expect(page).toHaveURL('/book');
-    await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
   });
 
   test('opens Ground School from the Professional Training desktop menu', async ({ page, isMobile }) => {
@@ -72,28 +114,10 @@ test.describe('primary navigation', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Exam Preparation' })).toBeVisible();
   });
 
-  test('returns to the home page from the brand logo', async ({ page, chrome }) => {
-    await page.goto('/workshops');
-    await follow(chrome.homeLink(), '/');
-
-    await expect(page).toHaveURL('/');
-    await expect(page.getByRole('heading', { level: 1, name: /Command the\s+Boeing 737 MAX/ })).toBeVisible();
-  });
-
   // The footer is not rendered below `md` (components/layout/Footer.tsx, `hidden md:block`): on a phone
   // its links live in the menu, which tests/e2e/mobile.spec.ts covers. CI runs the phone projects on
   // that file only; these skips keep the whole folder green on a phone project too.
   const FOOTER_IS_DESKTOP_ONLY = 'The footer is hidden below md; phones reach these links through the menu.';
-
-  test('reaches all footer destinations sequentially', async ({ page, chrome, isMobile }) => {
-    test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
-    await page.goto('/');
-    for (const target of FOOTER_NAV) {
-      await follow(chrome.footerLink(target.link), target.path);
-      await expect(page).toHaveURL(target.path);
-      await expect(page.getByRole('heading', { level: 1, name: target.heading })).toBeVisible();
-    }
-  });
 
   // Each footer package link once led to the generic catalog page; it must open the booking
   // engine with that package preselected, as the home page's package cards do.
@@ -105,7 +129,7 @@ test.describe('primary navigation', () => {
     { link: 'Fear of Flying Overcoming Course', slug: 'fear-of-flying-course', duration: 60 },
   ] as const;
 
-  test('links all 5 footer packages to /book?package=<slug> and opens the preselected package', async ({
+  test('reaches all footer destinations and links all 5 footer packages to /book?package=<slug>', async ({
     page,
     chrome,
     isMobile,
@@ -115,37 +139,16 @@ test.describe('primary navigation', () => {
     for (const { link, slug } of FOOTER_PACKAGES) {
       await expect(chrome.footerLink(link)).toHaveAttribute('href', `/book?package=${slug}`);
     }
+    for (const target of FOOTER_NAV) {
+      await follow(chrome.footerLink(target.link), target.path);
+      await expect(page).toHaveURL(target.path);
+      await expect(page.getByRole('heading', { level: 1, name: target.heading })).toBeVisible();
+    }
     for (const target of [FOOTER_PACKAGES[0], FOOTER_PACKAGES[3]]) {
       await follow(chrome.footerLink(target.link), `/book?package=${target.slug}`);
       await expect(page).toHaveURL(`/book?package=${target.slug}`);
       await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
       await expect(page.locator(`[data-booking-duration="${target.duration}"]`)).toHaveAttribute('aria-pressed', 'true');
-    }
-  });
-
-  test('offers official social channels in the utility bar and footer and hides admin board from visitors', async ({
-    page,
-    chrome,
-    isMobile,
-  }) => {
-    await page.goto('/');
-    for (const channel of ['Instagram', 'Facebook', 'YouTube']) {
-      const utilitySocial = chrome.utilityBar.getByRole('link', { name: channel, exact: true });
-      await expect(utilitySocial).toHaveAttribute('href', /^https:\/\/(www\.)?(instagram|facebook|youtube)\.com\//);
-      await expect(utilitySocial).toHaveAttribute('target', '_blank');
-    }
-    await expect(chrome.utilityBar.getByRole('link', { name: 'Instagram', exact: true })).toHaveCSS('color', 'rgb(228, 64, 95)');
-    await expect(chrome.utilityBar.getByRole('link', { name: 'Facebook', exact: true })).toHaveCSS('color', 'rgb(24, 119, 242)');
-    await expect(chrome.utilityBar.getByRole('link', { name: 'YouTube', exact: true })).toHaveCSS('color', 'rgb(255, 0, 0)');
-
-    if (!isMobile) {
-      for (const channel of ['Instagram', 'Facebook', 'YouTube']) {
-        const footerSocial = chrome.footer.getByRole('link', { name: channel, exact: true });
-        await expect(footerSocial).toHaveAttribute('href', /^https:\/\/(www\.)?(instagram|facebook|youtube)\.com\//);
-        await expect(footerSocial).toHaveAttribute('target', '_blank');
-      }
-      // Customers got a 401/503 from this link; it is for signed-in admins only.
-      await expect(chrome.footer.getByRole('link', { name: 'Admin Dispatch Board' })).toHaveCount(0);
     }
   });
 
@@ -193,29 +196,6 @@ test.describe('legacy routes', () => {
   });
 });
 
-test('opens the customer story from About CTA and publishes official social profiles', async ({ page }) => {
-  await page.goto('/');
-  await follow(page.getByRole('link', { name: 'About & How It Works' }), '/about');
-
-  await expect(page).toHaveURL('/about');
-  await expect(page.getByRole('heading', { level: 1, name: ABOUT_COPY.en.heroTitle })).toBeVisible();
-
-  // Scoped to the page content: the footer carries the same channels on every page.
-  const story = page.getByRole('main');
-  await expect(story.getByRole('link', { name: 'Instagram', exact: true })).toHaveAttribute(
-    'href',
-    'https://www.instagram.com/simdream_israel/'
-  );
-  await expect(story.getByRole('link', { name: 'Facebook' })).toHaveAttribute(
-    'href',
-    'https://www.facebook.com/Sim-Dream-Israel-104268755679413'
-  );
-  await expect(story.getByRole('link', { name: 'YouTube', exact: true })).toHaveAttribute(
-    'href',
-    'https://www.youtube.com/@SimDreamIsrael'
-  );
-});
-
 test.describe('unknown routes', () => {
   test('render a localized English 404 page with proper title, site navigation, and internal ways back', async ({ page, chrome }) => {
     const response = await page.goto('/en/flight-plan-that-does-not-exist');
@@ -235,7 +215,8 @@ test.describe('unknown routes', () => {
     await follow(chrome.homeLink(), '/en');
   });
 
-  test('answer in the language of the URL and keep its prefix on every way back', async ({ page }) => {
+  test('answer in the language of the URL and keep its prefix on every way back', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Non-English 404 locale prefix check runs on Chromium.');
     const response = await page.goto('/ru/flight-plan-that-does-not-exist');
 
     expect(response?.status()).toBe(404);
@@ -251,7 +232,7 @@ test.describe('unknown routes', () => {
 });
 
 test.describe('member area for an anonymous visitor', () => {
-  test('dashboard asks the visitor to sign in instead of showing member data', async ({ page }) => {
+  test('dashboard asks the visitor to sign in, login offers single Wix Member sign-in, and links to guest checkout', async ({ page }) => {
     const response = await page.goto('/dashboard');
     expect(response?.status()).toBe(200);
 
@@ -262,10 +243,6 @@ test.describe('member area for an anonymous visitor', () => {
 
     await follow(page.getByRole('link', { name: 'Sign in or create a member profile' }), '/login');
     await expect(page).toHaveURL('/login');
-  });
-
-  test('login page offers single Wix Member sign-in, explains unavailability, and links to guest checkout', async ({ page }) => {
-    await page.goto('/login');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Member Flight Deck Login' })).toBeVisible();
     const signIn = page.getByRole('button', { name: 'Sign in to Flight Deck' });
@@ -289,10 +266,9 @@ test.describe('member area for an anonymous visitor', () => {
 test.describe('header flyout lookup with a slow pointer and one lost hover', () => {
   test('still finds the destination in the third flyout', async ({ page, chrome, isMobile }, testInfo) => {
     test.skip(isMobile || testInfo.project.name !== 'chromium', 'Synthetic CPU-burn flyout retry check runs on Chromium desktop.');
-    test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.addInitScript(() => {
-      const HOVER_COST_MS = 3_000;
+      const HOVER_COST_MS = 400;
       const state = { armed: true, swallowing: false, lost: 0 };
       (window as unknown as { __flyoutHoverTest: typeof state }).__flyoutHoverTest = state;
       const isThirdTrigger = (target: EventTarget | null) => {

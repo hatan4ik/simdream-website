@@ -1,6 +1,28 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import type { LocaleBundle } from '@/lib/i18n/locale-bundle';
+import { LanguageProvider } from '@/lib/i18n/language-context';
 import lastKnown from '@/lib/reviews/last-known-rating.json';
+import {
+  displaySnapshot,
+  LAST_KNOWN_GOOGLE_RATING,
+  loadGoogleReviews,
+  loadNextGoogleReviewsPage,
+  resetGoogleReviewsHookForTests,
+} from '@/lib/reviews/use-google-reviews';
+import { REPO_ROOT } from './_support/source';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+import { LiveMetarBar } from '@/components/layout/LiveMetarBar';
 
 // The fallback numbers are refreshed weekly by automation (google-rating-refresh.yml), so the
 // expectations come from the data file; a refresh PR must never fail on a pinned number.
@@ -12,22 +34,25 @@ function feed(overrides: Record<string, unknown> = {}) {
   return { overallRating: 4.8, totalReviewsCount: 250, directReviewsUrl: 'https://google.test/reviews', reviews: [REVIEW], ...overrides };
 }
 
-/** A fresh module per test: the snapshot cache is module state, as it is on a real page load. */
-async function loadHook(fetchImpl: ReturnType<typeof vi.fn>) {
-  vi.resetModules();
+function resetWithFetch(fetchImpl: ReturnType<typeof vi.fn>) {
+  resetGoogleReviewsHookForTests();
   vi.stubGlobal('fetch', fetchImpl);
-  return import('@/lib/reviews/use-google-reviews');
 }
 
 const respond = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
+beforeEach(() => {
+  resetGoogleReviewsHookForTests();
+});
+
 afterEach(() => {
+  resetGoogleReviewsHookForTests();
   vi.unstubAllGlobals();
 });
 
 describe('Google reviews browser data', () => {
-  it('shows the labelled last-known rating, with no review texts, until Google data arrives', async () => {
-    const { displaySnapshot, LAST_KNOWN_GOOGLE_RATING } = await loadHook(vi.fn());
+  it('shows the labelled last-known rating, with no review texts, until Google data arrives', () => {
+    resetWithFetch(vi.fn());
 
     expect(LAST_KNOWN_GOOGLE_RATING).toEqual(lastKnown);
     expect(KNOWN_RATING).toBeGreaterThan(0);
@@ -43,7 +68,7 @@ describe('Google reviews browser data', () => {
 
   it("replaces it with Google's numbers, marked live, as soon as the server returns them", async () => {
     const fetchSpy = vi.fn().mockResolvedValue(respond(feed()));
-    const { loadGoogleReviews, displaySnapshot } = await loadHook(fetchSpy);
+    resetWithFetch(fetchSpy);
 
     const loaded = await loadGoogleReviews();
 
@@ -54,7 +79,7 @@ describe('Google reviews browser data', () => {
   });
 
   it('accepts a live rating and count that come without any review text', async () => {
-    const { loadGoogleReviews } = await loadHook(vi.fn().mockResolvedValue(respond(feed({ reviews: [] }))));
+    resetWithFetch(vi.fn().mockResolvedValue(respond(feed({ reviews: [] }))));
 
     await expect(loadGoogleReviews()).resolves.toMatchObject({ overallRating: 4.8, totalReviewsCount: 250, reviews: [], live: true });
   });
@@ -71,7 +96,7 @@ describe('Google reviews browser data', () => {
       respond({ error: 'Failed to retrieve Google reviews snapshot' }, 500),
     ];
     for (const response of unusable) {
-      const { loadGoogleReviews, displaySnapshot } = await loadHook(vi.fn().mockResolvedValue(response));
+      resetWithFetch(vi.fn().mockResolvedValue(response));
 
       await expect(loadGoogleReviews()).resolves.toBeNull();
       expect(displaySnapshot()).toMatchObject({ overallRating: KNOWN_RATING, totalReviewsCount: KNOWN_COUNT, live: false });
@@ -79,7 +104,7 @@ describe('Google reviews browser data', () => {
   });
 
   it('keeps the last-known rating when the request cannot be made at all', async () => {
-    const { loadGoogleReviews, displaySnapshot } = await loadHook(vi.fn().mockRejectedValue(new Error('offline')));
+    resetWithFetch(vi.fn().mockRejectedValue(new Error('offline')));
 
     await expect(loadGoogleReviews()).resolves.toBeNull();
     expect(displaySnapshot()).toMatchObject({ totalReviewsCount: KNOWN_COUNT, live: false });
@@ -90,7 +115,7 @@ describe('Google reviews browser data', () => {
       .fn()
       .mockResolvedValueOnce(respond(feed({ totalReviewsCount: 251 })))
       .mockResolvedValueOnce(respond({ error: 'down' }, 500));
-    const { loadGoogleReviews, displaySnapshot } = await loadHook(fetchSpy);
+    resetWithFetch(fetchSpy);
 
     const first = await loadGoogleReviews();
     const refreshed = await loadGoogleReviews(true);
@@ -102,7 +127,7 @@ describe('Google reviews browser data', () => {
 
   it('shares one request between callers and reuses the loaded numbers until a refresh is forced', async () => {
     const fetchSpy = vi.fn().mockResolvedValueOnce(respond(feed())).mockResolvedValueOnce(respond(feed({ totalReviewsCount: 260 })));
-    const { loadGoogleReviews } = await loadHook(fetchSpy);
+    resetWithFetch(fetchSpy);
 
     const [a, b] = await Promise.all([loadGoogleReviews(), loadGoogleReviews()]);
     expect(a).toBe(b);
@@ -130,7 +155,7 @@ describe('Google reviews browser data', () => {
       nextPage: null,
     });
     const fetchSpy = vi.fn().mockResolvedValueOnce(respond(page1)).mockResolvedValueOnce(respond(page2));
-    const { loadGoogleReviews, loadNextGoogleReviewsPage } = await loadHook(fetchSpy);
+    resetWithFetch(fetchSpy);
 
     const first = await loadGoogleReviews(false, 'en');
     expect(first?.reviews.map((r) => r.id)).toEqual(['r1', 'r2']);
@@ -163,7 +188,7 @@ describe('Google reviews browser data', () => {
       nextPage: null,
     };
     const fetchSpy = vi.fn().mockResolvedValueOnce(respond(page1)).mockResolvedValueOnce(respond(unavailablePage2));
-    const { loadGoogleReviews, loadNextGoogleReviewsPage } = await loadHook(fetchSpy);
+    resetWithFetch(fetchSpy);
 
     await loadGoogleReviews(false, 'en');
     const afterEmpty = await loadNextGoogleReviewsPage('en');
@@ -172,38 +197,16 @@ describe('Google reviews browser data', () => {
     expect(afterEmpty?.reviews.map((r) => r.id)).toEqual(['r1']);
   });
 
-  it('LiveMetarBar renders Western Latin digits (never Arabic-Indic ٠-٩) for Arabic review counts', async () => {
-    vi.resetModules();
-    vi.doMock('next/navigation', () => ({
-      useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-      usePathname: () => '/',
-      useSearchParams: () => new URLSearchParams(),
-    }));
-    try {
-      const React = (await import('react')).default;
-      const { renderToStaticMarkup } = await import('react-dom/server');
-      const { LiveMetarBar } = await import('@/components/layout/LiveMetarBar');
-      const { LanguageProvider } = await import('@/lib/i18n/language-context');
-      const { MISSION_ADDONS_TRANSLATIONS, PROMO_45_TRANSLATIONS, translations } = await import(
-        '@/lib/i18n/translations'
-      );
-
-      const html = renderToStaticMarkup(
-        React.createElement(LanguageProvider, {
-          initialLanguage: 'ar',
-          initialBundle: {
-            t: translations.ar,
-            promo45: PROMO_45_TRANSLATIONS.ar,
-            missionAddons: MISSION_ADDONS_TRANSLATIONS.ar,
-          },
-          children: React.createElement(LiveMetarBar),
-        })
-      );
-      expect(html).toContain('data-google-review-count');
-      expect(html).not.toMatch(/[٠-٩]/);
-    } finally {
-      vi.doUnmock('next/navigation');
-      vi.resetModules();
-    }
+  it('LiveMetarBar renders Western Latin digits (never Arabic-Indic ٠-٩) for Arabic review counts', () => {
+    const arBundle = JSON.parse(readFileSync(path.join(REPO_ROOT, 'public/data/i18n/ar.json'), 'utf8')) as LocaleBundle;
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, {
+        initialLanguage: 'ar',
+        initialBundle: arBundle,
+        children: React.createElement(LiveMetarBar),
+      })
+    );
+    expect(html).toContain('data-google-review-count');
+    expect(html).not.toMatch(/[٠-٩]/);
   });
 });

@@ -22,9 +22,9 @@ import {
  * sharing for Cloudflare Workers `workerd` safety) with a 60-second expiry margin and a single
  * automatic 401 refresh retry.
  */
-export const GOOGLE_OAUTH_TOKEN_URL = 'https://oauth2.googleapis.com/token';
-export const GOOGLE_GBP_REVIEWS_BASE_URL = 'https://mybusiness.googleapis.com/v4';
-export const GBP_REVIEWS_PAGE_SIZE = 50;
+const GOOGLE_OAUTH_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const GOOGLE_GBP_REVIEWS_BASE_URL = 'https://mybusiness.googleapis.com/v4';
+const GBP_REVIEWS_PAGE_SIZE = 50;
 
 const TOKEN_REFRESH_MARGIN_MS = 60_000;
 const RESOURCE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -68,7 +68,7 @@ interface BusinessProfileReviewsResponse {
   error?: { code?: number; status?: string; message?: string };
 }
 
-export interface BusinessProfileReviewsPage {
+interface BusinessProfileReviewsPage {
   overallRating: number;
   totalReviewsCount: number;
   written: WrittenGoogleReview[];

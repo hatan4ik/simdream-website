@@ -20,12 +20,36 @@ export async function fetchRating({ key, fetchImpl = fetch } = {}) {
   return `${JSON.stringify({ overallRating: stars, totalReviewsCount: count }, null, 2)}\n`;
 }
 
+/**
+ * @param {{
+ *   env?: Record<string, string | undefined>,
+ *   fetchImpl?: (url: string, init: object) => Promise<Response>,
+ *   stdout?: (chunk: string) => void,
+ *   stderr?: (line: string) => void,
+ * }} [options]
+ * @returns {Promise<number>} CLI exit code (0 or 1)
+ */
+export async function runCli({
+  env = process.env,
+  fetchImpl = fetch,
+  stdout = (chunk) => {
+    process.stdout.write(chunk);
+  },
+  stderr = (line) => {
+    console.error(line);
+  },
+} = {}) {
+  try {
+    const json = await fetchRating({ key: env.GOOGLE_PLACES_API_KEY?.trim(), fetchImpl });
+    if (json) stdout(json);
+    else stderr('::notice::GOOGLE_PLACES_API_KEY is not set; skipping the Google rating refresh.');
+    return 0;
+  } catch (error) {
+    stderr(`::error::${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await fetchRating({ key: process.env.GOOGLE_PLACES_API_KEY?.trim() }).then(
-    (json) => (json ? process.stdout.write(json) : console.error('::notice::GOOGLE_PLACES_API_KEY is not set; skipping the Google rating refresh.')),
-    (error) => {
-      console.error(`::error::${error.message}`);
-      process.exitCode = 1;
-    },
-  );
+  process.exitCode = await runCli();
 }

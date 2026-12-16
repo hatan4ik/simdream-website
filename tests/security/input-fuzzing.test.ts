@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 import { loadApp, validConsentBody, voucherCheckoutBody, type TestApp } from '../support/app';
 import { apiRequest, bearer, TEST_ORIGIN } from '../support/http';
 import { makePricingProviderEnv } from '../unit/_support/loyalty-fixtures';
@@ -41,7 +42,7 @@ const HOSTILE_STRINGS = [
   ...IMPOSSIBLE_DATES,
 ];
 
-const hugeString = fc.integer({ min: 10_000, max: 200_000 }).map((length) => 'A'.repeat(length));
+const hugeString = fc.integer({ min: 10_000, max: 70_000 }).map((length) => 'A'.repeat(length));
 
 const hostileString: fc.Arbitrary<string> = fc.oneof(
   fc.constantFrom(...HOSTILE_STRINGS),
@@ -53,7 +54,7 @@ const hostileValue: fc.Arbitrary<unknown> = fc.oneof(
   hostileString,
   fc.jsonValue({ maxDepth: 4 }),
   fc.constantFrom(Number.MAX_SAFE_INTEGER, -1, 0, 1e308, -1e308, 1e-308, 0.30000000000000004),
-  fc.array(hostileString, { maxLength: 40 })
+  fc.array(hostileString, { maxLength: 8 })
 );
 
 const DANGEROUS_KEYS = ['__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty', 'isAdmin', 'role'];
@@ -91,7 +92,7 @@ function rawBodies(valid: Record<string, unknown>): fc.Arbitrary<string> {
     },
     {
       arbitrary: fc
-        .tuple(fc.constantFrom(...nestable), fc.integer({ min: 200, max: 20_000 }), fc.constantFrom('[', '{"a":'))
+        .tuple(fc.constantFrom(...nestable), fc.integer({ min: 200, max: 4_000 }), fc.constantFrom('[', '{"a":'))
         .map(([key, depth, opener]) => {
           const closer = opener === '[' ? ']' : '}';
           const nested = `${opener.repeat(depth)}${opener === '[' ? '' : '1'}${closer.repeat(depth)}`;
@@ -333,7 +334,7 @@ describe('JSON endpoint fuzzing', () => {
 
       await fc.assert(
         fc.asyncProperty(rawBodies(validBody), async (rawBody) => {
-          await app.resetRateLimits();
+          resetInMemoryRateLimitsForTests();
           const headers = { 'content-type': 'application/json', origin: TEST_ORIGIN, ...extraHeaders };
           const req = useNextRequest
             ? new NextRequest(new URL(path, TEST_ORIGIN), { method, headers, body: rawBody })

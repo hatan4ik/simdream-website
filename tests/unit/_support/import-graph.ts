@@ -52,10 +52,17 @@ function isDynamicSsrFalse(call: ts.CallExpression): boolean {
   );
 }
 
+const importEdgesCache = new Map<string, ImportEdge[]>();
+
 /** The import edges of one file. `source` defaults to the file on disk; a test may pass planted text. */
-export function importEdgesOf(file: string, source: ts.SourceFile = parseSource(file)): ImportEdge[] {
+export function importEdgesOf(file: string, source?: ts.SourceFile): ImportEdge[] {
+  if (source === undefined) {
+    const cached = importEdgesCache.get(file);
+    if (cached) return cached;
+  }
+  const ast = source ?? parseSource(file);
   const edges: ImportEdge[] = [];
-  walk(source, (node) => {
+  walk(ast, (node) => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
       const to = resolveSpecifier(file, node.moduleSpecifier.text);
       if (!to) return;
@@ -76,6 +83,7 @@ export function importEdgesOf(file: string, source: ts.SourceFile = parseSource(
       edges.push({ from: file, to, typeOnly: false, dynamicSsrFalse: ssrFalse, dynamicImport: !ssrFalse });
     }
   });
+  if (source === undefined) importEdgesCache.set(file, edges);
   return edges;
 }
 
