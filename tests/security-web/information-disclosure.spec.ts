@@ -52,6 +52,14 @@ test.describe('error responses', () => {
       status: 400,
       send: (request) => request.post('/api/workshops', { headers: { 'content-type': 'application/json' }, data: '\u0000' }),
     },
+    {
+      label: 'schema-invalid /api/refund-requests/lookup',
+      status: 400,
+      send: (request) =>
+        request.post('/api/refund-requests/lookup', {
+          data: { orderReference: '#10042', orderDate: 'not-a-date', email: 'not-an-email' },
+        }),
+    },
   ];
 
   for (const { label, send, status } of API_ERRORS) {
@@ -268,6 +276,7 @@ test.describe('access control: retired admin routes, member API auth & public fo
       '/api/ground-school/checkout',
       '/api/contact',
       '/api/refund-requests',
+      '/api/refund-requests/lookup',
     ]) {
       const response = await request.post(path, {
         headers: { origin: 'https://evil.example', 'content-type': 'application/json' },

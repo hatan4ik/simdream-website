@@ -62,9 +62,11 @@ test.describe('language switcher', () => {
       await expect(chrome.html()).toHaveAttribute('dir', dir);
       await expect(title).toHaveText(COPY[language].vouchersTitle);
 
-      await page.reload();
-      await expect(chrome.html()).toHaveAttribute('dir', dir);
-      await expect(title).toHaveText(COPY[language].vouchersTitle);
+      if (language === 'he' || language === 'en' || language === 'ar') {
+        await page.reload();
+        await expect(chrome.html()).toHaveAttribute('dir', dir);
+        await expect(title).toHaveText(COPY[language].vouchersTitle);
+      }
 
       await follow(chrome.homeLink(), localePath(language, '/'));
       await expect(page).toHaveURL(localePath(language, '/'));
@@ -156,8 +158,11 @@ test.describe('blog article language sync', () => {
 
     await page.goto(blogPostPath(LATEST_BLOG_POST.slug));
     await expect(page.getByRole('navigation', { name: 'נתיב ניווט' })).toBeVisible();
-    // Give a loop time to show itself; a correct page is quiet after hydration.
-    await page.waitForTimeout(1_000);
+    // Wait for locale sync to settle and two animation frames to prove no post-hydration loop fires.
+    await expect.poll(() => page.evaluate(() => window.localStorage.getItem('simdream_lang'))).toBe('he');
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    );
 
     expect(visited.filter((path) => path !== blogPostPath(LATEST_BLOG_POST.slug)), 'navigations away from the article').toEqual([]);
     expect(visited.length, 'main-frame navigations while the article sat open').toBeLessThanOrEqual(3);

@@ -23,8 +23,9 @@ import {
 import { blogPostPath } from '@/lib/seo/site-routes';
 import * as wixClient from '@/lib/wix/client';
 import * as wixConfig from '@/lib/wix/config';
+import { ARABIC_RE, HEBREW_RE } from './_support/i18n-helpers';
 import { getReactHookHarness } from './_support/react-hook-harness';
-import { REPO_ROOT } from './_support/source';
+import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT, withDiskAbsent as runDiskAbsent } from './_support/source';
 
 const mockState = vi.hoisted(() => ({
   routedLocale: null as string | null,
@@ -63,11 +64,8 @@ import { LanguageProvider } from '@/lib/i18n/language-context';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
 import { resolveBlogPost } from '@/lib/wix/blog';
 
-const HEBREW_RE = /[\u0590-\u05FF]/;
-const ARABIC_RE = /[\u0600-\u06FF]/;
 const CYRILLIC_RE = /[\u0400-\u04FF]/;
 const COVER = 'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp';
-const CF_SYMBOL = Symbol.for('__cloudflare-context__');
 
 const makeBlogPost = (overrides: Partial<BlogPost> = {}): BlogPost => ({
   id: 'post-en-1',
@@ -99,32 +97,24 @@ const renderWithLang = (children: React.ReactNode, language: Language = 'he', wi
     })
   );
 
-async function withDiskAbsent(
+const withDiskAbsent = (
   run: (mods: {
     blogPosts: typeof import('@/lib/data/blog-posts');
     blogSeo: typeof import('@/lib/data/blog-seo');
     blogLegacySlugs: typeof import('@/lib/data/blog-legacy-slugs');
   }) => Promise<void>
-) {
-  vi.resetModules();
-  vi.doMock('node:fs/promises', () => ({
-    readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
-  }));
-  try {
-    const blogPosts = await import('@/lib/data/blog-posts');
-    const blogSeo = await import('@/lib/data/blog-seo');
-    const blogLegacySlugs = await import('@/lib/data/blog-legacy-slugs');
+) =>
+  runDiskAbsent(async () => {
+    const [blogPosts, blogSeo, blogLegacySlugs] = await Promise.all([
+      import('@/lib/data/blog-posts'),
+      import('@/lib/data/blog-seo'),
+      import('@/lib/data/blog-legacy-slugs'),
+    ]);
     blogPosts.resetBlogPostsCacheForTests();
     blogSeo.resetBlogSeoCacheForTests();
     blogLegacySlugs.resetBlogSlugMapCacheForTests();
     await run({ blogPosts, blogSeo, blogLegacySlugs });
-  } finally {
-    delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
-    vi.doUnmock('node:fs/promises');
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-  }
-}
+  });
 
 describe('blog-seo.json registry & short canonical URLs', () => {
   afterEach(() => vi.restoreAllMocks());

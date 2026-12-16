@@ -4,13 +4,18 @@ import { apiRequest, bearer, readJson } from '../support/http';
 import { MEMBERS, PRIVATE_NO_STORE } from './api-helpers';
 import { errorBody, expectContract } from './contracts';
 
+const listWixMemberBookingsMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock('@/lib/wix/member-bookings', () => ({
+  listWixMemberBookings: (...args: unknown[]) => listWixMemberBookingsMock(...args),
+}));
+
 async function myBookings(app: TestApp, headers: Record<string, string>) {
   const { GET } = await app.routes.myBookings();
   return readJson(await GET(apiRequest('/api/my-bookings', { headers })));
 }
 
 afterEach(() => {
-  vi.doUnmock('@/lib/wix/member-bookings');
+  listWixMemberBookingsMock.mockReset().mockResolvedValue([]);
 });
 
 describe('GET /api/my-bookings (Wix Site Members)', () => {
@@ -40,10 +45,8 @@ describe('GET /api/my-bookings (Wix Site Members)', () => {
         createdAt: '2026-12-01T10:00:00Z',
       },
     ];
-    vi.doMock('@/lib/wix/member-bookings', () => ({
-      listWixMemberBookings: vi.fn().mockResolvedValue(sample),
-    }));
-    const app = await loadApp({ members: MEMBERS });
+    listWixMemberBookingsMock.mockResolvedValueOnce(sample);
+    const app = await loadApp({ reuseModules: true, members: MEMBERS });
 
     const response = await myBookings(app, bearer('token-ada'));
 
@@ -54,6 +57,7 @@ describe('GET /api/my-bookings (Wix Site Members)', () => {
 
   it('refuses an unverified or email-less member with 403 emailNotConfirmed', async () => {
     const app = await loadApp({
+      reuseModules: true,
       members: {
         ...MEMBERS,
         'token-no-email': { id: 'member-no-email', email: '', emailVerified: false },
@@ -76,7 +80,7 @@ describe('GET /api/my-bookings (Wix Site Members)', () => {
     { name: 'an unknown bearer token', headers: bearer('token-revoked') },
     { name: 'a spoofed demo header', headers: { 'x-simdream-demo-email': 'pilot@simdream.co.il' } },
   ])('answers 401 to $name', async ({ headers }) => {
-    const app = await loadApp({ members: MEMBERS });
+    const app = await loadApp({ reuseModules: true, members: MEMBERS });
 
     const response = await myBookings(app, headers);
 

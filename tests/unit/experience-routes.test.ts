@@ -51,35 +51,21 @@ import {
   ON_REQUEST_ROUTE_STATUS_COPY,
   getOnRequestRouteTitle,
 } from '@/lib/data/on-request-route-index';
+import {
+  ALL_LANGUAGES as CODES,
+  ARABIC_RE as ARABIC,
+  FORBIDDEN_SCRIPTS,
+  HEBREW_RE as HEBREW,
+  stringLeaves as collectStringLeaves,
+} from './_support/i18n-helpers';
 
-const CODES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
-const HEBREW = /[֐-׿]/;
-const ARABIC = /[؀-ۿ]/;
-/** AGENTS.md section 5: scripts that must never leak into another language's copy. */
-const FORBIDDEN: Record<Language, RegExp[]> = {
-  he: [ARABIC],
-  ar: [HEBREW],
-  en: [HEBREW, ARABIC],
-  ru: [HEBREW, ARABIC],
-  fr: [HEBREW, ARABIC],
-  es: [HEBREW, ARABIC],
-  de: [HEBREW, ARABIC],
-};
 /** ICAO location indicators are four upper-case letters (ICAO Doc 7910). */
 const ICAO = /^[A-Z]{4}$/;
 const IATA = /^[A-Z]{3}$/;
 
-function stringLeaves(value: unknown, path = ''): Array<[string, string]> {
-  if (typeof value === 'string') return [[path, value]];
-  if (typeof value === 'function') {
-    return [[path, String((value as (n: number, a?: string, b?: string) => string)(90, '₪160', '₪290'))]];
-  }
-  if (Array.isArray(value)) return value.flatMap((child, index) => stringLeaves(child, `${path}[${index}]`));
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([key, child]) => stringLeaves(child, path ? `${path}.${key}` : key));
-  }
-  return [];
-}
+const invokeCopyFn = (fn: (...args: never[]) => unknown) =>
+  String((fn as unknown as (n: number, a?: string, b?: string) => string)(90, '₪160', '₪290'));
+const stringLeaves = (value: unknown, path = '') => collectStringLeaves(value, path, invokeCopyFn);
 
 function copyFor(language: Language): Array<[string, string]> {
   return [
@@ -181,7 +167,7 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
   });
 
   it.each(CODES)('keeps foreign scripts out of %s copy', (code) => {
-    const leaks = copyFor(code).filter(([, text]) => FORBIDDEN[code].some((pattern) => pattern.test(text)));
+    const leaks = copyFor(code).filter(([, text]) => FORBIDDEN_SCRIPTS[code].some(({ pattern }) => pattern.test(text)));
     expect(leaks).toEqual([]);
   });
 
@@ -387,8 +373,8 @@ describe('World Trio explainer modal and triggers', () => {
       for (const [key, value] of Object.entries(copy)) {
         expect(value.trim().length, `${locale}.${key}`).toBeGreaterThan(0);
         expect(value.toLowerCase(), `${locale}.${key}`).not.toContain('wix');
-        for (const forbidden of FORBIDDEN[locale]) {
-          expect(forbidden.test(value), `${locale}.${key} leaked script`).toBe(false);
+        for (const { pattern } of FORBIDDEN_SCRIPTS[locale]) {
+          expect(pattern.test(value), `${locale}.${key} leaked script`).toBe(false);
         }
       }
     }

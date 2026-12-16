@@ -35,16 +35,14 @@ import { RULES_HEADINGS } from '@/lib/legal/rules-headings';
 import type { LegalIntlLanguage, LegalLanguage } from '@/lib/legal/types';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import {
-  ARABIC,
+  ALL_LANGUAGES as LANGUAGES,
+  ARABIC_RE as ARABIC,
   FORBIDDEN_SCRIPTS,
-  HEBREW,
-  LANGUAGES,
-  PRIVACY,
-  RULES_CORE,
-  RULES_EXTRA,
-  allClauses,
+  HEBREW_RE as HEBREW,
   stringLeaves,
-} from './_support/legal-fixtures';
+} from './_support/i18n-helpers';
+import { PRIVACY, RULES_CORE, RULES_EXTRA, allClauses } from './_support/legal-fixtures';
+import { CF_CONTEXT_SYMBOL as CF_SYMBOL, withDiskAbsent } from './_support/source';
 
 // ---------------------------------------------------------------------------
 // Legal content: 2026.12.2 23-chapter Terms + Chapter 24 Crew Club (245 clauses)
@@ -462,8 +460,6 @@ describe('privacy policy rendering', () => {
 
 const INTL: readonly LegalIntlLanguage[] = ['en', 'ru', 'fr', 'ar', 'es', 'de'];
 
-const CF_SYMBOL = Symbol.for('__cloudflare-context__');
-
 describe('Hebrew loaders (server-reachable static JSON)', () => {
   afterEach(() => {
     resetHebrewLegalCacheForTests();
@@ -508,41 +504,35 @@ describe('client-only loaders (English, Russian, French, Arabic, Spanish, German
 
 describe('Hebrew loaders disk-absent Cloudflare ASSETS failover', () => {
   afterEach(() => {
-    delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
-    vi.doUnmock('node:fs/promises');
     vi.resetModules();
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
   });
 
   it('falls back to Cloudflare ASSETS when local public/ disk is absent and throws when all sources fail', async () => {
-    vi.resetModules();
-    vi.doMock('node:fs/promises', () => ({
-      readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
-    }));
-    const diskless = await import('@/lib/legal/loaders');
-    diskless.resetHebrewLegalCacheForTests();
+    await withDiskAbsent(async () => {
+      const diskless = await import('@/lib/legal/loaders');
+      diskless.resetHebrewLegalCacheForTests();
 
-    const assetsFetch = vi.fn(async (url: string) => {
-      if (url === 'https://assets.local/data/legal/rules-core.he.json') return Response.json(RULES_CORE.he);
-      if (url === 'https://assets.local/data/legal/rules-extra.he.json') return Response.json(RULES_EXTRA.he);
-      if (url === 'https://assets.local/data/legal/privacy.he.json') return Response.json(PRIVACY.he);
-      return new Response('not found', { status: 404 });
+      const assetsFetch = vi.fn(async (url: string) => {
+        if (url === 'https://assets.local/data/legal/rules-core.he.json') return Response.json(RULES_CORE.he);
+        if (url === 'https://assets.local/data/legal/rules-extra.he.json') return Response.json(RULES_EXTRA.he);
+        if (url === 'https://assets.local/data/legal/privacy.he.json') return Response.json(PRIVACY.he);
+        return new Response('not found', { status: 404 });
+      });
+      (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
+      const httpFetch = vi.fn().mockResolvedValue(new Response('not found', { status: 404 }));
+      vi.stubGlobal('fetch', httpFetch);
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(await diskless.loadRulesCoreHe()).toEqual(RULES_CORE.he);
+      expect(await diskless.loadRulesExtraHe()).toEqual(RULES_EXTRA.he);
+      expect(await diskless.loadPrivacyHe()).toEqual(PRIVACY.he);
+      expect(httpFetch).not.toHaveBeenCalled();
+
+      diskless.resetHebrewLegalCacheForTests();
+      delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
+      await expect(diskless.loadPrivacyHe()).rejects.toThrow('[legal-he] Failed to load static JSON');
     });
-    (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
-    const httpFetch = vi.fn().mockResolvedValue(new Response('not found', { status: 404 }));
-    vi.stubGlobal('fetch', httpFetch);
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    expect(await diskless.loadRulesCoreHe()).toEqual(RULES_CORE.he);
-    expect(await diskless.loadRulesExtraHe()).toEqual(RULES_EXTRA.he);
-    expect(await diskless.loadPrivacyHe()).toEqual(PRIVACY.he);
-    expect(httpFetch).not.toHaveBeenCalled();
-
-    diskless.resetHebrewLegalCacheForTests();
-    delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
-    await expect(diskless.loadPrivacyHe()).rejects.toThrow('[legal-he] Failed to load static JSON');
   });
 });
 

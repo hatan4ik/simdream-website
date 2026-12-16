@@ -8,6 +8,45 @@ export const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar',
 export const HEBREW_RE = /[\u0590-\u05FF]/;
 export const ARABIC_RE = /[\u0600-\u06FF]/;
 export const EASTERN_ARABIC_DIGITS_RE = /[\u0660-\u0669]/;
+export const WIX_WORD_RE = /\bwix\b|וויקס|ויקס|викс|ويكس/i;
+export const UNHYPHENATED_HEBREW_PREFIX_RE = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/g;
+
+const BOTH_RTL_SCRIPTS: Array<{ name: string; pattern: RegExp }> = [
+  { name: 'Hebrew', pattern: HEBREW_RE },
+  { name: 'Arabic', pattern: ARABIC_RE },
+];
+
+/** Scripts that must never leak into each language's copy (AGENTS.md §2). */
+export const FORBIDDEN_SCRIPTS: Record<Language, Array<{ name: string; pattern: RegExp }>> = {
+  he: [{ name: 'Arabic', pattern: ARABIC_RE }],
+  ar: [{ name: 'Hebrew', pattern: HEBREW_RE }],
+  en: BOTH_RTL_SCRIPTS,
+  ru: BOTH_RTL_SCRIPTS,
+  fr: BOTH_RTL_SCRIPTS,
+  es: BOTH_RTL_SCRIPTS,
+  de: BOTH_RTL_SCRIPTS,
+};
+
+/** Every string leaf of a value, with its dot/bracket path. */
+export function stringLeaves(
+  value: unknown,
+  path = '',
+  onFunction?: (fn: (...args: never[]) => unknown) => string
+): Array<[string, string]> {
+  if (typeof value === 'string') return [[path, value]];
+  if (typeof value === 'function' && onFunction) {
+    return [[path, onFunction(value as (...args: never[]) => unknown)]];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((child, index) => stringLeaves(child, `${path}[${index}]`, onFunction));
+  }
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, child]) =>
+      stringLeaves(child, path ? `${path}.${key}` : key, onFunction)
+    );
+  }
+  return [];
+}
 
 export const escapeHtml = (text: string): string =>
   text

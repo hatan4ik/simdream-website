@@ -49,6 +49,20 @@ const CAPPED_ROUTES: CappedRoute[] = [
     handler: async (app) => pick(await app.routes.groundSchoolCheckout(), 'POST'),
   },
   {
+    label: 'POST /api/refund-requests',
+    method: 'POST',
+    path: '/api/refund-requests',
+    maxBytes: 16 * KIB,
+    handler: async () => pick(await import('@/app/api/refund-requests/route'), 'POST'),
+  },
+  {
+    label: 'POST /api/refund-requests/lookup',
+    method: 'POST',
+    path: '/api/refund-requests/lookup',
+    maxBytes: 16 * KIB,
+    handler: async (app) => pick(await app.routes.refundRequestsLookup(), 'POST'),
+  },
+  {
     label: 'POST /api/subscriptions/checkout',
     method: 'POST',
     path: '/api/subscriptions/checkout',

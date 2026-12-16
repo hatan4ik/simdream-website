@@ -37,6 +37,18 @@ test.beforeEach(async ({ page, baseURL }) => {
   await isolateFromThirdParties(page, baseURL);
 });
 
+async function fillPilotByKeyboard(page: Page, pilot: { name: string; email: string; phone: string }): Promise<void> {
+  await tabTo(page, page.getByTestId('booking-pilot-name'));
+  await page.keyboard.type(pilot.name);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type(pilot.email);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type(pilot.phone);
+  await completeExtrasByKeyboard(page);
+  await tabTo(page, checkoutButton(page));
+  await page.keyboard.press('Enter');
+}
+
 test.describe('keyboard-only booking journey', () => {
   test('completes the one-page storefront up to payment using only the keyboard', async ({ page, request }) => {
     const { date, openStartTimes } = await findBookableDate(request);
@@ -54,16 +66,11 @@ test.describe('keyboard-only booking journey', () => {
     await page.keyboard.press('Enter');
     await expect(selectedWindow).toHaveText(new RegExp(`^Selected Window: ${startTime}–`));
 
-    await tabTo(page, page.getByTestId('booking-pilot-name'));
-    await page.keyboard.type('Dana Keyboard');
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('dana.keyboard@example.com');
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('054-555-0101');
-
-    await completeExtrasByKeyboard(page);
-    await tabTo(page, checkoutButton(page));
-    await page.keyboard.press('Enter');
+    await fillPilotByKeyboard(page, {
+      name: 'Dana Keyboard',
+      email: 'dana.keyboard@example.com',
+      phone: '054-555-0101',
+    });
 
     await expect(
       page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
@@ -99,15 +106,11 @@ test.describe('keyboard-only booking journey', () => {
     await page.keyboard.press('Enter');
 
     await expect(page.getByRole('heading', { name: 'Pilot in Command Details' })).toBeVisible();
-    await tabTo(page, page.getByTestId('booking-pilot-name'));
-    await page.keyboard.type('Dana Wizard');
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('dana.wizard@example.com');
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('054-555-0102');
-    await completeExtrasByKeyboard(page);
-    await tabTo(page, checkoutButton(page));
-    await page.keyboard.press('Enter');
+    await fillPilotByKeyboard(page, {
+      name: 'Dana Wizard',
+      email: 'dana.wizard@example.com',
+      phone: '054-555-0102',
+    });
 
     await expect(
       page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
@@ -314,6 +317,7 @@ test.describe('Mission Blueprint dialog', () => {
     await dialog.getByRole('button', { name: 'Close package inclusions' }).focus();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden(FOCUS_SETTLE);
+    await expect(page.locator('dialog')).toHaveCount(0, FOCUS_SETTLE);
     await expect(trigger).toBeFocused(FOCUS_SETTLE);
 
     // Reopening from the restored trigger focus and closing via Escape works cleanly too.

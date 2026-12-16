@@ -58,23 +58,15 @@ import {
   ARABIC_RE as ARABIC_SCRIPT,
   EASTERN_ARABIC_DIGITS_RE as EASTERN_ARABIC_DIGITS,
   HEBREW_RE as HEBREW_SCRIPT,
+  UNHYPHENATED_HEBREW_PREFIX_RE as UNHYPHENATED_HEBREW_PREFIX,
+  stringLeaves as collectStrings,
 } from './_support/i18n-helpers';
 
-const UNHYPHENATED_HEBREW_PREFIX = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/g;
 const FORBIDDEN_CLAIMS = [
   /\bstripe\b/i, /\barcade\b/i, /\bamusement ride\b/i, /\bplastic toy\b/i, /\btherapy\b/i,
   /\bcontrol[- ]loading\b/i, /\bsigned (?:flight )?certificate\b/i, /\bofficial logbook stamp\b/i,
   /\bdriver['’]s seat\b/i, /מושב הנהג/, /טיפול/, /חותמת לוגבוק/, /علاج/, /مقعد السائق/,
 ];
-
-function collectStrings(value: unknown, prefix = ''): Array<[string, string]> {
-  if (typeof value === 'string') return [[prefix, value]];
-  if (Array.isArray(value)) return value.flatMap((c, i) => collectStrings(c, `${prefix}[${i}]`));
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([k, v]) => collectStrings(v, prefix ? `${prefix}.${k}` : k));
-  }
-  return [];
-}
 
 const earn = (overrides: Partial<Parameters<typeof calculateFlightCreditsEarn>[0]> = {}) =>
   calculateFlightCreditsEarn({

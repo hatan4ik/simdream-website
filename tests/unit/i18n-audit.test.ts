@@ -38,22 +38,17 @@ import {
 import { GROUND_SCHOOL_COPY } from '@/lib/ground-school/copy';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import { LANGUAGES, getLocalizedAddons, getLocalizedPackages, translations, type Language } from '@/lib/i18n/translations';
-import { ALL_LANGUAGES, ARABIC_RE, EASTERN_ARABIC_DIGITS_RE, HEBREW_RE } from './_support/i18n-helpers';
+import {
+  ALL_LANGUAGES as CODES,
+  ARABIC_RE as ARABIC,
+  EASTERN_ARABIC_DIGITS_RE as EASTERN_ARABIC_DIGITS,
+  FORBIDDEN_SCRIPTS,
+  HEBREW_RE as HEBREW,
+  UNHYPHENATED_HEBREW_PREFIX_RE,
+  WIX_WORD_RE as WIX_WORD,
+  stringLeaves,
+} from './_support/i18n-helpers';
 import { REPO_ROOT, literalTexts, location, parseSource, sourceFiles, walk } from './_support/source';
-
-const CODES = ALL_LANGUAGES;
-const HEBREW = HEBREW_RE;
-const ARABIC = ARABIC_RE;
-const BOTH_RTL_SCRIPTS = [{ name: 'Hebrew', pattern: HEBREW }, { name: 'Arabic', pattern: ARABIC }];
-const FORBIDDEN_SCRIPTS: Record<Language, Array<{ name: string; pattern: RegExp }>> = {
-  he: [{ name: 'Arabic', pattern: ARABIC }],
-  ar: [{ name: 'Hebrew', pattern: HEBREW }],
-  en: BOTH_RTL_SCRIPTS,
-  ru: BOTH_RTL_SCRIPTS,
-  fr: BOTH_RTL_SCRIPTS,
-  es: BOTH_RTL_SCRIPTS,
-  de: BOTH_RTL_SCRIPTS,
-};
 
 type Shape = string | Shape[] | { [key: string]: Shape };
 function shapeOf(value: unknown): Shape {
@@ -62,15 +57,6 @@ function shapeOf(value: unknown): Shape {
     return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, shapeOf(v)]));
   }
   return typeof value;
-}
-
-function stringLeaves(value: unknown, prefix = ''): Array<[string, string]> {
-  if (typeof value === 'string') return [[prefix, value]];
-  if (Array.isArray(value)) return value.flatMap((c, i) => stringLeaves(c, `${prefix}[${i}]`));
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([k, v]) => stringLeaves(v, prefix ? `${prefix}.${k}` : k));
-  }
-  return [];
 }
 
 const allCopy = (lang: Language): Array<[string, string]> => [
@@ -351,7 +337,6 @@ describe('member area localization ratchet', () => {
 // Linguistic quality, Hebrew prefix-hyphen & truthfulness guards
 // ---------------------------------------------------------------------------
 
-const UNHYPHENATED_HEBREW_PREFIX = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/g;
 const BANNED_COPY_PHRASES: Readonly<Partial<Record<Language, readonly RegExp[]>>> = {
   he: [/לפרוש כנפיים אל עבר האופק/, /בעידן של היום/, /מושב הנהג/],
   en: [/\bunleash your dreams\b/i, /\bembark on an unforgettable journey\b/i, /\bgame-changer\b/i, /\bdriver['’]s seat\b/i],
@@ -367,8 +352,7 @@ const FORBIDDEN_AFFIRMATIVE_CLAIMS: readonly RegExp[] = [
   /\bguaranteed (?:cure|airline job|pass)\b/i,
   /ריפוי מובטח/, /חותמת לוגבוק/, /רשיון טיס מובטח/,
 ];
-const EASTERN_ARABIC_DIGITS = EASTERN_ARABIC_DIGITS_RE;
-const findUnhyphenatedHebrewPrefixes = (text: string) => [...text.matchAll(UNHYPHENATED_HEBREW_PREFIX)].map((m) => m[0].trim());
+const findUnhyphenatedHebrewPrefixes = (text: string) => [...text.matchAll(UNHYPHENATED_HEBREW_PREFIX_RE)].map((m) => m[0].trim());
 
 describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', () => {
   it('enforces Hebrew prefix-hyphenation and Western Latin digits in Arabic copy', () => {
@@ -555,7 +539,6 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
   });
 
   it('never exposes the internal Wix platform name in customer-facing copy outside /privacy-policy', () => {
-    const WIX_WORD = /\bwix\b|וויקס|ויקס|викс|ويكس/i;
     const violations: string[] = [];
 
     for (const lang of CODES) {
@@ -581,7 +564,6 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     expect(GROUND_SCHOOL_READING_ASSIGNMENTS.length).toBeGreaterThan(0);
     expect(GROUND_SCHOOL_FAA_REFERENCES.length).toBeGreaterThan(0);
 
-    const WIX_WORD = /\bwix\b|וויקס|ויקס|викс|ويكس/i;
     for (const lang of CODES) {
       const copy = GROUND_SCHOOL_COPY[lang];
       expect(shapeOf(copy), `ground-school.${lang}`).toEqual(shapeOf(GROUND_SCHOOL_COPY.en));

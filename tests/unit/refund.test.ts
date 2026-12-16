@@ -35,28 +35,14 @@ import { buildLlmsTxt } from '@/lib/seo/llms-txt';
 import { PUBLIC_SITE_ROUTES } from '@/lib/seo/site-routes';
 import { addDaysToYmd as shiftCalendarDate, isCalendarDate } from '@/lib/utils';
 import { ALL_LANGUAGES, EASTERN_ARABIC_DIGITS_RE } from './_support/i18n-helpers';
+import { atIsrael as at, makeRefundSubmission as makeSubmission, MANAGED_WIX_TEST_CREDS } from './_support/refund-fixtures';
 import { REPO_ROOT, sourceFiles } from './_support/source';
 
-const at = (date: string, time = '10:00') => new Date(`${date}T${time}:00+02:00`);
 const flight = (overrides: Partial<RefundEligibilityInput> & Pick<RefundEligibilityInput, 'requestedAt'>) =>
   evaluateRefundEligibility({
     productKind: 'flight', reason: 'change_of_plans', orderDate: '2026-12-01', sessionDateTime: '2026-12-17T10:00',
     ...overrides,
   });
-
-const makeSubmission = (overrides: Partial<Parameters<typeof submitRefundRequest>[0]> = {}) => ({
-  clientRequestId: '11111111-1111-4111-8111-111111111111',
-  productKind: 'flight' as const,
-  reason: 'change_of_plans' as const,
-  orderReference: 'SD-737-ORDER123',
-  contactName: 'Aviad Pilot',
-  email: 'aviad@example.com',
-  phone: '+972541234567',
-  language: 'en' as const,
-  acceptedTruth: true as const,
-  acceptedRules: true as const,
-  ...overrides,
-});
 
 describe('flight sessions: the timing rules (Chapter 4)', () => {
   it('offers statutory cancellation (4.3, 4.10, 4.23, subject to 5% / ₪100 fee) with free reschedule alternative (4.12) when recent and > 7 non-rest days remain', () => {
@@ -428,32 +414,32 @@ describe('refund service and notification hygiene', () => {
     expect(staffSpy).toHaveBeenCalledTimes(3);
   });
 
-  it('overwrites client-supplied sessionDate/sessionTime from verified Wix order and records discrepancy flag', async () => {
+  it('overwrites client-supplied sessionDate/paidIls from verified Wix order, records discrepancy flag, and falls back non-blockingly when lookup throws', async () => {
     vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
     const staffSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
-    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({
-      clientId: 'cid',
-      clientSecret: 'sec',
-      instanceId: 'inst',
-    });
-    const lookupSpy = vi.spyOn(wixOrderLookup, 'lookupWixOrderForRefund').mockResolvedValueOnce({
-      status: 'matched',
-      orderNumber: '10042',
-      orderDate: '2026-12-01',
-      paidIls: 690,
-      alreadyRefundedIls: 0,
-      alreadyCanceled: false,
-      detectedProductKind: 'flight',
-      sessionDate: '2026-12-05',
-      sessionTime: '14:00',
-    });
+    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
+    const lookupSpy = vi
+      .spyOn(wixOrderLookup, 'lookupWixOrderForRefund')
+      .mockResolvedValueOnce({
+        status: 'matched',
+        orderNumber: '10042',
+        orderDate: '2026-12-01',
+        paidIls: 690,
+        alreadyRefundedIls: 0,
+        alreadyCanceled: false,
+        detectedProductKind: 'flight',
+        sessionDate: '2026-12-05',
+        sessionTime: '14:00',
+      })
+      .mockRejectedValueOnce(new Error('Wix upstream timeout'));
 
     const receipt = await submitRefundRequest(
       makeSubmission({
         clientRequestId: '44444444-4444-4444-8444-444444444444',
         orderReference: '#10042',
         orderDate: '2026-12-01',
-        // Client tries to spoof a far-future session date to appear eligible for a cash refund:
+        // Client tries to spoof a far-future session date and inflated paidIls:
+        paidIls: 9_999,
         sessionDate: '2026-12-30',
         sessionTime: '18:00',
       }),
@@ -461,11 +447,31 @@ describe('refund service and notification hygiene', () => {
     );
 
     expect(lookupSpy).toHaveBeenCalledWith('#10042', '2026-12-01', 'aviad@example.com');
-    // Server-authoritative sessionDate (2026-12-05, within 7 non-rest days) overrides spoofed 2026-12-30:
+    // Server-authoritative sessionDate (2026-12-05, within 7 non-rest days) & paidIls (690) override spoofed values:
     expect(receipt.evaluation.outcome).toBe('reschedule_free');
-    const html = String(staffSpy.mock.calls[0]?.[0]?.html ?? '');
-    expect(html).toContain('2026-12-05 14:00');
-    expect(html).toContain('session_date_overridden_from_order');
+    const verifiedHtml = String(staffSpy.mock.calls[0]?.[0]?.html ?? '');
+    expect(verifiedHtml).toContain('2026-12-05 14:00');
+    expect(verifiedHtml).toContain('₪690');
+    expect(verifiedHtml).not.toContain('9,999');
+    expect(verifiedHtml).toContain('session_date_overridden_from_order');
+    expect(verifiedHtml).not.toContain('order_not_verified');
+
+    // Non-blocking fallback when lookup throws (Clauses 4.21–4.22): submission still succeeds as unverified
+    const fallbackReceipt = await submitRefundRequest(
+      makeSubmission({
+        clientRequestId: '55555555-5555-4555-8555-555555555555',
+        orderReference: '#10043',
+        orderDate: '2026-12-01',
+        paidIls: 690,
+        sessionDate: '2026-12-20',
+        sessionTime: '14:00',
+      }),
+      at('2026-12-03', '10:00')
+    );
+    expect(fallbackReceipt.evaluation.outcome).toBe('full_refund_possible');
+    expect(fallbackReceipt.evaluation.estimatedNetRefundIls).toBe(655.5);
+    const fallbackHtml = String(staffSpy.mock.calls[1]?.[0]?.html ?? '');
+    expect(fallbackHtml).toContain('order_not_verified');
   });
 });
 

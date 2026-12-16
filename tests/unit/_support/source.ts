@@ -2,6 +2,25 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { vi } from 'vitest';
+
+export const CF_CONTEXT_SYMBOL = Symbol.for('__cloudflare-context__');
+
+/** Runs `run` with `node:fs/promises.readFile` failing with ENOENT (simulating Cloudflare workerd with no public/ disk). */
+export async function withDiskAbsent<T>(run: () => Promise<T>): Promise<T> {
+  vi.resetModules();
+  vi.doMock('node:fs/promises', () => ({
+    readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
+  }));
+  try {
+    return await run();
+  } finally {
+    delete (globalThis as Record<symbol, unknown>)[CF_CONTEXT_SYMBOL];
+    vi.doUnmock('node:fs/promises');
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+}
 
 export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 

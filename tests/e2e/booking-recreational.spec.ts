@@ -243,6 +243,11 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
     }
     await expect(wizard.durationPill(30)).toHaveCount(0);
     await expect(wizard.durationPill(45)).toHaveCount(0);
+
+    // Documented deep-link alias (E2E-3) resolves the same 90 PRO booking flow.
+    await booking.goto('?package=airline-interview-prep-90-pro');
+    await expect(page.getByRole('heading', { level: 1, name: 'Airline Interview Prep 90 PRO' })).toBeVisible();
+    await expect(page.getByText('Focused airline assessment scheduling')).toBeVisible();
   });
 
   test('resolves 60 PRO at registry price and runs the 2-step flow', async ({ page, booking, schedule }) => {
@@ -266,12 +271,6 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
     });
     await wizard.submit().click();
     await expect(booking.alert(WIX_REQUIRED_MESSAGE).first()).toBeVisible();
-  });
-
-  test('resolves the documented deep link /book?package=airline-interview-prep-90-pro (E2E-3)', async ({ page, booking }) => {
-    await booking.goto('?package=airline-interview-prep-90-pro');
-    await expect(page.getByRole('heading', { level: 1, name: 'Airline Interview Prep 90 PRO' })).toBeVisible();
-    await expect(page.getByText('Focused airline assessment scheduling')).toBeVisible();
   });
 
   test('runs Fear of Flying in a calm, add-on-free 2-step flow', async ({ page, booking, schedule }) => {

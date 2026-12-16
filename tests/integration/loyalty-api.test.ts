@@ -8,8 +8,11 @@ import { issueWingmanReferralCode } from '@/lib/wix/loyalty-referral-token';
 import { loadApp, type LoadAppOptions } from '../support/app';
 import { apiRequest, bearer, readJson, TEST_ORIGIN } from '../support/http';
 import {
+  LOYALTY_CLAIM_FIELD_ID as CLAIM_FIELD_ID,
+  LOYALTY_DEFAULT_APP_ID as WEBHOOK_APP_ID,
   expectedGcTag,
   healthRouter,
+  makePricingProviderEnv,
   mkLoyaltyClaim,
   resetLoyaltyTestCachesDynamic,
   signOrderWebhook,
@@ -24,20 +27,12 @@ import {
 } from '../unit/_support/wix-mock-harness';
 
 const PRIVATE_NO_STORE = 'private, no-store';
-const CLAIM_FIELD_ID = '11111111-2222-4333-8444-555555555555';
 const CLAIM_SECRET = 'crew-club-integration-secret-longer-than-thirty-two-bytes';
-const WEBHOOK_APP_ID = '66666666-7777-4888-9999-aaaaaaaaaaaa';
 const REFERRAL_SECRET = 'crew-club-phase2-referral-secret-exceeding-32-bytes-len';
 const CRON_SECRET = 'crew-club-cron-secret-that-exceeds-thirty-two-bytes-length';
 const CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
 
-const PRICING_PROVIDER_ENV: Record<string, string> = {
-  WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'true',
-  WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID,
-  WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET,
-  WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: WEBHOOK_APP_ID,
-  WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\nintegration-key\n-----END PUBLIC KEY-----',
-};
+const PRICING_PROVIDER_ENV = makePricingProviderEnv({ claimSecret: CLAIM_SECRET });
 
 const LOYALTY_MEMBERS: Record<string, VerifiedMemberIdentity> = {
   'tok-captain': { id: 'member-captain-1', contactId: 'contact-captain-1', email: 'captain@pilots.test', emailVerified: true, fullName: 'Captain Dana' },
@@ -63,18 +58,6 @@ async function postJson<T = Record<string, unknown>>(
   headers: Record<string, string> = {}
 ) {
   return readJson<T>(await handler(apiRequest(path, { method: 'POST', ...(body !== undefined ? { body } : {}), headers: { origin: TEST_ORIGIN, ...headers } })));
-}
-
-function mockRequestAuth(requireAuthenticatedUser: (request: Request) => Promise<unknown>) {
-  vi.doMock('@/lib/auth/request-auth', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@/lib/auth/request-auth')>();
-    return {
-      ...actual,
-      requireAuthenticatedUser,
-      requireVerifiedMember: (request: Request, messages: Parameters<typeof actual.requireVerifiedMember>[1]) =>
-        actual.requireVerifiedMember(request, messages, requireAuthenticatedUser as Parameters<typeof actual.requireVerifiedMember>[2]),
-    };
-  });
 }
 
 let webhookPrivateKey: CryptoKey;
@@ -934,9 +917,13 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
     { path: '/api/loyalty/referral', method: 'GET' as const, body: undefined, unexpectedMsg: undefined },
     { path: '/api/loyalty/convert-gift-card', method: 'POST' as const, body: { amountIls: 200 }, unexpectedMsg: undefined },
   ])('returns 503 on WixMemberAuthUnavailableError, Error, and raw string throws on $method $path', async ({ path, method, body, unexpectedMsg }) => {
-    await loadApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
     const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-    mockRequestAuth(vi.fn().mockRejectedValueOnce(new WixMemberAuthUnavailableError('wix down')).mockRejectedValueOnce(new Error('unexpected auth failure')).mockRejectedValueOnce('raw-auth-err'));
+    const authMock = vi
+      .fn()
+      .mockRejectedValueOnce(new WixMemberAuthUnavailableError('wix down'))
+      .mockRejectedValueOnce(new Error('unexpected auth failure'))
+      .mockRejectedValueOnce('raw-auth-err');
+    await loadSharedApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' }, authenticate: authMock });
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const handler = await loadRouteHandler(path);
     const headers = method === 'POST' ? { origin: TEST_ORIGIN, ...bearer('tok-captain') } : bearer('tok-captain');
@@ -958,9 +945,8 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
     ['/api/loyalty/convert-coupon', '203.0.113.231'],
     ['/api/loyalty/convert-gift-card', '203.0.113.232'],
   ])('Bug #13 & Audit #9: POST %s throttles BEFORE calling requireAuthenticatedUser', async (path, ip) => {
-    await loadApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
     const authMock = vi.fn().mockResolvedValue(null);
-    mockRequestAuth(authMock);
+    await loadSharedApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' }, authenticate: authMock });
     const POST = await loadRouteHandler(path);
     const headers = { origin: TEST_ORIGIN, 'x-forwarded-for': ip };
     for (let i = 0; i < 10; i += 1) expect((await POST(apiRequest(path, { method: 'POST', body: {}, headers }))).status).toBe(401);

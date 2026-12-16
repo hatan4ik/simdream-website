@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/en/dashboard',
@@ -64,9 +65,9 @@ import {
   ARABIC_RE as ARABIC,
   EASTERN_ARABIC_DIGITS_RE as EASTERN_ARABIC_DIGITS,
   HEBREW_RE as HEBREW,
+  UNHYPHENATED_HEBREW_PREFIX_RE,
 } from './_support/i18n-helpers';
 
-const UNHYPHENATED_HEBREW_PREFIX = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/;
 const CAPTAIN_RANK = CREW_RANKS.find((r) => r.id === 'captain')!;
 
 const makeAccountSnapshot = (overrides: Record<string, unknown> = {}) => ({
@@ -253,7 +254,7 @@ describe('Audit #12, #18 & Part 2: points-unit, date formatter, and guest loyalt
         if (lang !== 'he') expect(HEBREW.test(v), `${lang} Hebrew leak`).toBe(false);
         if (lang !== 'ar') expect(ARABIC.test(v), `${lang} Arabic leak`).toBe(false);
         if (lang === 'ar') expect(EASTERN_ARABIC_DIGITS.test(v), `ar Eastern digits`).toBe(false);
-        if (lang === 'he') expect(UNHYPHENATED_HEBREW_PREFIX.test(v), `he unhyphenated prefix: ${v}`).toBe(false);
+        if (lang === 'he') expect([...v.matchAll(UNHYPHENATED_HEBREW_PREFIX_RE)], `he unhyphenated prefix: ${v}`).toEqual([]);
       }
       const all = formatGuestBenefitKinds(['rank_perks', 'points', 'vouchers', 'points'], copy);
       expect(all).toContain(copy.kinds.points);
@@ -498,11 +499,10 @@ describe('Crew Club Dashboard UI fixes', () => {
 
   it('(h) MemberVoucherConverter keeps the Friend Gift Card form mounted while submitting and blocks double-submit', async () => {
     vi.resetModules();
+    const h = getReactHookHarness();
+    h.reset();
+    h.active = true;
     const vCopy = getDashboardVouchersCopy('en');
-    const states: unknown[] = [];
-    const refs: Array<{ current: unknown }> = [];
-    let si = 0;
-    let ri = 0;
 
     let resolveAuthHeaders!: (headers: HeadersInit) => void;
     const getAuthHeaders = vi.fn(() => new Promise<HeadersInit>((r) => { resolveAuthHeaders = r; }));
@@ -510,26 +510,13 @@ describe('Crew Club Dashboard UI fixes', () => {
       Response.json({ giftCard: { id: 'gc-1', code: 'GC-NEW', codeSuffix: '1234', amountIls: 200, emailSent: true }, remainingBalanceIls: 300 })
     );
     vi.stubGlobal('fetch', fetchMock);
-    vi.doMock('react', async () => {
-      const actual = await vi.importActual<typeof import('react')>('react');
-      return {
-        ...actual,
-        default: actual,
-        useState: (init: unknown) => {
-          const i = si++;
-          if (!(i in states)) states[i] = typeof init === 'function' ? (init as () => unknown)() : init;
-          return [states[i], (n: unknown) => { states[i] = typeof n === 'function' ? (n as (p: unknown) => unknown)(states[i]) : n; }];
-        },
-        useRef: (init: unknown) => (refs[ri++] ??= { current: init }),
-        useEffect: () => undefined,
-      };
-    });
+    vi.doMock('react', async () => wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react')));
 
     type El = { type: unknown; props?: Record<string, unknown> };
     const findEl = (node: unknown, pred: (el: El) => boolean): El | null => {
       if (!node || typeof node !== 'object') return null;
       if (Array.isArray(node)) {
-        for (const c of node) { const h = findEl(c, pred); if (h) return h; }
+        for (const c of node) { const hNode = findEl(c, pred); if (hNode) return hNode; }
         return null;
       }
       const el = node as El;
@@ -539,8 +526,7 @@ describe('Crew Club Dashboard UI fixes', () => {
     try {
       const { MemberVoucherConverter: FreshConverter } = await import('@/components/crew-club/MemberVoucherConverter');
       const renderTree = () => {
-        si = 0;
-        ri = 0;
+        h.beginRender();
         return FreshConverter({
           language: 'en', balanceIls: 2500, rankId: 'captain', copy: CREW_CLUB_MEMBER_COPY.en.dashboard,
           vouchersCopy: vCopy, getAuthHeaders, onBalanceUpdated: vi.fn(),
@@ -568,6 +554,7 @@ describe('Crew Club Dashboard UI fixes', () => {
       await new Promise((r) => setTimeout(r, 0));
       expect(fetchMock).toHaveBeenCalledTimes(1);
     } finally {
+      h.reset();
       vi.doUnmock('react');
       vi.unstubAllGlobals();
       vi.resetModules();
