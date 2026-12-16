@@ -3,7 +3,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BookingUrlIntent } from '@/components/booking/hooks/use-booking-url-intent';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { applyCustomerDraftPatch, mergeUserContactIntoDraft } from '@/lib/customer/customer-draft';
+import {
+  applyCustomerDraftPatch,
+  mergeUserContactIntoDraft,
+  syncAuthUserToCustomerDraft,
+  useCustomerContactSeed,
+  useCustomerDraft,
+} from '@/lib/customer/customer-draft';
 import { hydrateBookingSchedulerCopy } from '@/lib/i18n/booking-scheduler-meta';
 import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import { getLocalizedPackages, translations } from '@/lib/i18n/translations';
@@ -421,6 +427,64 @@ describe('customer draft state & checkout prefill', () => {
       phone: '054-765-4321',
       birthDate: '1990-05-15',
     });
+    expect(mergeUserContactIntoDraft(initial, null)).toBe(initial);
+  });
+
+  it('wipes all PII on sign-out and user-switch, emits store changes on patches, and serves EMPTY_DRAFT during SSR', () => {
+    // SSR uses getServerSnapshot (always EMPTY_DRAFT, never leaks module-level state)
+    function SsrProbe() {
+      const { draft } = useCustomerDraft();
+      return React.createElement('i', null, JSON.stringify(draft));
+    }
+    expect(renderToStaticMarkup(React.createElement(SsrProbe))).toBe(
+      '<i>{&quot;fullName&quot;:&quot;&quot;,&quot;email&quot;:&quot;&quot;,&quot;phone&quot;:&quot;&quot;,&quot;birthDate&quot;:&quot;&quot;}</i>'
+    );
+
+    hookHarness.active = true;
+    try {
+      const onSeed = vi.fn();
+      const renderDraft = () => {
+        hookHarness.beginRender();
+        const res = useCustomerContactSeed(onSeed);
+        hookHarness.flushChangedEffects();
+        return res;
+      };
+
+      // Initial empty render does not fire onSeed
+      let state = renderDraft();
+      expect(state.draft).toEqual({ fullName: '', email: '', phone: '', birthDate: '' });
+      expect(onSeed).not.toHaveBeenCalled();
+
+      // Sign in as User A -> seeds draft and notifies subscriber
+      syncAuthUserToCustomerDraft({ id: 'user-a', fullName: 'Alice Pilot', email: 'alice@example.com', phone: '+972501111111' });
+      const notificationsAfterA = hookHarness.storeNotifications;
+      expect(notificationsAfterA).toBeGreaterThan(0);
+      state = renderDraft();
+      expect(state.draft).toEqual({ fullName: 'Alice Pilot', email: 'alice@example.com', phone: '+972501111111', birthDate: '' });
+      expect(onSeed).toHaveBeenLastCalledWith({ fullName: 'Alice Pilot', email: 'alice@example.com', phone: '+972501111111' });
+
+      // Patch birthDate + no-op identical patch does not emit redundant notification
+      state.updateCustomerDraft({ birthDate: '1990-05-15' });
+      const notificationsAfterBirthDate = hookHarness.storeNotifications;
+      expect(notificationsAfterBirthDate).toBe(notificationsAfterA + 1);
+      state.updateCustomerDraft({ birthDate: '1990-05-15' });
+      expect(hookHarness.storeNotifications).toBe(notificationsAfterBirthDate);
+      state = renderDraft();
+      expect(state.draft.birthDate).toBe('1990-05-15');
+
+      // User switch (User A -> User B) wipes ALL of User A's PII including birthDate & phone
+      syncAuthUserToCustomerDraft({ id: 'user-b', fullName: 'Bob Aviator', email: 'bob@example.com' });
+      state = renderDraft();
+      expect(state.draft).toEqual({ fullName: 'Bob Aviator', email: 'bob@example.com', phone: '', birthDate: '' });
+
+      // Sign-out (User B -> null) wipes ALL PII back to EMPTY_DRAFT
+      syncAuthUserToCustomerDraft(null);
+      state = renderDraft();
+      expect(state.draft).toEqual({ fullName: '', email: '', phone: '', birthDate: '' });
+    } finally {
+      syncAuthUserToCustomerDraft(null);
+      hookHarness.reset();
+    }
   });
 
   it('always sets IL country with empty subdivision/postalCode on Cart V2 and Checkout V1 patches', async () => {

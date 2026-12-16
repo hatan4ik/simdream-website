@@ -332,3 +332,55 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
     expect(throttled.headers.get('cache-control')).toBe('no-store');
   });
 });
+
+describe('lib/wix/member-client-config browser session helpers', () => {
+  afterEach(() => {
+    vi.doUnmock('@/lib/wix/member-client');
+    vi.resetModules();
+  });
+
+  it('handles unconfigured defaults, malformed sessionStorage JSON, and configured bearer/header/clear calls', async () => {
+    // Without window or with malformed/non-member sessionStorage JSON, hasStoredWixMemberSession fails closed to false
+    expect(memberClientConfig.hasStoredWixMemberSession()).toBe(false);
+    const store = new Map<string, string>();
+    vi.stubGlobal('window', {
+      sessionStorage: { getItem: (k: string) => store.get(k) ?? null },
+    });
+    expect(memberClientConfig.hasStoredWixMemberSession()).toBe(false);
+    store.set(memberClientConfig.WIX_MEMBER_TOKENS_KEY, '{bad-json');
+    expect(memberClientConfig.hasStoredWixMemberSession()).toBe(false);
+    store.set(memberClientConfig.WIX_MEMBER_TOKENS_KEY, JSON.stringify({ refreshToken: { role: 'visitor', value: 'v1' } }));
+    expect(memberClientConfig.hasStoredWixMemberSession()).toBe(false);
+    store.set(memberClientConfig.WIX_MEMBER_TOKENS_KEY, JSON.stringify({ refreshToken: { role: 'MEMBER', value: 'ref-1' } }));
+    expect(memberClientConfig.hasStoredWixMemberSession()).toBe(true);
+
+    // Unconfigured browser client: bearer token is null, auth headers empty, clear is a safe no-op
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
+    vi.stubEnv('NEXT_PUBLIC_SANDBOX_RUNTIME', 'local');
+    const unconfigured = await import('@/lib/wix/member-client-config');
+    expect(unconfigured.getWixBrowserClientId()).toBeUndefined();
+    expect(await unconfigured.getWixMemberBearerToken()).toBeNull();
+    expect(await unconfigured.getWixMemberAuthHeaders()).toEqual({});
+    await expect(unconfigured.clearUnauthorizedWixSession()).resolves.toBeUndefined();
+
+    // Configured browser client: delegates to lazy member-client helpers
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'wix-browser-cid');
+    const getWixMemberAccessToken = vi.fn().mockResolvedValueOnce('tok-live-123').mockResolvedValueOnce(null);
+    const clearWixMemberSession = vi.fn();
+    const notifyWixMemberSessionChanged = vi.fn();
+    vi.doMock('@/lib/wix/member-client', () => ({
+      getWixMemberAccessToken,
+      clearWixMemberSession,
+      notifyWixMemberSessionChanged,
+    }));
+    const configured = await import('@/lib/wix/member-client-config');
+    expect(configured.getWixBrowserClientId()).toBe('wix-browser-cid');
+    expect(await configured.getWixMemberAuthHeaders()).toEqual({ Authorization: 'Bearer tok-live-123' });
+    expect(await configured.getWixMemberAuthHeaders()).toEqual({});
+    await configured.clearUnauthorizedWixSession();
+    expect(clearWixMemberSession).toHaveBeenCalledTimes(1);
+    expect(notifyWixMemberSessionChanged).toHaveBeenCalledTimes(1);
+  });
+});

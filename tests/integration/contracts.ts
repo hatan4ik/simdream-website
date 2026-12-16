@@ -1,18 +1,14 @@
 /**
- * Response contracts for every API route, expressed as strict zod schemas.
+ * Response contracts for active API routes, expressed as strict zod schemas.
  * Strict objects reject unknown keys, so any field added to or removed from a
  * response fails the suite until the contract is updated on purpose.
  */
 import { z } from 'zod';
 
-export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 /** HH:mm; 24:00 is the Saturday closing boundary. */
-export const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/);
-export const isoDateTime = z.iso.datetime();
-export const bookingReference = z.string().regex(/^SD-737-[A-Z2-9]{16}$/);
-/** Seed bookings predate capability references and use a short numeric suffix. */
-export const anyBookingReference = z.string().regex(/^SD-737-[A-Z0-9]+$/);
-export const voucherCode = z.string().regex(/^SD-VOUCH-[A-Z2-9]{18}$/);
+const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/);
+const isoDateTime = z.iso.datetime();
 const nonNegativeInt = z.number().int().nonnegative();
 const money = z.number().finite().nonnegative();
 
@@ -22,75 +18,7 @@ export const validationErrorBody = z.strictObject({
   fields: z.record(z.string(), z.string().min(1)),
 });
 
-export const bookingStatus = z.enum(['pending', 'confirmed', 'completed', 'cancelled']);
-export const paymentStatus = z.enum(['paid', 'pending', 'refunded']);
-const experienceLevel = z.enum(['beginner', 'enthusiast', 'student_pilot', 'atpl']);
-
-/** Full booking record: admin and member views only. */
-export const booking = z.strictObject({
-  id: z.string().min(1),
-  bookingReference: anyBookingReference,
-  userId: z.string().min(1).optional(),
-  packageId: z.string().min(1),
-  packageTitle: z.string().min(1),
-  durationMinutes: z.number().int().positive(),
-  bookingDate: isoDate,
-  startTime: clockTime,
-  endTime: clockTime,
-  pilotName: z.string().min(1),
-  pilotEmail: z.string().min(3),
-  pilotPhone: z.string().min(6),
-  experienceLevel,
-  addons: z.array(z.string()),
-  requestedRouteId: z.string().regex(/^route-[a-z0-9-]{1,80}$/).optional(),
-  subtotalIls: money,
-  discountIls: money,
-  totalIls: money,
-  voucherCode: z.string().optional(),
-  // Month and day only: the year of the pilot's birth is never stored (migration 012).
-  pilotBirthdayMonth: z.number().int().min(1).max(12).optional(),
-  pilotBirthdayDay: z.number().int().min(1).max(31).optional(),
-  birthdayDiscountIls: money.optional(),
-  // What the booker confirmed at checkout, stamped by the server (rules clause 15).
-  consentRecord: z
-    .strictObject({
-      legalDocumentVersion: z.string().min(1),
-      consentVersion: z.string().min(1),
-      acceptedAt: isoDateTime,
-      language: z.enum(['he', 'en', 'ru', 'fr', 'ar', 'es', 'de']),
-      rulesRefundsAndPrivacy: z.literal(true),
-    })
-    .optional(),
-  status: bookingStatus,
-  paymentStatus,
-  paymentMethod: z.enum(['stripe', 'voucher', 'desk']),
-  stripePaymentIntentId: z.string().optional(),
-  // The hosted checkout of an unpaid card hold, so a returning pilot resumes it (migration 013).
-  stripeCheckoutSessionId: z.string().min(1).optional(),
-  stripeCheckoutUrl: z.url().optional(),
-  stripeCheckoutExpiresAt: isoDateTime.optional(),
-  notes: z.string().optional(),
-  createdAt: isoDateTime,
-});
-
-/** Narrow capability view for the public success page: no contact data, ids or payment metadata. */
-export const publicBooking = z.strictObject({
-  bookingReference,
-  packageId: z.string().min(1),
-  packageTitle: z.string().min(1),
-  durationMinutes: z.number().int().positive(),
-  bookingDate: isoDate,
-  startTime: clockTime,
-  endTime: clockTime,
-  pilotName: z.string().min(1),
-  addons: z.array(z.string()),
-  requestedRouteId: z.string().regex(/^route-[a-z0-9-]{1,80}$/).optional(),
-  totalIls: money,
-  status: bookingStatus,
-  paymentStatus,
-});
-
-export const flightSlot = z
+const flightSlot = z
   .strictObject({
     id: z.string().min(1),
     date: isoDate,
@@ -131,7 +59,7 @@ export type FlightSlotContract = z.infer<typeof flightSlot>;
 export const slotList = z.array(flightSlot);
 
 export const DURATION_KEYS = ['30', '45', '60', '90', '120'] as const;
-export const durationAvailability = z.record(
+const durationAvailability = z.record(
   z.enum(DURATION_KEYS),
   z.strictObject({ availableCount: nonNegativeInt, minPriceIls: money })
 );
@@ -165,115 +93,8 @@ export const simulatorPackage = z.strictObject({
 });
 export const packageList = z.array(simulatorPackage);
 
-export const stripeCheckoutStarted = z.strictObject({
-  kind: z.literal('stripe'),
-  url: z.url(),
-  sessionId: z.string().min(1),
-});
-
-export const voucherCheckoutConfirmed = z.strictObject({
-  kind: z.literal('voucher'),
-  bookingReference,
-  successUrl: z.url(),
-});
-
-export const giftVoucher = z.strictObject({
-  id: z.string().min(1),
-  code: z.string().regex(/^SD-VOUCH-[A-Z0-9]+$/),
-  initialValueIls: z.number().positive(),
-  currentBalanceIls: money,
-  recipientName: z.string().min(1),
-  recipientEmail: z.string().min(3),
-  senderName: z.string().min(1),
-  senderEmail: z.string().min(3),
-  personalMessage: z.string(),
-  packageId: z.string().optional(),
-  packageTitle: z.string().optional(),
-  giftCardDesignId: z.string().optional(),
-  expiryDate: isoDateTime,
-  isRedeemed: z.boolean(),
-  paymentStatus,
-  stripeCheckoutSessionId: z.string().optional(),
-  activatedAt: isoDateTime.optional(),
-  createdAt: isoDateTime,
-});
-
-/** A voucher code is a bearer credential: verification reveals only balance and expiry. */
-export const publicVoucher = z.strictObject({
-  code: z.string().regex(/^SD-VOUCH-[A-Z0-9]+$/),
-  currentBalanceIls: z.number().positive(),
-  expiryDate: isoDateTime,
-});
-export const voucherExpired = z.strictObject({ error: z.string().min(1), expired: z.literal(true) });
-export const voucherRedeemed = z.strictObject({ error: z.string().min(1), redeemed: z.literal(true) });
-
-export const voucherRedemption = z.strictObject({
-  success: z.literal(true),
-  newBalance: money,
-  message: z.literal('Voucher redeemed.'),
-});
-
 export const workshopCreated = z.strictObject({ id: z.uuid(), status: z.literal('new') });
-
-export const corporateInquiry = z.strictObject({
-  id: z.string().min(1),
-  companyName: z.string().min(1),
-  contactName: z.string().min(1),
-  email: z.string().min(3),
-  phone: z.string().min(6),
-  teamSize: z.number().int().positive(),
-  targetDate: isoDate.optional(),
-  primaryGoal: z.enum(['leadership', 'team_communication', 'high_stress_decision_making', 'vip_incentive']),
-  message: z.string().optional(),
-  status: z.enum(['new', 'contacted', 'quoted', 'confirmed']),
-  createdAt: isoDateTime,
-});
-
 export const groundSchoolInquiryCreated = z.strictObject({ id: z.uuid(), status: z.literal('new') });
-
-export const groundSchoolInquiry = z.strictObject({
-  id: z.string().min(1),
-  fullName: z.string().min(1),
-  email: z.string().min(3),
-  phone: z.string().min(6),
-  pathway: z.enum(['faa', 'easa', 'exploring']),
-  modality: z.enum(['online', 'in_person', 'hybrid']),
-  focusTopics: z.string().optional(),
-  consentAt: isoDateTime,
-  status: z.enum(['new', 'contacted', 'enrolled', 'closed']),
-  createdAt: isoDateTime,
-});
-
-export const membershipBootstrap = z.strictObject({
-  memberActive: z.literal(true),
-  linkedGuestBookings: nonNegativeInt,
-  hasPurchaseHistory: z.boolean(),
-});
-
-export const paymentReceipt = z.strictObject({ receiptUrl: z.url() });
-
-const capacityRecommendation = z.strictObject({
-  requestId: z.string().min(1),
-  startTime: clockTime,
-  endTime: clockTime,
-  reservedEndTime: clockTime,
-  durationMinutes: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90), z.literal(120), z.literal(240)]),
-  valueIls: z.number().positive(),
-});
-
-export const scheduleOptimizationPreview = z.strictObject({
-  mode: z.literal('exact_dry_run'),
-  date: isoDate,
-  existingBookingCount: nonNegativeInt,
-  eligibleCandidateCount: nonNegativeInt,
-  exploredSchedules: z.number().int().positive(),
-  baselineOrphanMinutes: nonNegativeInt,
-  recommendedOrphanMinutes: nonNegativeInt,
-  projectedValueIls: money,
-  recommendations: z.array(capacityRecommendation),
-  unallocatedRequestIds: z.array(z.string().min(1)),
-  rationale: z.string().min(1),
-});
 
 const reviewLanguage = z.enum(['he', 'en', 'ru', 'fr', 'ar', 'es', 'de']);
 
@@ -306,18 +127,6 @@ export const reviewsSnapshot = z.strictObject({
   hasMore: z.boolean(),
   nextPage: z.number().int().positive().nullable(),
 });
-
-export const reviewsSync = z.strictObject({
-  success: z.literal(true),
-  // False when no Places key is configured: the admin sees the stored state, not a pretended refresh.
-  refreshed: z.boolean(),
-  syncedAt: isoDateTime,
-  totalReviews: nonNegativeInt,
-  rating: z.number().min(0).max(5),
-  reviews: z.array(googleReview),
-});
-
-export const webhookAck = z.strictObject({ received: z.literal(true) });
 
 /** Parses a response body against its contract; a mismatch fails with zod's issue list. */
 export function expectContract<T extends z.ZodType>(schema: T, value: unknown): z.infer<T> {

@@ -9,9 +9,6 @@ export const TEST_ADMIN = {
   password: 'qa-admin-password-0123456789',
 } as const;
 
-/** Bearer token for POST /api/reviews/refresh in tests (32+ characters, as the route requires); not a real secret. */
-export const TEST_REVIEWS_REFRESH_TOKEN = 'qa-reviews-refresh-token-0123456789abcdef';
-
 export const TEST_STRIPE = {
   // Prefixes exercise Stripe's format guards, while short fixture suffixes cannot
   // be mistaken for a deployable credential by repository secret scanners.
@@ -79,10 +76,4 @@ export const SERVER_SANDBOX_ENV: Record<string, string> = {
   // exercise the actual rate limiter; this isolates browser journeys from each
   // other's synthetic attacker traffic.
   SIMDREAM_TEST_RATE_LIMIT_BYPASS: 'true',
-};
-
-/** Enables online payments in non-production test runs; Stripe calls are mocked. */
-export const STRIPE_TEST_ENV: Record<string, string> = {
-  STRIPE_SECRET_KEY: TEST_STRIPE.secretKey,
-  STRIPE_WEBHOOK_SECRET: TEST_STRIPE.webhookSecret,
 };

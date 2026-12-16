@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { translations } from '@/lib/i18n/translations';
-import { expect, preferTheme, type UiTheme } from '../support/e2e';
+import { expect, preferTheme, test, type UiTheme } from '../support/e2e';
 import { waitUntilInteractive } from '../e2e/pages/hydration';
 import {
   checkoutButton,
@@ -14,7 +14,6 @@ import {
   stripDayButton,
   wizardToggle,
 } from '../usability/support/booking';
-import { test } from '../usability/support/fixtures';
 import {
   describeActiveElement,
   freezeCssMotion,

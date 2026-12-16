@@ -8,6 +8,8 @@ export interface ReactHookHarness {
   refs: Map<number, { current: unknown }>;
   effects: Array<{ cb: () => void | (() => void); deps?: readonly unknown[] }>;
   prevDeps: Array<readonly unknown[] | undefined>;
+  storeUnsubscribes: Array<() => void>;
+  storeNotifications: number;
   beginRender: () => void;
   flushChangedEffects: () => void;
   reset: () => void;
@@ -26,6 +28,8 @@ export function getReactHookHarness(): ReactHookHarness {
       refs: new Map(),
       effects: [],
       prevDeps: [],
+      storeUnsubscribes: [],
+      storeNotifications: 0,
       beginRender() {
         h.stateIndex = 0;
         h.refIndex = 0;
@@ -47,6 +51,8 @@ export function getReactHookHarness(): ReactHookHarness {
         }
       },
       reset() {
+        for (const unsub of h.storeUnsubscribes.splice(0)) unsub();
+        h.storeNotifications = 0;
         h.active = false;
         h.stateIndex = 0;
         h.refIndex = 0;
@@ -89,6 +95,21 @@ export function wrapReactWithHookHarness(actual: typeof React) {
       h.active ? fn : actual.useCallback(fn, deps),
     useEffect: (cb: () => void | (() => void), deps?: readonly unknown[]) =>
       h.active ? void h.effects.push({ cb, deps }) : actual.useEffect(cb, deps),
+    useSyncExternalStore: <T>(
+      subscribe: (onStoreChange: () => void) => () => void,
+      getSnapshot: () => T,
+      getServerSnapshot?: () => T
+    ) => {
+      if (!h.active) return actual.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+      if (h.storeUnsubscribes.length === 0) {
+        h.storeUnsubscribes.push(
+          subscribe(() => {
+            h.storeNotifications += 1;
+          })
+        );
+      }
+      return getSnapshot();
+    },
   };
   return { ...wrap, default: wrap };
 }

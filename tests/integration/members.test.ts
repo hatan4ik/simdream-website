@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
 import { loadApp, type TestApp } from '../support/app';
 import { apiRequest, bearer, readJson } from '../support/http';
-import { MEMBERS, PRIVATE_NO_STORE } from './api-helpers';
 import { errorBody, expectContract } from './contracts';
+
+const PRIVATE_NO_STORE = 'private, no-store';
+const MEMBERS = {
+  'token-ada': { id: 'member-ada', email: 'ada@pilots.test', emailVerified: true, fullName: 'Ada Lovelace' },
+  'token-grace': { id: 'member-grace', email: 'grace@pilots.test', emailVerified: true, fullName: 'Grace Hopper' },
+  'token-unverified': { id: 'member-unverified', email: 'unverified@pilots.test', emailVerified: false },
+} satisfies Record<string, VerifiedMemberIdentity>;
 
 const listWixMemberBookingsMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
 vi.mock('@/lib/wix/member-bookings', () => ({

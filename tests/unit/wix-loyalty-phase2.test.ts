@@ -35,6 +35,12 @@ import {
   WingmanReferralError,
 } from '@/lib/wix/loyalty-referral';
 import { sendWingmanGiftCardEmail } from '@/lib/wix/loyalty-referral-email';
+import {
+  attachWixContactLabel,
+  findOrCreateWixContactLabelKey,
+  findWixReferralContactsByPhone,
+  upsertWixWingmanFriendContact,
+} from '@/lib/wix/loyalty-referral-contacts';
 import { issueWingmanReferralCode, verifyWingmanReferralCode, WINGMAN_REFERRAL_CODE_PREFIX } from '@/lib/wix/loyalty-referral-token';
 import {
   extractReferrerContactId,
@@ -864,5 +870,77 @@ describe('SendGrid email, health check, MemberLedgerList, Burn Path #3 & phase2-
     const result = await requestWixLoyaltyPricingClaim({ packageId: 'pkg-ultimate-90', flightDate: '2026-11-15', startTime: '11:00', upgradeId: 'offpeak_plus_30m', pilotEmail: 'Pilot@Example.COM', pilotPhone: '050-1234567' }, 'member-access-token', 'Fallback error');
     expect(clientWix.bodiesFor('/api/wix/loyalty/claim')[0]).toEqual({ packageId: 'pkg-ultimate-90', flightDate: '2026-11-15', startTime: '11:00', upgradeId: 'offpeak_plus_30m', email: 'pilot@example.com', phone: '050-1234567' });
     expect(result).toEqual({ fieldId: CLAIM_FIELD_ID, token: 'signed.upgrade.token', discountIls: 160, creditsChargedIls: 110, upgradeId: 'offpeak_plus_30m', remainingBalanceIls: 90 });
+  });
+
+  it('covers loyalty-referral-contacts attachWixContactLabel catch, phone filter branches, and 400/403 label-strip retry', async () => {
+    stubManagedWixEnv();
+
+    // attachWixContactLabel: 200 -> true, 500 -> false, network throw -> false
+    createWixMockRouter({
+      routes: [
+        { match: '/contacts/c-ok/labels', method: 'POST', handle: {} },
+        { match: '/contacts/c-fail/labels', method: 'POST', handle: jsonResponse({ error: 'denied' }, 500) },
+        { match: '/contacts/c-throw/labels', method: 'POST', handle: () => { throw new Error('network down'); } },
+      ],
+    });
+    expect(await attachWixContactLabel('c-ok', 'custom.wingman-referred')).toBe(true);
+    expect(await attachWixContactLabel('c-fail', 'custom.wingman-referred')).toBe(false);
+    expect(await attachWixContactLabel('c-throw', 'custom.wingman-referred')).toBe(false);
+
+    // findOrCreateWixContactLabelKey: blank name -> null; network catch -> null
+    expect(await findOrCreateWixContactLabelKey('   ')).toBeNull();
+    createWixMockRouter({ routes: [{ match: '/contacts/v4/labels', method: 'POST', handle: () => { throw new Error('boom'); } }] });
+    expect(await findOrCreateWixContactLabelKey('Transient Label')).toBeNull();
+
+    // findWixReferralContactsByPhone: empty, blank-only, E.164-only, plain-only
+    const phoneWix = createWixMockRouter({
+      contactsQuery: [
+        { id: 'c-phone-1', info: { labelKeys: { items: ['custom.Wingman-Referred'] } } },
+        { _id: 'c-phone-1', info: {} },
+      ],
+    });
+    expect(await findWixReferralContactsByPhone([])).toEqual({ contactIds: [], hasWingmanReferredLabel: false });
+    expect(await findWixReferralContactsByPhone([''])).toEqual({ contactIds: [], hasWingmanReferredLabel: false });
+    expect(phoneWix.callsFor('/contacts/v4/contacts/query')).toHaveLength(0);
+
+    expect(await findWixReferralContactsByPhone(['+972501234567'])).toEqual({
+      contactIds: ['c-phone-1'],
+      hasWingmanReferredLabel: true,
+    });
+    expect(phoneWix.bodiesFor<{ query: { filter: unknown } }>('/contacts/v4/contacts/query')[0]?.query.filter).toEqual({
+      'info.phones.e164Phone': { $eq: '+972501234567' },
+    });
+
+    expect(await findWixReferralContactsByPhone(['0501234567'])).toEqual({
+      contactIds: ['c-phone-1'],
+      hasWingmanReferredLabel: true,
+    });
+    expect(phoneWix.bodiesFor<{ query: { filter: unknown } }>('/contacts/v4/contacts/query')[1]?.query.filter).toEqual({
+      'info.phones.phone': { $eq: '0501234567' },
+    });
+
+    // upsertWixWingmanFriendContact: 400/403 with labelKeys strips label and retries once -> created: true, labeled: false
+    for (const status of [400, 403] as const) {
+      resetLoyaltyTestCaches();
+      let createAttempts = 0;
+      const retryWix = createWixMockRouter({
+        contactsQuery: [],
+        routes: [{ match: '/contacts/v4/labels', method: 'POST', handle: { label: { key: 'custom.wingman-referred' } } }],
+        contactCreate: () =>
+          ++createAttempts === 1
+            ? jsonResponse({ error: 'label forbidden' }, status)
+            : { contact: { id: `c-retried-${status}` } },
+      });
+      const upserted = await upsertWixWingmanFriendContact({
+        friendEmail: `friend-${status}@example.com`,
+        friendPhone: '050-987-6543',
+        friendName: 'Dana Friend',
+      });
+      expect(upserted).toEqual({ contactId: `c-retried-${status}`, created: true, labeled: false });
+      const bodies = retryWix.bodiesFor<{ info: { labelKeys?: unknown } }>(/\/contacts\/v4\/contacts$/, 'POST');
+      expect(bodies).toHaveLength(2);
+      expect(bodies[0]?.info.labelKeys).toEqual({ items: ['custom.wingman-referred'] });
+      expect(bodies[1]?.info.labelKeys).toBeUndefined();
+    }
   });
 });
