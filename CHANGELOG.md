@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.80.3](https://github.com/hatan4ik/simdream-website/compare/v1.80.2...v1.80.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **refund,wix,ground-school:** resolve Wave-10 Must-Fix items [#1](https://github.com/hatan4ik/simdream-website/issues/1)-[#4](https://github.com/hatan4ik/simdream-website/issues/4) ([#724](https://github.com/hatan4ik/simdream-website/issues/724)) ([d3ab39d](https://github.com/hatan4ik/simdream-website/commit/d3ab39d0f52be648b681810011cb8c61dec882fb))
+
 ## [1.80.2](https://github.com/hatan4ik/simdream-website/compare/v1.80.1...v1.80.2) (2026-12-16)
 
 
