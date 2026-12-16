@@ -13,7 +13,7 @@ import {
   wixGroundSchoolProductId,
 } from '@/lib/wix/catalog';
 import { fetchManagedWixJson, getManagedWixAppCredentials } from '@/lib/wix/managed-app-auth';
-import type { RefundProductKind } from './policy';
+import type { RefundProductKind, SubscriptionAudience, SubscriptionSessionMinutes } from './policy';
 
 const WIX_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
 const ORDER_NUMBER_PATTERN = /^#?\s*(\d{3,12})$/;
@@ -73,6 +73,8 @@ export type WixRefundOrderLookupResult =
       alreadyRefundedIls: number;
       alreadyCanceled: boolean;
       detectedProductKind: DetectedLookupProductKind | null;
+      detectedSubscriptionAudience?: SubscriptionAudience | null;
+      detectedSubscriptionMinutes?: SubscriptionSessionMinutes | null;
       sessionDate: string | null;
       sessionTime: string | null;
     };
@@ -131,6 +133,22 @@ function detectProductKind(lineItems: WixLineItem[]): DetectedLookupProductKind 
     }
   }
   return found.size === 1 ? [...found][0] : null;
+}
+
+function detectSubscriptionSpec(
+  lineItems: WixLineItem[]
+): { audience: SubscriptionAudience; minutes: SubscriptionSessionMinutes } | null {
+  for (const item of lineItems) {
+    const itemId = item.catalogReference?.catalogItemId?.trim() ?? '';
+    const passId = itemId ? subscriptionPassIdForWixPlan(itemId) : null;
+    if (passId) {
+      return {
+        audience: passId.startsWith('pro-') ? 'pro' : 'consumer',
+        minutes: passId.endsWith('x90') ? 90 : 60,
+      };
+    }
+  }
+  return null;
 }
 
 async function resolveSessionFromOrder(
@@ -217,6 +235,7 @@ export async function lookupWixOrderForRefund(
 
     const sessionInfo = await resolveSessionFromOrder(match.lineItems);
     const detectedProductKind = detectProductKind(match.lineItems) ?? kindFromServiceId(sessionInfo.serviceId ?? undefined);
+    const detectedSubscription = detectedProductKind === 'subscription' ? detectSubscriptionSpec(match.lineItems) : null;
 
     return {
       status: 'matched',
@@ -226,6 +245,12 @@ export async function lookupWixOrderForRefund(
       alreadyRefundedIls,
       alreadyCanceled,
       detectedProductKind,
+      ...(detectedSubscription
+        ? {
+            detectedSubscriptionAudience: detectedSubscription.audience,
+            detectedSubscriptionMinutes: detectedSubscription.minutes,
+          }
+        : {}),
       sessionDate: sessionInfo.sessionDate,
       sessionTime: sessionInfo.sessionTime,
     };

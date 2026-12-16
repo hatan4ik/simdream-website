@@ -11,11 +11,15 @@ export {
   type RefundProductKind,
   type RefundPurchaseChannel,
   type RefundReason,
+  type SubscriptionAudience,
+  type SubscriptionSessionMinutes,
 } from './policy';
 export { evaluateRefundEligibility } from './eligibility';
 export {
   REFUND_FIELD_LIMITS,
   REFUND_REASONS_BY_KIND,
+  SUBSCRIPTION_AUDIENCES,
+  SUBSCRIPTION_MINUTES_BY_AUDIENCE,
   checkEmail,
   checkName,
   checkOrderDate,
@@ -24,9 +28,11 @@ export {
   checkPhone,
   checkSessionDate,
   checkSessionTime,
+  checkUsedSessionsCount,
   hasSessionFields,
   normalizeOrderReference,
   parsePaidIls,
+  parseUsedSessionsCount,
   reasonFitsProduct,
   type FieldErrorCode,
 } from './validation';
