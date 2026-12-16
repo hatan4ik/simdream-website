@@ -3,7 +3,7 @@
 Live operational snapshot for **Sim Dream LTD** (`simdream.co.il`). Start every session with `npm run status`, then read this file and [`docs/adr/README.md`](adr/README.md). Update this file only when live release state, active initiatives, or owner blockers change.
 
 - **Staging URL (sole test target):** `https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com`
-- **Live Staging / latest release:** **`v1.78.1`** (`ec01ab70`, `#701`) + Wave-5 `#702` (`0dae6f27`) on `main`; **`v1.77.1`** (`410f7c07`, Run `49654888568`) live 100% green on Staging after `#695`. Ships **`#682–#702`**: Ground School `₪5,400` (`#697`), Cart V2/CRM (`#682`) & 5-pillar section (`#685`); Rev2 `2026.12.2` Terms (`'2026-12-15.2'`/`'2026-12-15.1'`, `#693`); Chapter 4 `/refund` engine + buyer-email lookup auth, Rev2 `4.4.4`/`4.23` parity, native `Intl` Hebrew holidays & 22-scope `SCOPE_LIMITS` (`#686`, `#699`); SSR static-JSON offload (`blog-slug-map` + Hebrew legal) & SSRF lock (`#683`, `#690`, `#700`); Staging cache/429 fix (`#695`); Wave-4/5 tests (`#687`, `#702`). Stack: Next.js 16 (**58** routes: `24` pages + `34` APIs), React 19, TS strict, Node 26 / npm 12, 8 direct deps, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker **`6.61 MiB`** UTF-8 (`7.22 MiB` escaped) / `14.00 MiB` budget.
+- **Live Staging / latest release:** **`v1.78.1`** (`ec01ab70`, `#701`, Run `49679963835`) is **live 100% green on Staging** (plus Wave-5 test/docs `#702`–`#703` on `main`). Ships **`#682–#703`**: Ground School `₪5,400` (`#697`), Cart V2/CRM (`#682`) & 5-pillar section (`#685`); Rev2 `2026.12.2` Terms (`'2026-12-15.2'`/`'2026-12-15.1'`, `#693`); Chapter 4 `/refund` engine + buyer-email lookup auth, Rev2 `4.4.4`/`4.23` parity, native `Intl` Hebrew holidays & 22-scope `SCOPE_LIMITS` (`#686`, `#699`); SSR static-JSON offload (`blog-slug-map` + Hebrew legal) & SSRF lock (`#683`, `#690`, `#700`); Staging cache/429 fix (`#695`); Wave-4/5 tests (`#687`, `#702`). Stack: Next.js 16 (**58** routes: `24` pages + `34` APIs), React 19, TS strict, Node 26 / npm 12, 8 direct deps, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker **`6.61 MiB`** UTF-8 (`7.22 MiB` escaped) / `14.00 MiB` budget.
 - **CI heavy runners:** `CI_HEAVY_RUNNER` unset → hosted `ubuntu-24.04-arm` (`scripts/ci-runner/runner.sh` available for opt-in self-hosted runs)
 
 ## Active Initiative: Repo Slimming, FAANG Minimization & Wave 1–5 Audit
@@ -24,6 +24,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-**`v1.77.1`** (`410f7c07`, Run `49654888568`) is live 100% green on Staging; **`v1.78.1`** (`ec01ab70`, `#701`) + Wave-5 `#702` are on `main`. **Next:** approve Staging publish for `v1.78.1+` and run `wix app release` (`#602`/`#614`/`#620`/`#639`/`#654`/`#672`). **Blockers:** GBP API approval, Crew Club Phase 4 backfill sign-off, production PayPlus cutover.
+**`v1.78.1`** (`ec01ab70`, Run `49679963835`) is live 100% green on Staging (incl. `#699` refund security + `#700` Worker `6.61 MiB`), with `#702`–`#703` merged on `main`. **Next:** run `wix app release` (`#602`/`#614`/`#620`/`#639`/`#654`/`#672`). **Blockers:** GBP API approval, Crew Club Phase 4 backfill sign-off, production PayPlus cutover.
 
 *Last updated: 2026-12-16*
