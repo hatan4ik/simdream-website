@@ -89,7 +89,7 @@
       "orderDateLabel": "Purchase date",
       "orderDateHint": "As shown on your invoice or confirmation email. Enter order number, date, and buyer email to check eligibility instantly.",
       "paidIlsLabel": "Amount paid (₪)",
-      "paidIlsHint": "Optional. Auto-filled when your invoice is matched, or enter it for an instant net refund estimate.",
+      "paidIlsHint": "Optional. Auto-filled when your invoice is matched, or enter the actual amount paid after discounts and coupons (Clause 4.18).",
       "checkButton": "Check eligibility & refund amount",
       "checkingButton": "Checking invoice...",
       "checkNeedBoth": "Enter your invoice/order number, purchase date, and buyer email to look up your order.",
@@ -107,6 +107,18 @@
           "title": "In person at the simulator center",
           "hint": "Clause 4.6 (on-premises regulations)"
         }
+      },
+      "subscription": {
+        "legend": "Flight track usage (Chapter 7 pro-rata calculation)",
+        "audienceLabel": "Track type",
+        "audiences": {
+          "consumer": "Recreational Flight Track",
+          "pro": "PRO Airline Prep Track"
+        },
+        "durationLabel": "Session duration in track",
+        "durationOption": "{minutes} min (reference rate {rate})",
+        "usedSessionsLabel": "Sessions already used",
+        "usedSessionsHint": "Enter 0 if unused. Used to calculate your pro-rata estimate under Clauses 7.3–7.6."
       }
     },
     "verification": {
@@ -147,6 +159,10 @@
         "other": {
           "title": "Something else",
           "hint": "Tell us in your own words"
+        },
+        "force_majeure": {
+          "title": "Emergency / Home Front Command",
+          "hint": "War, Home Front Command directives, or force majeure (Chapter 20)"
         }
       },
       "messageLabel": "Anything else the team should know?",
@@ -182,7 +198,7 @@
         },
         "subscription_prorata": {
           "headline": "Track refund is calculated pro-rata from used sessions",
-          "body": "Multi-session track termination is handled under Chapter 7 (Clauses 7.3–7.7, including §13D 3-business-day termination). Refunds account for sessions delivered (reference single-session rates: 30 min ₪{p30}, 60 min ₪{p60}, 90 min ₪{p90})."
+          "body": "Ending a flight track is assessed under Chapter 7 (Clauses 7.3–7.7, including 3-business-day termination under §13D). Refund estimates compare the amount paid against delivered sessions (recreational: 30m ₪{p30}, 60m ₪{p60}, 90m ₪{p90}; PRO: 60m ₪{pPro60}, 90m ₪{pPro90})."
         },
         "manual_review": {
           "headline": "A member of the team will review this",
@@ -202,7 +218,7 @@
         }
       },
       "blockers": {
-        "order_older_than_14_days": "More than {days} days have passed since the purchase date.",
+        "order_older_than_14_days": "More than {days} days have passed since purchase (seniors 65+, persons with disabilities, and new immigrants may tick the 4-month right in Step 2, Clause 4.20).",
         "less_than_2_business_days": "Fewer than {proDays} non-rest days remain before a PRO / non-leisure session (Clause 4.5).",
         "session_day_or_later": "The session is today or has already passed.",
         "order_older_than_4_months": "More than {extMonths} months have passed since the purchase date (Clause 4.20).",
@@ -213,7 +229,8 @@
         "voucher": "Add your purchase date to check if the voucher is within the {days}-day statutory window (Clause 4.2). Specific-service vouchers are valid at least {certYears} years and monetary gift cards {cardYears} years (Clause 6.3).",
         "duplicate": "A double charge is not a standard cancellation. The team will audit the payment records (Clauses 4.24, 17.5).",
         "noDate": "Add the session date so we can check the non-rest-day cutoff under Chapter 4.",
-        "sessionOver": "The session date has passed. If you attended and ended early, the team will review under Clauses 4.7, 4.8 and 4.16."
+        "sessionOver": "The session date has passed. If you attended and ended early, the team will review under Clauses 4.7, 4.8 and 4.16.",
+        "forceMajeure": "Requests arising from war, Home Front Command instructions, or force majeure are assessed individually under Chapter 20 and applicable emergency legislation (Clauses 20.1, 20.2, 20.5, 20.7)."
       },
       "facts": {
         "session": "Session: {date} at {time}",
@@ -221,7 +238,12 @@
         "orderAge": "Days since purchase: {days}",
         "freeUntil": "Free to move until {until}",
         "fullRefundUntil": "Last day for statutory cancellation (subject to {feePct}% / ₪{feeCap} fee): {deadline}",
-        "clauses": "Rules, clause {clauses}"
+        "clauses": "Rules, clause {clauses}",
+        "orderDateMissing": "Purchase date was not entered — statutory refund eligibility also requires notice within 14 days of purchase (or 4 months under Clause 4.20). Add your purchase date for an exact check.",
+        "voucherRefundHint": "If your voucher was purchased within the statutory cancellation window and you want a cash refund (not just voucher restoration), select \"A gift voucher\" in Step 2 to evaluate under Clause 4.4.1.",
+        "deadlinePassed": "Last statutory cancellation day was: {deadline}",
+        "payoutDistance": "Statutory refund timeline (distance sale): within {payoutDays} days of notice (Clause 4.23)",
+        "payoutInPerson": "Statutory refund timeline (in-person sale): up to {payoutInPersonDays} business days under Reg. 4(a) (Clause 4.23)"
       },
       "nudge": {
         "title": "Would you rather keep your flight?",
@@ -249,7 +271,10 @@
         "netLabel": "Estimated net refund",
         "rescheduleFreeNote": "Free rescheduling available until {until} (Clause 4.12)",
         "rescheduleFeeNote": "Rescheduling available for ₪{fee} under {hours}h (Clause 4.13)",
-        "alreadyCanceledNote": "This order is already canceled or fully refunded — ₪0 remaining (Clause 4.24)."
+        "alreadyCanceledNote": "This order is already canceled or fully refunded — ₪0 remaining (Clause 4.24).",
+        "alreadyRefundedLabel": "Already refunded on this order (Clause 4.24)",
+        "subscriptionUsedLabel": "Delivered sessions value (Chapter 7)",
+        "freeCouponNote": "Free coupons or no-consideration benefits do not carry a cash refund value (Clause 4.18)."
       }
     },
     "review": {
@@ -269,7 +294,8 @@
         "orderDate": "Purchase date",
         "extendedRight": "§14C1 right",
         "extendedRightYes": "Yes — extended 4-month window (Clause 4.20)",
-        "estimatedRefund": "Estimated net refund"
+        "estimatedRefund": "Estimated net refund",
+        "subscriptionUsage": "Track usage"
       },
       "truth": "I confirm that the information I gave is true and complete.",
       "rules": "I understand that my request is handled under the refund rules and the privacy policy, and that sending it does not guarantee a refund.",
@@ -321,7 +347,8 @@
       "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
       "invalid": "Some details were not accepted. Please check the highlighted fields.",
       "fixFields": "Please check the highlighted fields.",
-      "paidIls": "Enter a valid amount in shekels (for example 690)."
+      "paidIls": "Enter a valid amount in shekels (for example 690).",
+      "usedSessions": "Enter a whole number between 0 and 20."
     }
   },
   "ru": {
@@ -414,7 +441,7 @@
       "orderDateLabel": "Дата покупки",
       "orderDateHint": "Как указано в счете или письме. Введите номер заказа, дату и email покупателя для мгновенной проверки.",
       "paidIlsLabel": "Оплаченная сумма (₪)",
-      "paidIlsHint": "Необязательно. Заполняется автоматически при проверке счета или вручную для расчета возврата.",
+      "paidIlsHint": "Необязательно. Заполняется автоматически при проверке счёта или укажите фактически уплаченную сумму с учётом скидок и купонов (п. 4.18).",
       "checkButton": "Проверить право и сумму возврата",
       "checkingButton": "Проверяем счет...",
       "checkNeedBoth": "Укажите номер счета/заказа, дату покупки и email покупателя, чтобы найти заказ.",
@@ -432,6 +459,18 @@
           "title": "Лично в центре симулятора",
           "hint": "Пункт 4.6 (правила покупок на месте)"
         }
+      },
+      "subscription": {
+        "legend": "Использование абонемента (пропорциональный расчёт по главе 7)",
+        "audienceLabel": "Тип программы",
+        "audiences": {
+          "consumer": "Любительская программа полётов",
+          "pro": "Программа PRO / подготовка в авиакомпанию"
+        },
+        "durationLabel": "Длительность сессии в программе",
+        "durationOption": "{minutes} мин (базовая цена {rate})",
+        "usedSessionsLabel": "Уже использовано сессий",
+        "usedSessionsHint": "Укажите 0, если сессии не использованы. Для пропорционального расчёта по пп. 7.3–7.6."
       }
     },
     "verification": {
@@ -472,6 +511,10 @@
         "other": {
           "title": "Другое",
           "hint": "Расскажите своими словами"
+        },
+        "force_majeure": {
+          "title": "Чрезвычайная ситуация / указания тыла",
+          "hint": "Военные действия, указания Командования тыла или форс-мажор (глава 20)"
         }
       },
       "messageLabel": "Что ещё стоит знать команде?",
@@ -507,7 +550,7 @@
         },
         "subscription_prorata": {
           "headline": "Возврат за курс рассчитывается пропорционально использованным сессиям",
-          "body": "Расторжение курса полетов регулируется главой 7 (п. 7.3–7.7, включая прекращение за 3 рабочих дня по §13D). Учитываются уже проведенные сессии (базовые тарифы: 30 мин ₪{p30}, 60 мин ₪{p60}, 90 мин ₪{p90})."
+          "body": "Прекращение абонемента рассматривается по главе 7 (пп. 7.3–7.7, включая прекращение в течение 3 рабочих дней по §13D). Расчёт сравнивает уплаченную сумму со стоимостью проведённых сессий (любительские: 30 мин ₪{p30}, 60 мин ₪{p60}, 90 мин ₪{p90}; PRO: 60 мин ₪{pPro60}, 90 мин ₪{pPro90})."
         },
         "manual_review": {
           "headline": "Запрос рассмотрит сотрудник команды",
@@ -527,7 +570,7 @@
         }
       },
       "blockers": {
-        "order_older_than_14_days": "С даты покупки прошло более {days} дней.",
+        "order_older_than_14_days": "Прошло более {days} дней с даты покупки (пожилые граждане 65+, люди с инвалидностью и новые репатрианты могут отметить право на 4 месяца на шаге 2, п. 4.20).",
         "less_than_2_business_days": "До профессиональной сессии осталось менее {proDays} дней, не являющихся днями отдыха (п. 4.5).",
         "session_day_or_later": "Сессия сегодня или уже прошла.",
         "order_older_than_4_months": "С даты покупки прошло более {extMonths} месяцев (п. 4.20).",
@@ -538,7 +581,8 @@
         "voucher": "Укажите дату покупки, чтобы проверить, попадает ли сертификат в {days}-дневный срок отмены (п. 4.2). Сертификаты на услугу действуют минимум {certYears} года, денежные карты — {cardYears} лет (п. 6.3).",
         "duplicate": "Двойное списание — это не обычная отмена. Команда проверит платежные записи (п. 4.24, 17.5).",
         "noDate": "Укажите дату сессии, чтобы проверить срок в днях, не являющихся днями отдыха, по главе 4.",
-        "sessionOver": "Дата сессии уже прошла. Если вы пришли и завершили сессию раньше, команда проверит запрос по п. 4.7, 4.8 и 4.16."
+        "sessionOver": "Дата сессии уже прошла. Если вы пришли и завершили сессию раньше, команда проверит запрос по п. 4.7, 4.8 и 4.16.",
+        "forceMajeure": "Обращения в связи с военными действиями, указаниями Командования тыла или форс-мажором рассматриваются индивидуально по главе 20 и действующему чрезвычайному законодательству (пп. 20.1, 20.2, 20.5, 20.7)."
       },
       "facts": {
         "session": "Сессия: {date} в {time}",
@@ -546,7 +590,12 @@
         "orderAge": "Дней с даты покупки: {days}",
         "freeUntil": "Перенос бесплатно до {until}",
         "fullRefundUntil": "Последний день для отмены по закону (сбор {feePct}% или ₪{feeCap}): {deadline}",
-        "clauses": "Правила, пункт {clauses}"
+        "clauses": "Правила, пункт {clauses}",
+        "orderDateMissing": "Дата покупки не указана — для законного возврата также требуется уведомление в течение 14 дней с покупки (или 4 месяцев по п. 4.20). Укажите дату покупки для точной проверки.",
+        "voucherRefundHint": "Если сертификат куплен в пределах срока отмены и вы хотите денежный возврат (а не только восстановление сертификата), выберите «Подарочный сертификат» на шаге 2 для проверки по п. 4.4.1.",
+        "deadlinePassed": "Последний день законной отмены был: {deadline}",
+        "payoutDistance": "Срок законного возврата (дистанционная покупка): в течение {payoutDays} дней с получения уведомления (п. 4.23)",
+        "payoutInPerson": "Срок законного возврата (покупка в центре): до {payoutInPersonDays} рабочих дней по пост. 4(a) (п. 4.23)"
       },
       "nudge": {
         "title": "Хотите сохранить полёт?",
@@ -574,7 +623,10 @@
         "netLabel": "Расчетный возврат нетто",
         "rescheduleFreeNote": "Бесплатный перенос доступен до {until} (п. 4.12)",
         "rescheduleFeeNote": "Перенос возможен за ₪{fee} менее чем за {hours} ч (п. 4.13)",
-        "alreadyCanceledNote": "Этот заказ уже отменен или полностью возмещен — остаток ₪0 (п. 4.24)."
+        "alreadyCanceledNote": "Этот заказ уже отменен или полностью возмещен — остаток ₪0 (п. 4.24).",
+        "alreadyRefundedLabel": "Уже возвращено по заказу (п. 4.24)",
+        "subscriptionUsedLabel": "Стоимость проведённых сессий (глава 7)",
+        "freeCouponNote": "Бесплатные купоны и безвозмездные бонусы не подлежат денежному возврату (п. 4.18)."
       }
     },
     "review": {
@@ -594,7 +646,8 @@
         "orderDate": "Дата покупки",
         "extendedRight": "Право §14C1",
         "extendedRightYes": "Да — расширенный срок 4 месяца (п. 4.20)",
-        "estimatedRefund": "Расчетный возврат нетто"
+        "estimatedRefund": "Расчетный возврат нетто",
+        "subscriptionUsage": "Использование программы"
       },
       "truth": "Подтверждаю, что указанная мной информация верна и полна.",
       "rules": "Я понимаю, что мой запрос рассматривается по правилам возврата и политике конфиденциальности и что его отправка не гарантирует возврат средств.",
@@ -646,7 +699,8 @@
       "rateLimited": "Слишком много попыток. Подождите несколько минут и повторите.",
       "invalid": "Некоторые данные не приняты. Проверьте выделенные поля.",
       "fixFields": "Проверьте выделенные поля.",
-      "paidIls": "Введите корректную сумму в шекелях (например, 690)."
+      "paidIls": "Введите корректную сумму в шекелях (например, 690).",
+      "usedSessions": "Введите целое число от 0 до 20."
     }
   },
   "fr": {
@@ -739,7 +793,7 @@
       "orderDateLabel": "Date d’achat",
       "orderDateHint": "Telle qu’indiquée sur votre facture. Saisissez le numéro de commande, la date et l’e-mail de l’acheteur pour vérifier aussitôt.",
       "paidIlsLabel": "Montant payé (₪)",
-      "paidIlsHint": "Facultatif. Rempli automatiquement si la facture est reconnue, ou saisissez-le pour une estimation immédiate.",
+      "paidIlsHint": "Facultatif. Rempli automatiquement si la facture est reconnue, ou saisissez le montant réellement payé après remises et coupons (clause 4.18).",
       "checkButton": "Vérifier l’éligibilité et le montant",
       "checkingButton": "Vérification de la facture...",
       "checkNeedBoth": "Saisissez le numéro de facture/commande, la date d’achat et l’e-mail de l’acheteur pour rechercher votre commande.",
@@ -757,6 +811,18 @@
           "title": "Sur place au centre de simulation",
           "hint": "Clause 4.6 (achats sur place)"
         }
+      },
+      "subscription": {
+        "legend": "Utilisation du forfait (calcul au prorata, chapitre 7)",
+        "audienceLabel": "Type de parcours",
+        "audiences": {
+          "consumer": "Parcours de vol loisir",
+          "pro": "Parcours PRO / préparation compagnie"
+        },
+        "durationLabel": "Durée de chaque séance",
+        "durationOption": "{minutes} min (tarif de référence {rate})",
+        "usedSessionsLabel": "Séances déjà effectuées",
+        "usedSessionsHint": "Indiquez 0 si aucune séance n'a été utilisée. Sert au calcul au prorata selon les clauses 7.3–7.6."
       }
     },
     "verification": {
@@ -797,6 +863,10 @@
         "other": {
           "title": "Autre chose",
           "hint": "Dites-le avec vos propres mots"
+        },
+        "force_majeure": {
+          "title": "Urgence / directives du Commandement du Front Intérieur",
+          "hint": "Guerre, directives d'urgence ou force majeure (chapitre 20)"
         }
       },
       "messageLabel": "Autre chose que l’équipe devrait savoir ?",
@@ -832,7 +902,7 @@
         },
         "subscription_prorata": {
           "headline": "Remboursement de parcours calculé au prorata des séances utilisées",
-          "body": "La résiliation d’un parcours relève du chapitre 7 (clauses 7.3–7.7, incluant le délai de 3 jours ouvrés selon §13D). Le calcul tient compte des séances effectuées (tarifs unitaires de référence : 30 min ₪{p30}, 60 min ₪{p60}, 90 min ₪{p90})."
+          "body": "La résiliation d'un forfait est évaluée selon le chapitre 7 (clauses 7.3–7.7, dont la résiliation sous 3 jours ouvrables selon l'art. 13D). Le calcul compare le montant payé aux séances fournies (loisir : 30 min ₪{p30}, 60 min ₪{p60}, 90 min ₪{p90} ; PRO : 60 min ₪{pPro60}, 90 min ₪{pPro90})."
         },
         "manual_review": {
           "headline": "Un membre de l’équipe examinera votre demande",
@@ -852,7 +922,7 @@
         }
       },
       "blockers": {
-        "order_older_than_14_days": "Plus de {days} jours se sont écoulés depuis la date d’achat.",
+        "order_older_than_14_days": "Plus de {days} jours se sont écoulés depuis l'achat (les seniors 65+, personnes en situation de handicap et nouveaux immigrants peuvent cocher le délai de 4 mois à l'étape 2, clause 4.20).",
         "less_than_2_business_days": "Il reste moins de {proDays} jours non chômés avant une séance professionnelle (clause 4.5).",
         "session_day_or_later": "La séance a lieu aujourd’hui ou est déjà passée.",
         "order_older_than_4_months": "Plus de {extMonths} mois se sont écoulés depuis la date d’achat (clause 4.20).",
@@ -863,7 +933,8 @@
         "voucher": "Ajoutez la date d’achat pour vérifier si le bon se trouve dans le délai légal de {days} jours (clause 4.2). Validité minimale : {certYears} ans pour un certificat de service et {cardYears} ans pour une carte monétaire (clause 6.3).",
         "duplicate": "Un double prélèvement n’est pas une annulation ordinaire. L’équipe vérifiera les paiements (clauses 4.24, 17.5).",
         "noDate": "Ajoutez la date de la séance pour vérifier le délai en jours non chômés selon le chapitre 4.",
-        "sessionOver": "La date de la séance est passée. En cas d’interruption anticipée, l’équipe examinera la demande selon les clauses 4.7, 4.8 et 4.16."
+        "sessionOver": "La date de la séance est passée. En cas d’interruption anticipée, l’équipe examinera la demande selon les clauses 4.7, 4.8 et 4.16.",
+        "forceMajeure": "Les demandes liées à une situation de guerre, aux directives du Commandement du Front Intérieur ou à un cas de force majeure font l'objet d'une évaluation individuelle selon le chapitre 20 et la législation d'urgence applicable (clauses 20.1, 20.2, 20.5, 20.7)."
       },
       "facts": {
         "session": "Séance : {date} à {time}",
@@ -871,7 +942,12 @@
         "orderAge": "Jours depuis l’achat : {days}",
         "freeUntil": "Report gratuit jusqu’au {until}",
         "fullRefundUntil": "Dernier jour d’annulation légale (frais de {feePct} % ou ₪{feeCap}) : {deadline}",
-        "clauses": "Règlement, article {clauses}"
+        "clauses": "Règlement, article {clauses}",
+        "orderDateMissing": "Date d'achat non renseignée — l'éligibilité légale exige également un avis dans les 14 jours suivant l'achat (ou 4 mois selon la clause 4.20). Ajoutez la date d'achat pour une vérification exacte.",
+        "voucherRefundHint": "Si le bon a été acheté dans le délai légal et que vous souhaitez un remboursement monétaire (pas seulement la restauration du bon), choisissez « Un bon cadeau » à l'étape 2 (clause 4.4.1).",
+        "deadlinePassed": "La date limite légale d'annulation était le : {deadline}",
+        "payoutDistance": "Délai légal de remboursement (vente à distance) : sous {payoutDays} jours après réception de l'avis (clause 4.23)",
+        "payoutInPerson": "Délai légal de remboursement (achat sur place) : jusqu'à {payoutInPersonDays} jours ouvrables selon le règl. 4(a) (clause 4.23)"
       },
       "nudge": {
         "title": "Vous préférez garder votre vol ?",
@@ -899,7 +975,10 @@
         "netLabel": "Remboursement net estimé",
         "rescheduleFreeNote": "Report gratuit possible jusqu’au {until} (clause 4.12)",
         "rescheduleFeeNote": "Report possible pour ₪{fee} à moins de {hours}h (clause 4.13)",
-        "alreadyCanceledNote": "Cette commande est déjà annulée ou remboursée — ₪0 restant (clause 4.24)."
+        "alreadyCanceledNote": "Cette commande est déjà annulée ou remboursée — ₪0 restant (clause 4.24).",
+        "alreadyRefundedLabel": "Déjà remboursé sur cette commande (clause 4.24)",
+        "subscriptionUsedLabel": "Valeur des séances effectuées (chapitre 7)",
+        "freeCouponNote": "Les coupons gratuits ou avantages sans contrepartie n'ouvrent pas droit à un remboursement en espèces (clause 4.18)."
       }
     },
     "review": {
@@ -919,7 +998,8 @@
         "orderDate": "Date d’achat",
         "extendedRight": "Droit §14C1",
         "extendedRightYes": "Oui — délai étendu de 4 mois (clause 4.20)",
-        "estimatedRefund": "Remboursement net estimé"
+        "estimatedRefund": "Remboursement net estimé",
+        "subscriptionUsage": "Utilisation du forfait"
       },
       "truth": "Je confirme que les informations fournies sont exactes et complètes.",
       "rules": "Je comprends que ma demande est traitée selon les règles de remboursement et la politique de confidentialité, et que son envoi ne garantit pas un remboursement.",
@@ -971,7 +1051,8 @@
       "rateLimited": "Trop de tentatives. Patientez quelques minutes et réessayez.",
       "invalid": "Certaines informations n’ont pas été acceptées. Vérifiez les champs signalés.",
       "fixFields": "Vérifiez les champs signalés.",
-      "paidIls": "Saisissez un montant valide en shekels (par exemple 690)."
+      "paidIls": "Saisissez un montant valide en shekels (par exemple 690).",
+      "usedSessions": "Saisissez un nombre entier entre 0 et 20."
     }
   },
   "ar": {
@@ -1064,7 +1145,7 @@
       "orderDateLabel": "تاريخ الشراء",
       "orderDateHint": "كما يظهر في الفاتورة أو رسالة التأكيد. أدخلوا رقم الطلب والتاريخ وبريد المشتري للتحقق الفوري.",
       "paidIlsLabel": "المبلغ المدفوع (₪)",
-      "paidIlsHint": "اختياري. يُملأ تلقائيًا عند مطابقة الفاتورة، أو أدخلوه يدويًا لحساب الاسترداد الصافي فورًا.",
+      "paidIlsHint": "اختياري. يُملأ تلقائيا عند مطابقة الفاتورة، أو أدخلوا المبلغ المدفوع فعليا بعد الخصومات والقسائم (البند 4.18).",
       "checkButton": "التحقق من الأهلية ومبلغ الاسترداد",
       "checkingButton": "جارٍ التحقق من الفاتورة...",
       "checkNeedBoth": "أدخلوا رقم الفاتورة/الطلب وتاريخ الشراء والبريد الإلكتروني للمشتري للبحث عن طلبكم.",
@@ -1082,6 +1163,18 @@
           "title": "حضوريًا في مركز المحاكي",
           "hint": "البند 4.6 (لوائح إلغاء المعاملات)"
         }
+      },
+      "subscription": {
+        "legend": "استخدام المسار / الاشتراك (الحساب النسبي وفق الفصل 7)",
+        "audienceLabel": "نوع المسار",
+        "audiences": {
+          "consumer": "مسار رحلات ترفيهي",
+          "pro": "مسار PRO / تحضير لشركات الطيران"
+        },
+        "durationLabel": "مدة الجلسة في المسار",
+        "durationOption": "{minutes} دقيقة (السعر المرجعي {rate})",
+        "usedSessionsLabel": "عدد الجلسات المستخدمة",
+        "usedSessionsHint": "أدخلوا 0 إذا لم تُستخدم أي جلسة. لحساب الاسترداد النسبي وفق البنود 7.3–7.6."
       }
     },
     "verification": {
@@ -1122,6 +1215,10 @@
         "other": {
           "title": "سبب آخر",
           "hint": "أخبرونا بكلماتكم"
+        },
+        "force_majeure": {
+          "title": "حالة طوارئ / تعليمات الجبهة الداخلية",
+          "hint": "حرب أو تعليمات الجبهة الداخلية أو قوة قاهرة (الفصل 20)"
         }
       },
       "messageLabel": "هل هناك ما يجب أن يعرفه الفريق؟",
@@ -1157,7 +1254,7 @@
         },
         "subscription_prorata": {
           "headline": "يُحسب استرداد المسار نسبيًا حسب الجلسات المستخدمة",
-          "body": "يخضع إنهاء مسار الرحلات للفصل 7 (البنود 7.3–7.7، بما في ذلك الإنهاء خلال 3 أيام عمل وفق المادة 13D). يُحتسب الاسترداد وفق الجلسات المقدّمة (الأسعار المرجعية: 30 دقيقة ₪{p30}، 60 دقيقة ₪{p60}، 90 دقيقة ₪{p90})."
+          "body": "يُفحص إنهاء مسار الرحلات وفق الفصل 7 (البنود 7.3–7.7، بما في ذلك الإنهاء خلال 3 أيام عمل وفق المادة 13D). يُقارن الاسترداد بالمبلغ المدفوع وقيمة الجلسات المقدمة فعليا (ترفيهي: 30 دقيقة ₪{p30}، 60 دقيقة ₪{p60}، 90 دقيقة ₪{p90}؛ مسار PRO: 60 دقيقة ₪{pPro60}، 90 دقيقة ₪{pPro90})."
         },
         "manual_review": {
           "headline": "سيراجع أحد أفراد الفريق طلبكم",
@@ -1177,7 +1274,7 @@
         }
       },
       "blockers": {
-        "order_older_than_14_days": "مرّ أكثر من {days} يومًا منذ تاريخ الشراء.",
+        "order_older_than_14_days": "مضى أكثر من {days} يوما على تاريخ الشراء (يمكن لكبار السن 65+ والأشخاص ذوي الإعاقة والقادمين الجدد تحديد حق 4 أشهر في الخطوة 2، البند 4.20).",
         "less_than_2_business_days": "تبقى أقل من {proDays} يومين غير أيام راحة قبل جلسة مهنية (البند 4.5).",
         "session_day_or_later": "الجلسة اليوم أو قد انتهت بالفعل.",
         "order_older_than_4_months": "مرّ أكثر من {extMonths} أشهر منذ تاريخ الشراء (البند 4.20).",
@@ -1188,7 +1285,8 @@
         "voucher": "أضيفوا تاريخ الشراء للتحقق مما إذا كانت القسيمة ضمن فترة الإلغاء القانونية ({days} يومًا، البند 4.2). صلاحية شهادة الخدمة لا تقل عن {certYears} سنوات وبطاقة الهدية النقدية {cardYears} سنوات (البند 6.3).",
         "duplicate": "الخصم المزدوج ليس إلغاءً عاديًا. سيراجع الفريق سجلات الدفع (البندان 4.24 و17.5).",
         "noDate": "أضيفوا تاريخ الجلسة لنتحقق من مهلة أيام العمل غير أيام الراحة وفق الفصل 4.",
-        "sessionOver": "تاريخ الجلسة قد مضى. إذا حضرتم وأنهيتم الجلسة مبكرًا، سيراجع الفريق الطلب وفق البنود 4.7 و4.8 و4.16."
+        "sessionOver": "تاريخ الجلسة قد مضى. إذا حضرتم وأنهيتم الجلسة مبكرًا، سيراجع الفريق الطلب وفق البنود 4.7 و4.8 و4.16.",
+        "forceMajeure": "تُقيَّم الطلبات الناتجة عن الحرب أو تعليمات الجبهة الداخلية أو القوة القاهرة بشكل فردي وفق الفصل 20 وتشريعات الطوارئ السارية (البنود 20.1، 20.2، 20.5، 20.7)."
       },
       "facts": {
         "session": "الجلسة: {date} الساعة {time}",
@@ -1196,7 +1294,12 @@
         "orderAge": "الأيام منذ الشراء: {days}",
         "freeUntil": "تغيير الموعد مجاني حتى {until}",
         "fullRefundUntil": "آخر يوم للإلغاء القانوني (مع رسوم {feePct}% أو ₪{feeCap}): {deadline}",
-        "clauses": "اللوائح، البند {clauses}"
+        "clauses": "اللوائح، البند {clauses}",
+        "orderDateMissing": "لم يُدخل تاريخ الشراء — يتطلب الاسترداد القانوني أيضا إشعارا خلال 14 يوما من الشراء (أو 4 أشهر وفق البند 4.20). أضيفوا تاريخ الشراء لفحص دقيق.",
+        "voucherRefundHint": "إذا تم شراء القسيمة ضمن فترة الإلغاء القانونية وترغبون باسترداد نقدي (وليس فقط إعادة رصيد القسيمة)، اختاروا «قسيمة هدية» في الخطوة 2 للفحص وفق البند 4.4.1.",
+        "deadlinePassed": "كان آخر يوم للإلغاء القانوني: {deadline}",
+        "payoutDistance": "مهلة الاسترداد القانوني (بيع عن بُعد): خلال {payoutDays} يوما من استلام الإشعار (البند 4.23)",
+        "payoutInPerson": "مهلة الاسترداد القانوني (شراء وجاهي): حتى {payoutInPersonDays} أيام عمل وفق اللائحة 4(a) (البند 4.23)"
       },
       "nudge": {
         "title": "هل تفضلون الإبقاء على رحلتكم؟",
@@ -1224,7 +1327,10 @@
         "netLabel": "صافي الاسترداد التقديري",
         "rescheduleFreeNote": "تغيير الموعد مجاني حتى {until} (البند 4.12)",
         "rescheduleFeeNote": "يمكن تغيير الموعد مقابل ₪{fee} لأقل من {hours} ساعة (البند 4.13)",
-        "alreadyCanceledNote": "هذا الطلب ملغى أو مسترد بالكامل بالفعل — الرصيد المتبقي ₪0 (البند 4.24)."
+        "alreadyCanceledNote": "هذا الطلب ملغى أو مسترد بالكامل بالفعل — الرصيد المتبقي ₪0 (البند 4.24).",
+        "alreadyRefundedLabel": "تم استرداده مسبقا في هذا الطلب (البند 4.24)",
+        "subscriptionUsedLabel": "قيمة الجلسات المقدمة (الفصل 7)",
+        "freeCouponNote": "القسائم المجانية أو المزايا دون مقابل لا تمنح حقا في استرداد نقدي (البند 4.18)."
       }
     },
     "review": {
@@ -1244,7 +1350,8 @@
         "orderDate": "تاريخ الشراء",
         "extendedRight": "حق المادة 14C1",
         "extendedRightYes": "نعم — فترة ممتدة 4 أشهر (البند 4.20)",
-        "estimatedRefund": "صافي الاسترداد التقديري"
+        "estimatedRefund": "صافي الاسترداد التقديري",
+        "subscriptionUsage": "استخدام المسار"
       },
       "truth": "أؤكد أن المعلومات التي قدّمتها صحيحة وكاملة.",
       "rules": "أفهم أن طلبي يُعالَج وفق قواعد الاسترداد في اللوائح وسياسة الخصوصية، وأن إرساله لا يضمن استرداد المبلغ.",
@@ -1296,7 +1403,8 @@
       "rateLimited": "محاولات كثيرة جدًا. انتظروا بضع دقائق ثم حاولوا مجددًا.",
       "invalid": "لم يتم قبول بعض التفاصيل. تحققوا من الحقول المحددة.",
       "fixFields": "تحققوا من الحقول المحددة.",
-      "paidIls": "أدخلوا مبلغًا صحيحًا بالشيكل (مثل 690)."
+      "paidIls": "أدخلوا مبلغًا صحيحًا بالشيكل (مثل 690).",
+      "usedSessions": "أدخلوا عددا صحيحا بين 0 و 20."
     }
   },
   "es": {
@@ -1389,7 +1497,7 @@
       "orderDateLabel": "Fecha de compra",
       "orderDateHint": "Tal como aparece en tu factura. Introduce el número de pedido, la fecha y el correo del comprador para verificar al instante.",
       "paidIlsLabel": "Importe pagado (₪)",
-      "paidIlsHint": "Opcional. Se completa automáticamente al localizar la factura, o escríbelo para un cálculo inmediato.",
+      "paidIlsHint": "Opcional. Se completa automáticamente al verificar la factura o indique el importe realmente pagado tras descuentos y cupones (cláusula 4.18).",
       "checkButton": "Comprobar elegibilidad e importe",
       "checkingButton": "Comprobando factura...",
       "checkNeedBoth": "Introduce el número de factura/pedido, la fecha de compra y el correo del comprador para consultar tu pedido.",
@@ -1407,6 +1515,18 @@
           "title": "En persona en el centro del simulador",
           "hint": "Cláusula 4.6 (compras presenciales)"
         }
+      },
+      "subscription": {
+        "legend": "Uso del plan / suscripción (cálculo proporcional, capítulo 7)",
+        "audienceLabel": "Tipo de plan",
+        "audiences": {
+          "consumer": "Plan de vuelos recreativo",
+          "pro": "Plan PRO / preparación para aerolíneas"
+        },
+        "durationLabel": "Duración de cada sesión",
+        "durationOption": "{minutes} min (tarifa de referencia {rate})",
+        "usedSessionsLabel": "Sesiones ya utilizadas",
+        "usedSessionsHint": "Indique 0 si no se ha usado ninguna. Se emplea para el cálculo proporcional según las cláusulas 7.3–7.6."
       }
     },
     "verification": {
@@ -1447,6 +1567,10 @@
         "other": {
           "title": "Otra cosa",
           "hint": "Cuéntenoslo con sus palabras"
+        },
+        "force_majeure": {
+          "title": "Emergencia / directivas del Comando del Frente Interno",
+          "hint": "Guerra, instrucciones de emergencia o fuerza mayor (capítulo 20)"
         }
       },
       "messageLabel": "¿Algo más que el equipo deba saber?",
@@ -1482,7 +1606,7 @@
         },
         "subscription_prorata": {
           "headline": "El reembolso del plan se calcula proporcionalmente a las sesiones usadas",
-          "body": "La cancelación de un plan se rige por el capítulo 7 (cláusulas 7.3–7.7, incluida la terminación en 3 días hábiles según §13D). Se descuentan las sesiones prestadas (tarifas de referencia: 30 min ₪{p30}, 60 min ₪{p60}, 90 min ₪{p90})."
+          "body": "La cancelación de un plan se evalúa según el capítulo 7 (cláusulas 7.3–7.7, incluida la terminación en 3 días hábiles conforme al art. 13D). El cálculo compara el importe pagado con las sesiones prestadas (recreativo: 30 min ₪{p30}, 60 min ₪{p60}, 90 min ₪{p90}; PRO: 60 min ₪{pPro60}, 90 min ₪{pPro90})."
         },
         "manual_review": {
           "headline": "Una persona del equipo lo revisará",
@@ -1502,7 +1626,7 @@
         }
       },
       "blockers": {
-        "order_older_than_14_days": "Han pasado más de {days} días desde la fecha de compra.",
+        "order_older_than_14_days": "Han pasado más de {days} días desde la compra (mayores de 65 años, personas con discapacidad y nuevos inmigrantes pueden marcar el plazo de 4 meses en el paso 2, cláusula 4.20).",
         "less_than_2_business_days": "Quedan menos de {proDays} días no festivos antes de una sesión profesional (cláusula 4.5).",
         "session_day_or_later": "La sesión es hoy o ya ha pasado.",
         "order_older_than_4_months": "Han pasado más de {extMonths} meses desde la fecha de compra (cláusula 4.20).",
@@ -1513,7 +1637,8 @@
         "voucher": "Añade la fecha de compra para comprobar si el vale está dentro del plazo legal de {days} días (cláusula 4.2). Validez mínima: {certYears} años para certificado de servicio y {cardYears} años para tarjeta monetaria (cláusula 6.3).",
         "duplicate": "Un cobro duplicado no es una cancelación ordinaria. El equipo revisará los registros de pago (cláusulas 4.24, 17.5).",
         "noDate": "Añade la fecha de la sesión para comprobar el límite de días no festivos según el capítulo 4.",
-        "sessionOver": "La fecha de la sesión ya pasó. Si asististe y terminaste antes, el equipo lo revisará según las cláusulas 4.7, 4.8 y 4.16."
+        "sessionOver": "La fecha de la sesión ya pasó. Si asististe y terminaste antes, el equipo lo revisará según las cláusulas 4.7, 4.8 y 4.16.",
+        "forceMajeure": "Las solicitudes por guerra, directivas del Comando del Frente Interno o fuerza mayor se evalúan individualmente según el capítulo 20 y la legislación de emergencia aplicable (cláusulas 20.1, 20.2, 20.5, 20.7)."
       },
       "facts": {
         "session": "Sesión: {date} a las {time}",
@@ -1521,7 +1646,12 @@
         "orderAge": "Días desde la compra: {days}",
         "freeUntil": "Cambio gratuito hasta el {until}",
         "fullRefundUntil": "Último día para cancelación legal (tarifa del {feePct} % o ₪{feeCap}): {deadline}",
-        "clauses": "Normas, cláusula {clauses}"
+        "clauses": "Normas, cláusula {clauses}",
+        "orderDateMissing": "No se ingresó la fecha de compra — el reembolso legal también exige aviso dentro de los 14 días posteriores a la compra (o 4 meses según la cláusula 4.20). Añada la fecha para un cálculo exacto.",
+        "voucherRefundHint": "Si el vale se compró dentro del plazo legal y solicita reembolso monetario (no solo restaurar el vale), seleccione «Un vale de regalo» en el paso 2 para evaluarlo bajo la cláusula 4.4.1.",
+        "deadlinePassed": "El último día legal para cancelar fue: {deadline}",
+        "payoutDistance": "Plazo legal de reembolso (venta a distancia): dentro de {payoutDays} días tras el aviso (cláusula 4.23)",
+        "payoutInPerson": "Plazo legal de reembolso (compra presencial): hasta {payoutInPersonDays} días hábiles según el Reg. 4(a) (cláusula 4.23)"
       },
       "nudge": {
         "title": "¿Prefiere conservar su vuelo?",
@@ -1549,7 +1679,10 @@
         "netLabel": "Reembolso neto estimado",
         "rescheduleFreeNote": "Cambio de fecha gratis hasta {until} (cláusula 4.12)",
         "rescheduleFeeNote": "Cambio de fecha por ₪{fee} con menos de {hours} h (cláusula 4.13)",
-        "alreadyCanceledNote": "Este pedido ya fue cancelado o reembolsado — quedan ₪0 (cláusula 4.24)."
+        "alreadyCanceledNote": "Este pedido ya fue cancelado o reembolsado — quedan ₪0 (cláusula 4.24).",
+        "alreadyRefundedLabel": "Ya reembolsado en este pedido (cláusula 4.24)",
+        "subscriptionUsedLabel": "Valor de las sesiones prestadas (capítulo 7)",
+        "freeCouponNote": "Los cupones gratuitos o beneficios sin contraprestación no generan reembolso en efectivo (cláusula 4.18)."
       }
     },
     "review": {
@@ -1569,7 +1702,8 @@
         "orderDate": "Fecha de compra",
         "extendedRight": "Derecho §14C1",
         "extendedRightYes": "Sí — plazo ampliado de 4 meses (cláusula 4.20)",
-        "estimatedRefund": "Reembolso neto estimado"
+        "estimatedRefund": "Reembolso neto estimado",
+        "subscriptionUsage": "Uso del plan"
       },
       "truth": "Confirmo que la información que he dado es veraz y completa.",
       "rules": "Entiendo que mi solicitud se tramita según las normas de reembolso y la política de privacidad, y que enviarla no garantiza un reembolso.",
@@ -1621,7 +1755,8 @@
       "rateLimited": "Demasiados intentos. Espere unos minutos e inténtelo de nuevo.",
       "invalid": "Algunos datos no fueron aceptados. Revise los campos marcados.",
       "fixFields": "Revise los campos marcados.",
-      "paidIls": "Introduce un importe válido en séqueles (por ejemplo 690)."
+      "paidIls": "Introduce un importe válido en séqueles (por ejemplo 690).",
+      "usedSessions": "Introduzca un número entero entre 0 y 20."
     }
   },
   "de": {
@@ -1714,7 +1849,7 @@
       "orderDateLabel": "Kaufdatum",
       "orderDateHint": "Wie auf Ihrer Rechnung angegeben. Bestellnummer, Kaufdatum und Käufer-E-Mail ausfüllen für sofortige Prüfung.",
       "paidIlsLabel": "Bezahlter Betrag (₪)",
-      "paidIlsHint": "Optional. Wird bei gefundener Rechnung automatisch ausgefüllt oder manuell für eine Sofort-Schätzung eingegeben.",
+      "paidIlsHint": "Optional. Wird bei Rechnungsprüfung automatisch ausgefüllt, oder geben Sie den nach Rabatten und Gutscheinen tatsächlich gezahlten Betrag ein (Abschnitt 4.18).",
       "checkButton": "Anspruch & Erstattungsbetrag prüfen",
       "checkingButton": "Rechnung wird geprüft...",
       "checkNeedBoth": "Geben Sie Rechnungs-/Bestellnummer, Kaufdatum und Käufer-E-Mail ein, um Ihre Bestellung abzurufen.",
@@ -1732,6 +1867,18 @@
           "title": "Vor Ort im Simulatorzentrum",
           "hint": "Klausel 4.6 (Vor-Ort-Käufe)"
         }
+      },
+      "subscription": {
+        "legend": "Paketnutzung (anteilige Berechnung nach Kapitel 7)",
+        "audienceLabel": "Pakettyp",
+        "audiences": {
+          "consumer": "Freizeit-Flugpaket",
+          "pro": "PRO-Airline-Vorbereitungspaket"
+        },
+        "durationLabel": "Sitzungsdauer im Paket",
+        "durationOption": "{minutes} Min. (Referenzpreis {rate})",
+        "usedSessionsLabel": "Bereits genutzte Sitzungen",
+        "usedSessionsHint": "0 eingeben, falls ungenutzt. Für die anteilige Berechnung gemäß Abschnitten 7.3–7.6."
       }
     },
     "verification": {
@@ -1772,6 +1919,10 @@
         "other": {
           "title": "Etwas anderes",
           "hint": "Schildern Sie es uns in eigenen Worten"
+        },
+        "force_majeure": {
+          "title": "Notfall / Anweisungen des Heimatfrontkommandos",
+          "hint": "Krieg, behördliche Notfallanordnungen oder höhere Gewalt (Kapitel 20)"
         }
       },
       "messageLabel": "Gibt es noch etwas, das das Team wissen sollte?",
@@ -1807,7 +1958,7 @@
         },
         "subscription_prorata": {
           "headline": "Paket-Erstattung wird anteilig nach genutzten Sessions berechnet",
-          "body": "Die Kündigung von Flugpaketen richtet sich nach Kapitel 7 (Klauseln 7.3–7.7, inkl. Beendigung innerhalb von 3 Werktagen nach §13D). Erbrachte Sessions werden angerechnet (Referenzpreise: 30 Min. ₪{p30}, 60 Min. ₪{p60}, 90 Min. ₪{p90})."
+          "body": "Die Beendigung eines Flugpakets wird nach Kapitel 7 bewertet (Abschnitte 7.3–7.7, einschließlich Beendigung binnen 3 Werktagen nach §13D). Der Schätzbetrag vergleicht den gezahlten Betrag mit erbrachten Sitzungen (Freizeit: 30 Min. ₪{p30}, 60 Min. ₪{p60}, 90 Min. ₪{p90}; PRO: 60 Min. ₪{pPro60}, 90 Min. ₪{pPro90})."
         },
         "manual_review": {
           "headline": "Ein Teammitglied prüft dies persönlich",
@@ -1827,7 +1978,7 @@
         }
       },
       "blockers": {
-        "order_older_than_14_days": "Seit dem Kaufdatum sind mehr als {days} Tage vergangen.",
+        "order_older_than_14_days": "Seit dem Kauf sind mehr als {days} Tage vergangen (Senioren 65+, Menschen mit Behinderung und Neueinwanderer können in Schritt 2 das 4-Monats-Recht aktivieren, Abschnitt 4.20).",
         "less_than_2_business_days": "Bis zu einer professionellen Session verbleiben weniger als {proDays} Tage ohne gesetzliche Ruhetage (Klausel 4.5).",
         "session_day_or_later": "Die Session ist heute oder liegt bereits in der Vergangenheit.",
         "order_older_than_4_months": "Seit dem Kaufdatum sind mehr als {extMonths} Monate vergangen (Klausel 4.20).",
@@ -1838,7 +1989,8 @@
         "voucher": "Geben Sie das Kaufdatum ein, um die {days}-tägige Widerrufsfrist zu prüfen (Klausel 4.2). Mindestgültigkeit: {certYears} Jahre für Leistungsgutscheine und {cardYears} Jahre für Wertgutscheine (Klausel 6.3).",
         "duplicate": "Eine Doppelabbuchung ist keine reguläre Stornierung. Das Team prüft die Zahlungsbelege (Klauseln 4.24, 17.5).",
         "noDate": "Geben Sie das Session-Datum ein, um die Frist nach Kapitel 4 zu prüfen.",
-        "sessionOver": "Das Session-Datum liegt in der Vergangenheit. Bei vorzeitigem Abbruch prüft das Team den Fall nach Klauseln 4.7, 4.8 und 4.16."
+        "sessionOver": "Das Session-Datum liegt in der Vergangenheit. Bei vorzeitigem Abbruch prüft das Team den Fall nach Klauseln 4.7, 4.8 und 4.16.",
+        "forceMajeure": "Anträge aufgrund von Krieg, Anweisungen des Heimatfrontkommandos oder höherer Gewalt werden individuell nach Kapitel 20 und geltendem Notfallrecht geprüft (Abschnitte 20.1, 20.2, 20.5, 20.7)."
       },
       "facts": {
         "session": "Session: {date} um {time}",
@@ -1846,7 +1998,12 @@
         "orderAge": "Tage seit Kauf: {days}",
         "freeUntil": "Kostenlos umbuchbar bis {until}",
         "fullRefundUntil": "Letzter Tag für gesetzliche Stornierung (Gebühr {feePct} % oder ₪{feeCap}): {deadline}",
-        "clauses": "Regeln, Ziffer {clauses}"
+        "clauses": "Regeln, Ziffer {clauses}",
+        "orderDateMissing": "Kein Kaufdatum angegeben — ein gesetzlicher Erstattungsanspruch erfordert zudem eine Mitteilung binnen 14 Tagen ab Kauf (oder 4 Monaten gemäß Abschnitt 4.20). Geben Sie das Kaufdatum für eine genaue Prüfung ein.",
+        "voucherRefundHint": "Wenn der Gutschein innerhalb der gesetzlichen Frist gekauft wurde und Sie eine Gelderstattung (nicht nur die Wiederherstellung des Gutscheins) wünschen, wählen Sie in Schritt 2 „Geschenkgutschein“ (Abschnitt 4.4.1).",
+        "deadlinePassed": "Letzter gesetzlicher Stornierungstag war: {deadline}",
+        "payoutDistance": "Gesetzliche Erstattungsfrist (Fernabsatz): binnen {payoutDays} Tagen ab Mitteilung (Abschnitt 4.23)",
+        "payoutInPerson": "Gesetzliche Erstattungsfrist (Vor-Ort-Kauf): bis zu {payoutInPersonDays} Werktage gemäß Reg. 4(a) (Abschnitt 4.23)"
       },
       "nudge": {
         "title": "Möchten Sie Ihren Flug lieber behalten?",
@@ -1874,7 +2031,10 @@
         "netLabel": "Geschätzte Netto-Erstattung",
         "rescheduleFreeNote": "Kostenlose Umbuchung möglich bis {until} (Klausel 4.12)",
         "rescheduleFeeNote": "Umbuchung für ₪{fee} unter {hours} Std. möglich (Klausel 4.13)",
-        "alreadyCanceledNote": "Diese Bestellung wurde bereits storniert oder vollständig erstattet — ₪0 verbleibend (Klausel 4.24)."
+        "alreadyCanceledNote": "Diese Bestellung wurde bereits storniert oder vollständig erstattet — ₪0 verbleibend (Klausel 4.24).",
+        "alreadyRefundedLabel": "Bereits für diese Bestellung erstattet (Abschnitt 4.24)",
+        "subscriptionUsedLabel": "Wert der erbrachten Sitzungen (Kapitel 7)",
+        "freeCouponNote": "Kostenlose Gutscheine oder unentgeltliche Vorteile begründen keinen Anspruch auf Barauszahlung (Abschnitt 4.18)."
       }
     },
     "review": {
@@ -1894,7 +2054,8 @@
         "orderDate": "Kaufdatum",
         "extendedRight": "§14C1-Anspruch",
         "extendedRightYes": "Ja — erweiterte 4-Monats-Frist (Klausel 4.20)",
-        "estimatedRefund": "Geschätzte Netto-Erstattung"
+        "estimatedRefund": "Geschätzte Netto-Erstattung",
+        "subscriptionUsage": "Paketnutzung"
       },
       "truth": "Ich bestätige, dass meine Angaben wahrheitsgemäß und vollständig sind.",
       "rules": "Mir ist bekannt, dass mein Antrag nach den Erstattungsregeln und der Datenschutzerklärung bearbeitet wird und das Absenden keine Erstattung garantiert.",
@@ -1946,7 +2107,8 @@
       "rateLimited": "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.",
       "invalid": "Einige Angaben wurden nicht akzeptiert. Bitte prüfen Sie die markierten Felder.",
       "fixFields": "Bitte prüfen Sie die markierten Felder.",
-      "paidIls": "Geben Sie einen gültigen Betrag in Schekel ein (z. B. 690)."
+      "paidIls": "Geben Sie einen gültigen Betrag in Schekel ein (z. B. 690).",
+      "usedSessions": "Geben Sie eine ganze Zahl zwischen 0 und 20 ein."
     }
   }
 }

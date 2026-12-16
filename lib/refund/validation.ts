@@ -1,5 +1,10 @@
 import { isCalendarDate } from '@/lib/utils';
-import type { RefundProductKind, RefundReason } from './policy';
+import type {
+  RefundProductKind,
+  RefundReason,
+  SubscriptionAudience,
+  SubscriptionSessionMinutes,
+} from './policy';
 
 /**
  * Field rules shared by the browser form (inline validation) and the server schema.
@@ -14,7 +19,16 @@ export const REFUND_FIELD_LIMITS = {
   phoneMax: 32,
   messageMax: 1_000,
   maxPaidIls: 100_000,
+  maxUsedSessions: 20,
 } as const;
+
+export const SUBSCRIPTION_AUDIENCES = ['consumer', 'pro'] as const satisfies readonly SubscriptionAudience[];
+export const SUBSCRIPTION_MINUTES_BY_AUDIENCE: Readonly<
+  Record<SubscriptionAudience, readonly SubscriptionSessionMinutes[]>
+> = {
+  consumer: [30, 60, 90],
+  pro: [60, 90],
+};
 
 const ORDER_REFERENCE_PATTERN = /^#?[A-Za-z0-9][A-Za-z0-9 _\-./#]*$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -24,11 +38,11 @@ const PAID_ILS_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 
 /** Which reasons make sense for which product, in display order. */
 export const REFUND_REASONS_BY_KIND: Readonly<Record<RefundProductKind, readonly RefundReason[]>> = {
-  flight: ['change_of_plans', 'illness', 'centre_fault', 'duplicate_payment', 'other'],
-  pro_flight: ['change_of_plans', 'illness', 'centre_fault', 'duplicate_payment', 'other'],
+  flight: ['change_of_plans', 'illness', 'centre_fault', 'force_majeure', 'duplicate_payment', 'other'],
+  pro_flight: ['change_of_plans', 'illness', 'centre_fault', 'force_majeure', 'duplicate_payment', 'other'],
   voucher: ['gift_voucher', 'duplicate_payment', 'other'],
-  voucher_booking: ['change_of_plans', 'illness', 'centre_fault', 'gift_voucher', 'other'],
-  subscription: ['subscription', 'illness', 'centre_fault', 'duplicate_payment', 'other'],
+  voucher_booking: ['change_of_plans', 'illness', 'centre_fault', 'force_majeure', 'gift_voucher', 'other'],
+  subscription: ['subscription', 'illness', 'centre_fault', 'force_majeure', 'duplicate_payment', 'other'],
 };
 
 export function reasonFitsProduct(kind: RefundProductKind, reason: RefundReason): boolean {
@@ -102,4 +116,17 @@ export function parsePaidIls(value: string): number | null {
 export function checkPaidIls(value: string): FieldErrorCode | null {
   if (!value.trim()) return null;
   return parsePaidIls(value) === null ? 'invalid' : null;
+}
+
+/** Parses an optional non-negative integer count of used subscription sessions (`0`..`20`). */
+export function parseUsedSessionsCount(value: string): number | null {
+  const cleaned = value.trim();
+  if (!/^\d{1,2}$/.test(cleaned)) return null;
+  const parsed = Number(cleaned);
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= REFUND_FIELD_LIMITS.maxUsedSessions ? parsed : null;
+}
+
+export function checkUsedSessionsCount(value: string): FieldErrorCode | null {
+  if (!value.trim()) return null;
+  return parseUsedSessionsCount(value) === null ? 'invalid' : null;
 }

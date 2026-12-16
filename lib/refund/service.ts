@@ -83,6 +83,13 @@ export const refundSubmissionSchema = z
       z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm.').optional()
     ),
     reason: z.enum(REFUND_REASONS),
+    subscription: z
+      .object({
+        audience: z.enum(['consumer', 'pro']),
+        sessionMinutes: z.union([z.literal(30), z.literal(60), z.literal(90)]),
+        usedSessionsCount: z.number().int().min(0).max(L.maxUsedSessions),
+      })
+      .optional(),
     message: z.preprocess(blankToUndefined, z.string().trim().max(L.messageMax).optional()),
     acceptedTruth: z.literal(true, 'Confirm that the information is true.'),
     acceptedRules: z.literal(true, 'Confirm that you accept the refund rules.'),
@@ -93,6 +100,13 @@ export const refundSubmissionSchema = z
     }
     if (value.sessionTime && !value.sessionDate) {
       context.addIssue({ code: 'custom', path: ['sessionDate'], message: 'Add the session date as well.' });
+    }
+    if (value.subscription?.audience === 'pro' && value.subscription.sessionMinutes === 30) {
+      context.addIssue({
+        code: 'custom',
+        path: ['subscription', 'sessionMinutes'],
+        message: 'PRO tracks use 60-minute or 90-minute sessions.',
+      });
     }
   });
 
@@ -116,6 +130,11 @@ export interface StoredRefundRequest {
   phone: string;
   sessionDate: string | null;
   sessionTime: string | null;
+  subscriptionUsage: {
+    audience: 'consumer' | 'pro';
+    sessionMinutes: 30 | 60 | 90;
+    usedSessionsCount: number;
+  } | null;
   verification: RefundVerification;
   message: string | null;
   language: RefundLanguage;
@@ -222,6 +241,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
   let verification: RefundVerification = 'unverified';
   let resolvedOrderDate = submission.orderDate ?? null;
   let resolvedPaidIls = submission.paidIls ?? null;
+  let resolvedAlreadyRefundedIls = 0;
   let resolvedSessionDate = submission.sessionDate ?? null;
   let resolvedSessionTime = submission.sessionTime ?? null;
   let alreadyCanceled = false;
@@ -234,6 +254,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
         verification = 'wix_verified';
         resolvedOrderDate = lookup.orderDate;
         resolvedPaidIls = lookup.paidIls;
+        resolvedAlreadyRefundedIls = lookup.alreadyRefundedIls;
         alreadyCanceled = lookup.alreadyCanceled;
         if (lookup.sessionDate) {
           const submittedDateChanged = Boolean(submission.sessionDate && submission.sessionDate !== lookup.sessionDate);
@@ -252,6 +273,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
 
   const purchaseChannel: RefundPurchaseChannel = submission.purchaseChannel ?? 'distance';
   const extendedConsumerRight = submission.extendedConsumerRight ?? false;
+  const subscriptionUsage = submission.productKind === 'subscription' ? (submission.subscription ?? null) : null;
 
   const evaluation = evaluateRefundEligibility({
     productKind: submission.productKind,
@@ -260,12 +282,22 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     reason: submission.reason,
     orderDate: resolvedOrderDate,
     paidIls: resolvedPaidIls,
+    alreadyRefundedIls: resolvedAlreadyRefundedIls > 0 ? resolvedAlreadyRefundedIls : null,
     alreadyCanceled,
     sessionDateTime: resolvedSessionDate
       ? resolvedSessionTime
         ? `${resolvedSessionDate}T${resolvedSessionTime}`
         : resolvedSessionDate
       : null,
+    ...(subscriptionUsage && resolvedPaidIls !== null
+      ? {
+          subscription: {
+            paidIls: resolvedPaidIls,
+            audience: subscriptionUsage.audience,
+            usedSessions: { [subscriptionUsage.sessionMinutes]: subscriptionUsage.usedSessionsCount },
+          },
+        }
+      : {}),
     requestedAt: now,
   });
   if (verification === 'unverified' && !evaluation.staff.flags.includes('order_not_verified')) {
@@ -316,6 +348,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     phone: submission.phone,
     sessionDate: resolvedSessionDate,
     sessionTime: resolvedSessionTime,
+    subscriptionUsage,
     verification,
     message: submission.message ?? null,
     language: submission.language,

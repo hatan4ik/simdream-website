@@ -1,12 +1,11 @@
 import { calendarDaysBetween, israelLocalToInstant, israelTimeOf, israelToday } from '@/lib/scheduler/israel-clock';
 import { addDaysToYmd, isCalendarDate } from '@/lib/utils';
+import { judgeSubscription, judgeVoucher, judgeVoucherBooking, type Verdict } from './eligibility-products';
 import { addMonthsToYmd, subtractIsraelNonRestDays } from './israel-non-rest-days';
 import {
   computeCancellationFee,
-  computeSubscriptionRefund,
   REFUND_POLICY,
   type RefundBlocker,
-  type RefundCoverage,
   type RefundEligibilityInput,
   type RefundEvaluation,
   type RefundFacts,
@@ -28,16 +27,6 @@ interface Session {
   date: string;
   time: string;
   assumed: boolean;
-}
-
-interface Verdict {
-  outcome: RefundOutcome;
-  clauses: string[];
-  coverage: RefundCoverage;
-  alsoPossible?: RefundOutcome[];
-  blockers?: RefundBlocker[];
-  amounts?: RefundEvaluation['amounts'];
-  flags?: RefundStaffFlag[];
 }
 
 const fromInstant = (instant: Date, assumed: boolean): Session => ({
@@ -83,8 +72,12 @@ function resolvePaidIls(value: RefundEligibilityInput['paidIls']): number | null
 
 function requiredNonRestDaysFor(kind: RefundProductKind, channel: RefundPurchaseChannel): number | null {
   const { fullRefund } = REFUND_POLICY;
-  if (kind === 'pro_flight') return fullRefund.minBusinessDaysBeforeSession;
-  if (kind === 'flight') {
+  if (kind === 'pro_flight') {
+    return channel === 'in_person'
+      ? fullRefund.inPersonLeisureMinNonRestDays
+      : fullRefund.minBusinessDaysBeforeSession;
+  }
+  if (kind === 'flight' || kind === 'voucher_booking') {
     return channel === 'in_person' ? fullRefund.inPersonLeisureMinNonRestDays : fullRefund.leisureMinNonRestDays;
   }
   return null;
@@ -92,11 +85,8 @@ function requiredNonRestDaysFor(kind: RefundProductKind, channel: RefundPurchase
 
 function baseClauseFor(kind: 'flight' | 'pro_flight', channel: RefundPurchaseChannel): string {
   const { fullRefund } = REFUND_POLICY;
-  return kind === 'pro_flight'
-    ? fullRefund.proClause
-    : channel === 'in_person'
-      ? fullRefund.inPersonClause
-      : fullRefund.clause;
+  if (channel === 'in_person') return fullRefund.inPersonClause;
+  return kind === 'pro_flight' ? fullRefund.proClause : fullRefund.clause;
 }
 
 const earlier = (a: string | null, b: string | null): string | null => (a && b ? (a < b ? a : b) : (a ?? b));
@@ -105,76 +95,9 @@ const unique = <T>(items: T[]): T[] => [...new Set(items)];
 function priorityFor(outcome: RefundOutcome, reason: RefundReason, facts: RefundFacts): RefundPriority {
   const upcoming = facts.hoursUntilSession !== null && facts.hoursUntilSession > 0;
   if (upcoming && (facts.hoursUntilSession as number) < REFUND_POLICY.urgentWithinHours) return 'urgent';
-  if (outcome === 'centre_fault_review' || reason === 'duplicate_payment') return 'high';
+  if (outcome === 'centre_fault_review' || reason === 'duplicate_payment' || reason === 'force_majeure') return 'high';
   if (outcome === 'no_refund_window' && !upcoming) return 'low';
   return 'normal';
-}
-
-function judgeVoucher(facts: RefundFacts, paidIls: number | null): Verdict {
-  const { fullRefund, response } = REFUND_POLICY;
-  const windowCode = facts.extendedConsumerRightApplied ? 'order_older_than_4_months' : 'order_older_than_14_days';
-
-  if (facts.orderWithinRefundWindow === true) {
-    const breakdown = computeCancellationFee(paidIls);
-    return {
-      outcome: 'full_refund_possible',
-      clauses: facts.extendedConsumerRightApplied
-        ? ['4.2', fullRefund.extendedRightClause, fullRefund.cancellationFeeClause, response.clause]
-        : ['4.2', fullRefund.cancellationFeeClause, response.clause],
-      coverage: 'explicit',
-      amounts: {
-        cancellationFeePercent: fullRefund.cancellationFeePercent,
-        cancellationFeeCapIls: fullRefund.cancellationFeeCapIls,
-        ...(breakdown ?? {}),
-      },
-    };
-  }
-  if (facts.orderWithinRefundWindow === false) {
-    return {
-      outcome: 'voucher_valid_no_refund',
-      clauses: ['4.2', '6.3', '6.7'],
-      coverage: 'explicit',
-      blockers: [windowCode],
-      flags: [windowCode],
-    };
-  }
-  return { outcome: 'manual_review', clauses: ['4.2', '6.3'], coverage: 'partial', flags: ['order_date_unknown'] };
-}
-
-function judgeVoucherBooking(reason: RefundReason, facts: RefundFacts): Verdict {
-  const { freeReschedule, rescheduleFee, noRefund, endedEarly, voucherBooking } = REFUND_POLICY;
-  if (facts.sessionDate === null) {
-    return {
-      outcome: 'voucher_booking_restore',
-      clauses: [...voucherBooking.clauses, voucherBooking.lateClause],
-      coverage: 'partial',
-      flags: ['voucher_booking_slot_cancel', 'session_date_missing'],
-    };
-  }
-  if (facts.sessionStarted) {
-    return reason === 'other'
-      ? { outcome: 'manual_review', clauses: [voucherBooking.lateClause, noRefund.clause, endedEarly.clause], coverage: 'partial', flags: ['voucher_booking_slot_cancel', 'session_passed'] }
-      : { outcome: 'no_refund_window', clauses: [voucherBooking.lateClause, noRefund.clause], coverage: 'explicit', blockers: ['session_day_or_later'], flags: ['voucher_booking_slot_cancel', 'session_passed'] };
-  }
-  const freeWindow = (facts.hoursUntilSession as number) >= freeReschedule.minHoursBeforeSession;
-  if (!freeWindow || facts.sessionIsToday) {
-    return {
-      outcome: 'no_refund_window',
-      clauses: [voucherBooking.lateClause, voucherBooking.rescheduleClause, noRefund.clause, rescheduleFee.clause],
-      coverage: 'explicit',
-      alsoPossible: ['reschedule_fee'],
-      ...(facts.sessionIsToday ? { blockers: ['session_day_or_later'] as RefundBlocker[] } : {}),
-      amounts: { rescheduleFeeIls: rescheduleFee.amountIls },
-      flags: ['voucher_booking_slot_cancel'],
-    };
-  }
-  return {
-    outcome: 'voucher_booking_restore',
-    clauses: [...voucherBooking.clauses, freeReschedule.clause],
-    coverage: 'explicit',
-    alsoPossible: ['reschedule_free'],
-    flags: ['voucher_booking_slot_cancel'],
-  };
 }
 
 function judgeUpcomingFlight(kind: 'flight' | 'pro_flight', facts: RefundFacts, paidIls: number | null): Verdict {
@@ -194,10 +117,10 @@ function judgeUpcomingFlight(kind: 'flight' | 'pro_flight', facts: RefundFacts, 
 
   const baseClause = baseClauseFor(kind, facts.purchaseChannel);
   const noticeBlocker: RefundBlocker =
-    kind === 'pro_flight'
-      ? 'less_than_2_business_days'
-      : facts.purchaseChannel === 'in_person'
-        ? 'within_14_non_rest_days'
+    facts.purchaseChannel === 'in_person'
+      ? 'within_14_non_rest_days'
+      : kind === 'pro_flight'
+        ? 'less_than_2_business_days'
         : 'within_7_non_rest_days';
   const windowCode = facts.extendedConsumerRightApplied ? 'order_older_than_4_months' : 'order_older_than_14_days';
 
@@ -245,7 +168,7 @@ function judgeUpcomingFlight(kind: 'flight' | 'pro_flight', facts: RefundFacts, 
 
 function judge(input: RefundEligibilityInput, facts: RefundFacts, paidIls: number | null): Verdict {
   const { reason, productKind } = input;
-  const { noRefund, endedEarly, subscription, centreFault, freeReschedule, duplicatePayment } = REFUND_POLICY;
+  const { noRefund, endedEarly, centreFault, freeReschedule, duplicatePayment, forceMajeure } = REFUND_POLICY;
 
   if (input.alreadyCanceled) {
     return {
@@ -271,18 +194,18 @@ function judge(input: RefundEligibilityInput, facts: RefundFacts, paidIls: numbe
   if (reason === 'duplicate_payment') {
     return { outcome: 'manual_review', clauses: [...duplicatePayment.clauses], coverage: 'explicit', flags: ['duplicate_charge'] };
   }
-  if (productKind === 'subscription') {
-    const computed = computeSubscriptionRefund(input.subscription);
+  if (reason === 'force_majeure') {
     return {
-      outcome: 'subscription_prorata',
-      clauses: [...subscription.clauses],
+      outcome: 'manual_review',
+      clauses: [...forceMajeure.clauses],
       coverage: 'explicit',
-      amounts: computed ? { subscription: computed } : {},
-      flags: computed ? [] : ['subscription_check_used_sessions'],
+      amounts: paidIls !== null ? { paidIls } : {},
+      flags: ['force_majeure'],
     };
   }
+  if (productKind === 'subscription') return judgeSubscription(input, facts, paidIls);
   if (productKind === 'voucher') return judgeVoucher(facts, paidIls);
-  if (productKind === 'voucher_booking') return judgeVoucherBooking(reason, facts);
+  if (productKind === 'voucher_booking') return judgeVoucherBooking(reason, facts, paidIls);
 
   const baseClause = baseClauseFor(productKind, facts.purchaseChannel);
   if (facts.sessionDate === null) {
@@ -311,6 +234,7 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
   const session = resolveSession(input.sessionDateTime);
   const orderDate = resolveOrderDate(input.orderDate);
   const paidIls = resolvePaidIls(input.paidIls);
+  const alreadyRefundedIls = resolvePaidIls(input.alreadyRefundedIls);
   const requiredNonRestDays = requiredNonRestDaysFor(input.productKind, purchaseChannel);
 
   const daysSinceOrder = orderDate ? calendarDaysBetween(orderDate, requestedOn) : null;
@@ -321,19 +245,18 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
     : null;
   const orderWithinRefundWindow = orderWindowDeadline === null ? null : requestedOn <= orderWindowDeadline;
   const hoursUntil = session ? (session.instant.getTime() - requestedAt.getTime()) / HOUR_MS : null;
-  // Clauses 4.3 & 4.6 (leisure): cancellation excluded *within* the 7 (remote) or 14 (in-person)
-  // non-rest days before the session, so notice must be strictly before that day (`<= dayN - 1`).
-  // Clause 4.5 (PRO / non-leisure): at least 2 non-rest days before (`<= day2`).
+  // Clauses 4.3 & 4.6 (leisure / on-premises / voucher booking): strictly before the 7 or 14 non-rest-day window (`<= dayN - 1`).
+  // Clause 4.5 (distance PRO / non-leisure): at least 2 non-rest days before (`<= day2`).
   const lastNonRestDayToCancel =
     session && requiredNonRestDays !== null
-      ? input.productKind === 'pro_flight'
+      ? input.productKind === 'pro_flight' && purchaseChannel === 'distance'
         ? subtractIsraelNonRestDays(session.date, requiredNonRestDays)
         : addDaysToYmd(subtractIsraelNonRestDays(session.date, requiredNonRestDays), -1)
       : null;
   const sessionStarted = hoursUntil !== null && hoursUntil <= 0;
 
   const fullRefundDeadline =
-    input.productKind === 'voucher'
+    input.productKind === 'voucher' || input.productKind === 'subscription'
       ? orderWindowDeadline
       : requiredNonRestDays !== null
         ? earlier(lastNonRestDayToCancel, orderWindowDeadline)
@@ -371,13 +294,23 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
   if (extendedConsumerRight) flags.add('protected_consumer_14c1');
   if (purchaseChannel === 'in_person') flags.add('in_person_purchase');
 
+  const clauses = [...verdict.clauses];
+  const amounts: RefundEvaluation['amounts'] = { ...(verdict.amounts ?? {}) };
+  if (verdict.outcome === 'full_refund_possible' && paidIls === 0) {
+    clauses.push(REFUND_POLICY.freeCoupon.clause);
+  }
+  if (alreadyRefundedIls !== null && alreadyRefundedIls > 0 && verdict.outcome !== 'already_refunded') {
+    amounts.alreadyRefundedIls = alreadyRefundedIls;
+    clauses.push('4.24');
+  }
+
   return {
     outcome: verdict.outcome,
     alsoPossible: verdict.alsoPossible ?? [],
-    clauses: unique(verdict.clauses),
+    clauses: unique(clauses),
     refundBlockers: verdict.blockers ?? [],
     coverage: verdict.coverage,
-    amounts: verdict.amounts ?? {},
+    amounts,
     facts,
     staff: { priority: priorityFor(verdict.outcome, input.reason, facts), flags: [...flags] },
     needsStaffConfirmation: true,
