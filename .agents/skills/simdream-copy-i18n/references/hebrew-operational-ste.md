@@ -16,7 +16,7 @@ Distilled from `g4lb/asd-ste100-hebrew-skill` (aerospace ASD-STE100 adapted for 
    - Target **≤ 16–20 words** per instructional sentence.
    - Maximum **one** `ש-` relative clause per sentence. Split compound conditions into numbered steps or bullet points.
 4. **Gender-neutral operational instructions:** Use plural imperative/present (`בחרו תאריך`, `הגיעו 5 דקות לפני השעה`) or infinitive notices (`יש להגיע 5 דקות לפני המועד`) consistently across a form or section.
-5. **Preserve legal & safety hedges verbatim:** Never soften or drop conditions (`בכפוף לזמינות`, `לפחות 24 שעות מראש`, `ללא כפל מבצעים`, `הטיסה בסימולטור אינה נצברת כשעות טיסה רשמיות`). Never renumber `/rules` clauses (`1–15`).
+5. **Preserve legal & safety hedges verbatim:** Never soften or drop conditions (`בכפוף לזמינות`, `לפחות 24 שעות מראש`, `ללא כפל מבצעים`, `הטיסה בסימולטור אינה נצברת כשעות טיסה רשמיות`). Never renumber `/rules` chapters (`1–24`, `2026.12.2 Rev2`).
 
 ## 2. Mandatory Hebrew Technical Formatting
 

@@ -63,7 +63,7 @@ Treat each as a hypothesis the first time you run the study; the repository and 
 
 ### Environment
 
-- Image `mcr.microsoft.com/playwright:v1.65.2-noble` (matches `package.json`, pinned by `tests/unit/repo-hygiene.test.ts`). Copy the source without `node_modules`, `.next`, `.next-test` and `.crm-migration` (a `tar` pipe works), run `npm ci`, and start `next dev -p 3111` against live staging.
+- Image `mcr.microsoft.com/playwright:v1.65.2-noble` (matches `package.json`, pinned by `tests/unit/repo-and-qa-hygiene.test.ts`). Copy the source without `node_modules`, `.next`, `.next-test` and `.crm-migration` (a `tar` pipe works), run `npm ci`, and start `next dev -p 3111` against live staging.
 - `lib/wix/config.ts` reads `wix.config.json` only when `NODE_ENV=production`, so under `next dev` pass explicitly: `NEXT_PUBLIC_WIX_CLIENT_ID` (the staging appId from `wix.config.json`), `WIX_SITE_ID=317b0c6d-6608-499a-bb3c-b1c37650e460`, a narrow `WIX_BOOKINGS_READ_API_KEY`, `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, `WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED=false`, `ALLOW_IN_MEMORY_STORE=false`.
 - Verify `GET http://127.0.0.1:3111/api/slots?date=<future empty date>&packageId=pkg-captain-60&duration=60` returns Wix authority and its raw candidates agree with live Time Slots V2 before any order.
 - Importing repository libraries under `tsx` needs a `server-only` stub in the git-ignored `node_modules`.
@@ -77,7 +77,7 @@ Treat each as a hypothesis the first time you run the study; the repository and 
 
 **Phase 0: empty-day baseline (read-only, 0 orders).** For 14 consecutive empty future days, query `/api/slots?date=&duration=30|45|60|90|120` and raw Wix Time Slots V2 through the Wix MCP. Record per duration and weekday: the start list, cadence, first and last start, offered count, theoretical maximum from the measured window, the gap between them, and any app-vs-Wix disagreement.
 
-**Phase 1: deterministic simulation (0 orders).** Write `simulate.ts` over synthetic Time Slots intervals and explicit `CONFIRMED` Wix interval fixtures using the real `normalizeWixAvailability()` and `filterCapacityPreservingStarts()` policy (`tests/unit/wix-capacity-preserving-availability.test.ts`). Do not recreate bookings from availability holes. Compare only documented customer-choice strategies against the policy; it is not a revenue or package-mix optimizer.
+**Phase 1: deterministic simulation (0 orders).** Write `simulate.ts` over synthetic Time Slots intervals and explicit `CONFIRMED` Wix interval fixtures using the real `normalizeWixAvailability()` and `filterCapacityPreservingStarts()` policy (`tests/unit/wix-availability-and-reader.test.ts`). Do not recreate bookings from availability holes. Compare only documented customer-choice strategies against the policy; it is not a revenue or package-mix optimizer.
 
 Mixes: A 100% 30m; B 100% 45m (report unused evening and Wednesday-Saturday capacity, and B+ with 60m after 18:00); C 100% 60m; D 100% 90m; E realistic (40% 60m, 25% 90m, 20% 30m, 10% 45m, 5% 120m); F1 60m + 1 add-on on 100% and 35% of bookings (live promo bump-up); F2 counterfactual additive add-ons without tier snapping; G adversarial alternation of long and short; H seeded-random consumer mix with 0/1/2 add-ons; I PRO mix (40/40/20); J 100% 120m.
 

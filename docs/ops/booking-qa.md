@@ -2,7 +2,7 @@
 
 End-to-end checks of booking and ordering on **SimDream-Staging** (`https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com`). They place real, zero-total orders, compare what the site offers with an independent oracle, and read the results back from Wix. The testbed is run by hand or by the [`booking-qa`](../../.claude/agents/booking-qa.md) agent. It is not part of `npm run test:all` or CI: it creates real bookings, and each one sends a Wix confirmation e-mail.
 
-Code: [`scripts/booking-qa/`](../../scripts/booking-qa/). The hygiene and oracle self-checks are in `tests/unit/booking-qa-testbed.test.ts`.
+Code: [`scripts/booking-qa/`](../../scripts/booking-qa/). The hygiene and oracle self-checks are in `tests/unit/repo-and-qa-hygiene.test.ts`.
 
 ## Ground rules
 
