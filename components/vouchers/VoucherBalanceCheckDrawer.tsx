@@ -93,7 +93,7 @@ export function VoucherBalanceCheckDrawer() {
                   value={lookupCode}
                   onChange={(e) => setLookupCode(e.target.value)}
                   placeholder={t.vouchers.balanceInputPlaceholder}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-sm focus:outline-none focus:border-sky-500"
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-base sm:text-sm focus:outline-none focus:border-sky-500"
                   dir="ltr"
                 />
               </div>

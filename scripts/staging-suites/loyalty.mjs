@@ -8,7 +8,14 @@
  *   npm run test:staging:docker -- --suite=loyalty
  */
 import { chromium } from 'playwright';
-import { resolveStagingBaseUrl, sleep, with429Retry as sharedWith429Retry } from './shared.mjs';
+import {
+  attachStaticAssetCache,
+  createStaticAssetCache,
+  openStagingPage,
+  resolveStagingBaseUrl,
+  sleep,
+  with429Retry as sharedWith429Retry,
+} from './shared.mjs';
 
 const PAUSE_MS = 700;
 const EVIL_ORIGIN = 'https://evil.example';
@@ -98,6 +105,7 @@ async function checkApiSecurityMatrix(base, apiRequest, logResult) {
 
 async function checkPublicPlacementAndLegal(base, browser, logResult) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await attachStaticAssetCache(context, base, createStaticAssetCache());
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   const consoleErrors = [];
@@ -111,13 +119,12 @@ async function checkPublicPlacementAndLegal(base, browser, logResult) {
     await sleep(PAUSE_MS);
     consoleErrors.length = 0;
     pageErrors.length = 0;
-    const response = await with429Retry(
-      () => page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' }),
-      () => page.goto('about:blank')
-    );
-    await page
-      .waitForFunction(() => !document.documentElement.hasAttribute('data-language-pending'), null, { timeout: 20_000 })
-      .catch(() => undefined);
+    const response = await openStagingPage(base, page, path, {
+      onRetry: () => {
+        consoleErrors.length = 0;
+        pageErrors.length = 0;
+      },
+    });
     return response?.status() ?? 0;
   };
 

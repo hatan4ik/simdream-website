@@ -217,11 +217,13 @@ export function displaySnapshot(
 export function useGoogleReviewsFeed(): {
   snapshot: LiveGoogleReviewsSnapshot;
   loadingMore: boolean;
+  loadMoreFailed: boolean;
   loadMore: () => void;
 } {
   const { language, languageResolved } = useLanguage();
   const [snapshot, setSnapshot] = useState<LiveGoogleReviewsSnapshot>(() => displaySnapshot(null, language));
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
   const activeLanguageRef = useRef(language);
   activeLanguageRef.current = language;
 
@@ -234,6 +236,7 @@ export function useGoogleReviewsFeed(): {
       if (mounted) setSnapshot(displaySnapshot(nextSnapshot, language));
     };
     setLoadingMore(false);
+    setLoadMoreFailed(false);
     setSnapshot(displaySnapshot(null, language));
     void loadGoogleReviews(false, language).then(apply);
 
@@ -252,12 +255,19 @@ export function useGoogleReviewsFeed(): {
   const loadMore = () => {
     if (!languageResolved || loadingMore || !snapshot.hasMore || !snapshot.nextPage) return;
     const requestedLanguage = language;
+    const previousCount = snapshot.reviews.length;
     setLoadingMore(true);
+    setLoadMoreFailed(false);
     void loadNextGoogleReviewsPage(requestedLanguage)
       .then((updated) => {
-        if (updated && activeLanguageRef.current === requestedLanguage) {
-          setSnapshot(displaySnapshot(updated, requestedLanguage));
+        if (activeLanguageRef.current !== requestedLanguage) return;
+        if (!updated) {
+          setLoadMoreFailed(true);
+          return;
         }
+        const nextSnapshot = displaySnapshot(updated, requestedLanguage);
+        setSnapshot(nextSnapshot);
+        setLoadMoreFailed(nextSnapshot.reviews.length <= previousCount);
       })
       .finally(() => {
         if (activeLanguageRef.current === requestedLanguage) {
@@ -266,5 +276,5 @@ export function useGoogleReviewsFeed(): {
       });
   };
 
-  return { snapshot, loadingMore, loadMore };
+  return { snapshot, loadingMore, loadMoreFailed, loadMore };
 }

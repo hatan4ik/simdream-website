@@ -168,12 +168,12 @@ async function ensureGbpPage(
   targetPage: number,
   nowMs: number
 ): Promise<GbpWindowState | null> {
-  // Keep advancing an active GBP window by 1 page across a 06:00/17:00 rollover until page=1 opens the new window.
+  // Keep advancing an active GBP window across a 06:00/17:00 rollover until page=1 opens the new window.
   const reuseWindow = Boolean(gbpWindow && (gbpWindow.windowId === windowId || targetPage > 1));
   if (reuseWindow && gbpWindow) {
     if (targetPage <= gbpWindow.rawPages.length || gbpWindow.exhausted) return gbpWindow;
-    if (targetPage > gbpWindow.rawPages.length + 1 || gbpRetryAfterMs > nowMs) return gbpWindow;
-  } else if (targetPage > 1 || gbpRetryAfterMs > nowMs) {
+    if (gbpRetryAfterMs > nowMs) return gbpWindow;
+  } else if (gbpRetryAfterMs > nowMs) {
     return gbpWindow;
   }
   // Guard cold starts, boundary refreshes, and same-window pagination against concurrent stampedes.
@@ -194,19 +194,24 @@ async function ensureGbpPage(
       };
 
   try {
-    const nextIndex = working.rawPages.length;
-    if (nextIndex < targetPage && !working.exhausted) {
+    // Walk pages sequentially up to targetPage so a cold Cloudflare isolate can fulfill ?page=2+.
+    const boundedTarget = Math.min(targetPage, MAX_REVIEWS_PAGES);
+    while (working.rawPages.length < boundedTarget && !working.exhausted) {
+      const nextIndex = working.rawPages.length;
       const prevToken = nextIndex === 0 ? null : working.rawPages[nextIndex - 1]?.nextPageToken ?? null;
       if (nextIndex > 0 && !prevToken) {
         working.exhausted = true;
-      } else {
-        const { overallRating, totalReviewsCount, page } = await fetchNextNonEmptyGbpPage(config, prevToken, nowMs, deadlineMs);
-        if (overallRating > 0) working.overallRating = overallRating;
-        if (totalReviewsCount > 0) working.totalReviewsCount = totalReviewsCount;
-        working.rawPages[nextIndex] = page;
-        if (!page.nextPageToken || working.rawPages.length >= MAX_REVIEWS_PAGES) {
-          working.exhausted = true;
-        }
+        break;
+      }
+      if (Date.now() > deadlineMs) {
+        throw new GoogleReviewsSourceError('Google Business Profile pagination exceeded time budget.');
+      }
+      const { overallRating, totalReviewsCount, page } = await fetchNextNonEmptyGbpPage(config, prevToken, nowMs, deadlineMs);
+      if (overallRating > 0) working.overallRating = overallRating;
+      if (totalReviewsCount > 0) working.totalReviewsCount = totalReviewsCount;
+      working.rawPages[nextIndex] = page;
+      if (!page.nextPageToken || working.rawPages.length >= MAX_REVIEWS_PAGES) {
+        working.exhausted = true;
       }
     }
     gbpWindow = working;

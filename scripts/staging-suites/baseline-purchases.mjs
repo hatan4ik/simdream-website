@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { resolveStagingBaseUrl } from './shared.mjs';
+import { openStagingPage, resolveStagingBaseUrl } from './shared.mjs';
 import {
   ADDON_COLD,
   ADDON_EU,
@@ -7,9 +7,11 @@ import {
   ADDON_OBS,
   NEXT_SAT,
   NEXT_SUN,
+  fillPilot,
   printSuiteSummary,
   runBrowserCase,
   selectCalendarDate,
+  submitAndWait,
   waitReady,
 } from './browser-helpers.mjs';
 
@@ -33,50 +35,18 @@ async function advanceWizard(page, { hebrew = false, addons = [] } = {}) {
   if (await directPilotBtn.isVisible().catch(() => false)) await directPilotBtn.click();
 }
 
-async function fillPilotByLabel(
-  page,
-  { hebrew = false, name = 'Nat Nat', email = 'nat-v1296@gmail.com', phone = '0547773074', birthDate = '2000-11-11', notes = '' } = {}
-) {
-  await page.getByLabel(hebrew ? /שם מלא של הטייס/ : /Pilot Full Name/).fill(name);
-  await page.getByLabel(hebrew ? /דוא״ל למשלוח אישור ההזמנה/ : /Pilot Email/).fill(email);
-  await page.getByLabel(hebrew ? /מספר טלפון נייד/ : /Phone Number/).fill(phone);
-  const dob = page.locator('input[type="date"]').first();
-  if (await dob.count()) await dob.fill(birthDate);
-  if (notes) {
-    const notesEl = page.locator('textarea').first();
-    if (await notesEl.count()) await notesEl.fill(notes);
-  }
-  const cbs = page.locator('input[type="checkbox"]:visible');
-  for (let i = 0; i < (await cbs.count()); i += 1) {
-    if (!(await cbs.nth(i).isChecked())) await cbs.nth(i).check();
-  }
-}
-
-async function proceedAndWait(page, { hebrew = false } = {}) {
-  const startUrl = page.url();
-  const btn = page
-    .getByRole('button', { name: hebrew ? /^מעבר לתשלום מאובטח/ : /^Proceed to Secure Checkout/ })
-    .first();
-  await btn.click();
-  await Promise.race([
-    page.waitForURL((u) => u.toString() !== startUrl, { timeout: 25_000 }).catch(() => null),
-    page.locator('[role="alert"]').filter({ hasText: /\S+/ }).first().waitFor({ state: 'visible', timeout: 25_000 }).catch(() => null),
-  ]);
-  await page.waitForTimeout(1000);
-}
-
 export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
   const BASE_URL = resolveStagingBaseUrl(baseUrl);
   const results = [];
   const runCase = (name, expect, fn, extra = {}) =>
-    runBrowserCase(browser, results, name, fn, { defaultTimeout: 15_000, expect, ...extra });
+    runBrowserCase(browser, results, name, fn, { baseUrl: BASE_URL, defaultTimeout: 15_000, expect, ...extra });
 
   // 1. Stale Wix Member session auto-recovery + edge.wixapis.com CSP check
   await runCase(
     '01. Stale Wix member session tokens + Birthday 2000-11-11 (auto-recovers & no CSP error)',
     { type: 'checkout-id' },
     async (page) => {
-      await page.goto(`${BASE_URL}/en/book`, { waitUntil: 'domcontentloaded' });
+      await openStagingPage(BASE_URL, page, '/en/book');
       await page.evaluate(() => {
         window.sessionStorage.setItem(
           'simdream_wix_member_tokens',
@@ -89,31 +59,31 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await waitReady(page);
       await advanceWizard(page);
-      await fillPilotByLabel(page, { email: 'nat-v1296+c01@gmail.com' });
-      await proceedAndWait(page);
+      await fillPilot(page, { email: 'nat-v1296+c01@gmail.com', birthDate: '2000-11-11' });
+      await submitAndWait(page);
     }
   );
 
   // 2–3. Hebrew Wizard & EN Wizard + 2 add-ons + Birthday
   await runCase('02. /book (Hebrew Wizard) + Nat Nat + 0547773074 + Birthday 2000-11-11', { type: 'checkout-id' }, async (page) => {
-    await page.goto(`${BASE_URL}/book`, { waitUntil: 'domcontentloaded' });
+    await openStagingPage(BASE_URL, page, '/book');
     await waitReady(page);
     await advanceWizard(page, { hebrew: true });
-    await fillPilotByLabel(page, { hebrew: true, email: 'nat-v1296+c02@gmail.com' });
-    await proceedAndWait(page, { hebrew: true });
+    await fillPilot(page, { email: 'nat-v1296+c02@gmail.com', birthDate: '2000-11-11' });
+    await submitAndWait(page);
   });
 
   await runCase('03. /en/book + 2 add-ons + Birthday 2000-11-11 (no false coupon alert)', { type: 'checkout-id' }, async (page) => {
-    await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
+    await openStagingPage(BASE_URL, page, '/en/book?package=captains-command-60');
     await waitReady(page);
     await advanceWizard(page, { addons: [ADDON_COLD, ADDON_EU] });
-    await fillPilotByLabel(page, { email: 'nat-v1296+c03@gmail.com' });
-    await proceedAndWait(page);
+    await fillPilot(page, { email: 'nat-v1296+c03@gmail.com', birthDate: '2000-11-11' });
+    await submitAndWait(page);
   });
 
   // 4–5. Hebrew & EN Express Shop 1-Page + 2 add-ons
   await runCase('04. /book (Hebrew Express Shop 1-Page) + 2 add-ons + Birthday 2000-11-11', { type: 'checkout-id' }, async (page) => {
-    await page.goto(`${BASE_URL}/book`, { waitUntil: 'domcontentloaded' });
+    await openStagingPage(BASE_URL, page, '/book');
     await waitReady(page);
     await page.getByRole('button', { name: 'חנות מהירה (עמוד אחד)' }).click();
     await page.waitForTimeout(400);
@@ -122,20 +92,20 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
       await addBtns.nth(0).click();
       await addBtns.nth(1).click();
     }
-    await fillPilotByLabel(page, { hebrew: true, email: 'nat-v1296+c04@gmail.com' });
-    await proceedAndWait(page, { hebrew: true });
+    await fillPilot(page, { email: 'nat-v1296+c04@gmail.com', birthDate: '2000-11-11' });
+    await submitAndWait(page);
   });
 
   await runCase('05. /en/book (Express Shop 1-Page) + 2 add-ons', { type: 'checkout-id' }, async (page) => {
-    await page.goto(`${BASE_URL}/en/book`, { waitUntil: 'domcontentloaded' });
+    await openStagingPage(BASE_URL, page, '/en/book');
     await waitReady(page);
     await page.getByRole('button', { name: 'Express Shop View (1-Page)' }).click();
     await page.waitForTimeout(400);
     const addBtns = page.getByRole('button', { name: /Add to Flight/ });
     await addBtns.nth(0).click();
     await addBtns.nth(1).click();
-    await fillPilotByLabel(page, { email: 'nat-v1296+c05@gmail.com', birthDate: '1990-05-15' });
-    await proceedAndWait(page);
+    await fillPilot(page, { email: 'nat-v1296+c05@gmail.com', birthDate: '1990-05-15' });
+    await submitAndWait(page);
   });
 
   // 6–12. Catalog packages matrix
@@ -158,7 +128,7 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
 
   for (const c of catalogCases) {
     await runCase(c.name, { type: 'checkout-id' }, async (page) => {
-      await page.goto(`${BASE_URL}/en/book?package=${c.pkg}`, { waitUntil: 'domcontentloaded' });
+      await openStagingPage(BASE_URL, page, `/en/book?package=${c.pkg}`);
       await waitReady(page);
       if (c.date) await selectCalendarDate(page, c.date).catch(() => null);
       if (c.lastSlot) {
@@ -167,14 +137,14 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
         if (count > 0) await slotBtns.nth(count - 1).click();
       }
       await advanceWizard(page, { addons: c.addons ?? [] });
-      await fillPilotByLabel(page, { email: c.email, birthDate: '1990-05-15', notes: c.notes ?? '' });
-      await proceedAndWait(page);
+      await fillPilot(page, { email: c.email, birthDate: '1990-05-15', notes: c.notes ?? '' });
+      await submitAndWait(page);
     });
   }
 
   // 13. Weekend Saturday + hatan4ik@gmail.com
   await runCase('13. Saturday + Cold & Dark + exact hatan4ik@gmail.com', { type: 'checkout-id' }, async (page) => {
-    await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
+    await openStagingPage(BASE_URL, page, '/en/book?package=captains-command-60');
     await waitReady(page);
     const sat = page.locator(`[data-calendar-date="${NEXT_SAT}"]`);
     if (await sat.isVisible().catch(() => false)) {
@@ -182,8 +152,8 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
       await page.waitForTimeout(800);
     }
     await advanceWizard(page, { addons: [ADDON_COLD] });
-    await fillPilotByLabel(page, { email: 'hatan4ik@gmail.com', birthDate: '2000-11-11' });
-    await proceedAndWait(page);
+    await fillPilot(page, { email: 'hatan4ik@gmail.com', birthDate: '2000-11-11' });
+    await submitAndWait(page);
   });
 
   // 14. Mobile 390x844 Hebrew + Back -> Proceed Retry
@@ -191,17 +161,17 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
     '14. Mobile 390x844 /book Hebrew + Back -> Retry',
     { type: 'checkout-id' },
     async (page) => {
-      await page.goto(`${BASE_URL}/book`, { waitUntil: 'domcontentloaded' });
+      await openStagingPage(BASE_URL, page, '/book');
       await waitReady(page);
       await advanceWizard(page, { hebrew: true });
-      await fillPilotByLabel(page, { hebrew: true, email: 'nat-v1296+c14@gmail.com', birthDate: '1990-05-15' });
-      await proceedAndWait(page, { hebrew: true });
+      await fillPilot(page, { email: 'nat-v1296+c14@gmail.com', birthDate: '1990-05-15' });
+      await submitAndWait(page);
       if (!page.url().includes('/checkout?checkoutId=')) return;
       await page.goBack({ waitUntil: 'domcontentloaded' });
       await waitReady(page);
       await advanceWizard(page, { hebrew: true });
-      await fillPilotByLabel(page, { hebrew: true, email: 'nat-v1296+c14@gmail.com', birthDate: '1990-05-15' });
-      await proceedAndWait(page, { hebrew: true });
+      await fillPilot(page, { email: 'nat-v1296+c14@gmail.com', birthDate: '1990-05-15' });
+      await submitAndWait(page);
     },
     { viewport: { width: 390, height: 844 } }
   );
@@ -214,28 +184,28 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
   ];
   for (const g of guardCases) {
     await runCase(g.name, { type: 'guard', pattern: g.pattern }, async (page) => {
-      await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
+      await openStagingPage(BASE_URL, page, '/en/book?package=captains-command-60');
       await waitReady(page);
       await advanceWizard(page);
-      await fillPilotByLabel(page, { ...g.pilot, birthDate: '1990-05-15' });
-      await proceedAndWait(page);
+      await fillPilot(page, { ...g.pilot, birthDate: '1990-05-15' });
+      await submitAndWait(page);
     });
   }
 
   // 16. Gifts & Gift Cards /en/gifts & /gifts
   await runCase('16a. /en/gifts Gift Card checkout', { type: 'checkout-id' }, async (page) => {
-    await page.goto(`${BASE_URL}/en/gifts`, { waitUntil: 'domcontentloaded' });
+    await openStagingPage(BASE_URL, page, '/en/gifts');
     await page.getByPlaceholder('e.g. Aviad Stern').fill('Recipient Nat');
     await page.getByPlaceholder('aviad@example.com').fill('recipient-v1296@example.com');
     await page.getByPlaceholder('e.g. Danielle Cohen').fill('Nat Nat');
     await page.getByPlaceholder('danielle@example.com').fill('nat-v1296+gc@gmail.com');
     await page.getByPlaceholder('+972-54-123-4567').fill('0547773074');
     await page.locator('input[id$="-consent-rules"]:visible').first().check();
-    await proceedAndWait(page);
+    await submitAndWait(page);
   });
 
   await runCase('16b. /gifts (Hebrew) Gift Card checkout', { type: 'checkout-id' }, async (page) => {
-    await page.goto(`${BASE_URL}/gifts`, { waitUntil: 'domcontentloaded' });
+    await openStagingPage(BASE_URL, page, '/gifts');
     const inputs = page.locator('form input:visible');
     await inputs.nth(0).fill('יעד נסיון');
     await inputs.nth(1).fill('recipient-he-v1296@example.com');
@@ -243,7 +213,7 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
     await inputs.nth(3).fill('nat-v1296+gche@gmail.com');
     await inputs.nth(4).fill('0547773074');
     await page.locator('input[id$="-consent-rules"]:visible').first().check();
-    await proceedAndWait(page, { hebrew: true });
+    await submitAndWait(page);
   });
 
   return printSuiteSummary('SUMMARY', results);

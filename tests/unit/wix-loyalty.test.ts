@@ -463,6 +463,40 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     await expect(convertWixLoyaltyCreditsToCoupon({ memberId: 'm-fo', contactId: 'c-fo', scope: 'flight', amountIls: 100, idempotencyKey: 'k-skew' })).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
     await expect(convertWixLoyaltyCreditsToCoupon({ memberId: 'm-fo', contactId: 'c-fo', scope: 'flight', amountIls: 100 })).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
   });
+
+  it('deduplicates concurrent same-key conversions within an isolate so only one coupon POST executes', async () => {
+    stubManagedWixEnv();
+    resetLoyaltyTestCaches();
+    let releaseCreate!: () => void;
+    let createCalls = 0;
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-conc', contactId: 'c-conc', revision: '2', tier: { name: 'Fleet Captain' }, balance: 4000 }),
+      loyaltyTransactions: [],
+      loyaltyCouponsQuery: [],
+      loyaltyRewards: MOCK_WIX_REWARDS,
+      loyaltyCouponsCreate: () => {
+        createCalls += 1;
+        return new Promise<Response>((resolve) => {
+          releaseCreate = () => resolve(jsonResponse({ coupon: { id: 'lc-conc', status: 'ACTIVE', couponReference: { code: 'WIX-CONC-1' } } }));
+        });
+      },
+    });
+
+    const first = convertWixLoyaltyCreditsToCoupon({ memberId: 'm-conc', contactId: 'c-conc', scope: 'flight', amountIls: 200, idempotencyKey: 'same-concurrent-key' });
+    const second = convertWixLoyaltyCreditsToCoupon({ memberId: 'm-conc', contactId: 'c-conc', scope: 'flight', amountIls: 200, idempotencyKey: 'same-concurrent-key' });
+    const settled = Promise.allSettled([first, second]);
+    await vi.waitFor(() => expect(createCalls).toBe(1));
+    releaseCreate();
+
+    const [r1, r2] = await settled;
+    expect(createCalls).toBe(1);
+    const fulfilled = [r1, r2].filter((r) => r.status === 'fulfilled');
+    const rejected = [r1, r2].filter((r) => r.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(fulfilled[0]?.status === 'fulfilled' && fulfilled[0].value.code).toBe('WIX-CONC-1');
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]?.status === 'rejected' && rejected[0].reason).toBeInstanceOf(WixLoyaltyDuplicateConversionError);
+  });
 });
 
 describe('Fixed-shekel claims, pricing provider, guest benefits, member copy & client claim cache', () => {
@@ -539,6 +573,7 @@ describe('Fixed-shekel claims, pricing provider, guest benefits, member copy & c
 
   it('POST /api/wix/loyalty/claim rollback 409 resilience retries once without stale revision', async () => {
     vi.resetModules();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     const adjustCalls: Array<Record<string, unknown>> = [];
     class MockErr extends Error { constructor(m: string, readonly status?: number) { super(m); } }
     vi.doMock('@/lib/security/same-origin', () => ({ rejectCrossOrigin: () => null }));
@@ -570,6 +605,41 @@ describe('Fixed-shekel claims, pricing provider, guest benefits, member copy & c
       expect(adjustCalls[0]).toMatchObject({ amount: -1500, revision: '4', requireRevision: true });
       expect(adjustCalls[1]).toMatchObject({ amount: 1500, revision: '5' });
       expect(adjustCalls[2]).not.toHaveProperty('revision');
+    } finally {
+      vi.useRealTimers();
+      for (const m of ['@/lib/security/same-origin', '@/lib/security/throttle', '@/lib/auth/request-auth', '@/lib/wix/loyalty-config', '@/lib/wix/birthday-pricing-server', '@/lib/wix/loyalty']) vi.doUnmock(m);
+    }
+  });
+
+  it('POST /api/wix/loyalty/claim rejects past and beyond-horizon flightDate with 400 and zero Wix fetch calls', async () => {
+    vi.resetModules();
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const getAccountSpy = vi.fn();
+    vi.doMock('@/lib/security/same-origin', () => ({ rejectCrossOrigin: () => null }));
+    vi.doMock('@/lib/security/throttle', async (o) => ({ ...(await o<typeof import('@/lib/security/throttle')>()), throttleRequest: vi.fn().mockResolvedValue(null) }));
+    vi.doMock('@/lib/auth/request-auth', async (o) => {
+      const a = await o<typeof import('@/lib/auth/request-auth')>();
+      const reqAuth = vi.fn().mockResolvedValue({ id: 'mem-horizon', email: 'captain@example.com', emailVerified: true, contactId: 'contact-horizon', provider: 'wix' as const });
+      return { ...a, requireAuthenticatedUser: reqAuth, requireVerifiedMember: (r: Request, m: Parameters<typeof a.requireVerifiedMember>[1]) => a.requireVerifiedMember(r, m, reqAuth) };
+    });
+    vi.doMock('@/lib/wix/loyalty-config', () => ({ isWixLoyaltyFlagEnabled: () => true }));
+    vi.doMock('@/lib/wix/birthday-pricing-server', () => ({ getWixBirthdayPricingProviderConfig: () => CONFIG, issueWixLoyaltyPricingClaimToken: vi.fn() }));
+    vi.doMock('@/lib/wix/loyalty', async (o) => ({ ...(await o<typeof import('@/lib/wix/loyalty')>()), getWixLoyaltyAccountByContactId: getAccountSpy }));
+    try {
+      const { POST } = await import('@/app/api/wix/loyalty/claim/route');
+      for (const flightDate of ['2020-01-01', '2099-01-01']) {
+        const res = await POST(
+          new Request('https://simdream.co.il/api/wix/loyalty/claim', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: 'https://simdream.co.il' },
+            body: JSON.stringify({ packageId: 'pkg-captain-60', flightDate, startTime: '11:00', email: 'captain@example.com', redeemIls: 150 }),
+          })
+        );
+        expect(res.status).toBe(400);
+      }
+      expect(getAccountSpy).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       for (const m of ['@/lib/security/same-origin', '@/lib/security/throttle', '@/lib/auth/request-auth', '@/lib/wix/loyalty-config', '@/lib/wix/birthday-pricing-server', '@/lib/wix/loyalty']) vi.doUnmock(m);
     }

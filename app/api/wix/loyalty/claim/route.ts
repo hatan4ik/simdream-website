@@ -21,7 +21,8 @@ import {
   REDEEM_MIN_POINTS,
   type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
-import { isPrimeTimeSlot } from '@/lib/scheduler/israel-clock';
+import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
+import { israelToday, isPrimeTimeSlot } from '@/lib/scheduler/israel-clock';
 import { packageAllowsAddons, packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
 import { isCalendarDate } from '@/lib/utils';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
@@ -106,6 +107,13 @@ export function POST(request: Request) {
       const serviceId = wixServiceIdFor(packageId);
       if (!slotTariff || !pkg || !serviceId || !isEligibleLoyaltyPackage(packageId)) {
         return json({ error: 'Selected package or departure is not eligible for Crew Club Flight Points.' }, 400);
+      }
+      const today = israelToday();
+      if (flightDate < today) {
+        return json({ error: 'Past dates cannot be booked.' }, 400);
+      }
+      if (isBeyondBookingHorizon(flightDate, today)) {
+        return json({ error: BOOKING_HORIZON_MESSAGE }, 400);
       }
 
       const isOffPeak = isCrewClubOffPeakDeparture(flightDate, startTime);
