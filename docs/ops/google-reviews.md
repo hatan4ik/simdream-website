@@ -27,9 +27,9 @@ When live review data is available:
   - A 15-second concurrent boundary-refresh cooldown (`LIVE_INFLIGHT_COOLDOWN_MS`) serves the previous window to concurrent callers instead of fanning out.
   - A window seals only when Cloud Translation succeeds for every configured language (`translationsComplete !== false`); otherwise, or on upstream error, a 5-minute retry backoff (`LIVE_ERROR_RETRY_BACKOFF_MS`) activates while retaining the previous window.
 - **HTTP caching & throttling (`app/api/reviews/route.ts`):**
-  - Throttled under `reviews-ip` (`60/1m` per IP, `300/1m` shared).
+  - Throttled under `reviews-ip` in `lib/security/throttle.ts` (`60/1m` per IP, `300/1m` shared; `#710`).
   - Returns `Cache-Control: public, s-maxage=1800, stale-while-revalidate=3600` when populated and translated; returns `Cache-Control: no-store` when `reviews.length === 0` or `translationsComplete === false`.
-  - Cold-page requests clamp to at most one uncached page per request.
+  - Cold-isolate requests for `?page=2+` walk pages sequentially up to `Math.min(targetPage, MAX_REVIEWS_PAGES)` bounded by `deadlineMs` (`#710`) so multi-isolate Workers fulfill paginated loads without returning `overallRating: 0`.
 - **Credential redaction:** Upstream errors throw sanitized `GoogleReviewsSourceError` instances that strip `?key=...` query strings and OAuth secrets before logging.
 
 ## 4. Data Sources & Translation
@@ -41,7 +41,7 @@ Active when all five server-only OAuth env vars are set (`GOOGLE_BUSINESS_PROFIL
 - [`lib/reviews/google-business-profile-source.ts`](../../lib/reviews/google-business-profile-source.ts) calls `GET https://mybusiness.googleapis.com/v4/accounts/{accountId}/locations/{locationId}/reviews?pageSize=50&orderBy=updateTime%20desc` using a plain-value per-isolate OAuth token cache (60s expiry margin, single 401 retry).
 - Strips inline `(Translated by Google) / (Original)` wrappers to preserve original text, skips up to 3 consecutive star-only pages, and paginates up to `MAX_REVIEWS_PAGES = 25` (1,250 reviews).
 - Translations run lazily per `(page, language)` via Google Cloud Translation Basic v2 (`lib/reviews/review-translation.ts`, chunked at 50 segments/request) and are cached per window (LRU-28).
-- In the browser, `LiveMetarBar` loads page 1 on mount and appends subsequent pages via `IntersectionObserver` plus an accessible `Load more reviews` button (`data-google-reviews-load-more`).
+- In the browser, `LiveMetarBar` loads page 1 on mount, appends subsequent pages via `IntersectionObserver` (gated on `!loadMoreFailed` to stop auto-refire loops on failure or zero-row pages, `#710`) plus an accessible `Load more reviews` button (`data-google-reviews-load-more`), and closes the dropdown on outside `pointerdown` clicks (`#710`).
 - **One-time owner setup:** After GBP API approval, run `node scripts/google-business-profile-auth.mjs` locally with the SimDream GBP owner account to mint the refresh token and discover Account/Location IDs, then set the five env vars via `wix env set`.
 
 ### Fallback: Legacy Place Details API (newest 5 reviews)

@@ -26,7 +26,7 @@ Never duplicate or guess prices, durations, denominations, percentages, hours, p
 | **Birthday Discount** | `lib/discounts/birthday/constants.ts` | Recreational only; verify eligible packages, percentages, eligibility window (relative to the **flight date**), and pilot age bounds from constants. |
 | **Facility Details & Hours** | `lib/config/facility-info.ts` | Derive street address, transit directions, phone, email, and operating hours (advance booking required) from the registry. |
 | **Operational, Age, Reschedule & Refund Policies** | `lib/legal/policy-constants.ts` | Derive pilot/cardholder age rules, arrival buffer, late-arrival rules, free-reschedule cutoff, late-reschedule fee, and refund eligibility (`/refund` unlisted form only) from constants. |
-| **SimDream Crew Club (Loyalty & Referrals)** | `lib/loyalty/` & `docs/LOYALTY_PROGRAM_SPEC.md` | Points **never expire**; verify earn/redeem rates, Crew Ranks, voucher tiers, Friend Gift Card, Cockpit Perks, and Wingman Referral terms from code/spec. |
+| **SimDream Crew Club (Loyalty & Referrals)** | `lib/loyalty/` & `docs/specs/loyalty.md` | Points **never expire**; verify earn/redeem rates, Crew Ranks, voucher tiers, Friend Gift Card, Cockpit Perks, and Wingman Referral terms from code/spec. |
 
 ### Canonical Gift Taxonomy (7 Locales) & Platform Debranding
 - **Hub / Nav:** **Gifts & Gift Cards** (`/gifts`; permanent `301` redirects from `/vouchers`, `/:lang/vouchers`, `/לקנות-כמתנה`).
@@ -35,10 +35,10 @@ Never duplicate or guess prices, durations, denominations, percentages, hours, p
 - **Product 2:** **Digital Gift Card** (stored NIS cash tender).
 - **Checkout Input (`/book`):** **Gift Code or Promo Code** (keeps Crew Club loyalty vouchers and `/rules` legal definitions distinct).
 - **Internal Platform Debranding & Terminology:** Never expose the internal `"Wix"` platform brand in customer-facing copy across any of the 7 locales (the sole exception is mandatory third-party hosting/sub-processor disclosure of `Wix.com` in `/privacy-policy`). Internally: **Promo Code / Loyalty Voucher** = Coupon (discount code; enforces No Double Discounts), and **Digital Gift Card** = stored NIS cash tender.
-- **No Double Discounts (`/rules` 8.1):** Only one offer applies per booking (Birthday OR PromoCode OR 45m Promo OR Flight Track OR Loyalty Redemption).
+- **No Double Discounts (`/rules` Clause `16.2`):** Only one offer applies per booking (Birthday OR PromoCode OR 45m Promo OR Flight Track OR Loyalty Redemption).
 
 ### Brand vs. Legal Entity Rule
-- **Customer-facing copy (all marketing, booking & UX surfaces):** **Sim Dream** (or **Sim Dream Israel**).
+- **Customer-facing copy (all marketing, booking & UX surfaces):** **SimDream** (or **SimDream Israel** — one word, never `Sim Dream`).
 - **Legal footer & `/rules` ONLY:** **`Simulation Systems (Israel) Sim Dream LTD`** (`מערכות הדמיה סימולטורים (ישראל) סיםדרים בע״מ`) · Reg. `516651031` — with a localized registration label (`en`: `Reg. No.`, `ru`: `Рег. №`, `fr`: `N° d’enregistrement`, `ar`: `رقم التسجيل`, `es`: `Reg. N.º`, `de`: `Reg.-Nr.`) and **ZERO Hebrew `ח.פ.` on non-Hebrew pages**.
 
 ---
@@ -65,5 +65,5 @@ NEVER write, imply, or translate any of the following:
 | :--- | :--- | :--- | :--- |
 | **1. Consumer & Gift Buyers** | `/`, `/experiences`, `/gifts`, `/about`, `/subscriptions` | Warm, vivid, grounded spoken register. Concrete 737 MAX sensory detail (70 tons, motorized throttles, captain beside you, 2 free jumpseats). | Never sound poetic/cheesy; never inject PRO jargon (`SOP`, `QRH`, `V1`, `Raw Data`, `ATPL`, airline interviews) on `/subscriptions`. |
 | **2. Anxious Flyers** | `/fear-of-flying` | Calm, unhurried, reassuring, plain-spoken demystification of how the aircraft, sounds, and redundancy work. | Never use clinical/medical cure language; never push extreme-weather or engine-failure adrenaline copy. |
-| **3. Pilots, Cadets & Operational / Legal** | `/pro`, `/ground-school`, `/book`, `/rules`, `/privacy-policy`, UI errors | Crisp operational precision (ASD-STE100 style): active voice, one instruction per sentence, exact ICAO terms, zero tourist hype. | Never link PRO pilots to consumer `/subscriptions`; never renumber legal clauses `1–15`; never bury prerequisites. |
+| **3. Pilots, Cadets & Operational / Legal** | `/pro`, `/ground-school`, `/book`, `/rules`, `/privacy-policy`, UI errors | Crisp operational precision (ASD-STE100 style): active voice, one instruction per sentence, exact ICAO terms, zero tourist hype. | Never link PRO pilots to consumer `/subscriptions`; never renumber legal chapters `1–24` (`2026.12.2 Rev2`); never bury prerequisites. |
 | **4. Value Seekers & Returning Flyers** | `/offers`, `/dashboard`, Loyalty / Referral copy | Transparent, plain-spoken math (`1 ₪ → 1 Flight Point`, `10 pts = ₪1`, `One offer per booking`, `Never expires`). | Never hardcode registry numbers in copy files that expect placeholders; never use trick phrasing or fake urgency. |

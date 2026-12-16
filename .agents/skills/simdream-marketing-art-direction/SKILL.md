@@ -53,4 +53,4 @@ Make approved marketing sections tactile and alive using authentic, rights-clear
 
 Motion is optional and non-essential: prefer CSS-only `transform`/`opacity` or a performance-safe, poster-first HTML5 `<video>` (following the multimedia rules above), visible without JavaScript, and guarded by `motion-safe:` or `prefers-reduced-motion`. Never delay, hide, or reorder content, headings, imagery, or CTAs.
 
-For an approved change, add contract-focused regression coverage and run `npm run test:quick` and `npm run docs:verify`. For visual work, run the relevant accessibility, usability, and visual suites; check 320px through 1920px, LTR and RTL, all themes and Cockpit tones. Run `npm run test:all` before calling feature work complete. Update visual baselines only after intentional review.
+For an approved change, add contract-focused regression coverage and run `npm run test:quick` and `npm run docs:verify`. For visual work, run the relevant accessibility, usability, and E2E suites; check 320px through 1920px, LTR and RTL, all themes and Cockpit tones. Run `npm run test:all` before calling feature work complete.
