@@ -63,6 +63,19 @@ function apiErrorKey(
   return (typeof data?.error === 'string' && known.get(data.error)) || fallback;
 }
 
+const ISRAEL_TZ_NAME_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Jerusalem',
+  timeZoneName: 'short',
+});
+
+function israelTimeZoneLabel(ymd: string): 'IST' | 'IDT' {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!match) return 'IST';
+  const noonUtc = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
+  const tzPart = ISRAEL_TZ_NAME_FORMATTER.formatToParts(noonUtc).find((part) => part.type === 'timeZoneName')?.value ?? '';
+  return tzPart === 'IDT' || tzPart === 'GMT+3' || tzPart === 'UTC+3' ? 'IDT' : 'IST';
+}
+
 function formatMissionDate(ymd: string, language: Language): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
   if (!match) return formatDate(ymd);
@@ -238,7 +251,7 @@ export function DashboardView({ initialLanguage, initialVouchersCopy }: Dashboar
         })()}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 tabular-nums">
           <span>{formatMissionDate(booking.bookingDate, language)}</span>
-          <span className="font-mono" dir="ltr">{booking.startTime}–{booking.endTime} IST</span>
+          <span className="font-mono" dir="ltr">{booking.startTime}–{booking.endTime} {israelTimeZoneLabel(booking.bookingDate)}</span>
           <span>{copy.durationMinutes.replace('{minutes}', String(booking.durationMinutes))}</span>
         </div>
       </div>

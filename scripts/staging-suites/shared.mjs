@@ -110,7 +110,7 @@ export async function attachStaticAssetCache(context, base, cache) {
 
 /** Opens a staging page with retry on both document and same-origin subresource HTTP 429s. */
 export async function openStagingPage(base, page, path, { onRetry } = {}) {
-  await with429Retry(
+  return with429Retry(
     async () => {
       let subresource429 = null;
       const onResponse = (response) => {

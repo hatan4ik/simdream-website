@@ -197,6 +197,79 @@ describe('Google reviews browser data', () => {
     expect(afterEmpty?.reviews.map((r) => r.id)).toEqual(['r1']);
   });
 
+  it('sets loadMoreFailed on failed or zero-add pagination so observers do not loop, and clears it on manual retry', async () => {
+    vi.resetModules();
+    const states: unknown[] = [];
+    const refs: Array<{ current: unknown }> = [];
+    let stateIdx = 0;
+    let refIdx = 0;
+    vi.doMock('react', () => ({
+      useState: (init: unknown) => {
+        const idx = stateIdx++;
+        if (idx >= states.length) states.push(typeof init === 'function' ? (init as () => unknown)() : init);
+        return [
+          states[idx],
+          (next: unknown) => {
+            states[idx] = typeof next === 'function' ? (next as (prev: unknown) => unknown)(states[idx]) : next;
+          },
+        ];
+      },
+      useRef: (init: unknown) => {
+        const idx = refIdx++;
+        if (idx >= refs.length) refs.push({ current: init });
+        return refs[idx];
+      },
+      useEffect: () => undefined,
+    }));
+    vi.doMock('@/lib/i18n/language-context', () => ({
+      useLanguage: () => ({ language: 'en', languageResolved: true }),
+    }));
+    const waitDone = () => vi.waitFor(() => expect(render().loadingMore).toBe(false));
+    let render!: () => ReturnType<(typeof import('@/lib/reviews/use-google-reviews'))['useGoogleReviewsFeed']>;
+    try {
+      const hookMod = await import('@/lib/reviews/use-google-reviews');
+      hookMod.resetGoogleReviewsHookForTests();
+      const fetchSpy = vi
+        .fn()
+        .mockResolvedValueOnce(respond(feed({ reviews: [REVIEW], hasMore: true, nextPage: 2 })))
+        .mockResolvedValueOnce(respond({ error: 'upstream down' }, 500))
+        .mockResolvedValueOnce(respond({ overallRating: 0, totalReviewsCount: 250, directReviewsUrl: 'https://google.test/reviews', reviews: [] }))
+        .mockResolvedValueOnce(respond(feed({ reviews: [{ ...REVIEW, id: 'r2', author: 'Noam' }], hasMore: false, nextPage: null })));
+      vi.stubGlobal('fetch', fetchSpy);
+
+      await hookMod.loadGoogleReviews(false, 'en');
+      render = () => {
+        stateIdx = 0;
+        refIdx = 0;
+        return hookMod.useGoogleReviewsFeed();
+      };
+
+      expect(render().loadMoreFailed).toBe(false);
+
+      // Failed HTTP 500 pagination sets loadMoreFailed=true while keeping hasMore=true for manual retry.
+      render().loadMore();
+      await waitDone();
+      expect(render()).toMatchObject({ loadingMore: false, loadMoreFailed: true });
+      expect(render().snapshot.hasMore).toBe(true);
+
+      // Unusable empty payload (overallRating=0) also sets loadMoreFailed=true.
+      render().loadMore();
+      await waitDone();
+      expect(render()).toMatchObject({ loadingMore: false, loadMoreFailed: true });
+
+      // Manual retry that appends new reviews clears loadMoreFailed back to false.
+      render().loadMore();
+      await waitDone();
+      expect(render()).toMatchObject({ loadingMore: false, loadMoreFailed: false });
+      expect(render().snapshot.reviews.map((r) => r.id)).toEqual(['r1', 'r2']);
+      expect(fetchSpy).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.doUnmock('react');
+      vi.doUnmock('@/lib/i18n/language-context');
+      vi.resetModules();
+    }
+  });
+
   it('LiveMetarBar renders Western Latin digits (never Arabic-Indic ٠-٩) for Arabic review counts', () => {
     const arBundle = JSON.parse(readFileSync(path.join(REPO_ROOT, 'public/data/i18n/ar.json'), 'utf8')) as LocaleBundle;
     const html = renderToStaticMarkup(

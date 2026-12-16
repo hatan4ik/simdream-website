@@ -509,7 +509,7 @@ describe('Google Business Profile paginated reviews', () => {
     expect(deCalls).toBe(1);
   });
 
-  it('refuses cold ?page=25 crawls, preserves cached page 1 on page-2 failure, and marks incomplete translations', async () => {
+  it('walks pages sequentially on cold ?page=2+ isolates, stops cleanly when exhausted, preserves page 1 on page-2 failure, and marks incomplete translations', async () => {
     vi.useFakeTimers({ now: new Date('2026-11-10T09:00:00Z') });
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     stubGbpEnv();
@@ -528,14 +528,26 @@ describe('Google Business Profile paginated reviews', () => {
     vi.stubGlobal('fetch', fetchSpy);
     resetGoogleReviewsCacheForTests();
 
-    expect(await getCachedGoogleReviews('en', 25)).toMatchObject({ reviews: [], hasMore: false, nextPage: null });
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // Cold isolate receiving ?page=2 walks page 1 -> page 2 sequentially instead of returning overallRating=0.
+    const coldPage2 = await getCachedGoogleReviews('he', 2);
+    expect(coldPage2).toMatchObject({ overallRating: 5, totalReviewsCount: 455, hasMore: false, nextPage: null });
+    expect(coldPage2.reviews.map((r) => r.id)).toEqual(['gbp-r-p2']);
+    const gbpCallsAfterColdP2 = fetchSpy.mock.calls.filter(([u]) => String(u).includes('mybusiness.googleapis.com')).length;
+    expect(gbpCallsAfterColdP2).toBe(2);
+    // Page 1 was cached during the sequential walk and requesting past exhaustion makes zero extra GBP calls.
+    expect((await getCachedGoogleReviews('he', 1)).reviews.map((r) => r.id)).toEqual(['gbp-r-p1']);
+    expect(await getCachedGoogleReviews('he', 25)).toMatchObject({ reviews: [], totalReviewsCount: 455, hasMore: false, nextPage: null });
+    expect(fetchSpy.mock.calls.filter(([u]) => String(u).includes('mybusiness.googleapis.com'))).toHaveLength(gbpCallsAfterColdP2);
 
+    // Cold isolate requesting beyond available pages stops cleanly when nextPageToken runs out.
+    resetGoogleReviewsCacheForTests();
+    fetchSpy.mockClear();
+    expect(await getCachedGoogleReviews('en', 25)).toMatchObject({ reviews: [], totalReviewsCount: 455, hasMore: false, nextPage: null });
+    expect(fetchSpy.mock.calls.filter(([u]) => String(u).includes('mybusiness.googleapis.com'))).toHaveLength(2);
+
+    // Warm isolate preserves cached page 1 on page-2 failure and marks incomplete translations.
+    resetGoogleReviewsCacheForTests();
     expect((await getCachedGoogleReviews('he', 1)).reviews).toHaveLength(1);
-    const callsAfterP1 = fetchSpy.mock.calls.length;
-    expect(await getCachedGoogleReviews('he', 25)).toMatchObject({ reviews: [], totalReviewsCount: 455 });
-    expect(fetchSpy).toHaveBeenCalledTimes(callsAfterP1);
-
     failPage2 = true;
     expect(await getCachedGoogleReviews('he', 2)).toMatchObject({ reviews: [], totalReviewsCount: 455 });
     const callsAfterFailedP2 = fetchSpy.mock.calls.length;

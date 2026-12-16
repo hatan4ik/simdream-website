@@ -84,6 +84,8 @@ export function useRefundForm(language: string) {
   const [banner, setBanner] = useState<BannerKind>(null);
   const [now, setNow] = useState<Date | null>(null);
   const requestId = useRef<string | null>(null);
+  const lookupAbortRef = useRef<AbortController | null>(null);
+  const inFlightRef = useRef(false);
 
   const { updateCustomerDraft } = useCustomerContactSeed((contact) => {
     setValues((current) => ({
@@ -98,7 +100,10 @@ export function useRefundForm(language: string) {
   useEffect(() => {
     setNow(new Date());
     const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      lookupAbortRef.current?.abort();
+    };
   }, []);
 
   // A link from a confirmation email may carry ?ref=SD-737-... (and optionally ?paid=690).
@@ -126,6 +131,8 @@ export function useRefundForm(language: string) {
     setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
     setBanner(null);
     if (field === 'orderReference' || field === 'orderDate' || field === 'email') {
+      lookupAbortRef.current?.abort();
+      lookupAbortRef.current = null;
       setLookupState((current) => (current.status === 'idle' ? current : { status: 'idle' }));
     }
     setValues((current) => {
@@ -140,6 +147,8 @@ export function useRefundForm(language: string) {
   }, [updateCustomerDraft]);
 
   const checkEligibility = useCallback(async () => {
+    lookupAbortRef.current?.abort();
+    lookupAbortRef.current = null;
     const refError = checkOrderReference(values.orderReference);
     const dateEmpty = !values.orderDate.trim();
     const dateError = dateEmpty ? 'required' : checkOrderDate(values.orderDate);
@@ -156,34 +165,32 @@ export function useRefundForm(language: string) {
       return;
     }
 
+    const controller = new AbortController();
+    lookupAbortRef.current = controller;
+    const isStale = () => controller.signal.aborted || lookupAbortRef.current !== controller;
     setLookupState({ status: 'checking' });
     try {
       const response = await fetch('/api/refund-requests/lookup', {
         method: 'POST',
         headers: JSON_HEADERS,
+        signal: controller.signal,
         body: JSON.stringify({
           orderReference: normalizeOrderReference(values.orderReference),
           orderDate: values.orderDate.trim(),
           email: values.email.trim(),
         }),
       });
+      if (isStale()) return;
       if (!response.ok) {
         setLookupState({ status: 'unavailable' });
         return;
       }
-      const body = (await response.json().catch(() => null)) as
-        | {
-            status?: string;
-            orderNumber?: string;
-            orderDate?: string;
-            paidIls?: number;
-            alreadyRefundedIls?: number;
-            alreadyCanceled?: boolean;
-            detectedProductKind?: RefundProductKind | null;
-            sessionDate?: string | null;
-            sessionTime?: string | null;
-          }
-        | null;
+      const body = (await response.json().catch(() => null)) as {
+        status?: string; orderNumber?: string; orderDate?: string; paidIls?: number;
+        alreadyRefundedIls?: number; alreadyCanceled?: boolean; detectedProductKind?: RefundProductKind | null;
+        sessionDate?: string | null; sessionTime?: string | null;
+      } | null;
+      if (isStale()) return;
 
       if (body?.status === 'matched' && typeof body.orderNumber === 'string' && typeof body.paidIls === 'number') {
         const matchedPaid = body.paidIls;
@@ -208,13 +215,12 @@ export function useRefundForm(language: string) {
         });
         return;
       }
-      if (body?.status === 'not_found') {
-        setLookupState({ status: 'not_found' });
-        return;
-      }
+      if (body?.status === 'not_found') { setLookupState({ status: 'not_found' }); return; }
       setLookupState({ status: 'unavailable' });
     } catch {
-      setLookupState({ status: 'unavailable' });
+      if (!isStale()) setLookupState({ status: 'unavailable' });
+    } finally {
+      if (lookupAbortRef.current === controller) lookupAbortRef.current = null;
     }
   }, [values.orderReference, values.orderDate, values.email]);
 
@@ -281,6 +287,7 @@ export function useRefundForm(language: string) {
   }, [step, values]);
 
   const send = useCallback(async () => {
+    if (inFlightRef.current) return;
     const missing: FormErrors = {};
     if (!values.acceptedTruth) missing.acceptedTruth = 'required';
     if (!values.acceptedRules) missing.acceptedRules = 'required';
@@ -289,6 +296,7 @@ export function useRefundForm(language: string) {
       setFocusTick((tick) => tick + 1);
       return;
     }
+    inFlightRef.current = true;
     requestId.current ??= newRequestId();
     setBanner(null);
     setSubmit({ phase: 'sending' });
@@ -343,10 +351,14 @@ export function useRefundForm(language: string) {
     } catch {
       setSubmit({ phase: 'editing' });
       setBanner('network');
+    } finally {
+      inFlightRef.current = false;
     }
   }, [values, language]);
 
   const reset = useCallback(() => {
+    lookupAbortRef.current?.abort();
+    lookupAbortRef.current = null;
     requestId.current = null;
     setValues(EMPTY_VALUES);
     setLookupState({ status: 'idle' });
