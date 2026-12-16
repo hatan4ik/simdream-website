@@ -595,6 +595,100 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
       sessionTime: null,
     });
   });
+
+  it('preserves PRO serviceId when options.slot.startDate is present (from slot.serviceId or Bookings Reader fallback)', async () => {
+    // 1) options.slot carries both startDate and serviceId -> resolves pro_flight without an extra Bookings Reader call
+    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        makeWixRefundOrder({
+          number: '12701',
+          balanceSummary: { paid: { amount: '950' }, refunded: { amount: '0' } },
+          lineItems: [
+            {
+              catalogReference: {
+                appId: WIX_BOOKINGS_APP_ID,
+                catalogItemId: 'bkg-pro-slot-1',
+                options: {
+                  slot: { startDate: '2026-12-20T08:30:00Z', serviceId: WIX_SERVICE_IDS['pkg-pro-60'] },
+                },
+              },
+            },
+          ],
+        }),
+      ],
+    });
+    const readerSpy = vi.spyOn(bookingsReader, 'queryWixExtendedBookings');
+    expect(await lookupWixOrderForRefund('12701', '2026-12-01', 'secret@example.com')).toMatchObject({
+      status: 'matched',
+      detectedProductKind: 'pro_flight',
+      sessionDate: '2026-12-20',
+      sessionTime: '10:30',
+    });
+    expect(readerSpy).not.toHaveBeenCalled();
+
+    // 2) options.slot has startDate only (no slot.serviceId) -> queries Bookings Reader to detect pro_flight
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        makeWixRefundOrder({
+          number: '12702',
+          balanceSummary: { paid: { amount: '950' }, refunded: { amount: '0' } },
+          lineItems: [
+            {
+              catalogReference: {
+                appId: WIX_BOOKINGS_APP_ID,
+                catalogItemId: 'bkg-pro-slot-2',
+                options: { slot: { startDate: '2026-12-21T10:00:00Z' } },
+              },
+            },
+          ],
+        }),
+      ],
+    });
+    readerSpy.mockResolvedValueOnce({
+      extendedBookings: [
+        {
+          booking: {
+            id: 'bkg-pro-slot-2',
+            startDate: '2026-12-21T10:00:00Z',
+            bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-pro-90'] } },
+          },
+        },
+      ],
+    });
+    expect(await lookupWixOrderForRefund('12702', '2026-12-01', 'secret@example.com')).toMatchObject({
+      status: 'matched',
+      detectedProductKind: 'pro_flight',
+      sessionDate: '2026-12-21',
+      sessionTime: '12:00',
+    });
+    expect(readerSpy).toHaveBeenCalledTimes(1);
+
+    // 3) Bookings Reader error preserves inline slot.startDate rather than losing the session date
+    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
+      orders: [
+        makeWixRefundOrder({
+          number: '12703',
+          lineItems: [
+            {
+              catalogReference: {
+                appId: WIX_BOOKINGS_APP_ID,
+                catalogItemId: 'bkg-pro-slot-3',
+                options: { slot: { startDate: '2026-12-22T09:00:00Z' } },
+              },
+            },
+          ],
+        }),
+      ],
+    });
+    readerSpy.mockRejectedValueOnce(new Error('Bookings Reader 503'));
+    expect(await lookupWixOrderForRefund('12703', '2026-12-01', 'secret@example.com')).toMatchObject({
+      status: 'matched',
+      detectedProductKind: null,
+      sessionDate: '2026-12-22',
+      sessionTime: '11:00',
+    });
+  });
 });
 
 describe('ReviewStep & SubscriptionUsageFields SSR rendering (used-sessions truth & RTL <bdi>)', () => {

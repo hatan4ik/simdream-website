@@ -175,7 +175,11 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
   if (syncResult.violations.length > 0 || !hasAppliedCoupon(request)) return syncResult;
 
   const bookingIds = extractBookingsLineItemIds(request);
-  if (bookingIds.length === 0 || !hasWixBookingsReaderCredentials()) return { violations: [] };
+  if (bookingIds.length === 0) return { violations: [] };
+  if (!hasWixBookingsReaderCredentials()) {
+    console.warn('[wix:ecom-validations] Bookings Reader credentials missing; failing closed.');
+    return blockingViolationResponse();
+  }
 
   try {
     const foundBookingIds = new Set<string>();

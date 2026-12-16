@@ -636,6 +636,52 @@ describe('refund service and notification hygiene', () => {
     expect(inPersonHtml).not.toContain('Yes — verify certificate');
     expect(inPersonHtml).toMatch(/Protected consumer \(§14C1\)<\/td><td[^>]*>No<\/td>/);
   });
+
+  it('rejects a concurrent submit with RefundInProgressError while Wix lookup is in flight and sends only one staff email', async () => {
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key');
+    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
+    const staffSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+
+    let resolveLookup!: (value: Awaited<ReturnType<typeof wixOrderLookup.lookupWixOrderForRefund>>) => void;
+    const lookupSpy = vi.spyOn(wixOrderLookup, 'lookupWixOrderForRefund').mockImplementation(
+      () => new Promise((resolve) => { resolveLookup = resolve; })
+    );
+
+    const payload = makeSubmission({
+      clientRequestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      orderReference: '#10099',
+      orderDate: '2026-12-01',
+      sessionDate: '2026-12-20',
+      sessionTime: '14:00',
+    });
+
+    const first = submitRefundRequest(payload, at('2026-12-04', '10:00'));
+    // Wait until the first request has registered its pending entry and entered lookupWixOrderForRefund.
+    await vi.waitFor(() => expect(lookupSpy).toHaveBeenCalledTimes(1));
+
+    await expect(submitRefundRequest(payload, at('2026-12-04', '10:00'))).rejects.toBeInstanceOf(RefundInProgressError);
+
+    resolveLookup({
+      status: 'matched',
+      orderNumber: '10099',
+      orderDate: '2026-12-01',
+      paidIls: 690,
+      alreadyRefundedIls: 0,
+      alreadyCanceled: false,
+      detectedProductKind: 'flight',
+      sessionDate: '2026-12-20',
+      sessionTime: '14:00',
+    });
+    const receipt = await first;
+    expect(receipt.duplicate).toBe(false);
+    expect(staffSpy).toHaveBeenCalledTimes(1);
+
+    // A subsequent retry with the same clientRequestId returns the completed duplicate receipt without resending mail.
+    const dup = await submitRefundRequest(payload, at('2026-12-04', '10:01'));
+    expect(dup.duplicate).toBe(true);
+    expect(dup.reference).toBe(receipt.reference);
+    expect(staffSpy).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('Israel wall-clock, business days, subscription refund & policy constants', () => {
