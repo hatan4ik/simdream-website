@@ -11,7 +11,8 @@ export type AddonIconName =
   | 'Video'
   | 'BookOpen'
   | 'Users'
-  | 'GraduationCap';
+  | 'GraduationCap'
+  | 'HeartHandshake';
 export type AddonCategory = 'procedure_weather' | 'route_trio' | 'media_guest';
 
 export interface SimulatorPackage {

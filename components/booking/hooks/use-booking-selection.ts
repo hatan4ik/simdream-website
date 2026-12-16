@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FlightAddon, PilotExperienceLevel, SimulatorPackage } from '@/types';
 import { MINIMUM_ROUTE_REQUEST_MINUTES } from '@/lib/data/on-request-route-index';
-import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
+import {
+  filterAddonsForPackage,
+  isAddonAllowedForPackage,
+  packageAllowsAddons,
+} from '@/lib/scheduler/mission-calculator';
 import { isWixSubscriptionBookingPackageId } from '@/lib/wix/subscription-redemption';
 import {
   computeRequiredMissionMinutes,
@@ -88,16 +92,19 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     if (eligiblePackage) setSelectedPackage(eligiblePackage);
   }, [activePackage.durationMinutes, isNoiseFreeBooking, localizedPackages, minMissionMinutes]);
 
-  // Scoped add-ons:
-  // - PRO or Fear of Flying: strictly [] (empty array, zero add-on noise!)
-  // - Recreational: all localized add-ons
+  // Scoped add-ons (strict category isolation):
+  // - Subscription redemption or PRO: strictly [] (zero add-ons)
+  // - Fear of Flying: ONLY the optional Licensed CBT Therapist add-on (calm 2-step flow)
+  // - Recreational: all consumer mission/guest add-ons (never CBT Therapist)
   const scopedAddons = useMemo(() => {
-    if (isNoiseFreeBooking) return [];
-    return localizedAddons;
-  }, [localizedAddons, isNoiseFreeBooking]);
+    if (isWixSubscriptionRedemption) return [];
+    return localizedAddons.filter((addon) => isAddonAllowedForPackage(addon.id, activePackage));
+  }, [activePackage, isWixSubscriptionRedemption, localizedAddons]);
 
-  // Add-ons (strictly empty for noise-free specialized bookings)
-  const [selectedAddons, setSelectedAddons] = useState<string[]>(preselectedAddonIds);
+  // Add-ons pre-filtered for the initial package's allowed category set
+  const [selectedAddons, setSelectedAddons] = useState<string[]>(() =>
+    isWixSubscriptionRedemption ? [] : filterAddonsForPackage(preselectedAddonIds, initialPackage)
+  );
   const appliedAddonIntentRef = useRef<string | null>(null);
 
   // A deep-linked World Trio is an explicit customer choice, not a suggestion
@@ -116,13 +123,15 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
   );
 
   // Keep a deep link shareable across in-app navigation, but apply a given URL intent only once
-  // so a customer may freely remove or alter an add-on afterwards.
-  const addonIntentKey = requestedAddonIds.join(',');
+  // per active package so a customer may freely remove or alter an add-on afterwards.
+  const addonIntentKey = `${activePackage.id}|${requestedAddonIds.join(',')}`;
   useEffect(() => {
     if (appliedAddonIntentRef.current === addonIntentKey) return;
     appliedAddonIntentRef.current = addonIntentKey;
-    setSelectedAddons(preselectedAddonIds);
-  }, [addonIntentKey, preselectedAddonIds]);
+    setSelectedAddons(
+      isWixSubscriptionRedemption ? [] : filterAddonsForPackage(preselectedAddonIds, activePackage)
+    );
+  }, [activePackage, addonIntentKey, isWixSubscriptionRedemption, preselectedAddonIds]);
 
   const selectedRouteAddon = selectedRoute?.addonId
     ? scopedAddons.find((addon) => addon.id === selectedRoute.addonId)
@@ -130,10 +139,13 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
   const hasSelectedRouteAddon = Boolean(selectedRouteAddon && selectedAddons.includes(selectedRouteAddon.id));
 
   useEffect(() => {
-    if (isNoiseFreeBooking && selectedAddons.length > 0) {
-      setSelectedAddons([]);
+    const allowed = isWixSubscriptionRedemption
+      ? []
+      : filterAddonsForPackage(selectedAddons, activePackage);
+    if (allowed.length !== selectedAddons.length) {
+      setSelectedAddons(allowed);
     }
-  }, [isNoiseFreeBooking, selectedAddons.length]);
+  }, [activePackage, isWixSubscriptionRedemption, selectedAddons]);
 
   const experienceLevel: PilotExperienceLevel = isProBooking ? 'atpl' : 'beginner';
 

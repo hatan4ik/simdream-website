@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { CBT_THERAPIST_ADDON_ID } from '@/lib/scheduler/mission-calculator';
 import type { SimulatorPackage } from '@/types';
 import { WIX_ADDON_PRODUCT_IDS } from './catalog';
 import { WIX_NATIVE_ADDON_ENTRIES } from './native-addons';
@@ -14,7 +15,9 @@ const MAX_EXTRA_SEAT_QTY = 3;
  */
 const REACHABLE_ADDON_TOTALS_ILS: ReadonlySet<number> = (() => {
   const extraSeatPrice = FLIGHT_ADDONS.find((addon) => addon.id === 'addon-extra-seat')?.priceIls ?? 0;
-  const missionAddOns = FLIGHT_ADDONS.filter((addon) => addon.id !== 'addon-extra-seat');
+  const missionAddOns = FLIGHT_ADDONS.filter(
+    (addon) => addon.id !== 'addon-extra-seat' && addon.id !== CBT_THERAPIST_ADDON_ID
+  );
   const missionTotals = new Set<number>([0]);
   for (let i = 0; i < missionAddOns.length; i += 1) {
     const firstPrice = missionAddOns[i]!.priceIls;
