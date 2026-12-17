@@ -23,7 +23,7 @@ import {
 import { blogPostPath } from '@/lib/seo/site-routes';
 import * as wixClient from '@/lib/wix/client';
 import * as wixConfig from '@/lib/wix/config';
-import { ARABIC_RE, HEBREW_RE } from './_support/i18n-helpers';
+import { ARABIC_RE, EASTERN_ARABIC_DIGITS_RE, HEBREW_RE, renderInLanguage } from './_support/i18n-helpers';
 import { getReactHookHarness } from './_support/react-hook-harness';
 import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT, withDiskAbsent as runDiskAbsent } from './_support/source';
 
@@ -68,34 +68,18 @@ const CYRILLIC_RE = /[\u0400-\u04FF]/;
 const COVER = 'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp';
 
 const makeBlogPost = (overrides: Partial<BlogPost> = {}): BlogPost => ({
-  id: 'post-en-1',
-  slug: 'boeing-737-max-crosswind-landing',
-  shortSlug: '737-crosswind',
-  canonicalPath: '/post/en/737-crosswind',
-  title: 'Mastering Crosswind Landings in the Boeing 737 MAX',
-  excerpt: 'How airline captains fly the crab-to-decrab transition on wet runways.',
-  coverImage: COVER,
-  datePublished: '2026-11-12',
-  readingTimeMinutes: 6,
-  category: 'aviation_knowledge',
-  ctaTarget: 'general_booking',
-  contentNodes: [],
-  language: 'en',
-  ...overrides,
+  id: 'post-en-1', slug: 'boeing-737-max-crosswind-landing', shortSlug: '737-crosswind', canonicalPath: '/post/en/737-crosswind',
+  title: 'Mastering Crosswind Landings in the Boeing 737 MAX', excerpt: 'How airline captains fly the crab-to-decrab transition on wet runways.',
+  coverImage: COVER, datePublished: '2026-11-12', readingTimeMinutes: 6, category: 'aviation_knowledge', ctaTarget: 'general_booking',
+  contentNodes: [], language: 'en', ...overrides,
 });
-
 const makeSeoPayload = (tid: string) => ({
   [tid]: { he: ['t', 'd'], en: ['t', 'd'], ru: ['t', 'd'], fr: ['t', 'd'], es: ['t', 'd'], ar: ['t', 'd'], de: ['t', 'd'] },
 });
-
-const renderWithLang = async (children: React.ReactNode, language: Language = 'he', withBundle = false) =>
-  renderToStaticMarkup(
-    React.createElement(LanguageProvider, {
-      initialLanguage: language,
-      ...(withBundle ? { routedLanguage: language, initialBundle: await getServerLocaleBundle(language) } : {}),
-      children,
-    })
-  );
+const renderWithLang = async (children: React.ReactElement, language: Language = 'he', withBundle = false) =>
+  withBundle
+    ? renderToStaticMarkup(React.createElement(LanguageProvider, { initialLanguage: language, routedLanguage: language, initialBundle: await getServerLocaleBundle(language), children }))
+    : renderInLanguage(language, children);
 
 const withDiskAbsent = (
   run: (mods: {
@@ -262,6 +246,7 @@ describe('blog-seo.json registry & short canonical URLs', () => {
 
   it('fetches blog static JSON via HTTP or Cloudflare ASSETS when disk is absent, and logs warnings on failover errors', async () => {
     const appOrigin = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+    const files = ['blog-posts.json', 'blog-seo.json', 'blog-slug-map.json'] as const;
     vi.stubEnv('NEXT_PUBLIC_APP_URL', `${appOrigin}/`);
     const httpFetch = makeBlogStaticFetch(appOrigin, 'p1', 'legacy-test-slug', 'en', 'tid-1');
     vi.stubGlobal('fetch', httpFetch);
@@ -270,9 +255,7 @@ describe('blog-seo.json registry & short canonical URLs', () => {
       expect(await blogPosts.loadBlogPosts()).toHaveLength(1);
       expect(await blogSeo.loadBlogSeoData()).toHaveProperty('tid-1');
       expect(await blogLegacySlugs.getShortSlugMatch('legacy-test-slug')).toMatchObject({ shortSlug: 'aircraft-systems-guide', language: 'en', isLegacy: true });
-      for (const file of ['blog-posts.json', 'blog-seo.json', 'blog-slug-map.json']) {
-        expect(httpFetch).toHaveBeenCalledWith(`${appOrigin}/data/${file}`, expect.objectContaining({ redirect: 'error' }));
-      }
+      for (const file of files) expect(httpFetch).toHaveBeenCalledWith(`${appOrigin}/data/${file}`, expect.objectContaining({ redirect: 'error' }));
     });
 
     const assetsFetch = makeBlogStaticFetch('https://assets.local', 'cf-1', 'cf-legacy-slug', 'fr', 'cf-tid');
@@ -284,9 +267,7 @@ describe('blog-seo.json registry & short canonical URLs', () => {
       expect((await blogPosts.loadBlogPosts())[0]?.id).toBe('cf-1');
       expect(await blogSeo.loadBlogSeoData()).toHaveProperty('cf-tid');
       expect(await blogLegacySlugs.getShortSlugMatch('cf-legacy-slug')).toMatchObject({ shortSlug: 'aircraft-systems-guide', language: 'fr', isLegacy: true });
-      for (const file of ['blog-posts.json', 'blog-seo.json', 'blog-slug-map.json']) {
-        expect(assetsFetch).toHaveBeenCalledWith(`https://assets.local/data/${file}`);
-      }
+      for (const file of files) expect(assetsFetch).toHaveBeenCalledWith(`https://assets.local/data/${file}`);
       expect(fallbackHttp).not.toHaveBeenCalled();
 
       blogPosts.resetBlogPostsCacheForTests();
@@ -299,9 +280,7 @@ describe('blog-seo.json registry & short canonical URLs', () => {
       expect(await blogPosts.loadBlogPosts()).toEqual([]);
       expect(await blogSeo.loadBlogSeoData()).toBeNull();
       expect(await blogLegacySlugs.loadBlogSlugMap()).toBeNull();
-      for (const tag of ['[blog-posts]', '[blog-seo]', '[blog-slug-map]']) {
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(tag), 'network down');
-      }
+      for (const tag of ['[blog-posts]', '[blog-seo]', '[blog-slug-map]']) expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(tag), 'network down');
     });
   });
 });
@@ -324,32 +303,14 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     for (const post of allPosts) expect(BLOG_AUTHORS[getBlogAuthor(post.authorId).id]).toBeDefined();
   });
 
-  it('builds BlogPosting JSON-LD with registry Person author, publisher, core fields, and dateModified policy', () => {
-    const jsonLd = buildBlogPostingJsonLd(samplePost);
+  it('builds BlogPosting and BreadcrumbList JSON-LD with Person author, publisher, dateModified policy, and locales', () => {
     const author = getBlogAuthor(samplePost.authorId);
-    expect(jsonLd).toMatchObject({
-      '@context': 'https://schema.org',
-      '@type': 'BlogPosting',
-      headline: samplePost.title,
-      description: samplePost.excerpt,
-      image: [samplePost.coverImage],
-      datePublished: samplePost.datePublished,
-      inLanguage: 'he-IL',
+    expect(buildBlogPostingJsonLd(samplePost)).toMatchObject({
+      '@context': 'https://schema.org', '@type': 'BlogPosting', headline: samplePost.title, description: samplePost.excerpt,
+      image: [samplePost.coverImage], datePublished: samplePost.datePublished, inLanguage: 'he-IL',
       mainEntityOfPage: { '@type': 'WebPage', '@id': blogPostCanonicalUrl(samplePost) },
-      author: {
-        '@type': 'Person',
-        name: author.nameHe,
-        alternateName: author.nameEn,
-        jobTitle: author.roleEn,
-        url: author.url,
-        sameAs: [...author.sameAs],
-        worksFor: { '@type': 'Organization', url: FACILITY_INFO.primaryDomain },
-      },
-      publisher: {
-        '@type': 'Organization',
-        name: 'Sim Dream LTD',
-        logo: { '@type': 'ImageObject', url: `${FACILITY_INFO.primaryDomain}/brand/simdream-logo.png` },
-      },
+      author: { '@type': 'Person', name: author.nameHe, alternateName: author.nameEn, jobTitle: author.roleEn, url: author.url, sameAs: [...author.sameAs], worksFor: { '@type': 'Organization', url: FACILITY_INFO.primaryDomain } },
+      publisher: { '@type': 'Organization', name: 'Sim Dream LTD', logo: { '@type': 'ImageObject', url: `${FACILITY_INFO.primaryDomain}/brand/simdream-logo.png` } },
     });
     expect(blogPostCanonicalUrl(samplePost)).toBe(`${FACILITY_INFO.primaryDomain}${blogPostPath(samplePost.slug, 'he')}`);
 
@@ -363,13 +324,9 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
       }
     }
     expect(buildBlogPostingJsonLd({ ...samplePost, dateModified: '2026-11-01' }).dateModified).toBe('2026-11-01');
-  });
 
-  it('builds localized BreadcrumbList JSON-LD for Hebrew and English posts', () => {
-    const heLd = buildBlogBreadcrumbJsonLd(samplePost);
-    expect(heLd).toMatchObject({
-      '@type': 'BreadcrumbList',
-      inLanguage: 'he-IL',
+    expect(buildBlogBreadcrumbJsonLd(samplePost)).toMatchObject({
+      '@type': 'BreadcrumbList', inLanguage: 'he-IL',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: BLOG_BREADCRUMB_LABELS.he.home, item: FACILITY_INFO.primaryDomain },
         { '@type': 'ListItem', position: 2, name: BLOG_BREADCRUMB_LABELS.he.blog, item: `${FACILITY_INFO.primaryDomain}/blog` },
@@ -379,16 +336,10 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     for (const label of Object.values(BLOG_BREADCRUMB_LABELS.he)) expect(label).toMatch(/^[\u0590-\u05FF\s]+$/);
 
     const enPost: BlogPost = { ...samplePost, language: 'en', title: 'Does Autopilot Land by Itself?' };
-    expect(buildBlogPostingJsonLd(enPost)).toMatchObject({
-      inLanguage: 'en-US',
-      mainEntityOfPage: { '@id': `${FACILITY_INFO.primaryDomain}${blogPostPath(samplePost.slug, 'en')}` },
-    });
+    expect(buildBlogPostingJsonLd(enPost)).toMatchObject({ inLanguage: 'en-US', mainEntityOfPage: { '@id': `${FACILITY_INFO.primaryDomain}${blogPostPath(samplePost.slug, 'en')}` } });
     const enBread = buildBlogBreadcrumbJsonLd(enPost);
     expect(enBread.inLanguage).toBe('en-US');
-    expect(enBread.itemListElement.slice(0, 2).map((i) => i.name)).toEqual([
-      BLOG_BREADCRUMB_LABELS.en.home,
-      BLOG_BREADCRUMB_LABELS.en.blog,
-    ]);
+    expect(enBread.itemListElement.slice(0, 2).map((i) => i.name)).toEqual([BLOG_BREADCRUMB_LABELS.en.home, BLOG_BREADCRUMB_LABELS.en.blog]);
   });
 
   it('escapes hostile script-closing payloads via serializeJsonLd on BlogPostPageView', async () => {
@@ -417,25 +368,13 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
 const ENGLISH_POSTS: readonly BlogPost[] = [
   makeBlogPost(),
   makeBlogPost({
-    id: 'post-en-2',
-    slug: 'kai-tak-checkerboard-approach',
-    shortSlug: 'kai-tak',
-    canonicalPath: '/post/en/kai-tak',
-    title: 'Inside the Legendary Kai Tak Checkerboard Approach',
-    excerpt: 'Flying the IGS Runway 13 visual turn with an active 737 captain.',
-    datePublished: '2026-11-08',
-    readingTimeMinutes: 5,
+    id: 'post-en-2', slug: 'kai-tak-checkerboard-approach', shortSlug: 'kai-tak', canonicalPath: '/post/en/kai-tak',
+    title: 'Inside the Legendary Kai Tak Checkerboard Approach', excerpt: 'Flying the IGS Runway 13 visual turn with an active 737 captain.',
+    datePublished: '2026-11-08', readingTimeMinutes: 5,
   }),
 ];
-
 const FRENCH_POSTS: readonly BlogPost[] = [
-  makeBlogPost({
-    id: 'post-fr-1',
-    canonicalPath: '/post/fr/737-crosswind',
-    title: 'Maîtriser les atterrissages par vent de travers en Boeing 737 MAX',
-    excerpt: 'Comment les commandants gèrent la dérive sur piste mouillée.',
-    language: 'fr',
-  }),
+  makeBlogPost({ id: 'post-fr-1', canonicalPath: '/post/fr/737-crosswind', title: 'Maîtriser les atterrissages par vent de travers en Boeing 737 MAX', excerpt: 'Comment les commandants gèrent la dérive sur piste mouillée.', language: 'fr' }),
 ];
 
 const hookHarness = getReactHookHarness();
@@ -571,7 +510,7 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
     expect(arHtml).not.toContain('indigo');
     expect(arHtml).toContain('2026');
     expect(arHtml).toContain('12');
-    expect(arHtml).not.toMatch(/[\u0660-\u0669]/);
+    expect(arHtml).not.toMatch(EASTERN_ARABIC_DIGITS_RE);
 
     hookHarness.active = true;
     mockState.languageOverride = { language: 'en', languageResolved: true };

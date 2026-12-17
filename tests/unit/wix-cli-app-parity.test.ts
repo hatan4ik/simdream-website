@@ -20,14 +20,21 @@ import { is45MinutePromoDay, timeToMinutes } from '@/lib/scheduler/kantorovich-e
 import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
 import { isWithin45MinutePromoWindow } from '@/lib/scheduler/promo-45-window';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
-import {
-  createWixBirthdayPricingClaim,
-  encodeBase64Url,
-  issuePromotionClaim,
-} from '@/lib/wix/birthday-pricing-claim';
+import { encodeBase64Url } from '@/lib/wix/birthday-pricing-claim';
 import { WIX_ADDON_PRODUCT_IDS, WIX_STORES_APP_ID, wixServiceIdFor } from '@/lib/wix/catalog';
 import { verifyWixLoyaltyWebhookRequest } from '@/lib/wix/loyalty-webhooks';
 import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
+import {
+  CAPTAIN_60_ID,
+  COLD_DARK_ADDON_ID,
+  DISCOVERY_30_ID,
+  JUMPSEAT_ADDON_ID,
+  PROMO_45_ID,
+  TEST_SECRET,
+  ULTIMATE_90_ID,
+  mkBirthdayClaim,
+  mkLoyaltyClaim,
+} from './_support/wix-cli-handlers-fixtures';
 import {
   EXTRA_JUMPSEAT_IDS,
   OFFPEAK_MODULE_IDS,
@@ -50,10 +57,6 @@ import {
   classifyPaymentStatusEvent,
   forwardSimDreamOrderEvent,
 } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/order-webhook-forwarder';
-
-const TEST_SECRET = 'simdream-cli-parity-test-secret-0123456789abcdef';
-const CAPTAIN_60_ID = wixServiceIdFor('pkg-captain-60')!;
-const ULTIMATE_90_ID = wixServiceIdFor('pkg-ultimate-90')!;
 
 async function signRawClaim(payload: Record<string, unknown>, secret = TEST_SECRET): Promise<string> {
   const encoded = encodeBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
@@ -124,82 +127,45 @@ describe('Wix CLI Custom App — catalog, loyalty & add-on parity', () => {
 
 describe('Wix CLI Custom App — verifyClaimToken() & contact identity binding', () => {
   it('verifies valid birthday (10% and 15%) and loyalty claims minted by Next.js', async () => {
-    const identityKeys = await birthdayClaimIdentityKeys(
-      { email: 'Pilot@SimDream.co.il', phone: '050-123-4567' },
-      TEST_SECRET
-    );
-
-    const bday15 = await createWixBirthdayPricingClaim({
-      packageId: 'pkg-ultimate-90',
-      serviceId: ULTIMATE_90_ID,
-      flightDate: '2026-12-20',
-      birthdayMonth: 12,
-      birthdayDay: 18,
-      discountPercent: 15,
-      identityKeys,
-      secret: TEST_SECRET,
-    });
+    const identityKeys = await birthdayClaimIdentityKeys({ email: 'Pilot@SimDream.co.il', phone: '050-123-4567' }, TEST_SECRET);
+    const bday15 = await mkBirthdayClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, flightDate: '2026-12-20', discountPercent: 15 });
     const verified15 = await verifyClaimToken(bday15, TEST_SECRET);
     expect(verified15).toEqual({
-      packageId: 'pkg-ultimate-90',
-      serviceId: ULTIMATE_90_ID,
-      flightDate: '2026-12-20',
-      promoKind: 'birthday',
-      discountPercent: 15,
-      identityKeys,
+      packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, flightDate: '2026-12-20',
+      promoKind: 'birthday', discountPercent: 15, identityKeys,
     });
 
-    const bday10 = await createWixBirthdayPricingClaim({
-      packageId: 'pkg-captain-60',
-      serviceId: CAPTAIN_60_ID,
-      flightDate: '2026-12-20',
-      birthdayMonth: 12,
-      birthdayDay: 18,
-      discountPercent: 10,
-      identityKeys,
-      secret: TEST_SECRET,
-    });
+    const bday10 = await mkBirthdayClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, flightDate: '2026-12-20', discountPercent: 10 });
     expect(await verifyClaimToken(bday10, TEST_SECRET)).toMatchObject({ promoKind: 'birthday', discountPercent: 10 });
 
-    const loyalty = await issuePromotionClaim({
-      promoKind: 'loyalty',
-      packageId: 'pkg-ultimate-90',
-      serviceId: ULTIMATE_90_ID,
-      flightDate: '2026-12-20',
-      discountIls: 160,
-      holdId: 'hold-abc-123',
-      upgradeId: 'offpeak_plus_30m',
-      identityKeys,
-      secret: TEST_SECRET,
+    const loyalty = await mkLoyaltyClaim({
+      packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, flightDate: '2026-12-20',
+      discountIls: 160, holdId: 'hold-abc-123', upgradeId: 'offpeak_plus_30m',
     });
     expect(await verifyClaimToken(loyalty, TEST_SECRET)).toEqual({
-      packageId: 'pkg-ultimate-90',
-      serviceId: ULTIMATE_90_ID,
-      flightDate: '2026-12-20',
-      promoKind: 'loyalty',
-      discountPercent: 0,
-      discountIls: 160,
-      holdId: 'hold-abc-123',
-      upgradeId: 'offpeak_plus_30m',
-      identityKeys,
+      packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, flightDate: '2026-12-20',
+      promoKind: 'loyalty', discountPercent: 0, discountIls: 160, holdId: 'hold-abc-123', upgradeId: 'offpeak_plus_30m', identityKeys,
     });
 
-    await expect(contactMatchesIdentityKeys({ email: 'pilot@simdream.co.il' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
-    await expect(contactMatchesIdentityKeys({ phone: '+972-50-123-4567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
-    await expect(contactMatchesIdentityKeys({ phone: '00972501234567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
-    await expect(contactMatchesIdentityKeys({ phone: '+972-050-123-4567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
-    await expect(contactMatchesIdentityKeys({ phone: '00972-050-123-4567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(true);
-    await expect(contactMatchesIdentityKeys({ phone: '00501234567' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(false);
-    await expect(contactMatchesIdentityKeys({ email: 'other@example.com', phone: '0529999999' }, verified15?.identityKeys, TEST_SECRET)).resolves.toBe(false);
-
-    // Reverse parity: claim minted with international +972-50-123-4567 matches 00972 / +972-050 / local 050 forms
     const intlKeys = await birthdayClaimIdentityKeys({ email: 'other-email@example.com', phone: '+972-50-123-4567' }, TEST_SECRET);
-    await expect(contactMatchesIdentityKeys({ phone: '00972501234567' }, intlKeys, TEST_SECRET)).resolves.toBe(true);
-    await expect(contactMatchesIdentityKeys({ phone: '+972-050-123-4567' }, intlKeys, TEST_SECRET)).resolves.toBe(true);
-    await expect(contactMatchesIdentityKeys({ phone: '050-123-4567' }, intlKeys, TEST_SECRET)).resolves.toBe(true);
     const landlineKeys = await birthdayClaimIdentityKeys({ email: 'other-email@example.com', phone: '03-555-1234' }, TEST_SECRET);
-    await expect(contactMatchesIdentityKeys({ phone: '0097235551234' }, landlineKeys, TEST_SECRET)).resolves.toBe(true);
-    await expect(contactMatchesIdentityKeys({ phone: '+972-03-555-1234' }, landlineKeys, TEST_SECRET)).resolves.toBe(true);
+    const contactCases: Array<[Record<string, string>, readonly string[] | undefined, boolean]> = [
+      [{ email: 'pilot@simdream.co.il' }, verified15?.identityKeys, true],
+      [{ phone: '+972-50-123-4567' }, verified15?.identityKeys, true],
+      [{ phone: '00972501234567' }, verified15?.identityKeys, true],
+      [{ phone: '+972-050-123-4567' }, verified15?.identityKeys, true],
+      [{ phone: '00972-050-123-4567' }, verified15?.identityKeys, true],
+      [{ phone: '00501234567' }, verified15?.identityKeys, false],
+      [{ email: 'other@example.com', phone: '0529999999' }, verified15?.identityKeys, false],
+      [{ phone: '00972501234567' }, intlKeys, true],
+      [{ phone: '+972-050-123-4567' }, intlKeys, true],
+      [{ phone: '050-123-4567' }, intlKeys, true],
+      [{ phone: '0097235551234' }, landlineKeys, true],
+      [{ phone: '+972-03-555-1234' }, landlineKeys, true],
+    ];
+    for (const [contact, keys, expected] of contactCases) {
+      await expect(contactMatchesIdentityKeys(contact, keys, TEST_SECRET)).resolves.toBe(expected);
+    }
   });
 
   it('rejects unknown promoKind, retired prepaid, missing birthday b, invalid d, expired, and tampered tokens', async () => {
@@ -276,41 +242,37 @@ describe('Wix CLI Custom App — israelSlotContext() & DST / Promo-45 / Off-Peak
 
 describe('Wix CLI Custom App — calculateLoyaltyDiscountIls()', () => {
   const mkClaim = (discountIls: number, upgradeId?: 'extra_jumpseat' | 'offpeak_plus_30m' | 'offpeak_module') => ({
-    packageId: 'pkg-captain-60',
-    serviceId: CAPTAIN_60_ID,
-    flightDate: '2026-11-08',
-    promoKind: 'loyalty' as const,
-    discountPercent: 0,
-    discountIls,
-    ...(upgradeId ? { upgradeId } : {}),
+    packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, flightDate: '2026-11-08', promoKind: 'loyalty' as const,
+    discountPercent: 0, discountIls, ...(upgradeId ? { upgradeId } : {}),
   });
 
-  it('enforces peak 30%, off-peak 50%, ₪300 cap, and add-on-bound Cockpit Perks', () => {
-    const captain60 = servicePricingFor(CAPTAIN_60_ID)!;
-    const ultimate90 = servicePricingFor(ULTIMATE_90_ID)!;
-    const discovery30 = servicePricingFor(wixServiceIdFor('pkg-discovery-30')!)!;
-    const grand120 = servicePricingFor(wixServiceIdFor('pkg-grand-120')!)!;
-    const promo45 = servicePricingFor(wixServiceIdFor('pkg-promo-45')!)!;
-    const pro60 = servicePricingFor(wixServiceIdFor('pkg-pro-60')!)!;
-    const jumpseatId = WIX_NATIVE_ADDON_ENTRIES['addon-extra-seat'].id;
-    const coldDarkId = WIX_NATIVE_ADDON_ENTRIES['addon-cold-dark'].id;
+  const specs = {
+    captain60: servicePricingFor(CAPTAIN_60_ID)!,
+    ultimate90: servicePricingFor(ULTIMATE_90_ID)!,
+    discovery30: servicePricingFor(DISCOVERY_30_ID)!,
+    grand120: servicePricingFor(wixServiceIdFor('pkg-grand-120')!)!,
+    promo45: servicePricingFor(PROMO_45_ID)!,
+    pro60: servicePricingFor(wixServiceIdFor('pkg-pro-60')!)!,
+  };
 
-    // Fixed-shekel caps
-    expect(calculateLoyaltyDiscountIls({ spec: captain60, basePriceIls: 690, isOffPeak: false, claim: mkClaim(250), bookedAddOnIds: [] })).toBe(207);
-    expect(calculateLoyaltyDiscountIls({ spec: discovery30, basePriceIls: 450, isOffPeak: true, claim: mkClaim(250), bookedAddOnIds: [] })).toBe(225);
-    expect(calculateLoyaltyDiscountIls({ spec: grand120, basePriceIls: 1200, isOffPeak: false, claim: mkClaim(350), bookedAddOnIds: [] })).toBe(300);
-    expect(calculateLoyaltyDiscountIls({ spec: promo45, basePriceIls: 490, isOffPeak: true, claim: mkClaim(100), bookedAddOnIds: [] })).toBe(0);
-
-    // Add-on-bound Cockpit Perks
-    expect(calculateLoyaltyDiscountIls({ spec: captain60, basePriceIls: 690, isOffPeak: false, claim: mkClaim(90, 'extra_jumpseat'), bookedAddOnIds: [jumpseatId] })).toBe(90);
-    expect(calculateLoyaltyDiscountIls({ spec: captain60, basePriceIls: 690, isOffPeak: false, claim: mkClaim(90, 'extra_jumpseat'), bookedAddOnIds: [] })).toBe(0);
-    expect(calculateLoyaltyDiscountIls({ spec: pro60, basePriceIls: 950, isOffPeak: true, claim: mkClaim(90, 'extra_jumpseat'), bookedAddOnIds: [jumpseatId] })).toBe(0);
-    expect(calculateLoyaltyDiscountIls({ spec: ultimate90, basePriceIls: 850, isOffPeak: true, claim: mkClaim(160, 'offpeak_plus_30m'), bookedAddOnIds: [] })).toBe(160);
-    expect(calculateLoyaltyDiscountIls({ spec: ultimate90, basePriceIls: 850, isOffPeak: false, claim: mkClaim(160, 'offpeak_plus_30m'), bookedAddOnIds: [] })).toBe(0);
-    expect(calculateLoyaltyDiscountIls({ spec: captain60, basePriceIls: 690, isOffPeak: true, claim: mkClaim(160, 'offpeak_plus_30m'), bookedAddOnIds: [] })).toBe(0);
-    expect(calculateLoyaltyDiscountIls({ spec: captain60, basePriceIls: 690, isOffPeak: true, claim: mkClaim(200, 'offpeak_module'), bookedAddOnIds: [coldDarkId] })).toBe(200);
-    expect(calculateLoyaltyDiscountIls({ spec: captain60, basePriceIls: 690, isOffPeak: false, claim: mkClaim(200, 'offpeak_module'), bookedAddOnIds: [coldDarkId] })).toBe(0);
-    expect(calculateLoyaltyDiscountIls({ spec: captain60, basePriceIls: 690, isOffPeak: true, claim: mkClaim(200, 'offpeak_module'), bookedAddOnIds: [] })).toBe(0);
+  it.each<
+    [keyof typeof specs, number, boolean, number, 'extra_jumpseat' | 'offpeak_plus_30m' | 'offpeak_module' | undefined, string[], number]
+  >([
+    ['captain60', 690, false, 250, undefined, [], 207],
+    ['discovery30', 450, true, 250, undefined, [], 225],
+    ['grand120', 1200, false, 350, undefined, [], 300],
+    ['promo45', 490, true, 100, undefined, [], 0],
+    ['captain60', 690, false, 90, 'extra_jumpseat', [JUMPSEAT_ADDON_ID], 90],
+    ['captain60', 690, false, 90, 'extra_jumpseat', [], 0],
+    ['pro60', 950, true, 90, 'extra_jumpseat', [JUMPSEAT_ADDON_ID], 0],
+    ['ultimate90', 850, true, 160, 'offpeak_plus_30m', [], 160],
+    ['ultimate90', 850, false, 160, 'offpeak_plus_30m', [], 0],
+    ['captain60', 690, true, 160, 'offpeak_plus_30m', [], 0],
+    ['captain60', 690, true, 200, 'offpeak_module', [COLD_DARK_ADDON_ID], 200],
+    ['captain60', 690, false, 200, 'offpeak_module', [COLD_DARK_ADDON_ID], 0],
+    ['captain60', 690, true, 200, 'offpeak_module', [], 0],
+  ])('enforces caps & perks for %s (offPeak=%s, upgrade=%s) -> ₪%i', (key, basePriceIls, isOffPeak, discountIls, upgradeId, bookedAddOnIds, expected) => {
+    expect(calculateLoyaltyDiscountIls({ spec: specs[key], basePriceIls, isOffPeak, claim: mkClaim(discountIls, upgradeId), bookedAddOnIds })).toBe(expected);
   });
 });
 
@@ -320,31 +282,31 @@ describe('Wix CLI Custom App — order webhook forwarder & status classification
     vi.unstubAllGlobals();
   });
 
-  it('classifies PAID, FULLY_REFUNDED, and REFUNDED only (never PARTIALLY_REFUNDED)', () => {
-    expect(classifyPaymentStatusEvent('PAID')).toBe('order_paid');
-    expect(classifyPaymentStatusEvent('FULLY_REFUNDED')).toBe('order_refunded');
-    expect(classifyPaymentStatusEvent('REFUNDED')).toBe('order_refunded');
-    expect(classifyPaymentStatusEvent('PARTIALLY_REFUNDED')).toBeNull();
-    expect(classifyPaymentStatusEvent('NOT_PAID')).toBeNull();
-    expect(classifyPaymentStatusEvent(undefined)).toBeNull();
+  it.each<[string | undefined, string | null]>([
+    ['PAID', 'order_paid'],
+    ['FULLY_REFUNDED', 'order_refunded'],
+    ['REFUNDED', 'order_refunded'],
+    ['PARTIALLY_REFUNDED', null],
+    ['NOT_PAID', null],
+    [undefined, null],
+  ])('classifies payment status %s -> %s', (status, expected) => {
+    expect(classifyPaymentStatusEvent(status)).toBe(expected);
   });
 
   it('throws on missing/non-HTTPS origin, short secret, HTTP 5xx (canceling body), or network failure', async () => {
     const order = { id: 'ord-1', paymentStatus: 'PAID' };
-    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', TEST_SECRET);
-    vi.stubEnv('SIMDREAM_SITE_ORIGIN', '');
-    await expect(forwardSimDreamOrderEvent('order_paid', order)).rejects.toThrow(/SIMDREAM_SITE_ORIGIN/);
-
-    vi.stubEnv('SIMDREAM_SITE_ORIGIN', 'http://simdream.co.il');
-    await expect(forwardSimDreamOrderEvent('order_paid', order)).rejects.toThrow(/https:\/\//);
-
-    vi.stubEnv('SIMDREAM_SITE_ORIGIN', 'https://simdream.co.il/bad-path');
-    await expect(forwardSimDreamOrderEvent('order_paid', order)).rejects.toThrow(/https:\/\//);
+    for (const [origin, secret, errRe] of [
+      ['', TEST_SECRET, /SIMDREAM_SITE_ORIGIN/],
+      ['http://simdream.co.il', TEST_SECRET, /https:\/\//],
+      ['https://simdream.co.il/bad-path', TEST_SECRET, /https:\/\//],
+      ['https://simdream.co.il', 'short-secret', /WIX_BIRTHDAY_CLAIM_SECRET/],
+    ] as const) {
+      vi.stubEnv('SIMDREAM_SITE_ORIGIN', origin);
+      vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', secret);
+      await expect(forwardSimDreamOrderEvent('order_paid', order)).rejects.toThrow(errRe);
+    }
 
     vi.stubEnv('SIMDREAM_SITE_ORIGIN', 'https://simdream.co.il');
-    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', 'short-secret');
-    await expect(forwardSimDreamOrderEvent('order_paid', order)).rejects.toThrow(/WIX_BIRTHDAY_CLAIM_SECRET/);
-
     vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', TEST_SECRET);
     const cancelSpy = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503, body: { cancel: cancelSpy } }));

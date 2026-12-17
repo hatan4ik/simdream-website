@@ -13,38 +13,30 @@ import {
 } from '@/lib/wix/catalog';
 import { createGroundSchoolWixCheckout, submitGroundSchoolWixInquiry } from '@/lib/wix/ground-school';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
-import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
+import { findEl, getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 import { createWixMockRouter, jsonResponse, stubManagedWixEnv } from './_support/wix-mock-harness';
 
-function checkoutInput(overrides: Partial<GroundSchoolCheckoutCommand> = {}): GroundSchoolCheckoutCommand {
-  return {
-    fullName: 'Dana Candidate',
-    email: '  dana.candidate@example.test  ',
-    phone: '050-111-2233',
-    pathway: 'easa',
-    modality: 'hybrid',
-    consent: {
-      rulesAccepted: true,
-      legalVersion: LEGAL_DOCUMENT_VERSION,
-      consentVersion: CONSENT_VERSION,
-      language: 'he',
-      acceptedAt: '2026-12-15T09:30:00.000Z',
-    },
-    ...overrides,
-  };
-}
-
-function inquiryInput(overrides: Partial<Parameters<typeof submitGroundSchoolWixInquiry>[0]> = {}) {
-  return {
-    fullName: 'Dana Candidate',
-    email: 'dana.candidate@example.test',
-    phone: '050-111-2233',
-    pathway: 'faa',
-    modality: 'online',
-    focusTopics: 'Weather charts and oral exam prep',
-    ...overrides,
-  };
-}
+const checkoutInput = (overrides: Partial<GroundSchoolCheckoutCommand> = {}): GroundSchoolCheckoutCommand => ({
+  fullName: 'Dana Candidate', email: '  dana.candidate@example.test  ', phone: '050-111-2233', pathway: 'easa', modality: 'hybrid',
+  consent: { rulesAccepted: true, legalVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION, language: 'he', acceptedAt: '2026-12-15T09:30:00.000Z' },
+  ...overrides,
+});
+const inquiryInput = (overrides: Partial<Parameters<typeof submitGroundSchoolWixInquiry>[0]> = {}) => ({
+  fullName: 'Dana Candidate', email: 'dana.candidate@example.test', phone: '050-111-2233', pathway: 'faa', modality: 'online',
+  focusTopics: 'Weather charts and oral exam prep', ...overrides,
+});
+const mockCartRouter = (
+  cartId: string,
+  patchHandle: unknown = { cart: { id: cartId } },
+  checkoutHandle: unknown = { checkoutUrl: `https://checkout.wix.com/${cartId}` }
+) =>
+  createWixMockRouter({
+    routes: [
+      { match: /\/ecom\/v2\/carts$/, method: 'POST', handle: { cart: { id: cartId } } },
+      { match: new RegExp(`/ecom/v2/carts/${cartId}$`), method: 'PATCH', handle: patchHandle as never },
+      { match: new RegExp(`/ecom/v2/carts/${cartId}/get-checkout-url$`), method: 'POST', handle: checkoutHandle as never },
+    ],
+  });
 
 beforeEach(() => {
   resetManagedWixAppAuthForTests();
@@ -69,122 +61,45 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
 
   it('creates Cart V2 with Wix Stores product (and env override), patches customerInfo + consent metadata, and returns HTTPS checkout URL', async () => {
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-id');
-    const router = createWixMockRouter({
-      routes: [
-        { match: /\/ecom\/v2\/carts$/, method: 'POST', handle: { cart: { id: 'cart-gs-1' } } },
-        { match: /\/ecom\/v2\/carts\/cart-gs-1$/, method: 'PATCH', handle: { cart: { id: 'cart-gs-1' } } },
-        {
-          match: /\/ecom\/v2\/carts\/cart-gs-1\/get-checkout-url$/,
-          method: 'POST',
-          handle: { checkoutUrl: 'https://checkout.wix.com/gs-1' },
-        },
-      ],
+    const router = mockCartRouter('cart-gs-1', undefined, { checkoutUrl: 'https://checkout.wix.com/gs-1' });
+
+    expect(await createGroundSchoolWixCheckout(checkoutInput())).toEqual({
+      kind: 'wix', url: 'https://checkout.wix.com/gs-1', cartId: 'cart-gs-1', amountIls: GROUND_SCHOOL_TUITION_ILS,
     });
 
-    const result = await createGroundSchoolWixCheckout(checkoutInput());
-    expect(result).toEqual({
-      kind: 'wix',
-      url: 'https://checkout.wix.com/gs-1',
-      cartId: 'cart-gs-1',
-      amountIls: GROUND_SCHOOL_TUITION_ILS,
-    });
-
-    const [createBody] = router.bodiesFor<{
-      catalogItems: Array<{ catalogReference: { appId: string; catalogItemId: string }; quantity: number }>;
-    }>(/\/ecom\/v2\/carts$/, 'POST');
-    expect(createBody.catalogItems).toEqual([
-      { catalogReference: { appId: WIX_STORES_APP_ID, catalogItemId: WIX_GROUND_SCHOOL_PRODUCT_ID }, quantity: 1 },
-    ]);
+    const [createBody] = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { appId: string; catalogItemId: string }; quantity: number }> }>(/\/ecom\/v2\/carts$/, 'POST');
+    expect(createBody.catalogItems).toEqual([{ catalogReference: { appId: WIX_STORES_APP_ID, catalogItemId: WIX_GROUND_SCHOOL_PRODUCT_ID }, quantity: 1 }]);
     expect(wixGroundSchoolProductId()).toBe(WIX_GROUND_SCHOOL_PRODUCT_ID);
 
-    const [patchBody] = router.bodiesFor<{
-      cart: {
-        note: string;
-        buyerInfo?: Record<string, unknown>;
-        customerInfo?: { firstName?: string; lastName?: string; email?: string; phone?: string };
-      };
-    }>(/\/ecom\/v2\/carts\/cart-gs-1$/, 'PATCH');
-    expect(patchBody.cart.customerInfo).toEqual({
-      firstName: 'Dana',
-      lastName: 'Candidate',
-      email: 'dana.candidate@example.test',
-      phone: '+972501112233',
-    });
-    expect(patchBody.cart.note).toContain(LEGAL_DOCUMENT_VERSION);
-    expect(patchBody.cart.note).toContain(CONSENT_VERSION);
-    expect(patchBody.cart.note).toContain('2026-12-15T09:30:00.000Z');
-    expect(patchBody.cart.note).toContain('he');
-    expect(patchBody.cart.note).toContain('pathway=easa');
-    expect(patchBody.cart.note).toContain('modality=hybrid');
+    const [patchBody] = router.bodiesFor<{ cart: { note: string; customerInfo?: Record<string, string> } }>(/\/ecom\/v2\/carts\/cart-gs-1$/, 'PATCH');
+    expect(patchBody.cart.customerInfo).toEqual({ firstName: 'Dana', lastName: 'Candidate', email: 'dana.candidate@example.test', phone: '+972501112233' });
+    for (const token of [LEGAL_DOCUMENT_VERSION, CONSENT_VERSION, '2026-12-15T09:30:00.000Z', 'he', 'pathway=easa', 'modality=hybrid']) {
+      expect(patchBody.cart.note).toContain(token);
+    }
 
-    // Env override for product ID
     vi.stubEnv('WIX_GROUND_SCHOOL_PRODUCT_ID', 'custom-gs-product-id');
     expect(wixGroundSchoolProductId()).toBe('custom-gs-product-id');
     await createGroundSchoolWixCheckout(checkoutInput());
-    const overrideBodies = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { catalogItemId: string } }> }>(
-      /\/ecom\/v2\/carts$/,
-      'POST'
-    );
+    const overrideBodies = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { catalogItemId: string } }> }>(/\/ecom\/v2\/carts$/, 'POST');
     expect(overrideBodies[1]?.catalogItems[0]?.catalogReference.catalogItemId).toBe('custom-gs-product-id');
   });
 
   it('fails closed (503 CheckoutError) when customer/consent PATCH throws a network error, and logs warning when requireCustomerPatch is false', async () => {
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-id');
-    createWixMockRouter({
-      routes: [
-        { match: /\/ecom\/v2\/carts$/, method: 'POST', handle: { cart: { id: 'cart-gs-net' } } },
-        {
-          match: /\/ecom\/v2\/carts\/cart-gs-net$/,
-          method: 'PATCH',
-          handle: () => {
-            throw new TypeError('socket hang up');
-          },
-        },
-        {
-          match: /\/ecom\/v2\/carts\/cart-gs-net\/get-checkout-url$/,
-          method: 'POST',
-          handle: { checkoutUrl: 'https://checkout.wix.com/gs-net' },
-        },
-      ],
-    });
-
-    await expect(createGroundSchoolWixCheckout(checkoutInput())).rejects.toMatchObject({
-      name: 'CheckoutError',
-      status: 503,
-    });
+    mockCartRouter('cart-gs-net', () => { throw new TypeError('socket hang up'); }, { checkoutUrl: 'https://checkout.wix.com/gs-net' });
+    await expect(createGroundSchoolWixCheckout(checkoutInput())).rejects.toMatchObject({ name: 'CheckoutError', status: 503 });
 
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const soft = await createWixCartHostedCheckout({
+    const softOpts = (logTag: string) => ({
       catalogItems: [wixCatalogLineItem(WIX_STORES_APP_ID, WIX_GROUND_SCHOOL_PRODUCT_ID)],
       customer: { fullName: 'Dana Candidate', email: 'dana@example.test', phone: '+972501112233' },
-      requireCustomerPatch: false,
-      logTag: '[wix:soft-test]',
-      cartCreateErrorMessage: 'no cart',
-      insecureUrlErrorMessage: 'insecure',
+      requireCustomerPatch: false, logTag, cartCreateErrorMessage: 'no cart', insecureUrlErrorMessage: 'insecure',
     });
-    expect(soft).toEqual({ cartId: 'cart-gs-net', url: 'https://checkout.wix.com/gs-net' });
+    expect(await createWixCartHostedCheckout(softOpts('[wix:soft-test]'))).toEqual({ cartId: 'cart-gs-net', url: 'https://checkout.wix.com/gs-net' });
     expect(warnSpy).toHaveBeenCalledWith('[wix:soft-test] Non-fatal customerInfo prefill error:', 'TypeError');
 
-    createWixMockRouter({
-      routes: [
-        { match: /\/ecom\/v2\/carts$/, method: 'POST', handle: { cart: { id: 'cart-gs-500' } } },
-        { match: /\/ecom\/v2\/carts\/cart-gs-500$/, method: 'PATCH', handle: () => new Response('err', { status: 500 }) },
-        {
-          match: /\/ecom\/v2\/carts\/cart-gs-500\/get-checkout-url$/,
-          method: 'POST',
-          handle: { checkoutUrl: 'https://checkout.wix.com/gs-500' },
-        },
-      ],
-    });
-    const softStatus = await createWixCartHostedCheckout({
-      catalogItems: [wixCatalogLineItem(WIX_STORES_APP_ID, WIX_GROUND_SCHOOL_PRODUCT_ID)],
-      customer: { fullName: 'Dana Candidate', email: 'dana@example.test', phone: '+972501112233' },
-      requireCustomerPatch: false,
-      logTag: '[wix:soft-status]',
-      cartCreateErrorMessage: 'no cart',
-      insecureUrlErrorMessage: 'insecure',
-    });
-    expect(softStatus.cartId).toBe('cart-gs-500');
+    mockCartRouter('cart-gs-500', () => new Response('err', { status: 500 }), { checkoutUrl: 'https://checkout.wix.com/gs-500' });
+    expect((await createWixCartHostedCheckout(softOpts('[wix:soft-status]'))).cartId).toBe('cart-gs-500');
     expect(warnSpy).toHaveBeenCalledWith('[wix:soft-status] Non-fatal customerInfo prefill error:', 500);
   });
 
@@ -195,17 +110,8 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
     ['unparseable URL', { checkoutUrl: 'not a url' }],
   ])('rejects insecure or missing checkoutUrl (%s)', async (_label, response) => {
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-id');
-    createWixMockRouter({
-      routes: [
-        { match: /\/ecom\/v2\/carts$/, method: 'POST', handle: { cart: { id: 'cart-bad-url' } } },
-        { match: /\/ecom\/v2\/carts\/cart-bad-url$/, method: 'PATCH', handle: { cart: { id: 'cart-bad-url' } } },
-        { match: /\/ecom\/v2\/carts\/cart-bad-url\/get-checkout-url$/, method: 'POST', handle: response },
-      ],
-    });
-
-    await expect(createGroundSchoolWixCheckout(checkoutInput())).rejects.toThrow(
-      'Wix did not return a secure Ground School checkout URL.'
-    );
+    mockCartRouter('cart-bad-url', undefined, response);
+    await expect(createGroundSchoolWixCheckout(checkoutInput())).rejects.toThrow('Wix did not return a secure Ground School checkout URL.');
   });
 });
 
@@ -395,17 +301,6 @@ describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', ()
     vi.doMock('@/lib/customer/customer-draft', () => ({
       useCustomerContactSeed: () => ({ updateCustomerDraft: vi.fn() }),
     }));
-
-    type El = { type: unknown; props?: Record<string, unknown> };
-    const findEl = (node: unknown, pred: (el: El) => boolean): El | null => {
-      if (!node || typeof node !== 'object') return null;
-      if (Array.isArray(node)) {
-        for (const c of node) { const found = findEl(c, pred); if (found) return found; }
-        return null;
-      }
-      const el = node as El;
-      return pred(el) ? el : el.props?.children ? findEl(el.props.children, pred) : null;
-    };
 
     try {
       const { GROUND_SCHOOL_COPY_HE } = await import('@/lib/ground-school/copy/he');

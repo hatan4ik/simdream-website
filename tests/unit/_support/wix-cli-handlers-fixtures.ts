@@ -101,7 +101,7 @@ export function durationForWixServiceId(serviceId: string | undefined): number {
 }
 
 export function mkBooking(overrides: Record<string, unknown> = {}) {
-  const { slot, ...rest } = overrides;
+  const { slot, claim, additionalFields, ...rest } = overrides;
   return {
     _id: 'booking-current',
     status: 'CREATED',
@@ -109,7 +109,7 @@ export function mkBooking(overrides: Record<string, unknown> = {}) {
       slot: { serviceId: CAPTAIN_60_ID, startDate: CLI_TEST_TIMES.sun1015, ...(slot as Record<string, unknown> | undefined) },
     },
     contactDetails: PILOT_CONTACT,
-    additionalFields: [],
+    additionalFields: additionalFields ?? (typeof claim === 'string' ? [{ _id: CLAIM_FIELD_ID, value: claim }] : []),
     ...rest,
   };
 }
