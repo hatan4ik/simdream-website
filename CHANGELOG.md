@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.81.0](https://github.com/hatan4ik/simdream-website/compare/v1.80.4...v1.81.0) (2026-12-17)
+
+
+### Features
+
+* **gifts:** redesign flight gift certificate as 7-palette boarding pass ([#730](https://github.com/hatan4ik/simdream-website/issues/730)) ([1815c6a](https://github.com/hatan4ik/simdream-website/commit/1815c6ad28324af7e2d3f3717109564f17891008))
+
 ## [1.80.4](https://github.com/hatan4ik/simdream-website/compare/v1.80.3...v1.80.4) (2026-12-17)
 
 
