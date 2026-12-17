@@ -1,5 +1,6 @@
 import type { SimulatorPackage } from '@/types';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { israelWallClock } from '@/lib/scheduler/israel-clock';
 
 /**
  * Named gift certificates are deliberately limited to the public duration ladder.
@@ -52,6 +53,15 @@ export function parseGiftCertificateCodeDuration(rawCode: string): number | null
 /** True when a customer-entered code follows SimDream's Flight Gift Certificate prefix (`SDGC-`). */
 export function isGiftCertificateCode(rawCode: string): boolean {
   return /^SDGC-/i.test(rawCode.trim());
+}
+
+/** Calculates the 2-year validity date (`YYYY-MM-DD`) in Israel time from `now` (Feb 29 clamps to Feb 28). */
+export function giftCertificateValidityDateYmd(now = new Date()): string {
+  const { year, month, day } = israelWallClock(now);
+  const targetYear = year + 2;
+  const lastDayOfMonth = new Date(Date.UTC(targetYear, month, 0)).getUTCDate();
+  const clampedDay = Math.min(day, lastDayOfMonth);
+  return `${String(targetYear).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
 }
 
 /** Resolves the Flight Gift Certificate package ID from an embedded duration (`30|60|90|120`). */
