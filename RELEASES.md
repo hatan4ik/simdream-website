@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.84.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.84.0) — 2026-12-17
+
+#### Features
+
+- **gifts:** horizontal boarding pass under packages & (i) flight details modal (#745) (b50eff2)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.84.0).
+
 ### [v1.83.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.83.0) — 2026-12-17
 
 #### Features
