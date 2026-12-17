@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Gift,
   ShieldCheck,
@@ -11,7 +11,9 @@ import {
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
+import type { SimulatorPackage } from '@/types';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
+import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { VoucherSenderFields } from '@/components/vouchers/VoucherSenderFields';
 import { VoucherBalanceCheckDrawer } from '@/components/vouchers/VoucherBalanceCheckDrawer';
 import { VoucherFormatSwitcher } from '@/components/vouchers/VoucherFormatSwitcher';
@@ -19,10 +21,13 @@ import { VoucherValueStep } from '@/components/vouchers/VoucherValueStep';
 import { VoucherLivePreview } from '@/components/vouchers/VoucherLivePreview';
 import { useVoucherCheckout } from '@/components/vouchers/use-voucher-checkout';
 import { Button } from '@/components/ui/Button';
+import { giftCertificateAmount } from '@/lib/catalog/gift-voucher-packages';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 
 export default function GiftVouchersPage() {
   const {
     t,
+    isRTL,
     voucherTiers,
     giftMode,
     selectedCertificateAmount,
@@ -65,6 +70,10 @@ export default function GiftVouchersPage() {
     consent,
     handlePurchase,
   } = useVoucherCheckout();
+
+  const { blueprint: bpCopy } = useBookingSchedulerCopy();
+  const [infoPackage, setInfoPackage] = useState<SimulatorPackage | null>(null);
+  const formBlockSpan = isCardMode ? 'lg:col-span-7 lg:mt-8' : 'lg:col-span-12 lg:mt-8 max-w-[56rem] mx-auto w-full';
 
   return (
     <div className="min-h-dvh bg-slate-950 pt-12 pb-24">
@@ -130,6 +139,8 @@ export default function GiftVouchersPage() {
               voucherTiers={voucherTiers}
               onSelectCardPreset={handleSelectCardPreset}
               onSelectCertificateTier={handleSelectCertificateTier}
+              onOpenTierInfo={setInfoPackage}
+              whatIncludedLabel={bpCopy.whatIncludedBtn}
             />
 
             <VoucherLivePreview
@@ -150,7 +161,7 @@ export default function GiftVouchersPage() {
             {/* Step 2: Personalize Details (Gift Cards carry their own title and subtitle) */}
             <div
               data-voucher-section="details"
-              className="lg:col-span-7 lg:mt-8 bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5"
+              className={`${formBlockSpan} bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5`}
             >
               <div className="flex items-center gap-3 mb-2">
                 <div data-voucher-step-badge className="w-8 h-8 shrink-0 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 font-bold text-sm">
@@ -314,21 +325,21 @@ export default function GiftVouchersPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-7 lg:mt-8 rounded-2xl bg-slate-900/70 border border-slate-800 p-6 sm:p-8">
+            <div className={`${formBlockSpan} rounded-2xl bg-slate-900/70 border border-slate-800 p-6 sm:p-8`}>
               <ConsentBlock consent={consent} />
             </div>
 
             {checkoutError && (
               <div
                 role="alert"
-                className="lg:col-span-7 lg:mt-8 rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-xs text-red-300 font-medium"
+                className={`${formBlockSpan} rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-xs text-red-300 font-medium`}
               >
                 {checkoutError}
               </div>
             )}
 
             {/* The site's primary action pill, the same component as the navbar Book button and the /book checkout. */}
-            <Button type="submit" size="lg" data-testid="gift-checkout-submit" isLoading={isSubmitting} className="w-full lg:col-span-7 lg:mt-8">
+            <Button type="submit" size="lg" data-testid="gift-checkout-submit" isLoading={isSubmitting} className={`w-full ${formBlockSpan}`}>
               <CreditCard className="w-5 h-5" />
               <span>
                 {isSubmitting ? (
@@ -340,7 +351,7 @@ export default function GiftVouchersPage() {
                 )}
               </span>
             </Button>
-            <p className="lg:col-span-7 lg:mt-8 text-center text-xs text-slate-400 flex items-center justify-center gap-1.5">
+            <p className={`${formBlockSpan} text-center text-xs text-slate-400 flex items-center justify-center gap-1.5`}>
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{t.vouchers.securePaymentNotice}</span>
             </p>
@@ -349,6 +360,20 @@ export default function GiftVouchersPage() {
 
         {/* Recipient Voucher Balance Check & 1-Click Redemption Drawer */}
         <VoucherBalanceCheckDrawer />
+
+        {/* Mission Blueprint / What's Included Dialog triggered by each flight package's (i) button */}
+        {infoPackage && (
+          <PackageInclusionsDialog
+            pkg={infoPackage}
+            copy={bpCopy}
+            isRTL={isRTL}
+            onClose={() => setInfoPackage(null)}
+            onSelect={(pkg) => handleSelectCertificateTier(giftCertificateAmount(pkg))}
+            overlayClassName="bg-slate-950/80 backdrop-blur-md items-center justify-center p-4 px-safe-area-4 pb-safe-area-4 animate-in fade-in"
+            panelClassName="relative max-w-2xl w-full rounded-2xl border border-sky-500/40 bg-slate-900 shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto text-start"
+            selectButtonClassName="w-full sm:w-auto"
+          />
+        )}
       </div>
     </div>
   );

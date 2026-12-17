@@ -24,7 +24,7 @@ export function BoardingPassRedeemStub({ palette, durationMinutes }: BoardingPas
 
   return (
     <div
-      className="relative flex flex-row items-center justify-between gap-3 overflow-hidden p-4 @[27rem]:flex-col @[27rem]:items-stretch @[27rem]:justify-between print:flex-col print:items-stretch print:justify-between"
+      className="relative flex flex-row items-center justify-between gap-4 overflow-hidden p-5 @[34rem]:flex-col @[34rem]:items-stretch @[34rem]:justify-between print:flex-col print:items-stretch print:justify-between"
       style={{
         background: palette.stubGradient,
         color: palette.stubInk,
@@ -34,7 +34,7 @@ export function BoardingPassRedeemStub({ palette, durationMinutes }: BoardingPas
       <CockpitDialWatermark stroke={palette.dialStroke} />
 
       {/* Stub Telemetry */}
-      <div className="relative z-10 min-w-0 space-y-2.5">
+      <div className="relative z-10 min-w-0 space-y-3">
         <div
           className="text-[10px] font-mono font-bold uppercase tracking-wider"
           style={{ color: palette.stubMuted }}
@@ -64,19 +64,19 @@ export function BoardingPassRedeemStub({ palette, durationMinutes }: BoardingPas
           <div className="text-[10px] font-mono uppercase" style={{ color: palette.stubMuted }}>
             {t.vouchers.boardingPassLabel}
           </div>
-          <div className="break-all text-[11px] font-mono font-bold">
+          <div className="text-xs font-mono font-bold tracking-tight">
             <bdi dir="ltr">{previewCode}</bdi>
           </div>
         </div>
       </div>
 
       {/* White-framed QR Verification Block */}
-      <div className="relative z-10 flex shrink-0 flex-col items-center gap-1.5 @[27rem]:mt-3">
-        <div className="rounded-lg p-1.5 shadow-sm" style={{ backgroundColor: '#ffffff' }}>
+      <div className="relative z-10 flex shrink-0 flex-col items-center gap-1.5 @[34rem]:mt-4">
+        <div className="rounded-xl p-2 shadow-sm" style={{ backgroundColor: '#ffffff' }}>
           <BoardingPassQrPreview />
         </div>
         <span
-          className="max-w-[8rem] text-center text-[10px] leading-tight font-medium"
+          className="max-w-[9rem] text-center text-[10px] leading-tight font-medium"
           style={{ color: palette.stubMuted }}
         >
           {t.vouchers.qrScanHint}

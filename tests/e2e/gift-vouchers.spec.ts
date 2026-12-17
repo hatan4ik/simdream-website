@@ -252,4 +252,40 @@ test.describe('gift vouchers', () => {
       hidePrice: true,
     });
   });
+
+  test('places the horizontal boarding pass under the flight packages and opens the (i) flight description dialog', async ({
+    page,
+    vouchers,
+    isMobile,
+  }) => {
+    await vouchers.goto();
+
+    // Every certificate flight package exposes its (i) mission info trigger.
+    for (const pkgId of ['pkg-discovery-30', 'pkg-captain-60', 'pkg-ultimate-90', 'pkg-grand-120'] as const) {
+      await expect(page.locator(`[data-package-info="${pkgId}"]`)).toBeVisible();
+    }
+
+    // Preview sits directly beneath Step 1 packages, and on desktop the boarding pass renders horizontally.
+    const packagesBox = await page.locator('[data-voucher-section="value"]').boundingBox();
+    const previewBox = await page.locator('[data-voucher-preview]').boundingBox();
+    const passBox = await page.locator('[data-boarding-pass-certificate]').boundingBox();
+    expect(packagesBox && previewBox && passBox).toBeTruthy();
+    expect(previewBox!.y).toBeGreaterThanOrEqual(packagesBox!.y + packagesBox!.height - 4);
+    if (!isMobile) {
+      expect(passBox!.width).toBeGreaterThan(passBox!.height * 1.4);
+    }
+
+    // Clicking (i) on 120-min opens the full mission blueprint dialog and lets the buyer select that flight.
+    await page.locator('[data-package-info="pkg-grand-120"]').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(/Grand Captain's Odyssey/i);
+    await expect(dialog).toContainText(ilsPattern(1200));
+
+    await dialog.getByRole('button', { name: ilsPattern(1200) }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(1200));
+    await expect(page.locator('[data-voucher-preview]')).toContainText('SDGC-120-PREVIEW');
+    await expect(vouchers.submit()).toHaveText(ilsPattern(1200));
+  });
 });

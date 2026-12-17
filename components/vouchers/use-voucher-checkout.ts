@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { SimulatorPackage } from '@/types';
 import { useBookingConsent } from '@/components/booking/hooks';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { formatCurrency } from '@/lib/utils';
@@ -30,6 +31,7 @@ export interface VoucherTierOption {
   durationMinutes: number;
   popular: boolean;
   packageId: string;
+  pkg: SimulatorPackage;
 }
 
 /**
@@ -63,6 +65,7 @@ export function useVoucherCheckout() {
       durationMinutes: pkg.durationMinutes,
       popular: pkg.id === 'pkg-captain-60',
       packageId: pkg.id,
+      pkg,
     }));
   }, [
     localizedPackages,
