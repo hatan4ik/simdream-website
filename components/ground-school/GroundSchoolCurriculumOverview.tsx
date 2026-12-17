@@ -87,8 +87,13 @@ export function GroundSchoolCurriculumOverview({ copy }: GroundSchoolCurriculumO
           {copy.learnPillars.map((pillar, index) => {
             const Icon = learnIcons[index % learnIcons.length]!;
             return (
-              <Card key={pillar.title} borderAccent="sky" className="space-y-3 p-5">
-                <Icon className="h-6 w-6 text-sky-400" aria-hidden="true" />
+              <Card key={pillar.title} borderAccent="sky" className="min-w-0 space-y-3 p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-sky-400">
+                    <BidiText text={pillar.weekTag} />
+                  </span>
+                  <Icon className="h-5 w-5 shrink-0 text-sky-400" aria-hidden="true" />
+                </div>
                 <h3 className="text-base font-bold text-white">
                   <BidiText text={pillar.title} />
                 </h3>
