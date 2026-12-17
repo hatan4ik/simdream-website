@@ -60,6 +60,9 @@ export const voucherCheckoutSchema = z.object({
   packageId: z.string().trim().max(80).optional(),
   // A card design is a closed registry value, never customer-controlled markup or a media URL.
   giftCardDesignId: z.enum(giftCardDesignIds).optional(),
+  // Optional flight-certificate boarding pass theme and surprise hide-price preference.
+  certificateDesignId: z.enum(giftCardDesignIds).optional(),
+  hidePrice: z.boolean().optional(),
   consent: voucherConsentSchema,
 }).refine((command) => Boolean(command.packageId) || GIFT_CARD_AMOUNTS_ILS.has(command.amountIls), {
   // A named certificate takes its price from the catalogue; a Gift Card must be one of the preset balances.

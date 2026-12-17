@@ -2,10 +2,12 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_CERTIFICATE_DESIGN_ID,
   DEFAULT_GIFT_CARD_DESIGN_ID,
   GIFT_CARD_ART,
   GIFT_CARD_DESIGNS,
   MIN_GIFT_VOUCHER_AMOUNT_ILS,
+  getCertificateDesign,
   getGiftCardDesign,
   giftCardDesignForAmount,
 } from '@/lib/catalog/gift-card-designs';
@@ -260,6 +262,24 @@ describe('gift-card design registry', () => {
   it('only accepts registry IDs and safely falls back for an untrusted design value', () => {
     expect(getGiftCardDesign('aurora').id).toBe('aurora');
     expect(getGiftCardDesign('https://untrusted.example.invalid/card.jpg').id).toBe(DEFAULT_GIFT_CARD_DESIGN_ID);
+    expect(DEFAULT_CERTIFICATE_DESIGN_ID).toBe('skyline');
+    expect(getCertificateDesign('dusk').id).toBe('dusk');
+    expect(getCertificateDesign('https://untrusted.example.invalid/card.jpg').id).toBe(DEFAULT_CERTIFICATE_DESIGN_ID);
+  });
+
+  it('ships complete high-contrast boarding pass tokens for every approved gift-card palette', () => {
+    for (const design of GIFT_CARD_DESIGNS) {
+      const bp = design.boardingPass;
+      expect(bp.headerBg).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(bp.headerInk).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(bp.stubGradient.length).toBeGreaterThan(10);
+      expect(bp.stubInk).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(bp.accentTextOnWhite).toMatch(/^#[0-9a-f]{6}$/i);
+      // Brand orange badge must always carry dark ink, never white text.
+      if (bp.badgeBg.toLowerCase() === '#ff5500') {
+        expect(bp.badgeInk.toLowerCase()).not.toBe('#ffffff');
+      }
+    }
   });
 
   it('sells every design at one balance, from the minimum purchase up', () => {

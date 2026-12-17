@@ -1,10 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Award, Users } from 'lucide-react';
+import { Award } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { BrandMark } from '@/components/brand/BrandLogo';
+import { BoardingPassCertificate } from '@/components/vouchers/BoardingPassCertificate';
+import { CertificateDesignControls } from '@/components/vouchers/CertificateDesignControls';
 import { GiftCardDesignPicker } from '@/components/vouchers/GiftCardDesignPicker';
 import type { GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import type { GiftFormatMode, VoucherTierOption } from '@/components/vouchers/use-voucher-checkout';
@@ -13,6 +15,10 @@ interface VoucherLivePreviewProps {
   giftMode: GiftFormatMode;
   activeAmount: number;
   activeTierObj: VoucherTierOption | undefined;
+  certificateDesignId: GiftCardDesignId;
+  onSelectCertificateDesign: (designId: GiftCardDesignId) => void;
+  hidePrice: boolean;
+  onToggleHidePrice: (hide: boolean) => void;
   giftCardDesignId: GiftCardDesignId;
   onSelectGiftCardDesign: (designId: GiftCardDesignId) => void;
   recipientName: string;
@@ -25,6 +31,10 @@ export function VoucherLivePreview({
   giftMode,
   activeAmount,
   activeTierObj,
+  certificateDesignId,
+  onSelectCertificateDesign,
+  hidePrice,
+  onToggleHidePrice,
   giftCardDesignId,
   onSelectGiftCardDesign,
   recipientName,
@@ -44,107 +54,23 @@ export function VoucherLivePreview({
       </div>
 
       {giftMode === 'certificate' ? (
-        /* Official Boarding Pass Gift Certificate Preview */
-        <div className="rounded-3xl bg-slate-900/80 border border-slate-800 overflow-hidden relative">
-          {/* Top Header */}
-          <div className="bg-slate-950 border-b border-slate-800 px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center">
-                <BrandMark className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-white">
-                  {t.vouchers.officialVoucher}
-                </div>
-                <div className="text-[10px] font-mono text-slate-400 font-semibold" dir="ltr">
-                  BOEING 737-8 MAX • GERSHON SHATZ 36 TLV
-                </div>
-              </div>
-            </div>
-            <div className="text-end">
-              <div className="text-[10px] font-mono text-slate-400 font-semibold">
-                {t.vouchers.boardingPassLabel}
-              </div>
-              <div className="text-xs font-mono font-bold text-sky-400">
-                <bdi dir="ltr">SD-VOUCH-PREVIEW</bdi>
-              </div>
-            </div>
-          </div>
-
-          {/* Body */}
-          <div className="p-6 space-y-5">
-            {/* Mission Package Banner */}
-            <div className="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-mono text-sky-400">
-                  {t.vouchers.missionPackageLabel}
-                </div>
-                <div className="text-sm font-bold text-white mt-0.5">
-                  {activeTierObj ? activeTierObj.label : t.vouchers.tier2Label}
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/80 border border-slate-700 text-[10px] font-mono text-slate-300 shrink-0">
-                <Users className="w-3 h-3 text-sky-400" />
-                {t.vouchers.observersIncluded}
-              </span>
-            </div>
-
-            <div className="flex justify-between items-start border-b border-slate-800 pb-4">
-              <div>
-                <div className="text-xs font-mono text-slate-400">{t.vouchers.passenger}</div>
-                <div className="text-xl font-bold text-white mt-0.5">
-                  {recipientName || t.vouchers.previewSampleRecipient}
-                </div>
-                <div className="text-xs text-slate-400 mt-1">
-                  {t.vouchers.giftFrom}: <span className="text-slate-200 font-medium">{senderName || t.vouchers.previewSampleSender}</span>
-                </div>
-                {(!recipientName || !senderName) && (
-                  <p data-voucher-preview-sample className="mt-1.5 text-[11px] text-amber-300">
-                    {t.vouchers.previewSampleLabel}
-                  </p>
-                )}
-              </div>
-              <div className="text-end">
-                <div className="text-xs font-mono text-slate-400">{t.vouchers.voucherValue}</div>
-                <div className="text-2xl font-bold text-sky-400 mt-0.5 tabular-nums" dir="ltr">
-                  {formatCurrency(activeAmount)}
-                </div>
-              </div>
-            </div>
-
-            {/* Personal Greeting */}
-            <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800/80 text-slate-300 text-xs leading-relaxed">
-              &ldquo;{personalMessage || t.vouchers.defaultMessage}&rdquo;
-            </div>
-
-            {/* Flight Specs Footer */}
-            <div className="grid grid-cols-3 gap-2 pt-2 text-center">
-              <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
-                <div className="text-xs font-mono text-slate-400">{t.vouchers.aircraftModel}</div>
-                <div className="text-xs font-bold text-white mt-0.5" dir="ltr">
-                  B737-8 MAX
-                </div>
-              </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
-                <div className="text-xs font-mono text-slate-400">{t.vouchers.seatLabel}</div>
-                <div className="text-xs font-bold text-sky-400 mt-0.5">
-                  {t.vouchers.seatValue}
-                </div>
-              </div>
-              <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
-                <div className="text-xs font-mono text-slate-400">{t.vouchers.validity}</div>
-                <div className="text-xs font-bold text-emerald-400 mt-0.5">{t.vouchers.validityPeriod}</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Tear Strip */}
-          <div className="px-6 py-3 bg-slate-950 border-t border-dashed border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
-            <span>{t.vouchers.validFlightCenter}</span>
-            <span className="text-sky-400" dir="ltr">
-              www.simdream.co.il
-            </span>
-          </div>
+        /* Official Boarding Pass Gift Certificate Preview (Captain's Editorial Split-Card) */
+        <div>
+          <BoardingPassCertificate
+            designId={certificateDesignId}
+            activeAmount={activeAmount}
+            activeTierObj={activeTierObj}
+            recipientName={recipientName}
+            senderName={senderName}
+            personalMessage={personalMessage}
+            hidePrice={hidePrice}
+          />
+          <CertificateDesignControls
+            selectedDesignId={certificateDesignId}
+            onSelectDesign={onSelectCertificateDesign}
+            hidePrice={hidePrice}
+            onToggleHidePrice={onToggleHidePrice}
+          />
         </div>
       ) : (
         /* Flexible Monetary Gift Card Preview */
