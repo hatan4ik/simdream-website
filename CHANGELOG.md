@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.88.0](https://github.com/hatan4ik/simdream-website/compare/v1.87.0...v1.88.0) (2026-12-17)
+
+
+### Features
+
+* **gifts:** integrate framed 737 MAX cockpit vignette into boarding pass redeem stub ([#757](https://github.com/hatan4ik/simdream-website/issues/757)) ([348d7c9](https://github.com/hatan4ik/simdream-website/commit/348d7c9c2200d7258ab5fa4d56f0035dfd7a3672))
+
 ## [1.87.0](https://github.com/hatan4ik/simdream-website/compare/v1.86.0...v1.87.0) (2026-12-17)
 
 
