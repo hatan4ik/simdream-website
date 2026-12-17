@@ -36,14 +36,14 @@ The command performs no write: it does not publish a service or plan, create a c
 
 ## 3. Configuration ownership
 
-Copy the names below into the appropriate deployment environment only. Values are intentionally not stored in the repository; see [`.env.example`](../../.env.example) (**50 vars**, authoritative inventory) for the complete list and comments.
+Copy the names below into the appropriate deployment environment only. Values are intentionally not stored in the repository; see [`.env.example`](../../.env.example) (**52 vars**, authoritative inventory) for the complete list and comments.
 
 | Variable or setting | Owner | Purpose |
 | --- | --- | --- |
 | `NEXT_PUBLIC_WIX_CLIENT_ID` | Headless client configuration / frontend environment | Public Wix OAuth client identifier for anonymous visitor calls. |
 | `WIX_SITE_ID` | Frontend environment | Informational identifier for the dedicated **SimDream-Staging** Headless site (`317b0c6d-6608-499a-bb3c-b1c37650e460`). |
 | `WIX_SERVICE_ID_GRAND_120` (and optional `NEXT_PUBLIC_WIX_SERVICE_ID_GRAND_120`) | Trusted server / frontend environment | Optional override for the 120m `pkg-grand-120` Wix Bookings service UUID (already mapped for SimDream-Staging in `lib/wix/catalog.ts`). |
-| `WIX_GROUND_SCHOOL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_FORM_ID` | Trusted server environment | Optional overrides for the Ground School Wix Stores course product UUID (Cart V2 checkout) and Wix Form Submissions V4 form ID (CRM inquiries; defaults map to SimDream-Staging in `lib/wix/catalog.ts`). |
+| `WIX_GROUND_SCHOOL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_IFR_PRODUCT_ID`, `WIX_GROUND_SCHOOL_CPL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_FORM_ID` | Trusted server environment | Optional overrides for the Ground School PPL/IFR/CPL Wix Stores course product UUIDs (Cart V2 checkout, `#753`) and Wix Form Submissions V4 form ID (CRM inquiries; defaults map to SimDream-Staging in `lib/wix/catalog.ts`). |
 | `WIX_PLAN_ID_FOUNDATIONS_5X60` | Trusted server environment | Immutable Wix plan ID for Flight Foundations. |
 | `WIX_PLAN_ID_ADVANCED_5X90` | Trusted server environment | Immutable Wix plan ID for Advanced Captain. |
 | `WIX_PLAN_ID_ATPL_10X60` | Trusted server environment | Immutable Wix plan ID for ATPL Concepts. |
@@ -149,7 +149,7 @@ unverifiable customer flows.
   checkout and make the boarding-pass concept immediately understandable; they
   must never be presented as real customer data.
 - Digital Gift Cards on `/gifts` map 1:1 across **7** signature visual designs (`skyline` ₪50 through `pearl` ₪1,000) to native Wix Gift Card product variants (`lib/catalog/gift-card-designs.ts`, `lib/wix/gift-cards.ts`) and redeem at `/book` via Cart V2 `add-gift-card` / `Calculate Cart`, which returns the authoritative payable total and masks the code.
-- Flight Gift Certificates on `/gifts` (`30/60/90/120m` = `₪450 / ₪690 / ₪850 / ₪1,200`, `lib/catalog/gift-voucher-packages.ts`) check out via the **4** dedicated Wix Stores V1 products (`WIX_GIFT_CERTIFICATE_PRODUCT_IDS`), mint deterministic HMAC-derived 2-year single-use 100%-off `bookings/service` Wix Coupons V2 (`SDGC-<DUR>-<8-CHAR>`) on `ORDER_PAID` (even when `WIX_LOYALTY_ENABLED=false`), email the SendGrid Digital Boarding Pass, verify via `POST /api/wix/vouchers/verify` (`isGiftCertificate: true`, `scopedPackageId`), auto-route to `add-coupon` at `/book`, surface in `/dashboard`, and deactivate unredeemed codes on `ORDER_REVERSED`.
+- Flight Gift Certificates on `/gifts` (`30/60/90/120m` = `₪450 / ₪690 / ₪850 / ₪1,200`, `lib/catalog/gift-voucher-packages.ts`) check out via the **4** dedicated Wix Stores V1 products (`WIX_GIFT_CERTIFICATE_PRODUCT_IDS`), mint deterministic HMAC-derived exact **+2y Israel calendar** (`#756`/`#761`) single-use 100%-off `bookings/service` Wix Coupons V2 (`SDGC-<DUR>-<8-CHAR>`) on `ORDER_PAID` (even when `WIX_LOYALTY_ENABLED=false`), email the SendGrid Digital Boarding Pass with inline ISO QR (`lib/qr/` → `/r/[code]` smart redeem, `#755`/`#761`), verify via `POST /api/wix/vouchers/verify` (`isGiftCertificate: true`, `scopedPackageId`), auto-route to `add-coupon` & auto-apply at `/book`, surface in `/dashboard`, and deactivate unredeemed codes on `ORDER_REVERSED`.
 
 ### Search and migration safety
 
