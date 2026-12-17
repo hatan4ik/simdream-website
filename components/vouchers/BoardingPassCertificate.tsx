@@ -364,7 +364,7 @@ export function BoardingPassCertificate({
             />
           </div>
 
-          <BoardingPassRedeemStub palette={palette} />
+          <BoardingPassRedeemStub palette={palette} durationMinutes={activeTierObj?.durationMinutes} />
         </div>
       </article>
     </div>

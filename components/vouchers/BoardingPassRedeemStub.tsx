@@ -6,18 +6,21 @@ import {
   CockpitDialWatermark,
 } from '@/components/vouchers/CockpitDialWatermark';
 import type { BoardingPassThemeTokens } from '@/lib/catalog/gift-card-designs';
+import { giftCertificatePreviewCode } from '@/lib/catalog/gift-voucher-packages';
 import { useLanguage } from '@/lib/i18n/language-context';
 
 interface BoardingPassRedeemStubProps {
   palette: BoardingPassThemeTokens;
+  durationMinutes?: number;
 }
 
 /**
  * Full-colour metallic tear-off redeem stub for the Boarding Pass Gift Certificate.
  * Carries SimDream's engraved 737 cockpit dial watermark, telemetry block, and QR badge.
  */
-export function BoardingPassRedeemStub({ palette }: BoardingPassRedeemStubProps) {
+export function BoardingPassRedeemStub({ palette, durationMinutes }: BoardingPassRedeemStubProps) {
   const { t } = useLanguage();
+  const previewCode = giftCertificatePreviewCode(durationMinutes);
 
   return (
     <div
@@ -62,7 +65,7 @@ export function BoardingPassRedeemStub({ palette }: BoardingPassRedeemStubProps)
             {t.vouchers.boardingPassLabel}
           </div>
           <div className="break-all text-[11px] font-mono font-bold">
-            <bdi dir="ltr">SD-VOUCH-PREVIEW</bdi>
+            <bdi dir="ltr">{previewCode}</bdi>
           </div>
         </div>
       </div>

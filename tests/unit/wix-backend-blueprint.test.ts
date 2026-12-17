@@ -130,17 +130,17 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     expect(plan.alreadyFullyProvisioned).toBe(true);
     expect(plan.sharedCapacityResourceAligned).toBe(true);
     expect(plan.summary).toEqual({
-      inSyncCount: 27,
+      inSyncCount: 23,
       createCount: 0,
       updateCount: 0,
     });
     expect(reconcileGiftCardProduct(liveState.giftCardProducts)).toEqual([]);
   });
 
-  it('plans a create action when the 850 ILS 90-minute gift certificate preset variant is missing', () => {
+  it('plans a create action when a signature Digital Gift Card preset variant is missing', () => {
     const liveState = makeAlignedLiveState();
     liveState.giftCardProducts[0]!.presetVariants = liveState.giftCardProducts[0]!.presetVariants.filter(
-      (variant) => Number(variant.price.amount) !== 850
+      (variant) => Number(variant.price.amount) !== 500
     );
     const plan = planWixBackendProvisioning(liveState);
 
@@ -148,7 +148,7 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     expect(plan.summary.createCount).toBe(1);
     expect(plan.giftCardVariants).toContainEqual(
       expect.objectContaining({
-        localId: 'gift-card-pkg-ultimate-90-850',
+        localId: 'gift-card-sunset-500',
         action: 'create',
         driftFields: ['variant_missing'],
       })
@@ -166,7 +166,7 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     expect(plan.sharedCapacityResourceAligned).toBe(false);
     expect(plan.summary).toEqual({
       inSyncCount: 0,
-      createCount: 27,
+      createCount: 23,
       updateCount: 0,
     });
   });
@@ -281,7 +281,7 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     expect(missingTraceabilityPlan.alreadyFullyProvisioned).toBe(false);
     expect(missingTraceabilityPlan.promoTraceabilityItems).toHaveLength(6);
     expect(missingTraceabilityPlan.summary).toEqual({
-      inSyncCount: 28,
+      inSyncCount: 24,
       createCount: 5,
       updateCount: 0,
     });
@@ -302,7 +302,7 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
       },
     });
     expect(fullTraceabilityPlan.alreadyFullyProvisioned).toBe(true);
-    expect(fullTraceabilityPlan.summary).toEqual({ inSyncCount: 33, createCount: 0, updateCount: 0 });
+    expect(fullTraceabilityPlan.summary).toEqual({ inSyncCount: 29, createCount: 0, updateCount: 0 });
 
     // --promo-schema-only bypasses already-provisioned circuit breaker on staging, but STILL enforces site/key locks
     const alignedCatalogPlan = planWixBackendProvisioning(liveState);

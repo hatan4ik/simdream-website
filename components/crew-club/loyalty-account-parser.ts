@@ -49,6 +49,7 @@ function parseVouchers(raw: unknown): MemberVoucherItem[] {
     const rawStatus = typeof row.status === 'string' ? (row.status.trim().toUpperCase() as MemberVoucherStatus) : 'ACTIVE';
     const status: MemberVoucherStatus = VALID_VOUCHER_STATUSES.has(rawStatus) ? rawStatus : 'ACTIVE';
     const createdAt = typeof row.createdAt === 'string' ? row.createdAt : typeof row.createdDate === 'string' ? row.createdDate : '';
+    const packageId = typeof row.packageId === 'string' && row.packageId.trim() ? row.packageId.trim() : undefined;
     items.push({
       id: typeof row.id === 'string' ? row.id : code,
       code,
@@ -56,6 +57,7 @@ function parseVouchers(raw: unknown): MemberVoucherItem[] {
       scope: row.scope === 'plan' ? 'plan' : row.scope === 'other' ? 'other' : 'flight',
       status,
       ...(createdAt ? { createdAt } : {}),
+      ...(packageId ? { packageId } : {}),
     });
   }
   return items;

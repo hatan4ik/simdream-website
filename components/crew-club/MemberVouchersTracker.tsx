@@ -23,6 +23,7 @@ export interface MemberVoucherItem {
   scope: MemberVoucherScope;
   status: MemberVoucherStatus;
   createdAt?: string;
+  packageId?: string;
 }
 
 export interface MemberGiftCardItem {
@@ -144,7 +145,11 @@ export function MemberVouchersTracker({
                   voucher.scope === 'other'
                     ? ''
                     : localHref(
-                        voucher.scope === 'plan' ? '/subscriptions' : `/book?voucher=${encodeURIComponent(voucher.code)}`
+                        voucher.scope === 'plan'
+                          ? '/subscriptions'
+                          : voucher.packageId
+                            ? `/book?package=${encodeURIComponent(voucher.packageId)}&voucher=${encodeURIComponent(voucher.code)}`
+                            : `/book?voucher=${encodeURIComponent(voucher.code)}`
                       );
                 const shareText = voucher.status === 'ACTIVE' ? buildShareText(voucher) : '';
                 const waHref = shareText ? `https://wa.me/?text=${encodeURIComponent(shareText)}` : '';

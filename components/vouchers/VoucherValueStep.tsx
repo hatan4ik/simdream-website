@@ -129,10 +129,24 @@ export function VoucherValueStep({
                   {t.vouchers.popularBadge}
                 </span>
               )}
-              <div className="text-xl font-bold text-white mb-1 tabular-nums" dir="ltr">
-                {formatCurrency(tier.amount)}
+              <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                <div className="text-xl font-bold text-white tabular-nums" dir="ltr">
+                  {formatCurrency(tier.amount)}
+                </div>
+                <span
+                  className="rounded-md bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-[11px] font-mono font-semibold text-sky-300 tabular-nums"
+                  dir="ltr"
+                >
+                  {tier.durationMinutes}m
+                </span>
               </div>
-              <div className="text-xs text-slate-300 font-medium">{tier.label}</div>
+              <div className="text-sm text-white font-semibold mb-1.5">{tier.label}</div>
+              <p className="text-xs text-slate-400 leading-relaxed line-clamp-3 mb-2">
+                {tier.description}
+              </p>
+              <div className="text-[11px] font-medium text-sky-400/90">
+                {t.vouchers.observersIncluded}
+              </div>
             </button>
           );
         })}

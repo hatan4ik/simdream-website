@@ -15,7 +15,7 @@ import { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID } from './promo-t
 export { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID };
 
 export type PromoInstrumentKind =
-  | 'WINGMAN_REFERRAL' | 'LOYALTY_VOUCHER' | 'PROMO_COUPON' | 'GIFT_CARD' | 'LOYALTY_POINTS' | 'BIRTHDAY';
+  | 'WINGMAN_REFERRAL' | 'LOYALTY_VOUCHER' | 'GIFT_CERTIFICATE' | 'PROMO_COUPON' | 'GIFT_CARD' | 'LOYALTY_POINTS' | 'BIRTHDAY';
 
 type PromoLedgerStatus = 'ISSUED' | 'REDEEMED' | 'PAYOUT_SENT' | 'REVERSED';
 
@@ -42,7 +42,7 @@ const WIX_DATA_QUERY_URL = 'https://www.wixapis.com/wix-data/v2/items/query';
 const WIX_DATA_SAVE_URL = 'https://www.wixapis.com/wix-data/v2/items/save';
 const EXTENDED_FIELDS_CACHE_TTL_MS = 5 * 60_000;
 const DATETIME_KEYS = new Set(['claimedAt', 'redeemedAt', 'settledAt', 'reversedAt']);
-const PROMO_SPECIFIC_KINDS = new Set<string>(['LOYALTY_VOUCHER', 'WINGMAN_REFERRAL']);
+const PROMO_SPECIFIC_KINDS = new Set<string>(['LOYALTY_VOUCHER', 'WINGMAN_REFERRAL', 'GIFT_CERTIFICATE']);
 const GIFT_CARD_ID_NOTE_RE = /(?:^|[;|]\s*)giftCardId:([^\s;|]+)/i;
 const MAX_LEDGER_ITEM_ID_LENGTH = 128;
 

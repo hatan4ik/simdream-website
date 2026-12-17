@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getBearerToken as extractBearerToken, requireVerifiedMember } from '@/lib/auth/request-auth';
 import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { throttleRequest } from '@/lib/security/throttle';
+import { giftCertificateAmount, giftCertificatePackageById } from '@/lib/catalog/gift-voucher-packages';
+import { listMemberGiftCertificates } from '@/lib/wix/gift-certificate-fulfillment';
 import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { listMemberWixLoyaltyCoupons } from '@/lib/wix/loyalty-coupon-convert';
@@ -41,7 +43,7 @@ export async function GET(request: Request) {
     const memberAccessToken = extractBearerToken(request);
 
     const snapshot = await resolveMemberCrewClubSnapshot(authenticated);
-    const [referral, vouchers, giftCards] = await Promise.all([
+    const [referral, loyaltyVouchers, giftCards, giftCertificates] = await Promise.all([
       includeReferral
         ? getMemberWingmanReferralStatus({
             memberId: authenticated.id,
@@ -59,7 +61,27 @@ export async function GET(request: Request) {
       includeVouchers && authenticated.email
         ? listMemberLoyaltyGiftCards(authenticated.email).catch(() => [])
         : Promise.resolve([]),
+      includeVouchers
+        ? listMemberGiftCertificates({
+            contactId: authenticated.contactId,
+            email: authenticated.email,
+          }).catch(() => [])
+        : Promise.resolve([]),
     ]);
+    const certificateVouchers = giftCertificates.map((cert) => {
+      const pkg = giftCertificatePackageById(cert.packageId);
+      return {
+        id: cert.id,
+        code: cert.code,
+        name: pkg ? `Flight Gift Certificate (${pkg.durationMinutes}m)` : 'Flight Gift Certificate',
+        amountIls: pkg ? giftCertificateAmount(pkg) : 0,
+        scope: 'flight' as const,
+        status: cert.status === 'ISSUED' ? ('ACTIVE' as const) : cert.status === 'REDEEMED' ? ('APPLIED' as const) : ('ARCHIVED' as const),
+        createdAt: cert.createdAt,
+        ...(cert.packageId ? { packageId: cert.packageId } : {}),
+      };
+    });
+    const vouchers = [...certificateVouchers, ...loyaltyVouchers];
     const nextGiftCardEligibleAt = null;
 
     return NextResponse.json(
@@ -67,7 +89,7 @@ export async function GET(request: Request) {
         enabled: true,
         ...snapshot,
         ...(referral ? { referral } : {}),
-        ...(includeVouchers ? { vouchers, giftCards, nextGiftCardEligibleAt } : {}),
+        ...(includeVouchers ? { vouchers, giftCards, giftCertificates, nextGiftCardEligibleAt } : {}),
       },
       { headers: PRIVATE_NO_STORE }
     );
