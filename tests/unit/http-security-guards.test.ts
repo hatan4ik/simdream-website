@@ -17,38 +17,48 @@ import { REPO_ROOT, location, parseSource, sourceFiles, walk } from './_support/
 // ---------------------------------------------------------------------------
 
 describe('isReceivingOrigin', () => {
+  const canonicalHost = 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('rejects cross-subdomain same-site preview Origin while allowing same-origin Wix preview Origin', () => {
-    const canonicalHost = 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
     const previewOrigin = `https://9prbxd-${canonicalHost}`;
 
     const sameSiteReq = new Request(`https://${canonicalHost}/api/bookings`, {
       method: 'PATCH',
-      headers: {
-        host: canonicalHost,
-        origin: previewOrigin,
-        'sec-fetch-site': 'same-site',
-      },
+      headers: { host: canonicalHost, origin: previewOrigin, 'sec-fetch-site': 'same-site' },
     });
     expect(isReceivingOrigin(sameSiteReq, previewOrigin)).toBe(false);
 
     const noFetchSiteReq = new Request(`https://${canonicalHost}/api/bookings`, {
       method: 'PATCH',
-      headers: {
-        host: canonicalHost,
-        origin: previewOrigin,
-      },
+      headers: { host: canonicalHost, origin: previewOrigin },
     });
     expect(isReceivingOrigin(noFetchSiteReq, previewOrigin)).toBe(false);
 
     const sameOriginReq = new Request(`https://${canonicalHost}/api/subscriptions/checkout`, {
       method: 'POST',
-      headers: {
-        host: canonicalHost,
-        origin: previewOrigin,
-        'sec-fetch-site': 'same-origin',
-      },
+      headers: { host: canonicalHost, origin: previewOrigin, 'sec-fetch-site': 'same-origin' },
     });
     expect(isReceivingOrigin(sameOriginReq, previewOrigin)).toBe(true);
+  });
+
+  it.each([
+    ['HTTP downgrade', `http://9prbxd-${canonicalHost}`, undefined],
+    ['explicit port', `https://9prbxd-${canonicalHost}:8443`, undefined],
+    ['prefix too short (<4)', `https://ab-${canonicalHost}`, undefined],
+    ['dot inside prefix', `https://a.b-${canonicalHost}`, undefined],
+    ['prefix too long (>16)', `https://12345678901234567-${canonicalHost}`, undefined],
+    ['malformed NEXT_PUBLIC_APP_URL', 'https://evil.example', 'not-a-valid-url'],
+  ])('rejects malformed Wix preview origin (%s) even with sec-fetch-site: same-origin', (_label, origin, appUrl) => {
+    if (appUrl !== undefined) vi.stubEnv('NEXT_PUBLIC_APP_URL', appUrl);
+    const req = new Request(`https://${canonicalHost}/api/bookings`, {
+      method: 'POST',
+      headers: { host: canonicalHost, origin, 'sec-fetch-site': 'same-origin' },
+    });
+    expect(isReceivingOrigin(req, origin)).toBe(false);
   });
 });
 

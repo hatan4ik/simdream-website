@@ -232,6 +232,22 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     mockGiftCardClient('cart-consent-throw', { patchMock: vi.fn().mockRejectedValue(new Error('socket hang up')) });
     expect((await checkoutPost(voucherReq({ amountIls: 500 }))).status).toBe(503);
 
+    // Unexpected non-CheckoutError TypeError -> sanitized HTTP 503 + console.error logs only error name
+    vi.restoreAllMocks();
+    resetWixGiftCardProductsCacheForTests();
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(clientModule, 'wixPost').mockResolvedValueOnce({ giftCardProducts: [] });
+    vi.spyOn(clientModule, 'createWixClient').mockImplementationOnce(() => {
+      throw new TypeError('internal-token-xyz');
+    });
+    const unexpectedRes = await checkoutPost(voucherReq({ amountIls: 500 }));
+    expect(unexpectedRes.status).toBe(503);
+    const unexpectedBody = await unexpectedRes.json();
+    expect(unexpectedBody).toEqual({ error: 'Unable to start checkout. Please try again.' });
+    expect(JSON.stringify(unexpectedBody)).not.toContain('internal-token-xyz');
+    expect(errSpy).toHaveBeenCalledWith('Wix gift card checkout initialization failed', 'TypeError');
+    expect(errSpy.mock.calls.flat().join(' ')).not.toContain('internal-token-xyz');
+
     // senderBirthDate -> fallback without extendedFields + AbortSignal timeout checks
     vi.restoreAllMocks();
     resetWixGiftCardProductsCacheForTests();
