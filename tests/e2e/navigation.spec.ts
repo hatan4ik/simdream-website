@@ -111,7 +111,7 @@ test.describe('primary navigation', () => {
     await arrived;
 
     await expect(page).toHaveURL('/ground-school');
-    await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Exam Preparation' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Knowledge Test Preparation' })).toBeVisible();
   });
 
   // The footer is not rendered below `md` (components/layout/Footer.tsx, `hidden md:block`): on a phone
