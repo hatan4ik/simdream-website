@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.82.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.82.2) — 2026-12-17
+
+#### Bug Fixes
+
+- **wix:** keep lib/wix/http.ts CLI-safe without server-only for wix:check-blog-languages (#741) (358e8b8)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.82.2).
+
 ### [v1.82.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.82.1) — 2026-12-17
 
 #### Bug Fixes
