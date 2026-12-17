@@ -1,4 +1,4 @@
-import 'server-only';
+// Shared with Node/tsx CLI scripts (e.g. `scripts/check-wix-blog-languages.ts`); must not import `'server-only'`.
 
 interface FetchWixRestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
