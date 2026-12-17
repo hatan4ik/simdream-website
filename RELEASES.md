@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.80.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.4) — 2026-12-17
+
+#### Bug Fixes
+
+- **loyalty,wix:** prevent Wingman settlement starvation & fail-closed loyalty hold replay (#727) (a7b85fc)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.4).
+
 ### [v1.80.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.80.3) — 2026-12-16
 
 #### Bug Fixes
