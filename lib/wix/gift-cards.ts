@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
-import { buildWixConsentNote } from '@/lib/booking/client/wix-consent-note';
+import { buildWixConsentNote, WIX_CART_NOTE_MAX_LENGTH } from '@/lib/booking/client/wix-consent-note';
 import type { VoucherCheckoutConsent } from '@/lib/validation';
 import {
-  GIFT_CERTIFICATE_PACKAGE_IDS,
   giftCertificateAmount,
   giftCertificatePackageById,
 } from '@/lib/catalog/gift-voucher-packages';
@@ -25,7 +24,7 @@ import {
   wixGiftCardVariantIdFor,
   wixGiftCertificateProductIdFor,
 } from './catalog';
-import { encodeGiftCertificateOrderNote } from './gift-certificate-fulfillment';
+import { encodeGiftCertificateOrderNote } from './gift-certificate-codec';
 
 export {
   WIX_GIFT_CARDS_APP_ID,
@@ -213,20 +212,27 @@ export async function createWixGiftCardCheckout(
     if (!certProductId) {
       throw new CheckoutError('This flight gift certificate is temporarily unavailable.');
     }
-    const encodedGiftMeta = encodeGiftCertificateOrderNote({
-      packageId: matchedPkg.id as 'pkg-discovery-30' | 'pkg-captain-60' | 'pkg-ultimate-90' | 'pkg-grand-120',
-      designId: input.certificateDesignId ?? 'skyline',
-      hidePrice: Boolean(input.hidePrice),
-      language: input.consent?.language,
-      recipientName: input.recipientName,
-      recipientEmail: input.recipientEmail,
-      senderName: input.senderName,
-      senderEmail: input.senderEmail,
-      personalMessage: input.personalMessage,
-    });
+    const noteSeparator = ' | ';
+    const giftMetaBudget = baseConsentNote
+      ? Math.max(0, WIX_CART_NOTE_MAX_LENGTH - baseConsentNote.length - noteSeparator.length)
+      : WIX_CART_NOTE_MAX_LENGTH;
+    const encodedGiftMeta = encodeGiftCertificateOrderNote(
+      {
+        packageId: matchedPkg.id as 'pkg-discovery-30' | 'pkg-captain-60' | 'pkg-ultimate-90' | 'pkg-grand-120',
+        designId: input.certificateDesignId ?? 'skyline',
+        hidePrice: Boolean(input.hidePrice),
+        language: input.consent?.language,
+        recipientName: input.recipientName,
+        recipientEmail: input.recipientEmail,
+        senderName: input.senderName,
+        senderEmail: input.senderEmail,
+        personalMessage: input.personalMessage,
+      },
+      giftMetaBudget
+    );
     const combinedNote = baseConsentNote
-      ? `${baseConsentNote} | ${encodedGiftMeta}`.slice(0, 1_000)
-      : encodedGiftMeta.slice(0, 1_000);
+      ? `${baseConsentNote}${noteSeparator}${encodedGiftMeta}`
+      : encodedGiftMeta;
 
     const { cartId, url } = await createWixCartHostedCheckout({
       catalogItems: [wixCatalogLineItem(WIX_STORES_APP_ID, certProductId)],

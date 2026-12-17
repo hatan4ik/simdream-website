@@ -1,3 +1,4 @@
+import { revokeGiftCertificateOrderReversed } from '@/lib/wix/gift-certificate-fulfillment';
 import { reverseOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import { handleLoyaltyOrderWebhook } from '@/lib/wix/loyalty-webhooks';
 
@@ -5,7 +6,8 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Receives Wix Webhooks V2 `ORDER_CANCELED` / `ORDER_REFUNDED` RS256-signed compact JWTs
- * or HMAC-signed CLI Custom App events and idempotently restores spent Flight Credits and revokes earned credits.
+ * or HMAC-signed CLI Custom App events. Always revokes unredeemed Flight Gift Certificates
+ * when Wix is configured; Crew Club loyalty reversal remains gated on `WIX_LOYALTY_ENABLED`.
  */
 export function POST(request: Request) {
   return handleLoyaltyOrderWebhook(request, {
@@ -14,6 +16,12 @@ export function POST(request: Request) {
     disabledError: 'Crew Club order reversal webhook is not enabled.',
     unavailableError: 'Crew Club order reversal is temporarily unavailable.',
     failureLogLabel: 'Wix loyalty order-reversed webhook failed',
-    handle: reverseOrderLoyalty,
+    handle: async (event, opts) => {
+      if (!opts.loyaltyEnabled) {
+        await revokeGiftCertificateOrderReversed(event);
+        return { action: 'loyalty-disabled', restoredIls: 0, revokedIls: 0 };
+      }
+      return reverseOrderLoyalty(event, opts);
+    },
   });
 }

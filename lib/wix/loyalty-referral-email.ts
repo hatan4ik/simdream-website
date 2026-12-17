@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { defaultSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
+import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 
 interface WingmanGiftCardEmailInput {
   recipientEmail: string;
@@ -8,10 +8,6 @@ interface WingmanGiftCardEmailInput {
   code: string;
   amountIls: number;
   friendOrderId: string;
-}
-
-function getSenderEmail(): string {
-  return process.env.SENDGRID_FROM_EMAIL?.trim() || defaultSenderEmail();
 }
 
 /**
@@ -67,7 +63,7 @@ export async function sendWingmanGiftCardEmail(input: WingmanGiftCardEmailInput)
   try {
     await sendSendgridMail({
       to: recipientEmail,
-      from: getSenderEmail(),
+      from: configuredSenderEmail(),
       subject,
       text,
       html,

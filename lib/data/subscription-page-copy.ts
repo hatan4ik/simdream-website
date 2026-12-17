@@ -1,4 +1,8 @@
 import type { LocalizedRecord } from '@/lib/i18n/translations';
+import {
+  SUBSCRIPTION_MEMBER_PANEL_COPY_HE,
+  type SubscriptionMemberPanelCopy,
+} from '@/lib/data/subscription-member-panel-he';
 
 /**
  * Copy for the dedicated `/subscriptions` portal.
@@ -95,6 +99,7 @@ export interface SubscriptionPageCopy {
   bottomCtaButton: string;
   whatsappDispatchButton: string;
   bottomContactConcierge: string;
+  memberPanel: SubscriptionMemberPanelCopy;
 }
 
 export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
@@ -258,6 +263,21 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaButton: 'Choose my track',
     whatsappDispatchButton: 'WhatsApp Dispatch',
     bottomContactConcierge: 'Have questions? Call or WhatsApp Captain Dispatch directly',
+    memberPanel: {
+      eyebrow: 'SIM DREAM MEMBERS',
+      title: 'Your flight track deck',
+      signedOut: 'Sign in or create a member account before buying a flight track or booking one of its flights.',
+      signedIn: 'Your active SimDream flight tracks are shown below. Membership is required to buy a track and to book its flights.',
+      signIn: 'Sign in or create account',
+      signOut: 'Sign out',
+      loading: 'Loading your flight tracks…',
+      noActive: 'No active flight tracks yet.',
+      exploreTracks: 'Explore Flight Tracks',
+      active: 'Active',
+      redeem: 'Book an included flight',
+      signInFailed: 'We could not open member sign-in. Please try again.',
+      loadFailed: 'Could not load your flight tracks right now. Please refresh or sign in again.',
+    },
   },
 
   he: {
@@ -419,6 +439,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaButton: 'לבחירת המסלול שלי',
     whatsappDispatchButton: 'וואטסאפ למחלקת המבצעים',
     bottomContactConcierge: 'יש שאלות? חייגו או שלחו הודעת וואטסאפ ישירות לדיספצ׳ר',
+    memberPanel: SUBSCRIPTION_MEMBER_PANEL_COPY_HE,
   },
 
   ru: {
@@ -580,6 +601,21 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaButton: 'Выбрать мою программу',
     whatsappDispatchButton: 'WhatsApp диспетчерской',
     bottomContactConcierge: 'Вопросы? Позвоните или напишите в WhatsApp диспетчеру',
+    memberPanel: {
+      eyebrow: 'УЧАСТНИКИ SIM DREAM',
+      title: 'Ваш кабинет лётной программы',
+      signedOut: 'Войдите или создайте аккаунт участника перед покупкой лётной программы или бронированием её полётов.',
+      signedIn: 'Ниже показаны ваши активные лётные программы SimDream. Учётная запись нужна для покупки программы и бронирования её полётов.',
+      signIn: 'Войти или создать аккаунт',
+      signOut: 'Выйти',
+      loading: 'Загружаем ваши лётные программы…',
+      noActive: 'Активных лётных программ пока нет.',
+      exploreTracks: 'Смотреть абонементы',
+      active: 'Активна',
+      redeem: 'Забронировать включённый полёт',
+      signInFailed: 'Не удалось открыть вход в аккаунт. Попробуйте ещё раз.',
+      loadFailed: 'Не удалось загрузить ваши лётные программы. Обновите страницу или войдите снова.',
+    },
   },
 
   fr: {
@@ -741,6 +777,21 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaButton: 'Choisir mon parcours',
     whatsappDispatchButton: 'Dispatch WhatsApp',
     bottomContactConcierge: 'Une question ? Contactez le Dispatch par téléphone ou WhatsApp',
+    memberPanel: {
+      eyebrow: 'MEMBRES SIM DREAM',
+      title: 'Votre espace parcours de vol',
+      signedOut: 'Connectez-vous ou créez un compte membre avant d’acheter un parcours de vol ou de réserver l’un de ses vols.',
+      signedIn: 'Vos parcours de vol SimDream actifs sont affichés ci-dessous. Un compte membre est requis pour acheter un parcours et réserver ses vols.',
+      signIn: 'Se connecter ou créer un compte',
+      signOut: 'Se déconnecter',
+      loading: 'Chargement de vos parcours de vol…',
+      noActive: 'Aucun parcours de vol actif pour le moment.',
+      exploreTracks: 'Découvrir les parcours',
+      active: 'Actif',
+      redeem: 'Réserver un vol inclus',
+      signInFailed: 'Impossible d’ouvrir la connexion membre. Veuillez réessayer.',
+      loadFailed: 'Impossible de charger vos parcours de vol pour le moment. Actualisez ou reconnectez-vous.',
+    },
   },
 
   ar: {
@@ -901,6 +952,21 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaButton: 'اختيار مساري',
     whatsappDispatchButton: 'واتساب العمليات',
     bottomContactConcierge: 'هل لديكم استفسار؟ اتصلوا أو تواصلوا عبر واتساب مباشرة مع العمليات',
+    memberPanel: {
+      eyebrow: 'أعضاء SIM DREAM',
+      title: 'لوحة مسار الطيران الخاصة بكم',
+      signedOut: 'سجّلوا الدخول أو أنشئوا حساب عضو قبل شراء مسار طيران أو حجز إحدى رحلاته.',
+      signedIn: 'تظهر مسارات طيران SimDream النشطة أدناه. العضوية مطلوبة لشراء المسار وحجز رحلاته.',
+      signIn: 'تسجيل الدخول أو إنشاء حساب',
+      signOut: 'تسجيل الخروج',
+      loading: 'جارٍ تحميل مسارات الطيران الخاصة بكم…',
+      noActive: 'لا توجد مسارات طيران نشطة بعد.',
+      exploreTracks: 'استكشف مسارات الطيران',
+      active: 'نشط',
+      redeem: 'حجز رحلة مشمولة',
+      signInFailed: 'تعذر فتح تسجيل دخول الأعضاء. يرجى المحاولة مرة أخرى.',
+      loadFailed: 'تعذر تحميل مسارات الطيران الخاصة بكم الآن. حدّثوا الصفحة أو سجّلوا الدخول مجدداً.',
+    },
   },
   es: {
     eyebrow: 'SIM DREAM CAPTAIN’S CLUB · PROGRAMAS DE VUELO',
@@ -1062,6 +1128,21 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaButton: 'Elegir mi programa',
     whatsappDispatchButton: 'WhatsApp de Despacho',
     bottomContactConcierge: '¿Tienes dudas? Llama o escribe por WhatsApp directamente a Despacho',
+    memberPanel: {
+      eyebrow: 'MIEMBROS DE SIM DREAM',
+      title: 'Tu panel de programas de vuelo',
+      signedOut: 'Inicia sesión o crea una cuenta de miembro antes de comprar un programa de vuelo o reservar uno de sus vuelos.',
+      signedIn: 'A continuación se muestran tus programas de vuelo activos en SimDream. Se requiere membresía para comprar un programa y reservar sus vuelos.',
+      signIn: 'Iniciar sesión o crear cuenta',
+      signOut: 'Cerrar sesión',
+      loading: 'Cargando tus programas de vuelo…',
+      noActive: 'Todavía no tienes programas de vuelo activos.',
+      exploreTracks: 'Ver programas de vuelo',
+      active: 'Activo',
+      redeem: 'Reservar un vuelo incluido',
+      signInFailed: 'No pudimos abrir el inicio de sesión de miembros. Inténtalo de nuevo.',
+      loadFailed: 'No pudimos cargar tus programas de vuelo ahora mismo. Actualiza o vuelve a iniciar sesión.',
+    },
   },
   de: {
     eyebrow: 'SIM DREAM CAPTAIN’S CLUB · FLUGPROGRAMME',
@@ -1222,5 +1303,20 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaButton: 'Mein Programm wählen',
     whatsappDispatchButton: 'WhatsApp-Disposition',
     bottomContactConcierge: 'Fragen? Direkt per Telefon oder WhatsApp mit der Disposition sprechen',
+    memberPanel: {
+      eyebrow: 'SIM DREAM MITGLIEDER',
+      title: 'Ihre Flugprogramm-Übersicht',
+      signedOut: 'Melden Sie sich an oder erstellen Sie ein Mitgliedskonto, bevor Sie ein Flugprogramm kaufen oder einen der enthaltenen Flüge buchen.',
+      signedIn: 'Ihre aktiven SimDream-Flugprogramme werden unten angezeigt. Für den Kauf eines Programms und die Buchung der enthaltenen Flüge ist eine Mitgliedschaft erforderlich.',
+      signIn: 'Anmelden oder Konto erstellen',
+      signOut: 'Abmelden',
+      loading: 'Ihre Flugprogramme werden geladen…',
+      noActive: 'Noch keine aktiven Flugprogramme.',
+      exploreTracks: 'Flugpakete ansehen',
+      active: 'Aktiv',
+      redeem: 'Inklusivflug buchen',
+      signInFailed: 'Die Mitgliederanmeldung konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.',
+      loadFailed: 'Ihre Flugprogramme konnten gerade nicht geladen werden. Bitte neu laden oder erneut anmelden.',
+    },
   },
 };

@@ -1,0 +1,206 @@
+import 'server-only';
+
+import { z } from 'zod';
+import type { GiftCertificatePackageId } from '@/lib/catalog/gift-voucher-packages';
+import { cancelResponseBody } from '@/lib/http/timeouts';
+import { importHmacKey, signHmacSha256 } from '@/lib/security/web-crypto';
+import {
+  formatGiftCertificateCodeFromBytes,
+  generateGiftCertificateCode,
+} from './gift-certificate-codec';
+import { getWixLoyaltyCliWebhookSecret, getWixLoyaltyReferralSecret } from './loyalty-config';
+import {
+  fetchManagedWixApi,
+  fetchManagedWixJson,
+  getManagedWixAppCredentials,
+  WixUpstreamError,
+} from './managed-app-auth';
+
+const WIX_COUPONS_BASE_URL = 'https://www.wixapis.com/stores/v2/coupons';
+const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
+const GIFT_CERT_TTL_MS = 2 * 365 * 86_400_000;
+const GIFT_CERT_COUPON_NAME_MAX_LEN = 50;
+const DUPLICATE_COUPON_RE = /duplicate|already\s*exists|unique|conflict/i;
+const MAX_CODE_MINT_ATTEMPTS = 4;
+
+const createCouponResponseSchema = z
+  .object({
+    id: z.string().optional(),
+    coupon: z.object({ id: z.string().optional(), _id: z.string().optional() }).loose().optional(),
+  })
+  .loose();
+
+const queryCouponsResponseSchema = z
+  .object({
+    coupons: z
+      .array(
+        z
+          .object({
+            id: z.string().optional(),
+            _id: z.string().optional(),
+            specification: z
+              .object({
+                code: z.string().optional(),
+                tags: z.array(z.string()).optional(),
+              })
+              .loose()
+              .optional(),
+          })
+          .loose()
+      )
+      .default([]),
+  })
+  .loose();
+
+function resolveGiftCertificateHmacSecret(): string | null {
+  const configured =
+    getWixLoyaltyCliWebhookSecret() ??
+    getWixLoyaltyReferralSecret() ??
+    process.env.WIX_BIRTHDAY_CLAIM_SECRET?.trim() ??
+    process.env.WIX_LOYALTY_REFERRAL_SECRET?.trim();
+  if (configured) return configured;
+  return getManagedWixAppCredentials()?.clientSecret.trim() || null;
+}
+
+async function deriveDeterministicGiftCertificateCode(input: {
+  orderId: string;
+  lineIdx: number;
+  unitIdx: number;
+  durationMinutes: number;
+  attempt: number;
+}): Promise<string> {
+  const secret = resolveGiftCertificateHmacSecret();
+  if (!secret) return generateGiftCertificateCode(input.durationMinutes);
+  const key = await importHmacKey(secret, ['sign']);
+  const baseMsg = `giftcert:${input.orderId}:${input.lineIdx}:${input.unitIdx}`;
+  const payload = input.attempt > 0 ? `${baseMsg}:${input.attempt}` : baseMsg;
+  const digest = await signHmacSha256(key, payload);
+  return formatGiftCertificateCodeFromBytes(input.durationMinutes, digest);
+}
+
+async function lookupExistingCouponByCode(
+  code: string,
+  expectedOrderId: string
+): Promise<{ status: 'matched'; couponId: string } | { status: 'different-order' } | { status: 'not-found' }> {
+  const parsed = await fetchManagedWixJson(WIX_COUPONS_QUERY_URL, {
+    method: 'POST',
+    body: {
+      query: {
+        filter: JSON.stringify({ 'specification.code': { $eq: code } }),
+        paging: { limit: 5 },
+      },
+    },
+    readOnly: true,
+    onError: (status, message) => new WixUpstreamError(message, status),
+    operation: 'Wix Gift Certificate duplicate coupon lookup',
+    parse: queryCouponsResponseSchema,
+  });
+
+  const normalized = code.trim().toUpperCase();
+  const matched = parsed.coupons.find(
+    (entry) => (entry.specification?.code ?? '').trim().toUpperCase() === normalized
+  );
+  if (!matched) return { status: 'not-found' };
+
+  const tags = matched.specification?.tags ?? [];
+  const orderTag = tags.find((t) => t.startsWith('order:'));
+  if (orderTag && orderTag !== `order:${expectedOrderId}`) {
+    return { status: 'different-order' };
+  }
+  const couponId = (matched.id ?? matched._id ?? '').trim();
+  return couponId ? { status: 'matched', couponId } : { status: 'not-found' };
+}
+
+/**
+ * Mints (or recovers on cross-isolate duplicate) a single-use, 2-year, 100%-off
+ * Bookings-service-scoped Wix Coupon V2 using a deterministic HMAC-SHA-256 code.
+ */
+export async function mintWixGiftCertificateCoupon(input: {
+  orderId: string;
+  orderNumber?: string;
+  lineIdx: number;
+  unitIdx: number;
+  packageId: GiftCertificatePackageId;
+  durationMinutes: number;
+  wixServiceId: string;
+  nowMs: number;
+}): Promise<{ couponId: string; code: string; expiresAtIso: string }> {
+  const expiresMs = input.nowMs + GIFT_CERT_TTL_MS;
+  const expiresAtIso = new Date(expiresMs).toISOString();
+  const orderLabel = input.orderNumber?.trim() ? `#${input.orderNumber.trim()}` : input.orderId.slice(0, 12);
+  const couponName = `Gift Cert ${input.durationMinutes}m | Order ${orderLabel}`.slice(0, GIFT_CERT_COUPON_NAME_MAX_LEN);
+
+  for (let attempt = 0; attempt < MAX_CODE_MINT_ATTEMPTS; attempt++) {
+    const code = await deriveDeterministicGiftCertificateCode({
+      orderId: input.orderId,
+      lineIdx: input.lineIdx,
+      unitIdx: input.unitIdx,
+      durationMinutes: input.durationMinutes,
+      attempt,
+    });
+    const specification = {
+      name: couponName,
+      code,
+      active: true,
+      startTime: String(input.nowMs),
+      expirationTime: String(expiresMs),
+      scope: {
+        namespace: 'bookings',
+        group: { name: 'service', entityId: input.wixServiceId },
+      },
+      percentOffRate: 100,
+      usageLimit: 1,
+      limitedToOneItem: true,
+      tags: ['gift-certificate', `pkg:${input.packageId}`, `order:${input.orderId}`],
+    };
+
+    const response = await fetchManagedWixApi(WIX_COUPONS_BASE_URL, {
+      method: 'POST',
+      body: { specification },
+      readOnly: false,
+      onError: (status, message) => new WixUpstreamError(message, status),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      const isDuplicate =
+        (response.status === 400 || response.status === 409) &&
+        (response.status === 409 || DUPLICATE_COUPON_RE.test(errText));
+      if (isDuplicate) {
+        const recovered = await lookupExistingCouponByCode(code, input.orderId);
+        if (recovered.status === 'matched') return { couponId: recovered.couponId, code, expiresAtIso };
+        if (recovered.status === 'different-order') continue;
+        throw new WixUpstreamError('Duplicate Gift Certificate coupon could not be verified yet; retry required.', 503);
+      }
+      throw new WixUpstreamError(`Wix Gift Certificate coupon creation returned HTTP ${response.status}.`, response.status);
+    }
+
+    const parsed = createCouponResponseSchema.safeParse(await response.json().catch(() => null));
+    const couponId = parsed.success ? (parsed.data.id ?? parsed.data.coupon?.id ?? parsed.data.coupon?._id ?? '').trim() : '';
+    if (!couponId) {
+      throw new WixUpstreamError('Wix Gift Certificate coupon creation returned no coupon ID.', 502);
+    }
+    return { couponId, code, expiresAtIso };
+  }
+
+  throw new WixUpstreamError('Failed to generate a unique Gift Certificate coupon code.', 409);
+}
+
+/** Deactivates a Wix Gift Certificate coupon (`PATCH active: false`); tolerates 404, throws on other errors. */
+export async function deactivateWixGiftCertificateCoupon(couponId: string): Promise<void> {
+  const response = await fetchManagedWixApi(
+    `${WIX_COUPONS_BASE_URL}/${encodeURIComponent(couponId)}`,
+    {
+      method: 'PATCH',
+      body: { specification: { active: false } },
+      readOnly: false,
+    }
+  );
+  await cancelResponseBody(response);
+  if (!response.ok && response.status !== 404) {
+    throw new WixUpstreamError(
+      `Gift certificate coupon deactivation returned HTTP ${response.status}.`,
+      response.status
+    );
+  }
+}

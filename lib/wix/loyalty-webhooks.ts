@@ -8,6 +8,7 @@ import { extractLineItemClaimToken } from './birthday-coupon-validation';
 import { decodeBase64Url } from './birthday-pricing-claim';
 import { verifyWixRs256Jwt } from './birthday-pricing-provider-auth';
 import { packageIdForWixService } from './catalog';
+import { isWixConfigured } from './config';
 import {
   getWixLoyaltyClaimFieldId,
   getWixLoyaltyCliWebhookSecret,
@@ -328,10 +329,13 @@ interface LoyaltyOrderWebhookRouteConfig {
   disabledError: string;
   unavailableError: string;
   failureLogLabel: string;
-  handle: (event: WixOrderWebhookEvent, opts: { claimSecret?: string; claimFieldId?: string }) => Promise<unknown>;
+  handle: (
+    event: WixOrderWebhookEvent,
+    opts: { claimSecret?: string; claimFieldId?: string; loyaltyEnabled: boolean }
+  ) => Promise<unknown>;
 }
 
-/** Shared POST handler for Wix Loyalty `order-paid` and `order-reversed` webhook routes. */
+/** Shared POST handler for Wix order-paid and order-reversed webhook routes. */
 export async function handleLoyaltyOrderWebhook(
   request: Request,
   config: LoyaltyOrderWebhookRouteConfig
@@ -345,7 +349,9 @@ export async function handleLoyaltyOrderWebhook(
   const webhookConfig = getWixLoyaltyWebhookConfig();
   const claimSecret = getWixLoyaltyCliWebhookSecret() ?? undefined;
   const claimFieldId = getWixLoyaltyClaimFieldId();
-  if (!isWixLoyaltyFlagEnabled() || (!webhookConfig && !claimSecret)) {
+  const loyaltyEnabled = isWixLoyaltyFlagEnabled();
+  const wixConfigured = isWixConfigured();
+  if ((!loyaltyEnabled && !wixConfigured) || (!webhookConfig && !claimSecret)) {
     return NextResponse.json({ error: config.disabledError }, { status: 503, headers: PRIVATE_NO_STORE });
   }
 
@@ -367,7 +373,7 @@ export async function handleLoyaltyOrderWebhook(
   }
 
   try {
-    const result = await config.handle(event, { claimSecret, claimFieldId });
+    const result = await config.handle(event, { claimSecret, claimFieldId, loyaltyEnabled });
     return NextResponse.json(result, { status: 200, headers: PRIVATE_NO_STORE });
   } catch (error) {
     console.error(config.failureLogLabel, error instanceof Error ? error.name : 'unknown');

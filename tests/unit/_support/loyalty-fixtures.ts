@@ -257,17 +257,17 @@ export async function expectedGcTag(reqId: string): Promise<string> {
 }
 
 export async function resetLoyaltyTestCachesDynamic(): Promise<void> {
-  const [auth, coupon, ref, contacts, ledger] = await Promise.all([
+  const [auth, coupon, ref, contacts, promoContacts] = await Promise.all([
     import('@/lib/wix/managed-app-auth'),
     import('@/lib/wix/loyalty-coupon-convert'),
     import('@/lib/wix/loyalty-referral'),
     import('@/lib/wix/loyalty-referral-contacts'),
-    import('@/lib/wix/promo-traceability-ledger'),
+    import('@/lib/wix/promo-traceability-contacts'),
   ]);
   auth.resetManagedWixAppAuthForTests();
   coupon.resetLoyaltyRewardCacheForTests();
   coupon.resetLoyaltyCouponIdempotencyForTests();
   ref.resetWingmanReferralReadCacheForTests();
   contacts.resetWingmanContactLabelCacheForTests();
-  ledger.resetPromoTraceabilityCachesForTests();
+  promoContacts.resetPromoTraceabilityCachesForTests();
 }

@@ -2,16 +2,28 @@ import type { WixBirthdayPricingProviderConfig } from './birthday-pricing-config
 import { verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
 import { WIX_BOOKINGS_APP_ID } from './cart-v2-shared';
-import { wixServiceIdFor } from './catalog';
+import {
+  WIX_GIFT_CARD_PRODUCT_ID,
+  WIX_GIFT_CARDS_APP_ID,
+  WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
+  wixServiceIdFor,
+} from './catalog';
 import { emptyToUndefined as nonEmptyString, isRecord } from './schemas';
 
 /**
  * Server-side Wix eCommerce Validations Service Plugin (`getValidationViolations`)
  * rule preventing a birthday-discounted booking from stacking with a Wix promo coupon
- * on Wix Hosted Checkout. Native Wix Gift Cards remain allowed as payment tender.
+ * on Wix Hosted Checkout, and blocking promo coupons on Gift Cards / Flight Gift Certificates.
+ * Native Wix Gift Cards remain allowed as payment tender.
  */
 export const BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION =
   'Birthday discounts cannot be combined with promo coupons. Remove the coupon code or proceed without the birthday discount.';
+const GIFT_COUPON_STACKING_VIOLATION_DESCRIPTION =
+  'Promo coupons cannot be applied to Gift Cards or Flight Gift Certificates. Remove the coupon code to continue.';
+const GIFT_INSTRUMENT_PRODUCT_IDS: ReadonlySet<string> = new Set([
+  WIX_GIFT_CARD_PRODUCT_ID,
+  ...Object.values(WIX_GIFT_CERTIFICATE_PRODUCT_IDS),
+]);
 
 export interface WixEcomValidationRequest {
   validationInfo?: Record<string, unknown>;
@@ -114,16 +126,25 @@ function validationContainers(request: WixEcomValidationRequest): Record<string,
   return containers;
 }
 
-function blockingViolationResponse(): WixEcomValidationResponse {
+function blockingViolationResponse(
+  description = BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION
+): WixEcomValidationResponse {
   return {
     violations: [
       {
         severity: 'ERROR',
         target: { other: { name: 'OTHER_DEFAULT' } },
-        description: BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
+        description,
       },
     ],
   };
+}
+
+function lineItemIsGiftInstrument(item: unknown): boolean {
+  if (!isRecord(item) || !isRecord(item.catalogReference)) return false;
+  const appId = nonEmptyString(item.catalogReference.appId);
+  const catalogItemId = nonEmptyString(item.catalogReference.catalogItemId);
+  return appId === WIX_GIFT_CARDS_APP_ID || Boolean(catalogItemId && GIFT_INSTRUMENT_PRODUCT_IDS.has(catalogItemId));
 }
 
 function hasAppliedCoupon(request: WixEcomValidationRequest): boolean {
@@ -136,6 +157,13 @@ export function evaluateBirthdayCouponViolations(
 ): WixEcomValidationResponse {
   const containers = validationContainers(request);
   if (!containers.some(containerHasCoupon)) return { violations: [] };
+
+  const hasGiftInstrument = containers.some(
+    (container) => Array.isArray(container.lineItems) && container.lineItems.some(lineItemIsGiftInstrument)
+  );
+  if (hasGiftInstrument) {
+    return blockingViolationResponse(GIFT_COUPON_STACKING_VIOLATION_DESCRIPTION);
+  }
 
   const hasBirthdayClaim = containers.some(
     (container) =>

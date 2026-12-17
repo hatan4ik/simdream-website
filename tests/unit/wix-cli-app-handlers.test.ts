@@ -3,6 +3,12 @@ import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { WIX_BOOKINGS_APP_ID } from '@/lib/wix/cart-v2-shared';
+import {
+  WIX_GIFT_CARD_PRODUCT_ID,
+  WIX_GIFT_CARDS_APP_ID,
+  WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
+  WIX_STORES_APP_ID,
+} from '@/lib/wix/catalog';
 import { verifyWixLoyaltyWebhookRequest } from '@/lib/wix/loyalty-webhooks';
 import {
   BASE_ORDER, CAPTAIN_60_ID, CLAIM_FIELD_ID, CLI_TEST_TIMES as T, COLD_DARK_ADDON_ID, DISCOVERY_30_ID,
@@ -463,6 +469,14 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
 
     const pricingPlanItem = { _id: 'li-plan', catalogReference: { appId: '1522827f-c56c-a5c9-2ac9-00f9e6ae12d3', catalogItemId: 'plan-5x60' } };
     expect(await couponViolations({ coupon: { code: 'TRACK-VOUCHER' }, lineItems: [pricingPlanItem] })).toEqual([]);
+    expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
+
+    // Promo coupons are ALWAYS blocked on Flight Gift Certificates and Gift Cards (even with 0 bookings)
+    const giftCertItem = { _id: 'li-gc-cert', catalogReference: { appId: WIX_STORES_APP_ID, catalogItemId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-captain-60'] } };
+    const giftCardItem = { _id: 'li-gc-card', catalogReference: { appId: WIX_GIFT_CARDS_APP_ID, catalogItemId: WIX_GIFT_CARD_PRODUCT_ID } };
+    expect(await couponViolations({ coupon: { code: 'SAVE15' }, lineItems: [giftCertItem] })).toHaveLength(2);
+    expect(await couponViolations({ coupon: { code: 'SAVE15' }, lineItems: [giftCardItem] })).toHaveLength(2);
+    expect(await couponViolations({ lineItems: [giftCertItem] })).toEqual([]);
     expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
 
     // Missing & rotated WIX_BIRTHDAY_CLAIM_SECRET fail closed on populated claim fields, allow plain booking

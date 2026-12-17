@@ -22,6 +22,7 @@ import {
   WIX_ADDON_PRODUCT_IDS,
   WIX_GIFT_CARD_PRODUCT_ID,
   WIX_GIFT_CARDS_APP_ID,
+  WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
   WIX_SERVICE_IDS,
   wixGroundSchoolProductId,
 } from '@/lib/wix/catalog';
@@ -399,6 +400,16 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
       status: 'matched', orderNumber: '10099', orderDate: '2026-12-01', paidIls: 0, alreadyRefundedIls: 500,
       alreadyCanceled: true, detectedProductKind: 'voucher', sessionDate: null, sessionTime: null,
     });
+
+    // Flight Gift Certificate Stores product UUID and productName both auto-detect as voucher
+    expect((await lookupWithOrder({
+      number: '10100', balanceSummary: { paid: { amount: '1200' }, refunded: { amount: '0' } },
+      lineItems: [{ catalogReference: { catalogItemId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-grand-120'] } }],
+    })).result).toMatchObject({ status: 'matched', paidIls: 1200, detectedProductKind: 'voucher' });
+    expect((await lookupWithOrder({
+      number: '10108', balanceSummary: { paid: { amount: '850' }, refunded: { amount: '0' } },
+      lineItems: [{ productName: { original: 'SimDream Flight Gift Certificate (90m)' } }],
+    })).result).toMatchObject({ status: 'matched', paidIls: 850, detectedProductKind: 'voucher' });
   });
 
   it('detects subscription, Ground School (pro_flight), add-on skipping, mixed cart -> null, inline slot.startDate, partial refund, British CANCELLED & upstream throw', async () => {

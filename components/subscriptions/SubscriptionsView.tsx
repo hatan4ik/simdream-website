@@ -66,7 +66,7 @@ export function SubscriptionsView({
     <div className="flex-1 w-full min-w-0 py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-20">
       <SubscriptionHeroAndReasons
         pageCopy={pageCopy}
-        memberPanel={<WixMemberSubscriptionPanel language={language} />}
+        memberPanel={<WixMemberSubscriptionPanel language={language} memberPanelCopy={pageCopy.memberPanel} />}
       />
 
       {/* 3. SUBSCRIPTION CARDS GRID (With Interactive Filter) */}

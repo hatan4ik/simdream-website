@@ -174,7 +174,11 @@ describe('the Wix browser boundary', () => {
   });
 
   it('keeps CI CLI scripts free of server-only imports outside Next.js', () => {
-    const cliScripts = [file('scripts/check-wix-blog-languages.ts'), file('scripts/check-wix-benefit-pools.ts')];
+    const cliScripts = [
+      file('scripts/check-wix-blog-languages.ts'),
+      file('scripts/check-wix-benefit-pools.ts'),
+      file('lib/wix/gift-cards.ts'),
+    ];
     const cliGraph = new Map(valueImports);
     const pending = [...cliScripts];
     while (pending.length > 0) {
@@ -189,6 +193,8 @@ describe('the Wix browser boundary', () => {
     const cliReach = reachableFrom(cliScripts, cliGraph);
     expect(cliReach.has(file('lib/wix/client.ts'))).toBe(true);
     expect(cliReach.has(file('lib/wix/http.ts'))).toBe(true);
+    expect(cliReach.has(file('lib/wix/gift-cards.ts'))).toBe(true);
+    expect(cliReach.has(file('lib/wix/gift-certificate-codec.ts'))).toBe(true);
     expect(
       [...cliReach.keys()].filter((r) => importsServerOnly(parseSource(r))).map((r) => importChain(cliReach, r))
     ).toEqual([]);
