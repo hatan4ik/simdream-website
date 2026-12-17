@@ -251,9 +251,20 @@ describe('Ground School public registry', () => {
     expect(totalHours).toBe(60);
     expect(new Set(GROUND_SCHOOL_LESSONS.map((lesson) => lesson.week))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8]));
 
-    expect(GROUND_SCHOOL_READING_ASSIGNMENTS.some((item) => item.track === 'ppl')).toBe(true);
-    expect(GROUND_SCHOOL_READING_ASSIGNMENTS.some((item) => item.track === 'cfi-foi')).toBe(true);
-    expect(GROUND_SCHOOL_FAA_REFERENCES.length).toBeGreaterThanOrEqual(6);
+    expect(GROUND_SCHOOL_READING_ASSIGNMENTS).toHaveLength(4);
+    expect(GROUND_SCHOOL_FAA_REFERENCES.length).toBeGreaterThanOrEqual(12);
+    expect(new Set(GROUND_SCHOOL_FAA_REFERENCES.map((ref) => ref.tier))).toEqual(
+      new Set(['private', 'instrument', 'commercial', 'cfi'])
+    );
+    // All 17 PHAK chapters (1–17) must be mapped across the 16 lessons & 4 reading stages.
+    const allRefsText = [
+      ...GROUND_SCHOOL_LESSONS.flatMap((lesson) => lesson.faaRefs),
+      ...GROUND_SCHOOL_READING_ASSIGNMENTS.map((stage) => stage.phakChapters),
+    ].join(' ');
+    expect(allRefsText).toContain('FAA-H-8083-25C');
+    for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) {
+      expect(allRefsText, `PHAK Ch. ${ch}`).toMatch(new RegExp(`\\b${ch}\\b`));
+    }
     for (const ref of GROUND_SCHOOL_FAA_REFERENCES) {
       expect(ref.url.startsWith('https://www.faa.gov/')).toBe(true);
     }

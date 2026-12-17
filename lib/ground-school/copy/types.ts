@@ -1,5 +1,6 @@
 import type { GroundSchoolModality, GroundSchoolPathway } from '@/types';
 import type { GroundSchoolTopicCategory } from '../curriculum';
+import type { GroundSchoolReferenceRole, GroundSchoolReferenceTier } from '../materials';
 
 export interface GroundSchoolCopy {
   navLabel: string;
@@ -33,7 +34,7 @@ export interface GroundSchoolCopy {
   learnBadge: string;
   learnTitle: string;
   learnSubtitle: string;
-  learnPillars: Array<{ title: string; description: string }>;
+  learnPillars: Array<{ weekTag: string; title: string; description: string }>;
   learnMoreNote: string;
   audienceBadge: string;
   audienceTitle: string;
@@ -52,10 +53,12 @@ export interface GroundSchoolCopy {
   materialsBadge: string;
   materialsTitle: string;
   materialsSubtitle: string;
-  materialsTrackPpl: string;
-  materialsTrackCfi: string;
   materialsReadingLabel: string;
   materialsReferencesTitle: string;
+  materialsReferencesSubtitle: string;
+  materialsTierLabels: Record<GroundSchoolReferenceTier, string>;
+  materialsTierDescriptions: Record<GroundSchoolReferenceTier, string>;
+  materialsRoleLabels: Record<GroundSchoolReferenceRole, string>;
   materialsOpenManual: string;
   formatTitle: string;
   formatItems: string[];

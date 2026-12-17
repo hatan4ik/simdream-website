@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.85.0](https://github.com/hatan4ik/simdream-website/compare/v1.84.1...v1.85.0) (2026-12-17)
+
+
+### Features
+
+* **ground-school:** align syllabus to PHAK Ch. 1–17, tier FAA library by rating, and polish 7-locale FAA copy ([#749](https://github.com/hatan4ik/simdream-website/issues/749)) ([bde9c4c](https://github.com/hatan4ik/simdream-website/commit/bde9c4c25edaf31400e62697f9c5673c0062a7c2))
+
+## [1.84.1](https://github.com/hatan4ik/simdream-website/compare/v1.84.0...v1.84.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **gift-certs:** harden lifecycle, enforce coupon rules, and slim production modules (Wave 13 PR A) ([#747](https://github.com/hatan4ik/simdream-website/issues/747)) ([7df6dbb](https://github.com/hatan4ik/simdream-website/commit/7df6dbbb7bdac626d164b5983ae95fc6513bf9bb))
+
 ## [1.84.0](https://github.com/hatan4ik/simdream-website/compare/v1.83.0...v1.84.0) (2026-12-17)
 
 
