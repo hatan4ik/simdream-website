@@ -117,6 +117,10 @@ test.describe('gift vouchers', () => {
     }
     await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(690));
     await expect(page.locator('[data-voucher-preview]')).toContainText('SDGC-60-PREVIEW');
+    const validityDate = page.locator('[data-certificate-validity-date]');
+    await expect(validityDate).toBeVisible();
+    await expect(validityDate).not.toContainText(/from issue/i);
+    await expect(validityDate).toContainText(/\b20\d{2}\b/);
 
     // Switch to Gift Card mode: swaps headings, hides package picker, defaults to ₪100 (Ivory).
     await vouchers.formatCard().click();

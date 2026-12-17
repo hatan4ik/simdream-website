@@ -1,11 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Plane, Users } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { BoardingPassRedeemStub } from '@/components/vouchers/BoardingPassRedeemStub';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getCertificateDesign, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
+import { giftCertificateValidityDateYmd } from '@/lib/catalog/gift-voucher-packages';
+import { getLocalizedDateFormatter } from '@/lib/i18n/calendar-presentation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCurrency } from '@/lib/utils';
 import type { VoucherTierOption } from '@/components/vouchers/use-voucher-checkout';
@@ -40,6 +42,12 @@ export function BoardingPassCertificate({
   const design = getCertificateDesign(designId);
   const palette = design.boardingPass;
   const hasSamplePlaceholder = !recipientName || !senderName;
+  const validityDateLabel = useMemo(() => {
+    const [year, month, day] = giftCertificateValidityDateYmd().split('-').map(Number);
+    return getLocalizedDateFormatter(language, { month: 'short', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(year, month - 1, day, 12))
+    );
+  }, [language]);
 
   return (
     <div className="@container">
@@ -293,8 +301,13 @@ export function BoardingPassCertificate({
                   <div className="text-[10px] font-mono uppercase" style={{ color: '#475569' }}>
                     {t.vouchers.validity}
                   </div>
-                  <div className="mt-0.5 text-xs font-bold" style={{ color: '#047857' }}>
-                    {t.vouchers.validityPeriod}
+                  <div
+                    data-certificate-validity-date
+                    className="mt-0.5 text-xs font-bold tabular-nums"
+                    style={{ color: '#047857' }}
+                    suppressHydrationWarning
+                  >
+                    <bdi>{validityDateLabel}</bdi>
                   </div>
                 </div>
               </div>
