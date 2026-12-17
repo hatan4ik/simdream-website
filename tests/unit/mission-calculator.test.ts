@@ -28,14 +28,13 @@ const addonArb = (id: string) =>
     icon: fc.constant<FlightAddon['icon']>('Zap'),
   });
 
-/** A registry of add-ons with unique ids plus a selection drawn from it. */
 const registryArb = fc
   .integer({ min: 0, max: 8 })
-  .chain((size) => fc.tuple(...Array.from({ length: size }, (_, index) => addonArb(`addon-${index}`))))
+  .chain((size) => fc.tuple(...Array.from({ length: size }, (_, i) => addonArb(`addon-${i}`))))
   .chain((registry) =>
     fc.record({
       registry: fc.constant<FlightAddon[]>(registry),
-      selected: fc.shuffledSubarray(registry.map((addon) => addon.id)),
+      selected: fc.shuffledSubarray(registry.map((a) => a.id)),
     })
   );
 
@@ -55,9 +54,11 @@ const slotArb = fc.option(
   { nil: null }
 );
 
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+const sum = (values: number[]) => values.reduce((t, v) => t + v, 0);
 const byId = (registry: readonly FlightAddon[], ids: readonly string[]) =>
-  ids.map((id) => registry.find((addon) => addon.id === id)).filter((addon): addon is FlightAddon => Boolean(addon));
+  ids.map((id) => registry.find((a) => a.id === id)).filter((a): a is FlightAddon => Boolean(a));
+const minutesOf = (registry: readonly FlightAddon[], ids: readonly string[]) =>
+  sum(byId(registry, ids).map((a) => a.durationMinutes));
 
 describe('calculateMissionManifest', () => {
   const manifestInput = fc.record({
@@ -65,109 +66,38 @@ describe('calculateMissionManifest', () => {
     slot: slotArb,
     choice: registryArb,
     voucherDiscountIls: fc.integer({ min: -10_000, max: 20_000 }),
+    unknownIds: fc.array(fc.uuid(), { minLength: 1, maxLength: 4 }),
   });
 
-  it('adds the selected add-on minutes to the package duration', () => {
+  it('preserves duration, end-time, pricing, discount clamping, slot-window default, and unknown-addon immunity', () => {
     fc.assert(
-      fc.property(manifestInput, ({ pkg, slot, choice }) => {
-        const manifest = calculateMissionManifest({
-          pkg,
-          slot,
-          selectedAddonIds: choice.selected,
-          availableAddons: choice.registry,
-        });
-        const addonMinutes = sum(byId(choice.registry, choice.selected).map((addon) => addon.durationMinutes));
+      fc.property(manifestInput, ({ pkg, slot, choice, voucherDiscountIls, unknownIds }) => {
+        const baseInput = { pkg, slot, availableAddons: choice.registry, fallbackStartTime: '10:00', voucherDiscountIls };
+        const manifest = calculateMissionManifest({ ...baseInput, selectedAddonIds: choice.selected });
+        const picked = byId(choice.registry, choice.selected);
+        const addonMinutes = sum(picked.map((a) => a.durationMinutes));
+        const addonPrice = sum(picked.map((a) => a.priceIls));
+
         expect(manifest.addonsDurationMinutes).toBe(addonMinutes);
         expect(manifest.totalDurationMinutes).toBe(pkg.durationMinutes + addonMinutes);
-      })
-    );
-  });
-
-  it('ends the mission exactly the total duration after its start', () => {
-    fc.assert(
-      fc.property(manifestInput, ({ pkg, slot, choice }) => {
-        const manifest = calculateMissionManifest({
-          pkg,
-          slot,
-          selectedAddonIds: choice.selected,
-          availableAddons: choice.registry,
-          fallbackStartTime: '10:00',
-        });
         expect(manifest.startTime).toBe(slot?.startTime ?? '10:00');
-        expect(timeToMinutes(manifest.effectiveEndTime) - timeToMinutes(manifest.startTime)).toBe(
-          manifest.totalDurationMinutes
-        );
-      })
-    );
-  });
-
-  // Whether a slot tariff may override the package price is exactly what UNIT-1 disputes,
-  // so these properties pin the arithmetic and the no-slot fallback, not that precedence.
-  it('prices the base fare plus every selected add-on', () => {
-    fc.assert(
-      fc.property(manifestInput, ({ pkg, slot, choice }) => {
-        const manifest = calculateMissionManifest({
-          pkg,
-          slot,
-          selectedAddonIds: choice.selected,
-          availableAddons: choice.registry,
-        });
-        const addonPrice = sum(byId(choice.registry, choice.selected).map((addon) => addon.priceIls));
+        expect(timeToMinutes(manifest.effectiveEndTime) - timeToMinutes(manifest.startTime)).toBe(manifest.totalDurationMinutes);
         expect(manifest.basePriceIls).toBeGreaterThan(0);
+        if (!slot) expect(manifest.basePriceIls).toBe(pkg.priceIls);
         expect(manifest.addonsPriceIls).toBe(addonPrice);
         expect(manifest.subtotalIls).toBe(manifest.basePriceIls + addonPrice);
-      })
-    );
-  });
-
-  it('charges the package price when no slot is selected', () => {
-    fc.assert(
-      fc.property(pkgArb, (pkg) => {
-        expect(calculateMissionManifest({ pkg, slot: null, selectedAddonIds: [], availableAddons: [] }).basePriceIls).toBe(
-          pkg.priceIls
-        );
-      })
-    );
-  });
-
-  it('clamps the voucher discount to the subtotal and never produces a negative total', () => {
-    fc.assert(
-      fc.property(manifestInput, ({ pkg, slot, choice, voucherDiscountIls }) => {
-        const manifest = calculateMissionManifest({
-          pkg,
-          slot,
-          selectedAddonIds: choice.selected,
-          availableAddons: choice.registry,
-          voucherDiscountIls,
-        });
         expect(manifest.discountIls).toBe(Math.min(Math.max(0, voucherDiscountIls), manifest.subtotalIls));
         expect(manifest.totalIls).toBe(manifest.subtotalIls - manifest.discountIls);
         expect(manifest.totalIls).toBeGreaterThanOrEqual(0);
-      })
-    );
-  });
-
-  it('ignores add-on ids that are not in the registry', () => {
-    fc.assert(
-      fc.property(manifestInput, fc.array(fc.uuid(), { minLength: 1, maxLength: 4 }), ({ pkg, slot, choice }, unknown) => {
-        const input = { pkg, slot, availableAddons: choice.registry };
-        const clean = calculateMissionManifest({ ...input, selectedAddonIds: choice.selected });
-        const noisy = calculateMissionManifest({ ...input, selectedAddonIds: [...unknown, ...choice.selected] });
-        expect(noisy).toEqual(clean);
-      })
-    );
-  });
-
-  it('uses the slot window when present and a 180-minute default otherwise', () => {
-    fc.assert(
-      fc.property(pkgArb, slotArb, (pkg, slot) => {
-        const manifest = calculateMissionManifest({ pkg, slot, selectedAddonIds: [], availableAddons: [] });
         expect(manifest.maxAvailableMinutes).toBe(slot?.maxAvailableMinutes ?? DEFAULT_MAX_SLOT_MINUTES);
+
+        const noisy = calculateMissionManifest({ ...baseInput, selectedAddonIds: [...unknownIds, ...choice.selected] });
+        expect(noisy).toEqual(manifest);
       })
     );
   });
 
-  it('itemises the selected add-ons in selection order with their own price and minutes', () => {
+  it('itemises selected add-ons in selection order and deduplicates repeated add-on IDs', () => {
     const manifest = calculateMissionManifest({
       pkg: { title: 'Discovery Flight', durationMinutes: 30, priceIls: 450 },
       selectedAddonIds: ['addon-extra-seat', 'addon-cold-dark'],
@@ -178,151 +108,94 @@ describe('calculateMissionManifest', () => {
       ['addon-cold-dark', 30, 200],
     ]);
     expect(manifest).toMatchObject({ startTime: '10:00', effectiveEndTime: '11:00', subtotalIls: 740, totalIls: 740 });
+
+    const captain60 = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-captain-60')!;
+    const slot = {
+      id: 'slot-1000', date: '2026-12-27', startTime: '10:00', endTime: '11:00', reservedEndTime: '11:00',
+      durationMinutes: 60, totalReservedMinutes: 60, available: true, blockPeriod: 'morning' as const,
+      blockLabel: 'Wix availability', isPrimeTime: false, dynamicPriceIls: 690, basePriceIls: 690,
+      yieldPerMinIls: 11.5, disabledReason: null, maxAvailableMinutes: 180,
+    };
+    const dedup = calculateMissionManifest({ pkg: captain60, slot, selectedAddonIds: ['addon-cold-dark', 'addon-cold-dark'], availableAddons: FLIGHT_ADDONS });
+    expect(dedup.selectedAddonItems).toHaveLength(1);
+    expect([dedup.totalDurationMinutes, dedup.subtotalIls]).toEqual([90, 850]);
   });
 });
 
 describe('server-side package pricing', () => {
-  // Pricing every open departure through the engine is how checkout resolves the charged amount.
   const DATES = [WEEKDAY_DATES.sunday, WEEKDAY_DATES.friday, WEEKDAY_DATES.saturday];
-  // PRO 60 and PRO 90 were charged the consumer duration tariff until UNIT-1 was fixed.
   const PACKAGES = SIMULATOR_PACKAGES.filter((pkg) => pkg.category !== 'corporate');
 
-  for (const pkg of PACKAGES) {
-    it(`charges the catalog tariff for ${pkg.id} on every open departure`, () => {
-      const priced = DATES.flatMap((date) =>
-        generateKantorovichSlots(date, pkg.durationMinutes, [])
-          .filter((slot) => slot.available)
-          .map((slot) => ({
-            where: `${date} ${slot.startTime}`,
-            expected: slot.isPrimeTime ? pkg.primeTimePriceIls ?? pkg.priceIls : pkg.priceIls,
-            charged: calculateMissionManifest({ pkg, slot, selectedAddonIds: [], availableAddons: FLIGHT_ADDONS }).totalIls,
-          }))
-      );
-      expect(priced.length).toBeGreaterThan(0);
-      expect(priced.filter(({ expected, charged }) => expected !== charged)).toEqual([]);
-    });
-  }
+  it.each(PACKAGES)('charges the catalog tariff for $id on every open departure', (pkg) => {
+    const priced = DATES.flatMap((date) =>
+      generateKantorovichSlots(date, pkg.durationMinutes, [])
+        .filter((slot) => slot.available)
+        .map((slot) => ({
+          where: `${date} ${slot.startTime}`,
+          expected: slot.isPrimeTime ? pkg.primeTimePriceIls ?? pkg.priceIls : pkg.priceIls,
+          charged: calculateMissionManifest({ pkg, slot, selectedAddonIds: [], availableAddons: FLIGHT_ADDONS }).totalIls,
+        }))
+    );
+    expect(priced.length).toBeGreaterThan(0);
+    expect(priced.filter(({ expected, charged }) => expected !== charged)).toEqual([]);
+  });
 });
 
-describe('addMinutesToTime', () => {
-  it('adds minutes and never moves a time backwards', () => {
+describe('addMinutesToTime, canAddonFitInSlot & package price helpers', () => {
+  it('adds non-negative deltas, leaves malformed starts unchanged, and checks slot window fit', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 23 * 60 + 59 }), fc.integer({ min: -500, max: 500 }), (start, delta) => {
         expect(timeToMinutes(addMinutesToTime(minutesToTime(start), delta))).toBe(start + Math.max(0, delta));
       })
     );
-  });
+    for (const bad of ['', '1000', 'noon']) expect(addMinutesToTime(bad, 30)).toBe(bad);
 
-  it.each(['', '1000', 'noon'])('returns the malformed start %j unchanged', (start) => {
-    expect(addMinutesToTime(start, 30)).toBe(start);
-  });
-});
-
-describe('canAddonFitInSlot', () => {
-  it('always fits add-ons that add no flight time', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 1_000 }), fc.integer({ min: 0, max: 400 }), (current, max) => {
-        expect(canAddonFitInSlot({ durationMinutes: 0 }, current, max)).toBe(true);
+      fc.property(fc.integer({ min: 0, max: 60 }), fc.integer({ min: 0, max: 300 }), fc.integer({ min: 0, max: 400 }), (minutes, current, max) => {
+        expect(canAddonFitInSlot({ durationMinutes: minutes }, current, max)).toBe(minutes === 0 || current + minutes <= max);
       })
     );
-  });
+    expect([canAddonFitInSlot({ durationMinutes: 40 }, 140), canAddonFitInSlot({ durationMinutes: 41 }, 140)]).toEqual([true, false]);
 
-  it('fits a time-extending add-on exactly when the new total stays within the window', () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 60 }),
-        fc.integer({ min: 0, max: 300 }),
-        fc.integer({ min: 0, max: 400 }),
-        (minutes, current, max) => {
-          expect(canAddonFitInSlot({ durationMinutes: minutes }, current, max)).toBe(current + minutes <= max);
-        }
-      )
-    );
-  });
-
-  it('defaults to a 180-minute window', () => {
-    expect(canAddonFitInSlot({ durationMinutes: 40 }, 140)).toBe(true);
-    expect(canAddonFitInSlot({ durationMinutes: 41 }, 140)).toBe(false);
+    const pro60 = { durationMinutes: 60, priceIls: 890 } as const;
+    const ultimate90 = { durationMinutes: 90, priceIls: 850, primeTimePriceIls: 950 } as const;
+    expect([packagePriceForSlot(pro60, true), packagePriceForSlot(ultimate90, false), packagePriceForSlot(ultimate90, true)]).toEqual([890, 850, 950]);
+    expect([packageFromPriceIls(pro60, 690), packageFromPriceIls(pro60, undefined), packageFromPriceIls(ultimate90, 850), packageFromPriceIls(ultimate90, 950)]).toEqual([890, 890, 850, 950]);
   });
 });
 
 describe('pruneAddonsExceedingSlot', () => {
   const pruneInput = registryArb.chain((choice) =>
-    fc.record({
-      choice: fc.constant(choice),
-      base: fc.constantFrom(30, 45, 60, 90, 120),
-      extra: fc.integer({ min: 0, max: 200 }),
-    })
+    fc.record({ choice: fc.constant(choice), base: fc.constantFrom(30, 45, 60, 90, 120), extra: fc.integer({ min: 0, max: 200 }) })
   );
-  const minutesOf = (registry: readonly FlightAddon[], ids: readonly string[]) =>
-    sum(byId(registry, ids).map((addon) => addon.durationMinutes));
 
-  it('never lets the kept add-ons exceed the slot window', () => {
+  it('respects slot window, preserves order/zero-minute/fitting selections, stays maximal, and is idempotent', () => {
     fc.assert(
       fc.property(pruneInput, ({ choice, base, extra }) => {
         const max = base + extra;
         const kept = pruneAddonsExceedingSlot(choice.selected, choice.registry, base, max);
-        expect(base + minutesOf(choice.registry, kept)).toBeLessThanOrEqual(max);
-      })
-    );
-  });
-
-  it('keeps the selection order and only removes, never adds', () => {
-    fc.assert(
-      fc.property(pruneInput, ({ choice, base, extra }) => {
-        const kept = pruneAddonsExceedingSlot(choice.selected, choice.registry, base, base + extra);
+        const keptMin = minutesOf(choice.registry, kept);
+        expect(base + keptMin).toBeLessThanOrEqual(max);
         expect(kept).toEqual(choice.selected.filter((id) => kept.includes(id)));
-      })
-    );
-  });
-
-  it('keeps every add-on that adds no flight time', () => {
-    fc.assert(
-      fc.property(pruneInput, ({ choice, base, extra }) => {
-        const kept = pruneAddonsExceedingSlot(choice.selected, choice.registry, base, base + extra);
-        const zeroMinute = byId(choice.registry, choice.selected).filter((addon) => addon.durationMinutes === 0);
-        expect(kept).toEqual(expect.arrayContaining(zeroMinute.map((addon) => addon.id)));
-      })
-    );
-  });
-
-  it('keeps the whole selection when it already fits the window', () => {
-    fc.assert(
-      fc.property(pruneInput, ({ choice, base, extra }) => {
-        const max = base + minutesOf(choice.registry, choice.selected) + extra;
-        expect(pruneAddonsExceedingSlot(choice.selected, choice.registry, base, max)).toEqual(choice.selected);
-      })
-    );
-  });
-
-  it('drops only add-ons that could not be added back without overflowing', () => {
-    fc.assert(
-      fc.property(pruneInput, ({ choice, base, extra }) => {
-        const max = base + extra;
-        const kept = pruneAddonsExceedingSlot(choice.selected, choice.registry, base, max);
-        const keptMinutes = minutesOf(choice.registry, kept);
-        const recoverable = byId(
-          choice.registry,
-          choice.selected.filter((id) => !kept.includes(id))
-        ).filter((addon) => base + keptMinutes + addon.durationMinutes <= max);
+        const zeroMin = byId(choice.registry, choice.selected).filter((a) => a.durationMinutes === 0).map((a) => a.id);
+        expect(kept).toEqual(expect.arrayContaining(zeroMin));
+        const recoverable = byId(choice.registry, choice.selected.filter((id) => !kept.includes(id)))
+          .filter((a) => base + keptMin + a.durationMinutes <= max);
         expect(recoverable).toEqual([]);
+        expect(pruneAddonsExceedingSlot(kept, choice.registry, base, max)).toEqual(kept);
+
+        const generousMax = base + minutesOf(choice.registry, choice.selected) + extra;
+        expect(pruneAddonsExceedingSlot(choice.selected, choice.registry, base, generousMax)).toEqual(choice.selected);
       })
     );
   });
 
-  it('is idempotent', () => {
-    fc.assert(
-      fc.property(pruneInput, ({ choice, base, extra }) => {
-        const once = pruneAddonsExceedingSlot(choice.selected, choice.registry, base, base + extra);
-        expect(pruneAddonsExceedingSlot(once, choice.registry, base, base + extra)).toEqual(once);
-      })
-    );
-  });
-
-  it('drops the add-on that no longer fits a tighter slot', () => {
-    expect(
-      pruneAddonsExceedingSlot(['addon-cold-dark', 'addon-classical-eu', 'addon-extra-seat'], FLIGHT_ADDONS, 60, 100)
-    ).toEqual(['addon-cold-dark', 'addon-extra-seat']);
+  it.each<{ label: string; ids: string[]; base: number; max: number; category?: 'recreational'; expected: string[] }>([
+    { label: 'drops time-extending addon exceeding tight slot', ids: ['addon-cold-dark', 'addon-classical-eu', 'addon-extra-seat'], base: 60, max: 100, expected: ['addon-cold-dark', 'addon-extra-seat'] },
+    { label: 'deduplicates repeated IDs with category', ids: ['addon-cold-dark', 'addon-cold-dark'], base: 60, max: 180, category: 'recreational', expected: ['addon-cold-dark'] },
+    { label: 'deduplicates repeated IDs without category', ids: ['addon-cold-dark', 'addon-cold-dark'], base: 60, max: 180, expected: ['addon-cold-dark'] },
+  ])('$label', ({ ids, base, max, category, expected }) => {
+    expect(pruneAddonsExceedingSlot(ids, FLIGHT_ADDONS, base, max, category)).toEqual(expected);
   });
 });
 
@@ -339,95 +212,22 @@ describe('sanitizePackageTitle', () => {
   });
 
   const word = fc.string({ unit: fc.constantFrom(...'abcdefghijklmnopqrstuvwxyz ABCXYZ0123456789-&\'.'.split('')), maxLength: 12 });
-  const suffix = fc.tuple(fc.integer({ min: 1, max: 240 }), fc.boolean(), fc.constantFrom('', ' ', '  ')).map(
-    ([minutes, promo, gap]) => `${gap}(${minutes}m${promo ? ' Promo' : ''})`
-  );
+  const suffix = fc.tuple(fc.integer({ min: 1, max: 240 }), fc.boolean(), fc.constantFrom('', ' ', '  '))
+    .map(([m, promo, gap]) => `${gap}(${m}m${promo ? ' Promo' : ''})`);
   const titleArb = fc.array(fc.oneof(word, suffix), { maxLength: 6 }).map((parts) => parts.join(''));
 
-  it('is idempotent for any title built from words and duration suffixes', () => {
-    fc.assert(
-      fc.property(titleArb, (title) => {
-        const once = sanitizePackageTitle(title);
-        expect(sanitizePackageTitle(once)).toBe(once);
-      }),
-      { numRuns: 500 }
-    );
-  });
-
-  it('removes every duration suffix and surrounding whitespace', () => {
+  it('strips duration suffixes, trims whitespace, and stays idempotent across random and 7-locale catalog titles', () => {
     fc.assert(
       fc.property(titleArb, (title) => {
         const clean = sanitizePackageTitle(title);
         expect(clean).not.toMatch(/\(\d+m(\s+Promo)?\)/i);
         expect(clean).toBe(clean.trim());
+        expect(sanitizePackageTitle(clean)).toBe(clean);
       }),
       { numRuns: 500 }
     );
-  });
-
-  it('is idempotent for every catalog title in every language', () => {
-    const titles = ALL_LANGUAGES.flatMap((language) => getLocalizedPackages(language).map((pkg) => pkg.title));
+    const titles = ALL_LANGUAGES.flatMap((lang) => getLocalizedPackages(lang).map((pkg) => pkg.title));
     expect(titles).toHaveLength(ALL_LANGUAGES.length * SIMULATOR_PACKAGES.length);
-    expect(titles.filter((title) => sanitizePackageTitle(sanitizePackageTitle(title)) !== sanitizePackageTitle(title))).toEqual([]);
-  });
-});
-
-describe('package price helpers', () => {
-  const pro60 = { durationMinutes: 60, priceIls: 890 } as const;
-  const ultimate90 = { durationMinutes: 90, priceIls: 850, primeTimePriceIls: 950 } as const;
-
-  it('applies a prime-time tariff only to packages that define one', () => {
-    expect(packagePriceForSlot(pro60, true)).toBe(890);
-    expect(packagePriceForSlot(ultimate90, false)).toBe(850);
-    expect(packagePriceForSlot(ultimate90, true)).toBe(950);
-  });
-
-  it('quotes the package price, never the duration tariff, as the card "from" price', () => {
-    // 690 is the consumer 60-minute tariff; a PRO 60 card must still show 890.
-    expect(packageFromPriceIls(pro60, 690)).toBe(890);
-    expect(packageFromPriceIls(pro60, undefined)).toBe(890);
-  });
-
-  it('quotes the prime-time price when only prime-time departures remain', () => {
-    expect(packageFromPriceIls(ultimate90, 850)).toBe(850);
-    expect(packageFromPriceIls(ultimate90, 950)).toBe(950);
-  });
-
-  it('deduplicates repeated add-on IDs in calculateMissionManifest and pruneAddonsExceedingSlot', () => {
-    const captain60 = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-captain-60')!;
-    const slot = {
-      id: 'slot-1000',
-      date: '2026-12-27',
-      startTime: '10:00',
-      endTime: '11:00',
-      reservedEndTime: '11:00',
-      durationMinutes: 60,
-      totalReservedMinutes: 60,
-      available: true,
-      blockPeriod: 'morning' as const,
-      blockLabel: 'Wix availability',
-      isPrimeTime: false,
-      dynamicPriceIls: 690,
-      basePriceIls: 690,
-      yieldPerMinIls: 11.5,
-      disabledReason: null,
-      maxAvailableMinutes: 180,
-    };
-    const manifest = calculateMissionManifest({
-      pkg: captain60,
-      slot,
-      selectedAddonIds: ['addon-cold-dark', 'addon-cold-dark'],
-      availableAddons: FLIGHT_ADDONS,
-    });
-    expect(manifest.selectedAddonItems).toHaveLength(1);
-    expect(manifest.totalDurationMinutes).toBe(90);
-    expect(manifest.subtotalIls).toBe(850);
-
-    expect(
-      pruneAddonsExceedingSlot(['addon-cold-dark', 'addon-cold-dark'], FLIGHT_ADDONS, 60, 180, 'recreational')
-    ).toEqual(['addon-cold-dark']);
-    expect(pruneAddonsExceedingSlot(['addon-cold-dark', 'addon-cold-dark'], FLIGHT_ADDONS, 60, 180)).toEqual([
-      'addon-cold-dark',
-    ]);
+    expect(titles.filter((t) => sanitizePackageTitle(sanitizePackageTitle(t)) !== sanitizePackageTitle(t))).toEqual([]);
   });
 });

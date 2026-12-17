@@ -378,7 +378,13 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     expect(bdayRes.status).toBe(200);
     expect(await bdayRes.json()).toEqual(EXPECTED_VIOLATION);
 
-    for (const [bkId, coupon] of [[LOY_BK, { code: '7278R54R4TVT', name: 'SimDream Flight Voucher' }], [PROMO_BK, { code: 'SAVE10' }]] as const) {
+    for (const [bkId, coupon] of [
+      [LOY_BK, { code: '7278R54R4TVT', name: 'SimDream Flight Voucher' }],
+      [LOY_BK, { code: 'SDGC-60-9K4M7X2P' }],
+      [BDAY_BK, { code: 'SDGC-60-9K4M7X2P' }],
+      [PROMO_BK, { code: 'SAVE10' }],
+      [PROMO_BK, { code: 'SDGC-60-9K4M7X2P' }],
+    ] as const) {
       const res = await evaluateBirthdayCouponViolationsWithBookings(
         { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: bkId } }], appliedDiscounts: [{ discountType: 'GLOBAL', coupon }] } },
         { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }

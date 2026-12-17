@@ -265,6 +265,16 @@ describe('GET /api/loyalty/account & GET /api/offers/capabilities', () => {
 
     await resetLoyaltyTestCachesDynamic();
     mountMemberLoyalty({
+      inMemoryCms: [{
+        id: 'giftcert_ord-wallet-1_0_0',
+        data: {
+          orderId: 'ord-wallet-1', orderNumber: '10777', code: 'SDGC-60-WALLET01',
+          instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED',
+          customerContactId: 'contact-captain-1', customerEmail: 'captain@pilots.test',
+          discountIls: 690, claimedAt: fiveDaysAgoIso,
+          notes: 'couponId:cpn-gc-w1;pkg:pkg-captain-60;dur:60;design:gold;hide:1;emailSent:1',
+        },
+      }],
       loyaltyTransactions: [{ id: 't-earn', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-v-1]', createdDate: '2026-10-10T10:00:00Z' }, { id: 't-gc', transactionType: 'ADJUST', amount: -200, description: 'Friend Gift Card ₪200 [gc-conv:123456abcdef]', createdDate: fiveDaysAgoIso }],
       giftCardsQuery: [], ordersSearch: [],
       referrals: { referringCustomer: { id: 'rc-int-1', contactId: 'contact-captain-1', referralCode: 'zu9EAVVQPYDi' } },
@@ -273,7 +283,11 @@ describe('GET /api/loyalty/account & GET /api/offers/capabilities', () => {
     }, { id: 'acc-v', balance: 300, earned: 500 });
     expect((await getLoyalty('/api/loyalty/account?include=referral,vouchers')).body).toMatchObject({
       enabled: true, accountId: 'acc-v', referral: { unlocked: true, referralCode: 'zu9EAVVQPYDi' },
-      vouchers: [{ id: 'lc-1', code: 'WIX-VCH-1', amountIls: 200, scope: 'flight', status: 'ACTIVE' }],
+      giftCertificates: [{ id: 'giftcert_ord-wallet-1_0_0', code: 'SDGC-60-WALLET01', packageId: 'pkg-captain-60', durationMinutes: 60, status: 'ISSUED', orderNumber: '10777' }],
+      vouchers: [
+        { id: 'giftcert_ord-wallet-1_0_0', code: 'SDGC-60-WALLET01', amountIls: 690, scope: 'flight', status: 'ACTIVE' },
+        { id: 'lc-1', code: 'WIX-VCH-1', amountIls: 200, scope: 'flight', status: 'ACTIVE' },
+      ],
       giftCards: [{ id: 'gc-acc-1', codeSuffix: '4455', initialValueIls: 200, balanceIls: 200, recipientEmail: 'friend@test.io', recipientName: 'Dana', disabled: false }],
       nextGiftCardEligibleAt: null,
     });
@@ -881,18 +895,23 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
     const earnJwt = await signWh({ eventType: 'ORDER_PAID', entity: { id: 'ord-raw-1', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] } });
     const revJwt = await signWh({ eventType: 'ORDER_REFUNDED', entity: { id: 'ord-raw-2', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] } });
 
-    expect((await getLoyalty('/api/loyalty/account')).status).toBe(503);
-    expect((await postLoyalty('/api/loyalty/convert-coupon', { amountIls: 200, idempotencyKey: 'raw-conv-01' }, 'tok-captain')).status).toBe(503);
-    expect((await (await loadRouteHandler('/api/wix/loyalty/webhooks/order-paid'))(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: earnJwt }))).status).toBe(503);
-    expect((await (await loadRouteHandler('/api/wix/loyalty/webhooks/order-reversed'))(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: revJwt }))).status).toBe(503);
-    expect((await postLoyalty('/api/wix/loyalty/reconcile-holds', undefined, 'tok-captain')).status).toBe(503);
-    expect((await getLoyalty('/api/loyalty/referral')).status).toBe(503);
-    expect((await postLoyalty('/api/loyalty/referral/claim', { referralCode, friendEmail: 'u1@pilots.test', friendPhone: '052-999-8877' })).status).toBe(503);
-    expect((await postLoyalty('/api/loyalty/referral/claim', { referralCode, friendEmail: 'u2@pilots.test', friendPhone: '052-999-8877' })).status).toBe(503);
-    expect((await postLoyalty('/api/wix/loyalty/referrals/settle', undefined, CRON_SECRET)).status).toBe(503);
-    const healthRes = await getLoyalty('/api/wix/loyalty/health', CRON_SECRET);
-    expect(healthRes.status).toBe(503);
-    expect(healthRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-    expect((await postLoyalty('/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'raw-gc-01' }, 'tok-captain')).status).toBe(503);
+    const rawChecks: Array<() => Promise<{ status: number; headers?: Headers }>> = [
+      () => getLoyalty('/api/loyalty/account'),
+      () => postLoyalty('/api/loyalty/convert-coupon', { amountIls: 200, idempotencyKey: 'raw-conv-01' }, 'tok-captain'),
+      async () => (await loadRouteHandler('/api/wix/loyalty/webhooks/order-paid'))(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: earnJwt })),
+      async () => (await loadRouteHandler('/api/wix/loyalty/webhooks/order-reversed'))(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: revJwt })),
+      () => postLoyalty('/api/wix/loyalty/reconcile-holds', undefined, 'tok-captain'),
+      () => getLoyalty('/api/loyalty/referral'),
+      () => postLoyalty('/api/loyalty/referral/claim', { referralCode, friendEmail: 'u1@pilots.test', friendPhone: '052-999-8877' }),
+      () => postLoyalty('/api/loyalty/referral/claim', { referralCode, friendEmail: 'u2@pilots.test', friendPhone: '052-999-8877' }),
+      () => postLoyalty('/api/wix/loyalty/referrals/settle', undefined, CRON_SECRET),
+      () => getLoyalty('/api/wix/loyalty/health', CRON_SECRET),
+      () => postLoyalty('/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'raw-gc-01' }, 'tok-captain'),
+    ];
+    for (const run of rawChecks) {
+      const r = await run();
+      expect(r.status).toBe(503);
+      if (r.headers) expect(r.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    }
   });
 });

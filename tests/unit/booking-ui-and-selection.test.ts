@@ -47,6 +47,17 @@ vi.mock('@/lib/i18n/use-booking-scheduler-copy', async (importOriginal) => {
   };
 });
 
+vi.mock('@/lib/i18n/use-namespace-copy', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/i18n/use-namespace-copy')>();
+  return {
+    ...actual,
+    useNamespaceCopy: (ns: Parameters<typeof resolveNamespaceCopy>[0], ...rest: unknown[]) =>
+      languageOverride.forceEnglish ? resolveNamespaceCopy(ns, 'en') : (actual.useNamespaceCopy as (...a: unknown[]) => unknown)(ns, ...rest),
+    useOptionalNamespaceCopy: (ns: Parameters<typeof resolveNamespaceCopy>[0], lang: Parameters<typeof resolveNamespaceCopy>[1], enabled = true) =>
+      languageOverride.forceEnglish ? (enabled ? resolveNamespaceCopy(ns, lang) : null) : actual.useOptionalNamespaceCopy(ns, lang, enabled),
+  };
+});
+
 vi.mock('@/lib/i18n/language-context', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/i18n/language-context')>();
   return {
@@ -68,7 +79,10 @@ import { OrderSummary } from '@/components/booking/OrderSummary';
 import { ServerIsraelTodayProvider, useServerIsraelToday } from '@/components/booking/ServerIsraelToday';
 import { useBookingSchedule, type BookingSchedule } from '@/components/booking/hooks/use-booking-schedule';
 import { useBookingSelection } from '@/components/booking/hooks/use-booking-selection';
+import { useBookingUrlIntent } from '@/components/booking/hooks/use-booking-url-intent';
+import { useBookingVoucher } from '@/components/booking/hooks/use-booking-voucher';
 import { KantorovichCalendarScheduler } from '@/components/scheduler/KantorovichCalendarScheduler';
+import * as bookingClient from '@/lib/booking/client';
 import { useClientValue } from '@/lib/ui/use-client-value';
 
 // ---------------------------------------------------------------------------
@@ -91,10 +105,13 @@ const hookHarness = getReactHookHarness();
 describe('useBookingSelection ?package= sync on language switch', () => {
   beforeEach(() => {
     hookHarness.active = true;
+    languageOverride.forceEnglish = true;
   });
 
   afterEach(() => {
+    languageOverride.forceEnglish = false;
     hookHarness.reset();
+    vi.restoreAllMocks();
   });
 
   it('preserves a user-selected duration when searchParams identity changes with the same ?package= slug', () => {
@@ -130,6 +147,82 @@ describe('useBookingSelection ?package= sync on language switch', () => {
     run('discovery-30', relocalizedPackages);
     selection = run('discovery-30', relocalizedPackages);
     expect(selection.selectedPackage.id).toBe('pkg-discovery-30');
+  });
+
+  it.each([
+    ['legacy ID', 'pkg-ultimate-90'],
+    ['canonical slug', 'ultimate-aviator-90'],
+  ])('selects 90m package and prefills SDGC code for %s ?package=%s&code=SDGC-90-ABCD2345', (_label, pkgParam) => {
+    const params = new URLSearchParams({ package: pkgParam, code: 'SDGC-90-ABCD2345' });
+    hookHarness.beginRender();
+    const intent = useBookingUrlIntent(params);
+    expect(intent.initialVoucherCode).toBe('SDGC-90-ABCD2345');
+
+    hookHarness.reset();
+    hookHarness.active = true;
+    hookHarness.beginRender();
+    const selection = useBookingSelection({
+      searchParams: params,
+      intent,
+      localizedPackages: SIMULATOR_PACKAGES,
+      localizedAddons: FLIGHT_ADDONS,
+    });
+    expect(selection.selectedPackage.id).toBe('pkg-ultimate-90');
+  });
+
+  it('useBookingVoucher auto-switches SDGC-* from Gift Card tab to coupon, appends duration on not-eligible, and blocks stacking with Birthday/Loyalty', async () => {
+    const draftObj = { inputKey: 'k1', cartId: 'cart-1', totalIls: 850 };
+    const ensureDraft = vi.fn(async () => draftObj);
+    const setDraft = vi.fn();
+    const renderVoucher = (overrides: Partial<Parameters<typeof useBookingVoucher>[0]> = {}) => {
+      hookHarness.beginRender();
+      const res = useBookingVoucher({
+        initialVoucherCode: '',
+        isWixSubscriptionRedemption: false,
+        canUseWixNativeCheckout: true,
+        birthdayDiscountApplied: false,
+        loyaltyDiscountApplied: false,
+        pilotName: 'Ada Lovelace',
+        pilotEmail: 'ada@example.com',
+        pilotPhone: '0547773074',
+        draft: { draft: draftObj, activeDraft: draftObj, setDraft, ensureDraft },
+        copy: translations.en.booking,
+        ...overrides,
+      });
+      hookHarness.flushChangedEffects();
+      return res;
+    };
+
+    // 1. Entering SDGC-* on the Gift Card tab auto-switches to coupon AND shows coupon error copy on throw (stale-closure fix)
+    vi.spyOn(bookingClient, 'applyCouponToDraft').mockRejectedValueOnce(new Error('invalid coupon'));
+    let v = renderVoucher();
+    v.selectCodeKind('gift-card');
+    v = renderVoucher();
+    expect(v.wixCheckoutCodeKind).toBe('gift-card');
+    await v.verifyVoucher('SDGC-90-BADCODE1');
+    v = renderVoucher();
+    expect(v.wixCheckoutCodeKind).toBe('coupon');
+    expect(v.voucherError).toBe(translations.en.booking.wixCouponVerifyFailed);
+
+    // 2. Wrong-package `not-eligible` appends certificate duration `(90m)`
+    vi.spyOn(bookingClient, 'applyCouponToDraft').mockResolvedValueOnce({ kind: 'not-eligible', draft: draftObj });
+    await v.verifyVoucher('SDGC-90-WRONGPKG');
+    v = renderVoucher();
+    expect(v.voucherError).toBe(`${translations.en.booking.wixCouponNotEligible} (90m)`);
+
+    // 3. `couponBlockedByOffer` blocks stacking SDGC-* with Birthday OR Loyalty without calling ensureDraft
+    for (const offerFlags of [{ birthdayDiscountApplied: true }, { loyaltyDiscountApplied: true }]) {
+      hookHarness.reset();
+      hookHarness.active = true;
+      ensureDraft.mockClear();
+      v = renderVoucher(offerFlags);
+      v.selectCodeKind('gift-card');
+      v = renderVoucher(offerFlags);
+      await v.verifyVoucher('SDGC-90-BLOCKED1');
+      v = renderVoucher(offerFlags);
+      expect(ensureDraft).not.toHaveBeenCalled();
+      expect(v.voucherError.length).toBeGreaterThan(0);
+    }
   });
 });
 

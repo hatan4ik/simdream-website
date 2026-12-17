@@ -352,7 +352,7 @@ export function makeGoogleReview(overrides: Record<string, unknown> = {}): Recor
 
 export function makeFakeBrowser(initialStorage: Record<string, string> = {}) {
   const store = new Map<string, string>(Object.entries(initialStorage));
-  const listeners = new Map<string, Set<() => void>>();
+  const listeners = new Map<string, Set<(e?: Event) => void>>();
   const sessionStorage = {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => { store.set(key, value); },
@@ -361,11 +361,14 @@ export function makeFakeBrowser(initialStorage: Record<string, string> = {}) {
   const window = {
     location: { href: 'https://simdream.co.il/dashboard', origin: 'https://simdream.co.il', assign: vi.fn() },
     sessionStorage,
-    addEventListener: (event: string, fn: () => void) => {
+    addEventListener: (event: string, fn: (e?: Event) => void) => {
       (listeners.get(event) ?? listeners.set(event, new Set()).get(event)!).add(fn);
     },
-    removeEventListener: (event: string, fn: () => void) => { listeners.get(event)?.delete(fn); },
-    dispatchEvent: vi.fn(),
+    removeEventListener: (event: string, fn: (e?: Event) => void) => { listeners.get(event)?.delete(fn); },
+    dispatchEvent: vi.fn((event: Event) => {
+      for (const fn of listeners.get(event.type) ?? []) fn(event);
+      return true;
+    }),
   };
   return { store, listeners, sessionStorage, window };
 }
