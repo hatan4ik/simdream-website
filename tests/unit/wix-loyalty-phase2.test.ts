@@ -680,6 +680,70 @@ describe('lib/wix/loyalty-referral (status, friend claim, anti-fraud & settlemen
     expect(batchCapRes).toMatchObject({ inspectedCount: 10, issuedCount: 10, skippedCount: 0, failedCount: 0, hasMore: true });
     expect(batchCapRes.issued).toHaveLength(10);
 
+    // Must-Fix #1: 10 newest-first permanently skipped orders (5 annual-cap + 5 cross-contact self-referrals)
+    // must NEVER burn MAX_SETTLEMENTS_PER_RUN or starve eligible referrals behind them.
+    resetLoyaltyTestCaches();
+    let starveGcIdx = 0;
+    const starveWix = createWixMockRouter({
+      giftCardsQuery: {
+        giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
+          id: `gc-cap-${i}`,
+          createdDate: '2026-06-01T10:00:00Z',
+          notificationInfo: { personalizedMessage: `Reward [wingman-gc:ord-old-cap-${i}] [ref:ref-capped]` },
+        })),
+        pagingMetadata: { hasNext: false },
+      },
+      couponsQuery: { coupons: [{ id: 'cpn-starve', numberOfUsages: 12 }], totalResults: 1 },
+      ordersSearch: {
+        orders: [
+          ...Array.from({ length: 5 }, (_, i) =>
+            wingmanOrder(`ord-skip-cap-${i + 1}`, {
+              contactId: `buyer-cap-${i + 1}`,
+              ref: 'ref-capped',
+              purchasedDate: '2026-11-10T10:00:00.000Z',
+              endDate: '2026-11-12T11:00:00.000Z',
+            })
+          ),
+          ...Array.from({ length: 5 }, (_, i) =>
+            wingmanOrder(`ord-skip-self-${i + 1}`, {
+              contactId: `buyer-self-${i + 1}`,
+              ref: `ref-self-${i + 1}`,
+              email: `same-${i + 1}@pilots.test`,
+              purchasedDate: '2026-11-10T10:00:00.000Z',
+              endDate: '2026-11-12T11:00:00.000Z',
+            })
+          ),
+          ...Array.from({ length: 2 }, (_, i) =>
+            wingmanOrder(`ord-eligible-after-skips-${i + 1}`, {
+              contactId: `buyer-ok-${i + 1}`,
+              ref: `ref-ok-${i + 1}`,
+              email: `friend-ok-${i + 1}@pilots.test`,
+              purchasedDate: '2026-11-10T10:00:00.000Z',
+              endDate: '2026-11-12T11:00:00.000Z',
+            })
+          ),
+        ],
+        metadata: { hasNext: false },
+      },
+      loyaltyAccount: null,
+      contactById: (c) => {
+        const id = c.pathname.split('/').pop() ?? '';
+        const selfMatch = /^ref-self-(\d+)$/.exec(id);
+        return {
+          contact: {
+            primaryInfo: { email: selfMatch ? `same-${selfMatch[1]}@pilots.test` : `${id}@pilots.test` },
+          },
+        };
+      },
+      extendedBookings: [],
+      giftCardsCreate: () => ({ giftCard: { id: `gc-starve-${++starveGcIdx}`, code: `GC-STARVE-${starveGcIdx}` } }),
+    });
+    const starveRes = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(starveRes).toMatchObject({ inspectedCount: 12, issuedCount: 2, skippedCount: 10, failedCount: 0, hasMore: false });
+    expect(starveRes.issued.map((r) => r.orderId)).toEqual(['ord-eligible-after-skips-1', 'ord-eligible-after-skips-2']);
+    // Pre-filtered annual-cap referrer never triggers unnecessary contact/loyalty lookups.
+    expect(starveWix.callsFor('/contacts/v4/contacts/ref-capped')).toHaveLength(0);
+
     const batchWix = createWixMockRouter({
       couponsQuery: { coupons: [...Array.from({ length: 52 }, (_, i) => ({ id: `cpn-u-${i + 1}`, numberOfUsages: 1 })), ...Array.from({ length: 10 }, (_, i) => ({ id: `cpn-i-${i + 1}`, numberOfUsages: 0 }))], totalResults: 62 },
       ordersSearch: { orders: [{ id: 'ord-shared-dup', paymentStatus: 'PAID' }], metadata: { hasNext: false } },
@@ -844,6 +908,8 @@ describe('SendGrid email, health check, MemberLedgerList, Burn Path #3 & phase2-
     { label: 'offpeak_module wrong addon rejected', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-15', startDate: '2026-11-15T11:00:00+02:00', discountIls: 200, upgradeId: 'offpeak_module' as const, bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-extra-seat'] }], expected: { calculatedPrice: 690, discountApplied: false } },
     { label: 'offpeak_module peak rejected', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-18', startDate: '2026-11-18T19:00:00+02:00', discountIls: 200, upgradeId: 'offpeak_module' as const, bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-cold-dark'] }], expected: { calculatedPrice: 690, discountApplied: false } },
   ])('prices Burn Path #3 upgrade: $label', async ({ packageId, serviceId, flightDate, startDate, discountIls, upgradeId, bookedAddOns, expected }) => {
+    stubManagedWixEnv();
+    createWixMockRouter({ extendedBookings: [] });
     const claim = await issueWixLoyaltyPricingClaimToken({ packageId, serviceId, flightDate, discountIls, holdId: `h-${upgradeId}`, upgradeId, identityContacts: [PILOT_CONTACT], config: CONFIG, now: NOW });
     expect(await calculateWixBookingPrice({ bookedEntity: { slot: { serviceId, startDate } }, ...(bookedAddOns ? { bookedAddOns } : {}), additionalFields: [{ id: CLAIM_FIELD_ID, value: claim.token }], contactDetails: PILOT_CONTACT }, { config: CONFIG, now: NOW }))
       .toEqual({ ok: true, birthdayApplied: false, discountPercent: 0, promoKind: 'loyalty', ...expected });

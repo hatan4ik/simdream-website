@@ -647,6 +647,40 @@ describe('calculateWixBookingPrice integrated with unmocked offeredWixDepartureF
       await expect(priceBooking({ ...base, id }, { full: true }), `${status}/${id}`).resolves.toMatchObject(expected);
     }
     expect(JSON.stringify(capturedFilters[0])).toContain('"CONFIRMED","PENDING"');
+
+    // Must-Fix #2: Fail closed to standard price on Bookings Reader truncation (hasNext past maxPages)
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return Response.json({ access_token: 'tok-trunc', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          return Response.json({ extendedBookings: [], pagingMetadata: { hasNext: true, cursors: { next: 'cur-next' } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(priceBooking({ ...base, id: 'bk-trunc' }, { full: true })).resolves.toMatchObject({
+      ok: true,
+      calculatedPrice: 690,
+      discountApplied: false,
+      promoKind: 'loyalty',
+    });
+    expect(warnSpy).toHaveBeenCalled();
+
+    // Must-Fix #2: Fail closed to standard price when Bookings Reader credentials are missing
+    warnSpy.mockClear();
+    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_SECRET', '');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
+    await expect(priceBooking({ ...base, id: 'bk-nocreds' }, { full: true })).resolves.toMatchObject({
+      ok: true,
+      calculatedPrice: 690,
+      discountApplied: false,
+      promoKind: 'loyalty',
+    });
+    expect(warnSpy).toHaveBeenCalled();
   });
 
   it('allows expired promotion claims when re-pricing CONFIRMED or PENDING bookings while enforcing strict TTL on CREATED drafts', async () => {
