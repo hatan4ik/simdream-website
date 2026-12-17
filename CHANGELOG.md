@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.80.4](https://github.com/hatan4ik/simdream-website/compare/v1.80.3...v1.80.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* **loyalty,wix:** prevent Wingman settlement starvation & fail-closed loyalty hold replay ([#727](https://github.com/hatan4ik/simdream-website/issues/727)) ([a7b85fc](https://github.com/hatan4ik/simdream-website/commit/a7b85fc74959297a426f5f34edbabe7e53e49bf6))
+
 ## [1.80.3](https://github.com/hatan4ik/simdream-website/compare/v1.80.2...v1.80.3) (2026-12-16)
 
 
