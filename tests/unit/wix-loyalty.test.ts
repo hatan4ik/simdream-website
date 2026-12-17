@@ -542,6 +542,8 @@ describe('Fixed-shekel claims, pricing provider, guest benefits, member copy & c
     expect(parseSpy).not.toHaveBeenCalled();
     parseSpy.mockRestore();
 
+    stubManagedWixEnv();
+    createWixMockRouter({ extendedBookings: [] });
     for (const [packageId, serviceId, flightDate, startDate, discountIls, expectedPrice, expectedDiscount] of [
       ['pkg-captain-60', CAPTAIN_60, '2026-11-15', '2026-11-15T09:00:00.000Z', 300, 390, 300],
       ['pkg-captain-60', CAPTAIN_60, '2026-11-15', '2026-11-15T09:00:00.000Z', 400, 390, 300],

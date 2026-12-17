@@ -227,17 +227,26 @@ function claimMatchesBooking(claim: VerifiedPromotionClaim, packageId: string, s
   return claim.packageId === packageId && claim.serviceId === serviceId && claim.flightDate === flightDate;
 }
 
-/** Rejects loyalty hold token replay across multiple active bookings on the same flight date. */
+/** Rejects loyalty hold token replay across active bookings on the same flight date (fails closed). */
 async function isLoyaltyHoldUsedByOtherBooking(
   holdId: string, currentBookingId: string | undefined, flightDate: string, claimFieldId: string, claimSecret: string
 ): Promise<boolean> {
-  if (typeof hasWixBookingsReaderCredentials !== 'function' || !hasWixBookingsReaderCredentials()) return false;
+  if (typeof hasWixBookingsReaderCredentials !== 'function' || !hasWixBookingsReaderCredentials()) {
+    console.warn('[wix:birthday-pricing] Bookings Reader credentials missing for loyalty hold replay check; failing closed.');
+    return true;
+  }
   const dayMs = Date.parse(`${flightDate}T00:00:00.000Z`);
-  if (!Number.isFinite(dayMs)) return false;
-  const { extendedBookings } = await queryWixExtendedBookings(
-    { $and: [{ 'booking.startDate': { $gte: new Date(dayMs - 86_400_000).toISOString() } }, { 'booking.startDate': { $lt: new Date(dayMs + 2 * 86_400_000).toISOString() } }, { 'booking.status': { $in: ['CONFIRMED', 'PENDING'] } }] },
-    100, 2, { allowTruncated: true }
-  );
+  if (!Number.isFinite(dayMs)) return true;
+  let extendedBookings: unknown[];
+  try {
+    ({ extendedBookings } = await queryWixExtendedBookings(
+      { $and: [{ 'booking.startDate': { $gte: new Date(dayMs - 86_400_000).toISOString() } }, { 'booking.startDate': { $lt: new Date(dayMs + 2 * 86_400_000).toISOString() } }, { 'booking.status': { $in: ['CONFIRMED', 'PENDING'] } }] },
+      100, 2
+    ));
+  } catch (error) {
+    console.warn('[wix:birthday-pricing] Loyalty hold replay check failed; failing closed:', error instanceof Error ? error.name : 'unknown');
+    return true;
+  }
   for (const raw of extendedBookings) {
     const b = (raw as { booking?: { id?: string; _id?: string; status?: string; additionalFields?: Array<{ id?: string; _id?: string; value?: string }> } })?.booking;
     if (!b) continue;
@@ -381,20 +390,10 @@ export async function calculateWixBookingPrice(
   };
 }
 
-/**
- * Wix calls this after creating a booking. Every service keeps its original
- * duration and catalog identity; only this final price changes when a valid
- * claim is bound to the same service and Israel flight date.
- */
 export async function calculateWixBirthdayBookingPrice(
   booking: WixPricingProviderBooking,
   options: WixPricingCalculationOptions = {}
 ): Promise<WixBirthdayPricingDecision> {
   const decision = await calculateWixBookingPrice(booking, options);
-  if (!decision.ok) return decision;
-  return {
-    ok: true,
-    calculatedPrice: decision.calculatedPrice,
-    birthdayApplied: decision.birthdayApplied,
-  };
+  return decision.ok ? { ok: true, calculatedPrice: decision.calculatedPrice, birthdayApplied: decision.birthdayApplied } : decision;
 }
