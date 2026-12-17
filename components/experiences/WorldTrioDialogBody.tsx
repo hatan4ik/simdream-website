@@ -43,7 +43,7 @@ export function WorldTrioDialogBody({
 }: WorldTrioDialogBodyProps) {
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const { dialogRef, requestClose, lightDismiss } = useNativeModal(onClose);
+  const { dialogRef, requestClose, lightDismissPointerDown, lightDismiss } = useNativeModal(onClose);
   const [focusedAddonId, setFocusedAddonId] = useState<string | null>(initialAddonId);
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
 
@@ -72,6 +72,7 @@ export function WorldTrioDialogBody({
       aria-labelledby="world-trio-modal-title"
       data-world-trio-dialog
       className={`${MODAL_SHELL} items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4`}
+      onPointerDown={lightDismissPointerDown}
       onClick={(event) => {
         event.stopPropagation();
         lightDismiss(event);

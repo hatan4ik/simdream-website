@@ -102,13 +102,13 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'Наземная школа FAA Private Pilot (8 недель · 60 часов) | Sim Dream',
+    title: 'Наземная школа FAA — курсы PPL, IFR и CPL | SimDream Тель-Авив',
     description:
-      '8-недельная программа FAA Private Pilot Ground School (60 академических часов, 16 занятий GL1–GL16) с учебным планом, материалами FAA и онлайн-регистрацией в Тель-Авиве и онлайн.',
+      'Программы наземной школы FAA в Тель-Авиве, онлайн или гибридно: Private Pilot PPL (8 нед. · 60 ч), Instrument Rating IFR (6 нед. · 50 ч) и Commercial Pilot CPL (4 нед. · 40 ч) с полным силлабусом и онлайн-регистрацией.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'наземная школа FAA Израиль',
-      'теория FAA Private Pilot Тель-Авив',
+      'теория FAA PPL IFR CPL Тель-Авив',
     ],
   },
   fearOfFlying: {

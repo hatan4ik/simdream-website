@@ -166,6 +166,7 @@ export function HomeHeroSpotlight({
               width={slide.width}
               height={slide.height}
               loading={index === 0 ? 'eager' : 'lazy'}
+              fetchPriority={index === 0 ? 'high' : 'low'}
               decoding="async"
               onError={() =>
                 setFailedImages((prev) => {
@@ -312,7 +313,6 @@ export function HomeHeroSpotlight({
                 <button
                   type="button"
                   onClick={() => controller.togglePause()}
-                  aria-pressed={state.isUserPaused}
                   aria-label={
                     state.isUserPaused
                       ? copy.controls.resumeRotation

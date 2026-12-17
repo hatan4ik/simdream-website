@@ -211,6 +211,7 @@ function WingmanFriendClaimCardContent({
               </label>
               <input
                 id="wingman-claim-name"
+                name="friendName"
                 type="text"
                 autoComplete="name"
                 maxLength={100}
@@ -225,9 +226,13 @@ function WingmanFriendClaimCardContent({
               </label>
               <input
                 id="wingman-claim-email"
+                name="friendEmail"
                 type="email"
                 required
                 autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 maxLength={254}
                 dir="ltr"
                 value={friendEmail}
@@ -241,6 +246,7 @@ function WingmanFriendClaimCardContent({
               </label>
               <input
                 id="wingman-claim-phone"
+                name="friendPhone"
                 type="tel"
                 required
                 autoComplete="tel"

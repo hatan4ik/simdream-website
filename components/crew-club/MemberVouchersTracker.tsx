@@ -108,7 +108,7 @@ export function MemberVouchersTracker({
       .trim();
   };
 
-  const sortedGiftCards = [...giftCards].sort((a, b) => {
+  const sortedGiftCards = giftCards.toSorted((a, b) => {
     const activeDiff = Number(isActiveGiftCard(b)) - Number(isActiveGiftCard(a));
     return activeDiff !== 0 ? activeDiff : giftCardCreatedMs(b) - giftCardCreatedMs(a);
   });

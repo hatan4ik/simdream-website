@@ -311,16 +311,16 @@ export function MemberVoucherConverter({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="crew-gc-friend-name" className="block text-xs font-semibold text-slate-300">{vCopy.friendNameLabel}</label>
-                <input id="crew-gc-friend-name" type="text" maxLength={80} value={friendName} onChange={(e) => setFriendName(e.target.value)} placeholder={vCopy.friendNamePlaceholder} className={INPUT_CLASS} />
+                <input id="crew-gc-friend-name" name="recipientName" type="text" autoComplete="section-recipient name" maxLength={80} value={friendName} onChange={(e) => setFriendName(e.target.value)} placeholder={vCopy.friendNamePlaceholder} className={INPUT_CLASS} />
               </div>
               <div className="space-y-1">
                 <label htmlFor="crew-gc-friend-email" className="block text-xs font-semibold text-slate-300">{vCopy.friendEmailLabel}</label>
-                <input id="crew-gc-friend-email" type="email" dir="ltr" maxLength={120} aria-invalid={giftCardEmailInvalid || undefined} value={friendEmail} onChange={(e) => { setFriendEmail(e.target.value); if (giftCardEmailInvalid) setGiftCardEmailInvalid(false); }} placeholder={vCopy.friendEmailPlaceholder} className={INPUT_CLASS} />
+                <input id="crew-gc-friend-email" name="recipientEmail" type="email" dir="ltr" autoComplete="section-recipient email" autoCorrect="off" autoCapitalize="none" spellCheck={false} maxLength={120} aria-invalid={giftCardEmailInvalid || undefined} value={friendEmail} onChange={(e) => { setFriendEmail(e.target.value); if (giftCardEmailInvalid) setGiftCardEmailInvalid(false); }} placeholder={vCopy.friendEmailPlaceholder} className={INPUT_CLASS} />
               </div>
             </div>
             <div className="space-y-1">
               <label htmlFor="crew-gc-message" className="block text-xs font-semibold text-slate-300">{vCopy.personalMessageLabel}</label>
-              <textarea id="crew-gc-message" rows={2} maxLength={300} value={personalMessage} onChange={(e) => setPersonalMessage(e.target.value)} placeholder={vCopy.personalMessagePlaceholder} className={INPUT_CLASS} />
+              <textarea id="crew-gc-message" name="personalMessage" rows={2} maxLength={300} value={personalMessage} onChange={(e) => setPersonalMessage(e.target.value)} placeholder={vCopy.personalMessagePlaceholder} className={INPUT_CLASS} />
             </div>
             <Button type="submit" variant="primary" size="sm" disabled={issuingGiftCard}>
               <span><BidiText text={issuingGiftCard ? vCopy.sendingLabel : vCopy.sendGiftCardSubmit} /></span>

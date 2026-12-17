@@ -87,6 +87,13 @@ describe('same-origin, CSRF & edge proxy guards', () => {
     expect((await proxy(new NextRequest('https://headless-preview.wix-site-host.com/en/book', { headers: { host: 'headless-preview.wix-site-host.com' } }))).headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
     expect((await proxy(new NextRequest('https://simdream.co.il/book', { headers: { host: 'simdream.co.il' } }))).headers.get('x-robots-tag')).toBeNull();
 
+    for (const redeemUrl of ['https://simdream.co.il/r/SDGC-60-TEST1234', 'https://simdream.co.il/en/r/SDGC-60-TEST1234']) {
+      const redeemRes = await proxy(new NextRequest(redeemUrl, { headers: { host: 'simdream.co.il' } }));
+      expect(redeemRes.headers.get('cache-control')).toBe('private, no-store');
+      expect(redeemRes.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(redeemRes.headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
+    }
+
     const apiRes = await proxy(new NextRequest('https://simdream.co.il/en/api/my-bookings'));
     expect(apiRes.status).toBe(404);
     expect(apiRes.headers.get('cache-control')).toBe('no-store');

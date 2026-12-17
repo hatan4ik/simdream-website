@@ -31,7 +31,7 @@ export function PackageInclusionsDialog({
   panelClassName,
   selectButtonClassName,
 }: PackageInclusionsDialogProps) {
-  const { dialogRef, requestClose, lightDismiss } = useNativeModal(onClose);
+  const { dialogRef, requestClose, lightDismissPointerDown, lightDismiss } = useNativeModal(onClose);
   return (
     // A native modal <dialog>: the browser traps focus, handles Escape and returns focus to the
     // opener. The dialog is the full-viewport shell, so a click on it (outside the panel) dismisses.
@@ -39,6 +39,7 @@ export function PackageInclusionsDialog({
       ref={dialogRef}
       aria-labelledby="blueprint-modal-title"
       className={`${MODAL_SHELL} ${overlayClassName}`}
+      onPointerDown={lightDismissPointerDown}
       onClick={lightDismiss}
     >
       <div className={panelClassName}>

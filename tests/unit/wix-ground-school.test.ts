@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { POST as groundSchoolCheckoutPost } from '@/app/api/ground-school/checkout/route';
+import { POST as groundSchoolInquiriesPost } from '@/app/api/ground-school/inquiries/route';
 import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
+import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
+import * as sendgrid from '@/lib/sendgrid';
 import type { GroundSchoolCheckoutCommand } from '@/lib/validation';
 import { CheckoutError, createWixCartHostedCheckout } from '@/lib/wix/cart-v2-server';
 import { wixCatalogLineItem } from '@/lib/wix/cart-v2-shared';
@@ -84,16 +88,75 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
     const overrideBodies = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { catalogItemId: string } }> }>(/\/ecom\/v2\/carts$/, 'POST');
     expect(overrideBodies[1]?.catalogItems[0]?.catalogReference.catalogItemId).toBe('custom-gs-product-id');
 
-    // IFR & CPL tracks route to their dedicated Wix Stores products and authoritative ILS prices
+    // IFR & CPL tracks route to their dedicated Wix Stores products, env overrides, and authoritative ILS prices
     expect(await createGroundSchoolWixCheckout(checkoutInput({ courseId: 'ifr' }))).toMatchObject({
       amountIls: GROUND_SCHOOL_COURSES.ifr.tuitionIls,
     });
     expect(await createGroundSchoolWixCheckout(checkoutInput({ courseId: 'cpl' }))).toMatchObject({
       amountIls: GROUND_SCHOOL_COURSES.cpl.tuitionIls,
     });
+    vi.stubEnv('WIX_GROUND_SCHOOL_IFR_PRODUCT_ID', 'custom-ifr-product-id');
+    vi.stubEnv('WIX_GROUND_SCHOOL_CPL_PRODUCT_ID', 'custom-cpl-product-id');
+    expect([wixGroundSchoolProductId('ifr'), wixGroundSchoolProductId('cpl')]).toEqual([
+      'custom-ifr-product-id',
+      'custom-cpl-product-id',
+    ]);
+    await createGroundSchoolWixCheckout(checkoutInput({ courseId: 'ifr' }));
+    await createGroundSchoolWixCheckout(checkoutInput({ courseId: 'cpl' }));
     const allCreateBodies = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { catalogItemId: string } }> }>(/\/ecom\/v2\/carts$/, 'POST');
     expect(allCreateBodies[2]?.catalogItems[0]?.catalogReference.catalogItemId).toBe(WIX_GROUND_SCHOOL_PRODUCT_IDS.ifr);
     expect(allCreateBodies[3]?.catalogItems[0]?.catalogReference.catalogItemId).toBe(WIX_GROUND_SCHOOL_PRODUCT_IDS.cpl);
+    expect(allCreateBodies[4]?.catalogItems[0]?.catalogReference.catalogItemId).toBe('custom-ifr-product-id');
+    expect(allCreateBodies[5]?.catalogItems[0]?.catalogReference.catalogItemId).toBe('custom-cpl-product-id');
+  });
+
+  it('routes POST /api/ground-school/checkout and /inquiries for IFR/CPL and rejects invalid courseId (atpl) with 400', async () => {
+    resetInMemoryRateLimitsForTests();
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-id');
+    mockCartRouter('cart-gs-route', undefined, { checkoutUrl: 'https://checkout.wix.com/gs-route' });
+    const postCheckout = (body: Record<string, unknown>) =>
+      groundSchoolCheckoutPost(
+        new Request('https://simdream.co.il/api/ground-school/checkout', {
+          method: 'POST',
+          headers: { Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.88' },
+          body: JSON.stringify(body),
+        })
+      );
+    for (const [courseId, expectedIls] of [['ifr', 4_500], ['cpl', 3_600]] as const) {
+      const res = await postCheckout(checkoutInput({ courseId }));
+      expect(res.status).toBe(201);
+      await expect(res.json()).resolves.toMatchObject({ kind: 'wix', amountIls: expectedIls });
+    }
+    expect((await postCheckout({ ...checkoutInput(), courseId: 'atpl' })).status).toBe(400);
+
+    // Inquiries route: IFR/CPL succeed with course-tagged pathway, invalid courseId returns 400
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.simdream-test-ground-school-key');
+    const inquiryRouter = createWixMockRouter({
+      routes: [
+        {
+          match: /\/form-submission-service\/v4\/submissions$/,
+          method: 'POST',
+          handle: { submission: { id: 'sub-track-1', contactId: 'contact-track-1' } },
+        },
+      ],
+    });
+    const emailSpy = vi.spyOn(sendgrid, 'sendGroundSchoolInquiryEmail').mockResolvedValue({ success: true, message: 'ok' });
+    const postInquiry = (body: Record<string, unknown>) =>
+      groundSchoolInquiriesPost(
+        new Request('https://simdream.co.il/api/ground-school/inquiries', {
+          method: 'POST',
+          headers: { Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.89' },
+          body: JSON.stringify(body),
+        })
+      );
+    expect((await postInquiry({ ...inquiryInput({ courseId: 'ifr', pathway: 'faa' }), consent: true })).status).toBe(201);
+    expect((await postInquiry({ ...inquiryInput({ courseId: 'cpl', pathway: 'easa' }), consent: true })).status).toBe(201);
+    expect((await postInquiry({ ...inquiryInput(), courseId: 'atpl', consent: true })).status).toBe(400);
+    expect(emailSpy).toHaveBeenCalledTimes(2);
+    const pathways = inquiryRouter
+      .bodiesFor<{ submission: { submissions: { pathway: string } } }>('/form-submission-service/v4/submissions', 'POST')
+      .map((b) => b.submission.submissions.pathway);
+    expect(pathways).toEqual(['faa:IFR (IRA)', 'easa:CPL (CAX)']);
   });
 
   it('fails closed (503 CheckoutError) when customer/consent PATCH throws a network error, and logs warning when requireCustomerPatch is false', async () => {

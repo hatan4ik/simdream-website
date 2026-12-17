@@ -86,7 +86,7 @@ export function scopeRule(scope: ThrottleScope, subject: string): RateLimitRule 
   return { scope, subject, limit: spec.perAddress, windowSeconds: spec.windowSeconds };
 }
 
-function rulesForScope(request: Request, scope: ThrottleScope): RateLimitRule[] {
+function rulesForScope(request: Pick<Request, 'headers'>, scope: ThrottleScope): RateLimitRule[] {
   const spec = SCOPE_LIMITS[scope]!;
   const client = rateLimitClientAddress(request);
   const shared = shouldUseSharedRateLimit(client);
@@ -105,7 +105,7 @@ function rulesForScope(request: Request, scope: ThrottleScope): RateLimitRule[] 
 }
 
 /** Evaluates a configured IP scope (and any short-window burst cap) and returns the combined decision. */
-export async function checkRateLimitScope(request: Request, scope: ThrottleScope): Promise<RateLimitDecision> {
+export async function checkRateLimitScope(request: Pick<Request, 'headers'>, scope: ThrottleScope): Promise<RateLimitDecision> {
   const rules = rulesForScope(request, scope);
   if (rules.length === 1) return consumeRateLimit(rules[0]!);
   const decisions = await Promise.all(rules.map((rule) => consumeRateLimit(rule)));

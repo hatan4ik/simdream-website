@@ -73,6 +73,8 @@ export function BoardingPassCertificate({
                 backgroundColor: palette.headerBg,
                 color: palette.headerInk,
                 borderBottom: `3px solid ${palette.accent}`,
+                printColorAdjust: 'exact',
+                WebkitPrintColorAdjust: 'exact',
               }}
             >
               {/* Official Sim Dream logo — never mirrored in RTL */}
@@ -305,9 +307,8 @@ export function BoardingPassCertificate({
                     data-certificate-validity-date
                     className="mt-0.5 text-xs font-bold tabular-nums"
                     style={{ color: '#047857' }}
-                    suppressHydrationWarning
                   >
-                    <bdi>{validityDateLabel}</bdi>
+                    <bdi suppressHydrationWarning>{validityDateLabel}</bdi>
                   </div>
                 </div>
               </div>

@@ -281,8 +281,8 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
           </div>
 
           {/* Search Input */}
-          <div className="relative w-full sm:w-72 shrink-0">
-            <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <search className="relative w-full sm:w-72 shrink-0">
+            <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="search"
               name="q"
@@ -294,7 +294,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full ps-10 pe-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
             />
-          </div>
+          </search>
         </div>
       </section>
 

@@ -7,12 +7,12 @@ import { queryWixExtendedBookings } from '@/lib/wix/bookings-reader';
 import { WIX_BOOKINGS_APP_ID } from '@/lib/wix/cart-v2-shared';
 import {
   giftCertificatePackageIdForWixProduct,
+  isWixGroundSchoolProductId,
   packageIdForWixService,
   subscriptionPassIdForWixPlan,
   WIX_ADDON_PRODUCT_IDS,
   WIX_GIFT_CARD_PRODUCT_ID,
   WIX_GIFT_CARDS_APP_ID,
-  wixGroundSchoolProductId,
 } from '@/lib/wix/catalog';
 import { fetchManagedWixJson, getManagedWixAppCredentials } from '@/lib/wix/managed-app-auth';
 import { parseMoneyNumber } from '@/lib/wix/schemas';
@@ -106,7 +106,6 @@ function detectProductKind(
   resolvedBookingServiceId?: string | null
 ): DetectedLookupProductKind | null {
   const found = new Set<DetectedLookupProductKind>();
-  const groundSchoolId = wixGroundSchoolProductId();
 
   for (const item of lineItems) {
     const ref = item.catalogReference;
@@ -128,7 +127,7 @@ function detectProductKind(
       /subscription|flight\s*track|מסלול|pricing\s*plan/i.test(name)
     ) {
       found.add('subscription');
-    } else if (itemId && itemId === groundSchoolId) {
+    } else if (isWixGroundSchoolProductId(itemId)) {
       found.add('pro_flight');
     } else {
       const optService = typeof ref?.options?.serviceId === 'string' ? ref.options.serviceId : undefined;

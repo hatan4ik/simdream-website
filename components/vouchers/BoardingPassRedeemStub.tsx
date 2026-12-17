@@ -38,6 +38,8 @@ export function BoardingPassRedeemStub({
         background: palette.stubGradient,
         color: palette.stubInk,
         borderTop: `3px solid ${palette.accent}`,
+        printColorAdjust: 'exact',
+        WebkitPrintColorAdjust: 'exact',
       }}
     >
       <CockpitDialWatermark stroke={palette.dialStroke} />
@@ -97,7 +99,7 @@ export function BoardingPassRedeemStub({
             aria-hidden="true"
             width={1600}
             height={901}
-            loading="lazy"
+            loading="eager"
             decoding="async"
             className="h-full w-full object-cover object-center"
           />
@@ -107,7 +109,7 @@ export function BoardingPassRedeemStub({
       {/* White-framed QR Verification Block */}
       <div className="relative z-10 flex shrink-0 flex-col items-center gap-1.5">
         <div className="rounded-xl p-2 shadow-sm" style={{ backgroundColor: '#ffffff' }}>
-          <BoardingPassQrPreview value={qrPreviewUrl} />
+          <BoardingPassQrPreview value={qrPreviewUrl} ariaLabel={t.vouchers.qrScanHint} />
         </div>
         <span
           className="max-w-[9rem] text-center text-[10px] leading-tight font-medium"

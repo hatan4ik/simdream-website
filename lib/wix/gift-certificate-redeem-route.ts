@@ -12,7 +12,7 @@ import { verifyWixVoucherOrCouponCode } from './voucher-verify-server';
 
 const VALID_REDEEM_CODE_RE = /^[A-Z0-9-]{4,32}$/;
 
-export type GiftRedeemResolution =
+type GiftRedeemResolution =
   | { action: 'redirect'; href: string }
   | { action: 'inactive'; code: string }
   | { action: 'invalid' };
@@ -54,20 +54,26 @@ export async function resolveGiftCertificateRedeemRedirect(
     if (!verified) {
       return { action: 'inactive', code };
     }
-    const resolvedPackageId =
-      verified.kind === 'wix-coupon' && verified.scopedPackageId
-        ? verified.scopedPackageId
-        : inferredPackageId;
+    if (verified.kind !== 'wix-coupon') {
+      // Never echo a raw bearer Wix Gift Card code into a URL or query string.
+      return {
+        action: 'redirect',
+        href: localizeInternalHref('/book', language),
+      };
+    }
+    const resolvedPackageId = verified.scopedPackageId ?? inferredPackageId;
     return {
       action: 'redirect',
       href: buildBookingTargetHref(code, resolvedPackageId, language),
     };
   } catch {
-    // Graceful fallback during temporary Wix read outage: carry the code into /book where
-    // cart-level Wix validation remains the final pricing authority.
+    // Graceful fallback during temporary Wix read outage: carry SDGC-* coupon codes into /book
+    // where cart-level Wix validation remains authoritative, without echoing arbitrary bearer codes.
     return {
       action: 'redirect',
-      href: buildBookingTargetHref(code, inferredPackageId, language),
+      href: isGiftCertificateCode(code)
+        ? buildBookingTargetHref(code, inferredPackageId, language)
+        : localizeInternalHref('/book', language),
     };
   }
 }

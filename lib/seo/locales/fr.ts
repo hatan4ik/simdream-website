@@ -102,13 +102,13 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'École au sol FAA Private Pilot (8 semaines · 60 h) | Sim Dream Tel-Aviv',
+    title: 'École au sol FAA — Parcours PPL, IFR et CPL | SimDream Tel-Aviv',
     description:
-      'Programme d’école au sol FAA Private Pilot de 8 semaines (60 heures académiques, 16 leçons GL1–GL16) avec syllabus détaillé, lectures FAA et inscription en ligne depuis Tel-Aviv ou à distance.',
+      'Formations d’école au sol FAA à Tel-Aviv, en ligne ou hybrides : Private Pilot PPL (8 sem. · 60 h), Instrument Rating IFR (6 sem. · 50 h) et Commercial Pilot CPL (4 sem. · 40 h) avec programme complet et inscription en ligne.',
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'école au sol FAA Israël',
-      'préparation examen FAA Private Pilot',
+      'préparation examen FAA PPL IFR CPL',
     ],
   },
   fearOfFlying: {

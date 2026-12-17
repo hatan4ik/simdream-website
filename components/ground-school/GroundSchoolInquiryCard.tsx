@@ -147,7 +147,7 @@ export function GroundSchoolInquiryCard({ copy, courseId = 'ppl' }: GroundSchool
               checked={form.consent}
               onChange={(event) => setForm((current) => ({ ...current, consent: event.target.checked }))}
               required
-              className="mt-1 h-5 w-5 shrink-0 rounded border-slate-600 bg-slate-950 text-sky-500 focus:ring-2 focus:ring-sky-400"
+              className="mt-1 h-5 w-5 shrink-0 rounded border-slate-600 bg-slate-950 text-sky-500 accent-sky-500 focus:ring-2 focus:ring-sky-400"
             />
             <label htmlFor={`${fieldId}-consent`} className="text-sm leading-6 text-slate-300">
               {copy.formConsent}

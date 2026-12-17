@@ -93,68 +93,39 @@ afterEach(() => {
 });
 
 describe('POST /api/wix/birthday/claim', () => {
-  it('fails closed before the provider is configured', async () => {
-    pricing.getConfig.mockReturnValue(null);
-    const response = await readJson<{ error: string }>(await issueClaim(apiRequest('/api/wix/birthday/claim', { body: {} })));
-    expect(response).toMatchObject({ status: 503, body: { error: 'Birthday pricing is temporarily unavailable.' } });
-    expect(response.headers.get('cache-control')).toBe('private, no-store');
-  });
-
-  it('refuses a body that is not JSON, too large or malformed before issuing or counting anything', async () => {
-    const refusals: Array<[Request, number, string]> = [
-      [apiRequest('/api/wix/birthday/claim', { rawBody: JSON.stringify(CLAIM_REQUEST) }), 415, 'Send the request as application/json.'],
-      [
-        apiRequest('/api/wix/birthday/claim', { rawBody: JSON.stringify(CLAIM_REQUEST), headers: { 'content-type': 'text/plain' } }),
-        415,
-        'Send the request as application/json.',
-      ],
-      [claimRequest({ ...CLAIM_REQUEST, padding: 'x'.repeat(8 * 1024) }), 413, 'Request body is too large.'],
-      [apiRequest('/api/wix/birthday/claim', { rawBody: '{', headers: { 'content-type': 'application/json' } }), 400, 'Invalid JSON request body.'],
-    ];
-    for (const [request, status, error] of refusals) {
-      const response = await readJson<{ error: string }>(await issueClaim(request));
-      expect(response).toMatchObject({ status, body: { error } });
-      expect(response.headers.get('cache-control')).toBe('no-store');
+  it.each<{ name: string; setup?: () => void; req: () => Request; status: number; body: Record<string, unknown>; cacheControl?: string; expectNotIssued?: boolean }>([
+    { name: 'unconfigured provider (503)', setup: () => { pricing.getConfig.mockReturnValue(null); }, req: () => apiRequest('/api/wix/birthday/claim', { body: {} }), status: 503, body: { error: 'Birthday pricing is temporarily unavailable.' }, cacheControl: 'private, no-store', expectNotIssued: true },
+    { name: 'missing content-type (415)', req: () => apiRequest('/api/wix/birthday/claim', { rawBody: JSON.stringify(CLAIM_REQUEST) }), status: 415, body: { error: 'Send the request as application/json.' }, cacheControl: 'no-store', expectNotIssued: true },
+    { name: 'text/plain body (415)', req: () => apiRequest('/api/wix/birthday/claim', { rawBody: JSON.stringify(CLAIM_REQUEST), headers: { 'content-type': 'text/plain' } }), status: 415, body: { error: 'Send the request as application/json.' }, cacheControl: 'no-store', expectNotIssued: true },
+    { name: 'oversized body (413)', req: () => claimRequest({ ...CLAIM_REQUEST, padding: 'x'.repeat(8 * 1024) }), status: 413, body: { error: 'Request body is too large.' }, cacheControl: 'no-store', expectNotIssued: true },
+    { name: 'malformed JSON (400)', req: () => apiRequest('/api/wix/birthday/claim', { rawBody: '{', headers: { 'content-type': 'application/json' } }), status: 400, body: { error: 'Invalid JSON request body.' }, cacheControl: 'no-store', expectNotIssued: true },
+    { name: 'missing email (400)', req: () => { const { email: _e, ...rest } = CLAIM_REQUEST; return claimRequest(rest); }, status: 400, body: { error: 'Use a valid birthday, flight selection and email.' }, expectNotIssued: true },
+    { name: 'invalid email (400)', req: () => claimRequest({ ...CLAIM_REQUEST, email: 'not-an-email' }), status: 400, body: { error: 'Use a valid birthday, flight selection and email.' }, expectNotIssued: true },
+    { name: 'blank packageId (400)', req: () => claimRequest({ ...CLAIM_REQUEST, packageId: '' }), status: 400, body: { error: 'Use a valid birthday, flight selection and email.' }, expectNotIssued: true },
+    { name: 'non-qualifying date (200 applied:false)', setup: () => { pricing.issueClaim.mockResolvedValueOnce({ ok: true, applied: false }); }, req: () => claimRequest(), status: 200, body: { applied: false } },
+    { name: 'issuer outage (503)', setup: () => { pricing.issueClaim.mockRejectedValueOnce(new Error('unavailable')); }, req: () => claimRequest(), status: 503, body: { error: 'Birthday pricing is temporarily unavailable.' } },
+  ])('handles $name', async ({ setup, req, status, body, cacheControl, expectNotIssued }) => {
+    setup?.();
+    const response = await readJson<Record<string, unknown>>(await issueClaim(req()));
+    expect(response).toMatchObject({ status, body });
+    if (cacheControl) expect(response.headers.get('cache-control')).toBe(cacheControl);
+    if (expectNotIssued) {
+      expect(pricing.issueClaim).not.toHaveBeenCalled();
+      expect(limiter.consume).not.toHaveBeenCalled();
     }
-    expect(pricing.issueClaim).not.toHaveBeenCalled();
-    expect(limiter.consume).not.toHaveBeenCalled();
   });
 
-  it('rejects a request without a valid email or selection before issuing or counting anything', async () => {
-    const { email: _email, ...withoutEmail } = CLAIM_REQUEST;
-    for (const request of [
-      claimRequest(withoutEmail),
-      claimRequest({ ...CLAIM_REQUEST, email: 'not-an-email' }),
-      claimRequest({ ...CLAIM_REQUEST, packageId: '' }),
-    ]) {
-      const response = await readJson<{ error: string }>(await issueClaim(request));
-      expect(response).toMatchObject({ status: 400, body: { error: 'Use a valid birthday, flight selection and email.' } });
-    }
-    expect(pricing.issueClaim).not.toHaveBeenCalled();
-    expect(limiter.consume).not.toHaveBeenCalled();
-  });
-
-  it('hands the issuer the normalized email and the phone, and refuses an ineligible request', async () => {
+  it('normalizes email & phone for issuer, refuses ineligible dates, and returns opaque proof without DOB', async () => {
     pricing.issueClaim.mockResolvedValueOnce({ ok: false, reason: 'invalid-birthday' });
-    const response = await readJson<{ error: string }>(await issueClaim(claimRequest()));
-    expect(response).toMatchObject({ status: 400, body: { error: 'Use a valid birthday, flight selection and email.' } });
-    expect(pricing.issueClaim).toHaveBeenCalledWith({ ...SELECTION, email: 'captain@example.com', phone: '050-123 4567' }, { config });
-  });
-
-  it('returns only the opaque field proof when eligible', async () => {
-    const response = await readJson<{ applied: boolean; fieldId: string; token: string }>(await issueClaim(claimRequest()));
-    expect(response).toMatchObject({ status: 200, body: { applied: true, fieldId: config.claimFieldId, token: 'opaque-proof' } });
-    expect(response.headers.get('cache-control')).toBe('private, no-store');
-    expect(JSON.stringify(response.body)).not.toContain('1990');
-  });
-
-  it('answers applied false for a valid but non-qualifying date and 503 on an issuer outage', async () => {
-    pricing.issueClaim.mockResolvedValueOnce({ ok: true, applied: false }).mockRejectedValueOnce(new Error('unavailable'));
-    await expect(readJson(await issueClaim(claimRequest()))).resolves.toMatchObject({ status: 200, body: { applied: false } });
-    await expect(readJson(await issueClaim(claimRequest()))).resolves.toMatchObject({
-      status: 503,
-      body: { error: 'Birthday pricing is temporarily unavailable.' },
+    expect(await readJson(await issueClaim(claimRequest()))).toMatchObject({
+      status: 400, body: { error: 'Use a valid birthday, flight selection and email.' },
     });
+    expect(pricing.issueClaim).toHaveBeenCalledWith({ ...SELECTION, email: 'captain@example.com', phone: '050-123 4567' }, { config });
+
+    const ok = await readJson<{ applied: boolean; fieldId: string; token: string }>(await issueClaim(claimRequest()));
+    expect(ok).toMatchObject({ status: 200, body: { applied: true, fieldId: config.claimFieldId, token: 'opaque-proof' } });
+    expect(ok.headers.get('cache-control')).toBe('private, no-store');
+    expect(JSON.stringify(ok.body)).not.toContain('1990');
   });
 });
 
@@ -168,46 +139,34 @@ describe('POST /api/wix/birthday/claim issuance limits', () => {
     vi.useRealTimers();
   });
 
-  it('refuses the 11th issuance from one address in ten minutes with 429 and Retry-After', async () => {
-    const requests = Array.from({ length: 11 }, (_, index) => claimRequest({ ...CLAIM_REQUEST, email: `pilot${index}@example.com` }));
-    const statuses = await claimStatuses(requests.slice(0, 10));
-    expect(statuses).toEqual(Array(10).fill(200));
-
-    const refused = await readJson<{ error: string }>(await issueClaim(requests[10]!));
-    expect(refused).toMatchObject({ status: 429, body: { error: 'Too many birthday pricing requests. Please wait and try again.' } });
-    expect(refused.headers.get('retry-after')).toBe('570');
-    expect(refused.headers.get('cache-control')).toBe('no-store');
+  it('enforces per-IP (10/10m), per-email case-insensitive (5/1h), and shared unknown-client (60/10m) ceilings', async () => {
+    const ipReqs = Array.from({ length: 11 }, (_, index) => claimRequest({ ...CLAIM_REQUEST, email: `pilot${index}@example.com` }));
+    expect(await claimStatuses(ipReqs.slice(0, 10))).toEqual(Array(10).fill(200));
+    const refusedIp = await readJson<{ error: string }>(await issueClaim(ipReqs[10]!));
+    expect(refusedIp).toMatchObject({ status: 429, body: { error: 'Too many birthday pricing requests. Please wait and try again.' } });
+    expect([refusedIp.headers.get('retry-after'), refusedIp.headers.get('cache-control')]).toEqual(['570', 'no-store']);
     expect(pricing.issueClaim).toHaveBeenCalledTimes(10);
-    // Another address is unaffected.
     expect((await issueClaim(claimRequest({ ...CLAIM_REQUEST, email: 'pilot10@example.com' }, '198.51.100.9'))).status).toBe(200);
-  });
 
-  it('refuses the 6th issuance for one email in an hour, from any address and in any letter case', async () => {
+    limiter.actual!.resetInMemoryRateLimitsForTests();
+    pricing.issueClaim.mockClear();
     const emails = ['captain@example.com', ' CAPTAIN@example.com', 'Captain@Example.com ', 'captain@EXAMPLE.com', 'captain@example.com'];
-    const statuses = await claimStatuses(emails.map((email, index) => claimRequest({ ...CLAIM_REQUEST, email }, `203.0.113.${index + 1}`)));
-    expect(statuses).toEqual(Array(5).fill(200));
-    const refused = await issueClaim(claimRequest(CLAIM_REQUEST, '203.0.113.99'));
-    expect(refused.status).toBe(429);
-    expect(refused.headers.get('retry-after')).toBe('3570');
+    expect(await claimStatuses(emails.map((email, index) => claimRequest({ ...CLAIM_REQUEST, email }, `203.0.113.${index + 1}`)))).toEqual(Array(5).fill(200));
+    const refusedEmail = await issueClaim(claimRequest(CLAIM_REQUEST, '203.0.113.99'));
+    expect([refusedEmail.status, refusedEmail.headers.get('retry-after')]).toEqual([429, '3570']);
     expect(pricing.issueClaim).toHaveBeenCalledTimes(5);
+
+    limiter.actual!.resetInMemoryRateLimitsForTests();
+    const sharedReqs = Array.from({ length: 61 }, (_, index) => claimRequest({ ...CLAIM_REQUEST, email: `anon${index}@example.com` }, null));
+    expect(await claimStatuses(sharedReqs.slice(0, 60))).toEqual(Array(60).fill(200));
+    expect((await issueClaim(sharedReqs[60]!)).status).toBe(429);
   });
 
-  it('gives requests without a client address one shared, looser bucket', async () => {
-    const requests = Array.from({ length: 61 }, (_, index) => claimRequest({ ...CLAIM_REQUEST, email: `pilot${index}@example.com` }, null));
-    expect(await claimStatuses(requests.slice(0, 60))).toEqual(Array(60).fill(200));
-    expect((await issueClaim(requests[60]!)).status).toBe(429);
-  });
-
-  it('fails closed with 503 when the limiter throws RateLimitUnavailableError', async () => {
-    limiter.consume.mockRejectedValue(new RateLimitUnavailableError());
-    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    await expect(readJson(await issueClaim(claimRequest()))).resolves.toMatchObject({ status: 503 });
-    expect(pricing.issueClaim).not.toHaveBeenCalled();
-    expect(log).toHaveBeenCalledTimes(1);
-  });
-
-  it('fails closed with 503 and logs no request data when the limiter fails unexpectedly', async () => {
-    limiter.consume.mockRejectedValue(new Error('driver exploded'));
+  it.each([
+    ['RateLimitUnavailableError', new RateLimitUnavailableError()],
+    ['unexpected limiter error', new Error('driver exploded')],
+  ] as const)('fails closed (503, no-store) without logging PII on %s', async (_label, err) => {
+    limiter.consume.mockRejectedValue(err);
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const response = await readJson<{ error: string }>(await issueClaim(claimRequest()));
     expect(response).toMatchObject({ status: 503, body: { error: 'Birthday pricing is temporarily unavailable.' } });

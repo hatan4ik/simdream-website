@@ -116,14 +116,15 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'FAA Private Pilot Ground School (8 Weeks · 60 Hours) | Sim Dream Tel Aviv',
+    title: 'FAA Ground School — PPL, IFR & CPL Tracks | SimDream Tel Aviv',
     description:
-      '8-week, 60-classroom-hour FAA Private Pilot Ground School (16 lessons GL1–GL16) with FAA reading assignments, live classroom and online instruction from Tel Aviv, and online registration.',
+      'FAA Ground School in Tel Aviv, live online, or hybrid: Private Pilot PPL (8 weeks · 60 hrs), Instrument Rating IFR (6 weeks · 50 hrs), and Commercial Pilot CPL (4 weeks · 40 hrs) with full syllabus and online registration.',
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'FAA ground school Israel',
       'FAA private pilot ground school Tel Aviv',
-      'FAA Private Pilot Knowledge Test preparation Israel',
+      'FAA IFR CPL ground school Israel',
+      'FAA Knowledge Test preparation Israel',
     ],
   },
   fearOfFlying: {

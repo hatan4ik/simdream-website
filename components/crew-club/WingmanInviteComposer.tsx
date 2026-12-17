@@ -127,7 +127,9 @@ export function WingmanInviteComposer({
           </label>
           <input
             id="wingman-invite-name"
+            name="friendName"
             type="text"
+            autoComplete="section-friend name"
             maxLength={60}
             value={friendName}
             onChange={(event) => setFriendName(event.target.value)}
@@ -141,9 +143,10 @@ export function WingmanInviteComposer({
           </label>
           <input
             id="wingman-invite-whatsapp"
+            name="friendPhone"
             type="tel"
             dir="ltr"
-            autoComplete="tel"
+            autoComplete="section-friend tel"
             maxLength={32}
             value={phoneInput}
             onChange={(event) => setPhoneInput(event.target.value)}
@@ -157,9 +160,13 @@ export function WingmanInviteComposer({
           </label>
           <input
             id="wingman-invite-email"
+            name="friendEmail"
             type="email"
             dir="ltr"
-            autoComplete="email"
+            autoComplete="section-friend email"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             maxLength={120}
             value={emailInput}
             onChange={(event) => setEmailInput(event.target.value)}

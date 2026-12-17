@@ -178,6 +178,10 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     current: WixCheckoutDraftState,
     rawCode: string
   ): Promise<WixCheckoutDraftState | null> => {
+    if (couponBlockedByOffer) {
+      setVoucherError(couponBlockedMessage);
+      return null;
+    }
     const code = rawCode.trim();
     if (!isGiftCertificateCode(code)) return null;
     setVoucherError('');

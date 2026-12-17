@@ -43,11 +43,21 @@ function isWixHostedPreviewHost(host: string | null): boolean {
   return Boolean(host && host.split(':', 1)[0].toLowerCase().endsWith('.wix-site-host.com'));
 }
 
-function applyContentSecurityPolicy(response: NextResponse, nonce: string, noIndexPreview: boolean): NextResponse {
+function applyContentSecurityPolicy(
+  response: NextResponse,
+  nonce: string,
+  noIndexPreview: boolean,
+  isRedeemPath: boolean
+): NextResponse {
   response.headers.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
   if (noIndexPreview) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     response.headers.set('X-SimDream-Release', `v${packageJson.version}`);
+  }
+  if (isRedeemPath) {
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   }
   return response;
 }
@@ -75,8 +85,15 @@ export async function proxy(request: NextRequest) {
     requestHeaders.delete(INTERNAL_LOCALE_MARK_HEADER);
   }
 
+  const isRedeemPath = resolvedPathname === '/r' || resolvedPathname.startsWith('/r/');
+
   if (!language) {
-    return applyContentSecurityPolicy(NextResponse.next({ request: { headers: requestHeaders } }), nonce, noIndexPreview);
+    return applyContentSecurityPolicy(
+      NextResponse.next({ request: { headers: requestHeaders } }),
+      nonce,
+      noIndexPreview,
+      isRedeemPath
+    );
   }
 
   const destination = request.nextUrl.clone();
@@ -84,7 +101,8 @@ export async function proxy(request: NextRequest) {
   return applyContentSecurityPolicy(
     NextResponse.rewrite(destination, { request: { headers: requestHeaders } }),
     nonce,
-    noIndexPreview
+    noIndexPreview,
+    isRedeemPath
   );
 }
 

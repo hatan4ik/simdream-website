@@ -1,8 +1,12 @@
 import 'server-only';
 
 import { z } from 'zod';
-import type { GiftCertificatePackageId } from '@/lib/catalog/gift-voucher-packages';
+import {
+  giftCertificateValidityDateYmd,
+  type GiftCertificatePackageId,
+} from '@/lib/catalog/gift-voucher-packages';
 import { cancelResponseBody } from '@/lib/http/timeouts';
+import { israelLocalToInstant } from '@/lib/scheduler/israel-clock';
 import { importHmacKey, signHmacSha256 } from '@/lib/security/web-crypto';
 import {
   formatGiftCertificateCodeFromBytes,
@@ -18,7 +22,6 @@ import {
 
 const WIX_COUPONS_BASE_URL = 'https://www.wixapis.com/stores/v2/coupons';
 const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
-const GIFT_CERT_TTL_MS = 2 * 365 * 86_400_000;
 const GIFT_CERT_COUPON_NAME_MAX_LEN = 50;
 const DUPLICATE_COUPON_RE = /duplicate|already\s*exists|unique|conflict/i;
 const MAX_CODE_MINT_ATTEMPTS = 4;
@@ -125,8 +128,10 @@ export async function mintWixGiftCertificateCoupon(input: {
   wixServiceId: string;
   nowMs: number;
 }): Promise<{ couponId: string; code: string; expiresAtIso: string }> {
-  const expiresMs = input.nowMs + GIFT_CERT_TTL_MS;
-  const expiresAtIso = new Date(expiresMs).toISOString();
+  const validityYmd = giftCertificateValidityDateYmd(new Date(input.nowMs));
+  const expiresDate = israelLocalToInstant(validityYmd, '23:59:59');
+  const expiresMs = expiresDate.getTime();
+  const expiresAtIso = expiresDate.toISOString();
   const orderLabel = input.orderNumber?.trim() ? `#${input.orderNumber.trim()}` : input.orderId.slice(0, 12);
   const couponName = `Gift Cert ${input.durationMinutes}m | Order ${orderLabel}`.slice(0, GIFT_CERT_COUPON_NAME_MAX_LEN);
 

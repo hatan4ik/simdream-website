@@ -50,7 +50,7 @@ function ConsentDialogContent({
   const localHref = useLocalizedInternalHref();
   const mode = consentMode(inUseOverride);
   const inUse = optionalCategoriesInUse(inUseOverride);
-  const { dialogRef, requestClose, lightDismiss } = useNativeModal(closeConsentSettings);
+  const { dialogRef, requestClose, lightDismissPointerDown, lightDismiss } = useNativeModal(closeConsentSettings);
 
   // Start from the stored decision so reopening shows what the visitor chose; first time: all off.
   // Only categories the site uses can be on (the store drops the rest), so the toggles never lie.
@@ -76,6 +76,7 @@ function ConsentDialogContent({
       aria-labelledby="consent-dialog-title"
       data-consent-dialog
       className={`${MODAL_SHELL} items-end justify-center bg-slate-950/80 p-3 px-safe-area-3 pb-safe-area-3 backdrop-blur-sm sm:items-center`}
+      onPointerDown={lightDismissPointerDown}
       onClick={lightDismiss}
     >
       <div className="max-h-[90svh] w-full max-w-lg space-y-4 overflow-y-auto overscroll-contain rounded-2xl border border-slate-700 bg-slate-900 p-5 text-start shadow-2xl">
