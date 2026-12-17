@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { defaultSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 
-export interface GiftCertificateEmailInput {
+interface GiftCertificateEmailInput {
   code: string;
   packageId: string;
   packageTitle: string;
@@ -20,17 +21,13 @@ export interface GiftCertificateEmailInput {
   language?: string;
 }
 
-export interface GiftCertificateEmailResult {
+interface GiftCertificateEmailResult {
   recipientDelivered: boolean;
   senderDelivered: boolean;
 }
 
 const SITE_BASE_URL = 'https://www.simdream.co.il';
 const VALID_SECONDARY_LANGS = new Set(['en', 'ru', 'fr', 'ar', 'es', 'de']);
-
-function getSenderEmail(): string {
-  return process.env.SENDGRID_FROM_EMAIL?.trim() || defaultSenderEmail();
-}
 
 export function buildGiftCertificateRedeemUrl(options: {
   packageId: string;
@@ -39,8 +36,11 @@ export function buildGiftCertificateRedeemUrl(options: {
 }): string {
   const lang = options.language?.trim().toLowerCase();
   const prefix = lang && VALID_SECONDARY_LANGS.has(lang) ? `/${lang}` : '';
+  const packageSlug =
+    SIMULATOR_PACKAGES.find((p) => p.id === options.packageId || p.slug === options.packageId)?.slug ??
+    options.packageId;
   const params = new URLSearchParams({
-    package: options.packageId,
+    package: packageSlug,
     code: options.code,
   });
   return `${SITE_BASE_URL}${prefix}/book?${params.toString()}`;
@@ -157,7 +157,7 @@ export async function sendGiftCertificateBoardingPassEmails(
   try {
     await sendSendgridMail({
       to: boardingPassTarget,
-      from: getSenderEmail(),
+      from: configuredSenderEmail(),
       subject,
       text,
       html,
@@ -191,7 +191,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     try {
       await sendSendgridMail({
         to: senderEmail,
-        from: getSenderEmail(),
+        from: configuredSenderEmail(),
         subject: receiptSubject,
         text: receiptText,
         html: receiptHtml,

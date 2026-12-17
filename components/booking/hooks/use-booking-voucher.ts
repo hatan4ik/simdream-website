@@ -186,11 +186,13 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     setVoucherError('');
     setVoucherSuccess('');
 
+    let effectiveKind: WixCheckoutCodeKind = wixCheckoutCodeKind;
+
     try {
       if (canUseWixNativeCheckout) {
         // Flight Gift Certificates (`SDGC-*`) are package-scoped Wix Coupons V2; auto-route
         // even if the buyer left the Gift Card tab active so redemption never dead-ends.
-        const effectiveKind: WixCheckoutCodeKind = isGiftCertificateCode(code) ? 'coupon' : wixCheckoutCodeKind;
+        effectiveKind = isGiftCertificateCode(code) ? 'coupon' : wixCheckoutCodeKind;
         if (effectiveKind !== wixCheckoutCodeKind) {
           setWixCheckoutCodeKind(effectiveKind);
         }
@@ -224,7 +226,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
       setVoucherError(
         draftPrepareFailure && err.message
           ? err.message
-          : wixCheckoutCodeKind === 'gift-card'
+          : effectiveKind === 'gift-card'
             ? needsPilotDetails
               ? copy.wixGiftCardNeedsPilotDetails
               : copy.wixGiftCardVerifyFailed

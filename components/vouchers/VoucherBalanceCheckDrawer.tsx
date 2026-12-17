@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { Button, buttonClassName } from '@/components/ui/Button';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -11,7 +12,7 @@ import { formatCrewDate } from '@/components/crew-club/format-crew-date';
 import { verifyVoucherOrWixCode, type VerifiedVoucherOrCodeResult } from '@/lib/wix/verify-voucher-or-code';
 
 export function VoucherBalanceCheckDrawer() {
-  const { t, language, isRTL } = useLanguage();
+  const { t, language, isRTL, localizedPackages } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const panelId = useId();
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
@@ -58,6 +59,18 @@ export function VoucherBalanceCheckDrawer() {
       }
     }
   };
+
+  const matchedScopedPackage =
+    verifiedVoucher?.kind === 'wix-coupon' && verifiedVoucher.scopedPackageId
+      ? localizedPackages.find((p) => p.id === verifiedVoucher.scopedPackageId) ??
+        SIMULATOR_PACKAGES.find((p) => p.id === verifiedVoucher.scopedPackageId)
+      : undefined;
+  const bookNowHref =
+    verifiedVoucher?.kind === 'wix-coupon' && verifiedVoucher.scopedPackageId
+      ? localHref(
+          `/book?package=${encodeURIComponent(matchedScopedPackage?.slug ?? verifiedVoucher.scopedPackageId)}&code=${encodeURIComponent(verifiedVoucher.code)}`
+        )
+      : localHref('/book');
 
   return (
     <div className="mt-16 max-w-4xl mx-auto" data-voucher-balance-drawer>
@@ -173,6 +186,11 @@ export function VoucherBalanceCheckDrawer() {
                         </strong>
                       </span>
                     )}
+                    {matchedScopedPackage && (
+                      <span className="font-medium text-sky-300">
+                        {matchedScopedPackage.title}
+                      </span>
+                    )}
                     {verifiedVoucher.kind === 'wix-coupon' && (
                       <span>
                         {t.booking.wixCouponCodeType}:{' '}
@@ -195,7 +213,7 @@ export function VoucherBalanceCheckDrawer() {
                   </div>
                 </div>
                 <Link
-                  href={localHref('/book')}
+                  href={bookNowHref}
                   data-ui-control="button"
                   data-button-variant="primary"
                   className={buttonClassName('primary', 'sm', 'shrink-0')}

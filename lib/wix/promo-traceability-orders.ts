@@ -5,11 +5,13 @@ import type { VerifiedPromotionClaim } from './birthday-pricing-claim';
 import type { WixOrderWebhookAppliedCoupon, WixOrderWebhookEvent } from './loyalty-webhooks';
 import { fetchManagedWixJson, getManagedWixAppCredentials } from './managed-app-auth';
 import {
+  stampContactPromoTraceability,
+  type ContactPromoTraceabilityStamp,
+} from './promo-traceability-contacts';
+import {
   maskGiftCardCode,
   queryPromoLedgerItems,
-  stampContactPromoTraceability,
   upsertPromoLedgerEntry,
-  type ContactPromoTraceabilityStamp,
   type PromoInstrumentKind,
 } from './promo-traceability-ledger';
 import { numericLike, parseNonNegativeIls } from './schemas';
@@ -155,13 +157,57 @@ export async function recordOrderPaidTraceability(input: {
 
     for (const coupon of coupons) {
       const { instrumentKind, referrerContactId } = classifyCoupon(coupon);
-      await upsertPromoLedgerEntry({
-        ...common, code: coupon.code, instrumentKind, status: 'REDEEMED',
-        deterministicId: `order-${event.orderId}-coupon-${coupon.code}`,
-        ...(referrerContactId ? { referrerContactId } : {}),
-        ...(coupon.amountIls ? { discountIls: coupon.amountIls } : {}),
-        ...(coupon.name ? { notes: coupon.name } : {}),
-      });
+      if (instrumentKind === 'GIFT_CERTIFICATE') {
+        const existingCerts = await queryPromoLedgerItems(
+          { code: { $eq: coupon.code }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
+          10
+        );
+        const issuedRow = existingCerts[0];
+        if (issuedRow) {
+          const purchaseOrderId = typeof issuedRow.data.orderId === 'string' ? issuedRow.data.orderId.trim() : '';
+          const purchaseOrderNumber =
+            typeof issuedRow.data.orderNumber === 'string' ? issuedRow.data.orderNumber.trim() : '';
+          const existingDiscount =
+            typeof issuedRow.data.discountIls === 'number' ? issuedRow.data.discountIls : undefined;
+          const existingOrderTotal =
+            typeof issuedRow.data.orderTotalIls === 'number' ? issuedRow.data.orderTotalIls : undefined;
+          await upsertPromoLedgerEntry({
+            existingItem: issuedRow,
+            code: coupon.code,
+            instrumentKind: 'GIFT_CERTIFICATE',
+            status: 'REDEEMED',
+            ...(purchaseOrderId ? { orderId: purchaseOrderId } : {}),
+            ...(purchaseOrderNumber ? { orderNumber: purchaseOrderNumber } : {}),
+            ...(bookingId?.trim() ? { bookingId: bookingId.trim() } : {}),
+            ...(existingDiscount !== undefined
+              ? { discountIls: existingDiscount }
+              : coupon.amountIls
+                ? { discountIls: coupon.amountIls }
+                : {}),
+            ...(existingOrderTotal !== undefined ? { orderTotalIls: existingOrderTotal } : {}),
+            redeemedAt,
+            notes: `redeemedOrder:${event.orderId}`,
+          });
+        } else {
+          await upsertPromoLedgerEntry({
+            ...common,
+            code: coupon.code,
+            instrumentKind,
+            status: 'REDEEMED',
+            deterministicId: `order-${event.orderId}-coupon-${coupon.code}`,
+            ...(coupon.amountIls ? { discountIls: coupon.amountIls } : {}),
+            notes: [coupon.name, `redeemedOrder:${event.orderId}`].filter(Boolean).join(';'),
+          });
+        }
+      } else {
+        await upsertPromoLedgerEntry({
+          ...common, code: coupon.code, instrumentKind, status: 'REDEEMED',
+          deterministicId: `order-${event.orderId}-coupon-${coupon.code}`,
+          ...(referrerContactId ? { referrerContactId } : {}),
+          ...(coupon.amountIls ? { discountIls: coupon.amountIls } : {}),
+          ...(coupon.name ? { notes: coupon.name } : {}),
+        });
+      }
       if (!contactStamp.lastPromoUsed) contactStamp.lastPromoUsed = `${coupon.code}${orderSuffix}`;
       if (instrumentKind === 'WINGMAN_REFERRAL') contactStamp.wingmanStatus = `REDEEMED${orderSuffix}`;
     }
@@ -234,6 +280,7 @@ export async function recordOrderReversedTraceability(event: WixOrderWebhookEven
     let ledgerContactId: string | undefined;
 
     for (const row of existingRows) {
+      if (row.data.instrumentKind === 'GIFT_CERTIFICATE') continue;
       if (row.data.instrumentKind === 'WINGMAN_REFERRAL') isWingman = true;
       if (!ledgerContactId && typeof row.data.customerContactId === 'string' && row.data.customerContactId.trim()) {
         ledgerContactId = row.data.customerContactId.trim();

@@ -44,7 +44,7 @@ export interface WixCheckoutDraftState {
   giftCardCreditIls?: number;
 }
 
-export interface WixCheckoutDraftInputs {
+interface WixCheckoutDraftInputs {
   packageId: string;
   selectedDate: string;
   slotId: string | undefined;

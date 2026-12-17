@@ -37,7 +37,9 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
 
   // Selected package (synced with ?package= query param when coming from Homepage or /experiences)
   const initialPackage =
-    localizedPackages.find((p) => p.slug === defaultPackageSlug) || localizedPackages[2] || localizedPackages[0];
+    localizedPackages.find((p) => p.slug === defaultPackageSlug || p.id === defaultPackageSlug) ||
+    localizedPackages[2] ||
+    localizedPackages[0];
   const [selectedPackage, setSelectedPackage] = useState<SimulatorPackage>(initialPackage);
   const requestedPackageSlug = searchParams.get('package');
   const lastAppliedPackageSlugRef = useRef<string | null>(requestedPackageSlug);
@@ -47,7 +49,7 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     lastAppliedPackageSlugRef.current = requestedPackageSlug;
     if (requestedPackageSlug) {
       const pkgSlug = resolvePackageSlug(requestedPackageSlug);
-      const matched = localizedPackages.find((p) => p.slug === pkgSlug);
+      const matched = localizedPackages.find((p) => p.slug === pkgSlug || p.id === requestedPackageSlug);
       if (matched) {
         setSelectedPackage(matched);
       }

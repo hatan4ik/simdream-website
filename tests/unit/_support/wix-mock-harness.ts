@@ -4,7 +4,7 @@ import { resetWingmanReferralReadCacheForTests } from '@/lib/wix/loyalty-referra
 import { resetWingmanContactLabelCacheForTests } from '@/lib/wix/loyalty-referral-contacts';
 import type { WixOrderWebhookEvent } from '@/lib/wix/loyalty-webhooks';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
-import { resetPromoTraceabilityCachesForTests } from '@/lib/wix/promo-traceability-ledger';
+import { resetPromoTraceabilityCachesForTests } from '@/lib/wix/promo-traceability-contacts';
 
 export const MANAGED_WIX_TEST_ENV = {
   WIX_CLIENT_ID: 'managed-client-id',
@@ -241,6 +241,7 @@ export function createWixMockRouter(config: WixMockRouterConfig = {}): WixMockRo
         const filter = (call.body as { query?: { filter?: Record<string, { $eq?: unknown }> } })?.query?.filter ?? {};
         return jsonResponse({ dataItems: cmsStore.filter((row) => Object.entries(filter).every(([k, c]) => row.data[k] === c.$eq)) });
       }
+      if (!config.fallback) return jsonResponse({ dataItems: [] });
     }
     if (pathname.endsWith('/wix-data/v2/items/save')) {
       if (config.cmsSave !== undefined) return resolveValue(config.cmsSave, call);

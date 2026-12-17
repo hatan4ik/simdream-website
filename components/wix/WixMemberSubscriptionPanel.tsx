@@ -7,138 +7,22 @@ import type { Language } from '@/lib/i18n/translations';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
-import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
-import { wixSubscriptionBookingPackageForPlan, type WixSubscriptionBookingPackageId } from '@/lib/wix/subscription-redemption';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import {
+  SUBSCRIPTION_MEMBER_PANEL_COPY_HE,
+  type SubscriptionMemberPanelCopy,
+} from '@/lib/data/subscription-member-panel-he';
+import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
+import {
+  wixSubscriptionBookingPackageForPlan,
+  type WixSubscriptionBookingPackageId,
+} from '@/lib/wix/subscription-redemption';
 
 /** The `/book?package=` slug of the package a Wix plan redeems against (consumer or PRO). */
 function bookingSlugFor(packageId: WixSubscriptionBookingPackageId): string {
   return SIMULATOR_PACKAGES.find((pkg) => pkg.id === packageId)?.slug ?? 'captains-command-60';
 }
-
-interface MemberCopy {
-  eyebrow: string;
-  title: string;
-  signedOut: string;
-  signedIn: string;
-  signIn: string;
-  signOut: string;
-  loading: string;
-  noActive: string;
-  exploreTracks: string;
-  active: string;
-  redeem: string;
-  signInFailed: string;
-  loadFailed: string;
-}
-
-const COPY: Record<Language, MemberCopy> = {
-  en: {
-    eyebrow: 'SIM DREAM MEMBERS',
-    title: 'Your flight track deck',
-    signedOut: 'Sign in or create a member account before buying a flight track or booking one of its flights.',
-    signedIn: 'Your active SimDream flight tracks are shown below. Membership is required to buy a track and to book its flights.',
-    signIn: 'Sign in or create account',
-    signOut: 'Sign out',
-    loading: 'Loading your flight tracks…',
-    noActive: 'No active flight tracks yet.',
-    exploreTracks: 'Explore Flight Tracks',
-    active: 'Active',
-    redeem: 'Book an included flight',
-    signInFailed: 'We could not open member sign-in. Please try again.',
-    loadFailed: 'Could not load your flight tracks right now. Please refresh or sign in again.',
-  },
-  he: {
-    eyebrow: 'חברי SIM DREAM',
-    title: 'לוח הטיסות של המסלול שלכם',
-    signedOut: 'התחברו או צרו חשבון חבר לפני רכישת מסלול טיסה או תיאום טיסה הכלולה בו.',
-    signedIn: 'מסלולי הטיסה הפעילים שלכם ב-SimDream מופיעים למטה. נדרשת חברות לרכישת מסלול ולתיאום הטיסות שבו.',
-    signIn: 'התחברות או יצירת חשבון',
-    signOut: 'התנתקות',
-    loading: 'טוענים את מסלולי הטיסה שלכם…',
-    noActive: 'עדיין אין מסלולי טיסה פעילים.',
-    exploreTracks: 'למסלולי הטיסה',
-    active: 'פעיל',
-    redeem: 'תיאום טיסה הכלולה במסלול',
-    signInFailed: 'לא ניתן היה לפתוח את התחברות החברים. נסו שוב.',
-    loadFailed: 'לא ניתן לטעון כרגע את מסלולי הטיסה שלכם. רעננו את העמוד או התחברו מחדש.',
-  },
-  ru: {
-    eyebrow: 'УЧАСТНИКИ SIM DREAM',
-    title: 'Ваш кабинет лётной программы',
-    signedOut: 'Войдите или создайте аккаунт участника перед покупкой лётной программы или бронированием её полётов.',
-    signedIn: 'Ниже показаны ваши активные лётные программы SimDream. Учётная запись нужна для покупки программы и бронирования её полётов.',
-    signIn: 'Войти или создать аккаунт',
-    signOut: 'Выйти',
-    loading: 'Загружаем ваши лётные программы…',
-    noActive: 'Активных лётных программ пока нет.',
-    exploreTracks: 'Смотреть абонементы',
-    active: 'Активна',
-    redeem: 'Забронировать включённый полёт',
-    signInFailed: 'Не удалось открыть вход в аккаунт. Попробуйте ещё раз.',
-    loadFailed: 'Не удалось загрузить ваши лётные программы. Обновите страницу или войдите снова.',
-  },
-  fr: {
-    eyebrow: 'MEMBRES SIM DREAM',
-    title: 'Votre espace parcours de vol',
-    signedOut: 'Connectez-vous ou créez un compte membre avant d’acheter un parcours de vol ou de réserver l’un de ses vols.',
-    signedIn: 'Vos parcours de vol SimDream actifs sont affichés ci-dessous. Un compte membre est requis pour acheter un parcours et réserver ses vols.',
-    signIn: 'Se connecter ou créer un compte',
-    signOut: 'Se déconnecter',
-    loading: 'Chargement de vos parcours de vol…',
-    noActive: 'Aucun parcours de vol actif pour le moment.',
-    exploreTracks: 'Découvrir les parcours',
-    active: 'Actif',
-    redeem: 'Réserver un vol inclus',
-    signInFailed: 'Impossible d’ouvrir la connexion membre. Veuillez réessayer.',
-    loadFailed: 'Impossible de charger vos parcours de vol pour le moment. Actualisez ou reconnectez-vous.',
-  },
-  ar: {
-    eyebrow: 'أعضاء SIM DREAM',
-    title: 'لوحة مسار الطيران الخاصة بكم',
-    signedOut: 'سجّلوا الدخول أو أنشئوا حساب عضو قبل شراء مسار طيران أو حجز إحدى رحلاته.',
-    signedIn: 'تظهر مسارات طيران SimDream النشطة أدناه. العضوية مطلوبة لشراء المسار وحجز رحلاته.',
-    signIn: 'تسجيل الدخول أو إنشاء حساب',
-    signOut: 'تسجيل الخروج',
-    loading: 'جارٍ تحميل مسارات الطيران الخاصة بكم…',
-    noActive: 'لا توجد مسارات طيران نشطة بعد.',
-    exploreTracks: 'استكشف مسارات الطيران',
-    active: 'نشط',
-    redeem: 'حجز رحلة مشمولة',
-    signInFailed: 'تعذر فتح تسجيل دخول الأعضاء. يرجى المحاولة مرة أخرى.',
-    loadFailed: 'تعذر تحميل مسارات الطيران الخاصة بكم الآن. حدّثوا الصفحة أو سجّلوا الدخول مجدداً.',
-  },
-  es: {
-    eyebrow: 'MIEMBROS DE SIM DREAM',
-    title: 'Tu panel de programas de vuelo',
-    signedOut: 'Inicia sesión o crea una cuenta de miembro antes de comprar un programa de vuelo o reservar uno de sus vuelos.',
-    signedIn: 'A continuación se muestran tus programas de vuelo activos en SimDream. Se requiere membresía para comprar un programa y reservar sus vuelos.',
-    signIn: 'Iniciar sesión o crear cuenta',
-    signOut: 'Cerrar sesión',
-    loading: 'Cargando tus programas de vuelo…',
-    noActive: 'Todavía no tienes programas de vuelo activos.',
-    exploreTracks: 'Ver programas de vuelo',
-    active: 'Activo',
-    redeem: 'Reservar un vuelo incluido',
-    signInFailed: 'No pudimos abrir el inicio de sesión de miembros. Inténtalo de nuevo.',
-    loadFailed: 'No pudimos cargar tus programas de vuelo ahora mismo. Actualiza o vuelve a iniciar sesión.',
-  },
-  de: {
-    eyebrow: 'SIM DREAM MITGLIEDER',
-    title: 'Ihre Flugprogramm-Übersicht',
-    signedOut: 'Melden Sie sich an oder erstellen Sie ein Mitgliedskonto, bevor Sie ein Flugprogramm kaufen oder einen der enthaltenen Flüge buchen.',
-    signedIn: 'Ihre aktiven SimDream-Flugprogramme werden unten angezeigt. Für den Kauf eines Programms und die Buchung der enthaltenen Flüge ist eine Mitgliedschaft erforderlich.',
-    signIn: 'Anmelden oder Konto erstellen',
-    signOut: 'Abmelden',
-    loading: 'Ihre Flugprogramme werden geladen…',
-    noActive: 'Noch keine aktiven Flugprogramme.',
-    exploreTracks: 'Flugpakete ansehen',
-    active: 'Aktiv',
-    redeem: 'Inklusivflug buchen',
-    signInFailed: 'Die Mitgliederanmeldung konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.',
-    loadFailed: 'Ihre Flugprogramme konnten gerade nicht geladen werden. Bitte neu laden oder erneut anmelden.',
-  },
-};
 
 interface SubscriptionOrder {
   id: string;
@@ -150,14 +34,21 @@ interface WixMemberSubscriptionPanelProps {
   language: Language;
   /** Compact layout for `/dashboard` (omits duplicate Sign Out button, member name & signup blurb). */
   compact?: boolean;
+  /** SSR-hydrated copy slice passed from `SubscriptionsView` (avoids an extra namespace fetch). */
+  memberPanelCopy?: SubscriptionMemberPanelCopy;
 }
 
 function isActiveOrder(status: string): boolean {
   return status === 'ACTIVE';
 }
 
-export function WixMemberSubscriptionPanel({ language, compact = false }: WixMemberSubscriptionPanelProps) {
-  const copy = COPY[language] ?? COPY.en;
+export function WixMemberSubscriptionPanel({
+  language,
+  compact = false,
+  memberPanelCopy,
+}: WixMemberSubscriptionPanelProps) {
+  const namespaceCopy = useOptionalNamespaceCopy('subscriptions', language, !memberPanelCopy);
+  const copy = memberPanelCopy ?? namespaceCopy?.memberPanel ?? SUBSCRIPTION_MEMBER_PANEL_COPY_HE;
   const localHref = useLocalizedInternalHref();
   const { user, isLoading: authLoading, logout, startWixMemberSignIn } = useAuth();
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -240,6 +131,41 @@ export function WixMemberSubscriptionPanel({ language, compact = false }: WixMem
     }
   };
 
+  const renderOrderList = (isCompact: boolean) => (
+    <ul className="space-y-2">
+      {orders.map((order) => (
+        <li
+          key={order.id}
+          className={
+            isCompact
+              ? 'flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-200'
+              : 'flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm text-slate-200'
+          }
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+          <span className={isCompact ? 'min-w-0 flex-1 font-medium truncate' : 'min-w-0 flex-1 truncate'}>
+            {order.name}
+          </span>
+          <span className={isCompact ? 'text-xs font-semibold text-emerald-400' : 'text-xs text-emerald-300'}>
+            {copy.active}
+          </span>
+          {order.bookingPackageId && (
+            <Link
+              href={localHref(`/book?package=${bookingSlugFor(order.bookingPackageId)}&subscription=wix`)}
+              className={
+                isCompact
+                  ? 'shrink-0 text-xs font-semibold text-sky-400 hover:underline'
+                  : 'shrink-0 text-xs font-semibold text-sky-300 hover:text-sky-200 hover:underline'
+              }
+            >
+              {copy.redeem}
+            </Link>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+
   const memberName = user?.fullName || null;
 
   if (compact && signedIn) {
@@ -264,23 +190,7 @@ export function WixMemberSubscriptionPanel({ language, compact = false }: WixMem
         {loading ? (
           <p role="status" className="text-xs text-slate-400">{copy.loading}</p>
         ) : orders.length ? (
-          <ul className="space-y-2">
-            {orders.map((order) => (
-              <li key={order.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-200">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-                <span className="min-w-0 flex-1 font-medium truncate">{order.name}</span>
-                <span className="text-xs font-semibold text-emerald-400">{copy.active}</span>
-                {order.bookingPackageId && (
-                  <Link
-                    href={localHref(`/book?package=${bookingSlugFor(order.bookingPackageId)}&subscription=wix`)}
-                    className="shrink-0 text-xs font-semibold text-sky-400 hover:underline"
-                  >
-                    {copy.redeem}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
+          renderOrderList(true)
         ) : errorMessage ? null : (
           <p className="text-xs text-slate-400">{copy.noActive}</p>
         )}
@@ -332,23 +242,7 @@ export function WixMemberSubscriptionPanel({ language, compact = false }: WixMem
             </p>
           )}
           {orders.length ? (
-            <ul className="space-y-2">
-              {orders.map((order) => (
-                <li key={order.id} className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm text-slate-200">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate">{order.name}</span>
-                  <span className="text-xs text-emerald-300">{copy.active}</span>
-                  {order.bookingPackageId && (
-                    <Link
-                      href={localHref(`/book?package=${bookingSlugFor(order.bookingPackageId)}&subscription=wix`)}
-                      className="shrink-0 text-xs font-semibold text-sky-300 hover:text-sky-200 hover:underline"
-                    >
-                      {copy.redeem}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
+            renderOrderList(false)
           ) : errorMessage ? null : (
             <p className="text-sm text-slate-400">{copy.noActive}</p>
           )}

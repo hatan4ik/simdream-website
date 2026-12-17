@@ -21,7 +21,14 @@ import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
 import { isWithin45MinutePromoWindow } from '@/lib/scheduler/promo-45-window';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import { encodeBase64Url } from '@/lib/wix/birthday-pricing-claim';
-import { WIX_ADDON_PRODUCT_IDS, WIX_STORES_APP_ID, wixServiceIdFor } from '@/lib/wix/catalog';
+import {
+  WIX_ADDON_PRODUCT_IDS,
+  WIX_GIFT_CARD_PRODUCT_ID,
+  WIX_GIFT_CARDS_APP_ID,
+  WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
+  WIX_STORES_APP_ID,
+  wixServiceIdFor,
+} from '@/lib/wix/catalog';
 import { verifyWixLoyaltyWebhookRequest } from '@/lib/wix/loyalty-webhooks';
 import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
 import {
@@ -53,6 +60,12 @@ import {
   servicePricingFor,
   verifyClaimToken,
 } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/birthday-claim';
+import {
+  GIFT_INSTRUMENT_PRODUCT_IDS as CLI_GIFT_INSTRUMENT_PRODUCT_IDS,
+  WIX_GIFT_CARD_PRODUCT_ID as CLI_WIX_GIFT_CARD_PRODUCT_ID,
+  WIX_GIFT_CARDS_APP_ID as CLI_WIX_GIFT_CARDS_APP_ID,
+  WIX_GIFT_CERTIFICATE_PRODUCT_IDS as CLI_WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
+} from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/gift-instruments';
 import {
   classifyPaymentStatusEvent,
   forwardSimDreamOrderEvent,
@@ -121,6 +134,12 @@ describe('Wix CLI Custom App — catalog, loyalty & add-on parity', () => {
     );
     expect(OFFPEAK_MODULE_IDS).toEqual(
       new Set(OFFPEAK_MODULE_ADDON_IDS.flatMap((id) => [WIX_NATIVE_ADDON_ENTRIES[id].id, WIX_ADDON_PRODUCT_IDS[id]]))
+    );
+    expect(CLI_WIX_GIFT_CARDS_APP_ID).toBe(WIX_GIFT_CARDS_APP_ID);
+    expect(CLI_WIX_GIFT_CARD_PRODUCT_ID).toBe(WIX_GIFT_CARD_PRODUCT_ID);
+    expect(CLI_WIX_GIFT_CERTIFICATE_PRODUCT_IDS).toEqual(WIX_GIFT_CERTIFICATE_PRODUCT_IDS);
+    expect(CLI_GIFT_INSTRUMENT_PRODUCT_IDS).toEqual(
+      new Set([WIX_GIFT_CARD_PRODUCT_ID, ...Object.values(WIX_GIFT_CERTIFICATE_PRODUCT_IDS)])
     );
   });
 });

@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { exportSPKI, generateKeyPair } from 'jose';
 import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
 import { verifyPromotionClaim } from '@/lib/wix/birthday-pricing-claim';
-import { wixServiceIdFor } from '@/lib/wix/catalog';
+import { WIX_GIFT_CERTIFICATE_PRODUCT_IDS, wixServiceIdFor } from '@/lib/wix/catalog';
 import { formatLoyaltyHoldDescription, LOYALTY_HOLD_TTL_MS } from '@/lib/wix/loyalty-hold-reconcile';
 import { issueWingmanReferralCode } from '@/lib/wix/loyalty-referral-token';
 import { loadApp, type LoadAppOptions } from '../support/app';
@@ -535,6 +535,42 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
     await loadSharedApp({ env: webhookEnv({ WIX_BIRTHDAY_CLAIM_SECRET: '' }) });
     expect((await callRaw(postPaid, '/api/wix/loyalty/webhooks/order-paid', await signWh({ eventType: 'ORDER_CANCELED', entity: { id: 'ord-r1', status: 'CANCELED', buyerInfo: { contactId: 'contact-wh-1' } } }))).body).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
     expect((await callRaw(postRev, '/api/wix/loyalty/webhooks/order-reversed', await signWh({ eventType: 'ORDER_PAID', entity: { id: 'ord-r2', paymentStatus: 'PAID', buyerInfo: { contactId: 'contact-wh-1' } } }))).body).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
+
+    // Gift Certificate fulfillment & revocation run even when WIX_LOYALTY_ENABLED=false if Wix is configured
+    await loadSharedApp({
+      env: {
+        ...MANAGED_WIX_TEST_ENV,
+        NEXT_PUBLIC_WIX_CLIENT_ID: 'wix-client-enabled',
+        WIX_LOYALTY_ENABLED: 'false',
+        WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET,
+      },
+    });
+    const gcWix = createWixMockRouter({
+      inMemoryCms: [],
+      couponsCreate: { id: 'cpn-gc-flag-off-1' },
+      routes: [{ match: '/stores/v2/coupons/cpn-gc-flag-off-1', method: 'PATCH', handle: {} }],
+    });
+    const gcPaidBody = JSON.stringify({
+      eventType: 'ORDER_PAID',
+      entity: {
+        id: 'ord-gc-flag-off-1',
+        paymentStatus: 'PAID',
+        buyerInfo: { email: 'buyer@example.com' },
+        lineItems: [{ catalogReference: { catalogItemId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-captain-60'] }, quantity: 1, price: 690 }],
+      },
+    });
+    const gcPaidRes = await callRaw(postPaid, '/api/wix/loyalty/webhooks/order-paid', gcPaidBody, await signCliOrderWebhook(gcPaidBody, CLAIM_SECRET, nowSec));
+    expect(gcPaidRes).toMatchObject({ status: 200, body: { action: 'loyalty-disabled', earnedIls: 0 } });
+    expect(gcWix.callsFor('/stores/v2/coupons', 'POST')).toHaveLength(1);
+    expect(gcWix.callsFor('/loyalty-accounts/')).toHaveLength(0);
+
+    const gcRevBody = JSON.stringify({
+      eventType: 'ORDER_REFUNDED',
+      entity: { id: 'ord-gc-flag-off-1', paymentStatus: 'FULLY_REFUNDED' },
+    });
+    const gcRevRes = await callRaw(postRev, '/api/wix/loyalty/webhooks/order-reversed', gcRevBody, await signCliOrderWebhook(gcRevBody, CLAIM_SECRET, nowSec));
+    expect(gcRevRes).toMatchObject({ status: 200, body: { action: 'loyalty-disabled', restoredIls: 0, revokedIls: 0 } });
+    expect(gcWix.callsFor('/stores/v2/coupons/cpn-gc-flag-off-1', 'PATCH')).toHaveLength(1);
   });
 
   it('POST /api/wix/loyalty/reconcile-holds handles cron (200/400/401), member own-contactId scoping, tx-503 fail-closed, and upstream 503', async () => {

@@ -2,9 +2,12 @@ import { extendedBookings } from '@wix/bookings';
 import { validations } from '@wix/ecom/service-plugins';
 import { auth } from '@wix/essentials';
 import { WIX_BOOKINGS_APP_ID, servicePricingFor, verifyClaimToken } from '../../shared/birthday-claim.ts';
+import { GIFT_INSTRUMENT_PRODUCT_IDS, WIX_GIFT_CARDS_APP_ID } from '../../shared/gift-instruments.ts';
 
 const STACKING_VIOLATION_DESCRIPTION =
   'לא ניתן לשלב הטבת מועדון, מבצע יום או יום הולדת עם קוד קופון. יש להסיר את הקופון כדי להמשיך (ניתן לשלם בגיפט קארד). / Crew Club, Daytime Promo, and Birthday discounts cannot be combined with promo coupons. Remove the coupon code to continue (Gift Cards remain accepted).';
+const GIFT_COUPON_VIOLATION_DESCRIPTION =
+  'לא ניתן להחיל קוד קופון על רכישת שובר טיסה או כרטיס מתנה. יש להסיר את הקופון כדי להמשיך. / Promo coupons cannot be applied to Gift Cards or Flight Gift Certificates. Remove the coupon code to continue.';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -89,7 +92,7 @@ function extractInlineClaimToken(item: unknown, claimFieldId: string): string | 
   );
 }
 
-function blockingViolation(lineItemId?: string) {
+function blockingViolation(lineItemId?: string, description = STACKING_VIOLATION_DESCRIPTION) {
   const list: Array<{
     severity: validations.Severity;
     target:
@@ -100,14 +103,14 @@ function blockingViolation(lineItemId?: string) {
     {
       severity: validations.Severity.ERROR,
       target: { other: { name: validations.NameInOther.OTHER_DEFAULT } },
-      description: STACKING_VIOLATION_DESCRIPTION,
+      description,
     },
   ];
   if (lineItemId) {
     list.push({
       severity: validations.Severity.ERROR,
       target: { lineItem: { name: validations.NameInLineItem.LINE_ITEM_DEFAULT, _id: lineItemId } },
-      description: STACKING_VIOLATION_DESCRIPTION,
+      description,
     });
   }
   return { violations: list };
@@ -143,6 +146,15 @@ validations.provideHandlers({
 
     for (const item of lineItems) {
       const lineItemId = isRecord(item) ? nonEmptyString(item._id) ?? nonEmptyString(item.id) : undefined;
+      const catalogAppId = isRecord(item) && isRecord(item.catalogReference) ? nonEmptyString(item.catalogReference.appId) : undefined;
+      const catalogItemId = isRecord(item) && isRecord(item.catalogReference) ? nonEmptyString(item.catalogReference.catalogItemId) : undefined;
+      if (
+        catalogAppId === WIX_GIFT_CARDS_APP_ID ||
+        (catalogItemId && GIFT_INSTRUMENT_PRODUCT_IDS.has(catalogItemId))
+      ) {
+        return blockingViolation(lineItemId, GIFT_COUPON_VIOLATION_DESCRIPTION);
+      }
+
       if (claimFieldId) {
         const inlineToken = extractInlineClaimToken(item, claimFieldId);
         if (inlineToken && (await hasBlockingClaimToken(inlineToken, claimSecret))) {

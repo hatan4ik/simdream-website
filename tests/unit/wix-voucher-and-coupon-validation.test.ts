@@ -10,7 +10,13 @@ import {
 } from '@/lib/wix/birthday-coupon-validation';
 import { verifiedWixEcomValidationRequest } from '@/lib/wix/birthday-pricing-provider-auth';
 import { WIX_BOOKINGS_APP_ID } from '@/lib/wix/cart-v2-shared';
-import { wixServiceIdFor } from '@/lib/wix/catalog';
+import {
+  WIX_GIFT_CARD_PRODUCT_ID,
+  WIX_GIFT_CARDS_APP_ID,
+  WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
+  WIX_STORES_APP_ID,
+  wixServiceIdFor,
+} from '@/lib/wix/catalog';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { verifyVoucherOrWixCode } from '@/lib/wix/verify-voucher-or-code';
 import { verifyWixVoucherOrCouponCode, WixVoucherVerifyUnavailableError } from '@/lib/wix/voucher-verify-server';
@@ -280,6 +286,30 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     expect(
       evaluateBirthdayCouponViolations(
         { validationInfo: { lineItems: [{ bookingAdditionalFields: [{ id: CLAIM_FIELD_ID, value: 'claim-tok' }] }], coupon: { code: '100-OFF' } } },
+        { claimFieldId: CLAIM_FIELD_ID }
+      ).violations
+    ).toHaveLength(1);
+
+    // Promo coupons are blocked on Flight Gift Certificates and Gift Cards (even with 0 bookings)
+    expect(
+      evaluateBirthdayCouponViolations(
+        {
+          validationInfo: {
+            lineItems: [{ catalogReference: { appId: WIX_STORES_APP_ID, catalogItemId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-captain-60'] } }],
+            appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }],
+          },
+        },
+        { claimFieldId: CLAIM_FIELD_ID }
+      ).violations
+    ).toHaveLength(1);
+    expect(
+      evaluateBirthdayCouponViolations(
+        {
+          validationInfo: {
+            lineItems: [{ catalogReference: { appId: WIX_GIFT_CARDS_APP_ID, catalogItemId: WIX_GIFT_CARD_PRODUCT_ID } }],
+            coupon: { code: 'SAVE15' },
+          },
+        },
         { claimFieldId: CLAIM_FIELD_ID }
       ).violations
     ).toHaveLength(1);

@@ -21,7 +21,6 @@ export {
   presentManifestWithDraft,
   resolveWixBookingTarget,
   type WixCheckoutCodeKind,
-  type WixCheckoutDraftInputs,
   type WixCheckoutDraftState,
 } from './wix-checkout-draft';
 export { resolveCheckoutMode } from './checkout-mode';

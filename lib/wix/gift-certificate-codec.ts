@@ -31,6 +31,15 @@ export interface MemberGiftCertificateRecord {
   orderNumber?: string;
 }
 
+/** Formats 8 bytes as an unambiguous Crockford Base32 `SDGC-<DUR>-<8-CHAR>` code. */
+export function formatGiftCertificateCodeFromBytes(durationMinutes: number, bytes: Uint8Array): string {
+  let suffix = '';
+  for (let i = 0; i < 8; i++) {
+    suffix += CROCKFORD_BASE32[(bytes[i] ?? 0) % CROCKFORD_BASE32.length];
+  }
+  return `SDGC-${Math.round(durationMinutes)}-${suffix}`;
+}
+
 /**
  * Generates a high-entropy, human-readable Flight Gift Certificate coupon code
  * (`SDGC-<DUR>-<8-CHAR>` using unambiguous Crockford Base32, ~40 bits entropy).
@@ -38,39 +47,125 @@ export interface MemberGiftCertificateRecord {
 export function generateGiftCertificateCode(durationMinutes: number): string {
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
-  let suffix = '';
-  for (const byte of bytes) {
-    suffix += CROCKFORD_BASE32[byte % CROCKFORD_BASE32.length];
+  return formatGiftCertificateCodeFromBytes(durationMinutes, bytes);
+}
+
+function sliceCodePoints(value: string, maxChars: number): string {
+  if (maxChars <= 0) return '';
+  return Array.from(value).slice(0, maxChars).join('');
+}
+
+function serializeOrderNoteParams(fields: {
+  pkg?: string;
+  design?: string;
+  hide?: boolean;
+  lang?: string;
+  toEmail?: string;
+  fromEmail?: string;
+  toName?: string;
+  fromName?: string;
+  msg?: string;
+}): string {
+  const params = new URLSearchParams();
+  // Essential fulfillment fields first so critical routing metadata is never truncated.
+  if (fields.pkg) params.set('pkg', fields.pkg);
+  if (fields.design) params.set('design', fields.design);
+  if (fields.hide) params.set('hide', '1');
+  if (fields.lang) params.set('lang', fields.lang);
+  if (fields.toEmail) params.set('toEmail', fields.toEmail);
+  if (fields.fromEmail) params.set('fromEmail', fields.fromEmail);
+  if (fields.toName) params.set('toName', fields.toName);
+  if (fields.fromName) params.set('fromName', fields.fromName);
+  if (fields.msg) params.set('msg', fields.msg);
+  return `${GIFT_CERT_NOTE_PREFIX}${params.toString()}]`;
+}
+
+function trimFieldToFit(
+  rawValue: string,
+  maxLength: number,
+  render: (candidate: string) => string
+): string {
+  const chars = Array.from(rawValue);
+  let lo = 0;
+  let hi = chars.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (render(chars.slice(0, mid).join('')).length <= maxLength) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
   }
-  return `SDGC-${Math.round(durationMinutes)}-${suffix}`;
+  return chars.slice(0, lo).join('').trim();
 }
 
 /**
  * Encodes compact, URL-safe Gift Certificate personalization metadata into `buyerNote`
  * so Wix eCommerce preserves it verbatim onto `order.buyerNote` for `ORDER_PAID` fulfillment.
+ * When `maxLength` is provided, trims `msg` (then names) progressively so the complete
+ * `GiftCert[...]` token including the closing `]` always fits within the byte/character budget.
  */
-export function encodeGiftCertificateOrderNote(meta: GiftCertificateOrderMeta): string {
-  const params = new URLSearchParams();
-  if (meta.packageId) params.set('pkg', meta.packageId);
-  if (meta.designId) params.set('design', meta.designId);
-  if (meta.hidePrice) params.set('hide', '1');
-  if (meta.language) params.set('lang', meta.language);
-  if (meta.recipientName?.trim()) params.set('toName', meta.recipientName.trim().slice(0, 80));
-  if (meta.recipientEmail?.trim()) params.set('toEmail', meta.recipientEmail.trim().slice(0, 120));
-  if (meta.senderName?.trim()) params.set('fromName', meta.senderName.trim().slice(0, 80));
-  if (meta.senderEmail?.trim()) params.set('fromEmail', meta.senderEmail.trim().slice(0, 120));
-  if (meta.personalMessage?.trim()) params.set('msg', meta.personalMessage.trim().slice(0, 200));
-  return `${GIFT_CERT_NOTE_PREFIX}${params.toString()}]`;
+export function encodeGiftCertificateOrderNote(meta: GiftCertificateOrderMeta, maxLength?: number): string {
+  const fields = {
+    pkg: meta.packageId,
+    design: meta.designId?.trim() || undefined,
+    hide: meta.hidePrice,
+    lang: meta.language?.trim() || undefined,
+    toEmail: meta.recipientEmail?.trim().slice(0, 120) || undefined,
+    fromEmail: meta.senderEmail?.trim().slice(0, 120) || undefined,
+    toName: meta.recipientName?.trim() ? sliceCodePoints(meta.recipientName.trim(), 80) : undefined,
+    fromName: meta.senderName?.trim() ? sliceCodePoints(meta.senderName.trim(), 80) : undefined,
+    msg: meta.personalMessage?.trim() ? sliceCodePoints(meta.personalMessage.trim(), 200) : undefined,
+  };
+
+  let encoded = serializeOrderNoteParams(fields);
+  if (maxLength === undefined || encoded.length <= maxLength) return encoded;
+
+  // 1. Trim personal message first (preserving all emails, names, and package metadata).
+  if (fields.msg) {
+    fields.msg =
+      trimFieldToFit(fields.msg, maxLength, (candidate) =>
+        serializeOrderNoteParams({ ...fields, msg: candidate || undefined })
+      ) || undefined;
+    encoded = serializeOrderNoteParams(fields);
+    if (encoded.length <= maxLength) return encoded;
+  }
+
+  // 2. If still over budget (e.g. long Hebrew/Arabic/Russian names), trim fromName then toName.
+  for (const key of ['fromName', 'toName'] as const) {
+    const current = fields[key];
+    if (!current) continue;
+    fields[key] =
+      trimFieldToFit(current, maxLength, (candidate) =>
+        serializeOrderNoteParams({ ...fields, [key]: candidate || undefined })
+      ) || undefined;
+    encoded = serializeOrderNoteParams(fields);
+    if (encoded.length <= maxLength) return encoded;
+  }
+
+  // 3. Last resort for extreme tight budgets: drop non-essential presentation hints.
+  for (const key of ['design', 'lang'] as const) {
+    if (encoded.length <= maxLength) break;
+    fields[key] = undefined;
+    encoded = serializeOrderNoteParams(fields);
+  }
+  return encoded;
 }
 
-/** Extracts structured Gift Certificate metadata previously embedded in `order.buyerNote`. */
+/**
+ * Extracts structured Gift Certificate metadata previously embedded in `order.buyerNote`.
+ * Tolerates legacy truncated notes that may be missing a closing `]`.
+ */
 export function parseGiftCertificateOrderNote(buyerNote: string | undefined): GiftCertificateOrderMeta | null {
   if (!buyerNote) return null;
   const start = buyerNote.indexOf(GIFT_CERT_NOTE_PREFIX);
   if (start < 0) return null;
   const end = buyerNote.indexOf(']', start + GIFT_CERT_NOTE_PREFIX.length);
-  if (end < 0) return null;
-  const params = new URLSearchParams(buyerNote.slice(start + GIFT_CERT_NOTE_PREFIX.length, end));
+  const raw = buyerNote.slice(
+    start + GIFT_CERT_NOTE_PREFIX.length,
+    end >= 0 ? end : buyerNote.length
+  );
+  const params = new URLSearchParams(raw);
   const matchedPkg = giftCertificatePackageById(params.get('pkg')?.trim());
   return {
     ...(matchedPkg ? { packageId: matchedPkg.id as GiftCertificatePackageId } : {}),

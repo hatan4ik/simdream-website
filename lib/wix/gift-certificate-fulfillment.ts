@@ -1,16 +1,11 @@
 import 'server-only';
 
-import { z } from 'zod';
 import {
   giftCertificateAmount,
   giftCertificatePackageById,
   type GiftCertificatePackageId,
 } from '@/lib/catalog/gift-voucher-packages';
-import { cancelResponseBody } from '@/lib/http/timeouts';
-import {
-  giftCertificatePackageIdForWixProduct,
-  wixServiceIdFor,
-} from './catalog';
+import { giftCertificatePackageIdForWixProduct, wixServiceIdFor } from './catalog';
 import {
   encodeGiftCertificateOrderNote,
   generateGiftCertificateCode,
@@ -20,13 +15,14 @@ import {
   type GiftCertificateOrderMeta,
   type MemberGiftCertificateRecord,
 } from './gift-certificate-codec';
+import {
+  deactivateWixGiftCertificateCoupon,
+  mintWixGiftCertificateCoupon,
+} from './gift-certificate-coupons';
 import { sendGiftCertificateBoardingPassEmails } from './gift-certificate-email';
 import type { WixOrderWebhookEvent } from './loyalty-webhooks';
-import { fetchManagedWixApi, getManagedWixAppCredentials, WixUpstreamError } from './managed-app-auth';
-import {
-  queryPromoLedgerItems,
-  upsertPromoLedgerEntry,
-} from './promo-traceability-ledger';
+import { getManagedWixAppCredentials, WixUpstreamError } from './managed-app-auth';
+import { queryPromoLedgerItems, upsertPromoLedgerEntry } from './promo-traceability-ledger';
 
 export {
   encodeGiftCertificateOrderNote,
@@ -37,19 +33,9 @@ export {
   type MemberGiftCertificateRecord,
 };
 
-const WIX_COUPONS_BASE_URL = 'https://www.wixapis.com/stores/v2/coupons';
-const GIFT_CERT_TTL_MS = 2 * 365 * 86_400_000;
-const DUPLICATE_COUPON_RE = /duplicate|already\s*exists|unique|conflict/i;
-const MAX_CODE_MINT_ATTEMPTS = 4;
+const GIFT_CERT_LEDGER_QUERY_LIMIT = 100;
 
-const createCouponResponseSchema = z
-  .object({
-    id: z.string().optional(),
-    coupon: z.object({ id: z.string().optional(), _id: z.string().optional() }).loose().optional(),
-  })
-  .loose();
-
-export interface IssuedGiftCertificateSummary {
+interface IssuedGiftCertificateSummary {
   orderId: string;
   packageId: GiftCertificatePackageId;
   couponId: string;
@@ -57,66 +43,6 @@ export interface IssuedGiftCertificateSummary {
   expiresAtIso: string;
   alreadyIssued: boolean;
   emailDelivered: boolean;
-}
-
-async function mintWixGiftCertificateCoupon(input: {
-  orderId: string;
-  orderNumber?: string;
-  packageId: GiftCertificatePackageId;
-  durationMinutes: number;
-  wixServiceId: string;
-  nowMs: number;
-}): Promise<{ couponId: string; code: string; expiresAtIso: string }> {
-  const expiresMs = input.nowMs + GIFT_CERT_TTL_MS;
-  const expiresAtIso = new Date(expiresMs).toISOString();
-  const orderLabel = input.orderNumber?.trim() ? `#${input.orderNumber.trim()}` : input.orderId.slice(0, 12);
-  const couponName = `Gift Cert ${input.durationMinutes}m | Order ${orderLabel}`.slice(0, 80);
-
-  for (let attempt = 0; attempt < MAX_CODE_MINT_ATTEMPTS; attempt++) {
-    const code = generateGiftCertificateCode(input.durationMinutes);
-    const specification = {
-      name: couponName,
-      code,
-      active: true,
-      startTime: String(input.nowMs),
-      expirationTime: String(expiresMs),
-      scope: {
-        namespace: 'bookings',
-        group: {
-          name: 'service',
-          entityId: input.wixServiceId,
-        },
-      },
-      percentOffRate: 100,
-      usageLimit: 1,
-      limitedToOneItem: true,
-      tags: ['gift-certificate', `pkg:${input.packageId}`, `order:${input.orderId}`],
-    };
-
-    const response = await fetchManagedWixApi(WIX_COUPONS_BASE_URL, {
-      method: 'POST',
-      body: { specification },
-      readOnly: false,
-      onError: (status, message) => new WixUpstreamError(message, status),
-    });
-
-    if (!response.ok) {
-      const errText = await response.text().catch(() => '');
-      if ((response.status === 400 || response.status === 409) && (response.status === 409 || DUPLICATE_COUPON_RE.test(errText))) {
-        continue;
-      }
-      throw new WixUpstreamError(`Wix Gift Certificate coupon creation returned HTTP ${response.status}.`, response.status);
-    }
-
-    const parsed = createCouponResponseSchema.safeParse(await response.json().catch(() => null));
-    const couponId = parsed.success ? (parsed.data.id ?? parsed.data.coupon?.id ?? parsed.data.coupon?._id ?? '').trim() : '';
-    if (!couponId) {
-      throw new WixUpstreamError('Wix Gift Certificate coupon creation returned no coupon ID.', 502);
-    }
-    return { couponId, code, expiresAtIso };
-  }
-
-  throw new WixUpstreamError('Failed to generate a unique Gift Certificate coupon code.', 409);
 }
 
 /**
@@ -147,14 +73,46 @@ export async function fulfillGiftCertificateOrderPaid(
   if (certItems.length === 0) return [];
 
   const meta = parseGiftCertificateOrderNote(event.buyerNote);
-  const existingRows = await queryPromoLedgerItems({
-    orderId: { $eq: event.orderId },
-    instrumentKind: { $eq: 'GIFT_CERTIFICATE' },
-  });
+  const existingRows = await queryPromoLedgerItems(
+    { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
+    GIFT_CERT_LEDGER_QUERY_LIMIT,
+    { strict: true }
+  );
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
+
+  const recipientName = meta?.recipientName || event.customerName || 'Captain';
+  const recipientEmail = meta?.recipientEmail?.trim().toLowerCase() || undefined;
+  const senderName = meta?.senderName || event.customerName || 'Sim Dream Guest';
+  const senderEmail = (meta?.senderEmail || event.customerEmail)?.trim().toLowerCase() || undefined;
+  const targetEmail = recipientEmail || senderEmail;
+  const isDirectToRecipient = Boolean(recipientEmail) && recipientEmail !== senderEmail;
 
   const issued: IssuedGiftCertificateSummary[] = [];
   const nowMs = now.getTime();
+
+  const dispatchBoardingPass = async (
+    code: string,
+    packageId: GiftCertificatePackageId,
+    pkg: NonNullable<ReturnType<typeof giftCertificatePackageById>>,
+    expiresAtIso: string
+  ) =>
+    sendGiftCertificateBoardingPassEmails({
+      code,
+      packageId,
+      packageTitle: pkg.title,
+      durationMinutes: pkg.durationMinutes,
+      amountIls: giftCertificateAmount(pkg),
+      hidePrice: Boolean(meta?.hidePrice),
+      expiresAtIso,
+      recipientName,
+      recipientEmail,
+      senderName,
+      senderEmail,
+      personalMessage: meta?.personalMessage,
+      orderNumber: event.orderNumber,
+      orderId: event.orderId,
+      language: meta?.language,
+    });
 
   for (const { packageId, quantity, lineIdx } of certItems) {
     const pkg = giftCertificatePackageById(packageId);
@@ -167,14 +125,32 @@ export async function fulfillGiftCertificateOrderPaid(
       if (existing) {
         const existingCode = String(existing.data.code ?? '').trim();
         const existingNotes = String(existing.data.notes ?? '');
+        const existingCouponId = parseLedgerNoteTag(existingNotes, 'couponId') ?? '';
+        const existingExpiresAt = parseLedgerNoteTag(existingNotes, 'expiresAt') ?? '';
+        let emailDelivered = false;
+        if (existingCode && parseLedgerNoteTag(existingNotes, 'emailSent') !== '1') {
+          const emailResult = await dispatchBoardingPass(existingCode, packageId, pkg, existingExpiresAt);
+          emailDelivered = isDirectToRecipient ? emailResult.recipientDelivered : emailResult.senderDelivered;
+          if (emailDelivered) {
+            await upsertPromoLedgerEntry({
+              existingItem: existing,
+              deterministicId,
+              code: existingCode,
+              instrumentKind: 'GIFT_CERTIFICATE',
+              status: 'ISSUED',
+              orderId: event.orderId,
+              notes: `${existingNotes}${existingNotes ? ';' : ''}emailSent:1`,
+            });
+          }
+        }
         issued.push({
           orderId: event.orderId,
           packageId,
-          couponId: parseLedgerNoteTag(existingNotes, 'couponId') ?? '',
+          couponId: existingCouponId,
           code: existingCode,
-          expiresAtIso: parseLedgerNoteTag(existingNotes, 'expiresAt') ?? '',
+          expiresAtIso: existingExpiresAt,
           alreadyIssued: true,
-          emailDelivered: false,
+          emailDelivered,
         });
         continue;
       }
@@ -182,17 +158,14 @@ export async function fulfillGiftCertificateOrderPaid(
       const minted = await mintWixGiftCertificateCoupon({
         orderId: event.orderId,
         orderNumber: event.orderNumber,
+        lineIdx,
+        unitIdx,
         packageId,
         durationMinutes: pkg.durationMinutes,
         wixServiceId,
         nowMs,
       });
 
-      const recipientName = meta?.recipientName || event.customerName || 'Captain';
-      const recipientEmail = meta?.recipientEmail || undefined;
-      const senderName = meta?.senderName || event.customerName || 'Sim Dream Guest';
-      const senderEmail = meta?.senderEmail || event.customerEmail || undefined;
-      const targetEmail = recipientEmail || senderEmail;
       const notes = [
         `couponId:${minted.couponId}`,
         `pkg:${packageId}`,
@@ -202,42 +175,32 @@ export async function fulfillGiftCertificateOrderPaid(
         `expiresAt:${minted.expiresAtIso}`,
       ].join(';');
 
-      await upsertPromoLedgerEntry({
+      const ledgerPayload = {
         deterministicId,
         code: minted.code,
-        instrumentKind: 'GIFT_CERTIFICATE',
-        status: 'ISSUED',
+        instrumentKind: 'GIFT_CERTIFICATE' as const,
+        status: 'ISSUED' as const,
         orderId: event.orderId,
         ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}),
         ...(event.contactId ? { customerContactId: event.contactId } : {}),
         ...(targetEmail ? { customerEmail: targetEmail } : {}),
         ...(recipientName ? { customerName: recipientName } : {}),
-        ...(senderEmail && recipientEmail && senderEmail.toLowerCase() !== recipientEmail.toLowerCase()
-          ? { referrerEmail: senderEmail }
-          : {}),
+        ...(senderEmail && recipientEmail && senderEmail !== recipientEmail ? { referrerEmail: senderEmail } : {}),
         discountIls: giftCertificateAmount(pkg),
         orderTotalIls: event.orderTotalIls ?? giftCertificateAmount(pkg),
         claimedAt: now.toISOString(),
         notes,
-      });
+      };
+      const saved = await upsertPromoLedgerEntry(ledgerPayload);
+      if (!saved) {
+        throw new WixUpstreamError('Failed to persist Gift Certificate ledger entry.', 503);
+      }
 
-      const emailResult = await sendGiftCertificateBoardingPassEmails({
-        code: minted.code,
-        packageId,
-        packageTitle: pkg.title,
-        durationMinutes: pkg.durationMinutes,
-        amountIls: giftCertificateAmount(pkg),
-        hidePrice: Boolean(meta?.hidePrice),
-        expiresAtIso: minted.expiresAtIso,
-        recipientName,
-        recipientEmail,
-        senderName,
-        senderEmail,
-        personalMessage: meta?.personalMessage,
-        orderNumber: event.orderNumber,
-        orderId: event.orderId,
-        language: meta?.language,
-      });
+      const emailResult = await dispatchBoardingPass(minted.code, packageId, pkg, minted.expiresAtIso);
+      const boardingPassDelivered = isDirectToRecipient ? emailResult.recipientDelivered : emailResult.senderDelivered;
+      if (boardingPassDelivered) {
+        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes};emailSent:1` });
+      }
 
       issued.push({
         orderId: event.orderId,
@@ -264,10 +227,11 @@ export async function revokeGiftCertificateOrderReversed(
 ): Promise<number> {
   if (!getManagedWixAppCredentials()) return 0;
 
-  const rows = await queryPromoLedgerItems({
-    orderId: { $eq: event.orderId },
-    instrumentKind: { $eq: 'GIFT_CERTIFICATE' },
-  });
+  const rows = await queryPromoLedgerItems(
+    { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
+    GIFT_CERT_LEDGER_QUERY_LIMIT,
+    { strict: true }
+  );
   let revokedCount = 0;
 
   for (const row of rows) {
@@ -276,22 +240,10 @@ export async function revokeGiftCertificateOrderReversed(
     const notes = String(row.data.notes ?? '');
     const couponId = parseLedgerNoteTag(notes, 'couponId');
     if (couponId) {
-      const response = await fetchManagedWixApi(
-        `${WIX_COUPONS_BASE_URL}/${encodeURIComponent(couponId)}`,
-        {
-          method: 'PATCH',
-          body: { specification: { active: false } },
-          readOnly: false,
-        }
-      );
-      await cancelResponseBody(response);
-      if (!response.ok && response.status !== 404) {
-        console.warn('Gift certificate coupon deactivation failed', response.status);
-        continue;
-      }
+      await deactivateWixGiftCertificateCoupon(couponId);
     }
 
-    await upsertPromoLedgerEntry({
+    const saved = await upsertPromoLedgerEntry({
       existingItem: row,
       code: String(row.data.code ?? '').trim() || undefined,
       instrumentKind: 'GIFT_CERTIFICATE',
@@ -300,6 +252,9 @@ export async function revokeGiftCertificateOrderReversed(
       reversedAt: now.toISOString(),
       notes: `${notes}${notes ? ';' : ''}revokedByOrderReversal`,
     });
+    if (!saved) {
+      throw new WixUpstreamError('Failed to persist Gift Certificate reversal in ledger.', 503);
+    }
     revokedCount += 1;
   }
 
@@ -318,11 +273,11 @@ export async function listMemberGiftCertificates(input: {
 
   const queries: Array<Promise<Array<{ id: string; data: Record<string, unknown> }>>> = [];
   if (contactId) {
-    queries.push(queryPromoLedgerItems({ customerContactId: { $eq: contactId }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }));
+    queries.push(queryPromoLedgerItems({ customerContactId: { $eq: contactId }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }, GIFT_CERT_LEDGER_QUERY_LIMIT));
   }
   if (normalizedEmail) {
-    queries.push(queryPromoLedgerItems({ customerEmail: { $eq: normalizedEmail }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }));
-    queries.push(queryPromoLedgerItems({ referrerEmail: { $eq: normalizedEmail }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }));
+    queries.push(queryPromoLedgerItems({ customerEmail: { $eq: normalizedEmail }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }, GIFT_CERT_LEDGER_QUERY_LIMIT));
+    queries.push(queryPromoLedgerItems({ referrerEmail: { $eq: normalizedEmail }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }, GIFT_CERT_LEDGER_QUERY_LIMIT));
   }
 
   let settled: Array<Array<{ id: string; data: Record<string, unknown> }>>;

@@ -6,6 +6,7 @@ import { israelTimeOf, israelToday } from '@/lib/scheduler/israel-clock';
 import { queryWixExtendedBookings } from '@/lib/wix/bookings-reader';
 import { WIX_BOOKINGS_APP_ID } from '@/lib/wix/cart-v2-shared';
 import {
+  giftCertificatePackageIdForWixProduct,
   packageIdForWixService,
   subscriptionPassIdForWixPlan,
   WIX_ADDON_PRODUCT_IDS,
@@ -114,7 +115,12 @@ function detectProductKind(
     const name = `${item.productName?.original ?? ''} ${item.productName?.translated ?? ''}`;
     if (itemId && ADDON_PRODUCT_IDS.has(itemId)) continue;
 
-    if (appId === WIX_GIFT_CARDS_APP_ID || itemId === WIX_GIFT_CARD_PRODUCT_ID || /gift\s*card|voucher|שובר/i.test(name)) {
+    if (
+      appId === WIX_GIFT_CARDS_APP_ID ||
+      itemId === WIX_GIFT_CARD_PRODUCT_ID ||
+      (itemId && giftCertificatePackageIdForWixProduct(itemId) !== null) ||
+      /gift\s*(?:card|cert)|voucher|שובר/i.test(name)
+    ) {
       found.add('voucher');
     } else if (
       Boolean(item.subscriptionInfo) ||

@@ -8,11 +8,12 @@ import { issueWingmanReferralCode } from '@/lib/wix/loyalty-referral-token';
 import { reverseOrderLoyalty, settlePaidOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import { verifyWixLoyaltyWebhookRequest } from '@/lib/wix/loyalty-webhooks';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
+import { stampContactPromoTraceability } from '@/lib/wix/promo-traceability-contacts';
 import {
   maskGiftCardCode,
   PROMO_CONTACT_FIELD_NAMES,
   PROMO_LEDGER_COLLECTION_ID,
-  stampContactPromoTraceability,
+  queryPromoLedgerItems,
   upsertPromoLedgerEntry,
 } from '@/lib/wix/promo-traceability-ledger';
 import {
@@ -530,5 +531,96 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     expect(await stampContactPromoTraceability('c-patch-500', { wingmanStatus: 'REDEEMED' })).toBe(false);
     expect(wix.callsFor('/contacts/v4/contacts/c-patch-500', 'PATCH')).toHaveLength(1);
     expect(warnSpy).toHaveBeenCalledWith('Promo traceability contact patch failed', { status: 500 });
+  });
+
+  it('updates issued GIFT_CERTIFICATE rows in place on redemption, skips GIFT_CERTIFICATE on order reversal, and supports strict query mode', async () => {
+    stubManagedWixEnv();
+    const wix = createWixMockRouter({
+      oauthToken: 'tok-gc-int',
+      inMemoryCms: [
+        cmsRow('giftcert_ord-buy-1_0_0', {
+          orderId: 'ord-buy-1',
+          orderNumber: '10400',
+          code: 'SDGC-60-9K4M7X2P',
+          instrumentKind: 'GIFT_CERTIFICATE',
+          status: 'ISSUED',
+          discountIls: 690,
+          orderTotalIls: 690,
+          notes: 'couponId:cpn-gc-1;pkg:pkg-captain-60;dur:60;emailSent:1',
+        }),
+        cmsRow('promo-other-1', {
+          orderId: 'ord-buy-1',
+          code: 'SAVE10',
+          instrumentKind: 'PROMO_COUPON',
+          status: 'REDEEMED',
+        }),
+      ],
+    });
+
+    // Redemption updates the existing ISSUED row in place without creating a duplicate ₪0 row
+    await recordOrderPaidTraceability({
+      event: makeOrderEvent({
+        orderId: 'ord-redeem-2',
+        orderNumber: '10499',
+        orderTotalIls: 0,
+        appliedCouponCodes: ['SDGC-60-9K4M7X2P'],
+        appliedCoupons: [{ code: 'SDGC-60-9K4M7X2P', name: 'Gift Cert 60m | Order #10400', amountIls: 690 }],
+      }),
+      bookingId: 'bkg-redeem-2',
+      now: NOW,
+    });
+    const certRows = wix.cmsStore.filter((r) => r.data.code === 'SDGC-60-9K4M7X2P');
+    expect(certRows).toHaveLength(1);
+    expect(certRows[0]?.id).toBe('giftcert_ord-buy-1_0_0');
+    expect(certRows[0]?.data).toMatchObject({
+      status: 'REDEEMED',
+      orderId: 'ord-buy-1',
+      orderNumber: '10400',
+      bookingId: 'bkg-redeem-2',
+      discountIls: 690,
+      orderTotalIls: 690,
+      redeemedAt: { $date: NOW.toISOString() },
+    });
+    expect(String(certRows[0]?.data.notes)).toContain('redeemedOrder:ord-redeem-2');
+
+    // Redemption when no prior ISSUED row exists creates a deterministic REDEEMED row with redeemedOrder tag
+    await recordOrderPaidTraceability({
+      event: makeOrderEvent({
+        orderId: 'ord-redeem-untracked',
+        orderTotalIls: 0,
+        appliedCouponCodes: ['SDGC-30-UNTRACKD'],
+        appliedCoupons: [{ code: 'SDGC-30-UNTRACKD', name: 'Gift Cert 30m | Manual', amountIls: 450 }],
+      }),
+      now: NOW,
+    });
+    expect(wix.cmsStore.find((r) => r.data.code === 'SDGC-30-UNTRACKD')?.data).toMatchObject({
+      instrumentKind: 'GIFT_CERTIFICATE',
+      status: 'REDEEMED',
+      discountIls: 450,
+    });
+
+    // Minimal existing GIFT_CERTIFICATE row (missing orderId/discountIls) uses fallback coupon discount
+    wix.cmsStore.push(cmsRow('giftcert_minimal', { code: 'SDGC-30-MINIMAL1', instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED' }));
+    await recordOrderPaidTraceability({
+      event: makeOrderEvent({
+        orderId: 'ord-redeem-minimal',
+        appliedCouponCodes: ['SDGC-30-MINIMAL1'],
+        appliedCoupons: [{ code: 'SDGC-30-MINIMAL1', amountIls: 450 }],
+      }),
+      now: NOW,
+    });
+    expect(rowData(wix, 'giftcert_minimal')).toMatchObject({ status: 'REDEEMED', discountIls: 450 });
+
+    // recordOrderReversedTraceability skips GIFT_CERTIFICATE rows (owned by revokeGiftCertificateOrderReversed)
+    await recordOrderReversedTraceability(makeOrderEvent({ orderId: 'ord-buy-1', eventType: 'order_refunded' }), NOW);
+    expect(rowData(wix, 'giftcert_ord-buy-1_0_0')?.status).toBe('REDEEMED');
+    expect(rowData(wix, 'promo-other-1')?.status).toBe('REVERSED');
+
+    // strict query mode rethrows upstream failures while default returns []
+    createWixMockRouter({ oauthToken: 'tok-strict', fallback: () => jsonResponse({ error: 'down' }, 503) });
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await queryPromoLedgerItems({ orderId: { $eq: 'ord-buy-1' } }, 10)).toEqual([]);
+    await expect(queryPromoLedgerItems({ orderId: { $eq: 'ord-buy-1' } }, 10, { strict: true })).rejects.toThrow();
+    warnSpy.mockRestore();
   });
 });

@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, Copy, Gift, Mail, MessageCircle, Ticket } from 'lu
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { Language } from '@/lib/i18n/translations';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
@@ -141,15 +142,19 @@ export function MemberVouchersTracker({
                     : voucher.scope === 'other'
                       ? copy.otherVoucherLabel
                       : copy.flightVoucherLabel;
+                const packageSlug = voucher.packageId
+                  ? (SIMULATOR_PACKAGES.find((p) => p.id === voucher.packageId || p.slug === voucher.packageId)?.slug ??
+                      voucher.packageId)
+                  : undefined;
                 const redeemHref =
                   voucher.scope === 'other'
                     ? ''
                     : localHref(
                         voucher.scope === 'plan'
                           ? '/subscriptions'
-                          : voucher.packageId
-                            ? `/book?package=${encodeURIComponent(voucher.packageId)}&voucher=${encodeURIComponent(voucher.code)}`
-                            : `/book?voucher=${encodeURIComponent(voucher.code)}`
+                          : packageSlug
+                            ? `/book?package=${encodeURIComponent(packageSlug)}&code=${encodeURIComponent(voucher.code)}`
+                            : `/book?code=${encodeURIComponent(voucher.code)}`
                       );
                 const shareText = voucher.status === 'ACTIVE' ? buildShareText(voucher) : '';
                 const waHref = shareText ? `https://wa.me/?text=${encodeURIComponent(shareText)}` : '';
