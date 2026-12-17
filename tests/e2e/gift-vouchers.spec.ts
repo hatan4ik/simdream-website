@@ -200,4 +200,55 @@ test.describe('gift vouchers', () => {
     });
     expect(body).not.toHaveProperty('packageId');
   });
+
+  test('switches all 7 boarding pass certificate palettes without altering package price and toggles Hide Price cleanly', async ({
+    page,
+    vouchers,
+  }) => {
+    await vouchers.goto();
+    await vouchers.tier(/90-Min Captains’ Challenge/).click();
+    await vouchers.fill(ORDER);
+
+    const pass = page.locator('[data-boarding-pass-certificate]');
+    await expect(pass).toHaveAttribute('data-boarding-pass-certificate', 'skyline');
+    await expect(pass.locator('[data-certificate-value]')).toContainText(ilsPattern(850));
+
+    for (const [id, colour] of [
+      ['ivory', 'Ivory'],
+      ['moonlight', 'Moonlight'],
+      ['aurora', 'Aurora'],
+      ['sunset', 'Sunset Copper'],
+      ['dusk', 'Dusk Gold'],
+      ['pearl', 'Pearl'],
+      ['skyline', 'Skyline Blue'],
+    ] as const) {
+      const swatch = page.getByRole('radio', { name: `Choose boarding pass colour: ${colour}` });
+      await swatch.click();
+      await expect(swatch).toHaveAttribute('aria-checked', 'true');
+      await expect(pass).toHaveAttribute('data-boarding-pass-certificate', id);
+      // Unlike monetary gift cards, picking a boarding pass palette never changes the flight package price.
+      await expect(vouchers.submit()).toHaveText(ilsPattern(850));
+    }
+
+    await page.getByRole('radio', { name: 'Choose boarding pass colour: Dusk Gold' }).click();
+    const hidePrice = page.getByTestId('gift-hide-price');
+    await expect(hidePrice).not.toBeChecked();
+    await hidePrice.check();
+
+    await expect(pass).toHaveAttribute('data-hide-price', 'true');
+    await expect(pass.locator('[data-certificate-value]')).toHaveCount(0);
+    await expect(pass.locator('[data-certificate-value-hidden]')).toContainText(/All-Inclusive/i);
+    await expect(vouchers.submit()).toHaveText(ilsPattern(850));
+
+    const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
+    await vouchers.submit().click();
+    const body = (await checkoutResponse).request().postDataJSON();
+    expect(body).toMatchObject({
+      kind: 'voucher',
+      amountIls: 850,
+      packageId: 'pkg-ultimate-90',
+      certificateDesignId: 'dusk',
+      hidePrice: true,
+    });
+  });
 });

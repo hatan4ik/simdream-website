@@ -13,6 +13,7 @@ import {
   type GiftCertificatePackageId,
 } from '@/lib/catalog/gift-voucher-packages';
 import {
+  DEFAULT_CERTIFICATE_DESIGN_ID,
   DEFAULT_GIFT_CARD_DESIGN_ID,
   GIFT_CARD_DESIGNS,
   getGiftCardDesign,
@@ -72,6 +73,10 @@ export function useVoucherCheckout() {
     DEFAULT_GIFT_CERTIFICATE_AMOUNT
   );
   const [deliveryMethod, setDeliveryMethod] = useState<'direct' | 'print'>('direct');
+  const [certificateDesignId, setCertificateDesignId] = useState<GiftCardDesignId>(
+    DEFAULT_CERTIFICATE_DESIGN_ID
+  );
+  const [hidePrice, setHidePrice] = useState(false);
   const [giftCardDesignId, setGiftCardDesignId] = useState<GiftCardDesignId>(INITIAL_GIFT_CARD_DESIGN_ID);
 
   // Real names are the buyer's to type; the preview shows a labelled sample until they do (never a pre-filled value).
@@ -164,6 +169,7 @@ export function useVoucherCheckout() {
     if (design) setGiftCardDesignId(design.id);
   };
 
+  const handleSelectCertificateDesign = (designId: GiftCardDesignId) => setCertificateDesignId(designId);
   const handleSelectGiftCardDesign = (designId: GiftCardDesignId) => setGiftCardDesignId(designId);
 
   const inFlightRef = useRef(false);
@@ -216,6 +222,10 @@ export function useVoucherCheckout() {
 
       if (giftMode === 'certificate' && activeTierObj) {
         payload.packageId = activeTierObj.packageId;
+        payload.certificateDesignId = certificateDesignId;
+        if (hidePrice) {
+          payload.hidePrice = true;
+        }
       }
       if (giftMode === 'card') {
         payload.giftCardDesignId = giftCardDesignId;
@@ -267,6 +277,9 @@ export function useVoucherCheckout() {
     selectedGiftCardAmount,
     deliveryMethod,
     setDeliveryMethod,
+    certificateDesignId,
+    hidePrice,
+    setHidePrice,
     giftCardDesignId,
     recipientName,
     setRecipientName,
@@ -294,6 +307,7 @@ export function useVoucherCheckout() {
     selectCertificateFormat,
     selectGiftCardFormat,
     handleSelectCertificateTier,
+    handleSelectCertificateDesign,
     handleSelectCardPreset,
     handleSelectGiftCardDesign,
     consent,

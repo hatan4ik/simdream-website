@@ -29,6 +29,9 @@ export default function GiftVouchersPage() {
     selectedGiftCardAmount,
     deliveryMethod,
     setDeliveryMethod,
+    certificateDesignId,
+    hidePrice,
+    setHidePrice,
     giftCardDesignId,
     recipientName,
     setRecipientName,
@@ -56,6 +59,7 @@ export default function GiftVouchersPage() {
     selectCertificateFormat,
     selectGiftCardFormat,
     handleSelectCertificateTier,
+    handleSelectCertificateDesign,
     handleSelectCardPreset,
     handleSelectGiftCardDesign,
     consent,
@@ -132,6 +136,10 @@ export default function GiftVouchersPage() {
               giftMode={giftMode}
               activeAmount={activeAmount}
               activeTierObj={activeTierObj}
+              certificateDesignId={certificateDesignId}
+              onSelectCertificateDesign={handleSelectCertificateDesign}
+              hidePrice={hidePrice}
+              onToggleHidePrice={setHidePrice}
               giftCardDesignId={giftCardDesignId}
               onSelectGiftCardDesign={handleSelectGiftCardDesign}
               recipientName={recipientName}

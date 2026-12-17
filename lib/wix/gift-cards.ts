@@ -132,6 +132,8 @@ export interface WixGiftCardCheckoutInput {
   personalMessage?: string;
   packageId?: string;
   giftCardDesignId?: GiftCardDesignId;
+  certificateDesignId?: GiftCardDesignId;
+  hidePrice?: boolean;
   consent?: VoucherCheckoutConsent;
 }
 
@@ -208,13 +210,21 @@ export async function createWixGiftCardCheckout(
     catalogOptions.message = input.personalMessage.trim();
   }
 
-  const consentNote = input.consent
+  const baseConsentNote = input.consent
     ? buildWixConsentNote({
         language: input.consent.language,
         confirmedAtIso: input.consent.acceptedAt,
         birthday: null,
       })
     : undefined;
+  const certificateMeta =
+    matchedPkg && (input.certificateDesignId || input.hidePrice)
+      ? `Boarding pass: ${input.certificateDesignId ?? 'skyline'}${input.hidePrice ? ' (hide price)' : ''}`
+      : undefined;
+  const consentNote =
+    baseConsentNote && certificateMeta
+      ? `${baseConsentNote} | ${certificateMeta}`
+      : baseConsentNote ?? certificateMeta;
 
   const { cartId, url } = await createWixCartHostedCheckout({
     catalogItems: [wixCatalogLineItem(WIX_GIFT_CARDS_APP_ID, productId, catalogOptions)],

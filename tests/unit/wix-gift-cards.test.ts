@@ -153,6 +153,23 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(note).toContain(`legal documents ${LEGAL_DOCUMENT_VERSION}`);
     expect(note).toContain('page language he');
 
+    // Flight certificate with custom boarding pass palette & hidePrice records both in the cart note.
+    vi.restoreAllMocks();
+    const { fetchWithAuthMock: certPatchMock } = mockGiftCardClient('cart-cert-dusk');
+    const certRes = await checkoutPost(
+      voucherReq({
+        amountIls: 690,
+        packageId: 'pkg-captain-60',
+        giftCardDesignId: undefined,
+        certificateDesignId: 'dusk',
+        hidePrice: true,
+      })
+    );
+    expect(certRes.status).toBe(201);
+    const certNote = JSON.parse(String((certPatchMock.mock.calls[0]?.[1] as { body: string }).body)).cart.note as string;
+    expect(certNote).toMatch(/^Sim Dream checkout confirmation:/);
+    expect(certNote).toContain('Boarding pass: dusk (hide price)');
+
     vi.restoreAllMocks();
     const wixPostSpy = vi.spyOn(clientModule, 'wixPost');
     const missingRes = await checkoutPost(voucherReq({ consent: undefined }));
