@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.87.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.87.0) — 2026-12-17
+
+#### Features
+
+- **gifts:** show calculated +2 year validity date on flight gift certificate boarding pass (#756) (57b35b2)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.87.0).
+
 ### [v1.86.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.86.0) — 2026-12-17
 
 #### Features
