@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.83.0](https://github.com/hatan4ik/simdream-website/compare/v1.82.2...v1.83.0) (2026-12-17)
+
+
+### Features
+
+* **gifts,wix:** price-locked Wix Coupons V2 gift certificates (30/60/90/120m), SDGC-* flow & /gifts UI ([#738](https://github.com/hatan4ik/simdream-website/issues/738)) ([99d4ea7](https://github.com/hatan4ik/simdream-website/commit/99d4ea7450355aab760e51f25691bda95769ea7d))
+
 ## [1.82.2](https://github.com/hatan4ik/simdream-website/compare/v1.82.1...v1.82.2) (2026-12-17)
 
 
