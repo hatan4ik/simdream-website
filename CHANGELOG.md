@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.82.2](https://github.com/hatan4ik/simdream-website/compare/v1.82.1...v1.82.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **wix:** keep lib/wix/http.ts CLI-safe without server-only for wix:check-blog-languages ([#741](https://github.com/hatan4ik/simdream-website/issues/741)) ([358e8b8](https://github.com/hatan4ik/simdream-website/commit/358e8b845f5e541ab012a0707a45321dcac359fd))
+
 ## [1.82.1](https://github.com/hatan4ik/simdream-website/compare/v1.82.0...v1.82.1) (2026-12-17)
 
 
