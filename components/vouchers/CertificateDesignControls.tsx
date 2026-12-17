@@ -38,10 +38,11 @@ export function CertificateDesignControls({
   };
 
   return (
-    <div className="mt-4 rounded-2xl bg-slate-900/80 border border-slate-800 p-4 space-y-3.5">
-      <div className="@container">
-        <div className="flex items-center justify-between gap-2 mb-2">
+    <div className="mt-4 rounded-2xl bg-slate-900/80 border border-slate-800 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="@container flex-1 min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-2">
           <span className="text-xs font-medium text-slate-300">{pickerLabel}</span>
+          <span aria-hidden="true" className="text-slate-600">·</span>
           <span className="text-xs font-semibold text-white">{t.vouchers[selected.nameKey]}</span>
         </div>
         <div

@@ -43,36 +43,47 @@ export function VoucherLivePreview({
 }: VoucherLivePreviewProps) {
   const { t } = useLanguage();
 
-  return (
-    /* Live preview: beside the form on desktop (right column, sticky), between step 1 and step 2 on phones. */
-    <div data-voucher-preview className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-6 lg:self-start lg:sticky lg:top-24">
-      <div className="text-xs font-mono text-slate-400 mb-3 flex items-center gap-2">
-        <Award className="w-4 h-4 text-amber-400" aria-hidden="true" />
-        <span>
-          {giftMode === 'certificate' ? t.vouchers.livePreviewTitle : t.vouchers.cardPreviewTitle}
-        </span>
-      </div>
+  const isCertificate = giftMode === 'certificate';
 
-      {giftMode === 'certificate' ? (
-        /* Official Boarding Pass Gift Certificate Preview (Captain's Editorial Split-Card) */
-        <div>
-          <BoardingPassCertificate
-            designId={certificateDesignId}
-            activeAmount={activeAmount}
-            activeTierObj={activeTierObj}
-            recipientName={recipientName}
-            senderName={senderName}
-            personalMessage={personalMessage}
-            hidePrice={hidePrice}
-          />
-          <CertificateDesignControls
-            selectedDesignId={certificateDesignId}
-            onSelectDesign={onSelectCertificateDesign}
-            hidePrice={hidePrice}
-            onToggleHidePrice={onToggleHidePrice}
-          />
+  return (
+    /* Live preview: full-width horizontal showcase directly under packages for Flight Certificates;
+       beside the form on desktop (right column, sticky) for Monetary Gift Cards. */
+    <div
+      data-voucher-preview
+      className={
+        isCertificate
+          ? 'lg:col-span-12 lg:mt-8'
+          : 'lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-6 lg:self-start lg:sticky lg:top-24'
+      }
+    >
+      <div className={isCertificate ? 'max-w-[56rem] mx-auto w-full' : undefined}>
+        <div className="text-xs font-mono text-slate-400 mb-3 flex items-center gap-2">
+          <Award className="w-4 h-4 text-amber-400" aria-hidden="true" />
+          <span>
+            {isCertificate ? t.vouchers.livePreviewTitle : t.vouchers.cardPreviewTitle}
+          </span>
         </div>
-      ) : (
+
+        {isCertificate ? (
+          /* Official Horizontal Boarding Pass Gift Certificate Preview (Captain's Editorial Split-Card) */
+          <div>
+            <BoardingPassCertificate
+              designId={certificateDesignId}
+              activeAmount={activeAmount}
+              activeTierObj={activeTierObj}
+              recipientName={recipientName}
+              senderName={senderName}
+              personalMessage={personalMessage}
+              hidePrice={hidePrice}
+            />
+            <CertificateDesignControls
+              selectedDesignId={certificateDesignId}
+              onSelectDesign={onSelectCertificateDesign}
+              hidePrice={hidePrice}
+              onToggleHidePrice={onToggleHidePrice}
+            />
+          </div>
+        ) : (
         /* Flexible Monetary Gift Card Preview */
         <div className="rounded-3xl bg-slate-900/80 border border-slate-800 overflow-clip relative">
           <GiftCardDesignPicker
@@ -149,7 +160,8 @@ export function VoucherLivePreview({
             </div>
           </div>
         </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

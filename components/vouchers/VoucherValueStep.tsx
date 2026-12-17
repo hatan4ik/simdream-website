@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { Info } from 'lucide-react';
+import type { SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import {
@@ -18,6 +20,8 @@ interface VoucherValueStepProps {
   voucherTiers: VoucherTierOption[];
   onSelectCardPreset: (amount: number) => void;
   onSelectCertificateTier: (amount: number) => void;
+  onOpenTierInfo: (pkg: SimulatorPackage) => void;
+  whatIncludedLabel: string;
 }
 
 /** Step 1 of `/gifts`: select a Gift Card preset balance or a named Flight Certificate tier. */
@@ -29,6 +33,8 @@ export function VoucherValueStep({
   voucherTiers,
   onSelectCardPreset,
   onSelectCertificateTier,
+  onOpenTierInfo,
+  whatIncludedLabel,
 }: VoucherValueStepProps) {
   const { t, isRTL } = useLanguage();
 
@@ -91,63 +97,86 @@ export function VoucherValueStep({
     );
   }
 
-  /* Certificate step 1: choose a named flight package or a custom value. */
+  /* Certificate step 1: full-width 4-card flight package strip, each with a `(i)` mission blueprint trigger. */
   return (
     <div
       data-voucher-section="value"
-      className="lg:col-span-7 bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8"
+      className="lg:col-span-12 bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8"
     >
       <div className="flex items-center gap-3 mb-6">
-        <div data-voucher-step-badge className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 font-bold text-sm">
+        <div data-voucher-step-badge className="w-8 h-8 shrink-0 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 font-bold text-sm">
           1
         </div>
-        <div>
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-white">{t.vouchers.selectTierTitle}</h2>
           <p className="text-xs text-slate-400">{t.vouchers.selectTierSubtitle}</p>
         </div>
       </div>
 
-      {/* Certificate Mission Tiers (Always accessible so buyers can pick a package or switch) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+      {/* 4-column horizontal package cards on desktop with dedicated (i) mission info buttons */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {voucherTiers.map((tier) => {
           const isSelected =
             giftMode === 'certificate' && selectedCertificateAmount === tier.amount;
           return (
-            <button
-              type="button"
-              key={tier.amount}
-              onClick={() => onSelectCertificateTier(tier.amount)}
-              aria-pressed={isSelected}
-              className={`p-4 rounded-xl border text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 relative ${
+            <div
+              key={tier.packageId}
+              className={`relative rounded-xl border transition-colors flex flex-col justify-between ${
                 isSelected
-                  ? 'bg-sky-500/15 border-sky-500'
+                  ? 'bg-sky-500/15 border-sky-400 ring-2 ring-sky-400'
                   : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
               }`}
             >
               {tier.popular && (
-                <span className="absolute -top-2.5 end-3 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-semibold text-xs">
+                <span className="pointer-events-none absolute -top-2.5 start-3 z-10 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-semibold text-xs leading-tight">
                   {t.vouchers.popularBadge}
                 </span>
               )}
-              <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                <div className="text-xl font-bold text-white tabular-nums" dir="ltr">
-                  {formatCurrency(tier.amount)}
+
+              <button
+                type="button"
+                data-certificate-tier={tier.packageId}
+                onClick={() => onSelectCertificateTier(tier.amount)}
+                aria-pressed={isSelected}
+                className="flex-1 w-full p-4 text-start flex flex-col justify-between gap-2.5 rounded-xl cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+              >
+                <div className="space-y-1.5 pe-10">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <span className="text-xl font-bold text-white tabular-nums" dir="ltr">
+                      {formatCurrency(tier.amount)}
+                    </span>
+                    <span
+                      className="rounded-md bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-[11px] font-mono font-semibold text-sky-300 tabular-nums"
+                      dir="ltr"
+                    >
+                      {tier.durationMinutes}m
+                    </span>
+                  </div>
+                  <div className="text-sm text-white font-semibold leading-snug">{tier.label}</div>
+                  <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">
+                    {tier.description}
+                  </p>
                 </div>
-                <span
-                  className="rounded-md bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-[11px] font-mono font-semibold text-sky-300 tabular-nums"
-                  dir="ltr"
-                >
-                  {tier.durationMinutes}m
-                </span>
-              </div>
-              <div className="text-sm text-white font-semibold mb-1.5">{tier.label}</div>
-              <p className="text-xs text-slate-400 leading-relaxed line-clamp-3 mb-2">
-                {tier.description}
-              </p>
-              <div className="text-[11px] font-medium text-sky-400">
-                {t.vouchers.observersIncluded}
-              </div>
-            </button>
+
+                <div className="pt-2.5 border-t border-slate-800/80 text-[11px] font-medium text-sky-400">
+                  {t.vouchers.observersIncluded}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                data-package-info={tier.packageId}
+                onClick={() => onOpenTierInfo(tier.pkg)}
+                aria-label={`${whatIncludedLabel}: ${tier.pkg.title}`}
+                className={`absolute top-2.5 end-2.5 z-10 inline-flex size-9 items-center justify-center rounded-lg border transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  isSelected
+                    ? 'border-sky-400/40 bg-slate-950/70 text-sky-200 hover:border-sky-300 hover:text-white'
+                    : 'border-slate-700 bg-slate-900/80 text-sky-300 hover:border-sky-400/60 hover:text-white'
+                }`}
+              >
+                <Info className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
           );
         })}
       </div>
