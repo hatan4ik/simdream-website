@@ -15,10 +15,12 @@ export default async function ProPage() {
     getServerNamespaceCopy('subscription-passes', initialLanguage),
   ]);
   return (
-    <ProSessionsView
-      initialLanguage={initialLanguage}
-      initialCopy={initialCopy}
-      initialPassesCopy={initialPassesCopy}
-    />
+    <div data-typography="technical">
+      <ProSessionsView
+        initialLanguage={initialLanguage}
+        initialCopy={initialCopy}
+        initialPassesCopy={initialPassesCopy}
+      />
+    </div>
   );
 }

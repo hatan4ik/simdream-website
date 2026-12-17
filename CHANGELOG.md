@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.82.0](https://github.com/hatan4ik/simdream-website/compare/v1.81.0...v1.82.0) (2026-12-17)
+
+
+### Features
+
+* **i18n,ui:** native FAA ground-school localization across 7 locales & self-hosted Hebrew web fonts ([#733](https://github.com/hatan4ik/simdream-website/issues/733)) ([dd2f4b1](https://github.com/hatan4ik/simdream-website/commit/dd2f4b1bf5dc33ed5cfad68d93e53a270f2c5fb8))
+
 ## [1.81.0](https://github.com/hatan4ik/simdream-website/compare/v1.80.4...v1.81.0) (2026-12-17)
 
 

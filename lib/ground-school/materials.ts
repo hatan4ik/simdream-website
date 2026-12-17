@@ -15,7 +15,7 @@ interface GroundSchoolFaaReference {
 }
 
 /**
- * Structured FAA Reading Assignments derived from the programme study sheets:
+ * Structured FAA Reading Assignments derived from the program study sheets:
  * Core Aeronautical Knowledge modules plus optional CFI Fundamentals of Instructing (FOI) track.
  */
 export const GROUND_SCHOOL_READING_ASSIGNMENTS: readonly GroundSchoolReadingAssignment[] = [
@@ -67,7 +67,7 @@ export const GROUND_SCHOOL_READING_ASSIGNMENTS: readonly GroundSchoolReadingAssi
     topics: [
       'Night operations & navigation aids',
       'Logbook entries and certificate endorsements',
-      'IACRA application, NASA ASRS reporting & stage knowledge exam',
+      'IACRA application, NASA ASRS reporting & internal stage check / FAA Knowledge Test prep',
     ],
     references: [
       'AC 61-65H — Certification: Pilots and Flight & Ground Instructors',
@@ -103,11 +103,11 @@ export const GROUND_SCHOOL_READING_ASSIGNMENTS: readonly GroundSchoolReadingAssi
     id: 'foi-3',
     track: 'cfi-foi',
     stageLabel: 'CFI Track · Stage 1 (FOI)',
-    lessonLabel: 'FOI Ground Lesson 3 · Risk Management, Planning & Stage Exam',
+    lessonLabel: 'FOI Ground Lesson 3 · Risk Management, Planning & Stage Check',
     topics: [
       'Techniques of flight instruction and risk management',
       'Planning instructional activity',
-      'Stage 1 FOI exam readiness',
+      'Stage 1 FOI practice check & FAA FOI Knowledge Test readiness',
     ],
     references: ['FAA-H-8083-9B (Aviation Instructor’s Handbook) — Chapters 1, 7 & 9'],
   },

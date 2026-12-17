@@ -7,5 +7,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function GroundSchoolPage() {
-  return <GroundSchoolView />;
+  return (
+    <div data-typography="technical">
+      <GroundSchoolView />
+    </div>
+  );
 }
