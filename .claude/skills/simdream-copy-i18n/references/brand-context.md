@@ -1,6 +1,6 @@
 # SimDream Brand Context, Ground-Truth Fact Sheet & Voice Matrix
 
-> **Fact-Lock Rule:** Always derive prices, durations, and percentages from the live code registries (`lib/catalog/flight-catalog.ts`, `lib/data/subscription-passes.ts`, `lib/catalog/gift-card-designs.ts`, `lib/config/facility-info.ts`, `lib/discounts/birthday/constants.ts`, `lib/legal/policy-constants.ts`). Use this file as the verification anchor so copy never hallucinates outdated numbers or forbidden promises.
+> **Fact-Lock Rule:** Always derive prices, durations, and percentages from the live code registries (`lib/catalog/flight-catalog.ts`, `lib/data/subscription-passes.ts`, `lib/catalog/gift-card-designs.ts`, `lib/catalog/gift-voucher-packages.ts`, `lib/ground-school/`, `lib/config/facility-info.ts`, `lib/discounts/birthday/constants.ts`, `lib/legal/policy-constants.ts`). Use this file as the verification anchor so copy never hallucinates outdated numbers or forbidden promises.
 
 ---
 
@@ -22,7 +22,8 @@ Never duplicate or guess prices, durations, denominations, percentages, hours, p
 | :--- | :--- | :--- |
 | **Flight Packages, Add-ons & Tier Bump-Up** | `lib/catalog/flight-catalog.ts` | **20** add-ons (`19` consumer + `1` Fear of Flying native `addon-cbt-therapist`, `+₪350`). Keep PRO strictly `addons = []` and Fear of Flying free of recreational add-ons (CBT Co-Lead only). Keep Corporate B2B on `/workshops` only (never consumer `/book`). Note promo windows and birthday/loyalty exclusions directly from the catalog. |
 | **Flight Tracks (Subscriptions)** | `lib/data/subscription-passes.ts` | **Consumer (`/subscriptions`, `/experiences`)**: **NEVER** use airline interview/assessment/SOP/QRH/V1/Raw Data/ATPL terms. **PRO**: `/pro` only. **Validity phrasing**: disclose 12-month commercial validity **only** in the billing FAQ — never lead marketing headlines or bullet lists with expiry pressure. |
-| **Gift Certificates & Digital Gift Cards** | `lib/catalog/gift-card-designs.ts` | Derive all certificate prices and stored-value denominations from the registry; follow the Canonical Gift Taxonomy below. |
+| **Gift Certificates & Digital Gift Cards** | `lib/catalog/gift-voucher-packages.ts` & `lib/catalog/gift-card-designs.ts` | Derive all 4 price-locked `30/60/90/120m` `SDGC-*` Flight Gift Certificate tiers (`₪450 / ₪690 / ₪850 / ₪1,200`) and 7 stored-value Digital Gift Card denominations (`₪50–₪1,000`) from the registries; follow the Canonical Gift Taxonomy below. |
+| **FAA Ground School** | `lib/ground-school/{constants,curriculum,materials}.ts` | Derive tuition (`₪5,400`), `60` classroom hours (`GL1–GL16`, 8-week cohort aligned 1:1 with FAA PHAK Ch. 1–17 `FAA-H-8083-25C`), and rating-tiered FAA reference library (`private`/`instrument`/`commercial`/`cfi`) from the registry; never imply FAA licensing or CAAI/EASA certification. |
 | **Birthday Discount** | `lib/discounts/birthday/constants.ts` | Recreational only; verify eligible packages, percentages, eligibility window (relative to the **flight date**), and pilot age bounds from constants. |
 | **Facility Details & Hours** | `lib/config/facility-info.ts` | Derive street address, transit directions, phone, email, and operating hours (advance booking required) from the registry. |
 | **Operational, Age, Reschedule & Refund Policies** | `lib/legal/policy-constants.ts` | Derive pilot/cardholder age rules, arrival buffer, late-arrival rules, free-reschedule cutoff, late-reschedule fee, and refund eligibility (`/refund` unlisted form only) from constants. |

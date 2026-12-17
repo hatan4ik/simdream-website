@@ -10,7 +10,7 @@ description: >-
 
 # SimDream Wave Audit, FAANG Slimming & GitOps Playbook
 
-Authoritative runbook for recurring audit, bug-closing, code/test-slimming, docs-sync, and PR-monitoring waves on **Sim Dream LTD** (`simdream.co.il`). `AGENTS.md` remains the master contract; this skill encodes the verified operational discipline built across Waves 1–11.
+Authoritative runbook for recurring audit, bug-closing, code/test-slimming, docs-sync, and PR-monitoring waves on **Sim Dream LTD** (`simdream.co.il`). `AGENTS.md` remains the master contract; this skill encodes the verified operational discipline built across Waves 1–13+.
 
 ## 1. Choose the Operating Mode
 
@@ -38,7 +38,7 @@ Pick the mode that matches the user's request:
 
 ## 2. Hard SimDream Guardrails
 
-- **Library & Worker Discipline:** Default to **0 new runtime dependencies** (`8` direct deps are optimal for this `~6.25 MiB` Cloudflare Worker under the `14.00 MiB` cap). Never add `@sendgrid/mail`, Wix server SDKs (`@wix/bookings`, `@wix/ecom`, `@wix/loyalty`), `date-fns`/`luxon`, `react-hook-form`, or `i18next`. Only propose a library if it deletes `>= 150` lines without bloating the Worker or breaking `workerd` isolation.
+- **Library & Worker Discipline:** Default to **0 new runtime dependencies** (`8` direct deps are optimal for this `~6.30 MiB` Cloudflare Worker under the `14.00 MiB` cap). Never add `@sendgrid/mail`, Wix server SDKs (`@wix/bookings`, `@wix/ecom`, `@wix/loyalty`), `date-fns`/`luxon`, `react-hook-form`, or `i18next`. Only propose a library if it deletes `>= 150` lines without bloating the Worker or breaking `workerd` isolation.
 - **Budgets & Hygiene:** Every touched source file `<= 400` lines; `AGENTS.md <= 12,288 B`; `docs/STATE.md <= 6,144 B`; `0` unused exports (`npm run check:unused-exports`); `0` `waitForTimeout`; `0` axe violations; one-word `SimDream` customer branding; zero `"Wix"` in customer copy outside `/privacy-policy`.
 - **Dual-Agent Sync:** Whenever any file under `.agents/skills/simdream-*` or `.agents/rule-sources/` changes, run `npm run agents:sync` and verify `npm run agents:verify` + `npx vitest run tests/unit/repo-and-qa-hygiene.test.ts` before pushing.
 - **Wix Safety:** Only **SimDream-Staging** (`317b0c6d-6608-499a-bb3c-b1c37650e460`) is writable, always via `wix_mcp` tools (never raw `curl` to `wixapis.com`). Live `simdream.co.il` and retired `4c5e1c7a-163c-48ce-8278-cdc42e4deed4` are read-only/forbidden.
