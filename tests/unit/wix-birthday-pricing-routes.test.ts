@@ -304,6 +304,7 @@ describe('POST /api/wix/birthday-pricing/v1/calculate-price', () => {
     pricing.calculate.mockResolvedValue({ ok: true, calculatedPrice: 807, birthdayApplied: true });
     const response = await readJson<{ calculatedPrice: number }>(await postCalc());
     expect(response).toMatchObject({ status: 200, body: { calculatedPrice: 807 } });
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(pricing.calculate).toHaveBeenCalledWith(booking, { config });
   });
 
@@ -327,11 +328,17 @@ describe('POST /api/wix/birthday-pricing/v1/calculate-price', () => {
       setup: () => { pricing.verifyBooking.mockResolvedValue({}); pricing.calculate.mockRejectedValue(new Error('offline')); },
       status: 503, error: 'Pricing provider is temporarily unavailable.',
     },
+    {
+      name: 'non-Error calculator throw',
+      setup: () => { pricing.verifyBooking.mockResolvedValue({}); pricing.calculate.mockRejectedValue('offline-raw'); },
+      status: 503, error: 'Pricing provider is temporarily unavailable.',
+    },
     { name: 'missing provider config', setup: () => { pricing.getConfig.mockReturnValue(null); }, status: 503, error: 'Pricing provider is not configured.' },
   ])('maps $name to HTTP $status', async ({ setup, status, error }) => {
     setup();
     const response = await readJson<{ error: string; calculatedPrice?: number }>(await postCalc('signed'));
     expect(response).toMatchObject({ status, body: { error } });
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(response.body.calculatedPrice).toBeUndefined();
   });
 

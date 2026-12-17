@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { importHmacKey, signHmacSha256, verifyHmacSha256 } from '@/lib/security/web-crypto';
+import { hmacSha256Hex, importHmacKey, signHmacSha256, verifyHmacSha256 } from '@/lib/security/web-crypto';
 import { decodeBase64Url, encodeBase64Url } from './birthday-pricing-claim';
 
 export const WINGMAN_REFERRAL_CODE_PREFIX = 'CREW-REF-';
@@ -82,4 +82,10 @@ export async function verifyWingmanReferralCode(
   } catch {
     return null;
   }
+}
+
+/** Derives a keyed HMAC-SHA-256 Wingman friend coupon code (`WINGMAN-<8-HEX>`). */
+export async function deriveWingmanCouponCode(canonicalFriendEmail: string, secret: string): Promise<string> {
+  const hex = await hmacSha256Hex(secret, `wingman-coupon:${canonicalFriendEmail}`);
+  return `WINGMAN-${hex.slice(0, 8).toUpperCase()}`;
 }

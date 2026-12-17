@@ -99,7 +99,7 @@ async function handleCheckout(req: NextRequest) {
   const pass = findSubscriptionPassMeta(planId as SubscriptionPassId);
   if (!pass) {
     return NextResponse.json(
-      { error: 'Unknown or invalid subscription pass id', planId },
+      { error: 'Unknown or invalid subscription pass id' },
       { status: 400, headers: PRIVATE_NO_STORE }
     );
   }
@@ -136,7 +136,10 @@ async function handleCheckout(req: NextRequest) {
       wixConnected = true;
     }
   } catch (err) {
-    console.warn('[subscriptions:checkout] Wix Pricing Plans redirect generation failed:', err);
+    console.warn(
+      '[subscriptions:checkout] Wix Pricing Plans redirect generation failed:',
+      err instanceof Error ? err.name : 'unknown'
+    );
   }
 
   // Graceful fallback to Captain Dispatch if the plan is not yet configured or published on Wix

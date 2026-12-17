@@ -65,7 +65,7 @@ import {
   upsertWixWingmanFriendContact,
 } from '@/lib/wix/loyalty-referral-contacts';
 import { sendWingmanGiftCardEmail } from '@/lib/wix/loyalty-referral-email';
-import { issueWingmanReferralCode, verifyWingmanReferralCode, WINGMAN_REFERRAL_CODE_PREFIX } from '@/lib/wix/loyalty-referral-token';
+import { deriveWingmanCouponCode, issueWingmanReferralCode, verifyWingmanReferralCode, WINGMAN_REFERRAL_CODE_PREFIX } from '@/lib/wix/loyalty-referral-token';
 import {
   extractReferrerContactId,
   fetchWixReferralContact,
@@ -73,6 +73,7 @@ import {
   queryUsedWingmanCouponIds,
   searchPaidWixOrders,
   searchUsedWingmanPaidOrders,
+  sha256Hex12,
 } from '@/lib/wix/loyalty-referral-wix';
 import { reverseOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import { fetchManagedWixApi, resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
@@ -650,6 +651,10 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     const wix = createWixMockRouter({ oauthToken: () => ({ access_token: `tok-${couponAttempt}`, expires_in: 3600 }), contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } }, contactsQuery: [], extendedBookings: [], giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } }, couponsQuery: [], couponsCreate: () => (++couponAttempt === 1 ? jsonResponse({ error: 'expired' }, 401) : { id: 'cpn-wingman-1' }) });
     const res = await claimWingmanFriendCoupon({ referralCode, friendEmail: 'new.friend@pilots.test', friendPhone: '052-999-8877', secret: REFERRAL_SECRET, now: P2_NOW });
     expect(res.code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    const legacyUnkeyedCode = `WINGMAN-${(await sha256Hex12('new.friend@pilots.test')).slice(0, 8).toUpperCase()}`;
+    expect(res.code).not.toBe(legacyUnkeyedCode);
+    expect(res.code).toBe(await deriveWingmanCouponCode('new.friend@pilots.test', REFERRAL_SECRET));
+    expect(res.code).not.toBe(await deriveWingmanCouponCode('new.friend@pilots.test', OTHER_SECRET));
     expect(res).toMatchObject({ discountIls: WINGMAN_FRIEND_PROMO_ILS, minOrderIls: WELCOME_JUMPSEAT_MIN_ORDER_ILS });
     const spec = wix.bodiesFor<{ specification: Record<string, unknown> }>(/\/stores\/v2\/coupons$/, 'POST')[0]?.specification;
     expect(spec).toMatchObject({ code: res.code, moneyOffAmount: 50, minimumSubtotal: 690, usageLimit: 1, limitPerCustomer: 1, limitedToOneItem: true, active: true, name: 'Wingman ref:contact-referrer-1' });
@@ -713,11 +718,12 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     await expect(claimWingmanFriendCoupon({ referralCode: code2, friendEmail: 'brand.new.burner@example.com', friendPhone: '052-888-7777', secret: REFERRAL_SECRET, now: P2_NOW })).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
     expect(wPhone.callsFor('/extended-bookings/query').every((c) => !c.rawBody?.includes('booking.contactDetails.phone'))).toBe(true);
 
-    // Repeat claim dedupe across phone & Gmail alias
+    // Repeat claim dedupe across phone, Gmail alias, and pre-deploy legacy SHA-256 WINGMAN-* coupon
     const codeA4 = await issueWingmanReferralCode({ contactId: 'contact-ref-a4', memberId: 'member-ref-a4', secret: REFERRAL_SECRET });
-    const createdCoupons: Array<{ code: string; name: string }> = [];
+    const legacyFriendCode = `WINGMAN-${(await sha256Hex12('legacy.friend@example.com')).slice(0, 8).toUpperCase()}`;
+    const createdCoupons: Array<{ code: string; name: string }> = [{ code: legacyFriendCode, name: 'Wingman ref:contact-ref-a4' }];
     const storedContacts: Array<{ id: string; phones: string[]; labelKeys: string[] }> = [];
-    createWixMockRouter({
+    const dedupeWix = createWixMockRouter({
       contactById: { contact: { primaryInfo: { email: 'ref.a4@pilots.test', phone: '+972501112222' } } }, extendedBookings: [], giftCardsQuery: [],
       routes: [{ match: '/contacts/v4/labels', handle: { label: { key: 'custom.wingman-referred' } } }],
       contactsQuery: (c) => ({ contacts: storedContacts.filter((x) => x.phones.some((p) => c.rawBody?.includes(p))).map((x) => ({ id: x.id, info: { labelKeys: { items: x.labelKeys } } })) }),
@@ -725,9 +731,23 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
       couponsQuery: (c) => { const eq = (JSON.parse((c.body as { query: { filter: string } }).query.filter)['specification.code'] as { $eq?: string } | undefined)?.$eq; return { coupons: createdCoupons.filter((x) => eq && x.code === eq).map((x, idx) => ({ id: `cpn-${idx}`, specification: x })) }; },
       couponsCreate: (c) => { const s = (c.body as { specification: { code: string; name: string } }).specification; createdCoupons.push(s); return { id: `cpn-new-${createdCoupons.length}` }; },
     });
-    expect((await claimWingmanFriendCoupon({ referralCode: codeA4, friendEmail: 'first.friend@gmail.com', friendPhone: '052-444-5566', secret: REFERRAL_SECRET, now: P2_NOW })).code).toMatch(/^WINGMAN-/);
+    const claimedA4 = await claimWingmanFriendCoupon({ referralCode: codeA4, friendEmail: 'first.friend@gmail.com', friendPhone: '052-444-5566', secret: REFERRAL_SECRET, now: P2_NOW });
+    expect(claimedA4.code).toBe(await deriveWingmanCouponCode('firstfriend@gmail.com', REFERRAL_SECRET));
     await expect(claimWingmanFriendCoupon({ referralCode: codeA4, friendEmail: 'burner.second@example.com', friendPhone: '+972 52-444-5566', secret: REFERRAL_SECRET, now: P2_NOW })).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
     await expect(claimWingmanFriendCoupon({ referralCode: codeA4, friendEmail: 'first.friend+alias@googlemail.com', friendPhone: '054-999-0000', secret: REFERRAL_SECRET, now: P2_NOW })).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    // Pre-deploy legacy SHA-256 coupon holder is STILL blocked from claiming a second coupon
+    const createCountBeforeLegacy = dedupeWix.callsFor(/\/stores\/v2\/coupons$/, 'POST').length;
+    await expect(claimWingmanFriendCoupon({ referralCode: codeA4, friendEmail: 'legacy.friend@example.com', friendPhone: '054-888-9999', secret: REFERRAL_SECRET, now: P2_NOW })).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    expect(dedupeWix.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(createCountBeforeLegacy);
+
+    // Native Wix referral code without explicit `secret` arg uses env WIX_LOYALTY_REFERRAL_SECRET for HMAC derivation
+    createWixMockRouter({
+      referrals: { referringCustomer: { id: 'rc-env', contactId: 'contact-ref-a4', referralCode: 'NativeCode99' } },
+      contactById: { contact: { primaryInfo: { email: 'ref.a4@pilots.test', phone: '+972501112222' } } },
+      contactsQuery: [], extendedBookings: [], giftCardsQuery: [], couponsQuery: [], couponsCreate: { id: 'cpn-native-env' },
+    });
+    const nativeEnvClaim = await claimWingmanFriendCoupon({ referralCode: 'NativeCode99', friendEmail: 'env.secret.friend@example.com', friendPhone: '054-777-1122', now: P2_NOW });
+    expect(nativeEnvClaim.code).toBe(await deriveWingmanCouponCode('env.secret.friend@example.com', REFERRAL_SECRET));
 
     // Wingman referral settlement (60m+ >=24h, cap, failure isolation, emails, bookingId, anti-fraud, Jan 1 rollover, batching & starvation)
     const over24h = '2026-11-14T10:00:00.000Z';

@@ -351,6 +351,23 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     const disabled = await ecomValidationsPost(postValidation('eyJhbGciOiJSUzI1NiJ9.eyJ0ZXN0IjoxfQ.sig'));
     expect(disabled.status).toBe(503);
     expect(disabled.headers.get('cache-control')).toBe('private, no-store');
+
+    // Unexpected runtime throws during evaluation fail closed with HTTP 503 + private, no-store and log only error.name / 'unknown'
+    vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED', 'true');
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const validationMod = await import('@/lib/wix/birthday-coupon-validation');
+    vi.spyOn(validationMod, 'evaluateBirthdayCouponViolationsWithBookings')
+      .mockRejectedValueOnce(new TypeError('sensitive-secret-detail'))
+      .mockRejectedValueOnce('raw-non-error');
+    const crashed = await ecomValidationsPost(postValidation(await signRequest(payload)));
+    expect(crashed.status).toBe(503);
+    expect(crashed.headers.get('cache-control')).toBe('private, no-store');
+    expect(await crashed.json()).toEqual({ error: 'Validation provider is temporarily unavailable.' });
+    expect(errSpy).toHaveBeenCalledWith('Wix eCommerce validation evaluation failed', 'TypeError');
+    const crashedRaw = await ecomValidationsPost(postValidation(await signRequest(payload)));
+    expect(crashedRaw.status).toBe(503);
+    expect(errSpy).toHaveBeenCalledWith('Wix eCommerce validation evaluation failed', 'unknown');
+    expect(JSON.stringify(errSpy.mock.calls)).not.toContain('sensitive-secret-detail');
   });
 
   it('blocks stacking via booking-level additionalFields (birthday, loyalty, promo-45) and fails closed when Bookings Reader is down', async () => {

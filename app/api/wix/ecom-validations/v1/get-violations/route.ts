@@ -34,9 +34,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await evaluateBirthdayCouponViolationsWithBookings(validationRequest, config);
-  return NextResponse.json(result, {
-    status: 200,
-    headers: NO_STORE,
-  });
+  try {
+    const result = await evaluateBirthdayCouponViolationsWithBookings(validationRequest, config);
+    return NextResponse.json(result, {
+      status: 200,
+      headers: NO_STORE,
+    });
+  } catch (error) {
+    console.error('Wix eCommerce validation evaluation failed', error instanceof Error ? error.name : 'unknown');
+    return NextResponse.json(
+      { error: 'Validation provider is temporarily unavailable.' },
+      { status: 503, headers: NO_STORE }
+    );
+  }
 }
