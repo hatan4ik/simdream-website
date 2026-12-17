@@ -69,115 +69,52 @@ const FEATURED_SPOTLIGHT_BLOG_SLUGS: Record<Language, string> = {
   es: 'aterriza-el-piloto-automático-solo-la-respuesta-desde-la-cabina',
   de: 'landet-ein-autopilot-von-selbst-antwort-aus-dem-cockpit',
 };
-const ARABIC_INDIC_DIGITS_RE = EASTERN_ARABIC_DIGITS_RE;
 const UNEXPANDED_TOKEN_RE = /\{[a-zA-Z0-9_]+\}/;
 
-const DAYTIME_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-promo-45')!;
-const CAPTAIN_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-captain-60')!;
-const ULTIMATE_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-ultimate-90')!;
-const GRAND_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-grand-120')!;
+const [DAYTIME_PKG, CAPTAIN_PKG, ULTIMATE_PKG, GRAND_PKG] = (['pkg-promo-45', 'pkg-captain-60', 'pkg-ultimate-90', 'pkg-grand-120'] as const).map(
+  (id) => SIMULATOR_PACKAGES.find((p) => p.id === id)!
+);
 const GIFT_MIN_ILS = formatWholeIls(Math.min(...GIFT_CARD_DESIGNS.map((d) => d.amountIls)));
 const GIFT_MAX_ILS = formatWholeIls(Math.max(...GIFT_CARD_DESIGNS.map((d) => d.amountIls)));
-
-const REVIEW_COUNT_LOCALES: Record<Language, string> = {
-  en: 'en',
-  he: 'he-IL',
-  ru: 'ru',
-  fr: 'fr',
-  ar: 'ar-u-nu-latn',
-  es: 'es',
-  de: 'de-DE',
-};
-
-function formatExpectedCount(language: Language, count: number): string {
-  return new Intl.NumberFormat(REVIEW_COUNT_LOCALES[language]).format(count);
-}
+const REVIEW_COUNT_LOCALES: Record<Language, string> = { en: 'en', he: 'he-IL', ru: 'ru', fr: 'fr', ar: 'ar-u-nu-latn', es: 'es', de: 'de-DE' };
+const formatExpectedCount = (language: Language, count: number) => new Intl.NumberFormat(REVIEW_COUNT_LOCALES[language]).format(count);
 
 describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editorial guards', () => {
   it.each(ALL_LANGUAGES)(
-    'interpolates all 8 slides in exact order with live registry values in %s',
+    'interpolates all 8 slides in exact order with live registry values and dynamic rating snapshot in %s',
     (language) => {
       const copy = getHeroSpotlightCopy(language);
       const expectedRating = LAST_KNOWN_GOOGLE_RATING.overallRating.toFixed(1);
       const expectedCount = formatExpectedCount(language, LAST_KNOWN_GOOGLE_RATING.totalReviewsCount);
       const expectedBlogHref = blogPostPath(FEATURED_SPOTLIGHT_BLOG_SHORT_SLUG, language);
 
-      expect(copy.slides).toHaveLength(8);
       expect(copy.slides.map((s) => s.id)).toEqual([
-        'offers-birthday-salute',
-        'google-reviews',
-        'world-trios',
-        'daytime-special-45',
-        'crew-club-loyalty',
-        'pro-airline-screening',
-        'cockpit-blog-story',
-        'gifts-vouchers',
+        'offers-birthday-salute', 'google-reviews', 'world-trios', 'daytime-special-45',
+        'crew-club-loyalty', 'pro-airline-screening', 'cockpit-blog-story', 'gifts-vouchers',
       ]);
       expect(copy.slides.map((s) => s.href)).toEqual([
-        '/offers',
-        FACILITY_INFO.googleReviewsDirectUrl,
-        '/experiences#world-routes',
-        `/book?package=${DAYTIME_PKG.slug}`,
-        '/crew-club',
-        '/pro',
-        expectedBlogHref,
-        '/gifts',
+        '/offers', FACILITY_INFO.googleReviewsDirectUrl, '/experiences#world-routes',
+        `/book?package=${DAYTIME_PKG.slug}`, '/crew-club', '/pro', expectedBlogHref, '/gifts',
       ]);
 
       const expectedAirportsCount = language === 'fr' ? '24 000+' : language === 'de' ? '24.000+' : '24,000+';
-      const slideExpectations: Array<{
-        index: number;
-        attrs?: Partial<(typeof copy.slides)[number]>;
-        contains: string[];
-        matches?: RegExp[];
-      }> = [
-        {
-          index: 0,
-          attrs: { external: false, preLocalized: false },
-          contains: [`${BIRTHDAY_60M_DISCOUNT_PERCENT}%–${BIRTHDAY_DISCOUNT_PERCENT}%`, 'BRAVO15', String(CAPTAIN_PKG.durationMinutes), String(GRAND_PKG.durationMinutes), String(ULTIMATE_PKG.durationMinutes)],
-        },
-        {
-          index: 1,
-          attrs: { external: true, accent: 'amber', imageSrc: '/media/cockpit/captain-mentorship.webp' },
-          contains: [`${expectedRating} ★`, expectedCount, 'SimDream'],
-          matches: [/Google/i],
-        },
-        {
-          index: 2,
-          attrs: { external: false, imageSrc: '/media/cockpit/alpine-approach.webp' },
-          contains: ['World Trio', String(WORLD_ROUTES_META.length), expectedAirportsCount, String(CAPTAIN_PKG.durationMinutes)],
-        },
-        {
-          index: 3,
-          attrs: { imageSrc: '/media/cockpit/final-approach-poster.webp' },
-          contains: [String(DAYTIME_PKG.durationMinutes), formatWholeIls(DAYTIME_PKG.priceIls), '10:00–18:00', String(DAYTIME_PKG.guestSeats)],
-        },
-        {
-          index: 4,
-          contains: ['SimDream', '₪1', String(POINTS_PER_ILS_SPENT), `${CURRENCY_BONUS_MULTIPLIER}×`, String(CURRENCY_BONUS_DAYS), formatWholeIls(WINGMAN_FRIEND_PROMO_ILS), formatWholeIls(WINGMAN_REFERRER_GIFTCARD_ILS)],
-        },
-        {
-          index: 5,
-          contains: ['PRO', 'Raw Data', 'V1', 'ILS', 'EL AL · Arkia · Ryanair'],
-        },
-        {
-          index: 6,
-          attrs: { external: false, preLocalized: true, imageSrc: '/media/cockpit/final-approach-poster.webp' },
-          contains: ['SimDream'],
-        },
-        {
-          index: 7,
-          attrs: { imageSrc: '/media/cockpit/captain-seat-daylight.webp' },
-          contains: ['Boeing 737 MAX', `${GIFT_MIN_ILS}–${GIFT_MAX_ILS}`, String(DAYTIME_PKG.guestSeats)],
-        },
+      const slideExpectations: Array<[number, string[], Partial<(typeof copy.slides)[number]>?, RegExp[]?]> = [
+        [0, [`${BIRTHDAY_60M_DISCOUNT_PERCENT}%–${BIRTHDAY_DISCOUNT_PERCENT}%`, 'BRAVO15', String(CAPTAIN_PKG.durationMinutes), String(GRAND_PKG.durationMinutes), String(ULTIMATE_PKG.durationMinutes)], { external: false, preLocalized: false }],
+        [1, [`${expectedRating} ★`, expectedCount, 'SimDream'], { external: true, accent: 'amber', imageSrc: '/media/cockpit/captain-mentorship.webp' }, [/Google/i]],
+        [2, ['World Trio', String(WORLD_ROUTES_META.length), expectedAirportsCount, String(CAPTAIN_PKG.durationMinutes)], { external: false, imageSrc: '/media/cockpit/alpine-approach.webp' }],
+        [3, [String(DAYTIME_PKG.durationMinutes), formatWholeIls(DAYTIME_PKG.priceIls), '10:00–18:00', String(DAYTIME_PKG.guestSeats)], { imageSrc: '/media/cockpit/final-approach-poster.webp' }],
+        [4, ['SimDream', '₪1', String(POINTS_PER_ILS_SPENT), `${CURRENCY_BONUS_MULTIPLIER}×`, String(CURRENCY_BONUS_DAYS), formatWholeIls(WINGMAN_FRIEND_PROMO_ILS), formatWholeIls(WINGMAN_REFERRER_GIFTCARD_ILS)]],
+        [5, ['PRO', 'Raw Data', 'V1', 'ILS', 'EL AL · Arkia · Ryanair']],
+        [6, ['SimDream'], { external: false, preLocalized: true, imageSrc: '/media/cockpit/final-approach-poster.webp' }],
+        [7, ['Boeing 737 MAX', `${GIFT_MIN_ILS}–${GIFT_MAX_ILS}`, String(DAYTIME_PKG.guestSeats)], { imageSrc: '/media/cockpit/captain-seat-daylight.webp' }],
       ];
 
-      for (const spec of slideExpectations) {
-        const slide = copy.slides[spec.index]!;
+      for (const [index, contains, attrs, matches] of slideExpectations) {
+        const slide = copy.slides[index]!;
         const text = `${slide.tag} ${slide.headline} ${slide.subline} ${slide.cta}`;
-        if (spec.attrs) expect(slide, `${language}[${spec.index}]`).toMatchObject(spec.attrs);
-        for (const token of spec.contains) expect(text, `${language}[${spec.index}]`).toContain(token);
-        for (const re of spec.matches ?? []) expect(text, `${language}[${spec.index}]`).toMatch(re);
+        if (attrs) expect(slide, `${language}[${index}]`).toMatchObject(attrs);
+        for (const token of contains) expect(text, `${language}[${index}]`).toContain(token);
+        for (const re of matches ?? []) expect(text, `${language}[${index}]`).toMatch(re);
       }
       const gifts = copy.slides[7]!;
       expect(`${gifts.tag} ${gifts.headline} ${gifts.subline}`, `Slide 8 (${language}) 2–5 year validity`).not.toMatch(
@@ -187,13 +124,8 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
 
       // Anti-AI-slop, brand, and script purity guard
       const allText = JSON.stringify(copy);
-      expect(allText).not.toMatch(/Sim\s+Dream/i);
-      expect(allText).not.toMatch(/\bwix\b/i);
-      expect(allText).not.toContain('10+');
-      expect(allText).not.toContain('בלתי נשכחת');
-      expect(allText).not.toContain('עוצרת נשימה');
-      expect(allText).not.toMatch(/Discounted Promotion/i);
-      expect(allText).not.toContain('נטו');
+      for (const re of [/Sim\s+Dream/i, /\bwix\b/i, /Discounted Promotion/i]) expect(allText).not.toMatch(re);
+      for (const bad of ['10+', 'בלתי נשכחת', 'עוצרת נשימה', 'נטו']) expect(allText).not.toContain(bad);
       expect(JSON.stringify(copy.slides)).not.toMatch(UNEXPANDED_TOKEN_RE);
       expect(copy.controls.goToSlide).toContain('{index}');
       expect(copy.controls.goToSlide).toContain('{total}');
@@ -201,29 +133,17 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
 
       if (language !== 'he') expect(HEBREW_RE.test(allText)).toBe(false);
       if (language !== 'ar') expect(ARABIC_RE.test(allText)).toBe(false);
-      if (language === 'ar') expect(ARABIC_INDIC_DIGITS_RE.test(allText)).toBe(false);
-    }
-  );
+      if (language === 'ar') expect(EASTERN_ARABIC_DIGITS_RE.test(allText)).toBe(false);
 
-  it.each(ALL_LANGUAGES)(
-    'dynamically interpolates live rating, formatted count, and directReviewsUrl in %s',
-    (language) => {
-      const liveSnapshot = {
-        overallRating: 4.9,
-        totalReviewsCount: 1234,
-        directReviewsUrl: 'https://maps.google.example/simdream-reviews',
-      };
-      const copy = getHeroSpotlightCopy(language, liveSnapshot);
-      const reviewsSlide = copy.slides[1];
-      const expectedFormattedCount = formatExpectedCount(language, liveSnapshot.totalReviewsCount);
-
-      expect(reviewsSlide.id).toBe('google-reviews');
-      expect(reviewsSlide.href).toBe(liveSnapshot.directReviewsUrl);
+      // Dynamic live-rating snapshot interpolation
+      const liveSnapshot = { overallRating: 4.9, totalReviewsCount: 1234, directReviewsUrl: 'https://maps.google.example/simdream-reviews' };
+      const reviewsSlide = getHeroSpotlightCopy(language, liveSnapshot).slides[1]!;
+      expect(reviewsSlide).toMatchObject({ id: 'google-reviews', href: liveSnapshot.directReviewsUrl });
       expect(reviewsSlide.tag).toContain('4.9 ★');
       expect(reviewsSlide.headline).toContain('4.9 ★');
-      expect(reviewsSlide.headline).toContain(expectedFormattedCount);
+      expect(reviewsSlide.headline).toContain(formatExpectedCount(language, liveSnapshot.totalReviewsCount));
       if (language === 'ar') {
-        expect(ARABIC_INDIC_DIGITS_RE.test(reviewsSlide.headline)).toBe(false);
+        expect(EASTERN_ARABIC_DIGITS_RE.test(reviewsSlide.headline)).toBe(false);
         expect(reviewsSlide.headline).toContain('1,234');
       }
     }
@@ -309,25 +229,25 @@ describe('HomeHeroSpotlight 4500ms 8-slide rotation controller & accessibility t
     vi.useRealTimers();
   });
 
+  const advanceAndExpect = (
+    controller: ReturnType<typeof createSpotlightController>,
+    ms: number,
+    activeIndex: number,
+    extra?: Partial<ReturnType<typeof controller.getSnapshot>>
+  ) => {
+    vi.advanceTimersByTime(ms);
+    expect(controller.getSnapshot()).toMatchObject({ activeIndex, ...extra });
+  };
+
   it('auto-rotates every 4500ms through slides 0 -> 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 0', () => {
     vi.useFakeTimers();
     expect(SPOTLIGHT_INTERVAL_MS).toBe(4500);
-
     const controller = createSpotlightController({ slideCount: 8 });
     controller.start();
     expect(controller.getSnapshot().activeIndex).toBe(0);
-
-    vi.advanceTimersByTime(4499);
-    expect(controller.getSnapshot().activeIndex).toBe(0);
-
-    vi.advanceTimersByTime(1);
-    expect(controller.getSnapshot().activeIndex).toBe(1);
-
-    for (const expectedIndex of [2, 3, 4, 5, 6, 7, 0]) {
-      vi.advanceTimersByTime(4500);
-      expect(controller.getSnapshot().activeIndex).toBe(expectedIndex);
-    }
-
+    advanceAndExpect(controller, 4499, 0);
+    advanceAndExpect(controller, 1, 1);
+    for (const expectedIndex of [2, 3, 4, 5, 6, 7, 0]) advanceAndExpect(controller, 4500, expectedIndex);
     controller.stop();
   });
 
@@ -337,36 +257,19 @@ describe('HomeHeroSpotlight 4500ms 8-slide rotation controller & accessibility t
     controller.start();
 
     controller.setHovered(true);
-    expect(controller.getSnapshot().isAutoRotating).toBe(false);
-    vi.advanceTimersByTime(13500);
-    expect(controller.getSnapshot().activeIndex).toBe(0);
-
+    advanceAndExpect(controller, 13500, 0, { isAutoRotating: false });
     controller.setHovered(false);
-    expect(controller.getSnapshot().isAutoRotating).toBe(true);
-    vi.advanceTimersByTime(4500);
-    expect(controller.getSnapshot().activeIndex).toBe(1);
+    advanceAndExpect(controller, 4500, 1, { isAutoRotating: true });
 
     controller.setFocusWithin(true);
-    expect(controller.getSnapshot().isAutoRotating).toBe(false);
-    vi.advanceTimersByTime(9000);
-    expect(controller.getSnapshot().activeIndex).toBe(1);
-
+    advanceAndExpect(controller, 9000, 1, { isAutoRotating: false });
     controller.setFocusWithin(false);
-    vi.advanceTimersByTime(4500);
-    expect(controller.getSnapshot().activeIndex).toBe(2);
+    advanceAndExpect(controller, 4500, 2);
 
     controller.togglePause();
-    expect(controller.getSnapshot().isUserPaused).toBe(true);
-    expect(controller.getSnapshot().isAutoRotating).toBe(false);
-    vi.advanceTimersByTime(9000);
-    expect(controller.getSnapshot().activeIndex).toBe(2);
-
+    advanceAndExpect(controller, 9000, 2, { isUserPaused: true, isAutoRotating: false });
     controller.togglePause();
-    expect(controller.getSnapshot().isUserPaused).toBe(false);
-    expect(controller.getSnapshot().isAutoRotating).toBe(true);
-    vi.advanceTimersByTime(4500);
-    expect(controller.getSnapshot().activeIndex).toBe(3);
-
+    advanceAndExpect(controller, 4500, 3, { isUserPaused: false, isAutoRotating: true });
     controller.stop();
   });
 
@@ -375,10 +278,7 @@ describe('HomeHeroSpotlight 4500ms 8-slide rotation controller & accessibility t
     const controller = createSpotlightController({ slideCount: 8, reducedMotion: true });
     controller.start();
 
-    expect(controller.getSnapshot().isAutoRotating).toBe(false);
-    vi.advanceTimersByTime(36000);
-    expect(controller.getSnapshot().activeIndex).toBe(0);
-
+    advanceAndExpect(controller, 36000, 0, { isAutoRotating: false });
     controller.next();
     expect(controller.getSnapshot().activeIndex).toBe(1);
     controller.prev();
@@ -386,11 +286,7 @@ describe('HomeHeroSpotlight 4500ms 8-slide rotation controller & accessibility t
     controller.prev();
     expect(controller.getSnapshot().activeIndex).toBe(7);
     controller.goTo(6);
-    expect(controller.getSnapshot().activeIndex).toBe(6);
-
-    vi.advanceTimersByTime(9000);
-    expect(controller.getSnapshot().activeIndex).toBe(6);
-
+    advanceAndExpect(controller, 9000, 6);
     controller.stop();
   });
 
@@ -401,16 +297,9 @@ describe('HomeHeroSpotlight 4500ms 8-slide rotation controller & accessibility t
 
     vi.advanceTimersByTime(3000);
     controller.goTo(6);
-    expect(controller.getSnapshot().activeIndex).toBe(6);
-    expect(controller.getSnapshot().lastChangeManual).toBe(true);
-
-    vi.advanceTimersByTime(3000);
-    expect(controller.getSnapshot().activeIndex).toBe(6);
-
-    vi.advanceTimersByTime(1500);
-    expect(controller.getSnapshot().activeIndex).toBe(7);
-    expect(controller.getSnapshot().lastChangeManual).toBe(false);
-
+    expect(controller.getSnapshot()).toMatchObject({ activeIndex: 6, lastChangeManual: true });
+    advanceAndExpect(controller, 3000, 6);
+    advanceAndExpect(controller, 1500, 7, { lastChangeManual: false });
     controller.stop();
   });
 });

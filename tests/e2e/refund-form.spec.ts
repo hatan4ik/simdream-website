@@ -62,6 +62,19 @@ async function declare(page: Page) {
   await page.getByRole('checkbox', { name: /I understand that my request is handled under the refund rules/ }).check();
 }
 
+async function mockLookupRoute(
+  page: Page,
+  map: Record<string, { status?: number; body: Record<string, unknown> | ((orderDate: string) => Record<string, unknown>) }>
+) {
+  await page.route('**/api/refund-requests/lookup', async (route) => {
+    const body = route.request().postDataJSON() as { orderReference: string; orderDate: string; email: string };
+    expect(body.email).toBe('dana@example.com');
+    const entry = map[body.orderReference] ?? map['*'];
+    const payload = typeof entry.body === 'function' ? entry.body(body.orderDate) : entry.body;
+    return route.fulfill({ status: entry.status ?? 200, contentType: 'application/json', body: JSON.stringify(payload) });
+  });
+}
+
 test.describe('refund request form', () => {
   test('is noindex/nofollow, excluded from header/sitemap/robots/llms.txt, and surfaced in the Footer (§14ט(ב)(4))', async ({ page, request }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Unlisted route & HTTP sitemap/robots/llms sweep runs on Chromium.');
@@ -71,12 +84,18 @@ test.describe('refund request form', () => {
     await expect(page.locator('header a[href="/refund"], nav a[href="/refund"]')).toHaveCount(0);
 
     // Public pages surface the §14ט(ב)(4) statutory cancellation link in the Footer, never in header/main navigation.
-    // On `next start`, `usePathname()` drops the proxy-rewritten `/en` prefix (see NotFoundView.tsx), so match `href$="/refund"`.
     for (const route of ['/', '/book', '/en'] as const) {
-      await page.goto(route);
-      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-      await expect(page.locator('header a[href*="/refund"], main a[href*="/refund"]')).toHaveCount(0);
-      await expect(page.locator('footer a[href$="/refund"]').first()).toBeVisible();
+      const response = await request.get(route);
+      expect(response.ok(), route).toBe(true);
+      const html = await response.text();
+      const headerHtml = html.match(/<header\b[\s\S]*?<\/header>/i)?.[0] ?? '';
+      const mainHtml = html.match(/<main\b[\s\S]*?<\/main>/i)?.[0] ?? '';
+      const footerHtml = html.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] ?? '';
+      expect(headerHtml, `${route} header`).toBeTruthy();
+      expect(mainHtml, `${route} main`).toBeTruthy();
+      expect(headerHtml, `${route} header`).not.toMatch(/<a\b[^>]*href="[^"]*\/refund/i);
+      expect(mainHtml, `${route} main`).not.toMatch(/<a\b[^>]*href="[^"]*\/refund/i);
+      expect(footerHtml, `${route} footer`).toMatch(/<a\b[^>]*href="[^"]*\/refund"/i);
     }
     for (const path of ['/sitemap.xml', '/robots.txt', '/llms.txt']) {
       const response = await request.get(path);
@@ -90,9 +109,7 @@ test.describe('refund request form', () => {
     await page.getByTestId('refund-intent-reschedule').check();
     const card = page.getByTestId('refund-reschedule-card');
     await expect(card).toBeVisible();
-    await expect(card).toContainText('Clause 4.12');
-    await expect(card).toContainText('Clause 4.13');
-    await expect(card).toContainText('₪150');
+    for (const text of ['Clause 4.12', 'Clause 4.13', '₪150']) await expect(card).toContainText(text);
     await expect(card.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', FACILITY_INFO.contact.whatsappHref);
     await expect(next(page)).toHaveCount(0);
 
@@ -102,50 +119,12 @@ test.describe('refund request form', () => {
   });
 
   test('looks up an invoice + purchase date + buyer email live and handles matched, canceled, not_found, unavailable, and 429 states', async ({ page }) => {
-    await page.route('**/api/refund-requests/lookup', async (route) => {
-      const body = route.request().postDataJSON() as { orderReference: string; orderDate: string; email: string };
-      expect(body.email).toBe('dana@example.com');
-      if (body.orderReference === '#10042') {
-        return route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            status: 'matched',
-            orderNumber: '10042',
-            orderDate: body.orderDate,
-            paidIls: 690,
-            alreadyRefundedIls: 0,
-            alreadyCanceled: false,
-            detectedProductKind: 'flight',
-            sessionDate: israelDate(14),
-            sessionTime: '14:00',
-          }),
-        });
-      }
-      if (body.orderReference === '#10404') {
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'not_found' }) });
-      }
-      if (body.orderReference === '#10503') {
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'unavailable' }) });
-      }
-      if (body.orderReference === '#10429') {
-        return route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'Too many requests.' }) });
-      }
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          status: 'matched',
-          orderNumber: '10099',
-          orderDate: body.orderDate,
-          paidIls: 0,
-          alreadyRefundedIls: 690,
-          alreadyCanceled: true,
-          detectedProductKind: 'flight',
-          sessionDate: null,
-          sessionTime: null,
-        }),
-      });
+    await mockLookupRoute(page, {
+      '#10042': { body: (orderDate) => ({ status: 'matched', orderNumber: '10042', orderDate, paidIls: 690, alreadyRefundedIls: 0, alreadyCanceled: false, detectedProductKind: 'flight', sessionDate: israelDate(14), sessionTime: '14:00' }) },
+      '#10404': { body: { status: 'not_found' } },
+      '#10503': { body: { status: 'unavailable' } },
+      '#10429': { status: 429, body: { error: 'Too many requests.' } },
+      '*': { body: (orderDate) => ({ status: 'matched', orderNumber: '10099', orderDate, paidIls: 0, alreadyRefundedIls: 690, alreadyCanceled: true, detectedProductKind: 'flight', sessionDate: null, sessionTime: null }) },
     });
 
     await openForm(page);
@@ -168,11 +147,7 @@ test.describe('refund request form', () => {
     await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪0');
 
     // Non-blocking error states: not_found, unavailable, and 429 rate-limited
-    for (const [ref, expectedState] of [
-      ['#10404', 'not_found'],
-      ['#10503', 'unavailable'],
-      ['#10429', 'unavailable'],
-    ] as const) {
+    for (const [ref, expectedState] of [['#10404', 'not_found'], ['#10503', 'unavailable'], ['#10429', 'unavailable']] as const) {
       await page.getByTestId('refund-order-ref').fill(ref);
       await page.getByTestId('refund-check-eligibility').click();
       await expect(page.locator(`[data-refund-lookup="${expectedState}"]`)).toBeVisible();
@@ -447,33 +422,9 @@ test.describe('refund request form', () => {
   });
 
   for (const localeCase of [
-    {
-      lang: 'en' as const,
-      dir: 'ltr',
-      h1: 'Ask for a refund',
-      reasonH2: 'What happened?',
-      reviewH2: 'Review and send',
-      reasonRe: /My plans changed/,
-      checkTouchTargets: true,
-      walkToReview: true,
-    },
-    {
-      lang: 'he' as const,
-      dir: 'rtl',
-      h1: HE.header.title,
-      reasonH2: HE.reason.title,
-      reviewH2: HE.review.title,
-      reasonRe: new RegExp(HE.reason.options.change_of_plans.title),
-      forbiddenScript: /[؀-ۿ]/,
-      walkToReview: true,
-    },
-    {
-      lang: 'ar' as const,
-      dir: 'rtl',
-      h1: 'اطلبوا استرداد المبلغ',
-      forbiddenScript: /[֐-׿]/,
-      walkToReview: false,
-    },
+    { lang: 'en' as const, dir: 'ltr', h1: 'Ask for a refund', reasonH2: 'What happened?', reviewH2: 'Review and send', reasonRe: /My plans changed/, checkTouchTargets: true, walkToReview: true },
+    { lang: 'he' as const, dir: 'rtl', h1: HE.header.title, reasonH2: HE.reason.title, reviewH2: HE.review.title, reasonRe: new RegExp(HE.reason.options.change_of_plans.title), forbiddenScript: /[؀-ۿ]/, walkToReview: true },
+    { lang: 'ar' as const, dir: 'rtl', h1: 'اطلبوا استرداد المبلغ', forbiddenScript: /[֐-׿]/, walkToReview: false },
   ]) {
     test(`fits a 320px phone in ${localeCase.lang.toUpperCase()} (${localeCase.dir}): direction, script purity, and honeypot containment`, async ({ page }, testInfo) => {
       test.skip(

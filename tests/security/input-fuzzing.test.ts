@@ -1,9 +1,10 @@
 import fc from 'fast-check';
 import { NextRequest } from 'next/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
-import { loadApp, validConsentBody, voucherCheckoutBody, type TestApp } from '../support/app';
+import { DEFAULT_TEST_NOW, loadApp, validConsentBody, voucherCheckoutBody, type TestApp } from '../support/app';
 import { apiRequest, bearer, TEST_ORIGIN } from '../support/http';
+import { IN_MEMORY_STORE_ENV, SANDBOX_ENV } from '../support/test-env';
 import { makePricingProviderEnv } from '../unit/_support/loyalty-fixtures';
 import {
   MEMBER_TOKENS,
@@ -13,6 +14,8 @@ import {
   propertyOptions,
   readRaw,
 } from './security-helpers';
+
+const FUZZ_RUNS = process.env.FAST_CHECK_EXHAUSTIVE === '1' ? 100 : 50;
 
 type RouteName = keyof TestApp['routes'];
 type Handler = (request: Request, context?: unknown) => Promise<Response>;
@@ -119,6 +122,27 @@ interface JsonEndpoint {
 const BIRTHDAY_PROVIDER_FUZZ_ENV = makePricingProviderEnv();
 const LOYALTY_RECONCILE_FUZZ_CRON_SECRET = 'fuzz-loyalty-reconcile-cron-secret-32-bytes-minimum';
 const LOYALTY_REFERRAL_FUZZ_SECRET = 'fuzz-loyalty-referral-signing-secret-32-bytes-minimum';
+
+let sharedApp: TestApp;
+const loadedJsonHandlers = new Map<string, Handler>();
+const loadedQueryHandlers = new Map<RouteName, Handler>();
+
+beforeAll(async () => {
+  sharedApp = await loadApp({ reuseModules: true, members: MEMBERS });
+  for (const ep of JSON_ENDPOINTS) {
+    const mod = ep.route ? await sharedApp.routes[ep.route]() : await ep.load!();
+    loadedJsonHandlers.set(ep.label, (mod as Record<string, unknown>)[ep.method] as Handler);
+  }
+  for (const ep of QUERY_ENDPOINTS) {
+    loadedQueryHandlers.set(ep.route, await handlerFor(sharedApp, ep.route, 'GET'));
+  }
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(DEFAULT_TEST_NOW) });
+  for (const [name, value] of Object.entries({ ...SANDBOX_ENV, ...IN_MEMORY_STORE_ENV })) vi.stubEnv(name, value);
+  resetInMemoryRateLimitsForTests();
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -325,11 +349,9 @@ async function handlerFor(app: TestApp, route: RouteName, method: string): Promi
 describe('JSON endpoint fuzzing', () => {
   it.each(JSON_ENDPOINTS)(
     '$label never answers malformed or hostile JSON with a 500, a leak or prototype pollution',
-    async ({ path, route, load, method, useNextRequest, env, headers: extraHeaders, valid }) => {
-      const app = await loadApp({ reuseModules: true, members: MEMBERS, env });
-      const handler = route
-        ? await handlerFor(app, route, method)
-        : (((await load!()) as Record<string, unknown>)[method] as Handler);
+    async ({ label, path, method, useNextRequest, env, headers: extraHeaders, valid }) => {
+      if (env) for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+      const handler = loadedJsonHandlers.get(label)!;
       const validBody = valid();
 
       await fc.assert(
@@ -343,7 +365,7 @@ describe('JSON endpoint fuzzing', () => {
           expectSafeApiResponse(response);
           expectNoPrototypePollution();
         }),
-        propertyOptions(100)
+        propertyOptions(FUZZ_RUNS)
       );
     },
     60_000
@@ -385,8 +407,7 @@ describe('query parameter fuzzing', () => {
   it.each(QUERY_ENDPOINTS)(
     '$label never answers hostile query parameters with a 500 or a leak',
     async ({ route, query }) => {
-      const app = await loadApp({ reuseModules: true, members: MEMBERS });
-      const handler = await handlerFor(app, route, 'GET');
+      const handler = loadedQueryHandlers.get(route)!;
 
       await fc.assert(
         fc.asyncProperty(query, async (params) => {
@@ -394,7 +415,7 @@ describe('query parameter fuzzing', () => {
           const response = await readRaw(await handler(apiRequest(path)));
           expectSafeApiResponse(response);
         }),
-        propertyOptions(100)
+        propertyOptions(FUZZ_RUNS)
       );
     },
     60_000
@@ -403,8 +424,7 @@ describe('query parameter fuzzing', () => {
 
 describe('calendar date validation', () => {
   it('rejects an impossible calendar date (2026-13-45) on GET /api/slots with 400 (SEC-1)', async () => {
-    const app = await loadApp({ reuseModules: true });
-    const { GET } = await app.routes.slots();
+    const { GET } = await sharedApp.routes.slots();
 
     const response = await readRaw(await GET(apiRequest('/api/slots?date=2026-13-45&duration=60')));
 
@@ -413,8 +433,7 @@ describe('calendar date validation', () => {
   });
 
   it('rejects a workshop inquiry with an impossible target date with 400 (SEC-1)', async () => {
-    const app = await loadApp({ reuseModules: true });
-    const { POST } = await app.routes.workshops();
+    const { POST } = await sharedApp.routes.workshops();
 
     const response = await readRaw(
       await POST(

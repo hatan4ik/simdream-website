@@ -281,56 +281,29 @@ describe('/<lang>/experiences Server Component SSR', () => {
     setNamespaceFallbackForTests((namespace, language) => resolveNamespaceCopy(namespace, language));
   });
 
-  it('renders /en/experiences directly in English on SSR with zero Hebrew flash', async () => {
-    const html = await renderExperiencesSsr('en');
-    const enExperiences = EXPERIENCES_NAMESPACE_COPY.en;
+  it.each<['en' | 'ru' | 'ar' | 'he', boolean]>([
+    ['en', false],
+    ['ru', false],
+    ['ar', true],
+    ['he', false],
+  ])('renders /%s/experiences SSR in its own locale without Hebrew flash', async (locale, checkArabicBidi) => {
+    const html = await renderExperiencesSsr(locale);
+    const ns = EXPERIENCES_NAMESPACE_COPY[locale];
 
-    expect(html).toContain(translations.en.experiences.title);
-    expect(html).toContain(translations.en.experiences.subtitle);
-    expect(html).toContain(translations.en.packages['pkg-captain-60'].title);
-    expect(html).toContain(SUBSCRIPTION_SECTION_COPY.en.title);
-    expect(html).toContain(enExperiences.section.title);
-    expect(html).toContain(enExperiences.routes['route-extreme-airports'].title);
-    expect(html).toContain(enExperiences.adventures['adventure-dead-sea-low-pass'].title);
-    expect(html).not.toMatch(HEBREW);
-  });
-
-  it('renders /ru/experiences directly in Russian on SSR with zero Hebrew flash', async () => {
-    const html = await renderExperiencesSsr('ru');
-    const ruExperiences = EXPERIENCES_NAMESPACE_COPY.ru;
-
-    expect(html).toContain(translations.ru.experiences.title);
-    expect(html).toContain(translations.ru.experiences.subtitle);
-    expect(html).toContain(translations.ru.packages['pkg-captain-60'].title);
-    expect(html).toContain(SUBSCRIPTION_SECTION_COPY.ru.title);
-    expect(html).toContain(ruExperiences.section.title);
-    expect(html).toContain(ruExperiences.routes['route-extreme-airports'].title);
-    expect(html).toContain(ruExperiences.adventures['adventure-dead-sea-low-pass'].title);
-    expect(html).not.toMatch(HEBREW);
-  });
-
-  it('renders /ar/experiences in Arabic RTL with zero Hebrew flash and Bidi-isolated numbers', async () => {
-    const html = await renderExperiencesSsr('ar');
-    const arExperiences = EXPERIENCES_NAMESPACE_COPY.ar;
-
-    expect(html).toContain(translations.ar.experiences.title);
-    expect(html).toContain(translations.ar.experiences.subtitle);
-    expect(html).toContain(translations.ar.packages['pkg-captain-60'].title);
-    expect(html).toContain(SUBSCRIPTION_SECTION_COPY.ar.title);
-    expect(html).toContain(arExperiences.section.title);
-    expect(html).toContain(arExperiences.routes['route-extreme-airports'].title);
-    expect(html).toContain(arExperiences.adventures['adventure-dead-sea-low-pass'].title);
-    expect(html).toContain('<bdi dir="ltr" class="tabular-nums">10 × 60</bdi>');
-    expect(html).toMatch(/<bdi dir="ltr">\$\d+ USD<\/bdi>/);
-    expect(html).not.toMatch(HEBREW);
-  });
-
-  it('keeps default /experiences rendering in Hebrew on SSR', async () => {
-    const html = await renderExperiencesSsr('he');
-
-    expect(html).toContain(translations.he.experiences.title);
-    expect(html).toContain(EXPERIENCES_NAMESPACE_COPY.he.section.title);
-    expect(html).toContain(EXPERIENCES_NAMESPACE_COPY.he.routes['route-extreme-airports'].title);
+    expect(html).toContain(translations[locale].experiences.title);
+    expect(html).toContain(ns.section.title);
+    expect(html).toContain(ns.routes['route-extreme-airports'].title);
+    if (locale !== 'he') {
+      expect(html).toContain(translations[locale].experiences.subtitle);
+      expect(html).toContain(translations[locale].packages['pkg-captain-60'].title);
+      expect(html).toContain(SUBSCRIPTION_SECTION_COPY[locale].title);
+      expect(html).toContain(ns.adventures['adventure-dead-sea-low-pass'].title);
+      expect(html).not.toMatch(HEBREW);
+    }
+    if (checkArabicBidi) {
+      expect(html).toContain('<bdi dir="ltr" class="tabular-nums">10 × 60</bdi>');
+      expect(html).toMatch(/<bdi dir="ltr">\$\d+ USD<\/bdi>/);
+    }
   });
 });
 
@@ -340,10 +313,21 @@ describe('/<lang>/experiences Server Component SSR', () => {
 
 function renderDialogInLanguage(language: Language, element: React.ReactElement): string {
   navMockState.pathname = `/${language}/book`;
-  return renderToStaticMarkup(
-    React.createElement(LanguageProvider, { initialLanguage: language, children: element })
-  );
+  return renderToStaticMarkup(React.createElement(LanguageProvider, { initialLanguage: language, children: element }));
 }
+
+const renderBody = (
+  language: Language,
+  opts: { initialAddonId?: string | null; openGuideInNewTab?: boolean } = {}
+) =>
+  renderDialogInLanguage(
+    language,
+    React.createElement(WorldTrioDialogBody, {
+      initialAddonId: opts.initialAddonId ?? null,
+      openGuideInNewTab: opts.openGuideInNewTab ?? false,
+      onClose: vi.fn(),
+    })
+  );
 
 describe('World Trio explainer modal and triggers', () => {
   afterEach(() => {
@@ -362,83 +346,44 @@ describe('World Trio explainer modal and triggers', () => {
 
   it('matches only 60m+ recreational packages for packageHasWorldTrio', () => {
     for (const pkg of SIMULATOR_PACKAGES) {
-      const expected = pkg.category === 'recreational' && pkg.durationMinutes >= 60;
-      expect(packageHasWorldTrio(pkg), pkg.id).toBe(expected);
+      expect(packageHasWorldTrio(pkg), pkg.id).toBe(pkg.category === 'recreational' && pkg.durationMinutes >= 60);
     }
   });
 
   it('provides clean, script-safe, debranded copy for all 7 locales', () => {
     for (const locale of CODES) {
-      const copy = WORLD_TRIO_MODAL_COPY[locale];
-      for (const [key, value] of Object.entries(copy)) {
+      for (const [key, value] of Object.entries(WORLD_TRIO_MODAL_COPY[locale])) {
         expect(value.trim().length, `${locale}.${key}`).toBeGreaterThan(0);
         expect(value.toLowerCase(), `${locale}.${key}`).not.toContain('wix');
-        for (const { pattern } of FORBIDDEN_SCRIPTS[locale]) {
-          expect(pattern.test(value), `${locale}.${key} leaked script`).toBe(false);
-        }
+        for (const { pattern } of FORBIDDEN_SCRIPTS[locale]) expect(pattern.test(value), `${locale}.${key} leaked script`).toBe(false);
       }
     }
   });
 
   it('renders nothing when WorldTrioDialog is closed', () => {
-    const html = renderToStaticMarkup(React.createElement(WorldTrioDialog, { open: false, onClose: vi.fn() }));
-    expect(html).toBe('');
+    expect(renderToStaticMarkup(React.createElement(WorldTrioDialog, { open: false, onClose: vi.fn() }))).toBe('');
   });
 
-  it('renders focused Trio mode with 3 ICAO codes, captain note, and new-tab guide link', () => {
-    const html = renderDialogInLanguage(
-      'en',
-      React.createElement(WorldTrioDialogBody, {
-        initialAddonId: 'addon-extreme-airports',
-        openGuideInNewTab: true,
-        onClose: vi.fn(),
-      })
-    );
-    expect(html).toContain('data-world-trio-focused="route-extreme-airports"');
-    expect(html).toContain('<bdi dir="ltr"');
-    expect(html).toContain('VQPR');
-    expect(html).toContain('VHHX');
-    expect(html).toContain('LOWI');
-    expect(html).toContain(WORLD_TRIO_MODAL_COPY.en.browseAllTrios);
-    expect(html).toContain('/experiences#world-routes');
-    expect(html).toContain('target="_blank"');
-  });
+  it('renders focused Trio mode, catalog mode, loading skeleton without Hebrew flash, and context triggers', () => {
+    const focused = renderBody('en', { initialAddonId: 'addon-extreme-airports', openGuideInNewTab: true });
+    for (const token of ['data-world-trio-focused="route-extreme-airports"', '<bdi dir="ltr"', 'VQPR', 'VHHX', 'LOWI', WORLD_TRIO_MODAL_COPY.en.browseAllTrios, '/experiences#world-routes', 'target="_blank"']) {
+      expect(focused).toContain(token);
+    }
 
-  it('renders catalog mode with explainer pillars, region filters, and in-tab guide link', () => {
-    const html = renderDialogInLanguage(
-      'en',
-      React.createElement(WorldTrioDialogBody, {
-        initialAddonId: null,
-        openGuideInNewTab: false,
-        onClose: vi.fn(),
-      })
-    );
-    expect(html).toContain('data-world-trio-catalog');
-    expect(html).toContain('VQPR');
-    expect(html).toContain('/experiences#world-routes');
-    expect(html).not.toContain('target="_blank"');
-  });
+    const catalog = renderBody('en');
+    expect(catalog).toContain('data-world-trio-catalog');
+    expect(catalog).toContain('VQPR');
+    expect(catalog).toContain('/experiences#world-routes');
+    expect(catalog).not.toContain('target="_blank"');
 
-  it('renders a loading skeleton without Hebrew flash when non-Hebrew experiences namespace is not yet loaded', () => {
     setNamespaceFallbackForTests(null);
-    const html = renderDialogInLanguage(
-      'fr',
-      React.createElement(WorldTrioDialogBody, {
-        initialAddonId: null,
-        openGuideInNewTab: false,
-        onClose: vi.fn(),
-      })
-    );
-    expect(html).toContain('data-world-trio-loading');
-    expect(html).not.toMatch(HEBREW);
-  });
+    const loading = renderBody('fr');
+    expect(loading).toContain('data-world-trio-loading');
+    expect(loading).not.toMatch(HEBREW);
 
-  it('renders context-specific trigger labels for general vs focused Trio triggers', () => {
+    setNamespaceFallbackForTests((namespace, language) => resolveNamespaceCopy(namespace, language));
     const generalHtml = renderDialogInLanguage('en', React.createElement(WorldTrioTrigger, {}));
-    const focusedHtml = renderDialogInLanguage(
-      'en',
-      React.createElement(WorldTrioTrigger, { addonId: 'addon-extreme-airports' })
-    );
+    const focusedHtml = renderDialogInLanguage('en', React.createElement(WorldTrioTrigger, { addonId: 'addon-extreme-airports' }));
     expect(generalHtml).toContain('data-world-trio-trigger="general"');
     expect(generalHtml).toContain(WORLD_TRIO_MODAL_COPY.en.whatIsWorldTrio);
     expect(focusedHtml).toContain('data-world-trio-trigger="addon-extreme-airports"');

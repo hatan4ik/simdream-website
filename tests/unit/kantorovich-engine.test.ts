@@ -383,80 +383,19 @@ describe('weekday, Friday, and Saturday operating windows', () => {
     expect(slotAt(slotsFor(mon, 60, [bk(mon, '10:15', 60, { status: 'cancelled' })]), '10:15')?.available).toBe(true);
   });
 
-  it.each([
-    {
-      name: 'bounded after real reservation',
-      date: WEEKDAY_DATES.monday,
-      duration: 60,
-      bookings: [bk(WEEKDAY_DATES.monday, '12:45', 80, { endTime: '14:05' })],
-      openAt: '14:20',
-      openEnd: undefined,
-      closedAt: '14:35',
-      strictOrphanAt: undefined,
-    },
-    {
-      name: 'flush sub-45m closing tail',
-      date: WEEKDAY_DATES.saturday,
-      duration: 90,
-      bookings: [
-        bk(WEEKDAY_DATES.saturday, '09:00', 585, { endTime: '18:45' }),
-        bk(WEEKDAY_DATES.saturday, '19:00', 90, { endTime: '20:30' }),
-        bk(WEEKDAY_DATES.saturday, '20:45', 60, { endTime: '21:45' }),
-      ],
-      openAt: '22:00',
-      openEnd: '23:45',
-      closedAt: '22:15',
-      strictOrphanAt: undefined,
-    },
-    {
-      name: '105m bounded gap rescues 60m',
-      date: WEEKDAY_DATES.monday,
-      duration: 60,
-      bookings: [bk(WEEKDAY_DATES.monday, '09:30', 60), bk(WEEKDAY_DATES.monday, '12:30', 60)],
-      openAt: '10:45',
-      openEnd: '12:00',
-      closedAt: '11:15',
-      strictOrphanAt: '10:45',
-    },
-    {
-      name: '90m bounded gap rescues 45m',
-      date: WEEKDAY_DATES.monday,
-      duration: 45,
-      bookings: [bk(WEEKDAY_DATES.monday, '09:30', 60), bk(WEEKDAY_DATES.monday, '12:15', 60)],
-      openAt: '10:45',
-      openEnd: '11:45',
-      closedAt: undefined,
-      strictOrphanAt: '10:45',
-    },
-    {
-      name: '90m bounded gap rescues 60m',
-      date: WEEKDAY_DATES.monday,
-      duration: 60,
-      bookings: [bk(WEEKDAY_DATES.monday, '09:30', 60), bk(WEEKDAY_DATES.monday, '12:15', 60)],
-      openAt: '10:45',
-      openEnd: '12:00',
-      closedAt: undefined,
-      strictOrphanAt: undefined,
-    },
-    {
-      name: '120m bounded gap rescues 90m',
-      date: WEEKDAY_DATES.monday,
-      duration: 90,
-      bookings: [bk(WEEKDAY_DATES.monday, '09:30', 45), bk(WEEKDAY_DATES.monday, '12:30', 60)],
-      openAt: '10:30',
-      openEnd: '12:15',
-      closedAt: undefined,
-      strictOrphanAt: '10:30',
-    },
-  ])('minSellableGaps escape hatch: $name', ({ date, duration, bookings, openAt, openEnd, closedAt, strictOrphanAt }) => {
+  it.each<[string, string, number, ReturnType<typeof bk>[], string, string | undefined, string | undefined, string | undefined]>([
+    ['bounded after real reservation', WEEKDAY_DATES.monday, 60, [bk(WEEKDAY_DATES.monday, '12:45', 80, { endTime: '14:05' })], '14:20', undefined, '14:35', undefined],
+    ['flush sub-45m closing tail', WEEKDAY_DATES.saturday, 90, [bk(WEEKDAY_DATES.saturday, '09:00', 585, { endTime: '18:45' }), bk(WEEKDAY_DATES.saturday, '19:00', 90, { endTime: '20:30' }), bk(WEEKDAY_DATES.saturday, '20:45', 60, { endTime: '21:45' })], '22:00', '23:45', '22:15', undefined],
+    ['105m bounded gap rescues 60m', WEEKDAY_DATES.monday, 60, [bk(WEEKDAY_DATES.monday, '09:30', 60), bk(WEEKDAY_DATES.monday, '12:30', 60)], '10:45', '12:00', '11:15', '10:45'],
+    ['90m bounded gap rescues 45m', WEEKDAY_DATES.monday, 45, [bk(WEEKDAY_DATES.monday, '09:30', 60), bk(WEEKDAY_DATES.monday, '12:15', 60)], '10:45', '11:45', undefined, '10:45'],
+    ['90m bounded gap rescues 60m', WEEKDAY_DATES.monday, 60, [bk(WEEKDAY_DATES.monday, '09:30', 60), bk(WEEKDAY_DATES.monday, '12:15', 60)], '10:45', '12:00', undefined, undefined],
+    ['120m bounded gap rescues 90m', WEEKDAY_DATES.monday, 90, [bk(WEEKDAY_DATES.monday, '09:30', 45), bk(WEEKDAY_DATES.monday, '12:30', 60)], '10:30', '12:15', undefined, '10:30'],
+  ])('minSellableGaps escape hatch: %s', (_name, date, duration, bookings, openAt, openEnd, closedAt, strictOrphanAt) => {
     const rescued = slotsFor(date, duration, bookings, { minSellableGaps: true });
     expect(slotAt(rescued, openAt)).toMatchObject({ available: true, ...(openEnd ? { reservedEndTime: openEnd } : {}) });
     if (closedAt) expect(slotAt(rescued, closedAt)).not.toMatchObject({ available: true });
     if (strictOrphanAt) {
-      expect(slotAt(slotsFor(date, duration, bookings), strictOrphanAt)).toMatchObject({
-        available: false,
-        disabledReason: 'orphan_gap',
-      });
+      expect(slotAt(slotsFor(date, duration, bookings), strictOrphanAt)).toMatchObject({ available: false, disabledReason: 'orphan_gap' });
     }
   });
 });

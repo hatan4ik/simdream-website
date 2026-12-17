@@ -45,10 +45,6 @@ const assign = vi.fn();
 const setItem = vi.fn();
 const fetchMock = vi.fn();
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-}
-
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal('window', {
@@ -97,31 +93,21 @@ const OPEN_SLOT = {
 };
 
 describe('startWixSubscriptionCheckout', () => {
-  it('hands a signed-out visitor to the shared member sign-in and stores nothing itself', async () => {
-    const client = memberClient();
-    client.auth.loggedIn = () => false;
-    wix.client = client;
-    signIn.mockClear();
+  it('hands a signed-out visitor to shared sign-in, and redeems an active covering plan via Wix Bookings checkout', async () => {
+    const signedOut = memberClient();
+    signedOut.auth.loggedIn = () => false;
+    wix.client = signedOut;
     await startWixSubscriptionCheckout(SUBSCRIPTION_INPUT);
-
     expect(signIn).toHaveBeenCalledWith('https://simdream.test/book?subscription=wix');
-    // The PKCE state is owned by the shared launcher in the auth context, never by this module.
-    expect(client.auth.generateOAuthData).not.toHaveBeenCalled();
+    expect(signedOut.auth.generateOAuthData).not.toHaveBeenCalled();
     expect(setItem).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
-  });
 
-  it('redeems an included session through the Wix-hosted Bookings checkout', async () => {
     const client = memberClient();
     wix.client = client;
-    fetchMock.mockImplementation(async () => json(OPEN_SLOT));
+    fetchMock.mockImplementation(async () => jsonResponse(OPEN_SLOT));
     await startWixSubscriptionCheckout(SUBSCRIPTION_INPUT);
-
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-      packageId: 'pkg-captain-60',
-      bookingDate: '2026-11-09',
-      startTime: '10:00',
-    });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ packageId: 'pkg-captain-60', bookingDate: '2026-11-09', startTime: '10:00' });
     expect(wix.createWixRedirectSession).toHaveBeenCalledWith(client, {
       bookingsCheckout: { slotAvailability: OPEN_SLOT.slotAvailability, timezone: 'Asia/Jerusalem' },
       callbacks: { postFlowUrl: 'https://simdream.test/en/subscriptions#flight-deck' },
@@ -130,73 +116,50 @@ describe('startWixSubscriptionCheckout', () => {
     expect(assign).toHaveBeenCalledWith('https://wix.test/checkout');
   });
 
-  it('refuses when no active plan covers the package or the order is not active', async () => {
-    wix.client = memberClient();
-    wix.listWixMemberOrders.mockResolvedValueOnce({
-      orders: [{ status: 'CANCELED', planId: COVERING_PLAN }, { status: 'ACTIVE', planId: 'unknown' }],
-    });
-    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('no plan');
-    wix.listWixMemberOrders.mockResolvedValueOnce({});
-    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('no plan');
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('maps a taken slot (409), other failures and an incomplete slot to their messages', async () => {
-    wix.client = memberClient();
-    fetchMock.mockResolvedValueOnce(json({}, 409));
-    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('gone');
-    fetchMock.mockResolvedValueOnce(json({}, 500));
-    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('failed');
-    fetchMock.mockResolvedValueOnce(json({ slotAvailability: { serviceId: 'svc' } }));
-    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('failed');
-    expect(assign).not.toHaveBeenCalled();
-  });
-
-  it('falls back to the Jerusalem zone and fails when Wix returns no checkout URL', async () => {
+  it.each<[string, () => void, string, boolean]>([
+    ['no covering/active plan', () => { wix.listWixMemberOrders.mockResolvedValueOnce({ orders: [{ status: 'CANCELED', planId: COVERING_PLAN }, { status: 'ACTIVE', planId: 'unknown' }] }); }, 'no plan', false],
+    ['empty member orders', () => { wix.listWixMemberOrders.mockResolvedValueOnce({}); }, 'no plan', false],
+    ['taken slot (409)', () => { fetchMock.mockResolvedValueOnce(jsonResponse({}, 409)); }, 'gone', true],
+    ['slot fetch 500', () => { fetchMock.mockResolvedValueOnce(jsonResponse({}, 500)); }, 'failed', true],
+    ['incomplete slot payload', () => { fetchMock.mockResolvedValueOnce(jsonResponse({ slotAvailability: { serviceId: 'svc' } })); }, 'failed', true],
+    ['missing redirect URL (with Jerusalem tz fallback)', () => {
+      wix.createWixRedirectSession.mockResolvedValueOnce({ redirectSession: {} });
+      fetchMock.mockResolvedValueOnce(jsonResponse({ slotAvailability: OPEN_SLOT.slotAvailability }));
+    }, 'failed', true],
+    ['non-auth listWixMemberOrders error', () => { wix.listWixMemberOrders.mockRejectedValueOnce(new Error('network boom')); }, 'network boom', false],
+    ['non-auth createWixRedirectSession error', () => {
+      wix.createWixRedirectSession.mockRejectedValueOnce(new Error('redirect down'));
+      fetchMock.mockResolvedValueOnce(jsonResponse(OPEN_SLOT));
+    }, 'redirect down', true],
+  ])('fails with expected error on %s', async (label, setup, errMsg, expectFetch) => {
     const client = memberClient();
-    wix.createWixRedirectSession.mockResolvedValueOnce({ redirectSession: {} });
     wix.client = client;
-    fetchMock.mockImplementation(async () => json({ slotAvailability: OPEN_SLOT.slotAvailability }));
-    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('failed');
-    expect(wix.createWixRedirectSession).toHaveBeenCalledWith(
-      client,
-      expect.objectContaining({ bookingsCheckout: expect.objectContaining({ timezone: 'Asia/Jerusalem' }) })
-    );
+    setup();
+    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow(errMsg);
     expect(assign).not.toHaveBeenCalled();
+    if (!expectFetch) expect(fetchMock).not.toHaveBeenCalled();
+    if (label.includes('Jerusalem')) {
+      expect(wix.createWixRedirectSession).toHaveBeenCalledWith(client, expect.objectContaining({ bookingsCheckout: expect.objectContaining({ timezone: 'Asia/Jerusalem' }) }));
+    }
   });
 
-  it('#17: clears a rejected 401/403 member session and re-launches signIn, while rethrowing non-auth errors', async () => {
-    const authError = { details: { httpStatus: 401 } };
+  it.each<[string, number, 'orders' | 'redirect']>([
+    ['401 from listWixMemberOrders', 401, 'orders'],
+    ['403 from createWixRedirectSession', 403, 'redirect'],
+  ])('#17: clears rejected member session and re-launches signIn on %s', async (_label, httpStatus, stage) => {
+    const authError = { details: { httpStatus } };
     wix.client = memberClient();
-    wix.listWixMemberOrders.mockRejectedValueOnce(authError);
-    signIn.mockClear();
-
+    if (stage === 'orders') {
+      wix.listWixMemberOrders.mockRejectedValueOnce(authError);
+    } else {
+      wix.createWixRedirectSession.mockRejectedValueOnce(authError);
+      fetchMock.mockResolvedValueOnce(jsonResponse(OPEN_SLOT));
+    }
     await startWixSubscriptionCheckout(SUBSCRIPTION_INPUT);
-
     expect(wix.clearIfWixSessionRejected).toHaveBeenCalledWith(authError);
     expect(wix.notifyWixMemberSessionChanged).toHaveBeenCalledTimes(1);
     expect(signIn).toHaveBeenCalledWith('https://simdream.test/book?subscription=wix');
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    // Non-auth error from listWixMemberOrders rethrows unchanged.
-    wix.client = memberClient();
-    wix.listWixMemberOrders.mockRejectedValueOnce(new Error('network boom'));
-    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('network boom');
-
-    // 403 from createWixRedirectSession clears session and re-launches signIn.
-    const forbiddenError = { details: { httpStatus: 403 } };
-    wix.client = memberClient();
-    wix.createWixRedirectSession.mockRejectedValueOnce(forbiddenError);
-    fetchMock.mockResolvedValueOnce(json(OPEN_SLOT));
-    signIn.mockClear();
-    await startWixSubscriptionCheckout(SUBSCRIPTION_INPUT);
-    expect(signIn).toHaveBeenCalledWith('https://simdream.test/book?subscription=wix');
-
-    // Non-auth error from createWixRedirectSession rethrows unchanged.
-    wix.client = memberClient();
-    wix.createWixRedirectSession.mockRejectedValueOnce(new Error('redirect down'));
-    fetchMock.mockResolvedValueOnce(json(OPEN_SLOT));
-    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('redirect down');
+    if (stage === 'orders') expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -225,7 +188,7 @@ describe('Wix checkout cart operations', () => {
   };
 
   it('prepares a cart from the live Wix slot and fails on 409 or incomplete slot', async () => {
-    fetchMock.mockResolvedValueOnce(json(CANDIDATE));
+    fetchMock.mockResolvedValueOnce(jsonResponse(CANDIDATE));
     wix.prepareWixBookingCheckout.mockResolvedValue({ cartId: 'cart-1', price: { totalIls: 500 } });
     await expect(prepareWixCheckoutDraft(PREPARE_INPUT)).resolves.toEqual(DRAFT);
     expect(wix.prepareWixBookingCheckout).toHaveBeenCalledWith(wix.client, {
@@ -233,9 +196,9 @@ describe('Wix checkout cart operations', () => {
     });
 
     wix.prepareWixBookingCheckout.mockClear();
-    fetchMock.mockResolvedValueOnce(json({ error: 'No slot' }, 409));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'No slot' }, 409));
     await expect(prepareWixCheckoutDraft(PREPARE_INPUT)).rejects.toThrow('No slot');
-    fetchMock.mockResolvedValueOnce(json({ slotAvailability: {}, timeZone: 'x' }));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ slotAvailability: {}, timeZone: 'x' }));
     await expect(prepareWixCheckoutDraft(PREPARE_INPUT)).rejects.toThrow('start failed');
     expect(wix.prepareWixBookingCheckout).not.toHaveBeenCalled();
   });
@@ -440,18 +403,15 @@ describe('lib/wix/booking-checkout-client fail-closed guards', () => {
 
   it('maps blank, network, and missing-ID errors for applyWixCoupon and applyWixGiftCard', async () => {
     const real = await vi.importActual<typeof import('@/lib/wix/booking-checkout-client')>('@/lib/wix/booking-checkout-client');
-    const idle = createWixBrowserClientMock([]);
-    await expect(real.applyWixCoupon(idle.client, 'cart-1', '   ')).rejects.toThrow(/Enter a coupon code/i);
-    await expect(real.applyWixGiftCard(idle.client, 'cart-1', '   ')).rejects.toThrow(/Enter a Gift Card code/i);
-
-    const couponNetFail = createWixBrowserClientMock([jsonResponse({ message: 'boom' }, 500)]);
-    await expect(real.applyWixCoupon(couponNetFail.client, 'cart-1', 'SAVE10')).rejects.toThrow(/could not apply this coupon/i);
-    const couponNoId = createWixBrowserClientMock([{ cart: { coupons: [] } }]);
-    await expect(real.applyWixCoupon(couponNoId.client, 'cart-1', 'SAVE10')).rejects.toThrow(/could not apply this coupon/i);
-
-    const gcNetFail = createWixBrowserClientMock([jsonResponse({ message: 'boom' }, 500)]);
-    await expect(real.applyWixGiftCard(gcNetFail.client, 'cart-1', 'GC-CODE-1')).rejects.toThrow(/could not apply this Gift Card/i);
-    const gcMissingFields = createWixBrowserClientMock([{ cart: { paymentInfo: { giftCards: [{ id: 'gc-1' }] } } }]);
-    await expect(real.applyWixGiftCard(gcMissingFields.client, 'cart-1', 'GC-CODE-1')).rejects.toThrow(/could not apply this Gift Card/i);
+    for (const [fn, code, responses, errRe] of [
+      [real.applyWixCoupon, '   ', [], /Enter a coupon code/i],
+      [real.applyWixGiftCard, '   ', [], /Enter a Gift Card code/i],
+      [real.applyWixCoupon, 'SAVE10', [jsonResponse({ message: 'boom' }, 500)], /could not apply this coupon/i],
+      [real.applyWixCoupon, 'SAVE10', [{ cart: { coupons: [] } }], /could not apply this coupon/i],
+      [real.applyWixGiftCard, 'GC-CODE-1', [jsonResponse({ message: 'boom' }, 500)], /could not apply this Gift Card/i],
+      [real.applyWixGiftCard, 'GC-CODE-1', [{ cart: { paymentInfo: { giftCards: [{ id: 'gc-1' }] } } }], /could not apply this Gift Card/i],
+    ] as const) {
+      await expect(fn(createWixBrowserClientMock([...responses]).client, 'cart-1', code)).rejects.toThrow(errRe);
+    }
   });
 });

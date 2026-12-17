@@ -113,3 +113,18 @@ export function wrapReactWithHookHarness(actual: typeof React) {
   };
   return { ...wrap, default: wrap };
 }
+
+export type TestReactElement = { type: unknown; props?: Record<string, unknown> };
+
+export function findEl(node: unknown, pred: (el: TestReactElement) => boolean): TestReactElement | null {
+  if (!node || typeof node !== 'object') return null;
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findEl(child, pred);
+      if (found) return found;
+    }
+    return null;
+  }
+  const el = node as TestReactElement;
+  return pred(el) ? el : el.props?.children ? findEl(el.props.children, pred) : null;
+}
