@@ -2,6 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { SUBSCRIPTION_PASSES_META, type SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
 import {
   CREW_RANKS,
@@ -189,11 +190,12 @@ async function fetchPricingPlanTracks24m(
       maxPages: PRICING_PLANS_MAX_PAGES,
       timeoutMs: PRICING_PLANS_TOTAL_TIMEOUT_MS,
       stopOnTimeout: true,
-      fetchPage: async ({ offset }) => {
+      fetchPage: async ({ offset, remainingMs }) => {
         const url = `${PRICING_PLANS_ORDERS_LIST_URL}?buyerIds=${encodeURIComponent(trimmedMemberId)}&orderStatuses=ACTIVE&orderStatuses=ENDED&paymentStatuses=PAID&limit=${PRICING_PLANS_PAGE_SIZE}&offset=${offset}&sorting.fieldName=createdDate&sorting.order=DESC`;
         const parsed = await fetchManagedWixJson(url, {
           method: 'GET',
           readOnly: true,
+          timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
           operation: 'Wix Pricing Plans orders',
           parse: planOrdersResponseSchema,
         });

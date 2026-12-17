@@ -5,6 +5,7 @@ import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WINGMAN_REFERRAL_MIN_DURATION_MINUTES } from '@/lib/loyalty/loyalty-rules';
+import { sha256Hex } from '@/lib/security/web-crypto';
 import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService } from './catalog';
 import { fetchManagedWixApi, fetchManagedWixJson } from './managed-app-auth';
@@ -155,9 +156,8 @@ export async function fetchWixReferralContact(
 
 export interface ResolvedReferralBooking { serviceId?: string; startDate?: string; endDate?: string; contactId?: string; email?: string; phone?: string; }
 
-export async function sha256Hex12(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
+export function sha256Hex12(value: string): Promise<string> {
+  return sha256Hex(value, 12);
 }
 
 export async function createWixWingmanCoupon(

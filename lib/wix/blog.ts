@@ -154,13 +154,13 @@ export async function listWixBlogPosts(
         maxPages,
         timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
         stopOnTimeout: true,
-        fetchPage: async ({ page, cursor }) => {
+        fetchPage: async ({ page, cursor, remainingMs }) => {
           let raw: unknown;
           try {
             raw = await wixPost<unknown>(
               WIX_BLOG_QUERY_POSTS_URL,
               { query: { filter: { language: { $eq: targetLang } }, cursorPaging: { limit: pageLimit, ...(cursor ? { cursor } : {}) } } },
-              { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+              { timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs) }
             );
           } catch (error) {
             if (page > 0 && collectedCount > 0) { incomplete = true; return { items: [], hasNext: false, stop: true }; }

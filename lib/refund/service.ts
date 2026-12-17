@@ -1,40 +1,28 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { hasUsableValue, isProduction } from '@/lib/config/server-env';
 import { readJsonBody } from '@/lib/http/read-json-body';
-import { isSupportedLanguage } from '@/lib/i18n/language-preference';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
+import { sha256Hex } from '@/lib/security/web-crypto';
 import { defaultSenderEmail, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
-import { isCalendarDate } from '@/lib/utils';
 import { getManagedWixAppCredentials } from '@/lib/wix/managed-app-auth';
 import { evaluateRefundEligibility } from './eligibility';
-import {
-  REFUND_PRODUCT_KINDS,
-  REFUND_PURCHASE_CHANNELS,
-  REFUND_REASONS,
-  type RefundEvaluation,
-  type RefundLanguage,
-  type RefundPriority,
-  type RefundProductKind,
-  type RefundPurchaseChannel,
-  type RefundReason,
-  type RefundStaffFlag,
-  type SubscriptionAudience,
-  type SubscriptionSessionMinutes,
+import type {
+  RefundEvaluation,
+  RefundLanguage,
+  RefundPriority,
+  RefundProductKind,
+  RefundPurchaseChannel,
+  RefundReason,
+  RefundStaffFlag,
+  SubscriptionAudience,
+  SubscriptionSessionMinutes,
 } from './policy';
+import type { RefundSubmission } from './schema';
 import { staffNoticeHtml } from './staff-notice';
-import {
-  REFUND_FIELD_LIMITS as L,
-  checkEmail,
-  checkOrderReference,
-  checkPhone,
-  normalizeOrderReference,
-  reasonFitsProduct,
-} from './validation';
 import { lookupWixOrderForRefund } from './wix-order-lookup';
 
 export { rejectCrossOrigin };
@@ -53,67 +41,6 @@ function generateRefundReference(): string {
   return `RF-${Array.from(values, (value) => REF_ALPHABET[value % REF_ALPHABET.length]).join('')}`;
 }
 
-const blankToUndefined = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value);
-
-export const refundSubmissionSchema = z
-  .object({
-    clientRequestId: z.uuid(),
-    language: z.string().refine(isSupportedLanguage, 'Unsupported language.'),
-    productKind: z.enum(REFUND_PRODUCT_KINDS),
-    purchaseChannel: z.enum(REFUND_PURCHASE_CHANNELS).optional(),
-    extendedConsumerRight: z.boolean().optional(),
-    orderReference: z
-      .string()
-      .transform(normalizeOrderReference)
-      .refine((value) => checkOrderReference(value) === null, 'Enter the invoice, booking reference, or voucher code.'),
-    orderDate: z.preprocess(
-      blankToUndefined,
-      z.string().trim().refine(isCalendarDate, 'Use a real calendar date (YYYY-MM-DD).').optional()
-    ),
-    paidIls: z.preprocess(
-      blankToUndefined,
-      z.number().finite().min(0).max(L.maxPaidIls).optional()
-    ),
-    contactName: z.string().trim().min(1).max(L.nameMax),
-    email: z.string().trim().max(L.emailMax).refine((value) => checkEmail(value) === null, 'Enter a valid email address.'),
-    phone: z.string().trim().refine((value) => checkPhone(value) === null, 'Enter a valid phone number.'),
-    sessionDate: z.preprocess(
-      blankToUndefined,
-      z.string().trim().refine(isCalendarDate, 'Use a real calendar date (YYYY-MM-DD).').optional()
-    ),
-    sessionTime: z.preprocess(
-      blankToUndefined,
-      z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm.').optional()
-    ),
-    reason: z.enum(REFUND_REASONS),
-    subscription: z
-      .object({
-        audience: z.enum(['consumer', 'pro']),
-        sessionMinutes: z.union([z.literal(30), z.literal(60), z.literal(90)]),
-        usedSessionsCount: z.number().int().min(0).max(L.maxUsedSessions),
-      })
-      .optional(),
-    message: z.preprocess(blankToUndefined, z.string().trim().max(L.messageMax).optional()),
-    acceptedTruth: z.literal(true, 'Confirm that the information is true.'),
-    acceptedRules: z.literal(true, 'Confirm that you accept the refund rules.'),
-  })
-  .superRefine((value, context) => {
-    if (!reasonFitsProduct(value.productKind, value.reason)) {
-      context.addIssue({ code: 'custom', path: ['reason'], message: 'This reason does not apply to that product.' });
-    }
-    if (value.sessionTime && !value.sessionDate) {
-      context.addIssue({ code: 'custom', path: ['sessionDate'], message: 'Add the session date as well.' });
-    }
-    if (value.subscription?.audience === 'pro' && value.subscription.sessionMinutes === 30) {
-      context.addIssue({
-        code: 'custom',
-        path: ['subscription', 'sessionMinutes'],
-        message: 'PRO tracks use 60-minute or 90-minute sessions.',
-      });
-    }
-  });
-
-export type RefundSubmission = z.infer<typeof refundSubmissionSchema>;
 export type RefundStatus = 'new' | 'reviewing' | 'resolved';
 export type RefundVerification = 'wix_verified' | 'unverified';
 
@@ -219,10 +146,8 @@ const recentByDedupeKey = createTtlCache<string, RecentRefundEntry>({
 
 const allowLocalSimulation = (): boolean => !isProduction || process.env.ALLOW_IN_MEMORY_STORE === 'true';
 
-async function refundDedupeKey(submission: RefundSubmission): Promise<string> {
-  const material = `${submission.clientRequestId}\0${submission.email.toLowerCase()}\0${submission.orderReference}`;
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(material));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+function refundDedupeKey(submission: RefundSubmission): Promise<string> {
+  return sha256Hex(`${submission.clientRequestId}\0${submission.email.toLowerCase()}\0${submission.orderReference}`);
 }
 
 export function resetRefundRequestsForTests(): void {

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { base64url } from 'jose';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { bytesToHex, importHmacKey, signHmacSha256 } from '@/lib/security/web-crypto';
 import { phoneDigitVariants } from './loyalty-referral-wix';
 
 /**
@@ -51,12 +52,8 @@ function contactCandidates(contactDetails: WixPricingContactDetails): string[] {
 }
 
 async function hmacSha256Digests(secret: string, value: string): Promise<{ hex: string; base64url: string }> {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(value)));
-  let hex = '';
-  for (const byte of signature) hex += byte.toString(16).padStart(2, '0');
-  return { hex, base64url: base64url.encode(signature) };
+  const signature = await signHmacSha256(await importHmacKey(secret, ['sign']), value);
+  return { hex: bytesToHex(signature), base64url: base64url.encode(signature) };
 }
 
 /** The identity keys a newly issued claim embeds for this contact. */

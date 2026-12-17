@@ -26,7 +26,7 @@ export function CertificateDesignControls({
   hidePrice,
   onToggleHidePrice,
 }: CertificateDesignControlsProps) {
-  const { t } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const swatchRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const selected = getCertificateDesign(selectedDesignId);
   const pickerLabel = t.vouchers.certificateDesignLabel;
@@ -66,10 +66,17 @@ export function CertificateDesignControls({
                 title={t.vouchers[design.nameKey]}
                 onClick={() => onSelectDesign(design.id)}
                 onKeyDown={(event) => {
-                  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                  const horizontalStep = isRTL ? -1 : 1;
+                  if (event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    chooseAt(index + horizontalStep);
+                  } else if (event.key === 'ArrowLeft') {
+                    event.preventDefault();
+                    chooseAt(index - horizontalStep);
+                  } else if (event.key === 'ArrowDown') {
                     event.preventDefault();
                     chooseAt(index + 1);
-                  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                  } else if (event.key === 'ArrowUp') {
                     event.preventDefault();
                     chooseAt(index - 1);
                   } else if (event.key === 'Home') {
@@ -87,7 +94,7 @@ export function CertificateDesignControls({
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
                     isSelected
                       ? 'border-white ring-2 ring-sky-400 ring-offset-2 ring-offset-slate-950'
-                      : 'border-white/30 hover:border-white/75'
+                      : 'border-slate-700/60 hover:border-slate-700 ring-1 ring-slate-950/20'
                   }`}
                   style={{ background: design.swatch }}
                 >

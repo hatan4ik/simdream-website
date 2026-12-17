@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, CircleAlert, Send } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -38,6 +38,7 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
   const { isRTL, t } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const fieldId = useId();
+  const inFlightRef = useRef(false);
   const [form, setForm] = useState<InquiryFormState>(initialInquiryState);
   const [honeypot, setHoneypot] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -65,6 +66,8 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setIsSubmitting(true);
     setErrorMessage('');
 
@@ -88,6 +91,7 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : copy.formError);
     } finally {
+      inFlightRef.current = false;
       setIsSubmitting(false);
     }
   };

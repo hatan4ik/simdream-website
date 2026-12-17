@@ -30,5 +30,5 @@ export function fetchWixRest(url: string | URL, options: FetchWixRestOptions = {
 
 /** Returns true when a `fetch` / `AbortSignal.timeout()` error is a read timeout. */
 export function isWixTimeoutError(error: unknown): boolean {
-  return error instanceof DOMException && error.name === 'TimeoutError';
+  return (error instanceof DOMException || error instanceof Error) && error.name === 'TimeoutError';
 }

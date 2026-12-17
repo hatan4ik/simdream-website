@@ -378,10 +378,7 @@ export async function removeWixGiftCard(
 export async function getWixBookingCheckoutUrl(client: WixBrowserClient, cartId: string): Promise<{ checkoutUrl: string }> {
   const checkout = await wixPost<WixCheckoutUrlResponse>(client, wixCartUrl(cartId, 'get-checkout-url'), {});
   if (!checkout.checkoutUrl) throw new WixBookingCheckoutClientError('We could not open the checkout page. Please try again.');
-  try {
-    // An unparseable URL throws inside the check and is reported as insecure too.
-    if (!isHttpsCheckoutUrl(checkout.checkoutUrl)) throw new Error('insecure checkout URL');
-  } catch {
+  if (!isHttpsCheckoutUrl(checkout.checkoutUrl)) {
     throw new WixBookingCheckoutClientError('We could not open a secure checkout page. Please try again.');
   }
   return { checkoutUrl: checkout.checkoutUrl };

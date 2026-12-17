@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { copyToArrayBuffer, decodeBase64Url, encodeBase64Url } from './birthday-pricing-claim';
+import { importHmacKey, signHmacSha256, verifyHmacSha256 } from '@/lib/security/web-crypto';
+import { decodeBase64Url, encodeBase64Url } from './birthday-pricing-claim';
 
 export const WINGMAN_REFERRAL_CODE_PREFIX = 'CREW-REF-';
 const MINIMUM_SECRET_BYTES = 32;
@@ -25,16 +26,9 @@ interface VerifiedWingmanReferralCode {
   memberId: string;
 }
 
-async function importHmacKey(secret: string): Promise<CryptoKey | null> {
-  const bytes = new TextEncoder().encode(secret);
-  if (bytes.byteLength < MINIMUM_SECRET_BYTES) return null;
-  return crypto.subtle.importKey(
-    'raw',
-    copyToArrayBuffer(bytes),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify']
-  );
+async function importReferralHmacKey(secret: string): Promise<CryptoKey | null> {
+  if (new TextEncoder().encode(secret).byteLength < MINIMUM_SECRET_BYTES) return null;
+  return importHmacKey(secret, ['sign', 'verify']);
 }
 
 /**
@@ -42,7 +36,7 @@ async function importHmacKey(secret: string): Promise<CryptoKey | null> {
  * `CREW-REF-<base64urlPayload>.<base64urlSig>` carrying `{ v: 1, c: contactId, m: memberId }`.
  */
 export async function issueWingmanReferralCode(input: IssueWingmanReferralCodeInput): Promise<string> {
-  const key = await importHmacKey(input.secret);
+  const key = await importReferralHmacKey(input.secret);
   if (!key) {
     throw new Error('Wingman referral signing secret must be at least 32 UTF-8 bytes.');
   }
@@ -52,9 +46,7 @@ export async function issueWingmanReferralCode(input: IssueWingmanReferralCodeIn
     m: input.memberId.trim(),
   });
   const encodedPayload = encodeBase64Url(new TextEncoder().encode(JSON.stringify(parsed)));
-  const signature = new Uint8Array(
-    await crypto.subtle.sign('HMAC', key, copyToArrayBuffer(new TextEncoder().encode(encodedPayload)))
-  );
+  const signature = await signHmacSha256(key, encodedPayload);
   return `${WINGMAN_REFERRAL_CODE_PREFIX}${encodedPayload}.${encodeBase64Url(signature)}`;
 }
 
@@ -69,7 +61,7 @@ export async function verifyWingmanReferralCode(
   const trimmed = code.trim();
   if (!trimmed.startsWith(WINGMAN_REFERRAL_CODE_PREFIX)) return null;
 
-  const key = await importHmacKey(secret);
+  const key = await importReferralHmacKey(secret);
   if (!key) return null;
 
   const token = trimmed.slice(WINGMAN_REFERRAL_CODE_PREFIX.length);
@@ -80,12 +72,7 @@ export async function verifyWingmanReferralCode(
   const signatureBytes = decodeBase64Url(encodedSignature);
   if (!payloadBytes || !signatureBytes) return null;
 
-  const verified = await crypto.subtle.verify(
-    'HMAC',
-    key,
-    copyToArrayBuffer(signatureBytes),
-    copyToArrayBuffer(new TextEncoder().encode(encodedPayload))
-  );
+  const verified = await verifyHmacSha256(key, signatureBytes, encodedPayload);
   if (!verified) return null;
 
   try {

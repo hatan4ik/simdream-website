@@ -143,12 +143,14 @@ export async function readWixResponseError(response: Response, prefix: string): 
   return formatWixErrorMessage(prefix, response.status, errorPayload, fallback);
 }
 
-/**
- * The hosted checkout opens only over HTTPS. A value that is not a URL at all makes the URL parser throw
- * its TypeError here; each adapter decides how to report that.
- */
-export function isHttpsCheckoutUrl(checkoutUrl: string): boolean {
-  return new URL(checkoutUrl).protocol === 'https:';
+/** The hosted checkout opens only over HTTPS; empty or malformed URLs return `false`. */
+export function isHttpsCheckoutUrl(checkoutUrl: string | undefined): checkoutUrl is string {
+  if (!checkoutUrl) return false;
+  try {
+    return new URL(checkoutUrl).protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 /** Create Cart reply. */

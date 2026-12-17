@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { Button, buttonClassName } from '@/components/ui/Button';
@@ -19,6 +19,8 @@ export function VoucherBalanceCheckDrawer() {
   const [isCheckingBalance, setIsCheckingBalance] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [verifiedVoucher, setVerifiedVoucher] = useState<VerifiedVoucherOrCodeResult | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -28,20 +30,32 @@ export function VoucherBalanceCheckDrawer() {
     }
   }, []);
 
+  useEffect(() => () => {
+    abortRef.current?.abort();
+  }, []);
+
   const handleCheckBalance = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = lookupCode.trim();
     if (!trimmed) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++requestSeqRef.current;
     setIsCheckingBalance(true);
     setLookupError(null);
     setVerifiedVoucher(null);
     try {
-      const result = await verifyVoucherOrWixCode(trimmed, t.vouchers.balanceCheckError);
+      const result = await verifyVoucherOrWixCode(trimmed, t.vouchers.balanceCheckError, controller.signal);
+      if (requestSeqRef.current !== seq) return;
       setVerifiedVoucher(result);
     } catch (err: unknown) {
+      if (requestSeqRef.current !== seq || (err instanceof Error && err.name === 'AbortError')) return;
       setLookupError(err instanceof Error && err.message ? err.message : t.vouchers.balanceCheckError);
     } finally {
-      setIsCheckingBalance(false);
+      if (requestSeqRef.current === seq) {
+        setIsCheckingBalance(false);
+      }
     }
   };
 

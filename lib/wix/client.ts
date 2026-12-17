@@ -1,6 +1,7 @@
 import { cancelResponseBody } from '@/lib/http/timeouts';
 import type { WixFetchWithAuth } from './cart-v2-shared';
 import { getWixClientId } from './config';
+import { isWixTimeoutError } from './http';
 
 /**
  * Lightweight server-side anonymous-visitor Wix REST client.
@@ -51,10 +52,6 @@ export interface WixPostOptions {
   timeoutMs?: number;
   /** Request-scoped client for stateful visitor mutations; defaults to the shared read client. */
   client?: WixClient;
-}
-
-function isTimeoutError(error: unknown): boolean {
-  return (error instanceof DOMException || error instanceof Error) && error.name === 'TimeoutError';
 }
 
 function isTokenFresh(token: CachedVisitorToken | null, clientId: string): token is CachedVisitorToken {
@@ -190,7 +187,7 @@ export async function warmWixVisitorAuth(timeoutMs?: number): Promise<void> {
   try {
     await getSharedVisitorToken(clientId, timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined);
   } catch (error) {
-    if (timeoutMs && isTimeoutError(error)) {
+    if (timeoutMs && isWixTimeoutError(error)) {
       throw new WixApiError(504, WIX_OAUTH_TOKEN_URL, `No answer from Wix within ${timeoutMs} ms.`);
     }
     // Best-effort warm-up: let downstream `wixPost` calls surface real auth or network errors.
@@ -214,7 +211,7 @@ export async function wixPost<T = unknown>(url: string, body: unknown, options: 
       ...(signal ? { signal } : {}),
     });
   } catch (error) {
-    if (options.timeoutMs && isTimeoutError(error)) {
+    if (options.timeoutMs && isWixTimeoutError(error)) {
       throw new WixApiError(504, url, `No answer from Wix within ${options.timeoutMs} ms.`);
     }
     throw error;

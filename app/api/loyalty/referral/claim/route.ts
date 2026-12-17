@@ -2,13 +2,12 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getBearerToken } from '@/lib/auth/request-auth';
 import { PRIVATE_NO_STORE, withPrivateJsonPost } from '@/lib/http/api-route';
+import { blankToUndefined } from '@/lib/validation';
 import { getWixLoyaltyReferralSecret, isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { claimWingmanFriendCoupon, WingmanReferralError } from '@/lib/wix/loyalty-referral';
 import { isWixNativeReferralCode } from '@/lib/wix/wix-referral-program';
 
 export const dynamic = 'force-dynamic';
-
-const blankToUndefined = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value);
 
 const claimReferralSchema = z.object({
   referralCode: z.string().trim().min(1).max(256),

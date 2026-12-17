@@ -13,7 +13,8 @@ vi.mock('@/lib/db/store', () => ({
 vi.mock('@/lib/wix/config', () => ({
   isWixAvailabilityAdapterEnabled: () => true,
 }));
-vi.mock('@/lib/wix/availability-adapter', () => ({
+vi.mock('@/lib/wix/availability-adapter', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/wix/availability-adapter')>()),
   getWixCapacityPreservingSlots: mocks.getWixCapacityPreservingSlots,
   getWixCapacityPreservingSlotsWithSummary: mocks.getWixCapacityPreservingSlotsWithSummary,
 }));
