@@ -183,15 +183,7 @@ export async function createPlanCheckoutUrl(options: PlanCheckoutOptions): Promi
   );
 
   const fullUrl = session?.redirectSession?.fullUrl;
-  let secureUrl = false;
-  if (fullUrl) {
-    try {
-      secureUrl = isHttpsCheckoutUrl(fullUrl);
-    } catch {
-      secureUrl = false;
-    }
-  }
-  if (!fullUrl || !secureUrl) {
+  if (!isHttpsCheckoutUrl(fullUrl)) {
     throw new Error('Wix redirects did not return a secure checkout URL.');
   }
 

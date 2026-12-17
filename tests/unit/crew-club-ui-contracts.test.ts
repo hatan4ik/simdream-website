@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
+import { findEl, getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/en/dashboard',
@@ -69,6 +69,8 @@ import {
 } from './_support/i18n-helpers';
 
 const CAPTAIN_RANK = CREW_RANKS.find((r) => r.id === 'captain')!;
+const renderStatic = <P extends object>(Comp: React.ComponentType<P>, props: P) =>
+  renderToStaticMarkup(React.createElement(Comp, props));
 
 const makeAccountSnapshot = (overrides: Record<string, unknown> = {}) => ({
   enabled: true,
@@ -99,18 +101,10 @@ const makeWingmanStatus = (overrides: Partial<{ unlocked: boolean; referralCode:
 
 describe('Audit #1: MemberVoucherConverter Friend Gift Card API contract', () => {
   it('builds POST /api/loyalty/convert-gift-card payloads and omits blank optional fields', () => {
-    const full = buildGiftCardConvertPayload({
-      friendName: '  Dana Levi  ',
-      friendEmail: ' dana@example.com ',
-      personalMessage: '  Happy flying!  ',
-      idempotencyKey: 'idem-key-1234',
-    });
+    const full = buildGiftCardConvertPayload({ friendName: '  Dana Levi  ', friendEmail: ' dana@example.com ', personalMessage: '  Happy flying!  ', idempotencyKey: 'idem-key-1234' });
     expect(full).toEqual({
-      amountIls: FRIEND_GIFTCARD_CONVERSION_ILS,
-      idempotencyKey: 'idem-key-1234',
-      friendName: 'Dana Levi',
-      friendEmail: 'dana@example.com',
-      personalMessage: 'Happy flying!',
+      amountIls: FRIEND_GIFTCARD_CONVERSION_ILS, idempotencyKey: 'idem-key-1234',
+      friendName: 'Dana Levi', friendEmail: 'dana@example.com', personalMessage: 'Happy flying!',
     });
     expect(full).not.toHaveProperty('recipientName');
     expect(full).not.toHaveProperty('recipientEmail');
@@ -118,46 +112,24 @@ describe('Audit #1: MemberVoucherConverter Friend Gift Card API contract', () =>
     const minimal = buildGiftCardConvertPayload({ friendName: '   ', friendEmail: '', personalMessage: '  ' });
     expect(minimal.amountIls).toBe(FRIEND_GIFTCARD_CONVERSION_ILS);
     expect(minimal.idempotencyKey.length).toBeGreaterThanOrEqual(8);
-    expect(minimal).not.toHaveProperty('friendName');
-    expect(minimal).not.toHaveProperty('friendEmail');
-    expect(minimal).not.toHaveProperty('personalMessage');
+    for (const k of ['friendName', 'friendEmail', 'personalMessage']) expect(minimal).not.toHaveProperty(k);
   });
 
   it('parses giftCardId/id fallback, recipient fallback, obfuscated codes, and rejects missing id', () => {
     expect(
       parseGiftCardConvertResult(
-        {
-          giftCardId: 'wix-gc-987',
-          code: 'SIMDREAM-GC-4321',
-          codeSuffix: '4321',
-          amountIls: 200,
-          pointsSpent: 2200,
-          emailSent: true,
-          remainingBalanceIls: 450,
-          nextEligibleAt: '2026-12-01T00:00:00.000Z',
-        },
+        { giftCardId: 'wix-gc-987', code: 'SIMDREAM-GC-4321', codeSuffix: '4321', amountIls: 200, pointsSpent: 2200, emailSent: true, remainingBalanceIls: 450, nextEligibleAt: '2026-12-01T00:00:00.000Z' },
         { friendName: 'Dana Levi', friendEmail: 'dana@example.com' }
       )
     ).toEqual({
       remainingBalanceIls: 450,
-      result: {
-        id: 'wix-gc-987',
-        code: 'SIMDREAM-GC-4321',
-        codeSuffix: '4321',
-        amountIls: 200,
-        recipientEmail: 'dana@example.com',
-        recipientName: 'Dana Levi',
-        emailSent: true,
-        nextEligibleAt: '2026-12-01T00:00:00.000Z',
-      },
+      result: { id: 'wix-gc-987', code: 'SIMDREAM-GC-4321', codeSuffix: '4321', amountIls: 200, recipientEmail: 'dana@example.com', recipientName: 'Dana Levi', emailSent: true, nextEligibleAt: '2026-12-01T00:00:00.000Z' },
     });
 
     const fallbackId = parseGiftCardConvertResult({ id: 'legacy-gc-111', code: 'GC-9999', remainingBalanceIls: 0 });
     expect(fallbackId?.result).toMatchObject({ id: 'legacy-gc-111', codeSuffix: '9999' });
     expect(fallbackId?.result.codeObfuscated).toBeUndefined();
-
-    const masked = parseGiftCardConvertResult({ giftCardId: 'wix-gc-masked', code: '************4444', codeSuffix: '4444', remainingBalanceIls: 300 });
-    expect(masked?.result).toMatchObject({ codeObfuscated: true, codeSuffix: '4444' });
+    expect(parseGiftCardConvertResult({ giftCardId: 'wix-gc-masked', code: '************4444', codeSuffix: '4444', remainingBalanceIls: 300 })?.result).toMatchObject({ codeObfuscated: true, codeSuffix: '4444' });
     expect(parseGiftCardConvertResult({ code: 'GC-9999' })).toBeNull();
   });
 });
@@ -175,46 +147,18 @@ describe('Audit #14 & #4: ledger tag stripping and wixPaidAddonIds filtering', (
     expect(stripInternalLedgerTags(input)).toBe(expected);
   });
 
-  it.each([
-    {
-      name: 'excludes bundled recreational mission module',
-      pkgId: 'pkg-captain-60',
-      selected: ['addon-cold-dark'],
-      promoActive: true,
-      expectedPaid: [] as string[],
-      expectedOffpeakModule: false,
-      expectedJumpseat: false,
-    },
-    {
-      name: 'retains standalone jumpseat alongside bundled mission module',
-      pkgId: 'pkg-captain-60',
-      selected: ['addon-xwind-ifr', EXTRA_JUMPSEAT_ADDON_ID],
-      promoActive: true,
-      expectedPaid: [EXTRA_JUMPSEAT_ADDON_ID],
-      expectedOffpeakModule: false,
-      expectedJumpseat: true,
-    },
-    {
-      name: 'keeps unbundled mission modules eligible for PRO sessions',
-      pkgId: 'pkg-pro-60',
-      selected: ['addon-cold-dark'],
-      promoActive: false,
-      expectedPaid: ['addon-cold-dark'],
-      expectedOffpeakModule: true,
-      expectedJumpseat: false,
-    },
-  ])('wixPaidAddonIds: $name', ({ pkgId, selected, promoActive, expectedPaid, expectedOffpeakModule, expectedJumpseat }) => {
+  it.each<[string, string, string[], boolean, string[], boolean, boolean]>([
+    ['excludes bundled recreational mission module', 'pkg-captain-60', ['addon-cold-dark'], true, [], false, false],
+    ['retains standalone jumpseat alongside bundled mission module', 'pkg-captain-60', ['addon-xwind-ifr', EXTRA_JUMPSEAT_ADDON_ID], true, [EXTRA_JUMPSEAT_ADDON_ID], false, true],
+    ['keeps unbundled mission modules eligible for PRO sessions', 'pkg-pro-60', ['addon-cold-dark'], false, ['addon-cold-dark'], true, false],
+  ])('wixPaidAddonIds: %s', (_name, pkgId, selected, promoActive, expectedPaid, expectedOffpeakModule, expectedJumpseat) => {
     const pkg = SIMULATOR_PACKAGES.find((p) => p.id === pkgId)!;
     const promo = resolveMissionUpgradePromo({ pkg, selectedAddonIds: selected, availableAddons: FLIGHT_ADDONS });
     expect(promo.isPromoActive).toBe(promoActive);
     const wixPaidAddonIds = resolveWixPaidAddonIds(selected, promo);
     expect(wixPaidAddonIds).toEqual(expectedPaid);
-    expect(
-      isUpgradeEligibleForSelection({ upgradeId: 'offpeak_module', packageId: promo.effectivePackageId, isOffPeak: true, selectedAddonIds: wixPaidAddonIds })
-    ).toBe(expectedOffpeakModule);
-    expect(
-      isUpgradeEligibleForSelection({ upgradeId: 'extra_jumpseat', packageId: promo.effectivePackageId, isOffPeak: true, selectedAddonIds: wixPaidAddonIds })
-    ).toBe(expectedJumpseat);
+    expect(isUpgradeEligibleForSelection({ upgradeId: 'offpeak_module', packageId: promo.effectivePackageId, isOffPeak: true, selectedAddonIds: wixPaidAddonIds })).toBe(expectedOffpeakModule);
+    expect(isUpgradeEligibleForSelection({ upgradeId: 'extra_jumpseat', packageId: promo.effectivePackageId, isOffPeak: true, selectedAddonIds: wixPaidAddonIds })).toBe(expectedJumpseat);
   });
 });
 
@@ -350,11 +294,11 @@ describe('Crew Club Dashboard UI fixes', () => {
     ['عضوية SimDream Crew Club', '<span>عضوية <bdi dir="ltr">SimDream Crew Club</bdi></span>'],
     ['SimDream Crew Club', '<span><bdi dir="ltr">SimDream Crew Club</bdi></span>'],
   ])('(a) BidiText isolates %j', (text, expected) => {
-    expect(renderToStaticMarkup(React.createElement(BidiText, { text }))).toBe(expected);
+    expect(renderStatic(BidiText, { text })).toBe(expected);
   });
 
   it('(b–c) MemberRankPerksBar preserves whitespace and WingmanInviteComposer builds raw-@ mailto', () => {
-    const perksHtml = renderToStaticMarkup(React.createElement(MemberRankPerksBar, { rank: CAPTAIN_RANK, language: 'en' }));
+    const perksHtml = renderStatic(MemberRankPerksBar, { rank: CAPTAIN_RANK, language: 'en' });
     expect(perksHtml).toContain('<span><bdi dir="ltr">+1</bdi> Annual Off-Peak Upgrade (<bdi dir="ltr">60m→90m</bdi>)</span>');
     const plain = perksHtml.replace(/<[^>]+>/g, '');
     expect(plain).toContain('+1 Annual Off-Peak Upgrade');
@@ -365,9 +309,7 @@ describe('Crew Club Dashboard UI fixes', () => {
     expect(href).not.toContain('%40');
     expect(buildWingmanMailtoHref('not-an-email', 'Fly 737 MAX', 'Body')).toMatch(/^mailto:\?subject=/);
 
-    const composerHtml = renderToStaticMarkup(
-      React.createElement(WingmanInviteComposer, { language: 'en', shareUrl: 'https://simdream.co.il/crew-club?ref=CAPT123', friendDiscountIls: 50 })
-    );
+    const composerHtml = renderStatic(WingmanInviteComposer, { language: 'en', shareUrl: 'https://simdream.co.il/crew-club?ref=CAPT123', friendDiscountIls: 50 });
     expect(composerHtml).toContain('data-wingman-send-email');
     expect(composerHtml).toContain('mailto:?subject=');
   });
@@ -377,7 +319,7 @@ describe('Crew Club Dashboard UI fixes', () => {
     ['unlocked without code', makeWingmanStatus({ unlocked: true, referralCode: null }), 'data-wingman-unavailable', 'data-wingman-locked', false],
     ['locked', makeWingmanStatus({ unlocked: false, referralCode: null }), 'data-wingman-locked', 'data-wingman-unavailable', false],
   ] as const)('(d) MemberWingmanReferralCard (%s)', (_label, prefetchedStatus, presentAttr, absentAttr, checkNotice) => {
-    const html = renderToStaticMarkup(React.createElement(MemberWingmanReferralCard, { language: 'en', prefetchedStatus }));
+    const html = renderStatic(MemberWingmanReferralCard, { language: 'en', prefetchedStatus });
     expect(html).toContain('data-wingman-referral-card');
     expect(html).toContain(presentAttr);
     expect(html).not.toContain(absentAttr);
@@ -390,21 +332,11 @@ describe('Crew Club Dashboard UI fixes', () => {
       id, codeSuffix, initialValueIls: balanceIls || 200, balanceIls, disabled: false,
       recipientEmail: 'pilot@example.com', ...(senderEmail ? { senderEmail } : {}), createdAt,
     });
-    const html = renderToStaticMarkup(
-      React.createElement(MemberVouchersTracker, {
-        language: 'he',
-        memberEmail: 'pilot@example.com',
-        vouchers: [
-          { id: 'v1', code: 'FLT-100', amountIls: 100, scope: 'flight', status: 'ACTIVE' },
-          { id: 'v2', code: 'MISC-0', amountIls: 0, scope: 'other', status: 'ACTIVE' },
-        ],
-        giftCards: [
-          gc('gc-used', '1111', 0, '2026-12-09T10:00:00.000Z'),
-          gc('gc-active-old', '2222', 200, '2026-12-01T10:00:00.000Z', 'wingman@example.com'),
-          gc('gc-active-new', '3333', 100, '2026-12-08T10:00:00.000Z'),
-        ],
-      })
-    );
+    const html = renderStatic(MemberVouchersTracker, {
+      language: 'he', memberEmail: 'pilot@example.com',
+      vouchers: [{ id: 'v1', code: 'FLT-100', amountIls: 100, scope: 'flight', status: 'ACTIVE' }, { id: 'v2', code: 'MISC-0', amountIls: 0, scope: 'other', status: 'ACTIVE' }],
+      giftCards: [gc('gc-used', '1111', 0, '2026-12-09T10:00:00.000Z'), gc('gc-active-old', '2222', 200, '2026-12-01T10:00:00.000Z', 'wingman@example.com'), gc('gc-active-new', '3333', 100, '2026-12-08T10:00:00.000Z')],
+    });
 
     const [idx3333, idx2222, idx1111] = ['****-3333', '****-2222', '****-1111'].map((c) => html.indexOf(c));
     expect(idx3333).toBeGreaterThan(-1);
@@ -416,7 +348,6 @@ describe('Crew Club Dashboard UI fixes', () => {
     expect(vouchersHtml).not.toContain('₪0');
     expect(vouchersHtml).not.toContain('voucher=MISC-0');
     expect(html.slice(idx1111)).not.toContain(vCopy.receivedForYouLabel);
-
     for (const cta of [vCopy.redeemVoucherCta, vCopy.copyCodeCta, vCopy.shareWhatsappCta, vCopy.shareEmailCta]) {
       expect(html).toContain(`aria-label="${cta} (FLT-100)"`);
     }
@@ -424,76 +355,50 @@ describe('Crew Club Dashboard UI fixes', () => {
     expect(html).toContain(`aria-label="${vCopy.redeemVoucherCta} (****-3333)"`);
     expect(html).not.toContain(`aria-label="${vCopy.redeemVoucherCta} (****-1111)"`);
 
-    const manyHtml = renderToStaticMarkup(
-      React.createElement(MemberVouchersTracker, {
-        language: 'en',
-        vouchers: [],
-        giftCards: Array.from({ length: 7 }, (_, i) => gc(`gc-many-${i}`, String(4000 + i), 200, `2026-12-0${i + 1}T10:00:00.000Z`)),
-      })
-    );
+    const manyHtml = renderStatic(MemberVouchersTracker, {
+      language: 'en', vouchers: [],
+      giftCards: Array.from({ length: 7 }, (_, i) => gc(`gc-many-${i}`, String(4000 + i), 200, `2026-12-0${i + 1}T10:00:00.000Z`)),
+    });
     expect(manyHtml.match(/data-crew-club-giftcard-row/g)).toHaveLength(5);
     expect(manyHtml).toContain('data-crew-club-giftcards-toggle');
     expect(manyHtml).toContain('Show all (7)');
   });
 
   it('(e2–g) parser optimistic ledger rows, MemberLedgerList collapse (>8), and MemberVoucherConverter deficit/tier hints', () => {
-    const parsed = parseLoyaltyAccountResponse(
-      makeAccountSnapshot({
-        balanceIls: 2500, totalEarnedIls: 2500, qualifyingFlights24m: 3, qualifyingSpendIls24m: 3500,
-        withinCurrencyWindow: false, currencyWindowEndsAt: null,
-        vouchers: [{ id: 'v-other', code: 'CUSTOM-1', scope: 'other', status: 'ACTIVE' }],
-      })
-    );
+    const parsed = parseLoyaltyAccountResponse(makeAccountSnapshot({
+      balanceIls: 2500, totalEarnedIls: 2500, qualifyingFlights24m: 3, qualifyingSpendIls24m: 3500,
+      withinCurrencyWindow: false, currencyWindowEndsAt: null,
+      vouchers: [{ id: 'v-other', code: 'CUSTOM-1', scope: 'other', status: 'ACTIVE' }],
+    }));
     expect(parsed?.vouchers).toEqual([{ id: 'v-other', code: 'CUSTOM-1', amountIls: 0, scope: 'other', status: 'ACTIVE' }]);
 
-    const afterVoucher = applyLocalVoucherCreated(
-      parsed!,
-      { id: 'v-new', code: 'FLT-50', amountIls: 50, scope: 'flight' },
-      600,
-      { flightVoucherLabel: 'Flight Voucher', planVoucherLabel: 'Flight Track Voucher' }
-    );
+    const afterVoucher = applyLocalVoucherCreated(parsed!, { id: 'v-new', code: 'FLT-50', amountIls: 50, scope: 'flight' }, 600, { flightVoucherLabel: 'Flight Voucher', planVoucherLabel: 'Flight Track Voucher' });
     expect(afterVoucher.recentTransactions[0]).toMatchObject({ type: 'REDEEM', amountIls: 600 });
 
-    const afterGc = applyLocalGiftCardCreated(
-      afterVoucher,
-      { id: 'gc-1', codeSuffix: '9999', amountIls: 200, recipientEmail: 'friend@example.com' },
-      { email: 'pilot@example.com', fullName: 'Pilot' },
-      '₪200 Friend Gift Card'
-    );
+    const afterGc = applyLocalGiftCardCreated(afterVoucher, { id: 'gc-1', codeSuffix: '9999', amountIls: 200, recipientEmail: 'friend@example.com' }, { email: 'pilot@example.com', fullName: 'Pilot' }, '₪200 Friend Gift Card');
     expect(afterGc.recentTransactions[0]).toMatchObject({ type: 'REDEEM', amountIls: 2200 });
     expect(isValidEmail('friend@example.com')).toBe(true);
     expect(isValidEmail('bad-email')).toBe(false);
 
-    const ledgerHtml = renderToStaticMarkup(
-      React.createElement(MemberLedgerList, {
-        language: 'en',
-        transactions: Array.from({ length: 12 }, (_, i) => ({
-          id: `tx-${i}`, type: 'EARN' as const, amountIls: 100, description: `Flight #${i + 1}`,
-          createdAt: `2026-11-${String(i + 1).padStart(2, '0')}T10:00:00.000Z`,
-        })),
-      })
-    );
+    const ledgerHtml = renderStatic(MemberLedgerList, {
+      language: 'en',
+      transactions: Array.from({ length: 12 }, (_, i) => ({
+        id: `tx-${i}`, type: 'EARN' as const, amountIls: 100, description: `Flight #${i + 1}`,
+        createdAt: `2026-11-${String(i + 1).padStart(2, '0')}T10:00:00.000Z`,
+      })),
+    });
     expect(ledgerHtml.match(/data-crew-club-ledger-row/g)).toHaveLength(8);
     expect(ledgerHtml).toContain('data-crew-club-ledger-toggle');
     expect(ledgerHtml).toContain('Show all (12)');
 
     const vCopy = getDashboardVouchersCopy('en');
-    const convHtml = renderToStaticMarkup(
-      React.createElement(MemberVoucherConverter, {
-        language: 'en', balanceIls: 400, rankId: 'first_officer', memberRankId: 'captain',
-        copy: CREW_CLUB_MEMBER_COPY.en.dashboard, onBalanceUpdated: vi.fn(),
-      })
-    );
+    const convHtml = renderStatic(MemberVoucherConverter, {
+      language: 'en', balanceIls: 400, rankId: 'first_officer', memberRankId: 'captain',
+      copy: CREW_CLUB_MEMBER_COPY.en.dashboard, onBalanceUpdated: vi.fn(),
+    });
     const plain = convHtml.replace(/<[^>]+>/g, '');
-    expect(convHtml).toContain('data-voucher-tier-note');
-    expect(plain).toContain('0 / 1,500 / 3,500 / 6,000');
-    expect(convHtml).toContain('data-voucher-deficit');
-    expect(plain).toContain('+600 pts needed');
-    expect(plain).toContain('+2,300 pts needed');
-    expect(convHtml).toContain('data-gift-card-deficit');
-    expect(plain).toContain('+1,800 pts needed');
-    expect(convHtml).toContain('data-direct-checkout-hint');
-    expect(plain).toContain(vCopy.directCheckoutAvailableHint);
+    for (const attr of ['data-voucher-tier-note', 'data-voucher-deficit', 'data-gift-card-deficit', 'data-direct-checkout-hint']) expect(convHtml).toContain(attr);
+    for (const text of ['0 / 1,500 / 3,500 / 6,000', '+600 pts needed', '+2,300 pts needed', '+1,800 pts needed', vCopy.directCheckoutAvailableHint]) expect(plain).toContain(text);
     expect(convHtml).not.toContain('data-gift-card-cooldown');
   });
 
@@ -511,17 +416,6 @@ describe('Crew Club Dashboard UI fixes', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     vi.doMock('react', async () => wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react')));
-
-    type El = { type: unknown; props?: Record<string, unknown> };
-    const findEl = (node: unknown, pred: (el: El) => boolean): El | null => {
-      if (!node || typeof node !== 'object') return null;
-      if (Array.isArray(node)) {
-        for (const c of node) { const hNode = findEl(c, pred); if (hNode) return hNode; }
-        return null;
-      }
-      const el = node as El;
-      return pred(el) ? el : el.props?.children ? findEl(el.props.children, pred) : null;
-    };
 
     try {
       const { MemberVoucherConverter: FreshConverter } = await import('@/components/crew-club/MemberVoucherConverter');

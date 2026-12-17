@@ -6,6 +6,10 @@ import { isCalendarDate } from '@/lib/utils';
 
 export { isCalendarDate };
 
+/** Converts blank strings (`""` / whitespace-only) to `undefined` for Zod `z.preprocess`; leaves other values intact. */
+export const blankToUndefined = (value: unknown): unknown =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
 /** The only balances a flexible Gift Card is sold at: one per card design. There is no custom amount. */
 const GIFT_CARD_AMOUNTS_ILS = new Set<number>(GIFT_CARD_DESIGNS.map((design) => design.amountIls));
 

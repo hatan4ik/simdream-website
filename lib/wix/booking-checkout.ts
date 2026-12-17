@@ -41,14 +41,14 @@ export const wixBookingCheckoutSchema = z
     const uniqueAddons = [...new Set(data.addonIds ?? [])];
     if (pkg && uniqueAddons.some((id) => !isAddonAllowedForPackage(id, pkg))) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['addonIds'],
         message: 'Mission add-ons are not available for this package.',
       });
     }
     if (countSelectedMissionAddons(uniqueAddons, FLIGHT_ADDONS) > MAX_MISSION_ADDONS) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['addonIds'],
         message: `At most ${MAX_MISSION_ADDONS} mission upgrades may be selected.`,
       });

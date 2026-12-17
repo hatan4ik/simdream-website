@@ -10,6 +10,7 @@ import { isoDate } from '@/lib/validation';
 import {
   getWixCapacityPreservingSlots,
   getWixCapacityPreservingSlotsWithSummary,
+  summarizeSlots,
 } from '@/lib/wix/availability-adapter';
 import { isWixAvailabilityAdapterEnabled } from '@/lib/wix/config';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
@@ -28,14 +29,6 @@ function selectedAddonIds(raw: string | null): string[] | null {
   return ids.every((id) => FLIGHT_ADDONS.some((addon) => addon.id === id)) ? ids : null;
 }
 
-function availabilitySummary(slots: readonly FlightSlot[]) {
-  const available = slots.filter((slot) => slot.available);
-  return {
-    availableCount: available.length,
-    minPriceIls: available.length ? Math.min(...available.map((slot) => slot.dynamicPriceIls || slot.basePriceIls)) : 0,
-  };
-}
-
 function sanitizeForLog(value: unknown): string {
   return String(value).replace(/[\r\n\x00-\x1F\x7F]/g, ' ');
 }
@@ -47,7 +40,7 @@ function offlineSlots(date: string, duration: number): FlightSlot[] {
 function offlineDurationAvailability(date: string) {
   const summary: Record<number, { availableCount: number; minPriceIls: number }> = {};
   for (const duration of SELLABLE_DURATIONS) {
-    summary[duration] = availabilitySummary(offlineSlots(date, duration));
+    summary[duration] = summarizeSlots(offlineSlots(date, duration));
   }
   return summary;
 }
@@ -88,9 +81,9 @@ async function getWixAdaptedResponse(
   const summaryByDuration =
     availabilityAddOnIds.length > 0
       ? explicitDuration !== null && explicitDuration !== baseDurationMinutes
-        ? { ...durationAvailability, [explicitDuration]: availabilitySummary(slots) }
+        ? { ...durationAvailability, [explicitDuration]: summarizeSlots(slots) }
         : durationAvailability
-      : { ...durationAvailability, [baseDurationMinutes]: durationAvailability[baseDurationMinutes] ?? availabilitySummary(slots) };
+      : { ...durationAvailability, [baseDurationMinutes]: durationAvailability[baseDurationMinutes] ?? summarizeSlots(slots) };
 
   return NextResponse.json(
     {

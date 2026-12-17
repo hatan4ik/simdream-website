@@ -62,6 +62,8 @@ const gcPayment = (
 });
 
 const cmsRow = (id: string, data: Record<string, unknown>) => ({ id, data });
+const rowData = (wix: { cmsStore: Array<{ id: string; data: Record<string, unknown> }> }, id: string) =>
+  wix.cmsStore.find((r) => r.id === id)?.data;
 
 beforeEach(resetLoyaltyTestCaches);
 afterEach(() => {
@@ -442,8 +444,8 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
       orderId: 'ord-gc-only-wing', couponCode: 'WINGMAN-FALL1234', buyerContactId: 'c-buyer',
       referrerContactId: 'c-ref-fall', payoutGiftCardId: 'gc-payout-fall', now: NOW,
     });
-    expect(wix.cmsStore.find((r) => r.id === 'row-gc-on-wing-order')?.data).toMatchObject({ instrumentKind: 'GIFT_CARD', status: 'REDEEMED', giftCardPaymentId: 'gcp-wing-ord', giftCardPaidIls: 200 });
-    expect(wix.cmsStore.find((r) => r.id === 'issued-wing-fall')?.data).toMatchObject({
+    expect(rowData(wix, 'row-gc-on-wing-order')).toMatchObject({ instrumentKind: 'GIFT_CARD', status: 'REDEEMED', giftCardPaymentId: 'gcp-wing-ord', giftCardPaidIls: 200 });
+    expect(rowData(wix, 'issued-wing-fall')).toMatchObject({
       code: 'WINGMAN-FALL1234', instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', orderId: 'ord-gc-only-wing',
       payoutGiftCardId: 'gc-payout-fall', claimedAt: { $date: '2026-12-03T10:00:00.000Z' }, settledAt: { $date: NOW.toISOString() },
     });
@@ -477,19 +479,16 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     await recordOrderPaidTraceability({ event: lvEvent, now: NOW });
     await recordOrderPaidTraceability({ event: lvEvent, now: NOW });
 
-    expect(wix.cmsStore.find((r) => r.id === 'issued-lv-notes')?.data).toMatchObject({
-      status: 'REDEEMED',
-      notes: 'scope:flight; pointsSpent:1800; couponId:cpn-200 | Crew Club ₪200 Flight Voucher',
-    });
-    const friendAfterRetail = wix.cmsStore.find((r) => r.id === 'issued-friend-gc-4321')?.data;
+    expect(rowData(wix, 'issued-lv-notes')).toMatchObject({ status: 'REDEEMED', notes: 'scope:flight; pointsSpent:1800; couponId:cpn-200 | Crew Club ₪200 Flight Voucher' });
+    const friendAfterRetail = rowData(wix, 'issued-friend-gc-4321');
     expect(friendAfterRetail).toMatchObject({ status: 'ISSUED', notes: 'giftCardId:gc-friend-4321; pointsSpent:2200; sender:pilot@example.com' });
     expect(friendAfterRetail?.orderId).toBeUndefined();
-    expect(wix.cmsStore.find((r) => r.id === 'order-ord-retail-collision-gc-gcp-retail-1')?.data).toMatchObject({
+    expect(rowData(wix, 'order-ord-retail-collision-gc-gcp-retail-1')).toMatchObject({
       code: '****-4321', instrumentKind: 'GIFT_CARD', status: 'REDEEMED', orderId: 'ord-retail-collision', giftCardPaidIls: 500, notes: 'giftCardId:gc-retail-other-4321',
     });
 
     await recordOrderPaidTraceability({ event: makeOrderEvent({ orderId: 'ord-friend-actual', orderNumber: '10902', contactId: 'c-friend' }), now: NOW });
-    expect(wix.cmsStore.find((r) => r.id === 'issued-friend-gc-4321')?.data).toMatchObject({
+    expect(rowData(wix, 'issued-friend-gc-4321')).toMatchObject({
       status: 'REDEEMED', orderId: 'ord-friend-actual', giftCardPaymentId: 'gcp-friend-1', giftCardPaidIls: 200,
       claimedAt: { $date: '2026-12-01T11:00:00.000Z' }, notes: 'giftCardId:gc-friend-4321; pointsSpent:2200; sender:pilot@example.com',
     });
@@ -501,83 +500,29 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     const wix = createWixMockRouter({
       oauthToken: 'tok-gaps',
       contactExtendedFields: SAMPLE_EXTENDED_FIELDS,
-      contactById: (c) =>
-        c.pathname.endsWith('/c-get-404')
-          ? jsonResponse({ error: 'missing contact' }, 404)
-          : { contact: { id: 'c-patch-500', revision: 7 } },
+      contactById: (c) => (c.pathname.endsWith('/c-get-404') ? jsonResponse({ error: 'missing contact' }, 404) : { contact: { id: 'c-patch-500', revision: 7 } }),
       contactPatch: () => jsonResponse({ error: 'patch failed' }, 500),
       inMemoryCms: [
-        cmsRow('gc-order-nopay', {
-          orderId: 'ord-gc-nopay',
-          code: '****-7788',
-          giftCardCode: '****-7788',
-          instrumentKind: 'GIFT_CARD',
-          status: 'REDEEMED',
-          giftCardPaidIls: 200,
-        }),
-        cmsRow('gc-unattached-1', {
-          code: '****-5544',
-          giftCardCode: '****-5544',
-          instrumentKind: 'GIFT_CARD',
-          status: 'ISSUED',
-          notes: 'giftCardId:gc-unattached-id',
-        }),
-        cmsRow('wing-unattached-1', {
-          code: 'WINGMAN-UNAT1234',
-          instrumentKind: 'WINGMAN_REFERRAL',
-          status: 'ISSUED',
-          referrerContactId: 'c-ref-u',
-        }),
+        cmsRow('gc-order-nopay', { orderId: 'ord-gc-nopay', code: '****-7788', giftCardCode: '****-7788', instrumentKind: 'GIFT_CARD', status: 'REDEEMED', giftCardPaidIls: 200 }),
+        cmsRow('gc-unattached-1', { code: '****-5544', giftCardCode: '****-5544', instrumentKind: 'GIFT_CARD', status: 'ISSUED', notes: 'giftCardId:gc-unattached-id' }),
+        cmsRow('wing-unattached-1', { code: 'WINGMAN-UNAT1234', instrumentKind: 'WINGMAN_REFERRAL', status: 'ISSUED', referrerContactId: 'c-ref-u' }),
       ],
     });
 
-    // 1. Gift card match by (orderId, code) when neither row nor entry has giftCardPaymentId
-    expect(
-      await upsertPromoLedgerEntry({
-        orderId: 'ord-gc-nopay',
-        code: '****-7788',
-        instrumentKind: 'GIFT_CARD',
-        status: 'REVERSED',
-        reversedAt: NOW.toISOString(),
-      })
-    ).toBe(true);
+    // 1. Gift card match by (orderId, code) without giftCardPaymentId; 2. Unattached code matches without orderId
+    expect(await upsertPromoLedgerEntry({ orderId: 'ord-gc-nopay', code: '****-7788', instrumentKind: 'GIFT_CARD', status: 'REVERSED', reversedAt: NOW.toISOString() })).toBe(true);
     expect(wix.cmsStore.filter((r) => r.data.orderId === 'ord-gc-nopay')).toHaveLength(1);
-    expect(wix.cmsStore.find((r) => r.id === 'gc-order-nopay')?.data).toMatchObject({
-      status: 'REVERSED',
-      reversedAt: { $date: NOW.toISOString() },
-    });
+    expect(rowData(wix, 'gc-order-nopay')).toMatchObject({ status: 'REVERSED', reversedAt: { $date: NOW.toISOString() } });
 
-    // 2. Unattached code match without orderId (both GIFT_CARD with matching giftCardId and WINGMAN_REFERRAL)
-    expect(
-      await upsertPromoLedgerEntry({
-        code: 'RAW-GC-5544',
-        instrumentKind: 'GIFT_CARD',
-        giftCardId: 'gc-unattached-id',
-        status: 'ISSUED',
-        notes: 'emailed:true',
-      })
-    ).toBe(true);
+    expect(await upsertPromoLedgerEntry({ code: 'RAW-GC-5544', instrumentKind: 'GIFT_CARD', giftCardId: 'gc-unattached-id', status: 'ISSUED', notes: 'emailed:true' })).toBe(true);
     expect(wix.cmsStore.filter((r) => r.data.code === '****-5544')).toHaveLength(1);
-    expect(wix.cmsStore.find((r) => r.id === 'gc-unattached-1')?.data).toMatchObject({
-      status: 'ISSUED',
-      notes: 'giftCardId:gc-unattached-id | emailed:true',
-    });
+    expect(rowData(wix, 'gc-unattached-1')).toMatchObject({ status: 'ISSUED', notes: 'giftCardId:gc-unattached-id | emailed:true' });
 
-    expect(
-      await upsertPromoLedgerEntry({
-        code: 'WINGMAN-UNAT1234',
-        instrumentKind: 'WINGMAN_REFERRAL',
-        status: 'ISSUED',
-        notes: 'reminder-sent',
-      })
-    ).toBe(true);
+    expect(await upsertPromoLedgerEntry({ code: 'WINGMAN-UNAT1234', instrumentKind: 'WINGMAN_REFERRAL', status: 'ISSUED', notes: 'reminder-sent' })).toBe(true);
     expect(wix.cmsStore.filter((r) => r.data.code === 'WINGMAN-UNAT1234')).toHaveLength(1);
-    expect(wix.cmsStore.find((r) => r.id === 'wing-unattached-1')?.data).toMatchObject({
-      referrerContactId: 'c-ref-u',
-      notes: 'reminder-sent',
-    });
+    expect(rowData(wix, 'wing-unattached-1')).toMatchObject({ referrerContactId: 'c-ref-u', notes: 'reminder-sent' });
 
-    // 3. Contact GET non-200 aborts before PATCH and logs warning; Contact PATCH 500 logs warning and returns false
+    // 3. Contact GET non-200 aborts before PATCH; Contact PATCH 500 logs warning and returns false
     expect(await stampContactPromoTraceability('c-get-404', { wingmanStatus: 'CLAIMED' })).toBe(false);
     expect(wix.callsFor('/contacts/v4/contacts/c-get-404', 'PATCH')).toHaveLength(0);
     expect(warnSpy).toHaveBeenCalledWith('Promo traceability contact revision lookup failed', { status: 404 });

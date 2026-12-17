@@ -20,7 +20,8 @@ import {
 } from '@/lib/wix/checkout-prefill';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 
-import { getReactHookHarness } from './_support/react-hook-harness';
+import { renderInLanguage } from './_support/i18n-helpers';
+import { findEl, getReactHookHarness } from './_support/react-hook-harness';
 
 const languageOverride = vi.hoisted(() => ({
   forceEnglish: false,
@@ -68,7 +69,6 @@ import { ServerIsraelTodayProvider, useServerIsraelToday } from '@/components/bo
 import { useBookingSchedule, type BookingSchedule } from '@/components/booking/hooks/use-booking-schedule';
 import { useBookingSelection } from '@/components/booking/hooks/use-booking-selection';
 import { KantorovichCalendarScheduler } from '@/components/scheduler/KantorovichCalendarScheduler';
-import { LanguageProvider } from '@/lib/i18n/language-context';
 import { useClientValue } from '@/lib/ui/use-client-value';
 
 // ---------------------------------------------------------------------------
@@ -158,87 +158,46 @@ function serverRenderedSchedule(serverToday: string | null): BookingSchedule {
   return captured;
 }
 
-describe('useClientValue on the server', () => {
-  function serverRendered(serverValue?: string): string {
-    function Probe() {
-      const value = serverValue === undefined ? useClientValue(() => 'browser') : useClientValue(() => 'browser', serverValue);
-      return React.createElement('i', null, String(value));
-    }
-    return renderToStaticMarkup(React.createElement(Probe));
-  }
-
-  it('renders the value the server supplied', () => {
+describe('useClientValue & booking schedule in first HTML', () => {
+  it('renders server-supplied value (or null when omitted) in useClientValue', () => {
+    const serverRendered = (serverValue?: string) => {
+      function Probe() {
+        const value = serverValue === undefined ? useClientValue(() => 'browser') : useClientValue(() => 'browser', serverValue);
+        return React.createElement('i', null, String(value));
+      }
+      return renderToStaticMarkup(React.createElement(Probe));
+    };
     expect(serverRendered('2026-11-27')).toBe('<i>2026-11-27</i>');
-  });
-
-  it('still renders nothing when the server supplied no value', () => {
     expect(serverRendered()).toBe('<i>null</i>');
   });
-});
 
-describe('the booking schedule in the first HTML', () => {
-  it('opens on the day after the Israel date the server supplied', () => {
+  it('opens on the next Israel day, crosses year-end, stays loading while idle, and handles null serverToday', () => {
     const schedule = serverRenderedSchedule('2026-11-27');
-    expect(schedule.browserIsraelToday).toBe('2026-11-27');
-    expect(schedule.calendarTodayYmd).toBe('2026-11-27');
-    expect(schedule.selectedDate).toBe('2026-11-28');
-  });
-
-  it('crosses a year end', () => {
+    expect(schedule).toMatchObject({ browserIsraelToday: '2026-11-27', calendarTodayYmd: '2026-11-27', selectedDate: '2026-11-28', loadingSlots: true, slotsState: 'idle' });
     expect(serverRenderedSchedule('2026-12-31').selectedDate).toBe('2027-01-01');
-  });
-
-  it('reports departures as loading until the first answer, and never as an empty day', () => {
-    const schedule = serverRenderedSchedule('2026-11-27');
-    expect(schedule.loadingSlots).toBe(true);
-    // The page-level state keeps its own vocabulary: nothing has been requested yet.
-    expect(schedule.slotsState).toBe('idle');
-  });
-
-  it('keeps the placeholder path when no server date is available', () => {
-    const schedule = serverRenderedSchedule(null);
-    expect(schedule.browserIsraelToday).toBeNull();
-    expect(schedule.selectedDate).toBe('');
+    expect(serverRenderedSchedule(null)).toMatchObject({ browserIsraelToday: null, selectedDate: '' });
   });
 });
 
 describe('the calendar while departures load', () => {
-  function calendarHtml(loading: boolean): string {
-    return renderToStaticMarkup(
-      React.createElement(
-        LanguageProvider,
-        { initialLanguage: 'he', children: null },
-        React.createElement(KantorovichCalendarScheduler, {
-          selectedDate: '2026-11-28',
-          calendarTodayYmd: '2026-11-27',
-          onSelectDate: () => undefined,
-          selectedPackage: CAPTAIN_60,
-          packages: PACKAGES_HE,
-          onSelectPackage: () => undefined,
-          slots: [],
-          selectedSlot: null,
-          onSelectSlot: () => undefined,
-          durationAvailability: {},
-          loading,
-        })
-      )
+  const calendarHtml = (loading: boolean) =>
+    renderInLanguage(
+      'he',
+      React.createElement(KantorovichCalendarScheduler, {
+        selectedDate: '2026-11-28', calendarTodayYmd: '2026-11-27', onSelectDate: () => undefined,
+        selectedPackage: CAPTAIN_60, packages: PACKAGES_HE, onSelectPackage: () => undefined,
+        slots: [], selectedSlot: null, onSelectSlot: () => undefined, durationAvailability: {}, loading,
+      })
     );
-  }
 
-  it('shows the calendar, the durations and a loading grid, with no claim about availability', () => {
-    const html = calendarHtml(true);
-    expect(html).toContain('data-calendar-date="2026-11-28"');
-    expect(html).toContain('data-booking-duration="60"');
-    expect(html).toContain('animate-pulse');
-    expect(html).not.toContain('אין שעות פנויות למשך טיסה זה בתאריך שנבחר.');
-    expect(html).not.toContain('0 שעות פנויות');
-    expect(html).not.toContain('0 מקומות היום');
-  });
+  it('shows calendar + loading grid without empty-day claims while loading, and empty message once loaded', () => {
+    const loadingHtml = calendarHtml(true);
+    for (const token of ['data-calendar-date="2026-11-28"', 'data-booking-duration="60"', 'animate-pulse']) expect(loadingHtml).toContain(token);
+    for (const absent of ['אין שעות פנויות למשך טיסה זה בתאריך שנבחר.', '0 שעות פנויות', '0 מקומות היום']) expect(loadingHtml).not.toContain(absent);
 
-  it('still says so when a loaded day has no departures', () => {
-    const html = calendarHtml(false);
-    expect(html).toContain('אין שעות פנויות למשך טיסה זה בתאריך שנבחר.');
-    expect(html).toContain('0 שעות פנויות');
+    const emptyHtml = calendarHtml(false);
+    expect(emptyHtml).toContain('אין שעות פנויות למשך טיסה זה בתאריך שנבחר.');
+    expect(emptyHtml).toContain('0 שעות פנויות');
   });
 });
 
@@ -248,21 +207,13 @@ describe('the /book layout', () => {
     connection.mockClear();
   });
 
-  function Probe() {
-    return React.createElement('i', null, String(useServerIsraelToday()));
-  }
-
-  it('reads Israel\'s date for each request, never once at build time', async () => {
+  it("reads Israel's date for each request, never once at build time", async () => {
     vi.useFakeTimers();
-    // 23:59 on 27 November in Israel (UTC+2 in winter).
-    vi.setSystemTime(new Date('2026-11-27T21:59:00Z'));
-    const beforeMidnight = renderToStaticMarkup(await BookLayout({ children: React.createElement(Probe) }));
-    // 00:01 on 28 November in Israel.
-    vi.setSystemTime(new Date('2026-11-27T22:01:00Z'));
-    const afterMidnight = renderToStaticMarkup(await BookLayout({ children: React.createElement(Probe) }));
-
-    expect(beforeMidnight).toBe('<i>2026-11-27</i>');
-    expect(afterMidnight).toBe('<i>2026-11-28</i>');
+    const Probe = () => React.createElement('i', null, String(useServerIsraelToday()));
+    vi.setSystemTime(new Date('2026-11-27T21:59:00Z')); // 23:59 IST
+    expect(renderToStaticMarkup(await BookLayout({ children: React.createElement(Probe) }))).toBe('<i>2026-11-27</i>');
+    vi.setSystemTime(new Date('2026-11-27T22:01:00Z')); // 00:01 IST
+    expect(renderToStaticMarkup(await BookLayout({ children: React.createElement(Probe) }))).toBe('<i>2026-11-28</i>');
     expect(connection).toHaveBeenCalledTimes(2);
   });
 });
@@ -272,129 +223,39 @@ describe('the /book layout', () => {
 // ---------------------------------------------------------------------------
 
 const SUMMARY_ADDONS: FlightAddon[] = [
-  {
-    id: 'addon-cold-dark',
-    name: 'Cold & Dark Startup',
-    description: 'Full pre-flight cockpit initialization.',
-    priceIls: 150,
-    durationMinutes: 15,
-    icon: 'Zap',
-  },
+  { id: 'addon-cold-dark', name: 'Cold & Dark Startup', description: 'Full pre-flight cockpit initialization.', priceIls: 150, durationMinutes: 15, icon: 'Zap' },
 ];
-
 const SUMMARY_SLOT: FlightSlot = {
-  id: 'slot-1015',
-  date: '2026-11-09',
-  startTime: '10:15',
-  endTime: '11:15',
-  reservedEndTime: '11:30',
-  durationMinutes: 60,
-  totalReservedMinutes: 75,
-  available: true,
-  blockPeriod: 'morning',
-  blockLabel: 'Block 1',
-  isPrimeTime: false,
-  dynamicPriceIls: 690,
-  basePriceIls: 690,
-  yieldPerMinIls: 11.5,
-  maxAvailableMinutes: 120,
+  id: 'slot-1015', date: '2026-11-09', startTime: '10:15', endTime: '11:15', reservedEndTime: '11:30',
+  durationMinutes: 60, totalReservedMinutes: 75, available: true, blockPeriod: 'morning', blockLabel: 'Block 1',
+  isPrimeTime: false, dynamicPriceIls: 690, basePriceIls: 690, yieldPerMinIls: 11.5, maxAvailableMinutes: 120,
 };
-
 const SUMMARY_MANIFEST: MissionManifestCalculation = {
-  cleanPackageTitle: "Captain's Command 60",
-  baseDurationMinutes: 60,
-  addonsDurationMinutes: 15,
-  totalDurationMinutes: 75,
-  startTime: '10:15',
-  effectiveEndTime: '11:30',
-  maxAvailableMinutes: 120,
-  basePriceIls: 690,
-  addonsPriceIls: 150,
-  subtotalIls: 840,
-  discountIls: 0,
-  totalIls: 840,
-  selectedAddonItems: [
-    {
-      addon: SUMMARY_ADDONS[0],
-      durationMinutes: 15,
-      priceIls: 150,
-    },
-  ],
+  cleanPackageTitle: "Captain's Command 60", baseDurationMinutes: 60, addonsDurationMinutes: 15, totalDurationMinutes: 75,
+  startTime: '10:15', effectiveEndTime: '11:30', maxAvailableMinutes: 120, basePriceIls: 690, addonsPriceIls: 150,
+  subtotalIls: 840, discountIls: 0, totalIls: 840,
+  selectedAddonItems: [{ addon: SUMMARY_ADDONS[0], durationMinutes: 15, priceIls: 150 }],
 };
-
-function findButtonByAriaLabel(
-  node: React.ReactNode,
-  ariaLabel: string
-): React.ReactElement<{ onClick?: () => void }> | null {
-  if (!node || typeof node !== 'object') return null;
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const found = findButtonByAriaLabel(child, ariaLabel);
-      if (found) return found;
-    }
-    return null;
-  }
-  if (!React.isValidElement(node)) return null;
-  const props = node.props as { 'aria-label'?: string; children?: React.ReactNode; onClick?: () => void };
-  if (node.type === 'button' && props['aria-label'] === ariaLabel) {
-    return node as React.ReactElement<{ onClick?: () => void }>;
-  }
-  return findButtonByAriaLabel(props.children, ariaLabel);
-}
 
 describe('OrderSummary add-on remove button', () => {
-  beforeEach(() => {
-    languageOverride.forceEnglish = true;
+  beforeEach(() => { languageOverride.forceEnglish = true; });
+  afterEach(() => { languageOverride.forceEnglish = false; });
+
+  const summaryProps = (onRemoveAddon?: (id: string) => void) => ({
+    manifest: SUMMARY_MANIFEST, selectedDate: '2026-11-09', selectedSlot: SUMMARY_SLOT,
+    selectedAddonIds: ['addon-cold-dark'], addons: SUMMARY_ADDONS, ...(onRemoveAddon ? { onRemoveAddon } : {}),
+    discount: { amountIls: 0, label: '', code: undefined }, totalIls: 840, redeem: null, children: null,
   });
 
-  afterEach(() => {
-    languageOverride.forceEnglish = false;
-  });
+  it('omits the remove button without onRemoveAddon, and renders/invokes it when provided', () => {
+    expect(renderInLanguage('en', React.createElement(OrderSummary, summaryProps()))).not.toContain('aria-label="Remove Cold &amp; Dark Startup"');
 
-  it('omits the remove button when onRemoveAddon is not provided', () => {
-    const html = renderToStaticMarkup(
-      React.createElement(
-        LanguageProvider,
-        { initialLanguage: 'en', children: null },
-        React.createElement(OrderSummary, {
-          manifest: SUMMARY_MANIFEST,
-          selectedDate: '2026-11-09',
-          selectedSlot: SUMMARY_SLOT,
-          selectedAddonIds: ['addon-cold-dark'],
-          addons: SUMMARY_ADDONS,
-          discount: { amountIls: 0, label: '', code: undefined },
-          totalIls: 840,
-          redeem: null,
-          children: null,
-        })
-      )
-    );
-
-    expect(html).not.toContain('aria-label="Remove Cold &amp; Dark Startup"');
-  });
-
-  it('renders the remove button when onRemoveAddon is provided and invokes it on click', () => {
     const onRemoveAddon = vi.fn();
-    const props = {
-      manifest: SUMMARY_MANIFEST,
-      selectedDate: '2026-11-09',
-      selectedSlot: SUMMARY_SLOT,
-      selectedAddonIds: ['addon-cold-dark'],
-      addons: SUMMARY_ADDONS,
-      onRemoveAddon,
-      discount: { amountIls: 0, label: '', code: undefined },
-      totalIls: 840,
-      redeem: null,
-      children: null,
-    };
-
-    const html = renderToStaticMarkup(React.createElement(OrderSummary, props));
-    expect(html).toContain('aria-label="Remove Cold &amp; Dark Startup"');
-
-    const tree = OrderSummary(props);
-    const removeButton = findButtonByAriaLabel(tree, 'Remove Cold & Dark Startup');
+    const props = summaryProps(onRemoveAddon);
+    expect(renderToStaticMarkup(React.createElement(OrderSummary, props))).toContain('aria-label="Remove Cold &amp; Dark Startup"');
+    const removeButton = findEl(OrderSummary(props), (el) => el.type === 'button' && el.props?.['aria-label'] === 'Remove Cold & Dark Startup');
     expect(removeButton).not.toBeNull();
-    removeButton?.props.onClick?.();
+    (removeButton!.props!.onClick as (() => void) | undefined)?.();
     expect(onRemoveAddon).toHaveBeenCalledTimes(1);
     expect(onRemoveAddon).toHaveBeenCalledWith('addon-cold-dark');
   });
@@ -405,27 +266,17 @@ describe('OrderSummary add-on remove button', () => {
 // ---------------------------------------------------------------------------
 
 describe('customer draft state & checkout prefill', () => {
-  it('merges authenticated profile fields only where visitor draft fields are empty', () => {
-    const seeded = mergeUserContactIntoDraft(
-      { fullName: '', email: 'custom@example.com', phone: '', birthDate: '1990-05-15' },
-      { fullName: 'Avi Cohen', email: 'profile@example.com', phone: '+972547654321' }
-    );
-    expect(seeded).toEqual({
-      fullName: 'Avi Cohen',
-      email: 'custom@example.com',
-      phone: '+972547654321',
-      birthDate: '1990-05-15',
-    });
-  });
+  it('merges authenticated profile fields only where empty and applies partial patches cleanly', () => {
+    expect(
+      mergeUserContactIntoDraft(
+        { fullName: '', email: 'custom@example.com', phone: '', birthDate: '1990-05-15' },
+        { fullName: 'Avi Cohen', email: 'profile@example.com', phone: '+972547654321' }
+      )
+    ).toEqual({ fullName: 'Avi Cohen', email: 'custom@example.com', phone: '+972547654321', birthDate: '1990-05-15' });
 
-  it('applies partial customer draft patches without mutating unrelated fields', () => {
     const initial = { fullName: 'Avi Cohen', email: 'avi@example.com', phone: '', birthDate: '' };
-    const next = applyCustomerDraftPatch(initial, { phone: '054-765-4321', birthDate: '1990-05-15' });
-    expect(next).toEqual({
-      fullName: 'Avi Cohen',
-      email: 'avi@example.com',
-      phone: '054-765-4321',
-      birthDate: '1990-05-15',
+    expect(applyCustomerDraftPatch(initial, { phone: '054-765-4321', birthDate: '1990-05-15' })).toEqual({
+      fullName: 'Avi Cohen', email: 'avi@example.com', phone: '054-765-4321', birthDate: '1990-05-15',
     });
     expect(mergeUserContactIntoDraft(initial, null)).toBe(initial);
   });

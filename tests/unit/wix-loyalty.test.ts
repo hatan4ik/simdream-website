@@ -8,14 +8,11 @@ import { CREW_CLUB_MEMBER_COPY } from '@/lib/loyalty/member-copy';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import { BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION, evaluateBirthdayCouponViolations } from '@/lib/wix/birthday-coupon-validation';
 import {
-  createWixBirthdayPricingClaim,
   issuePromotionClaim,
   verifyPromotionClaim,
-  verifyWixBirthdayPricingClaim,
   type IssuePromotionClaimInput,
 } from '@/lib/wix/birthday-pricing-claim';
 import {
-  calculateWixBirthdayBookingPrice,
   calculateWixBookingPrice,
   issueWixLoyaltyPricingClaimToken,
   type WixBirthdayPricingProviderConfig,
@@ -510,9 +507,8 @@ describe('Fixed-shekel claims, pricing provider, guest benefits, member copy & c
     calculateWixBookingPrice({ bookedEntity: { slot: { serviceId, startDate, timezone: 'Asia/Jerusalem' } }, additionalFields: [{ id: CLAIM_FIELD_ID, value: token }], ...(contactDetails ? { contactDetails } : {}) }, { config: CONFIG, now: NOW, ...extra });
 
   it('validates legacy birthday & fixed-shekel loyalty claims, rejects forged/unbound claims, prices with caps, and blocks coupon stacking', async () => {
-    const legacy = await createWixBirthdayPricingClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60, flightDate: '2026-11-13', birthdayMonth: 11, birthdayDay: 25, identityKeys: ['pilot-identity-key'], secret: SECRET, now: NOW });
-    await expect(verifyWixBirthdayPricingClaim(legacy, SECRET, NOW)).resolves.toMatchObject({ v: 1, p: 'pkg-captain-60', b: '11-25', f: '2026-11-13' });
-    await expect(verifyPromotionClaim(legacy, SECRET, NOW)).resolves.toMatchObject({ promoKind: 'birthday', discountPercent: 10 });
+    const legacy = await issuePromotionClaim({ promoKind: 'birthday', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60, flightDate: '2026-11-13', birthdayMonth: 11, birthdayDay: 25, discountPercent: 10, identityKeys: ['pilot-identity-key'], secret: SECRET, now: NOW });
+    await expect(verifyPromotionClaim(legacy, SECRET, NOW)).resolves.toMatchObject({ v: 1, packageId: 'pkg-captain-60', birthdayMonthDay: '11-25', flightDate: '2026-11-13', promoKind: 'birthday', discountPercent: 10 });
 
     const keys = await birthdayClaimIdentityKeys({ email: 'captain@example.com' }, SECRET);
     const tokHold = await issuePromotionClaim({ promoKind: 'loyalty', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60, flightDate: '2026-11-15', discountIls: 150, holdId: 'hold-abc123', identityKeys: keys, secret: SECRET, now: NOW });
@@ -562,8 +558,7 @@ describe('Fixed-shekel claims, pricing provider, guest benefits, member copy & c
     const emailDigest = await signHmacHex('email:captain@example.com', SECRET);
     const claimToken = await issuePromotionClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60, flightDate: '2026-11-15', promoKind: 'loyalty', discountIls: 150, identityKeys: [emailDigest], secret: SECRET, now: NOW });
     const matchIn = { bookedEntity: { slot: { serviceId: CAPTAIN_60, startDate: '2026-11-15T09:00:00.000Z', timezone: 'Asia/Jerusalem' } }, additionalFields: [{ id: CLAIM_FIELD_ID, value: claimToken }], contactDetails: { email: '  CAPTAIN@Example.com ' } };
-    await expect(calculateWixBookingPrice(matchIn, { config: CONFIG, now: NOW })).resolves.toMatchObject({ calculatedPrice: 540, discountApplied: true, discountIls: 150 });
-    await expect(calculateWixBirthdayBookingPrice(matchIn, { config: CONFIG, now: NOW })).resolves.toEqual({ ok: true, calculatedPrice: 540, birthdayApplied: false });
+    await expect(calculateWixBookingPrice(matchIn, { config: CONFIG, now: NOW })).resolves.toMatchObject({ calculatedPrice: 540, birthdayApplied: false, discountApplied: true, discountIls: 150 });
     for (const c of [{ email: 'other@example.com' }, null]) await expect(priceBooking(CAPTAIN_60, '2026-11-15T09:00:00.000Z', claimToken, c)).resolves.toMatchObject({ calculatedPrice: 690, discountApplied: false });
     const verifyIdentity = vi.fn().mockReturnValue(false);
     await expect(priceBooking(CAPTAIN_60, '2026-11-15T09:00:00.000Z', claimToken, { email: 'captain@example.com' }, { verifyIdentity })).resolves.toMatchObject({ calculatedPrice: 690, discountApplied: false });
@@ -589,6 +584,7 @@ describe('Fixed-shekel claims, pricing provider, guest benefits, member copy & c
     vi.doMock('@/lib/wix/birthday-pricing-server', () => ({ getWixBirthdayPricingProviderConfig: () => CONFIG, issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValue(new Error('mint failed')) }));
     vi.doMock('@/lib/wix/loyalty', () => ({
       WixLoyaltyUpstreamError: MockErr,
+      ensureWixLoyaltyAccountRevision: async (_accountId: string, existingRevision?: string) => existingRevision,
       formatTaggedLoyaltyDescription: (p: string, t: string) => `${p} ${t}`,
       getWixLoyaltyAccountByContactId: vi.fn().mockResolvedValue({ accountId: 'acc-rb-409', contactId: 'contact-rb-409', balanceIls: 3000, totalEarnedIls: 3000, revision: '4', lastActivityAt: null, transactions: [] }),
       adjustWixLoyaltyPoints: vi.fn(async (input: Record<string, unknown>) => {

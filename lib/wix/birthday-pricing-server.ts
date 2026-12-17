@@ -25,7 +25,6 @@ import { packageAllowsAddons, packagePriceForSlot } from '@/lib/scheduler/missio
 import { packageIdForWixService, WIX_ADDON_PRODUCT_IDS, wixServiceIdFor } from './catalog';
 import { WIX_NATIVE_ADDON_ENTRIES } from './native-addons';
 import {
-  createWixBirthdayPricingClaim,
   issuePromotionClaim,
   verifyPromotionClaim,
   verifyPromotionClaimForSettlement,
@@ -97,7 +96,8 @@ export async function issueWixBirthdayPricingClaim(
   if (!birthday.ok) return { ok: false, reason: 'invalid-birthday' };
   if (!birthday.applied) return { ok: true, applied: false };
 
-  const token = await createWixBirthdayPricingClaim({
+  const token = await issuePromotionClaim({
+    promoKind: 'birthday',
     packageId: pkg.id,
     serviceId,
     flightDate: input.flightDate,
@@ -145,10 +145,6 @@ export type WixPricingRejectionCode =
   | 'invalid-birthday-claim'
   | 'invalid-flight-date'
   | 'off-grid-departure';
-
-export type WixBirthdayPricingDecision =
-  | { ok: true; calculatedPrice: number; birthdayApplied: boolean }
-  | { ok: false; code: WixPricingRejectionCode };
 
 export type WixPromotionPricingDecision =
   | {
@@ -388,12 +384,4 @@ export async function calculateWixBookingPrice(
     discountPercent,
     promoKind: 'birthday',
   };
-}
-
-export async function calculateWixBirthdayBookingPrice(
-  booking: WixPricingProviderBooking,
-  options: WixPricingCalculationOptions = {}
-): Promise<WixBirthdayPricingDecision> {
-  const decision = await calculateWixBookingPrice(booking, options);
-  return decision.ok ? { ok: true, calculatedPrice: decision.calculatedPrice, birthdayApplied: decision.birthdayApplied } : decision;
 }

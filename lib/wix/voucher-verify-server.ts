@@ -79,11 +79,6 @@ export class WixVoucherVerifyUnavailableError extends WixUpstreamError {}
 
 const onVoucherVerifyError = (status: number, message: string) => new WixVoucherVerifyUnavailableError(message, status);
 
-function parseNonNegativeAmount(value: unknown): number | null {
-  const num = parseMoneyNumber(value);
-  return num !== undefined && num >= 0 ? num : null;
-}
-
 function parseTimestampMs(value: number | string | null | undefined): number | null {
   if (typeof value === 'number') {
     if (!Number.isFinite(value) || value <= 0) return null;
@@ -124,14 +119,14 @@ async function lookupWixGiftCard(normalizedCode: string, nowMs: number): Promise
     if (card.status && card.status.toUpperCase() !== 'ACTIVE') continue;
     const expiryMs = parseTimestampMs(card.expirationDate);
     if (expiryMs !== null && expiryMs <= nowMs) continue;
-    const balance = parseNonNegativeAmount(card.balance?.amount);
-    if (balance === null || balance <= 0) continue;
-    const initialValue = parseNonNegativeAmount(card.initialValue?.amount);
+    const balance = parseMoneyNumber(card.balance?.amount);
+    if (balance === undefined || balance <= 0) continue;
+    const initialValue = parseMoneyNumber(card.initialValue?.amount);
     return {
       kind: 'wix-gift-card',
       code: maskedGiftCardCode(normalizedCode, card.code, card.codeSuffix),
       currentBalanceIls: balance,
-      ...(initialValue !== null && initialValue > 0 ? { initialValueIls: initialValue } : {}),
+      ...(initialValue !== undefined && initialValue > 0 ? { initialValueIls: initialValue } : {}),
       ...(expiryMs !== null ? { expiryDate: new Date(expiryMs).toISOString() } : {}),
       isActive: true,
     };
@@ -184,8 +179,8 @@ async function lookupWixCoupon(
       continue;
     }
 
-    const percentageOff = parseNonNegativeAmount(spec?.percentOffRate);
-    const discountIls = parseNonNegativeAmount(spec?.moneyOffAmount);
+    const percentageOff = parseMoneyNumber(spec?.percentOffRate);
+    const discountIls = parseMoneyNumber(spec?.moneyOffAmount);
     const scopedEntityId =
       spec?.scope?.namespace === 'bookings' && spec.scope.group?.name === 'service'
         ? spec.scope.group.entityId?.trim()
@@ -197,8 +192,8 @@ async function lookupWixCoupon(
     return {
       kind: 'wix-coupon',
       code: rawCouponCode,
-      ...(percentageOff !== null && percentageOff > 0 ? { percentageOff } : {}),
-      ...(discountIls !== null && discountIls > 0 ? { discountIls } : {}),
+      ...(percentageOff !== undefined && percentageOff > 0 ? { percentageOff } : {}),
+      ...(discountIls !== undefined && discountIls > 0 ? { discountIls } : {}),
       ...(scopedPackageId ? { scopedPackageId } : {}),
       ...(isGiftCertificate ? { isGiftCertificate: true } : {}),
       ...(expirationMs !== null ? { expiryDate: new Date(expirationMs).toISOString() } : {}),

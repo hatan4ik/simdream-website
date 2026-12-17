@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { PRIVATE_NO_STORE, withPrivateJsonPost } from '@/lib/http/api-route';
+import { blankToUndefined } from '@/lib/validation';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { checkGuestLoyaltyBenefits } from '@/lib/wix/loyalty-guest-benefits';
 
 export const dynamic = 'force-dynamic';
 
 const EMPTY_BENEFITS = { hasBenefits: false, benefitKinds: [] as string[] };
-const blankToUndefined = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value);
 
 const guestBenefitsSchema = z
   .object({

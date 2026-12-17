@@ -20,7 +20,8 @@ export interface VerifiedVoucherOrCodeResult {
  */
 export async function verifyVoucherOrWixCode(
   rawCode: string,
-  fallbackError = 'Invalid Gift Card, Coupon, or Voucher code. Check the code and try again.'
+  fallbackError = 'Invalid Gift Card, Coupon, or Voucher code. Check the code and try again.',
+  signal?: AbortSignal
 ): Promise<VerifiedVoucherOrCodeResult> {
   const trimmed = rawCode.trim().toUpperCase();
   if (!trimmed) {
@@ -31,6 +32,7 @@ export async function verifyVoucherOrWixCode(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code: trimmed }),
+    ...(signal ? { signal } : {}),
   });
   const payload = (await res.json().catch(() => ({}))) as Partial<VerifiedVoucherOrCodeResult> & { error?: string };
   if (res.ok && (payload.kind === 'wix-gift-card' || payload.kind === 'wix-coupon') && payload.code) {

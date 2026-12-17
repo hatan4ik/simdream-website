@@ -14,6 +14,7 @@ import {
   wixGroundSchoolProductId,
 } from '@/lib/wix/catalog';
 import { fetchManagedWixJson, getManagedWixAppCredentials } from '@/lib/wix/managed-app-auth';
+import { parseMoneyNumber } from '@/lib/wix/schemas';
 import type { RefundProductKind, SubscriptionAudience, SubscriptionSessionMinutes } from './policy';
 
 const WIX_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
@@ -84,13 +85,6 @@ export type WixRefundOrderLookupResult =
 export function parseWixOrderNumber(orderReference: string): string | null {
   const match = ORDER_NUMBER_PATTERN.exec(orderReference.trim());
   return match ? match[1] : null;
-}
-
-function parseMoney(value: string | number | undefined): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  if (typeof value !== 'string' || !value.trim()) return null;
-  const parsed = Number(value.trim());
-  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function resolveOrderIsraelDate(order: WixOrderProjection): string | null {
@@ -263,13 +257,13 @@ export async function lookupWixOrderForRefund(
 
     const paymentStatus = match.paymentStatus?.trim().toUpperCase() ?? '';
     const orderStatus = match.status?.trim().toUpperCase() ?? '';
-    const paidFromBalance = parseMoney(match.balanceSummary?.paid?.amount);
+    const paidFromBalance = parseMoneyNumber(match.balanceSummary?.paid?.amount);
     const fallbackTotal =
       paymentStatus === 'PAID' || paymentStatus === 'PARTIALLY_REFUNDED' || paymentStatus === 'FULLY_REFUNDED'
-        ? parseMoney(match.priceSummary?.total?.amount)
-        : null;
+        ? parseMoneyNumber(match.priceSummary?.total?.amount)
+        : undefined;
     const grossPaid = paidFromBalance ?? fallbackTotal ?? 0;
-    const refunded = Math.max(0, parseMoney(match.balanceSummary?.refunded?.amount) ?? 0);
+    const refunded = Math.max(0, parseMoneyNumber(match.balanceSummary?.refunded?.amount) ?? 0);
     const alreadyRefundedIls = Math.round(refunded * 100) / 100;
     const paidIls = Math.max(0, Math.round((grossPaid - refunded) * 100) / 100);
     const alreadyCanceled = orderStatus === 'CANCELED' || orderStatus === 'CANCELLED' || paymentStatus === 'FULLY_REFUNDED';

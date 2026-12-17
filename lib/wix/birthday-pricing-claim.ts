@@ -1,7 +1,7 @@
 import { base64url } from 'jose';
 import { z } from 'zod';
-import { getBirthdayDiscountPercent } from '@/lib/discounts/birthday';
 import { REDEEM_MIN_ILS, type OffPeakUpgradeId } from '@/lib/loyalty/loyalty-rules';
+import { importHmacKey, signHmacSha256, verifyHmacSha256 } from '@/lib/security/web-crypto';
 
 export type PromotionKind = 'birthday' | 'loyalty';
 export type PromotionDiscountPercent = 0 | 10 | 15;
@@ -29,24 +29,6 @@ interface WixBirthdayPricingClaimPayload {
   h?: string;
   u?: OffPeakUpgradeId;
   i?: readonly string[];
-}
-
-export interface CreateWixBirthdayPricingClaimInput {
-  packageId: string;
-  serviceId: string;
-  flightDate: string;
-  birthdayMonth: number;
-  birthdayDay: number;
-  discountPercent?: PromotionDiscountPercent;
-  secret: string;
-  now?: Date;
-  /** Ten minutes is enough to create the visitor cart, without leaving a reusable promotion token around. */
-  ttlSeconds?: number;
-  /**
-   * Required: the pilot contact's keys (`birthdayClaimIdentityKeys()`), at least one non-empty. A
-   * birthday claim without them would price anyone's booking, so the issuer refuses to mint one.
-   */
-  identityKeys: readonly string[];
 }
 
 interface PromotionClaimFields {
@@ -121,36 +103,34 @@ const payloadSchema = z
     const kind: PromotionKind = data.k ?? 'birthday';
     if (kind === 'loyalty') {
       if (data.c === undefined) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Loyalty claim requires a fixed-shekel discount.' });
+        ctx.addIssue({ code: 'custom', message: 'Loyalty claim requires a fixed-shekel discount.' });
         return;
       }
       if (data.d !== undefined && data.d !== 0) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty claim cannot also carry a percent discount.' });
+        ctx.addIssue({ code: 'custom', message: 'Fixed-shekel loyalty claim cannot also carry a percent discount.' });
       }
       if (!data.i || data.i.length === 0) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty claim requires identity keys.' });
+        ctx.addIssue({ code: 'custom', message: 'Fixed-shekel loyalty claim requires identity keys.' });
       }
       return;
     }
     if (data.c !== undefined || data.h !== undefined || data.u !== undefined) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty fields are only valid on loyalty claims.' });
+      ctx.addIssue({ code: 'custom', message: 'Fixed-shekel loyalty fields are only valid on loyalty claims.' });
       return;
     }
     if (!data.b) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Birthday claim requires month-day.' });
+      ctx.addIssue({ code: 'custom', message: 'Birthday claim requires month-day.' });
     }
     const discount: PromotionDiscountPercent = data.d ?? 15;
     if (!isValidBirthdayDiscount(discount)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid discount percent for birthday claim.' });
+      ctx.addIssue({ code: 'custom', message: 'Invalid discount percent for birthday claim.' });
     }
   });
 
-function requireSecret(secret: string): Uint8Array {
-  const bytes = new TextEncoder().encode(secret);
-  if (bytes.byteLength < MINIMUM_SECRET_BYTES) {
+function assertSecret(secret: string): void {
+  if (new TextEncoder().encode(secret).byteLength < MINIMUM_SECRET_BYTES) {
     throw new Error('Wix birthday claim signing is not configured securely.');
   }
-  return bytes;
 }
 
 export function encodeBase64Url(bytes: Uint8Array): string {
@@ -166,15 +146,9 @@ export function decodeBase64Url(value: string): Uint8Array | null {
   }
 }
 
-async function hmacKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey('raw', copyToArrayBuffer(requireSecret(secret)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
-}
-
-/** DOM crypto typings require a concrete ArrayBuffer, not a possibly shared backing store. */
-export function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const result = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(result).set(bytes);
-  return result;
+function hmacKey(secret: string): Promise<CryptoKey> {
+  assertSecret(secret);
+  return importHmacKey(secret, ['sign', 'verify']);
 }
 
 function monthDay(month: number, day: number): string {
@@ -247,9 +221,7 @@ export async function issuePromotionClaim(input: IssuePromotionClaimInput): Prom
 
   const parsed = payloadSchema.parse(payload);
   const encoded = encodeBase64Url(new TextEncoder().encode(JSON.stringify(parsed)));
-  const signature = new Uint8Array(
-    await crypto.subtle.sign('HMAC', await hmacKey(input.secret), copyToArrayBuffer(new TextEncoder().encode(encoded)))
-  );
+  const signature = await signHmacSha256(await hmacKey(input.secret), encoded);
   return `${encoded}.${encodeBase64Url(signature)}`;
 }
 
@@ -266,12 +238,7 @@ async function verifyRawClaim(
   const signature = decodeBase64Url(encodedSignature);
   if (!payloadBytes || !signature) return null;
 
-  const verified = await crypto.subtle.verify(
-    'HMAC',
-    await hmacKey(secret),
-    copyToArrayBuffer(signature),
-    copyToArrayBuffer(new TextEncoder().encode(encodedPayload))
-  );
+  const verified = await verifyHmacSha256(await hmacKey(secret), signature, encodedPayload);
   if (!verified) return null;
 
   let payload: WixBirthdayPricingClaimPayload;
@@ -326,23 +293,4 @@ export async function verifyPromotionClaimForSettlement(
 ): Promise<VerifiedPromotionClaim | null> {
   const payload = await verifyRawClaim(token, secret, new Date(), false);
   return payload ? normalizeVerifiedClaim(payload) : null;
-}
-
-/** Backwards-compatible birthday claim issuer. */
-export async function createWixBirthdayPricingClaim(input: CreateWixBirthdayPricingClaimInput): Promise<string> {
-  const defaultPercent = (getBirthdayDiscountPercent(input.packageId) || 15) as PromotionDiscountPercent;
-  return issuePromotionClaim({
-    ...input,
-    promoKind: 'birthday',
-    discountPercent: input.discountPercent ?? defaultPercent,
-  });
-}
-
-/** Backwards-compatible birthday claim verifier. */
-export async function verifyWixBirthdayPricingClaim(
-  token: string,
-  secret: string,
-  now: Date = new Date()
-): Promise<WixBirthdayPricingClaimPayload | null> {
-  return verifyRawClaim(token, secret, now);
 }

@@ -54,8 +54,6 @@ for (const [simdreamId, storeProductId] of Object.entries(WIX_ADDON_PRODUCT_IDS)
   if (price !== undefined && storeProductId) ADDON_PRICE_BY_ANY_ID.set(storeProductId, price);
 }
 
-const parseNonNegativeMoney = parseNonNegativeIls;
-
 function parseAddOnQuantity(value: unknown): number | null {
   if (value === undefined || value === null) return 1;
   const num = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN;
@@ -86,7 +84,7 @@ function resolveBookedAddOnsTotalIls(bookedAddOns: readonly unknown[] | undefine
     };
 
     const explicitTotal =
-      parseNonNegativeMoney(entry.totalPrice) ?? parseNonNegativeMoney(entry.priceDetails?.totalPrice);
+      parseNonNegativeIls(entry.totalPrice) ?? parseNonNegativeIls(entry.priceDetails?.totalPrice);
     if (explicitTotal !== undefined) {
       totalIls += explicitTotal;
       continue;
@@ -96,9 +94,9 @@ function resolveBookedAddOnsTotalIls(bookedAddOns: readonly unknown[] | undefine
     if (quantity === null) return null;
 
     const explicitUnit =
-      parseNonNegativeMoney(entry.price) ??
-      parseNonNegativeMoney(entry.unitPrice) ??
-      parseNonNegativeMoney(entry.priceDetails?.price);
+      parseNonNegativeIls(entry.price) ??
+      parseNonNegativeIls(entry.unitPrice) ??
+      parseNonNegativeIls(entry.priceDetails?.price);
     if (explicitUnit !== undefined) {
       totalIls += explicitUnit * quantity;
       continue;

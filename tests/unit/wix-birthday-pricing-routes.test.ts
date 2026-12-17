@@ -29,7 +29,7 @@ vi.mock('@/lib/wix/birthday-pricing-server', async (importOriginal) => {
     ...actual,
     getWixBirthdayPricingProviderConfig: pricing.getConfig,
     issueWixBirthdayPricingClaim: pricing.issueClaim,
-    calculateWixBirthdayBookingPrice: pricing.calculate,
+    calculateWixBookingPrice: pricing.calculate,
     isWixBirthdayPricingProviderEnabled: pricing.providerEnabled,
   };
 });

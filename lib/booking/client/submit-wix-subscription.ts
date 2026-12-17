@@ -121,14 +121,6 @@ export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckou
     throw err;
   }
   const checkoutUrl = redirectSession.redirectSession?.fullUrl;
-  let validCheckoutUrl = false;
-  if (checkoutUrl) {
-    try {
-      validCheckoutUrl = isHttpsCheckoutUrl(checkoutUrl);
-    } catch {
-      validCheckoutUrl = false;
-    }
-  }
-  if (!checkoutUrl || !validCheckoutUrl) throw new Error(copy.checkoutFailed);
+  if (!isHttpsCheckoutUrl(checkoutUrl)) throw new Error(copy.checkoutFailed);
   window.location.assign(checkoutUrl);
 }

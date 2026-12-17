@@ -19,9 +19,16 @@ import {
   fulfillGiftCertificateOrderPaid,
   revokeGiftCertificateOrderReversed,
 } from './gift-certificate-fulfillment';
-import { adjustWixLoyaltyPoints, computeCrewClubRankState, formatTaggedLoyaltyDescription, getOrCreateWixLoyaltyAccountByContactId, getWixLoyaltyAccountByContactId } from './loyalty';
+import {
+  adjustWixLoyaltyPoints,
+  computeCrewClubRankState,
+  ensureWixLoyaltyAccountRevision,
+  formatTaggedLoyaltyDescription,
+  getOrCreateWixLoyaltyAccountByContactId,
+  getWixLoyaltyAccountByContactId,
+} from './loyalty';
 import { isUnappliedLoyaltyClaim } from './loyalty-claim-pricing';
-import { ensureWixLoyaltyAccountRevision, extractResolvedHoldIds, recordSettledLoyaltyHold } from './loyalty-hold-reconcile';
+import { extractResolvedHoldIds, recordSettledLoyaltyHold } from './loyalty-hold-reconcile';
 import { fetchMember24mRankHistory, isBookingPaidWithPlan, resolveExtendedBookingPaidPriceIls } from './loyalty-rank-history';
 import type { WixOrderWebhookEvent, WixOrderWebhookLineItem } from './loyalty-webhooks';
 import { listWixPlans, matchLiveWixPlan } from './plans';

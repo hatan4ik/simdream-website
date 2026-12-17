@@ -148,7 +148,7 @@ export const GIFT_CARD_DESIGNS = [
       badgeBg: '#ff5500',
       badgeInk: '#09131f',
       dialStroke: 'rgba(255, 237, 213, 0.2)',
-      swatchCheckInk: '#ffffff',
+      swatchCheckInk: '#09131f',
     } satisfies BoardingPassThemeTokens,
   },
   {

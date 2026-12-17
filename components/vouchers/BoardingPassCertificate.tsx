@@ -4,6 +4,7 @@ import React from 'react';
 import { Plane, Users } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { BoardingPassRedeemStub } from '@/components/vouchers/BoardingPassRedeemStub';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getCertificateDesign, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCurrency } from '@/lib/utils';
@@ -35,7 +36,7 @@ export function BoardingPassCertificate({
   personalMessage,
   hidePrice,
 }: BoardingPassCertificateProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const design = getCertificateDesign(designId);
   const palette = design.boardingPass;
   const hasSamplePlaceholder = !recipientName || !senderName;
@@ -125,7 +126,11 @@ export function BoardingPassCertificate({
                     <bdi dir="ltr">TLV</bdi>
                   </div>
                   <div className="truncate text-[10px]" style={{ color: '#475569' }}>
-                    <bdi dir="ltr">Gershon Shatz 36</bdi>
+                    {language === 'he' ? (
+                      FACILITY_INFO.address.streetHe
+                    ) : (
+                      <bdi dir="ltr">{FACILITY_INFO.address.streetEn}</bdi>
+                    )}
                   </div>
                 </div>
 
@@ -348,17 +353,17 @@ export function BoardingPassCertificate({
             />
             {/* Start / Top semicircular die-cut notch */}
             <span
-              className="absolute -start-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full @[27rem]:-top-2.5 @[27rem]:start-1/2 @[27rem]:-translate-x-1/2 @[27rem]:translate-y-0 rtl:@[27rem]:translate-x-1/2 print:-top-2.5 print:start-1/2 print:-translate-x-1/2 print:translate-y-0"
+              className="absolute -start-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full @[27rem]:-top-2.5 @[27rem]:start-1/2 @[27rem]:-translate-x-1/2 @[27rem]:translate-y-0 rtl:@[27rem]:translate-x-1/2 print:-top-2.5 print:start-1/2 print:-translate-x-1/2 print:translate-y-0 rtl:print:translate-x-1/2"
               style={{
-                backgroundColor: 'var(--sd-card, #0f172a)',
+                backgroundColor: 'var(--sd-chrome, #020617)',
                 boxShadow: 'inset 0 0 0 1px rgba(15, 23, 42, 0.14)',
               }}
             />
             {/* End / Bottom semicircular die-cut notch */}
             <span
-              className="absolute -end-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full @[27rem]:-bottom-2.5 @[27rem]:end-auto @[27rem]:start-1/2 @[27rem]:top-auto @[27rem]:-translate-x-1/2 @[27rem]:translate-y-0 rtl:@[27rem]:translate-x-1/2 print:-bottom-2.5 print:end-auto print:start-1/2 print:top-auto print:-translate-x-1/2 print:translate-y-0"
+              className="absolute -end-2.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full @[27rem]:-bottom-2.5 @[27rem]:end-auto @[27rem]:start-1/2 @[27rem]:top-auto @[27rem]:-translate-x-1/2 @[27rem]:translate-y-0 rtl:@[27rem]:translate-x-1/2 print:-bottom-2.5 print:end-auto print:start-1/2 print:top-auto print:-translate-x-1/2 print:translate-y-0 rtl:print:translate-x-1/2"
               style={{
-                backgroundColor: 'var(--sd-card, #0f172a)',
+                backgroundColor: 'var(--sd-chrome, #020617)',
                 boxShadow: 'inset 0 0 0 1px rgba(15, 23, 42, 0.14)',
               }}
             />

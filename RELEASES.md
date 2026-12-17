@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.82.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.82.1) — 2026-12-17
+
+#### Bug Fixes
+
+- **wave12:** boarding pass & proxy polish, Wix pagination timeouts, form guards, and prod slimming (#736) (fe2e9c3)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.82.1).
+
 ### [v1.82.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.82.0) — 2026-12-17
 
 #### Features

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { readTextBody } from '@/lib/http/read-json-body';
 import { verifiedWixBirthdayPricingBooking } from '@/lib/wix/birthday-pricing-provider-auth';
 import {
-  calculateWixBirthdayBookingPrice,
+  calculateWixBookingPrice,
   getWixBirthdayPricingProviderConfig,
 } from '@/lib/wix/birthday-pricing-server';
 
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const decision = await calculateWixBirthdayBookingPrice(booking, { config });
+    const decision = await calculateWixBookingPrice(booking, { config });
     if (!decision.ok) {
       return NextResponse.json({ error: 'Wix booking could not be priced.' }, { status: 400 });
     }

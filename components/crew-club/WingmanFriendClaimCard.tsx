@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Check, Copy, Gift } from 'lucide-react';
@@ -71,6 +71,7 @@ function WingmanFriendClaimCardContent({
   const [friendEmail, setFriendEmail] = useState('');
   const [friendPhone, setFriendPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const inFlightRef = useRef(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isExistingCustomerError, setIsExistingCustomerError] = useState(false);
   const [claimed, setClaimed] = useState<ClaimedReferralCode | null>(null);
@@ -78,7 +79,7 @@ function WingmanFriendClaimCardContent({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (submitting) return;
+    if (inFlightRef.current || submitting) return;
     const email = friendEmail.trim();
     const phone = friendPhone.trim();
     if (!isValidEmail(email) || phone.replace(/\D/g, '').length < 7) {
@@ -86,6 +87,7 @@ function WingmanFriendClaimCardContent({
       return;
     }
 
+    inFlightRef.current = true;
     setSubmitting(true);
     setErrorMessage(null);
     setIsExistingCustomerError(false);
@@ -139,6 +141,7 @@ function WingmanFriendClaimCardContent({
     } catch {
       setErrorMessage(copy.errorUnavailable);
     } finally {
+      inFlightRef.current = false;
       setSubmitting(false);
     }
   };

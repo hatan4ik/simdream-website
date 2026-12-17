@@ -3,8 +3,9 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { readTextBody } from '@/lib/http/read-json-body';
+import { importHmacKey, verifyHmacSha256 } from '@/lib/security/web-crypto';
 import { extractLineItemClaimToken } from './birthday-coupon-validation';
-import { copyToArrayBuffer, decodeBase64Url } from './birthday-pricing-claim';
+import { decodeBase64Url } from './birthday-pricing-claim';
 import { verifyWixRs256Jwt } from './birthday-pricing-provider-auth';
 import { packageIdForWixService } from './catalog';
 import {
@@ -67,19 +68,14 @@ const parseAmount = (value: unknown): number => {
   return n !== undefined && n > 0 ? n : 0;
 };
 
-const parseNonNegativeAmountOrNull = (value: unknown, multiplier = 1): number | null =>
-  parseNonNegativeIls(value, multiplier) ?? null;
-
 function extractOrderTotalIls(order: Record<string, unknown>): number | null {
   if (isRecord(order.priceSummary)) {
-    const fromTotal = parseNonNegativeAmountOrNull(order.priceSummary.total);
-    if (fromTotal !== null) return fromTotal;
-    const fromTotalPrice = parseNonNegativeAmountOrNull(order.priceSummary.totalPrice);
-    if (fromTotalPrice !== null) return fromTotalPrice;
+    const fromSummary = parseNonNegativeIls(order.priceSummary.total) ?? parseNonNegativeIls(order.priceSummary.totalPrice);
+    if (fromSummary !== undefined) return fromSummary;
   }
   if (isRecord(order.totals)) {
-    const fromTotals = parseNonNegativeAmountOrNull(order.totals.total);
-    if (fromTotals !== null) return fromTotals;
+    const fromTotals = parseNonNegativeIls(order.totals.total);
+    if (fromTotals !== undefined) return fromTotals;
   }
   return null;
 }
@@ -225,15 +221,15 @@ function normalizeWixOrderPayload(
     const rawQty = Number(rawItem.quantity ?? 1);
     const quantity = Number.isFinite(rawQty) && rawQty > 0 ? Math.max(1, Math.round(rawQty)) : 1;
     const priceIls =
-      parseNonNegativeAmountOrNull(rawItem.totalPriceAfterTax) ??
-      parseNonNegativeAmountOrNull(rawItem.lineItemPrice) ??
-      parseNonNegativeAmountOrNull(rawItem.price, quantity);
+      parseNonNegativeIls(rawItem.totalPriceAfterTax) ??
+      parseNonNegativeIls(rawItem.lineItemPrice) ??
+      parseNonNegativeIls(rawItem.price, quantity);
     const claimToken = extractLineItemClaimToken(rawItem, claimFieldId);
     lineItems.push({
       ...(serviceId ? { serviceId } : {}),
       ...(packageId ? { packageId } : {}),
       quantity,
-      ...(priceIls !== null ? { priceIls } : {}),
+      ...(priceIls !== undefined ? { priceIls } : {}),
       ...(claimToken ? { claimToken } : {}),
     });
   }
@@ -277,8 +273,7 @@ async function verifySignedCliOrderWebhookEvent(
   const signatureHeader = headers.get('x-simdream-webhook-signature')?.trim();
   if (!timestampHeader || !signatureHeader || !secret) return null;
 
-  const secretBytes = new TextEncoder().encode(secret);
-  if (secretBytes.byteLength < MIN_HMAC_SECRET_BYTES) return null;
+  if (new TextEncoder().encode(secret).byteLength < MIN_HMAC_SECRET_BYTES) return null;
 
   const timestampSec = Number(timestampHeader);
   if (!Number.isInteger(timestampSec)) return null;
@@ -289,15 +284,8 @@ async function verifySignedCliOrderWebhookEvent(
   if (!sigBytes) return null;
 
   try {
-    const key = await crypto.subtle.importKey(
-      'raw',
-      copyToArrayBuffer(secretBytes),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['verify']
-    );
-    const signedPayload = new TextEncoder().encode(`${timestampHeader}.${rawBody}`);
-    const valid = await crypto.subtle.verify('HMAC', key, copyToArrayBuffer(sigBytes), copyToArrayBuffer(signedPayload));
+    const key = await importHmacKey(secret, ['verify']);
+    const valid = await verifyHmacSha256(key, sigBytes, `${timestampHeader}.${rawBody}`);
     if (!valid) return null;
 
     const outer = parseRecord(rawBody);
