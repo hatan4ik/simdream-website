@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.88.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.1) — 2026-12-17
+
+#### Bug Fixes
+
+- Wave 14 #753-#757 hardening, modern-web-guidance upgrades & regression tests (#761) (63bc3ed)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.1).
+
 ### [v1.88.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.0) — 2026-12-17
 
 #### Features

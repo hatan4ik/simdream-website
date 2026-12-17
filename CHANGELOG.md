@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.88.1](https://github.com/hatan4ik/simdream-website/compare/v1.88.0...v1.88.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* Wave 14 [#753](https://github.com/hatan4ik/simdream-website/issues/753)-[#757](https://github.com/hatan4ik/simdream-website/issues/757) hardening, modern-web-guidance upgrades & regression tests ([#761](https://github.com/hatan4ik/simdream-website/issues/761)) ([63bc3ed](https://github.com/hatan4ik/simdream-website/commit/63bc3edec9b7f0531ed5782bd6b3947d41a2348a))
+
 ## [1.88.0](https://github.com/hatan4ik/simdream-website/compare/v1.87.0...v1.88.0) (2026-12-17)
 
 
