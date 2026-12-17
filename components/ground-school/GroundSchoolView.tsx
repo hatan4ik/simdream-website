@@ -11,7 +11,7 @@ import { GroundSchoolSyllabusSection } from './GroundSchoolSyllabusSection';
 import { GroundSchoolWhyUsSection } from './GroundSchoolWhyUsSection';
 
 /**
- * FAA Private Pilot Ground School (8 weeks, 60 academic hours, GL1–GL16) page view.
+ * FAA Private Pilot Ground School (8 weeks, 60 classroom hours, GL1–GL16) page view.
  * Uses the client-hydrated `ground-school` i18n namespace with Hebrew SSR default so
  * the 6 non-Hebrew dictionaries stay outside the Cloudflare Worker bundle.
  */

@@ -118,12 +118,12 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   groundSchool: {
     title: 'FAA Private Pilot Ground School (8 Weeks · 60 Hours) | Sim Dream Tel Aviv',
     description:
-      '8-week, 60-academic-hour FAA Private Pilot Ground School (16 lessons GL1–GL16) with FAA reading assignments, live classroom & online instruction from Tel Aviv, and online registration.',
+      '8-week, 60-classroom-hour FAA Private Pilot Ground School (16 lessons GL1–GL16) with FAA reading assignments, live classroom and online instruction from Tel Aviv, and online registration.',
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'FAA ground school Israel',
       'FAA private pilot ground school Tel Aviv',
-      'pilot knowledge exam preparation Israel',
+      'FAA Private Pilot Knowledge Test preparation Israel',
     ],
   },
   fearOfFlying: {

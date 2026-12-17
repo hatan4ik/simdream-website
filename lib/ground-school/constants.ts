@@ -1,5 +1,5 @@
 /**
- * Authoritative Ground School programme facts (Single Source of Truth).
+ * Authoritative Ground School program facts (Single Source of Truth).
  *
  * Kept separate from 7-locale copy dictionaries so API routes, Wix checkout adapters,
  * and SEO metadata can read prices, duration, and instructor credentials without

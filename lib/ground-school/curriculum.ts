@@ -26,8 +26,8 @@ export interface GroundSchoolLesson {
 }
 
 /**
- * Complete 16-lesson, 60-academic-hour FAA Private Pilot Ground School syllabus
- * structured across the 8-week programme (2 ground lessons per week).
+ * Complete 16-lesson, 60-hour FAA Private Pilot Ground School syllabus
+ * structured across the 8-week program (2 ground lessons per week).
  */
 export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
   {
@@ -151,7 +151,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Controlled airspace',
       'Uncontrolled airspace',
       'Special use airspace',
-      'Sectional chart and Chart Supplement',
+      'Sectional Charts and the Chart Supplement',
       'NOTAMs',
     ],
     faaRefs: ['FAA-H-8083-25B Ch. 15', '14 CFR Part 91'],
@@ -163,7 +163,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
     title: 'Weather Theory',
     category: 'weather',
     topics: [
-      'Earth atmosphere',
+      'Earth’s atmosphere',
       'Weather in the northern hemisphere',
       'Fronts',
       'Turbulence',
@@ -200,7 +200,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Medical certificate',
       'Hypoxia',
       'Illusions in flight',
-      'Drugs, alcohol and controlled substances',
+      'Alcohol, drugs, and controlled substances',
     ],
     faaRefs: ['FAA-H-8083-25B Ch. 17', 'FAA AIM'],
   },
@@ -240,8 +240,8 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
     title: 'Emergency Procedures',
     category: 'operations',
     topics: [
-      'Engine and systems malfunction',
-      'Unintentional flight into IMC',
+      'Engine and system malfunctions',
+      'Inadvertent flight into IMC (VFR into IMC)',
       'In-flight icing',
       'Wind shear',
     ],
