@@ -173,6 +173,27 @@ describe('the Wix browser boundary', () => {
     expect(serverModulesReached(browserReach)).toEqual([]);
   });
 
+  it('keeps CI CLI scripts free of server-only imports outside Next.js', () => {
+    const cliScripts = [file('scripts/check-wix-blog-languages.ts'), file('scripts/check-wix-benefit-pools.ts')];
+    const cliGraph = new Map(valueImports);
+    const pending = [...cliScripts];
+    while (pending.length > 0) {
+      const current = pending.shift()!;
+      if (cliGraph.has(current)) continue;
+      const targets = valueGraph(importEdgesOf(current)).get(current) ?? [];
+      cliGraph.set(current, targets);
+      for (const next of targets) {
+        if (!cliGraph.has(next)) pending.push(next);
+      }
+    }
+    const cliReach = reachableFrom(cliScripts, cliGraph);
+    expect(cliReach.has(file('lib/wix/client.ts'))).toBe(true);
+    expect(cliReach.has(file('lib/wix/http.ts'))).toBe(true);
+    expect(
+      [...cliReach.keys()].filter((r) => importsServerOnly(parseSource(r))).map((r) => importChain(cliReach, r))
+    ).toEqual([]);
+  });
+
   it.each(ENVIRONMENT_FREE.map((m) => [rel(m), m] as const))('%s never mentions process', (_name, m) => {
     expect(processReferences(parseSource(m))).toEqual([]);
   });
