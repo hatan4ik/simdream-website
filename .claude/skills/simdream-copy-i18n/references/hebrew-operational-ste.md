@@ -20,9 +20,8 @@ Distilled from `g4lb/asd-ste100-hebrew-skill` (aerospace ASD-STE100 adapted for 
 
 ## 2. Mandatory Hebrew Technical Formatting
 
-- **Prefix hyphenation (CI-enforced):** Always hyphenate Hebrew prefixes (`ב`, `ל`, `מ`, `ה`, `כ`, `ו`, `ש`) attached to Latin characters, ICAO codes, or digits:
-  - Good: `ב-737 MAX`, `ב-ILS`, `מ-10:00`, `ל-60 דקות`, `ב-₪150`.
-  - Bad: `ב737`, `הILS`, `מ10:00`, `ל60`, `ב150`.
+- **Prefix hyphenation & spacing (CI-enforced):** Always hyphenate Hebrew prefixes (`ב`, `ל`, `מ`, `ה`, `כ`, `ו`, `ש`) attached to Latin characters, ICAO/FAA codes, or digits with **no space** after the hyphen (`ב-737 MAX`, `ב-FAA`, `ה-E6B`, `מ-16 השיעורים`, `ב-ILS`, `מ-10:00`, `ל-60 דקות`, `ב-₪150` — never `ב737`, `מ- 16`, or `הILS`). Remove stray spaces inside parentheses or before commas (`(60 שעות)`, `91,`).
+- **Natural Hebrew syntax (*smichut* & prepositions):** Put `ה` only on the second noun in construct state (`תוכנית הלימודים`, `מחירי הקורס` — never `התוכנית הלימודים`), fix calqued English prepositions (`להתמקד ב-`, `לקבל החלטה`), and enforce 2017 *ktiv male* (`תוכנית`, `לעיתים`, `הכול`) plus gender/number agreement (`שני שיעורים`, `שתי שעות`, `מחדד את כל הדקויות`).
 - **Keep ICAO & Boeing codes uppercase Latin:** `V1 Cut`, `SE ILS`, `FD OFF`, `Raw Data`, `RNAV`, `RNP-AR`, `QRH`, `SOP`, `CRM`, `FMC/CDU`, `PF/PM`, `LLBG`. Wrap mixed expressions in `<bdi dir="ltr">` in JSX.
 - **Error messages:** State (1) exact cause, (2) immediate next step. Example: `המועד שנבחר נתפס. בחרו שעה פנויה אחרת ביומן.` — never `אירעה שגיאה בלתי צפויה` when a specific cause is known.
 
