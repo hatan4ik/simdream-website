@@ -1,9 +1,41 @@
-import type { GroundSchoolModality, GroundSchoolPathway } from '@/types';
+import type { GroundSchoolCourseId, GroundSchoolModality, GroundSchoolPathway } from '@/types';
 import type { GroundSchoolTopicCategory } from '../curriculum';
 import type { GroundSchoolReferenceRole, GroundSchoolReferenceTier } from '../materials';
 
+interface GroundSchoolCourseTabCopy {
+  tabLabel: string;
+  tabMeta: string;
+  tabSummary: string;
+}
+
+interface GroundSchoolTrackOverrides {
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroSecondaryCta: string;
+  durationValue: string;
+  hoursValue: string;
+  tuitionNote: string;
+  learnBadge: string;
+  learnTitle: string;
+  learnSubtitle: string;
+  learnPillars: Array<{ weekTag: string; title: string; description: string }>;
+  learnMoreNote: string;
+  syllabusBadge: string;
+  syllabusTitle: string;
+  syllabusSubtitle: string;
+  syllabusAllFilter: string;
+  materialsSubtitle: string;
+  checkoutTitle: string;
+  checkoutSubtitle: string;
+  tuitionLabel: string;
+  tuitionDetail: string;
+}
+
 export interface GroundSchoolCopy {
   navLabel: string;
+  courseSelectorLabel: string;
+  courseTabs: Record<GroundSchoolCourseId, GroundSchoolCourseTabCopy>;
   heroBadge: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -92,4 +124,5 @@ export interface GroundSchoolCopy {
   modalityOptions: Record<GroundSchoolModality, string>;
   disclosureTitle: string;
   disclosure: string;
+  advancedTracks: Record<'ifr' | 'cpl', GroundSchoolTrackOverrides>;
 }

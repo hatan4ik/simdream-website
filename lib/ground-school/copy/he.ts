@@ -2,6 +2,24 @@ import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_HE: GroundSchoolCopy = {
   navLabel: 'לימודי קרקע',
+  courseSelectorLabel: 'בחרו מסלול לימודי קרקע FAA',
+  courseTabs: {
+    ppl: {
+      tabLabel: 'טיס פרטי (PPL · PAR)',
+      tabMeta: '8 שבועות · 60 ש׳ · 16 שיעורים',
+      tabSummary: 'כיסוי מלא של כל 17 פרקי ה-PHAK להכנה לרישיון טיס פרטי ולבחינת PAR.',
+    },
+    ifr: {
+      tabLabel: 'הגדר מכשירים (IFR · IRA)',
+      tabMeta: '6 שבועות · 50 ש׳ · 12 שיעורים',
+      tabSummary: 'שליטה מלאה ב-IFH וב-IPH: גישות, מעגלי המתנה, מרשים ובחינת IRA.',
+    },
+    cpl: {
+      tabLabel: 'טיס מסחרי (CPL · CAX)',
+      tabMeta: '4 שבועות · 40 ש׳ · 8 שיעורים',
+      tabSummary: 'תקנות Part 119, מערכות מתקדמות וגובה רב, תמרונים מסחריים ובחינת CAX.',
+    },
+  },
   heroBadge: 'לימודי קרקע לרישיון טיס פרטי FAA · 8 שבועות · 60 שעות הדרכה',
   heroTitle: 'לימודי קרקע לרישיון טיס פרטי (FAA) והכנה לבחינת הידע',
   heroSubtitle:
@@ -223,4 +241,118 @@ export const GROUND_SCHOOL_COPY_HE: GroundSchoolCopy = {
   disclosureTitle: 'גילוי חשוב על התוכנית',
   disclosure:
     'לימודי הקרקע הם ליווי חינוכי עצמאי והכנה לבחינות ידע. הם אינם בית ספר טיסה מאושר של FAA או EASA, אינם מעניקים רישיון, הגדר, קרדיט הדרכה רשמי או תוצאת בחינה, ואינם מבטיחים מעבר בחינה חיצונית. לאחר ההרשמה נתאם ונאשר מול כל תלמיד את מועדי המחזור ולוח הזמנים הסופי.',
+  advancedTracks: {
+    ifr: {
+      heroBadge: 'לימודי קרקע להגדר מכשירים FAA · 6 שבועות · 50 שעות הדרכה',
+      heroTitle: 'לימודי קרקע להגדר מכשירים (FAA IFR) והכנה לבחינת IRA',
+      heroSubtitle:
+        'קורס בן 6 שבועות (50 שעות כיתה, 12 שיעורים) המבוסס ישירות על כל 11 פרקי ה-Instrument Flying Handbook (IFH, FAA-H-8083-15B), כל 6 פרקי ה-Instrument Procedures Handbook (IPH, FAA-H-8083-16B), תקנות Part 91 IFR ותקני ה-ACS.',
+      heroSecondaryCta: 'לסילבוס 6 השבועות (IFR)',
+      durationValue: '6 שבועות',
+      hoursValue: '50 שעות הדרכה · 12 שיעורים',
+      tuitionNote: 'תוכנית IFR מלאה ל-6 שבועות בש״ח (כולל מע״מ)',
+      learnBadge: 'מפת 6 שבועות · פרקי IFH 1–11 ו-IPH 1–6',
+      learnTitle: 'מה לומדים בלימודי הקרקע להגדר מכשירים',
+      learnSubtitle:
+        'כל שבוע מתקדם מהטסת מכשירים ותקנות IFR ועד מפות נתיבים, מעגלי המתנה, דפיות גישה ILS/RNAV, התקרחות ונהלי אובדן קשר.',
+      learnPillars: [
+        {
+          weekTag: 'שבוע 1 · IFH פרקים 1–3',
+          title: 'תקנות IFR, כשירות ואוריינטציה מרחבית',
+          description: 'דרישות 14 CFR 61.65, כשירות 6 HITS, ציוד GRABCARD, אשליות ב-IMC וניהול סיכונים לטייס יחיד ב-IFR.',
+        },
+        {
+          weekTag: 'שבוע 2 · IFH פרקים 4–7',
+          title: 'מכשירי טיסה, Glass Cockpit וסריקת מכשירים',
+          description: 'תקלות פיטו-סטטי וג׳יירו/AHRS, מצבי גיבוי ב-PFD, משמעת סריקה והיחלצות ממצבים חריגים בפאנל חלקי.',
+        },
+        {
+          weekTag: 'שבוע 3 · IFH פרקים 9–10 · IPH פרק 1',
+          title: 'ניווט IFR, מרשים ותהליכי המראה (ODP/SID)',
+          description: 'VOR, DME, ILS, RNAV/WAAS GPS, רישום מרשה CRAFT, שיעורי טיפוס, ODP ו-SID.',
+        },
+        {
+          weekTag: 'שבוע 4 · IPH פרקים 2–3',
+          title: 'מפות En Route, מעגלי המתנה ו-STARs',
+          description: 'נתיבי IFR נמוכים, גבהי MEA/MOCA/OROCA, כניסות להמתנה (ישירה, מקבילה וטיפה), STARs ופניות הליך.',
+        },
+        {
+          weekTag: 'שבוע 5 · IPH פרק 4 · מזג אוויר',
+          title: 'דפיות גישת מכשירים וסכנות מזג אוויר ב-IFR',
+          description: 'תדרוך דפיות ILS ו-RNAV/VOR, מינימום 14 CFR 91.175, גישה מחטיאה, התקרחות וסופות רעמים מוטמעות.',
+        },
+        {
+          weekTag: 'שבוע 6 · IFH פרקים 8 ו-11 · IPH פרקים 5–6',
+          title: 'תכנון טיסת IFR, אובדן קשר והכנה ל-IRA',
+          description: 'כלל 1-2-3 לשדה משנה, מינימום 600-2/800-2, עתודות דלק (91.167), אובדן קשר AVEF/MEA (91.185) ואסטרטגיית IRA.',
+        },
+      ],
+      learnMoreNote:
+        'מבוסס ישירות על Instrument Flying Handbook (FAA-H-8083-15B) ו-Instrument Procedures Handbook (FAA-H-8083-16B) לצד תקן Instrument Rating – Airplane ACS (FAA-S-ACS-8C).',
+      syllabusBadge: 'סילבוס IFR מלא · IR1–IR12 · IFH ו-IPH',
+      syllabusTitle: 'סילבוס הגדר מכשירים ל-6 שבועות (50 שעות כיתה)',
+      syllabusSubtitle:
+        '12 שיעורים מובנים (שני מפגשים בשבוע) המכסים את כל פרקי IFH (1–11) ו-IPH (1–6), קריאת דפיות גישה ותרגול בחינת FAA IRA.',
+      syllabusAllFilter: 'כל 12 השיעורים (50 ש׳)',
+      materialsSubtitle:
+        'תוכנית הקריאה להגדר מכשירים ממופה ישירות לשיעורים IR1–IR12 ב-IFH וב-IPH. מתחתיה מסודרים מדריכי ה-FAA לפי דרגת רישיון.',
+      checkoutTitle: 'שריינו מקום ב-IFR ושלמו שכר לימוד אונליין',
+      checkoutSubtitle:
+        'מלאו את פרטי התלמיד ואשרו את תנאי הקורס למעבר לתשלום מאובטח עבור קורס לימודי הקרקע להגדר מכשירים (6 שבועות, 50 שעות).',
+      tuitionLabel: 'שכר לימוד לקורס IFR מלא (6 שבועות)',
+      tuitionDetail:
+        'המחיר הכולל מוצג בשקלים חדשים כולל מע״מ (50 שעות כיתה, IR1–IR12, פרקי IFH 1–11 ו-IPH 1–6). מועדי המחזור ופורמט ההשתתפות מאושרים לאחר ההרשמה.',
+    },
+    cpl: {
+      heroBadge: 'לימודי קרקע לטיס מסחרי FAA · 4 שבועות · 40 שעות הדרכה',
+      heroTitle: 'לימודי קרקע לרישיון טיס מסחרי (FAA CPL) והכנה לבחינת CAX',
+      heroSubtitle:
+        'קורס בן 4 שבועות (40 שעות כיתה, 8 שיעורים) המבוסס ישירות על Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), תקנות 14 CFR Parts 61, 91 & 119 / AC 120-12A, מערכות מתקדמות וגובה רב ב-PHAK ותמרונים מסחריים ב-AFH.',
+      heroSecondaryCta: 'לסילבוס 4 השבועות (CPL)',
+      durationValue: '4 שבועות',
+      hoursValue: '40 שעות הדרכה · 8 שיעורים',
+      tuitionNote: 'תוכנית CPL מלאה ל-4 שבועות בש״ח (כולל מע״מ)',
+      learnBadge: 'מפת 4 שבועות · ACS-7B ו-Part 119',
+      learnTitle: 'מה לומדים בלימודי הקרקע לטיס מסחרי',
+      learnSubtitle:
+        'מיועד לטייסים פרטיים העולים לרמה מסחרית: גבולות חוקיים, מערכות מטוס מורכבות וגובה רב, תמרונים מסחריים והכנה ממוקדת לבחינת CAX.',
+      learnPillars: [
+        {
+          weekTag: 'שבוע 1 · 14 CFR 61/119 · PHAK פרק 7',
+          title: 'זכויות מסחריות, Part 119 ומערכות מורכבות',
+          description: 'הובלה ציבורית מול פרטית (AC 120-12A), חכירה רטובה/יבשה, מדחף פסיעה משתנה, כן נסע מתכנס, מגדש טורבו ומערכות חשמל מתקדמות.',
+        },
+        {
+          weekTag: 'שבוע 2 · PHAK פרקים 5 ו-17 · AFH פרקים 7, 10, 16',
+          title: 'דיחוס, חמצן ותמרונים מסחריים',
+          description: 'מערכות דיחוס תא, חוקי חמצן 14 CFR 91.211, פיזיולוגיית גובה רב, גרפי Va/Vg, שנדל, שמיניות עצלות וספירלות תלולות.',
+        },
+        {
+          weekTag: 'שבוע 3 · PHAK פרקים 10–13 · מזג אוויר',
+          title: 'משקל ואיזון מתקדם, ביצועים ומזג אוויר בגובה רב',
+          description: 'נוסחאות הזזת מטען, % MAC, צריכת דלק רב-שלבית, טווח מרבי (L/Dmax), זרמי סילון, חתחות באוויר צלול וסופות חזקות.',
+        },
+        {
+          weekTag: 'שבוע 4 · PHAK פרקים 15–16 · AFH פרקים 9 ו-18',
+          title: 'ניווט מסחרי, חירומים והכנה ל-CAX',
+          description: 'גובה ציר (Eights on Pylons), מרחב Class A/RVSM וציוד לא תקין (91.213), גישת Power-Off 180°, דיווח NTSB 830 ופתרון CAX.',
+        },
+      ],
+      learnMoreNote:
+        'מבוסס ישירות על Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), תקנות 14 CFR Part 119 / AC 120-12A, פרקי PHAK מתקדמים ותמרוני AFH המסחריים.',
+      syllabusBadge: 'סילבוס CPL מלא · CP1–CP8 · ACS-7B',
+      syllabusTitle: 'סילבוס טיס מסחרי ל-4 שבועות (40 שעות כיתה)',
+      syllabusSubtitle:
+        '8 שיעורים מרוכזים (שני מפגשים בשבוע) המכסים תקנות מסחריות, מערכות מטוס מורכבות וגובה רב, חישובי ביצועים ותרגול בחינת FAA CAX.',
+      syllabusAllFilter: 'כל 8 השיעורים (40 ש׳)',
+      materialsSubtitle:
+        'תוכנית הקריאה לטיס מסחרי ממופה ישירות לשיעורים CP1–CP8 ב-ACS-7B, Part 119, PHAK ו-AFH. מתחתיה מסודרים מדריכי ה-FAA לפי דרגה.',
+      checkoutTitle: 'שריינו מקום ב-CPL ושלמו שכר לימוד אונליין',
+      checkoutSubtitle:
+        'מלאו את פרטי התלמיד ואשרו את תנאי הקורס למעבר לתשלום מאובטח עבור קורס לימודי הקרקע לטיס מסחרי (4 שבועות, 40 שעות).',
+      tuitionLabel: 'שכר לימוד לקורס CPL מלא (4 שבועות)',
+      tuitionDetail:
+        'המחיר הכולל מוצג בשקלים חדשים כולל מע״מ (40 שעות כיתה, CP1–CP8, לפי Commercial ACS-7B ו-Part 119). מועדי המחזור ופורמט ההשתתפות מאושרים לאחר ההרשמה.',
+    },
+  },
 };

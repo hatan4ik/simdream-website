@@ -13,10 +13,12 @@ import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
+import type { GroundSchoolCourseId } from '@/types';
 import { GroundSchoolStudentFields, type GroundSchoolStudentValues } from './GroundSchoolStudentFields';
 
 interface GroundSchoolInquiryCardProps {
   copy: GroundSchoolCopy;
+  courseId?: GroundSchoolCourseId;
 }
 
 interface InquiryFormState extends GroundSchoolStudentValues {
@@ -34,7 +36,7 @@ const initialInquiryState: InquiryFormState = {
   consent: false,
 };
 
-export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) {
+export function GroundSchoolInquiryCard({ copy, courseId = 'ppl' }: GroundSchoolInquiryCardProps) {
   const { isRTL, t } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const fieldId = useId();
@@ -76,6 +78,7 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          courseId,
           ...form,
           focusTopics: form.focusTopics.trim() || undefined,
           ...(honeypot ? { [HONEYPOT_FIELD]: honeypot } : {}),

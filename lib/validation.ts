@@ -96,6 +96,7 @@ export const contactInquirySchema = z.object({
 
 /** Public course-detail request. This intentionally has no price, payment or cohort-capacity field. */
 export const groundSchoolInquirySchema = z.object({
+  courseId: z.enum(['ppl', 'ifr', 'cpl']).default('ppl'),
   fullName: safeText(120),
   email: z.string().trim().email().max(254),
   phone: z.string().trim().min(6).max(32),
@@ -107,6 +108,7 @@ export const groundSchoolInquirySchema = z.object({
 
 /** Ground School registration & tuition checkout request (authoritative ILS price lives in Wix Stores). */
 export const groundSchoolCheckoutSchema = z.object({
+  courseId: z.enum(['ppl', 'ifr', 'cpl']).default('ppl'),
   fullName: safeText(120),
   email: z.string().trim().email().max(254),
   phone: phone,

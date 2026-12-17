@@ -1,3 +1,6 @@
+import type { GroundSchoolCourseId } from '@/types';
+import { GROUND_SCHOOL_CPL_LESSONS, GROUND_SCHOOL_IFR_LESSONS } from './curriculum-advanced';
+
 export type GroundSchoolTopicCategory =
   | 'regulations'
   | 'aerodynamics'
@@ -258,3 +261,9 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
     faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 12 & 16', 'AFH (FAA-H-8083-3C) Ch. 18', 'FAA-S-ACS-6C'],
   },
 ];
+
+export const GROUND_SCHOOL_CURRICULA: Readonly<Record<GroundSchoolCourseId, readonly GroundSchoolLesson[]>> = {
+  ppl: GROUND_SCHOOL_LESSONS,
+  ifr: GROUND_SCHOOL_IFR_LESSONS,
+  cpl: GROUND_SCHOOL_CPL_LESSONS,
+};

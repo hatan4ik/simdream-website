@@ -2,7 +2,8 @@ import 'server-only';
 
 import { z } from 'zod';
 import { buildWixConsentNote } from '@/lib/booking/client/wix-consent-note';
-import { GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
+import type { GroundSchoolCourseId } from '@/types';
 import { cancelResponseBody } from '@/lib/http/timeouts';
 import type { GroundSchoolCheckoutCommand } from '@/lib/validation';
 import { createWixCartHostedCheckout } from './cart-v2-server';
@@ -33,6 +34,7 @@ const formSubmissionResponseSchema = z
   .loose();
 
 interface GroundSchoolWixInquiryInput {
+  courseId?: GroundSchoolCourseId;
   fullName: string;
   email: string;
   phone: string;
@@ -59,11 +61,12 @@ function buildSubmissionPayload(input: GroundSchoolWixInquiryInput) {
     firstName: 'SimDream',
   };
   const phone = normalizeWixPhone(input.phone) ?? input.phone.trim();
+  const courseTag = input.courseId ? `${input.courseId.toUpperCase()} (${GROUND_SCHOOL_COURSES[input.courseId].examCode})` : null;
   const submissions: Record<string, string> = {
     first_name: name.firstName,
     email: input.email.trim(),
     phone,
-    pathway: input.pathway,
+    pathway: courseTag ? `${input.pathway}:${courseTag}` : input.pathway,
     modality: input.modality,
   };
   if (name.lastName) submissions.last_name = name.lastName;
@@ -145,18 +148,19 @@ interface GroundSchoolCheckoutResult {
 export async function createGroundSchoolWixCheckout(
   input: GroundSchoolCheckoutCommand
 ): Promise<GroundSchoolCheckoutResult> {
+  const course = GROUND_SCHOOL_COURSES[input.courseId ?? 'ppl'];
   const consentNote = buildWixConsentNote({
     language: input.consent.language,
     confirmedAtIso: input.consent.acceptedAt,
     birthday: null,
   });
-  const cartNote = `${consentNote} | Ground School (8w/60h) | pathway=${input.pathway} | modality=${input.modality}`.slice(
+  const cartNote = `${consentNote} | Ground School (${course.durationWeeks}w/${course.academicHours}h) | course=${course.id}/${course.examCode} | pathway=${input.pathway} | modality=${input.modality}`.slice(
     0,
     1_000
   );
 
   const { cartId, url } = await createWixCartHostedCheckout({
-    catalogItems: [wixCatalogLineItem(WIX_STORES_APP_ID, wixGroundSchoolProductId())],
+    catalogItems: [wixCatalogLineItem(WIX_STORES_APP_ID, wixGroundSchoolProductId(course.id))],
     customer: {
       fullName: input.fullName,
       email: input.email,
@@ -173,6 +177,6 @@ export async function createGroundSchoolWixCheckout(
     kind: 'wix',
     url,
     cartId,
-    amountIls: GROUND_SCHOOL_TUITION_ILS,
+    amountIls: course.tuitionIls,
   };
 }
