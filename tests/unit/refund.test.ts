@@ -28,8 +28,10 @@ import {
   checkPhone,
   checkSessionDate,
   checkSessionTime,
+  checkUsedSessionsCount,
   hasSessionFields,
   parsePaidIls,
+  parseUsedSessionsCount,
   reasonFitsProduct,
   REFUND_FIELD_LIMITS,
 } from '@/lib/refund/validation';
@@ -49,7 +51,7 @@ import { buildLlmsTxt } from '@/lib/seo/llms-txt';
 import { PUBLIC_SITE_ROUTES } from '@/lib/seo/site-routes';
 import { addDaysToYmd as shiftCalendarDate, isCalendarDate } from '@/lib/utils';
 import { ALL_LANGUAGES, EASTERN_ARABIC_DIGITS_RE } from './_support/i18n-helpers';
-import { atIsrael as at, makeRefundSubmission as makeSubmission, MANAGED_WIX_TEST_CREDS } from './_support/refund-fixtures';
+import { atIsrael as at, makeRefundSubmission as makeSubmission, MANAGED_WIX_TEST_CREDS, matchedWixOrder } from './_support/refund-fixtures';
 import { REPO_ROOT, sourceFiles } from './_support/source';
 
 const flight = (overrides: Partial<RefundEligibilityInput> & Pick<RefundEligibilityInput, 'requestedAt'>) =>
@@ -428,40 +430,24 @@ describe('refund service and notification hygiene', () => {
     expect(staffSpy).toHaveBeenCalledTimes(3);
   });
 
-  it('overwrites client-supplied sessionDate/paidIls from verified Wix order, records discrepancy flag, and falls back non-blockingly when lookup throws', async () => {
+  it('overwrites client-supplied sessionDate/paidIls from verified Wix order, propagates partial prior refund, and falls back non-blockingly when lookup throws', async () => {
     vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
     const staffSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
     vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
     const lookupSpy = vi
       .spyOn(wixOrderLookup, 'lookupWixOrderForRefund')
-      .mockResolvedValueOnce({
-        status: 'matched',
-        orderNumber: '10042',
-        orderDate: '2026-12-01',
-        paidIls: 690,
-        alreadyRefundedIls: 0,
-        alreadyCanceled: false,
-        detectedProductKind: 'flight',
-        sessionDate: '2026-12-05',
-        sessionTime: '14:00',
-      })
-      .mockRejectedValueOnce(new Error('Wix upstream timeout'));
+      .mockResolvedValueOnce(matchedWixOrder({ orderNumber: '10042', sessionDate: '2026-12-05' }))
+      .mockRejectedValueOnce(new Error('Wix upstream timeout'))
+      .mockResolvedValueOnce(matchedWixOrder({ orderNumber: '10044', paidIls: 390, alreadyRefundedIls: 300, sessionDate: '2026-12-20' }));
 
     const receipt = await submitRefundRequest(
       makeSubmission({
         clientRequestId: '44444444-4444-4444-8444-444444444444',
-        orderReference: '#10042',
-        orderDate: '2026-12-01',
-        // Client tries to spoof a far-future session date and inflated paidIls:
-        paidIls: 9_999,
-        sessionDate: '2026-12-30',
-        sessionTime: '18:00',
+        orderReference: '#10042', orderDate: '2026-12-01', paidIls: 9_999, sessionDate: '2026-12-30', sessionTime: '18:00',
       }),
       at('2026-12-03', '10:00')
     );
-
     expect(lookupSpy).toHaveBeenCalledWith('#10042', '2026-12-01', 'aviad@example.com');
-    // Server-authoritative sessionDate (2026-12-05, within 7 non-rest days) & paidIls (690) override spoofed values:
     expect(receipt.evaluation.outcome).toBe('reschedule_free');
     const verifiedHtml = String(staffSpy.mock.calls[0]?.[0]?.html ?? '');
     expect(verifiedHtml).toContain('2026-12-05 14:00');
@@ -470,22 +456,37 @@ describe('refund service and notification hygiene', () => {
     expect(verifiedHtml).toContain('session_date_overridden_from_order');
     expect(verifiedHtml).not.toContain('order_not_verified');
 
-    // Non-blocking fallback when lookup throws (Clauses 4.21–4.22): submission still succeeds as unverified
+    // Non-blocking fallback when lookup throws (Clauses 4.21–4.22)
     const fallbackReceipt = await submitRefundRequest(
       makeSubmission({
         clientRequestId: '55555555-5555-4555-8555-555555555555',
-        orderReference: '#10043',
-        orderDate: '2026-12-01',
-        paidIls: 690,
-        sessionDate: '2026-12-20',
-        sessionTime: '14:00',
+        orderReference: '#10043', orderDate: '2026-12-01', paidIls: 690, sessionDate: '2026-12-20', sessionTime: '14:00',
       }),
       at('2026-12-03', '10:00')
     );
-    expect(fallbackReceipt.evaluation.outcome).toBe('full_refund_possible');
-    expect(fallbackReceipt.evaluation.estimatedNetRefundIls).toBe(655.5);
-    const fallbackHtml = String(staffSpy.mock.calls[1]?.[0]?.html ?? '');
-    expect(fallbackHtml).toContain('order_not_verified');
+    expect(fallbackReceipt.evaluation).toMatchObject({ outcome: 'full_refund_possible', estimatedNetRefundIls: 655.5 });
+    expect(String(staffSpy.mock.calls[1]?.[0]?.html ?? '')).toContain('order_not_verified');
+
+    // Partial prior refund (alreadyRefundedIls > 0) flows into eligibility, receipt & staff notice HTML
+    const partialReceipt = await submitRefundRequest(
+      makeSubmission({
+        clientRequestId: '56565656-5656-4565-8565-565656565656',
+        orderReference: '#10044', orderDate: '2026-12-01', paidIls: 690, sessionDate: '2026-12-20', sessionTime: '14:00',
+      }),
+      at('2026-12-03', '10:00')
+    );
+    expect(partialReceipt.evaluation).toMatchObject({
+      outcome: 'full_refund_possible',
+      cancellationFeeIls: 19.5,
+      estimatedNetRefundIls: 370.5,
+    });
+    expect(partialReceipt.evaluation.clauses).toContain('4.24');
+    const partialHtml = String(staffSpy.mock.calls[2]?.[0]?.html ?? '');
+    expect(partialHtml).toContain('₪390');
+    expect(partialHtml).toContain('already refunded ₪300');
+    expect(partialHtml).toContain('fee ₪19.50');
+    expect(partialHtml).toContain('est. refund ₪370.50');
+    expect(partialHtml).toContain('4.24');
   });
 
   it('enforces server-authoritative detectedProductKind & subscription spec, preserves voucher_booking, and strips §14C1 on in_person orders', async () => {
@@ -493,148 +494,61 @@ describe('refund service and notification hygiene', () => {
     const staffSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
     vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
     vi.spyOn(wixOrderLookup, 'lookupWixOrderForRefund')
-      .mockResolvedValueOnce({
-        status: 'matched',
-        orderNumber: '10080',
-        orderDate: '2026-12-01',
-        paidIls: 690,
-        alreadyRefundedIls: 0,
-        alreadyCanceled: false,
-        detectedProductKind: 'flight',
-        sessionDate: '2026-12-10',
-        sessionTime: '14:00',
-      })
-      .mockResolvedValueOnce({
-        status: 'matched',
-        orderNumber: '10081',
-        orderDate: '2026-12-01',
-        paidIls: 4165,
-        alreadyRefundedIls: 0,
-        alreadyCanceled: false,
-        detectedProductKind: 'subscription',
-        detectedSubscriptionAudience: 'pro',
-        detectedSubscriptionMinutes: 60,
-        sessionDate: null,
-        sessionTime: null,
-      })
-      .mockResolvedValueOnce({
-        status: 'matched',
-        orderNumber: '10082',
-        orderDate: '2026-12-01',
-        paidIls: 690,
-        alreadyRefundedIls: 0,
-        alreadyCanceled: false,
-        detectedProductKind: 'flight',
-        sessionDate: '2026-12-10',
-        sessionTime: '14:00',
-      })
-      .mockResolvedValueOnce({
-        status: 'matched',
-        orderNumber: '10083',
-        orderDate: '2026-12-01',
-        paidIls: 690,
-        alreadyRefundedIls: 0,
-        alreadyCanceled: false,
-        detectedProductKind: 'voucher',
-        sessionDate: null,
-        sessionTime: null,
-      });
+      .mockResolvedValueOnce(matchedWixOrder({ orderNumber: '10080' }))
+      .mockResolvedValueOnce(matchedWixOrder({
+        orderNumber: '10081', paidIls: 4165, detectedProductKind: 'subscription',
+        detectedSubscriptionAudience: 'pro', detectedSubscriptionMinutes: 60, sessionDate: null, sessionTime: null,
+      }))
+      .mockResolvedValueOnce(matchedWixOrder({ orderNumber: '10082' }))
+      .mockResolvedValueOnce(matchedWixOrder({ orderNumber: '10083', detectedProductKind: 'voucher', sessionDate: null, sessionTime: null }));
+    const now = at('2026-12-04', '10:00');
+    const htmlAt = (idx: number) => String(staffSpy.mock.calls[idx]?.[0]?.html ?? '');
 
-    // 1) Matched leisure flight overrides spoofed pro_flight (5 non-rest days before session -> leisure 7d blocks cash refund)
-    const spoofedPro = await submitRefundRequest(
-      makeSubmission({
-        clientRequestId: '66666666-6666-4666-8666-666666666666',
-        productKind: 'pro_flight',
-        orderReference: '#10080',
-        orderDate: '2026-12-01',
-        paidIls: 950,
-        sessionDate: '2026-12-10',
-        sessionTime: '14:00',
-      }),
-      at('2026-12-04', '10:00')
-    );
+    // 1) Matched leisure flight overrides spoofed pro_flight
+    const spoofedPro = await submitRefundRequest(makeSubmission({
+      clientRequestId: '66666666-6666-4666-8666-666666666666', productKind: 'pro_flight',
+      orderReference: '#10080', orderDate: '2026-12-01', paidIls: 950, sessionDate: '2026-12-10', sessionTime: '14:00',
+    }), now);
     expect(spoofedPro.evaluation.outcome).toBe('reschedule_free');
-    const spoofedProHtml = String(staffSpy.mock.calls[0]?.[0]?.html ?? '');
-    expect(spoofedProHtml).toContain('order_product_kind_mismatch');
-    expect(spoofedProHtml).toMatch(/Product<\/td><td[^>]*>flight<\/td>/);
+    expect(htmlAt(0)).toContain('order_product_kind_mismatch');
+    expect(htmlAt(0)).toMatch(/Product<\/td><td[^>]*>flight<\/td>/);
 
-    // 2) Matched PRO 60m subscription overrides spoofed consumer 30m in pro-rata math (4165 - 2*950 = 2265)
-    const spoofedSub = await submitRefundRequest(
-      makeSubmission({
-        clientRequestId: '77777777-7777-4777-8777-777777777777',
-        productKind: 'subscription',
-        reason: 'subscription',
-        orderReference: '#10081',
-        orderDate: '2026-12-01',
-        paidIls: 4165,
-        sessionDate: undefined,
-        sessionTime: undefined,
-        subscription: { audience: 'consumer', sessionMinutes: 30, usedSessionsCount: 2 },
-      }),
-      at('2026-12-04', '10:00')
-    );
-    expect(spoofedSub.evaluation.outcome).toBe('subscription_prorata');
-    expect(spoofedSub.evaluation.estimatedNetRefundIls).toBe(2265);
-    const spoofedSubHtml = String(staffSpy.mock.calls[1]?.[0]?.html ?? '');
-    expect(spoofedSubHtml).toContain('PRO · 60m · 2 used');
-    expect(spoofedSubHtml).toContain('order_product_kind_mismatch');
-    expect(spoofedSubHtml).toContain('subscription_check_used_sessions');
+    // 2) Matched PRO 60m subscription overrides spoofed consumer 30m (4165 - 2*950 = 2265)
+    const spoofedSub = await submitRefundRequest(makeSubmission({
+      clientRequestId: '77777777-7777-4777-8777-777777777777', productKind: 'subscription', reason: 'subscription',
+      orderReference: '#10081', orderDate: '2026-12-01', paidIls: 4165,
+      subscription: { audience: 'consumer', sessionMinutes: 30, usedSessionsCount: 2 },
+    }), now);
+    expect(spoofedSub.evaluation).toMatchObject({ outcome: 'subscription_prorata', estimatedNetRefundIls: 2265 });
+    expect(htmlAt(1)).toContain('PRO · 60m · 2 used');
+    expect(htmlAt(1)).toContain('order_product_kind_mismatch');
+    expect(htmlAt(1)).toContain('subscription_check_used_sessions');
 
-    // 3) voucher_booking stays voucher_booking when matched order is a flight, while flagging mismatch for staff
-    const voucherBooking = await submitRefundRequest(
-      makeSubmission({
-        clientRequestId: '88888888-8888-4888-8888-888888888888',
-        productKind: 'voucher_booking',
-        reason: 'change_of_plans',
-        orderReference: '#10082',
-        orderDate: '2026-12-01',
-        sessionDate: '2026-12-10',
-        sessionTime: '14:00',
-      }),
-      at('2026-12-04', '10:00')
-    );
+    // 3) voucher_booking stays voucher_booking when matched order is flight or voucher, flagging mismatch
+    const voucherBooking = await submitRefundRequest(makeSubmission({
+      clientRequestId: '88888888-8888-4888-8888-888888888888', productKind: 'voucher_booking',
+      orderReference: '#10082', orderDate: '2026-12-01', sessionDate: '2026-12-10', sessionTime: '14:00',
+    }), now);
     expect(voucherBooking.evaluation.outcome).toBe('voucher_booking_restore');
-    const voucherBookingHtml = String(staffSpy.mock.calls[2]?.[0]?.html ?? '');
-    expect(voucherBookingHtml).toMatch(/Product<\/td><td[^>]*>voucher_booking<\/td>/);
-    expect(voucherBookingHtml).toContain('order_product_kind_mismatch');
+    expect(htmlAt(2)).toMatch(/Product<\/td><td[^>]*>voucher_booking<\/td>/);
+    expect(htmlAt(2)).toContain('order_product_kind_mismatch');
 
-    // 3b) voucher_booking + reason 'gift_voucher' matched against a Wix 'voucher' order stays voucher_booking
-    // and respects the booked session date (tomorrow -> within 7 non-rest days -> NOT full_refund_possible)
-    const bookedVoucherCashReq = await submitRefundRequest(
-      makeSubmission({
-        clientRequestId: '88888888-8888-4888-8888-888888888889',
-        productKind: 'voucher_booking',
-        reason: 'gift_voucher',
-        orderReference: '#10083',
-        orderDate: '2026-12-01',
-        sessionDate: '2026-12-05',
-        sessionTime: '14:00',
-      }),
-      at('2026-12-04', '10:00')
-    );
+    const bookedVoucherCashReq = await submitRefundRequest(makeSubmission({
+      clientRequestId: '88888888-8888-4888-8888-888888888889', productKind: 'voucher_booking', reason: 'gift_voucher',
+      orderReference: '#10083', orderDate: '2026-12-01', sessionDate: '2026-12-05', sessionTime: '14:00',
+    }), now);
     expect(bookedVoucherCashReq.evaluation.outcome).toBe('voucher_booking_restore');
-    expect(bookedVoucherCashReq.evaluation.outcome).not.toBe('full_refund_possible');
-    const bookedVoucherHtml = String(staffSpy.mock.calls[3]?.[0]?.html ?? '');
-    expect(bookedVoucherHtml).toMatch(/Product<\/td><td[^>]*>voucher_booking<\/td>/);
-    expect(bookedVoucherHtml).toContain('order_product_kind_mismatch');
+    expect(htmlAt(3)).toMatch(/Product<\/td><td[^>]*>voucher_booking<\/td>/);
+    expect(htmlAt(3)).toContain('order_product_kind_mismatch');
 
-    // 4) in_person + extendedConsumerRight: true must NEVER emit protected_consumer_14c1 or "Yes" in staff email
-    await submitRefundRequest(
-      makeSubmission({
-        clientRequestId: '99999999-9999-4999-8999-999999999999',
-        purchaseChannel: 'in_person',
-        extendedConsumerRight: true,
-        orderReference: 'INPERSON-42',
-        orderDate: '2026-12-01',
-        sessionDate: '2026-12-24',
-        sessionTime: '14:00',
-      }),
-      at('2026-12-04', '10:00')
-    );
-    const inPersonHtml = String(staffSpy.mock.calls[4]?.[0]?.html ?? '');
-    expect(inPersonHtml).not.toContain('protected_consumer_14c1');
-    expect(inPersonHtml).not.toContain('Yes — verify certificate');
-    expect(inPersonHtml).toMatch(/Protected consumer \(§14C1\)<\/td><td[^>]*>No<\/td>/);
+    // 4) in_person + extendedConsumerRight: true must NEVER emit protected_consumer_14c1 or "Yes"
+    await submitRefundRequest(makeSubmission({
+      clientRequestId: '99999999-9999-4999-8999-999999999999', purchaseChannel: 'in_person', extendedConsumerRight: true,
+      orderReference: 'INPERSON-42', orderDate: '2026-12-01', sessionDate: '2026-12-24', sessionTime: '14:00',
+    }), now);
+    expect(htmlAt(4)).not.toContain('protected_consumer_14c1');
+    expect(htmlAt(4)).not.toContain('Yes — verify certificate');
+    expect(htmlAt(4)).toMatch(/Protected consumer \(§14C1\)<\/td><td[^>]*>No<\/td>/);
   });
 
   it('rejects a concurrent submit with RefundInProgressError while Wix lookup is in flight and sends only one staff email', async () => {
@@ -649,37 +563,20 @@ describe('refund service and notification hygiene', () => {
 
     const payload = makeSubmission({
       clientRequestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-      orderReference: '#10099',
-      orderDate: '2026-12-01',
-      sessionDate: '2026-12-20',
-      sessionTime: '14:00',
+      orderReference: '#10099', orderDate: '2026-12-01', sessionDate: '2026-12-20', sessionTime: '14:00',
     });
 
     const first = submitRefundRequest(payload, at('2026-12-04', '10:00'));
-    // Wait until the first request has registered its pending entry and entered lookupWixOrderForRefund.
     await vi.waitFor(() => expect(lookupSpy).toHaveBeenCalledTimes(1));
-
     await expect(submitRefundRequest(payload, at('2026-12-04', '10:00'))).rejects.toBeInstanceOf(RefundInProgressError);
 
-    resolveLookup({
-      status: 'matched',
-      orderNumber: '10099',
-      orderDate: '2026-12-01',
-      paidIls: 690,
-      alreadyRefundedIls: 0,
-      alreadyCanceled: false,
-      detectedProductKind: 'flight',
-      sessionDate: '2026-12-20',
-      sessionTime: '14:00',
-    });
+    resolveLookup(matchedWixOrder({ orderNumber: '10099', sessionDate: '2026-12-20' }));
     const receipt = await first;
     expect(receipt.duplicate).toBe(false);
     expect(staffSpy).toHaveBeenCalledTimes(1);
 
-    // A subsequent retry with the same clientRequestId returns the completed duplicate receipt without resending mail.
     const dup = await submitRefundRequest(payload, at('2026-12-04', '10:01'));
-    expect(dup.duplicate).toBe(true);
-    expect(dup.reference).toBe(receipt.reference);
+    expect(dup).toMatchObject({ duplicate: true, reference: receipt.reference });
     expect(staffSpy).toHaveBeenCalledTimes(1);
   });
 });
@@ -834,65 +731,49 @@ describe('the /refund page is noindex/nofollow, surfaced in Footer (§14ט(ב)(4
 });
 
 describe('lib/refund/validation direct field rules', () => {
-  it('validates parsePaidIls, checkPaidIls, checkName, checkSessionDate, checkSessionTime, hasSessionFields, and core validators', () => {
-    // parsePaidIls & checkPaidIls
-    expect(parsePaidIls('690')).toBe(690);
-    expect(parsePaidIls('655.50')).toBe(655.5);
-    expect(parsePaidIls(' ₪1,250.5 ')).toBe(1250.5);
-    expect(parsePaidIls('0')).toBe(0);
-    expect(parsePaidIls(String(REFUND_FIELD_LIMITS.maxPaidIls))).toBe(REFUND_FIELD_LIMITS.maxPaidIls);
-    for (const invalid of ['', '   ', '-10', '100000.01', '12.345', 'abc', '₪']) {
-      expect(parsePaidIls(invalid), `parsePaidIls(${JSON.stringify(invalid)})`).toBeNull();
+  it('validates parsePaidIls, checkPaidIls, checkName, dates/times, product helpers, and core validators', () => {
+    const suites: Array<[string, (v: string) => unknown, ReadonlyArray<readonly [string, unknown]>]> = [
+      ['parsePaidIls', parsePaidIls, [
+        ['690', 690], ['655.50', 655.5], [' ₪1,250.5 ', 1250.5], ['0', 0],
+        [String(REFUND_FIELD_LIMITS.maxPaidIls), REFUND_FIELD_LIMITS.maxPaidIls],
+        ['', null], ['   ', null], ['-10', null], ['100000.01', null], ['12.345', null], ['abc', null], ['₪', null],
+      ]],
+      ['checkPaidIls', checkPaidIls, [['', null], ['   ', null], ['₪690.50', null], ['abc', 'invalid'], ['100001', 'invalid']]],
+      ['checkName', checkName, [
+        ['', 'required'], ['   ', 'required'], ['Dana Levi', null],
+        ['a'.repeat(REFUND_FIELD_LIMITS.nameMax), null], ['a'.repeat(REFUND_FIELD_LIMITS.nameMax + 1), 'invalid'],
+      ]],
+      ['checkSessionDate', checkSessionDate, [['', null], ['   ', null], ['2026-12-17', null], ['2026-02-30', 'invalid'], ['not-a-date', 'invalid']]],
+      ['checkOrderDate', checkOrderDate, [['2026-12-01', null]]],
+      ['checkSessionTime', checkSessionTime, [
+        ['', null], ['   ', null], ['00:00', null], ['09:30', null], ['14:45', null], ['23:59', null],
+        ['24:00', 'invalid'], ['9:00', 'invalid'], ['12:60', 'invalid'], ['noon', 'invalid'],
+      ]],
+      ['checkOrderReference', checkOrderReference, [['   ', 'required'], ['ab', 'invalid'], ['#10042', null]]],
+      ['checkEmail', checkEmail, [['', 'required'], ['bad-email', 'invalid'], ['pilot@example.com', null]]],
+      ['checkPhone', checkPhone, [['', 'required'], ['123', 'invalid'], ['+972-50-123-4567', null]]],
+    ];
+    for (const [name, fn, cases] of suites) {
+      for (const [input, expected] of cases) expect(fn(input), `${name}(${JSON.stringify(input)})`).toBe(expected);
     }
-    expect(checkPaidIls('')).toBeNull();
-    expect(checkPaidIls('   ')).toBeNull();
-    expect(checkPaidIls('₪690.50')).toBeNull();
-    expect(checkPaidIls('abc')).toBe('invalid');
-    expect(checkPaidIls('100001')).toBe('invalid');
+    expect((['flight', 'pro_flight', 'voucher_booking', 'voucher', 'subscription'] as const).map(hasSessionFields))
+      .toEqual([true, true, true, false, false]);
+    expect([reasonFitsProduct('voucher', 'gift_voucher'), reasonFitsProduct('flight', 'subscription')]).toEqual([true, false]);
+  });
 
-    // checkName
-    expect(checkName('')).toBe('required');
-    expect(checkName('   ')).toBe('required');
-    expect(checkName('Dana Levi')).toBeNull();
-    expect(checkName('a'.repeat(REFUND_FIELD_LIMITS.nameMax))).toBeNull();
-    expect(checkName('a'.repeat(REFUND_FIELD_LIMITS.nameMax + 1))).toBe('invalid');
-
-    // checkSessionDate / checkOrderDate
-    expect(checkSessionDate('')).toBeNull();
-    expect(checkSessionDate('   ')).toBeNull();
-    expect(checkSessionDate('2026-12-17')).toBeNull();
-    expect(checkOrderDate('2026-12-01')).toBeNull();
-    expect(checkSessionDate('2026-02-30')).toBe('invalid');
-    expect(checkSessionDate('not-a-date')).toBe('invalid');
-
-    // checkSessionTime
-    expect(checkSessionTime('')).toBeNull();
-    expect(checkSessionTime('   ')).toBeNull();
-    for (const validTime of ['00:00', '09:30', '14:45', '23:59']) {
-      expect(checkSessionTime(validTime), validTime).toBeNull();
-    }
-    for (const badTime of ['24:00', '9:00', '12:60', 'noon']) {
-      expect(checkSessionTime(badTime), badTime).toBe('invalid');
-    }
-
-    // hasSessionFields & reasonFitsProduct
-    expect(hasSessionFields('flight')).toBe(true);
-    expect(hasSessionFields('pro_flight')).toBe(true);
-    expect(hasSessionFields('voucher_booking')).toBe(true);
-    expect(hasSessionFields('voucher')).toBe(false);
-    expect(hasSessionFields('subscription')).toBe(false);
-    expect(reasonFitsProduct('voucher', 'gift_voucher')).toBe(true);
-    expect(reasonFitsProduct('flight', 'subscription')).toBe(false);
-
-    // checkOrderReference, checkEmail, checkPhone
-    expect(checkOrderReference('   ')).toBe('required');
-    expect(checkOrderReference('ab')).toBe('invalid');
-    expect(checkOrderReference('#10042')).toBeNull();
-    expect(checkEmail('')).toBe('required');
-    expect(checkEmail('bad-email')).toBe('invalid');
-    expect(checkEmail('pilot@example.com')).toBeNull();
-    expect(checkPhone('')).toBe('required');
-    expect(checkPhone('123')).toBe('invalid');
-    expect(checkPhone('+972-50-123-4567')).toBeNull();
+  it.each([
+    ['0', 0, null],
+    ['20', 20, null],
+    [' 3 ', 3, null],
+    ['', null, null],
+    ['   ', null, null],
+    ['-1', null, 'invalid'],
+    ['21', null, 'invalid'],
+    ['1.5', null, 'invalid'],
+    ['abc', null, 'invalid'],
+    ['100', null, 'invalid'],
+  ] as const)('parseUsedSessionsCount / checkUsedSessionsCount(%j)', (raw, parsed, error) => {
+    expect(parseUsedSessionsCount(raw)).toBe(parsed);
+    expect(checkUsedSessionsCount(raw)).toBe(error);
   });
 });

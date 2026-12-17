@@ -13,10 +13,17 @@ import {
 } from '@/lib/wix/managed-app-auth';
 import { getWixMemberIdentity, WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 import { listWixMemberBookings } from '@/lib/wix/member-bookings';
+import {
+  completeWixMemberCallback,
+  resetWixMemberCallbackForTests,
+  safeWixCallbackReturnPath,
+  type WixMemberCallbackClient,
+  type WixMemberCallbackDeps,
+} from '@/lib/wix/member-callback-return';
 import * as memberClient from '@/lib/wix/member-client';
 import * as memberClientConfig from '@/lib/wix/member-client-config';
 import { readWixMemberProfile } from '@/lib/wix/member-profile';
-import { createWixMockRouter, jsonResponse, makeExtendedBooking } from './_support/wix-mock-harness';
+import { createWixMockRouter, jsonResponse, makeExtendedBooking, makeFakeBrowser, MANAGED_WIX_TEST_ENV } from './_support/wix-mock-harness';
 
 const VALID_MEMBER_TOKEN = 'wix-member-token.' + 'x'.repeat(96);
 const NOW_DEC = new Date('2026-12-04T00:00:00Z');
@@ -106,22 +113,10 @@ describe('Wix member identity verification', () => {
 
   it('#16: AuthProvider logout clears sessionStorage on pagehide and on hung remote logout timeout', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const store = new Map<string, string>([
-      ['simdream_wix_member_tokens', JSON.stringify({ accessToken: { value: 'tok', expiresAt: 9_999_999_999 }, refreshToken: { value: 'ref', role: 'member' } })],
-      ['simdream_wix_member_oauth_data', '{"state":"s1"}'],
-    ]);
-    const listeners = new Map<string, Set<() => void>>();
-    const fakeWindow = {
-      location: { href: 'https://simdream.co.il/dashboard', origin: 'https://simdream.co.il', assign: vi.fn() },
-      sessionStorage: {
-        getItem: (k: string) => store.get(k) ?? null,
-        setItem: (k: string, v: string) => { store.set(k, v); },
-        removeItem: (k: string) => { store.delete(k); },
-      },
-      addEventListener: (e: string, fn: () => void) => { (listeners.get(e) ?? listeners.set(e, new Set()).get(e)!).add(fn); },
-      removeEventListener: (e: string, fn: () => void) => { listeners.get(e)?.delete(fn); },
-      dispatchEvent: vi.fn(),
-    };
+    const { store, listeners, window: fakeWindow } = makeFakeBrowser({
+      simdream_wix_member_tokens: JSON.stringify({ accessToken: { value: 'tok', expiresAt: 9_999_999_999 }, refreshToken: { value: 'ref', role: 'member' } }),
+      simdream_wix_member_oauth_data: '{"state":"s1"}',
+    });
     vi.stubGlobal('window', fakeWindow);
 
     vi.spyOn(memberClientConfig, 'isWixBrowserClientConfigured').mockReturnValue(true);
@@ -330,6 +325,201 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
     const throttled = await myBookingsGet(new Request('https://simdream.co.il/api/my-bookings', { headers }));
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('degrades gracefully on reader auth warm-up or partial filter failure, skips reader for unverified members, and fails closed 503 on double outage', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const calEvent = {
+      id: 'cal-fallback-1', scheduleName: 'Captain 60', status: 'CONFIRMED',
+      start: { localDate: '2026-12-15T10:00:00', utcDate: '2026-12-15T08:00:00Z' },
+      end: { localDate: '2026-12-15T11:00:00', utcDate: '2026-12-15T09:00:00Z' },
+    };
+
+    // (a) warmBookingsReaderAuth() throws (managed-app OAuth 500) while Calendar V3 succeeds
+    resetManagedWixAppAuthForTests();
+    for (const [k, v] of Object.entries(MANAGED_WIX_TEST_ENV)) vi.stubEnv(k, v);
+    let calSeq = 0;
+    createWixMockRouter({
+      oauthToken: jsonResponse({ error: 'oauth down' }, 500),
+      fallback: () => jsonResponse({ events: [[calEvent], [], []][calSeq++] ?? [] }),
+    });
+    const afterWarmupFail = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, {
+      id: 'm-1', contactId: 'c-1', email: 'pilot@example.com', emailVerified: true,
+    });
+    expect(afterWarmupFail.map((b) => b.id)).toEqual(['cal-fallback-1']);
+    expect(warnSpy).toHaveBeenCalledWith('Wix member bookings reader auth warm-up failed', 'WixBookingsReaderError');
+
+    // (b) One Bookings Reader filter fails in Promise.allSettled while another succeeds
+    vi.unstubAllEnvs();
+    stubReaderEnv();
+    let readerCall = 0;
+    createWixMockRouter({
+      extendedBookings: () =>
+        readerCall++ === 0
+          ? jsonResponse({ error: 'filter timeout' }, 500)
+          : { extendedBookings: [makeExtendedBooking({ id: 'booking-partial-ok', startDate: '2026-12-16T10:00:00.000Z', endDate: '2026-12-16T11:00:00.000Z', contactDetails: { contactId: 'c-1', email: 'pilot@example.com' } })] },
+      fallback: () => jsonResponse({ error: 'calendar down' }, 500),
+    });
+    const partial = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, {
+      id: 'm-1', contactId: 'c-1', email: 'pilot@example.com', emailVerified: true,
+    });
+    expect(partial.map((b) => b.id)).toEqual(['booking-partial-ok']);
+    expect(warnSpy).toHaveBeenCalledWith('Wix member bookings reader filter failed', expect.any(String));
+
+    // (c) Calendar V3 HTTP 500 AND Bookings Reader failing/unconfigured -> GET /api/my-bookings returns 503 + private, no-store
+    vi.unstubAllEnvs();
+    resetInMemoryRateLimitsForTests();
+    createWixMockRouter({
+      membersMy: { member: { id: 'm-outage', loginEmail: 'pilot@example.com', loginEmailVerified: true } },
+      fallback: () => jsonResponse({ error: 'calendar down' }, 500),
+    });
+    const doubleOutage = await myBookingsGet(
+      new Request('https://simdream.co.il/api/my-bookings', {
+        headers: { authorization: `Bearer ${VALID_MEMBER_TOKEN}`, 'x-forwarded-for': '203.0.113.91' },
+      })
+    );
+    expect(doubleOutage.status).toBe(503);
+    expect(doubleOutage.headers.get('cache-control')).toBe('private, no-store');
+    expect(await doubleOutage.json()).toEqual({ error: 'Booking data is temporarily unavailable.' });
+    expect(errSpy).toHaveBeenCalledWith('My booking lookup failed', 'Error');
+
+    // (d) Unverified member skips Bookings Reader even when reader credentials are configured
+    stubReaderEnv();
+    let calSeq2 = 0;
+    const unverifiedWix = createWixMockRouter({
+      extendedBookings: () => { throw new Error('reader must not be called for unverified member'); },
+      fallback: () => jsonResponse({ events: [[calEvent], [], []][calSeq2++] ?? [] }),
+    });
+    const unverifiedBookings = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, {
+      id: 'm-unv', contactId: 'c-unv', email: 'unv@example.com', emailVerified: false,
+    });
+    expect(unverifiedBookings.map((b) => b.id)).toEqual(['cal-fallback-1']);
+    expect(unverifiedWix.callsFor('/extended-bookings/query')).toHaveLength(0);
+  });
+});
+
+describe('Wix member OAuth callback & open-redirect defense', () => {
+  const ORIGIN = 'https://simdream.co.il';
+  const STORAGE_KEY = 'simdream_wix_member_oauth_state';
+
+  function createFakeCallbackClient(overrides: Partial<WixMemberCallbackClient['auth']> = {}) {
+    const tokens = {
+      accessToken: { value: 'member-access-token', expiresAt: 9_999_999_999 },
+      refreshToken: { value: 'member-refresh-token', role: 'member' },
+    };
+    const auth = {
+      parseFromUrl: vi.fn().mockReturnValue({ code: 'oauth-code-1', state: 'oauth-state-1' }),
+      getMemberTokens: vi.fn().mockResolvedValue(tokens),
+      setTokens: vi.fn(),
+      sessions: { syncToWixPages: vi.fn().mockResolvedValue(undefined) },
+      ...overrides,
+    };
+    return { client: { auth } as unknown as WixMemberCallbackClient, auth, tokens };
+  }
+
+  beforeEach(resetWixMemberCallbackForTests);
+  afterEach(resetWixMemberCallbackForTests);
+
+  it.each([
+    '//evil.com', '//evil.com/phish', '/\\evil.com', '\\\\evil.com', 'https://evil.com/x',
+    'http://simdream.co.il/book', 'javascript:alert(1)', '   ', null, undefined, 42,
+  ])('safeWixCallbackReturnPath rejects hostile/invalid %j -> /dashboard', (input) => {
+    expect(safeWixCallbackReturnPath(input, ORIGIN)).toBe('/dashboard');
+  });
+
+  it('preserves valid same-origin paths, completes happy path, sanitizes hostile originalUri, and deduplicates StrictMode calls', async () => {
+    expect(safeWixCallbackReturnPath('/book?package=60#top', ORIGIN)).toBe('/book?package=60#top');
+    expect(safeWixCallbackReturnPath(`${ORIGIN}/book?package=60#top`, ORIGIN)).toBe('/book?package=60#top');
+    expect(safeWixCallbackReturnPath('/dashboard', ORIGIN)).toBe('/dashboard');
+
+    const { sessionStorage: storage } = makeFakeBrowser({
+      [STORAGE_KEY]: JSON.stringify({ state: 'oauth-state-1', codeVerifier: 'verifier-1', originalUri: `${ORIGIN}/book?package=60#top` }),
+    });
+    const { client, auth, tokens } = createFakeCallbackClient();
+    const refreshWixMemberSession = vi.fn().mockResolvedValue({ id: 'member-1', email: 'pilot@simdream.co.il' });
+    const destination = await completeWixMemberCallback({ getClient: async () => client, storage, storageKey: STORAGE_KEY, origin: ORIGIN, refreshWixMemberSession });
+    expect(destination).toBe('/book?package=60#top');
+    expect(auth.getMemberTokens).toHaveBeenCalledWith('oauth-code-1', 'oauth-state-1', expect.objectContaining({ state: 'oauth-state-1' }));
+    expect(auth.setTokens).toHaveBeenCalledWith(tokens);
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+    expect(refreshWixMemberSession).toHaveBeenCalledTimes(1);
+    expect(auth.sessions.syncToWixPages).toHaveBeenCalledWith({ force: true });
+
+    resetWixMemberCallbackForTests();
+    const hostile = makeFakeBrowser({ [STORAGE_KEY]: JSON.stringify({ originalUri: 'https://evil.example/steal' }) });
+    const c2 = createFakeCallbackClient();
+    expect(await completeWixMemberCallback({
+      getClient: async () => c2.client, storage: hostile.sessionStorage, storageKey: STORAGE_KEY, origin: ORIGIN,
+      refreshWixMemberSession: vi.fn().mockResolvedValue({ id: 'member-1' }),
+    })).toBe('/dashboard');
+
+    resetWixMemberCallbackForTests();
+    const dedupBrowser = makeFakeBrowser({ [STORAGE_KEY]: JSON.stringify({ originalUri: '/dashboard' }) });
+    let resolveTokens!: (value: unknown) => void;
+    const c3 = createFakeCallbackClient({ getMemberTokens: vi.fn().mockImplementation(() => new Promise((r) => { resolveTokens = r; })) });
+    const refresh3 = vi.fn().mockResolvedValue({ id: 'member-1' });
+    const deps: WixMemberCallbackDeps = { getClient: async () => c3.client, storage: dedupBrowser.sessionStorage, storageKey: STORAGE_KEY, origin: ORIGIN, refreshWixMemberSession: refresh3 };
+    const [first, second] = [completeWixMemberCallback(deps), completeWixMemberCallback(deps)];
+    expect(first).toBe(second);
+    await Promise.resolve();
+    resolveTokens(c3.tokens);
+    expect(await Promise.all([first, second])).toEqual(['/dashboard', '/dashboard']);
+    expect(c3.auth.getMemberTokens).toHaveBeenCalledTimes(1);
+    expect(refresh3).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<{
+    label: string;
+    initial: Record<string, string>;
+    authOverrides?: Partial<WixMemberCallbackClient['auth']>;
+    refreshResult?: unknown;
+    expectedError: string | typeof SyntaxError;
+    expectTokensCalled: boolean;
+    expectSetTokensCalled: boolean;
+    expectStorageKept?: boolean;
+    expectClearCalled?: boolean;
+  }>([
+    { label: 'missing OAuth state', initial: {}, expectedError: 'No Wix member login state was found.', expectTokensCalled: false, expectSetTokensCalled: false },
+    { label: 'corrupt JSON in sessionStorage', initial: { [STORAGE_KEY]: '{not-valid-json' }, expectedError: SyntaxError, expectTokensCalled: false, expectSetTokensCalled: false },
+    {
+      label: 'parseFromUrl reports OAuth error',
+      initial: { [STORAGE_KEY]: JSON.stringify({ originalUri: '/dashboard' }) },
+      authOverrides: { parseFromUrl: vi.fn().mockReturnValue({ code: '', state: '', error: 'access_denied', errorDescription: 'User cancelled login' }) },
+      expectedError: 'User cancelled login', expectTokensCalled: false, expectSetTokensCalled: false, expectStorageKept: true,
+    },
+    {
+      label: 'getMemberTokens rejects',
+      initial: { [STORAGE_KEY]: JSON.stringify({ originalUri: '/dashboard' }) },
+      authOverrides: { getMemberTokens: vi.fn().mockRejectedValue(new Error('invalid_grant')) },
+      expectedError: 'invalid_grant', expectTokensCalled: true, expectSetTokensCalled: false, expectStorageKept: true,
+    },
+    {
+      label: 'refreshWixMemberSession returns null',
+      initial: { [STORAGE_KEY]: JSON.stringify({ originalUri: '/book' }) },
+      refreshResult: null,
+      expectedError: 'Wix member profile could not be loaded.', expectTokensCalled: true, expectSetTokensCalled: true, expectClearCalled: true,
+    },
+  ])('completeWixMemberCallback fails cleanly on $label', async ({
+    initial, authOverrides, refreshResult, expectedError, expectTokensCalled, expectSetTokensCalled, expectStorageKept, expectClearCalled,
+  }) => {
+    const { sessionStorage: storage } = makeFakeBrowser(initial);
+    const { client, auth } = createFakeCallbackClient(authOverrides);
+    const clearWixMemberSession = vi.fn();
+    await expect(completeWixMemberCallback({
+      getClient: async () => client, storage, storageKey: STORAGE_KEY, origin: ORIGIN,
+      refreshWixMemberSession: vi.fn().mockResolvedValue(refreshResult === undefined ? { id: 'member-1' } : refreshResult),
+      ...(expectClearCalled ? { clearWixMemberSession } : {}),
+    })).rejects.toThrow(expectedError);
+    if (expectTokensCalled) expect(auth.getMemberTokens).toHaveBeenCalledTimes(1);
+    else expect(auth.getMemberTokens).not.toHaveBeenCalled();
+    if (expectSetTokensCalled) expect(auth.setTokens).toHaveBeenCalledTimes(1);
+    else expect(auth.setTokens).not.toHaveBeenCalled();
+    if (expectStorageKept) expect(storage.getItem(STORAGE_KEY)).not.toBeNull();
+    if (expectClearCalled) {
+      expect(clearWixMemberSession).toHaveBeenCalledTimes(1);
+      expect(auth.sessions.syncToWixPages).not.toHaveBeenCalled();
+    }
   });
 });
 

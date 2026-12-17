@@ -1,8 +1,10 @@
+import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POST as contactPost } from '@/app/api/contact/route';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 import * as rateLimit from '@/lib/security/rate-limit';
 import * as sendgrid from '@/lib/sendgrid';
+import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { loadApp, validConsentBody, type TestApp } from '../support/app';
 import { apiRequest, readJson } from '../support/http';
 import { createWixMockRouter } from '../unit/_support/wix-mock-harness';
@@ -265,7 +267,9 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
   });
 
   it('delivers via both SendGrid and Wix Forms + Contacts labeling, and degrades gracefully when one backend fails', async () => {
+    resetManagedWixAppAuthForTests();
     const app = await loadApp({
+      reuseModules: true,
       env: {
         NODE_ENV: 'production',
         ALLOW_IN_MEMORY_STORE: '',
@@ -531,5 +535,61 @@ describe('POST /api/contact', () => {
     expect(statuses).toEqual([202, 202, 202, 202, 202, 429]);
     expect(sendContactInquiryEmail).toHaveBeenCalledTimes(5);
     expect((await send('198.51.100.1, 203.0.113.25')).status).toBe(202);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// JSON body caps across all public POST routes (merged from json-body-caps.test.ts)
+// ---------------------------------------------------------------------------
+
+type CapHandler = (request: Request) => Promise<Response>;
+interface CappedRoute { label: string; path: string; maxBytes: number; handler: (app: TestApp) => Promise<CapHandler>; }
+
+const KIB = 1024;
+const TOO_LARGE = { error: 'Request body is too large.' };
+const pickPost = (mod: Record<string, unknown>) => mod.POST as CapHandler;
+
+const CAPPED_ROUTES: CappedRoute[] = [
+  { label: 'POST /api/checkout', path: '/api/checkout', maxBytes: 16 * KIB, handler: async (app) => pickPost(await app.routes.checkout()) },
+  { label: 'POST /api/contact', path: '/api/contact', maxBytes: 8 * KIB, handler: async () => pickPost(await import('@/app/api/contact/route')) },
+  { label: 'POST /api/workshops', path: '/api/workshops', maxBytes: 8 * KIB, handler: async (app) => pickPost(await app.routes.workshops()) },
+  { label: 'POST /api/ground-school/inquiries', path: '/api/ground-school/inquiries', maxBytes: 16 * KIB, handler: async (app) => pickPost(await app.routes.groundSchoolInquiries()) },
+  { label: 'POST /api/ground-school/checkout', path: '/api/ground-school/checkout', maxBytes: 16 * KIB, handler: async (app) => pickPost(await app.routes.groundSchoolCheckout()) },
+  { label: 'POST /api/refund-requests', path: '/api/refund-requests', maxBytes: 16 * KIB, handler: async () => pickPost(await import('@/app/api/refund-requests/route')) },
+  { label: 'POST /api/refund-requests/lookup', path: '/api/refund-requests/lookup', maxBytes: 16 * KIB, handler: async (app) => pickPost(await app.routes.refundRequestsLookup()) },
+  {
+    label: 'POST /api/subscriptions/checkout', path: '/api/subscriptions/checkout', maxBytes: 16 * KIB,
+    handler: async () => {
+      const post = pickPost(await import('@/app/api/subscriptions/checkout/route'));
+      return (req) => post(new NextRequest(req));
+    },
+  },
+  { label: 'POST /api/wix/bookings/checkout', path: '/api/wix/bookings/checkout', maxBytes: 16 * KIB, handler: async () => pickPost(await import('@/app/api/wix/bookings/checkout/route')) },
+  { label: 'POST /api/wix/vouchers/verify', path: '/api/wix/vouchers/verify', maxBytes: 4 * KIB, handler: async () => pickPost(await import('@/app/api/wix/vouchers/verify/route')) },
+];
+
+const paddedJson = (bytes: number) => JSON.stringify({ padding: 'x'.repeat(bytes - JSON.stringify({ padding: '' }).length) });
+const capReq = (route: CappedRoute, rawBody: string, headers: Record<string, string> = {}) =>
+  apiRequest(route.path, { method: 'POST', rawBody, headers: { 'content-type': 'application/json', ...headers } });
+
+describe.each(CAPPED_ROUTES)('$label body cap ($maxBytes bytes)', (route) => {
+  it('refuses a body one byte over the cap with 413 (sent or declared) and passes exact cap to validation', async () => {
+    const app = await loadApp({ reuseModules: true });
+    const handler = await route.handler(app);
+
+    for (const response of [
+      await readJson(await handler(capReq(route, paddedJson(route.maxBytes + 1)))),
+      await readJson(await handler(capReq(route, '{}', { 'content-length': String(route.maxBytes + 1) }))),
+    ]) {
+      expect(response.status).toBe(413);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(expectContract(errorBody, response.body)).toEqual(TOO_LARGE);
+    }
+
+    const atCap = paddedJson(route.maxBytes);
+    expect(new TextEncoder().encode(atCap).byteLength).toBe(route.maxBytes);
+    const exactRes = await readJson(await handler(capReq(route, atCap)));
+    expect(exactRes.status).toBe(400);
+    expect(exactRes.body).not.toEqual(TOO_LARGE);
   });
 });

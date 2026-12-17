@@ -348,3 +348,23 @@ export function makeOrderEvent(overrides: Partial<WixOrderWebhookEvent> = {}): W
 export function makeGoogleReview(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return { author_name: 'Ari', rating: 5, relative_time_description: 'a day ago', text: 'Great flight simulator experience.', time: Date.parse('2026-11-01T10:00:00Z') / 1000, language: 'en', original_language: 'en', translated: false, ...overrides };
 }
+
+export function makeFakeBrowser(initialStorage: Record<string, string> = {}) {
+  const store = new Map<string, string>(Object.entries(initialStorage));
+  const listeners = new Map<string, Set<() => void>>();
+  const sessionStorage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => { store.set(key, value); },
+    removeItem: (key: string) => { store.delete(key); },
+  };
+  const window = {
+    location: { href: 'https://simdream.co.il/dashboard', origin: 'https://simdream.co.il', assign: vi.fn() },
+    sessionStorage,
+    addEventListener: (event: string, fn: () => void) => {
+      (listeners.get(event) ?? listeners.set(event, new Set()).get(event)!).add(fn);
+    },
+    removeEventListener: (event: string, fn: () => void) => { listeners.get(event)?.delete(fn); },
+    dispatchEvent: vi.fn(),
+  };
+  return { store, listeners, sessionStorage, window };
+}

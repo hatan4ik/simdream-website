@@ -117,7 +117,6 @@ afterEach(() => {
   listWixMemberBookingsMock.mockReset().mockResolvedValue([]);
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  vi.doUnmock('@/lib/sendgrid');
 });
 
 const MATRIX = ROUTES.flatMap((route) =>
@@ -261,12 +260,12 @@ describe('internal failures never disclose internals to the client', () => {
       )
     );
 
-    vi.doMock('@/lib/sendgrid', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('@/lib/sendgrid')>()),
-      sendWorkshopInquiryEmail: vi.fn().mockRejectedValue(new Error(`SendGrid failed ${MARKER}`)),
-    }));
-    // Fresh module load required because `isProduction` is cached at module load under NODE_ENV=production.
-    const mailApp = await loadApp({ env: { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '', SENDGRID_API_KEY: 'SG.fixture' } });
+    const sendgrid = await import('@/lib/sendgrid');
+    vi.spyOn(sendgrid, 'sendWorkshopInquiryEmail').mockRejectedValueOnce(new Error(`SendGrid failed ${MARKER}`));
+    const mailApp = await loadApp({
+      reuseModules: true,
+      env: { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '', SENDGRID_API_KEY: 'SG.fixture' },
+    });
     const mailRes = await readRaw(
       await (await mailApp.routes.workshops()).POST(
         apiRequest('/api/workshops', {

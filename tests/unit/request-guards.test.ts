@@ -1,12 +1,20 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POST as contactPost } from '@/app/api/contact/route';
 import { POST as groundSchoolPost } from '@/app/api/ground-school/inquiries/route';
 import { HoneypotField } from '@/components/ui/HoneypotField';
+import {
+  getBearerToken,
+  isAuthorizedLoyaltyCronRequest,
+  requireAuthenticatedUser,
+  requireVerifiedMember,
+} from '@/lib/auth/request-auth';
 import { readJsonBody, type ReadJsonBodyResult } from '@/lib/http/read-json-body';
 import { translations, type Language } from '@/lib/i18n/translations';
 import { HONEYPOT_FIELD, isHoneypotFilled } from '@/lib/security/honeypot';
+import * as memberAuth from '@/lib/wix/member-auth';
+import { apiRequest, basicAuth, bearer } from '../support/http';
 
 // ---------------------------------------------------------------------------
 // Honeypot guard & HoneypotField component
@@ -210,5 +218,90 @@ describe('readJsonBody', () => {
     });
     expect(await failure(await readJsonBody(immediately, { maxBytes: MAX }))).toEqual(invalidJson);
     expect(await failure(await readJsonBody(afterBytes, { maxBytes: MAX }))).toEqual(invalidJson);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Request auth (Bearer parsing, Wix member lookup, requireVerifiedMember)
+// ---------------------------------------------------------------------------
+
+describe('requireAuthenticatedUser & requireVerifiedMember', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['no Authorization header', {}],
+    ['Basic credentials', { authorization: basicAuth('pilot', 'secret') }],
+    ['an empty Bearer token', { authorization: 'Bearer    ' }],
+    ['a multi-word Bearer token', { authorization: 'Bearer token with spaces' }],
+  ])('treats a request with %s as a guest without contacting Wix', async (_label, headers) => {
+    const spy = vi.spyOn(memberAuth, 'getWixMemberIdentity');
+    await expect(requireAuthenticatedUser(apiRequest('/api/my-bookings', { headers }))).resolves.toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('verifies Wix Site Member tokens (including case-insensitive RFC 7235 Bearer schemes) and fails closed when rejected', async () => {
+    const spy = vi.spyOn(memberAuth, 'getWixMemberIdentity').mockResolvedValueOnce(null);
+    await expect(requireAuthenticatedUser(apiRequest('/api/my-bookings', { headers: bearer('forged-token') }))).resolves.toBeNull();
+    expect(spy).toHaveBeenCalledWith('forged-token');
+
+    const prodToken = `OauthNG.JWS.${'a'.repeat(20)}.${'b'.repeat(20)}.${'c'.repeat(20)}`;
+    const member1 = { id: 'wix-member-1', email: 'pilot@simdream.co.il', emailVerified: true, fullName: 'Capt. Ada', provider: 'wix' as const };
+    vi.stubEnv('NODE_ENV', 'production');
+    spy.mockResolvedValueOnce(member1);
+    await expect(requireAuthenticatedUser(apiRequest('/api/my-bookings', { headers: bearer(prodToken) }))).resolves.toEqual(member1);
+    expect(spy).toHaveBeenLastCalledWith(prodToken);
+
+    const token = 'lowercase-bearer-token-123';
+    spy.mockResolvedValueOnce({ ...member1, id: 'wix-member-2' });
+    expect(getBearerToken(apiRequest('/api/my-bookings', { headers: { authorization: `bearer ${token}` } }))).toBe(token);
+    expect(getBearerToken(apiRequest('/api/my-bookings', { headers: { authorization: `BEARER   ${token}  ` } }))).toBe(token);
+    await expect(requireAuthenticatedUser(apiRequest('/api/my-bookings', { headers: { authorization: `bearer ${token}` } }))).resolves.toMatchObject({ id: 'wix-member-2', provider: 'wix' });
+    expect(spy).toHaveBeenLastCalledWith(token);
+    await expect(
+      isAuthorizedLoyaltyCronRequest(apiRequest('/api/wix/loyalty/referrals/settle', { headers: { authorization: `bearer ${token}` } }), token)
+    ).resolves.toBe(true);
+  });
+
+  it('Audit #19: requireVerifiedMember enforces 401/403/503 with private, no-store headers and returns verified user', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const messages = { logContext: 'Test auth failed', unavailableError: 'Service unavailable.', unverifiedError: 'Verify email first.' };
+    const req = apiRequest('/api/loyalty/account');
+
+    const unauth = await requireVerifiedMember(req, messages, async () => null);
+    expect(unauth.ok).toBe(false);
+    if (!unauth.ok) {
+      expect(unauth.response.status).toBe(401);
+      expect(unauth.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(await unauth.response.json()).toEqual({ error: 'Authentication required.' });
+    }
+
+    const unverified = await requireVerifiedMember(req, messages, async () => ({ id: 'm1', email: 'pilot@example.com', emailVerified: false, provider: 'wix' }));
+    expect(unverified.ok).toBe(false);
+    if (!unverified.ok) {
+      expect(unverified.response.status).toBe(403);
+      expect(unverified.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(await unverified.response.json()).toEqual({ error: 'Verify email first.' });
+    }
+
+    const unavail = await requireVerifiedMember(req, messages, async () => { throw new memberAuth.WixMemberAuthUnavailableError('wix down'); });
+    expect(unavail.ok).toBe(false);
+    if (!unavail.ok) {
+      expect(unavail.response.status).toBe(503);
+      expect(await unavail.response.json()).toEqual({ error: 'Member authentication is temporarily unavailable.' });
+    }
+
+    const unexpected = await requireVerifiedMember(req, messages, async () => { throw new Error('boom'); });
+    expect(unexpected.ok).toBe(false);
+    if (!unexpected.ok) {
+      expect(unexpected.response.status).toBe(503);
+      expect(await unexpected.response.json()).toEqual({ error: 'Service unavailable.' });
+    }
+    expect(errSpy).toHaveBeenCalledTimes(1);
+
+    const verifiedUser = { id: 'm2', contactId: 'c2', email: 'captain@example.com', emailVerified: true, provider: 'wix' as const };
+    expect(await requireVerifiedMember(req, messages, async () => verifiedUser)).toEqual({ ok: true, user: verifiedUser });
   });
 });

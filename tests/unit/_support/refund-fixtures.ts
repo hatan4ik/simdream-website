@@ -1,4 +1,7 @@
 import type { submitRefundRequest } from '@/lib/refund/service';
+import type { WixRefundOrderLookupResult } from '@/lib/refund/wix-order-lookup';
+
+export type MatchedWixOrder = Extract<WixRefundOrderLookupResult, { status: 'matched' }>;
 
 export const atIsrael = (date: string, time = '10:00') => new Date(`${date}T${time}:00+02:00`);
 
@@ -7,6 +10,19 @@ export const MANAGED_WIX_TEST_CREDS = {
   clientSecret: 'sec',
   instanceId: 'inst',
 } as const;
+
+export const matchedWixOrder = (overrides: Partial<MatchedWixOrder> = {}): MatchedWixOrder => ({
+  status: 'matched',
+  orderNumber: '10042',
+  orderDate: '2026-12-01',
+  paidIls: 690,
+  alreadyRefundedIls: 0,
+  alreadyCanceled: false,
+  detectedProductKind: 'flight',
+  sessionDate: '2026-12-10',
+  sessionTime: '14:00',
+  ...overrides,
+});
 
 export const makeRefundSubmission = (
   overrides: Partial<Parameters<typeof submitRefundRequest>[0]> = {}

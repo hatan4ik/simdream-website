@@ -7,7 +7,7 @@ import { NO_SEEDED_CONSENT } from '../support/consent';
 import { gate } from '../support/playwright-routes';
 import { validityOf } from './pages/forms';
 import { type BookingPage, type PilotDetails } from './pages/booking-page';
-import { addDays, addMinutes, displayDatePattern, ilsPattern, israelDate } from '../support/booking-harness';
+import { addDays, addMinutes, displayDatePattern, ilsPattern, israelDate, nextWeekdayAfter, ribbonLabel } from '../support/booking-harness';
 import { activate, follow } from './pages/hydration';
 import type { ScheduleApi } from './pages/schedule-api';
 import { expect, recordRequests, test } from './fixtures';
@@ -488,3 +488,115 @@ for (const view of ['storefront', 'wizard'] as const) {
     });
   });
 }
+
+const PROMO_45 = '?package=daytime-promo-45';
+const nextSaturday = () => nextWeekdayAfter(israelDate(), 6);
+const RECREATIONAL_TITLES: Record<number, string> = {
+  60: "Captain's Command Flight",
+  90: "Captains' Challenge & Multi-Trio Odyssey",
+};
+const tryButton = (minutes: number) => new RegExp(`^Try ${minutes}m \\(`);
+
+test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
+  test('keeps the 45m promo selected on Saturday, advances with "Check Next Day", and switches to an open longer duration (E2E-13)', async ({
+    page, booking, schedule,
+  }) => {
+    const saturday = nextSaturday();
+    const { durationAvailability } = await schedule.day(saturday, 45);
+    const open = [60, 90].filter((m) => durationAvailability[m].availableCount > 0);
+    const soldOut = [60, 90].filter((m) => durationAvailability[m].availableCount === 0);
+    expect(open.length, `Saturday ${saturday} needs at least one bookable longer flight`).toBeGreaterThan(0);
+
+    const store = booking.storefront;
+    await booking.goto(PROMO_45);
+    await booking.selectDate(saturday);
+
+    await expect(store.departureSlotsLabel(saturday)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: new RegExp(`^No open runway slots for Daytime Special Flight on ${displayDatePattern(saturday).source}$`) })).toBeVisible();
+    await expect(store.packageCard(45)).toContainText('No open slots today');
+    await expect(store.packageCard(45)).toContainText('Selected');
+
+    for (const minutes of open) await expect(page.getByRole('button', { name: tryButton(minutes) })).toBeVisible();
+    for (const minutes of soldOut) await expect(page.getByRole('button', { name: tryButton(minutes) })).toHaveCount(0);
+
+    await store.nextDay().click();
+    await expect(store.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
+    await expect(store.packageCard(45)).toContainText('Selected');
+
+    await booking.selectDate(saturday);
+    const targetMinutes = open[0]!;
+    await page.getByRole('button', { name: tryButton(targetMinutes) }).click();
+    await expect(page.getByRole('heading', { level: 1, name: RECREATIONAL_TITLES[targetMinutes] })).toBeVisible();
+    await expect(store.departureSlotsLabel(saturday)).toBeVisible();
+  });
+
+  test.describe('for a visitor browsing from New York', () => {
+    test.use({ timezoneId: 'America/New_York' });
+
+    test('still advances to the next day with "Check Next Day" (E2E-5)', async ({ booking }) => {
+      const saturday = nextSaturday();
+      await booking.goto(PROMO_45);
+      await booking.selectDate(saturday);
+      await expect(booking.storefront.departureSlotsLabel(saturday)).toBeVisible();
+      await booking.storefront.nextDay().click();
+      await expect(booking.storefront.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
+    });
+  });
+});
+
+test.describe('zero-slot recovery (AGENTS.md section 4), guided wizard', () => {
+  test('shows a 0-slot status & badge (E2E-4), advances with "Check Next Day", and switches to 60m from recovery (E2E-13)', async ({
+    page, booking,
+  }) => {
+    const saturday = nextSaturday();
+    await booking.goto(PROMO_45, { view: 'wizard' });
+    const wizard = await booking.openWizard();
+    await booking.selectDate(saturday);
+
+    await expect(wizard.departureHeading(saturday)).toBeVisible();
+    await expect(page.getByText('0 slots available', { exact: true })).toBeVisible();
+    await expect(page.getByText('No open times for this mission on the selected date.')).toBeVisible();
+    await expect(wizard.durationPill(45)).toBeVisible();
+    await expect(wizard.durationPill(45)).toHaveAttribute('aria-pressed', 'true');
+    await expect(wizard.durationPill(45)).toContainText('0 slots today');
+    await expect(page.locator('[data-wizard-try-duration="60"]')).toBeVisible();
+    await expect(page.locator('[data-wizard-try-duration="30"]')).toBeVisible();
+    await expect(page.locator('[data-wizard-try-duration="45"]')).toHaveCount(0);
+
+    await wizard.nextDay().click();
+    await expect(wizard.departureHeading(addDays(saturday, 1))).toBeVisible();
+
+    await booking.selectDate(saturday);
+    await page.locator('[data-wizard-try-duration="60"]').click();
+    await expect(wizard.durationPill(60)).toHaveAttribute('aria-pressed', 'true');
+    await expect(wizard.departureHeading(saturday)).toBeVisible();
+  });
+});
+
+test.describe('localized calendar views', () => {
+  const TUESDAY_BEFORE_DST_END = new Date('2026-10-20T12:00:00+03:00');
+
+  test('defaults to the seven-day week in both storefront and wizard and keeps the month available across DST (E2E-6)', async ({
+    page, booking,
+  }) => {
+    await page.clock.setFixedTime(TUESDAY_BEFORE_DST_END);
+    await booking.goto();
+
+    const month = page.getByRole('button', { name: 'Month', exact: true });
+    const week = page.getByRole('button', { name: 'Week', exact: true });
+    await expect(week).toHaveAttribute('aria-pressed', 'true');
+    await expect(month).toHaveAttribute('aria-pressed', 'false');
+
+    const expected = Array.from({ length: 7 }, (_, offset) => ribbonLabel(addDays('2026-10-18', offset)));
+    const ribbon = page.getByRole('button', { name: /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}$/ });
+    await expect(ribbon).toHaveText(expected.map((label) => new RegExp(`^${label.replace(/ /g, '\\s*')}$`)));
+
+    await month.click();
+    await expect(month).toHaveAttribute('aria-pressed', 'true');
+    await expect(week).toHaveAttribute('aria-pressed', 'false');
+
+    await booking.openWizard();
+    await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Month', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  });
+});
