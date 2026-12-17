@@ -58,7 +58,13 @@ const DEFAULT_QR_URL = 'https://www.simdream.co.il/book';
  * On `/gifts` preview it encodes the selected flight package's booking URL; issued certificates
  * carry the buyer's unique `/r/SDGC-<DUR>-<8-CHAR>` single-use redemption URL.
  */
-export function BoardingPassQrPreview({ value = DEFAULT_QR_URL }: { value?: string }) {
+export function BoardingPassQrPreview({
+  value = DEFAULT_QR_URL,
+  ariaLabel = 'QR code to book and redeem flight',
+}: {
+  value?: string;
+  ariaLabel?: string;
+}) {
   const { viewBoxSize, pathData } = useMemo(
     () => qrMatrixToSvgPath(encodeQrMatrix(value || DEFAULT_QR_URL), 2),
     [value]
@@ -67,7 +73,7 @@ export function BoardingPassQrPreview({ value = DEFAULT_QR_URL }: { value?: stri
   return (
     <svg
       role="img"
-      aria-label="QR code to book and redeem flight"
+      aria-label={ariaLabel}
       focusable="false"
       viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
       shapeRendering="crispEdges"

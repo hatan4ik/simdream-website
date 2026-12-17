@@ -1,3 +1,5 @@
+import { inflateSync } from 'node:zlib';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as checkoutPost } from '@/app/api/checkout/route';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
@@ -846,13 +848,72 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
 
     const png = renderQrMatrixToPng(urlQr, { scale: 6, quietZone: 3 });
     expect(Array.from(png.subarray(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
-    expect(Buffer.from(png).toString('latin1')).toContain('IHDR');
-    expect(Buffer.from(png).toString('latin1')).toContain('IDAT');
-    expect(Buffer.from(png).toString('latin1')).toContain('IEND');
     expect(encodeQrPngBase64(qrUrl)).toBe(Buffer.from(png).toString('base64'));
-    expect(() => encodeQrMatrix('x'.repeat(120))).toThrow(/exceeds maximum capacity/);
 
-    // 2. /r/[code] resolution: invalid, active scoped certificate (he + en), inactive/used, and upstream fallback
+    // Structural PNG integrity: verify every chunk CRC32, IHDR/IDAT/IEND sequence, and zlib.inflateSync scanline payload
+    const crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[i] = c >>> 0;
+    }
+    const crc32 = (bytes: Uint8Array) => {
+      let c = 0xffffffff;
+      for (const b of bytes) c = crcTable[(c ^ b) & 0xff]! ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    };
+    const chunkTypes: string[] = [];
+    const idatParts: Uint8Array[] = [];
+    let ihdrWidth = 0;
+    let ihdrHeight = 0;
+    let ihdrBitDepth = 0;
+    let ihdrColorType = -1;
+    for (let offset = 8; offset < png.length; ) {
+      const length = new DataView(png.buffer, png.byteOffset + offset, 4).getUint32(0);
+      const type = Buffer.from(png.subarray(offset + 4, offset + 8)).toString('ascii');
+      const data = png.subarray(offset + 8, offset + 8 + length);
+      const storedCrc = new DataView(png.buffer, png.byteOffset + offset + 8 + length, 4).getUint32(0);
+      expect(crc32(png.subarray(offset + 4, offset + 8 + length)), `CRC32 for ${type}`).toBe(storedCrc);
+      chunkTypes.push(type);
+      if (type === 'IHDR') {
+        const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+        ihdrWidth = view.getUint32(0);
+        ihdrHeight = view.getUint32(4);
+        ihdrBitDepth = data[8]!;
+        ihdrColorType = data[9]!;
+      } else if (type === 'IDAT') {
+        idatParts.push(data);
+      }
+      offset += 12 + length;
+    }
+    expect(chunkTypes).toEqual(['IHDR', 'IDAT', 'IEND']);
+    const expectedSide = (urlQr.size + 6) * 6;
+    expect([ihdrWidth, ihdrHeight, ihdrBitDepth, ihdrColorType]).toEqual([expectedSide, expectedSide, 1, 0]);
+    const inflated = inflateSync(Buffer.concat(idatParts));
+    expect(inflated.length).toBe((1 + Math.ceil(expectedSide / 8)) * expectedSide);
+
+    // Multi-block QR V4-V6 boundary: 106 bytes succeeds (V6), 107 bytes throws
+    expect(encodeQrMatrix('a'.repeat(106)).version).toBe(6);
+    expect(() => encodeQrMatrix('a'.repeat(107))).toThrow(/exceeds maximum capacity/);
+
+    // sendSendgridMail wire mapping: attachment `contentId` maps to SendGrid v3 `content_id`
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.simdream-fake-qr-wire-test-key');
+    const wireFetch = vi.fn().mockResolvedValue(new Response('', { status: 202 }));
+    vi.stubGlobal('fetch', wireFetch);
+    await sendgridTransport.sendSendgridMail({
+      to: 'pilot@example.com',
+      from: 'info@simdream.co.il',
+      subject: 'Boarding Pass',
+      html: '<img src="cid:simdream-gift-qr" />',
+      attachments: [{ content: 'AAAA', filename: 'qr.png', type: 'image/png', disposition: 'inline', contentId: 'simdream-gift-qr' }],
+    });
+    const wireBody = JSON.parse(String((wireFetch.mock.calls[0]?.[1] as RequestInit).body)) as { attachments: Array<Record<string, unknown>> };
+    expect(wireBody.attachments).toEqual([
+      { content: 'AAAA', filename: 'qr.png', type: 'image/png', disposition: 'inline', content_id: 'simdream-gift-qr' },
+    ]);
+    vi.unstubAllGlobals();
+
+    // 2. /r/[code] resolution: invalid, active scoped certificate (he + en), bearer Gift Card non-echo, inactive/used, and upstream fallback
     expect(await resolveGiftCertificateRedeemRedirect('bad code!!', 'he')).toEqual({ action: 'invalid' });
 
     stubManagedWixEnv();
@@ -871,13 +932,26 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       href: '/en/book?package=grand-odyssey-120&code=SDGC-120-9K4M7X2P',
     });
 
+    // Active bearer Wix Gift Card MUST NOT echo raw code into URL query string
+    createWixMockRouter({
+      giftCardsSearch: [{
+        id: 'gc-bearer-1', codeSuffix: '9999', disabled: false,
+        initialValue: { amount: '500', currency: 'ILS' }, balance: { amount: '500', currency: 'ILS' },
+      }],
+      couponsQuery: [],
+    });
+    expect(await resolveGiftCertificateRedeemRedirect('BEARER-SECRET-9999', 'en')).toEqual({
+      action: 'redirect',
+      href: '/en/book',
+    });
+
     createWixMockRouter({ giftCardsSearch: [], couponsQuery: [] });
     expect(await resolveGiftCertificateRedeemRedirect('SDGC-60-USED0001', 'he')).toEqual({
       action: 'inactive',
       code: 'SDGC-60-USED0001',
     });
 
-    // Upstream read outage falls through cleanly to /book with package inferred from SDGC-60-*
+    // Upstream read outage falls through cleanly for SDGC-* and strips non-SDGC potential bearer codes
     createWixMockRouter({
       fallback: () => jsonResponse({ error: 'wix down' }, 503),
     });
@@ -885,5 +959,66 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       action: 'redirect',
       href: '/book?package=captains-command-60&code=SDGC-60-FALLBACK',
     });
+    expect(await resolveGiftCertificateRedeemRedirect('BEARER-OUTAGE-1234', 'he')).toEqual({
+      action: 'redirect',
+      href: '/book',
+    });
+  });
+
+  it('aligns Israel +2y leap-year expiry end-of-day across coupons & emails, uses SimDream branding, and rate-limits /r/[code]', async () => {
+    // 1. Leap-year 2026-04-20 -> 2028-04-20 end-of-day Israel (+03:00 = 20:59:59Z) & 00:00-02:59 Israel window
+    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+    const wix = createWixMockRouter({ inMemoryCms: true, couponsCreate: () => ({ id: 'cpn-leap-1' }) });
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
+    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+
+    const leapMorning = new Date('2026-04-20T10:00:00Z'); // 13:00 IDT
+    await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-leap-1' }), leapMorning);
+    const spec1 = (wix.bodiesFor<{ specification: { expirationTime: string } }>('/stores/v2/coupons', 'POST')[0]!).specification;
+    expect(new Date(Number(spec1.expirationTime)).toISOString()).toBe('2028-04-20T20:59:59.000Z');
+    expect(mailSpy.mock.calls[0]?.[0].text).toContain('Valid Until: 2028-04-20');
+    expect(mailSpy.mock.calls[0]?.[0].subject).toContain('SimDream');
+    expect(mailSpy.mock.calls[0]?.[0].subject).not.toContain('Sim Dream');
+    expect(mailSpy.mock.calls[0]?.[0].html).toContain('SIMDREAM');
+    expect(mailSpy.mock.calls[0]?.[0].html).not.toContain('Sim Dream');
+
+    // Early Israel morning (01:30 IDT on 2026-04-21 = 2026-04-20T22:30:00Z) expires end-of-day 2028-04-21 Israel time
+    await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-leap-early' }), new Date('2026-04-20T22:30:00Z'));
+    const spec2 = (wix.bodiesFor<{ specification: { expirationTime: string } }>('/stores/v2/coupons', 'POST')[1]!).specification;
+    expect(new Date(Number(spec2.expirationTime)).toISOString()).toBe('2028-04-21T20:59:59.000Z');
+    expect(mailSpy.mock.calls[1]?.[0].text).toContain('Valid Until: 2028-04-21');
+
+    // 2. /r/[code] page Server Component: rate-limit throttling, malformed percent-encoding, and SimDream title
+    vi.resetModules();
+    resetInMemoryRateLimitsForTests();
+    const resolveMock = vi.fn().mockResolvedValue({ action: 'invalid' as const });
+    vi.doMock('next/headers', () => ({
+      headers: async () => new Headers({ 'x-forwarded-for': '203.0.113.55', 'x-simdream-locale': 'en' }),
+    }));
+    vi.doMock('next/navigation', () => ({ redirect: vi.fn() }));
+    vi.doMock('@/lib/wix/gift-certificate-redeem-route', () => ({
+      resolveGiftCertificateRedeemRedirect: resolveMock,
+    }));
+    try {
+      const { default: RedeemPage, metadata } = await import('@/app/(public)/r/[code]/page');
+      expect(metadata.title).toBe('Redeem Flight Gift Certificate | SimDream');
+      // Malformed percent-encoding (%E0%A4%A) must not throw
+      const malformedMarkup = renderToStaticMarkup(await RedeemPage({ params: Promise.resolve({ code: '%E0%A4%A' }) }));
+      expect(malformedMarkup).toContain('Invalid Redemption Link');
+      // Exhaust remaining 19 attempts of the 20/10m per-IP window
+      for (let i = 0; i < 19; i++) {
+        await RedeemPage({ params: Promise.resolve({ code: 'SDGC-60-TEST0001' }) });
+      }
+      expect(resolveMock).toHaveBeenCalledTimes(20);
+      // 21st attempt renders throttled card WITHOUT calling resolveGiftCertificateRedeemRedirect / Wix
+      const throttledMarkup = renderToStaticMarkup(await RedeemPage({ params: Promise.resolve({ code: 'SDGC-60-TEST0001' }) }));
+      expect(throttledMarkup).toContain('Too Many Redemption Attempts');
+      expect(resolveMock).toHaveBeenCalledTimes(20);
+    } finally {
+      vi.doUnmock('next/headers');
+      vi.doUnmock('next/navigation');
+      vi.doUnmock('@/lib/wix/gift-certificate-redeem-route');
+      vi.resetModules();
+    }
   });
 });

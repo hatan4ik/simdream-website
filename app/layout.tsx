@@ -42,6 +42,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: '#f8fafc',
+  colorScheme: 'light',
 };
 
 function isWixHostedPreview(host: string | null): boolean {

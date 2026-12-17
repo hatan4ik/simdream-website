@@ -65,7 +65,7 @@ function validRule(rule: RateLimitRule): boolean {
 }
 
 /** Resolves a request address for rate limiting; collapses unknown/unconfigured production IPs to `'unknown-client'`. */
-export function rateLimitClientAddress(request: Request): string {
+export function rateLimitClientAddress(request: Pick<Request, 'headers'>): string {
   const address = resolveClientAddress(request.headers);
   return shouldUseSharedRateLimit(address) ? UNKNOWN_CLIENT : address;
 }

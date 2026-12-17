@@ -145,6 +145,30 @@ describe('useBookingCheckout draft & auth session recovery', () => {
     await failCheckout.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
     expect(applyFail).toHaveBeenCalledWith(draft, 'SDGC-90-WRONGDUR');
     expect(urlSpy).not.toHaveBeenCalled();
+
+    // Non-stacking: unapplied SDGC-* code MUST be blocked when Birthday or Loyalty is active even on the Gift Card tab
+    for (const [offerFlags, expectedMsg] of [
+      [{ birthdayDiscountApplied: true, loyaltyDiscountApplied: false }, translations.en.booking.wixBirthdayCouponNotCombinable],
+      [{ birthdayDiscountApplied: false, loyaltyDiscountApplied: true }, CREW_CLUB_MEMBER_COPY.en.booking.blockedByOtherOffer],
+    ] as const) {
+      const setVoucherError = vi.fn();
+      const applyCertSpy = vi.fn();
+      const ensureDraftSpy = vi.fn(async () => draft);
+      const blockedCheckout = captureCheckout({
+        ...offerFlags,
+        voucher: makeVoucherState({
+          voucherCode: 'SDGC-60-A7K3M9Q2',
+          wixCheckoutCodeKind: 'gift-card',
+          setVoucherError,
+          applyGiftCertificateForCheckout: applyCertSpy,
+        }),
+        wixDraft: { draft: null, activeDraft: null, setDraft: vi.fn(), ensureDraft: ensureDraftSpy },
+      });
+      await blockedCheckout.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+      expect(setVoucherError).toHaveBeenCalledWith(expectedMsg);
+      expect(ensureDraftSpy).not.toHaveBeenCalled();
+      expect(applyCertSpy).not.toHaveBeenCalled();
+    }
   });
 });
 
@@ -423,5 +447,104 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       })
     );
     expect(loadingSchedulerHtml).not.toContain('1 slot open');
+  });
+
+  it('exercises real useBookingVoucher (offer guard, SDGC auto-apply, mismatch switch & error) and useNativeModal drag-release safety', async () => {
+    vi.resetModules();
+    const { getReactHookHarness, wrapReactWithHookHarness } = await import('./_support/react-hook-harness');
+    const h = getReactHookHarness();
+    h.reset();
+    h.active = true;
+
+    const applyCouponMock = vi.fn();
+    vi.doMock('react', async () => {
+      const actual = await vi.importActual<typeof import('react')>('react');
+      return wrapReactWithHookHarness(actual);
+    });
+    vi.doMock('@/lib/i18n/use-namespace-copy', () => ({
+      useNamespaceCopy: () => CREW_CLUB_MEMBER_COPY.en,
+    }));
+    vi.doMock('@/lib/booking/client', async () => {
+      const actual = await vi.importActual<typeof import('@/lib/booking/client')>('@/lib/booking/client');
+      return { ...actual, applyCouponToDraft: applyCouponMock };
+    });
+
+    try {
+      const { useBookingVoucher: realUseBookingVoucher } = await import('@/components/booking/hooks/use-booking-voucher');
+      const { useNativeModal: realUseNativeModal } = await import('@/lib/ui/use-native-modal');
+
+      const baseDraft = { inputKey: 'k1', cartId: 'cart-v1', totalIls: 690 };
+      const setDraft = vi.fn();
+      const renderVoucher = (overrides: Partial<Parameters<typeof realUseBookingVoucher>[0]> = {}) => {
+        h.beginRender();
+        const res = realUseBookingVoucher({
+          initialVoucherCode: 'SDGC-60-A7K3M9Q2',
+          activePackageId: 'pkg-captain-60',
+          isWixSubscriptionRedemption: false,
+          canUseWixNativeCheckout: true,
+          birthdayDiscountApplied: false,
+          loyaltyDiscountApplied: false,
+          pilotName: 'Ada Lovelace',
+          pilotEmail: 'ada@example.com',
+          pilotPhone: '0547773074',
+          draft: { draft: baseDraft, activeDraft: baseDraft, setDraft, ensureDraft: vi.fn(async () => baseDraft) },
+          copy: translations.en.booking,
+          ...overrides,
+        });
+        h.flushChangedEffects();
+        return res;
+      };
+
+      // 1. Defense-in-depth guard: applyGiftCertificateForCheckout returns null when Birthday/Loyalty offer is active
+      const blocked = renderVoucher({ birthdayDiscountApplied: true });
+      await expect(blocked.applyGiftCertificateForCheckout(baseDraft, 'SDGC-60-A7K3M9Q2')).resolves.toBeNull();
+      expect(applyCouponMock).not.toHaveBeenCalled();
+
+      // 2. Auto-apply happy path
+      h.reset();
+      h.active = true;
+      const appliedDraft = { ...baseDraft, couponId: 'cpn-ok', couponCode: 'SDGC-60-A7K3M9Q2', couponDiscountIls: 690, totalIls: 0 };
+      applyCouponMock.mockResolvedValueOnce({ kind: 'applied', draft: appliedDraft, discountIls: 690, percentageOff: 100, totalIls: 0 });
+      const okHook = renderVoucher();
+      await expect(okHook.applyGiftCertificateForCheckout(baseDraft, 'SDGC-60-A7K3M9Q2')).resolves.toEqual(appliedDraft);
+      expect(renderVoucher().voucherDiscount).toBe(690);
+
+      // 3. Wrong duration mismatch sets mismatchPackageId so UI can offer 1-click package switch
+      applyCouponMock.mockResolvedValueOnce({ kind: 'not-eligible', draft: baseDraft });
+      await expect(renderVoucher().applyGiftCertificateForCheckout(baseDraft, 'SDGC-90-WRONGDUR')).resolves.toBeNull();
+      const afterMismatch = renderVoucher();
+      expect(afterMismatch.mismatchPackageId).toBe('pkg-ultimate-90');
+      expect(afterMismatch.voucherError).toContain('90m');
+
+      // 4. Thrown error propagates cleanly from applyGiftCertificateForCheckout
+      applyCouponMock.mockRejectedValueOnce(new Error('Wix coupon service 503'));
+      await expect(renderVoucher().applyGiftCertificateForCheckout(baseDraft, 'SDGC-60-ERR50300')).rejects.toThrow('Wix coupon service 503');
+
+      // 5. useNativeModal: drag from inside dialog panel onto backdrop MUST NOT dismiss; direct backdrop click MUST dismiss
+      h.reset();
+      h.active = true;
+      const onClose = vi.fn();
+      h.beginRender();
+      const modal = realUseNativeModal(onClose);
+      const fakeDialog = { open: true, close: vi.fn(() => onClose()), showModal: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() } as unknown as HTMLDialogElement;
+      const fakeInner = {} as HTMLElement;
+      modal.dialogRef.current = fakeDialog;
+
+      // Press started inside panel, released on backdrop -> stays open
+      modal.lightDismissPointerDown({ target: fakeInner, currentTarget: fakeDialog } as unknown as React.PointerEvent<HTMLDialogElement>);
+      modal.lightDismiss({ target: fakeDialog, currentTarget: fakeDialog } as unknown as React.MouseEvent<HTMLDialogElement>);
+      expect(onClose).not.toHaveBeenCalled();
+
+      // Press started on backdrop and released on backdrop -> closes
+      modal.lightDismissPointerDown({ target: fakeDialog, currentTarget: fakeDialog } as unknown as React.PointerEvent<HTMLDialogElement>);
+      modal.lightDismiss({ target: fakeDialog, currentTarget: fakeDialog } as unknown as React.MouseEvent<HTMLDialogElement>);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      h.reset();
+      vi.doUnmock('react');
+      vi.doUnmock('@/lib/i18n/use-namespace-copy');
+      vi.doUnmock('@/lib/booking/client');
+      vi.resetModules();
+    }
   });
 });

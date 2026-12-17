@@ -2,6 +2,7 @@ import 'server-only';
 
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { encodeQrPngBase64 } from '@/lib/qr';
+import { israelToday } from '@/lib/scheduler/israel-clock';
 import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 
 interface GiftCertificateEmailInput {
@@ -60,7 +61,7 @@ export function buildGiftCertificateRedeemUrl(options: {
 function formatExpiryDate(expiresAtIso: string): string {
   const parsed = Date.parse(expiresAtIso);
   if (!Number.isFinite(parsed)) return expiresAtIso.slice(0, 10);
-  return new Date(parsed).toISOString().slice(0, 10);
+  return israelToday(new Date(parsed));
 }
 
 /**
@@ -103,7 +104,7 @@ export async function sendGiftCertificateBoardingPassEmails(
   const qrPngBase64 = encodeQrPngBase64(qrUrl, { scale: 6, quietZone: 3 });
   const expiryLabel = formatExpiryDate(input.expiresAtIso);
   const recipientName = input.recipientName.trim() || 'Captain';
-  const senderName = input.senderName.trim() || 'Sim Dream Guest';
+  const senderName = input.senderName.trim() || 'SimDream Guest';
   const safeRecipient = escapeHtml(recipientName);
   const safeSender = escapeHtml(senderName);
   const safeTitle = escapeHtml(input.packageTitle);
@@ -120,7 +121,7 @@ export async function sendGiftCertificateBoardingPassEmails(
 
   const subject = isDirectToRecipient
     ? `Your Boeing 737 MAX Flight Gift Certificate from ${senderName}`
-    : `Your Printable Sim Dream Flight Gift Certificate (${input.durationMinutes}m)`;
+    : `Your Printable SimDream Flight Gift Certificate (${input.durationMinutes}m)`;
 
   const text = [
     `Boarding Pass Ready — ${input.packageTitle}`,
@@ -141,13 +142,13 @@ export async function sendGiftCertificateBoardingPassEmails(
     `Direct booking link: ${redeemUrl}`,
     '',
     `Order Reference: ${input.orderNumber?.trim() || input.orderId.trim()}`,
-    'Sim Dream Flight Center • Tel Aviv • simdream.co.il',
+    'SimDream Flight Center • Tel Aviv • simdream.co.il',
   ].join('\n');
 
   const html = [
     '<div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;color:#0f172a;line-height:1.55">',
     '<div style="background:#0f172a;color:#ffffff;padding:24px;border-radius:14px 14px 0 0">',
-    '<div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#38bdf8;font-weight:700">SIM DREAM • BOEING 737 MAX • TEL AVIV</div>',
+    '<div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#38bdf8;font-weight:700">SIMDREAM • BOEING 737 MAX • TEL AVIV</div>',
     `<h1 style="font-size:22px;margin:8px 0 4px;color:#ffffff">Flight Gift Certificate — ${safeTitle}</h1>`,
     '<div style="font-size:13px;color:#cbd5e1">1:1 Boeing 737 MAX Cockpit · Active Airline Captain · Up to 2 Free Jumpseats</div>',
     '</div>',
@@ -165,7 +166,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     '</div>',
     `<div style="text-align:center;margin:22px 0"><a href="${safeQrUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px">Book &amp; Redeem Your Flight →</a></div>`,
     `<p style="font-size:13px;color:#475569">Prefer to book later? Visit <a href="${safeRedeemUrl}" style="color:#0369a1">simdream.co.il/book</a>, select the <strong>${safeTitle}</strong>, and enter <strong>${safeCode}</strong> in the <em>Gift Code or Promo Code</em> box.</p>`,
-    `<p style="font-size:11px;color:#64748b;margin-top:20px">Order Reference: ${safeOrderRef} · Sim Dream Flight Center, Tel Aviv</p>`,
+    `<p style="font-size:11px;color:#64748b;margin-top:20px">Order Reference: ${safeOrderRef} · SimDream Flight Center, Tel Aviv</p>`,
     '</div>',
     '</div>',
   ].join('');
@@ -197,16 +198,16 @@ export async function sendGiftCertificateBoardingPassEmails(
   }
 
   if (isDirectToRecipient && senderEmail) {
-    const receiptSubject = `Confirmed: Your ${input.durationMinutes}-Min Sim Dream Gift Certificate was sent to ${recipientName}`;
+    const receiptSubject = `Confirmed: Your ${input.durationMinutes}-Min SimDream Gift Certificate was sent to ${recipientName}`;
     const receiptText = [
       `Hi ${senderName},`,
       '',
-      `Your Sim Dream Flight Gift Certificate (${input.packageTitle}) has been issued and emailed to ${recipientName}.`,
+      `Your SimDream Flight Gift Certificate (${input.packageTitle}) has been issued and emailed to ${recipientName}.`,
       `Certificate Code: ${code}`,
       `Valid Until: ${expiryLabel} (2 years, price-locked)`,
       `Order Reference: ${input.orderNumber?.trim() || input.orderId.trim()}`,
       '',
-      'Sim Dream Flight Center • Tel Aviv • simdream.co.il',
+      'SimDream Flight Center • Tel Aviv • simdream.co.il',
     ].join('\n');
     const receiptHtml = [
       '<div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;color:#0f172a;line-height:1.5">',

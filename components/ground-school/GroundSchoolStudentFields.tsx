@@ -55,6 +55,9 @@ export function GroundSchoolStudentFields({
             value={values.email}
             onChange={(event) => onChange('email', event.target.value)}
             autoComplete="email"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             maxLength={254}
             dir="ltr"

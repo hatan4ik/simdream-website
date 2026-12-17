@@ -240,6 +240,12 @@ export function wixGroundSchoolProductId(courseId: GroundSchoolCourseId = 'ppl')
   return process.env[envKey]?.trim() || WIX_GROUND_SCHOOL_PRODUCT_IDS[courseId];
 }
 
+export function isWixGroundSchoolProductId(id: string | undefined | null): boolean {
+  const trimmed = id?.trim();
+  if (!trimmed) return false;
+  return (['ppl', 'ifr', 'cpl'] as const).some((c) => wixGroundSchoolProductId(c) === trimmed);
+}
+
 export function wixGroundSchoolFormId(): string {
   return process.env.WIX_GROUND_SCHOOL_FORM_ID?.trim() || WIX_GROUND_SCHOOL_FORM_ID;
 }

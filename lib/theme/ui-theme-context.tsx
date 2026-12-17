@@ -81,6 +81,9 @@ function applyThemeToDocument(theme: UiTheme, cockpitTone: CockpitTone): void {
   const metaColor =
     theme === 'cockpit' ? COCKPIT_TONE_COLORS[cockpitTone].canvas : THEME_COLORS[theme];
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', metaColor);
+  document
+    .querySelector('meta[name="color-scheme"]')
+    ?.setAttribute('content', theme === 'cockpit' ? 'dark' : 'light');
 }
 
 /**

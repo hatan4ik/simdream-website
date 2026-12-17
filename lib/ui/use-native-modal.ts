@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, type MouseEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 
 /**
  * Classes that turn a `<dialog>` into a full-viewport shell around its panel: the user-agent size
@@ -15,7 +15,9 @@ interface NativeModal {
   dialogRef: RefObject<HTMLDialogElement | null>;
   /** Close the dialog while it is still attached, so the browser returns focus to the opener. */
   requestClose: () => void;
-  /** `onClick` for the `<dialog>`: closes when the press lands on the dialog itself, outside its panel. */
+  /** `onPointerDown` for the `<dialog>`: records whether the press began on the backdrop itself. */
+  lightDismissPointerDown: (event: PointerEvent<HTMLDialogElement>) => void;
+  /** `onClick` for the `<dialog>`: closes only when both press start and release land on the backdrop. */
   lightDismiss: (event: MouseEvent<HTMLDialogElement>) => void;
 }
 
@@ -30,6 +32,7 @@ interface NativeModal {
  */
 export function useNativeModal(onClose: () => void): NativeModal {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const pointerDownOnBackdropRef = useRef(false);
   // Latest onClose without re-running the effect below.
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -55,12 +58,18 @@ export function useNativeModal(onClose: () => void): NativeModal {
     else onCloseRef.current();
   }, []);
 
+  const lightDismissPointerDown = useCallback((event: PointerEvent<HTMLDialogElement>) => {
+    pointerDownOnBackdropRef.current = event.target === event.currentTarget;
+  }, []);
+
   const lightDismiss = useCallback(
     (event: MouseEvent<HTMLDialogElement>) => {
-      if (event.target === event.currentTarget) requestClose();
+      const startedOnBackdrop = pointerDownOnBackdropRef.current;
+      pointerDownOnBackdropRef.current = false;
+      if (startedOnBackdrop && event.target === event.currentTarget) requestClose();
     },
     [requestClose],
   );
 
-  return { dialogRef, requestClose, lightDismiss };
+  return { dialogRef, requestClose, lightDismissPointerDown, lightDismiss };
 }

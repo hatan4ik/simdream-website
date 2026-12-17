@@ -6,9 +6,12 @@ try {
   var theme = localStorage.getItem('simdream_ui_theme');
   var tone = localStorage.getItem('simdream_cockpit_tone');
   var root = document.documentElement;
-  root.setAttribute('data-ui', theme === 'cockpit' ? 'cockpit' : 'brand');
+  var isCockpit = theme === 'cockpit';
+  root.setAttribute('data-ui', isCockpit ? 'cockpit' : 'brand');
+  var colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+  if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', isCockpit ? 'dark' : 'light');
   if (theme === 'studio') root.setAttribute('data-look', 'studio');
-  if (theme === 'cockpit') {
+  if (isCockpit) {
     root.setAttribute(
       'data-cockpit-tone',
       tone === 'cobalt' || tone === 'squadron' ? tone : 'classic'

@@ -189,6 +189,7 @@ export function CockpitMediaFrame({
                 width={media.width}
                 height={media.height}
                 loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : undefined}
                 decoding="async"
                 className="w-full h-full object-cover object-center"
               />
@@ -196,7 +197,6 @@ export function CockpitMediaFrame({
             <button
               type="button"
               onClick={togglePlayback}
-              aria-pressed={isPlaying}
               aria-label={isPlaying ? pauseLabel : playLabel}
               className="absolute bottom-2 end-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-slate-700 bg-slate-950 text-white hover:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
@@ -225,6 +225,7 @@ export function CockpitMediaFrame({
             width={media.width}
             height={media.height}
             loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
             decoding="async"
             onError={() => setFailedPosterSrc(media.posterSrc)}
             className="w-full h-full object-cover object-center motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover/media:scale-105"

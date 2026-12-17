@@ -173,7 +173,16 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
 
       if (canUseWixNativeCheckout) {
         const hasPricingProviderOffer = birthdayDiscountApplied || loyaltyDiscountApplied;
-        if (hasPricingProviderOffer && (Boolean(wixDraft.activeDraft?.couponId) || voucher.wixCheckoutCodeKind === 'coupon')) {
+        const enteredCode = voucher.voucherCode.trim();
+        const { activeDraft } = wixDraft;
+        const isUnappliedGiftCertificate =
+          Boolean(enteredCode) &&
+          isGiftCertificateCode(enteredCode) &&
+          !(activeDraft?.couponId && activeDraft.couponCode === enteredCode);
+        if (
+          hasPricingProviderOffer &&
+          (Boolean(activeDraft?.couponId) || voucher.wixCheckoutCodeKind === 'coupon' || isUnappliedGiftCertificate)
+        ) {
           voucher.setVoucherError(
             birthdayDiscountApplied ? copy.wixBirthdayCouponNotCombinable : loyaltyBlockedMessage
           );
@@ -181,12 +190,6 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           setIsSubmitting(false);
           return;
         }
-        const enteredCode = voucher.voucherCode.trim();
-        const { activeDraft } = wixDraft;
-        const isUnappliedGiftCertificate =
-          Boolean(enteredCode) &&
-          isGiftCertificateCode(enteredCode) &&
-          !(activeDraft?.couponId && activeDraft.couponCode === enteredCode);
         const hasAppliedCode = voucher.wixCheckoutCodeKind === 'gift-card'
           ? Boolean(activeDraft?.giftCardId)
           : Boolean(activeDraft?.couponId && activeDraft.couponCode === enteredCode);
