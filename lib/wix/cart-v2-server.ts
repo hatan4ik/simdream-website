@@ -110,15 +110,7 @@ export async function createWixCartHostedCheckout(
     { client, timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
   );
   const checkoutUrl = checkoutResponse.checkoutUrl;
-  let hasSecureCheckoutUrl = false;
-  if (checkoutUrl) {
-    try {
-      hasSecureCheckoutUrl = isHttpsCheckoutUrl(checkoutUrl);
-    } catch {
-      hasSecureCheckoutUrl = false;
-    }
-  }
-  if (!checkoutUrl || !hasSecureCheckoutUrl) {
+  if (!isHttpsCheckoutUrl(checkoutUrl)) {
     throw new Error(options.insecureUrlErrorMessage);
   }
 

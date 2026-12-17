@@ -79,7 +79,7 @@ export function isCalendarDate(value: string): boolean {
 /** Fills `{name}` placeholders; unknown placeholders remain visible so gaps show up in tests. */
 export function fillTemplate(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>
-    Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match
+    Object.hasOwn(values, key) ? String(values[key]) : match
   );
 }
 

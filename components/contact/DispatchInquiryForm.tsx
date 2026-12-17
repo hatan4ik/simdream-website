@@ -3,6 +3,7 @@
 import React from 'react';
 import { CheckCircle2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { HoneypotField } from '@/components/ui/HoneypotField';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useDispatchInquiryForm } from '@/components/contact/use-dispatch-inquiry';
 import { useContactUrlPrefill } from '@/components/contact/use-contact-url-prefill';
@@ -10,7 +11,7 @@ import { useContactUrlPrefill } from '@/components/contact/use-contact-url-prefi
 /** Direct Dispatch Contact Form card rendered on `/contact`. */
 export function DispatchInquiryForm() {
   const { t } = useLanguage();
-  const { formData, setFormData, updateFormData, isSubmitting, isSuccess, formError, handleSubmit } =
+  const { formData, setFormData, updateFormData, honeypot, setHoneypot, isSubmitting, isSuccess, formError, handleSubmit } =
     useDispatchInquiryForm(t.contact.formDeliveryError);
 
   useContactUrlPrefill(setFormData);
@@ -144,6 +145,8 @@ export function DispatchInquiryForm() {
               className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
             />
           </div>
+
+          <HoneypotField label={t.workshops.honeypotLabel} value={honeypot} onChange={setHoneypot} />
 
           {formError ? (
             <p role="alert" className="rounded-lg border border-red-500/50 bg-red-950/30 p-3 text-sm text-red-100">

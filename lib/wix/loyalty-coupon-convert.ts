@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
-import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
   FLIGHT_VOUCHER_BY_RANK, PLAN_VOUCHER_BY_RANK, PLAN_VOUCHER_CONVERSION_TIERS,
   PLAN_VOUCHER_MIN_ORDER_ILS, PROMOCODE_CONVERSION_TIERS, PROMOCODE_MIN_ORDER_ILS, type CrewRankId,
@@ -113,13 +113,11 @@ function resolveVoucherSpec(scope: LoyaltyVoucherScope, rankId: CrewRankId): Res
   return { scope, amountIls: tierSpec.amountIls, pointsCost: tierSpec.pointsCost, minOrderIls: isPlan ? PLAN_VOUCHER_MIN_ORDER_ILS : PROMOCODE_MIN_ORDER_ILS, wixNamespace: isPlan ? 'pricingPlans' : 'bookings' };
 }
 
-const parseMoneyNum = (value: z.infer<typeof moneyLike> | undefined): number | null => parseMoneyNumber(value) ?? null;
-
 function rewardMatchesScope(reward: RewardItem, spec: ResolvedVoucherSpec): boolean {
   const ns = reward.couponReward?.scope?.namespace?.trim();
   if (ns) return ns === spec.wixNamespace;
-  const minSub = parseMoneyNum(reward.couponReward?.minimumSubtotal);
-  return minSub !== null && Math.round(minSub) === spec.minOrderIls;
+  const minSub = parseMoneyNumber(reward.couponReward?.minimumSubtotal);
+  return minSub !== undefined && Math.round(minSub) === spec.minOrderIls;
 }
 
 function rewardMatchesTierSpec(reward: RewardItem, spec: ResolvedVoucherSpec, tierId?: string | null): boolean {
@@ -128,12 +126,12 @@ function rewardMatchesTierSpec(reward: RewardItem, spec: ResolvedVoucherSpec, ti
     const tid = tierId?.trim();
     if (tid && fixed.configsByTier.some((t) => t.tierId?.trim() === tid)) return true;
     return fixed.configsByTier.some((t) => {
-      const amt = parseMoneyNum(t.amount), pts = parseMoneyNum(t.costInPoints);
-      return amt !== null && Math.round(amt) === spec.amountIls && (pts === null || Math.round(pts) === spec.pointsCost);
+      const amt = parseMoneyNumber(t.amount), pts = parseMoneyNumber(t.costInPoints);
+      return amt !== undefined && Math.round(amt) === spec.amountIls && (pts === undefined || Math.round(pts) === spec.pointsCost);
     });
   }
-  const amt = parseMoneyNum(fixed?.amount), pts = parseMoneyNum(reward.couponReward?.pointsCost);
-  return amt !== null && Math.round(amt) === spec.amountIls && (pts === null || Math.round(pts) === spec.pointsCost);
+  const amt = parseMoneyNumber(fixed?.amount), pts = parseMoneyNumber(reward.couponReward?.pointsCost);
+  return amt !== undefined && Math.round(amt) === spec.amountIls && (pts === undefined || Math.round(pts) === spec.pointsCost);
 }
 
 async function resolveLoyaltyRewardId(spec: ResolvedVoucherSpec, tierId?: string | null): Promise<string> {
@@ -294,10 +292,10 @@ function mapLoyaltyCouponRecord(coupon: z.infer<typeof loyaltyCouponSchema>): Me
   const spec = coupon.couponReference?.specification;
   const ns = spec?.scope?.namespace;
   const name = coupon.rewardName?.trim() || coupon.couponReference?.name?.trim() || spec?.name?.trim() || '';
-  const minSub = parseMoneyNum(spec?.minimumSubtotal);
+  const minSub = parseMoneyNumber(spec?.minimumSubtotal);
   const scope: MemberLoyaltyVoucherRecord['scope'] = ns === 'bookings' ? 'flight' : ns === 'pricingPlans' ? 'plan'
-    : minSub !== null && Math.round(minSub) === PLAN_VOUCHER_MIN_ORDER_ILS ? 'plan'
-    : minSub !== null && Math.round(minSub) === PROMOCODE_MIN_ORDER_ILS ? 'flight'
+    : minSub !== undefined && Math.round(minSub) === PLAN_VOUCHER_MIN_ORDER_ILS ? 'plan'
+    : minSub !== undefined && Math.round(minSub) === PROMOCODE_MIN_ORDER_ILS ? 'flight'
     : /^CREW-PLAN-/i.test(code) || /CREW-PLAN-/i.test(name) || /\btrack\b/i.test(name) ? 'plan'
     : /^CREW-/i.test(code) || /CREW-/i.test(name) || /\bflight\b/i.test(name) ? 'flight' : 'other';
   const rawMoneyOff = spec?.moneyOffAmount !== undefined ? Number(spec.moneyOffAmount) : NaN;
@@ -320,12 +318,13 @@ async function fetchRawMemberLoyaltyCoupons(input: { accountId?: string | null; 
     try {
       const { items } = await paginateWixCursor<z.infer<typeof loyaltyCouponSchema>>({
         maxPages: MAX_COUPON_QUERY_PAGES,
-        fetchPage: async ({ cursor }) => {
+        timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
+        fetchPage: async ({ cursor, remainingMs }) => {
           const url = cursor ? `${WIX_LOYALTY_MY_COUPONS_URL}?cursorPaging.cursor=${encodeURIComponent(cursor)}` : WIX_LOYALTY_MY_COUPONS_URL;
           const res = await fetchWixRest(url, {
             method: 'GET',
             headers: { Authorization: formatBearerHeader(memberToken) },
-            timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
+            timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
           });
           if (!res.ok) {
             await cancelResponseBody(res);
@@ -343,11 +342,13 @@ async function fetchRawMemberLoyaltyCoupons(input: { accountId?: string | null; 
   if (rawCoupons === null && accountId) {
     const { items } = await paginateWixCursor<z.infer<typeof loyaltyCouponSchema>>({
       maxPages: MAX_COUPON_QUERY_PAGES,
-      fetchPage: async ({ cursor }) => {
+      timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
+      fetchPage: async ({ cursor, remainingMs }) => {
         const parsed = await fetchManagedWixJson(WIX_LOYALTY_QUERY_COUPONS_URL, {
           method: 'POST',
           body: { query: { filter: { accountId: { $eq: accountId } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: cursor ? { limit: 50, cursor } : { limit: 50 } } },
           readOnly: true,
+          timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
           onError: onConversionError,
           operation: 'Wix Loyalty Coupons query',
           parse: listCouponsResponseSchema,

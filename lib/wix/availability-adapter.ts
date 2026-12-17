@@ -3,7 +3,7 @@ import 'server-only';
 import type { FlightSlot } from '@/types';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { hasDeparted, isPrimeTimeSlot, israelDateMinutes } from '@/lib/scheduler/israel-clock';
+import { calendarDaysBetween, hasDeparted, isPrimeTimeSlot, israelDateMinutes } from '@/lib/scheduler/israel-clock';
 import {
   getDayOperatingConfig,
   is45MinutePromoDay,
@@ -24,10 +24,6 @@ import { listConfirmedWixBookingIntervals, type WixConfirmedBookingInterval } fr
 
 const SUMMARY_DURATIONS = [30, 45, 60, 90, 120] as const;
 
-function calendarDayDistance(fromDate: string, toDate: string): number {
-  return Math.round((Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86_400_000);
-}
-
 function wixIntervalsOnIsraelDate(
   date: string,
   intervals: readonly WixConfirmedBookingInterval[]
@@ -39,8 +35,8 @@ function wixIntervalsOnIsraelDate(
     const start = israelDateMinutes(interval.startDate);
     const end = israelDateMinutes(interval.endDate);
     if (!start || !end) return [];
-    const startMinutes = start.minutes + calendarDayDistance(date, start.date) * 24 * 60;
-    let endMinutes = end.minutes + calendarDayDistance(date, end.date) * 24 * 60;
+    const startMinutes = start.minutes + calendarDaysBetween(date, start.date) * 24 * 60;
+    let endMinutes = end.minutes + calendarDaysBetween(date, end.date) * 24 * 60;
     // Across Israel autumn DST fall-back (01:00–02:00 repeated), local wall-clock end can be <= start;
     // preserve the true UTC duration so confirmed overnight intervals are never dropped.
     if (endMinutes <= startMinutes) {
@@ -152,9 +148,8 @@ export interface WixCapacityPreservingSlotsOptions {
    */
   preloadedBaseSelectedTimeSlots?: readonly WixTimeSlot[] | Promise<readonly WixTimeSlot[]>;
   /**
-   * Enables short-lived (20s) in-process caching + concurrent request coalescing
-   * for public calendar reads (`GET /api/slots`). Never enabled for checkout or
-   * pricing-provider verification.
+   * Enables short-lived (20s) plain-value per-isolate TTL caching for public calendar
+   * reads (`GET /api/slots`). Never enabled for checkout or pricing-provider verification.
    */
   useCache?: boolean;
 }
@@ -177,12 +172,6 @@ export function resetWixAvailabilityCacheForTests(): void {
   confirmedBookingsCache.clear();
   serviceTimeSlotsCache.clear();
 }
-
-const readCached = <T>(
-  cache: ReturnType<typeof createTtlCache<string, T>>,
-  key: string,
-  loader: () => Promise<T>
-): Promise<T> => cache.getOrLoad(key, loader);
 
 function representativePackagesFor(
   date: string,
@@ -209,7 +198,7 @@ function representativePackagesFor(
   return targets;
 }
 
-function summarizeSlots(slots: readonly FlightSlot[]): { availableCount: number; minPriceIls: number } {
+export function summarizeSlots(slots: readonly FlightSlot[]): { availableCount: number; minPriceIls: number } {
   const available = slots.filter((slot) => slot.available);
   return {
     availableCount: available.length,
@@ -246,11 +235,7 @@ async function computeWixCapacityBundle(
     const load = async () =>
       (await listWixAvailability({ serviceId: selectedServiceId, ...window, addOnIds: activeAddOnIds })).timeSlots;
     return canCache
-      ? readCached(
-          serviceTimeSlotsCache,
-          `${date}|${selectedServiceId}|${[...activeAddOnIds].sort().join(',')}`,
-          load
-        )
+      ? serviceTimeSlotsCache.getOrLoad(`${date}|${selectedServiceId}|${[...activeAddOnIds].sort().join(',')}`, load)
       : load();
   };
   await warmWixVisitorAuth(UPSTREAM_READ_TIMEOUT_MS);
@@ -267,14 +252,14 @@ async function computeWixCapacityBundle(
         }
         const load = async () => (await listWixAvailability({ serviceId, ...window })).timeSlots;
         const timeSlots = canCache
-          ? await readCached(serviceTimeSlotsCache, `${date}|${serviceId}|`, load)
+          ? await serviceTimeSlotsCache.getOrLoad(`${date}|${serviceId}|`, load)
           : await load();
         return { packageId: mappedPackageId, timeSlots };
       })
     ),
     loadExtendedSelected(),
     canCache
-      ? readCached(confirmedBookingsCache, date, () =>
+      ? confirmedBookingsCache.getOrLoad(date, () =>
           listConfirmedWixBookingIntervals(date, { includePreviousDay: true })
         )
       : listConfirmedWixBookingIntervals(date, { includePreviousDay: true }),

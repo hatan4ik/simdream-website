@@ -316,7 +316,7 @@ h3,
 [data-typography="technical"] :is(h1, h2, h3, h4, [data-ui-control="button"]) {
   font-family: 'IBM Plex Sans Hebrew', 'Heebo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Hebrew', 'Noto Sans Arabic', sans-serif;
 }
-html[lang="ar"] [data-typography="technical"] :is(h1, h2, h3, [data-ui-control="button"]) {
+html[lang="ar"] [data-typography="technical"] :is(h1, h2, h3, h4, [data-ui-control="button"]) {
   font-family: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
 }
 

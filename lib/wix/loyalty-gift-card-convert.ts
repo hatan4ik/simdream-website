@@ -10,9 +10,8 @@ import {
   listWixGiftCardsByEmail,
   sendWixGiftCardEmail,
 } from './gift-cards-v1';
-import { adjustWixLoyaltyPoints, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, WixLoyaltyUpstreamError } from './loyalty';
+import { adjustWixLoyaltyPoints, ensureWixLoyaltyAccountRevision, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, WixLoyaltyUpstreamError } from './loyalty';
 import { WixLoyaltyInsufficientBalanceError } from './loyalty-coupon-convert';
-import { ensureWixLoyaltyAccountRevision } from './loyalty-hold-reconcile';
 import { sha256Hex12 } from './loyalty-referral-wix';
 import { WixUpstreamError } from './managed-app-auth';
 import { maskGiftCardCode, upsertPromoLedgerEntry } from './promo-traceability-ledger';

@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { isValidEmail } from '@/components/crew-club/voucher-converter-helpers';
 import { useAuth } from '@/lib/auth/auth-context';
 import type { GuestLoyaltyBenefitKind } from '@/lib/loyalty/guest-benefits-copy';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PHONE_DIGITS = 9;
 const DEBOUNCE_MS = 500;
 const VALID_BENEFIT_KINDS = new Set<GuestLoyaltyBenefitKind>(['points', 'vouchers', 'rank_perks']);
@@ -40,7 +40,7 @@ export function buildGuestBenefitsLookup(
   pilotPhone?: string
 ): GuestBenefitsLookupRequest | null {
   const email = (pilotEmail ?? '').trim().toLowerCase();
-  const hasValidEmail = EMAIL_PATTERN.test(email);
+  const hasValidEmail = isValidEmail(email);
   const rawPhone = (pilotPhone ?? '').trim();
   const digits = rawPhone.replace(/\D/g, '');
   const hasValidPhone = digits.length >= MIN_PHONE_DIGITS;

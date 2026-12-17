@@ -28,12 +28,13 @@ import { isCalendarDate } from '@/lib/utils';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import {
   adjustWixLoyaltyPoints,
+  ensureWixLoyaltyAccountRevision,
   formatTaggedLoyaltyDescription,
   getWixLoyaltyAccountByContactId,
   WixLoyaltyUpstreamError,
 } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
-import { ensureWixLoyaltyAccountRevision, formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
+import { formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
 
 export const dynamic = 'force-dynamic';
 

@@ -212,7 +212,7 @@ export async function listWixAvailability(window: AvailabilityWindow): Promise<{
     strict: true,
     operation: 'Wix availability',
     onError: (status, message) => new WixApiError(status, LIST_TIME_SLOTS_URL, message),
-    fetchPage: async ({ cursor }) => {
+    fetchPage: async ({ cursor, remainingMs }) => {
       const data = await wixPost(
         LIST_TIME_SLOTS_URL,
         {
@@ -226,7 +226,7 @@ export async function listWixAvailability(window: AvailabilityWindow): Promise<{
           ...(window.addOnIds?.length ? { customerChoices: { addOnIds: window.addOnIds } } : {}),
           cursorPaging: { limit: 1000, ...(cursor ? { cursor } : {}) },
         },
-        { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+        { timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs) }
       );
       const parsed = listTimeSlotsResponse.parse(data);
       timeZone = parsed.timeZone ?? timeZone;

@@ -10,15 +10,6 @@ import { subscriptionPassMetaReturnPath, type SubscriptionPassMeta } from '@/lib
 import { useLanguage } from '@/lib/i18n/language-context';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 
-function isSafeHttpsUrl(value: string | undefined): value is string {
-  if (!value) return false;
-  try {
-    return isHttpsCheckoutUrl(value);
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Starts the single-payment checkout of a flight track (consumer tracks on `/subscriptions`
  * and `/experiences`, PRO tracks on `/pro`). The server (`POST /api/subscriptions/checkout`)
@@ -93,7 +84,7 @@ export function useSubscriptionCheckout() {
             },
           });
           const memberCheckoutUrl = redirectSession.redirectSession?.fullUrl;
-          if (isSafeHttpsUrl(memberCheckoutUrl)) {
+          if (isHttpsCheckoutUrl(memberCheckoutUrl)) {
             window.location.assign(memberCheckoutUrl);
             return;
           }
@@ -109,7 +100,7 @@ export function useSubscriptionCheckout() {
             });
             if (retryRes.ok) {
               const retryData = (await retryRes.json().catch(() => ({}))) as { checkoutUrl?: string };
-              if (isSafeHttpsUrl(retryData.checkoutUrl)) {
+              if (isHttpsCheckoutUrl(retryData.checkoutUrl)) {
                 window.location.href = retryData.checkoutUrl;
                 return;
               }
@@ -119,7 +110,7 @@ export function useSubscriptionCheckout() {
         }
       }
 
-      if (isSafeHttpsUrl(data.checkoutUrl)) {
+      if (isHttpsCheckoutUrl(data.checkoutUrl)) {
         window.location.href = data.checkoutUrl;
         return;
       }

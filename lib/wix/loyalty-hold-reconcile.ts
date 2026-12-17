@@ -8,6 +8,7 @@ import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService } from './catalog';
 import {
   adjustWixLoyaltyPoints,
+  ensureWixLoyaltyAccountRevision,
   formatTaggedLoyaltyDescription,
   getWixLoyaltyAccountByContactId,
   WixLoyaltyUpstreamError,
@@ -16,7 +17,7 @@ import {
 } from './loyalty';
 import { isUnappliedLoyaltyClaim } from './loyalty-claim-pricing';
 import { isBookingPaidWithPlan, resolveExtendedBookingPaidPriceIls } from './loyalty-rank-history';
-import { fetchManagedWixJson, getManagedWixAppCredentials } from './managed-app-auth';
+import { getManagedWixAppCredentials } from './managed-app-auth';
 import { extendedBookingWithOrderSchema } from './schemas';
 
 /** Abandoned checkout holds expire after 20 minutes unless matched by a confirmed or pending booking. */
@@ -24,7 +25,6 @@ export const LOYALTY_HOLD_TTL_MS = 20 * 60 * 1000;
 
 const LEGACY_HOLD_CLOCK_SKEW_MS = 60 * 1000;
 const LEGACY_HOLD_MATCH_WINDOW_MS = LOYALTY_HOLD_TTL_MS + 10 * 60 * 1000;
-const LOYALTY_ACCOUNTS_BASE_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts';
 const MINIMUM_CLAIM_SECRET_BYTES = 32;
 const HOLD_DESCRIPTION_PATTERN =
   /^Crew Club checkout hold \(([a-zA-Z0-9_-]+) (\d{4}-\d{2}-\d{2})\) \[hold:([a-zA-Z0-9_-]+)\]$/;
@@ -191,43 +191,6 @@ async function fetchConfirmedBookingsMatchState(
     }
   }
   return { confirmedHoldIds, legacyConfirmedByPair };
-}
-
-/**
- * Resolves the Wix Loyalty account `revision` upfront when `accounts/query` omitted it,
- * so callers can enforce `requireRevision: true` without fetching a post-decision revision.
- */
-export async function ensureWixLoyaltyAccountRevision(
-  accountId: string,
-  existingRevision?: string
-): Promise<string | undefined> {
-  const trimmed = existingRevision?.trim();
-  if (trimmed) return trimmed;
-  const trimmedAccountId = accountId.trim();
-  if (!trimmedAccountId) return undefined;
-  try {
-    const raw = await fetchManagedWixJson(
-      `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(trimmedAccountId)}`,
-      {
-        method: 'GET',
-        readOnly: true,
-        onError: (status, message) => new WixLoyaltyUpstreamError(message, status),
-        operation: 'Wix Loyalty account revision lookup',
-        parse: (data) =>
-          (data && typeof data === 'object' ? data : {}) as {
-            account?: { revision?: number | string };
-            revision?: number | string;
-          },
-      }
-    );
-    const rev = raw.account?.revision ?? raw.revision;
-    return rev !== undefined && String(rev).trim() ? String(rev).trim() : undefined;
-  } catch (error) {
-    if (error instanceof WixLoyaltyUpstreamError && error.status === 502 && error.message.includes('malformed')) {
-      return undefined;
-    }
-    throw error;
-  }
 }
 
 /**

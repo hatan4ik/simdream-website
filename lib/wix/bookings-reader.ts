@@ -123,7 +123,7 @@ async function paginateBookingsReader<T>(
     strict: options.allowTruncated !== true,
     operation: 'Wix Bookings Reader',
     onError: onReaderError,
-    fetchPage: ({ cursor }) =>
+    fetchPage: ({ cursor, remainingMs }) =>
       fetchManagedWixJson(QUERY_EXTENDED_BOOKINGS_URL, {
         method: 'POST',
         body: {
@@ -131,7 +131,7 @@ async function paginateBookingsReader<T>(
           ...(withEcomOrder ? { withEcomOrder: true } : {}),
         },
         readOnly: true,
-        timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
+        timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
         ...(apiKey ? { apiKey } : {}),
         onError: onReaderError,
         operation: 'Wix Bookings Reader',

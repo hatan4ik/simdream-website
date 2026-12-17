@@ -1,4 +1,5 @@
 import type { RateLimitDecision, RateLimitRule } from '@/lib/security/rate-limit';
+import { sha256Hex } from '@/lib/security/web-crypto';
 
 /**
  * Bounded, in-process fixed-window counter used as the Worker fallback when no durable
@@ -20,9 +21,8 @@ interface Bucket {
   expiresAt: number;
 }
 
-async function bucketKey(rule: RateLimitRule): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${rule.scope}\u0000${rule.subject}`));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+function bucketKey(rule: RateLimitRule): Promise<string> {
+  return sha256Hex(`${rule.scope}\u0000${rule.subject}`);
 }
 
 export function createFixedWindowLimiter(options: { maxBuckets: number; now?: () => number }): FixedWindowLimiter {

@@ -1,17 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignJWT, exportSPKI, generateKeyPair } from 'jose';
+import { getBirthdayDiscountPercent } from '@/lib/discounts/birthday';
 import {
-  createWixBirthdayPricingClaim,
   issuePromotionClaim,
   verifyPromotionClaim,
-  verifyWixBirthdayPricingClaim,
-  type CreateWixBirthdayPricingClaimInput,
   type IssuePromotionClaimInput,
+  type PromotionDiscountPercent,
 } from '@/lib/wix/birthday-pricing-claim';
 import { birthdayClaimIdentityKeys, contactMatchesIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import { verifiedWixBirthdayPricingBooking } from '@/lib/wix/birthday-pricing-provider-auth';
 import {
-  calculateWixBirthdayBookingPrice,
   calculateWixBookingPrice,
   issueWixBirthdayPricingClaim,
   type WixBirthdayPricingProviderConfig,
@@ -93,13 +91,15 @@ function makeBooking(opts: BookingOpts) {
   };
 }
 
-const priceBooking = (
+const priceBooking = async (
   opts: BookingOpts,
   cfg: { config?: WixBirthdayPricingProviderConfig; now?: Date; full?: boolean } = {}
 ) => {
   const booking = makeBooking(opts);
   const ctx = { config: cfg.config ?? CONFIG, now: cfg.now ?? NOW };
-  return cfg.full ? calculateWixBookingPrice(booking, ctx) : calculateWixBirthdayBookingPrice(booking, ctx);
+  const decision = await calculateWixBookingPrice(booking, ctx);
+  if (cfg.full || !decision.ok) return decision;
+  return { ok: true as const, calculatedPrice: decision.calculatedPrice, birthdayApplied: decision.birthdayApplied };
 };
 
 async function mintClaim(
@@ -108,12 +108,14 @@ async function mintClaim(
   birthdayMonth = 11,
   birthdayDay = 25
 ): Promise<string> {
-  return createWixBirthdayPricingClaim({
+  return issuePromotionClaim({
+    promoKind: 'birthday',
     packageId,
     serviceId: svcId(packageId),
     flightDate,
     birthdayMonth,
     birthdayDay,
+    discountPercent: (getBirthdayDiscountPercent(packageId) || 15) as PromotionDiscountPercent,
     identityKeys: await pilotIdentityKeys(),
     secret: SECRET,
     now: NOW,
@@ -173,13 +175,13 @@ describe('Wix birthday pricing claim & calculator', () => {
   it('is short lived, tamper evident, and contains no birth year', async () => {
     const token = await mintClaim('pkg-captain-60', '2026-11-13', 11, 25);
     expect(token).not.toContain('1990');
-    await expect(verifyWixBirthdayPricingClaim(token, SECRET, NOW)).resolves.toMatchObject({
-      p: 'pkg-captain-60',
-      b: '11-25',
-      f: '2026-11-13',
+    await expect(verifyPromotionClaim(token, SECRET, NOW)).resolves.toMatchObject({
+      packageId: 'pkg-captain-60',
+      birthdayMonthDay: '11-25',
+      flightDate: '2026-11-13',
     });
-    await expect(verifyWixBirthdayPricingClaim(`${token}x`, SECRET, NOW)).resolves.toBeNull();
-    await expect(verifyWixBirthdayPricingClaim(token, SECRET, new Date('2026-11-01T12:11:00.000Z'))).resolves.toBeNull();
+    await expect(verifyPromotionClaim(`${token}x`, SECRET, NOW)).resolves.toBeNull();
+    await expect(verifyPromotionClaim(token, SECRET, new Date('2026-11-01T12:11:00.000Z'))).resolves.toBeNull();
   });
 
   it.each([
@@ -234,10 +236,8 @@ describe('Wix birthday pricing claim & calculator', () => {
       now: NOW,
     };
     for (const identityKeys of [[], ['']]) {
-      await expect(createWixBirthdayPricingClaim({ ...selection, identityKeys })).rejects.toThrow(RangeError);
       await expect(issuePromotionClaim({ ...selection, promoKind: 'birthday', identityKeys })).rejects.toThrow(RangeError);
     }
-    await expect(createWixBirthdayPricingClaim(selection as unknown as CreateWixBirthdayPricingClaimInput)).rejects.toThrow(RangeError);
     await expect(issuePromotionClaim(selection as unknown as IssuePromotionClaimInput)).rejects.toThrow(RangeError);
   });
 });
@@ -485,7 +485,7 @@ describe('Wix pricing-provider request authentication', () => {
     const identityKeys = await birthdayClaimIdentityKeys({ email: 'pilot@example.com' }, SECRET);
     const baseClaim = { flightDate: '2027-01-18', birthdayMonth: 1, birthdayDay: 5, identityKeys, secret: SECRET, now: NOW };
 
-    const default60 = await createWixBirthdayPricingClaim({ ...baseClaim, packageId: 'pkg-captain-60', serviceId: CAPTAIN_60 });
+    const default60 = await issuePromotionClaim({ ...baseClaim, promoKind: 'birthday', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60, discountPercent: 10 });
     const over60 = await issuePromotionClaim({ ...baseClaim, packageId: 'pkg-captain-60', serviceId: CAPTAIN_60, promoKind: 'birthday', discountPercent: 15 });
     const ineligible30 = await issuePromotionClaim({ ...baseClaim, packageId: 'pkg-discovery-30', serviceId: svcId('pkg-discovery-30'), promoKind: 'birthday', discountPercent: 15 });
 

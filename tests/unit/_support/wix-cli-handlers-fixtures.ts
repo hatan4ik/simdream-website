@@ -1,7 +1,7 @@
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { OffPeakUpgradeId } from '@/lib/loyalty/loyalty-rules';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
-import { createWixBirthdayPricingClaim, issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
+import { issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
 
@@ -49,7 +49,8 @@ export async function mkBirthdayClaim(input: {
   ttlSeconds?: number;
 }) {
   const identityKeys = await birthdayClaimIdentityKeys(PILOT_CONTACT, TEST_SECRET);
-  return createWixBirthdayPricingClaim({
+  return issuePromotionClaim({
+    promoKind: 'birthday',
     packageId: input.packageId,
     serviceId: input.serviceId,
     flightDate: input.flightDate ?? '2026-12-27',

@@ -53,7 +53,7 @@ export function canUpgradedDurationFit(
   maxSlotMinutes: number,
   durationAvailability?: DurationAvailabilitySummary
 ): boolean {
-  if (durationAvailability && Object.prototype.hasOwnProperty.call(durationAvailability, nextDurationMinutes)) {
+  if (durationAvailability && Object.hasOwn(durationAvailability, nextDurationMinutes)) {
     return (durationAvailability[nextDurationMinutes]?.availableCount ?? 0) > 0;
   }
   return nextDurationMinutes <= maxSlotMinutes;

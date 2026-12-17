@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { PRIVATE_NO_STORE, withPrivateJsonPost } from '@/lib/http/api-route';
 import { FRIEND_GIFTCARD_CONVERSION_ILS } from '@/lib/loyalty/loyalty-rules';
+import { blankToUndefined } from '@/lib/validation';
 import { WixLoyaltyUpstreamError } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { WixLoyaltyInsufficientBalanceError } from '@/lib/wix/loyalty-coupon-convert';
@@ -9,8 +10,6 @@ import { convertWixLoyaltyCreditsToGiftCard, WixGiftCardDuplicateError } from '@
 import { emptyToUndefined } from '@/lib/wix/schemas';
 
 export const dynamic = 'force-dynamic';
-
-const blankToUndefined = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value);
 
 const convertGiftCardSchema = z.object({
   amountIls: z.literal(FRIEND_GIFTCARD_CONVERSION_ILS),

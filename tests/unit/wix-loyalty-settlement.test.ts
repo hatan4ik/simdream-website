@@ -5,6 +5,7 @@ import { WIX_GIFT_CARD_PRODUCT_ID, wixServiceIdFor } from '@/lib/wix/catalog';
 import {
   computeCrewClubRankState,
   createWixLoyaltyAccount,
+  ensureWixLoyaltyAccountRevision,
   getOrCreateWixLoyaltyAccountByContactId,
   resolveMemberCrewClubSnapshot,
   WixLoyaltyUpstreamError,
@@ -20,7 +21,6 @@ import {
   WIX_LOYALTY_WEBHOOK_PUBLIC_KEY_ENV,
 } from '@/lib/wix/loyalty-config';
 import {
-  ensureWixLoyaltyAccountRevision,
   extractResolvedHoldIds,
   formatLoyaltyHoldDescription,
   LOYALTY_HOLD_TTL_MS,
