@@ -68,7 +68,7 @@ test.describe('mobile affordances', () => {
     await chrome.openMenu('tap');
     await follow(chrome.navbar.getByRole('link', { name: 'Ground School', exact: true }), '/ground-school', 'tap');
     await expect(page).toHaveURL('/ground-school');
-    await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Exam Preparation' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Knowledge Test Preparation' })).toBeVisible();
   });
 
   test('keeps the navigation sheet reachable, named (E2E-9), and dismissible on a narrow phone', async ({ page, chrome }) => {

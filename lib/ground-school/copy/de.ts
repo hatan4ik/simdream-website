@@ -5,7 +5,7 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
   heroBadge: 'FAA PRIVATE PILOT GROUND SCHOOL · 8 WOCHEN · 60 UNTERRICHTSSTUNDEN',
   heroTitle: 'FAA Private Pilot Ground School & Prüfungsvorbereitung',
   heroSubtitle:
-    'Ein strukturiertes 8-Wochen-Programm (60 Unterrichtsstunden, 16 Theorieeinheiten) für sämtliche Themen des FAA Private Pilot Knowledge Exam – mit interaktiven Diskussionen, Praxisbeispielen und realer Fluglehrer-Erfahrung.',
+    'Ein strukturiertes 8-Wochen-Programm (60 Unterrichtsstunden, 16 Theorieeinheiten) für sämtliche Themen des FAA Private Pilot Knowledge Test – mit interaktiven Diskussionen, Praxisbeispielen und realer Fluglehrer-Erfahrung.',
   heroPrimaryCta: 'Online anmelden & bezahlen',
   heroSecondaryCta: 'Lehrplan ansehen (16 Lektionen)',
   heroInquiryCta: 'Nächste Termine anfragen',
@@ -20,12 +20,12 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
     tuitionNote: 'Komplettes 8-Wochen-Programm in ILS',
   },
   whyUsBadge: 'WARUM BEI UNS LERNEN · 20 JAHRE LUFTFAHRT-AUSBILDUNG',
-  whyUsTitle: 'Aus eigener Erfahrung gebaut — damit Sie nicht den harten Weg gehen',
+  whyUsTitle: '20 Jahre Fluglehrer-Erfahrung für den richtigen Einstieg',
   whyUsLead:
-    'Die meisten Flugschüler starten die Theorie auf dem teuersten und mühsamsten Weg: Fragenkataloge ohne Verständnis auswendig lernen, allein mit technischem Fachenglisch kämpfen oder fürs Klassenzimmer ins Ausland fliegen. Wir haben diese Lektion selbst gelernt. Mit 20 Jahren Unterrichtserfahrung optimiert dieses Programm ab Tag 1, wie Sie über Luftfahrttheorie denken – für echte Prüfungsreife statt bloßem Raten.',
+    'Die meisten Flugschüler starten die Theorie auf dem teuersten und mühsamsten Weg: Fragenkataloge ohne Verständnis auswendig lernen, allein mit technischem Fachenglisch kämpfen oder fürs Klassenzimmer ins Ausland fliegen. Auf Basis von 20 Jahren Unterrichtserfahrung trainiert dieses Programm ab Tag 1 strukturiertes Planen, Rechnen und Urteilen für echte Prüfungsreife.',
   whyUsPillars: [
     {
-      title: '20 Jahre Lehrerfahrung — Verstehen statt Auswendiglernen wie ein Papagei',
+      title: '20 Jahre Lehrerfahrung: Verstehen statt stures Auswendiglernen',
       description:
         'Reines Auswendiglernen bricht zusammen, sobald eine Prüfungsfrage umformuliert wird oder ein Prüfer im Oral-Check „Warum?“ fragt. Zwei Jahrzehnte Ausbildung vermitteln fundiertes Verständnis in Aerodynamik, Wetter, Luftraum und Leistung.',
     },
@@ -35,14 +35,14 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
         'FAA-Vorschriften, Sectional-Legenden, Wetterberichte und Prüfungsfragen nutzen präzises Fachenglisch. In 8 Wochen trainieren Sie direkt mit der offiziellen FAA-Handbuchsprache – unterstützt von erfahrenen Instruktoren.',
     },
     {
-      title: 'Tausende an Reisekosten sparen — von zu Hause aus lernen',
+      title: 'Tausende an Reisekosten sparen und von zu Hause aus lernen',
       description:
         'Theorie im Ausland kostet Flüge, Hotels, Mietwagen und Wartezeiten noch vor der ersten Flugstunde. Absolvieren Sie alle 60 Unterrichtsstunden aus Israel (in Tel Aviv, live online oder hybrid) und investieren Sie Ihr Budget in echte Flugstunden.',
     },
     {
-      title: 'Geführte Vorbereitung auf die computergestützte Prüfung',
+      title: 'Geführte Vorbereitung auf den FAA Private Pilot Knowledge Test',
       description:
-        'Wir führen Sie Schritt für Schritt durch den Ablauf des computergestützten FAA-Knowledge-Exam: Umgang mit dem Figurenheft, Zeitmanagement bei E6B- und Leistungsrechnungen sowie Erkennen typischer Ablenker.',
+        'Wir führen Sie Schritt für Schritt durch den Ablauf des offiziellen FAA Knowledge Test: Umgang mit dem Figurenheft, Zeitmanagement bei E6B- und Leistungsrechnungen sowie Erkennen typischer Ablenker.',
     },
     {
       title: 'Gezielte Diagnose Ihrer Schwachstellen',
@@ -98,7 +98,7 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
       description: 'Triebwerks- und Systemausfälle, unbeabsichtigter Einflug in IMC, Vereisung im Flug und Scherwind (Wind Shear).',
     },
   ],
-  learnMoreNote: 'Und vieles mehr: Kartenarbeit, Schwerpunktberechnungen, Navigationsübungen und Strategie für das FAA Knowledge Exam.',
+  learnMoreNote: 'Praxisnahe Arbeit mit Sectional Charts, Weight-and-Balance-Berechnungen, E6B-Navigationsübungen und Strategie für den FAA Knowledge Test.',
   audienceBadge: 'ZIELGRUPPE',
   audienceTitle: 'Für wen ist dieser Kurs gedacht?',
   audienceSubtitle: 'Keine vorherigen Flugstunden erforderlich – Neugier und Lernbereitschaft genügen.',
@@ -112,7 +112,7 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
       description: 'Verbinden Sie Ihre praktischen Flugstunden mit klar strukturierter Theorie für schnellere Fortschritte.',
     },
     {
-      title: 'Kandidaten für das FAA Private Pilot Knowledge Exam',
+      title: 'Kandidaten für den FAA Private Pilot Knowledge Test',
       description: 'Arbeiten Sie alle 16 Lektionen systematisch durch, üben Sie Berechnungen und klären Sie offene Fragen direkt mit dem Lehrer.',
     },
     {

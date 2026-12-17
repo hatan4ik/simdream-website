@@ -5,7 +5,7 @@ export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
   heroBadge: 'ÉCOLE AU SOL FAA PRIVATE PILOT · 8 SEMAINES · 60 HEURES ACADÉMIQUES',
   heroTitle: 'École au sol FAA Private Pilot & préparation à l’examen',
   heroSubtitle:
-    'Un programme structuré de 8 semaines (60 heures académiques, 16 leçons au sol) couvrant tout le programme du FAA Private Pilot Knowledge Exam — par discussions interactives, cas pratiques et expérience réelle d’instructeurs.',
+    'Un programme structuré de 8 semaines (60 heures académiques, 16 leçons au sol) couvrant tout le programme du FAA Private Pilot Knowledge Test par discussions interactives, cas pratiques et expérience réelle d’instructeurs.',
   heroPrimaryCta: 'S’inscrire et payer en ligne',
   heroSecondaryCta: 'Voir le syllabus (16 leçons)',
   heroInquiryCta: 'Demander les prochaines dates',
@@ -20,14 +20,14 @@ export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
     tuitionNote: 'Programme complet de 8 semaines en ILS',
   },
   whyUsBadge: 'POURQUOI ÉTUDIER AVEC NOUS · 20 ANS D’ENSEIGNEMENT AÉRONAUTIQUE',
-  whyUsTitle: 'Conçu par expérience — pour ne pas apprendre à la dure',
+  whyUsTitle: '20 ans de pédagogie pour démarrer la théorie sur de bonnes bases',
   whyUsLead:
-    'La plupart des élèves-pilotes abordent la théorie de la façon la plus coûteuse : apprendre des banques de questions par cœur sans comprendre, affronter seuls l’anglais technique ou voyager à l’étranger simplement pour suivre des cours en salle. Nous avons appris ces leçons sur le terrain. Forts de 20 ans d’enseignement aéronautique, nous avons conçu ce programme pour structurer votre façon de penser dès le premier jour et vous rendre réellement prêt pour l’examen.',
+    'La plupart des élèves-pilotes abordent la théorie de la façon la plus coûteuse : apprendre des banques de questions par cœur sans comprendre, affronter seuls l’anglais technique ou voyager à l’étranger simplement pour suivre des cours en salle. Forts de 20 ans d’enseignement aéronautique, nous avons conçu ce programme pour structurer votre raisonnement dès le premier jour afin d’arriver réellement prêt au test.',
   whyUsPillars: [
     {
-      title: '20 ans de pédagogie — comprendre plutôt que réciter par cœur',
+      title: '20 ans de pédagogie : comprendre plutôt que réciter par cœur',
       description:
-        'Réciter des réponses comme un perroquet échoue dès qu’une question est reformulée ou qu’un examinateur demande « pourquoi ? » à l’oral. Deux décennies d’instruction construisent une vraie maîtrise des principes d’aérodynamique, de météo, d’espace aérien et de performances.',
+        'Le par-cœur mécanique échoue dès qu’une question est reformulée ou qu’un examinateur demande « pourquoi ? » à l’oral. Deux décennies d’instruction construisent une vraie maîtrise des principes d’aérodynamique, de météo, d’espace aérien et de performances.',
     },
     {
       title: 'Maîtriser l’anglais aéronautique professionnel avant le jour J',
@@ -35,14 +35,14 @@ export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
         'La réglementation FAA, les légendes de cartes Sectional, les bulletins météo et les énoncés d’examen utilisent un anglais technique exigeant. En 8 semaines, vous vous habituez à la terminologie officielle des manuels FAA avec un instructeur à vos côtés.',
     },
     {
-      title: 'Économiser des milliers en déplacements — étudier depuis chez vous',
+      title: 'Économiser des milliers en déplacements en étudiant depuis chez vous',
       description:
         'Faire sa théorie à l’étranger engloutit votre budget en vols, hôtels, locations de voiture et jours d’attente avant même la première heure de vol. Terminez les 60 heures académiques depuis Israël (à Tel-Aviv, en direct en ligne ou hybride) et réservez votre budget aux heures en vol.',
     },
     {
-      title: 'Accompagnement pas à pas à l’examen sur ordinateur',
+      title: 'Préparation guidée au FAA Private Pilot Knowledge Test',
       description:
-        'Nous vous guidons dans le déroulement réel de l’examen théorique informatisé de la FAA : exploitation du livret de figures, gestion du temps sur les calculs E6B et repérage des pièges classiques.',
+        'Nous vous guidons dans le déroulement réel du FAA Knowledge Test : exploitation du livret de figures, gestion du temps sur les calculs E6B et repérage des pièges classiques.',
     },
     {
       title: 'Diagnostic précis de vos points faibles',
@@ -98,7 +98,7 @@ export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
       description: 'Pannes moteur et systèmes, entrée involontaire en IMC, givrage en vol et cisaillement de vent.',
     },
   ],
-  learnMoreNote: 'Et bien plus : lecture de cartes, exercices de centrage, ateliers de navigation et méthode d’examen FAA.',
+  learnMoreNote: 'Lecture pratique de cartes Sectional, exercices de masse et centrage, ateliers E6B et méthode pour le FAA Knowledge Test.',
   audienceBadge: 'PUBLIC VISÉ',
   audienceTitle: 'Qui devrait participer ?',
   audienceSubtitle: 'Aucune heure de vol préalable n’est requise pour suivre le programme.',
@@ -112,7 +112,7 @@ export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
       description: 'Reliez directement vos leçons en vol à une théorie structurée pour progresser plus sereinement.',
     },
     {
-      title: 'Candidats au FAA Private Pilot Knowledge Exam',
+      title: 'Candidats au FAA Private Pilot Knowledge Test',
       description: 'Couvrez méthodiquement les 16 leçons au sol, entraînez vos calculs et clarifiez vos points faibles avec un instructeur.',
     },
     {

@@ -5,7 +5,7 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
   heroBadge: 'ESCUELA EN TIERRA FAA PRIVATE PILOT · 8 SEMANAS · 60 HORAS ACADÉMICAS',
   heroTitle: 'Escuela en tierra FAA Private Pilot y preparación de examen',
   heroSubtitle:
-    'Un programa estructurado de 8 semanas (60 horas académicas, 16 lecciones) que cubre cada área del FAA Private Pilot Knowledge Exam mediante debates interactivos, casos prácticos y experiencia real de instructores.',
+    'Un programa estructurado de 8 semanas (60 horas académicas, 16 lecciones) que cubre cada área del FAA Private Pilot Knowledge Test mediante debates interactivos, casos prácticos y experiencia real de instructores.',
   heroPrimaryCta: 'Inscribirse y pagar en línea',
   heroSecondaryCta: 'Ver temario completo (16 lecciones)',
   heroInquiryCta: 'Consultar próximas fechas',
@@ -20,14 +20,14 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
     tuitionNote: 'Programa completo de 8 semanas en ILS',
   },
   whyUsBadge: 'POR QUÉ ESTUDIAR CON NOSOTROS · 20 AÑOS DE ENSEÑANZA AERONÁUTICA',
-  whyUsTitle: 'Aprendimos la lección en la práctica — para que tú empieces bien',
+  whyUsTitle: '20 años de instrucción para empezar la teoría con buen pie',
   whyUsLead:
-    'La mayoría de los futuros pilotos empiezan la teoría del modo más caro y frustrante: memorizando bancos de preguntas sin entenderlos, peleando solos con el inglés técnico o viajando al extranjero solo para sentarse en un aula. Nosotros aprendimos esa lección de primera mano. Con 20 años de experiencia formando pilotos, diseñamos este programa para optimizar cómo piensas y preparas la teoría desde el día 1.',
+    'La mayoría de los futuros pilotos empiezan la teoría del modo más caro y frustrante: memorizando bancos de preguntas sin entenderlos, peleando solos con el inglés técnico o viajando al extranjero solo para sentarse en un aula. Con 20 años de experiencia formando pilotos, diseñamos este programa para entrenar cómo planificas, calculas y razonas desde el día 1.',
   whyUsPillars: [
     {
-      title: '20 años enseñando — comprensión real, no memorizar como loro',
+      title: '20 años enseñando: comprensión real, sin memorización mecánica',
       description:
-        'Memorizar respuestas como un loro falla en cuanto cambia el enunciado o un examinador pregunta «¿por qué?» en el examen oral. Dos décadas de instrucción construyen dominio real de aerodinámica, meteorología, espacio aéreo y rendimiento.',
+        'La memorización mecánica falla en cuanto cambia el enunciado o un examinador pregunta «¿por qué?» en el examen oral. Dos décadas de instrucción construyen dominio real de aerodinámica, meteorología, espacio aéreo y rendimiento.',
     },
     {
       title: 'Domina el inglés aeronáutico profesional antes del examen',
@@ -35,14 +35,14 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
         'La normativa FAA, las cartas Sectional, los partes meteorológicos y los exámenes usan un inglés técnico preciso. Durante 8 semanas entrenas directamente con la terminología oficial de los manuales FAA acompañado por un instructor.',
     },
     {
-      title: 'Ahorra miles en viajes al extranjero — estudia desde tu país',
+      title: 'Ahorra miles en viajes al extranjero estudiando desde tu país',
       description:
         'Hacer la teoría fuera consume presupuesto en vuelos, hoteles, alquiler de coche y días de espera antes de volar una sola hora. Completa las 60 horas académicas desde Israel (en Tel Aviv, en directo online o híbrido) y guarda tu presupuesto para horas de vuelo.',
     },
     {
-      title: 'Recorrido guiado por el examen por ordenador (CBT)',
+      title: 'Preparación guiada para el FAA Private Pilot Knowledge Test',
       description:
-        'Te guiamos paso a paso por el formato real del examen informático FAA: manejo del cuaderno de figuras, control del tiempo en cálculos E6B y de rendimiento, y cómo detectar distractores habituales.',
+        'Te guiamos paso a paso por el formato real del FAA Knowledge Test: manejo del cuaderno de figuras, control del tiempo en cálculos E6B y de rendimiento, y cómo detectar distractores habituales.',
     },
     {
       title: 'Diagnóstico preciso de tus puntos débiles',
@@ -98,7 +98,7 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
       description: 'Fallo de motor y sistemas, entrada involuntaria en IMC, engelamiento en vuelo y cizalladura del viento.',
     },
   ],
-  learnMoreNote: 'Y mucho más: lectura práctica de cartas, talleres de peso y balance, navegación aplicada y estrategia para el examen FAA.',
+  learnMoreNote: 'Lectura práctica de cartas Sectional, talleres de peso y balance, navegación con E6B y estrategia para el FAA Knowledge Test.',
   audienceBadge: 'A QUIÉN VA DIRIGIDO',
   audienceTitle: '¿Quién debería asistir?',
   audienceSubtitle: 'No se requieren horas de vuelo previas: solo interés y compromiso con los fundamentos.',
@@ -112,7 +112,7 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
       description: 'Acompaña tus vuelos prácticos con teoría ordenada para aprovechar al máximo cada briefing y maniobra.',
     },
     {
-      title: 'Alumnos preparando el FAA Private Pilot Knowledge Exam',
+      title: 'Alumnos preparando el FAA Private Pilot Knowledge Test',
       description: 'Recorre sistemáticamente las 16 lecciones, practica cálculos y despeja dudas clave junto al instructor.',
     },
     {
