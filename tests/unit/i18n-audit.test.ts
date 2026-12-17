@@ -31,9 +31,11 @@ import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/packag
 import { formatGroundSchoolTuition } from '@/components/ground-school/format-tuition';
 import {
   GROUND_SCHOOL_ACADEMIC_HOURS,
+  GROUND_SCHOOL_CURRICULA,
   GROUND_SCHOOL_FAA_REFERENCES,
   GROUND_SCHOOL_LESSONS,
   GROUND_SCHOOL_READING_ASSIGNMENTS,
+  GROUND_SCHOOL_READING_PLANS,
 } from '@/lib/ground-school';
 import { GROUND_SCHOOL_COPY } from '@/lib/ground-school/copy';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
@@ -594,11 +596,17 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       const tuition = formatGroundSchoolTuition(lang);
       expect(tuition).toMatch(/5[,. \u00A0\u202F]?400/);
       expect(EASTERN_ARABIC_DIGITS.test(tuition), `tuition.${lang}`).toBe(false);
+      const ifrTuition = formatGroundSchoolTuition(lang, 'ifr');
+      expect(ifrTuition).toMatch(/4[,. \u00A0\u202F]?500/);
+      expect(EASTERN_ARABIC_DIGITS.test(ifrTuition), `tuition.ifr.${lang}`).toBe(false);
+      const cplTuition = formatGroundSchoolTuition(lang, 'cpl');
+      expect(cplTuition).toMatch(/3[,. \u00A0\u202F]?600/);
+      expect(EASTERN_ARABIC_DIGITS.test(cplTuition), `tuition.cpl.${lang}`).toBe(false);
     }
 
     const staticLeaves = [
-      ...stringLeaves(GROUND_SCHOOL_LESSONS, 'curriculum'),
-      ...stringLeaves(GROUND_SCHOOL_READING_ASSIGNMENTS, 'readings'),
+      ...stringLeaves(GROUND_SCHOOL_CURRICULA, 'curriculum'),
+      ...stringLeaves(GROUND_SCHOOL_READING_PLANS, 'readings'),
       ...stringLeaves(GROUND_SCHOOL_FAA_REFERENCES, 'references'),
     ];
     expect(staticLeaves.filter(([, text]) => text.trim() === '' || WIX_WORD.test(text))).toEqual([]);

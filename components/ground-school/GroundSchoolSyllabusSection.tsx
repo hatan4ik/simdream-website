@@ -1,19 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookMarked, CheckCircle2, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
-import { GROUND_SCHOOL_ACADEMIC_HOURS, GROUND_SCHOOL_DURATION_WEEKS } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import {
-  GROUND_SCHOOL_LESSONS,
+  GROUND_SCHOOL_CURRICULA,
   type GroundSchoolLesson,
   type GroundSchoolTopicCategory,
 } from '@/lib/ground-school/curriculum';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
+import type { GroundSchoolCourseId } from '@/types';
 
 interface GroundSchoolSyllabusSectionProps {
   copy: GroundSchoolCopy;
+  courseId?: GroundSchoolCourseId;
 }
 
 const CATEGORIES: readonly GroundSchoolTopicCategory[] = [
@@ -27,14 +29,17 @@ const CATEGORIES: readonly GroundSchoolTopicCategory[] = [
   'navigation',
 ];
 
-function groupByWeek(lessons: readonly GroundSchoolLesson[]): Array<{ week: number; hours: number; lessons: GroundSchoolLesson[] }> {
+function groupByWeek(
+  lessons: readonly GroundSchoolLesson[],
+  totalWeeks: number
+): Array<{ week: number; hours: number; lessons: GroundSchoolLesson[] }> {
   const byWeek = new Map<number, GroundSchoolLesson[]>();
   for (const lesson of lessons) {
     const bucket = byWeek.get(lesson.week) ?? [];
     bucket.push(lesson);
     byWeek.set(lesson.week, bucket);
   }
-  return Array.from({ length: GROUND_SCHOOL_DURATION_WEEKS }, (_, index) => index + 1)
+  return Array.from({ length: totalWeeks }, (_, index) => index + 1)
     .map((week) => {
       const weekLessons = byWeek.get(week) ?? [];
       const hours = weekLessons.reduce((sum, item) => sum + item.academicHours, 0);
@@ -43,15 +48,23 @@ function groupByWeek(lessons: readonly GroundSchoolLesson[]): Array<{ week: numb
     .filter((group) => group.lessons.length > 0);
 }
 
-export function GroundSchoolSyllabusSection({ copy }: GroundSchoolSyllabusSectionProps) {
+export function GroundSchoolSyllabusSection({ copy, courseId = 'ppl' }: GroundSchoolSyllabusSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<'all' | GroundSchoolTopicCategory>('all');
+
+  useEffect(() => {
+    setSelectedCategory('all');
+  }, [courseId]);
+
+  const courseMeta = GROUND_SCHOOL_COURSES[courseId];
+  const allLessons = GROUND_SCHOOL_CURRICULA[courseId];
+  const availableCategories = CATEGORIES.filter((cat) => allLessons.some((lesson) => lesson.category === cat));
 
   const filteredLessons =
     selectedCategory === 'all'
-      ? GROUND_SCHOOL_LESSONS
-      : GROUND_SCHOOL_LESSONS.filter((lesson) => lesson.category === selectedCategory);
+      ? allLessons
+      : allLessons.filter((lesson) => lesson.category === selectedCategory);
 
-  const weekGroups = groupByWeek(filteredLessons);
+  const weekGroups = groupByWeek(filteredLessons, courseMeta.durationWeeks);
   const visibleHours = filteredLessons.reduce((sum, lesson) => sum + lesson.academicHours, 0);
 
   return (
@@ -77,7 +90,7 @@ export function GroundSchoolSyllabusSection({ copy }: GroundSchoolSyllabusSectio
           <Clock className="h-4 w-4 text-sky-400" aria-hidden="true" />
           <span>{copy.syllabusTotalLabel}:</span>
           <bdi dir="ltr" className="font-mono text-sky-400">
-            {visibleHours}/{GROUND_SCHOOL_ACADEMIC_HOURS}
+            {visibleHours}/{courseMeta.academicHours}
             {copy.syllabusHoursUnit}
           </bdi>
         </div>
@@ -96,7 +109,7 @@ export function GroundSchoolSyllabusSection({ copy }: GroundSchoolSyllabusSectio
         >
           <BidiText text={copy.syllabusAllFilter} />
         </button>
-        {CATEGORIES.map((category) => {
+        {availableCategories.map((category) => {
           const active = selectedCategory === category;
           return (
             <button
@@ -120,7 +133,7 @@ export function GroundSchoolSyllabusSection({ copy }: GroundSchoolSyllabusSectio
         {weekGroups.map(({ week, hours, lessons }) => (
           <article
             key={week}
-            className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-950 p-5"
+            className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-950 p-5"
           >
             <header className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2.5">

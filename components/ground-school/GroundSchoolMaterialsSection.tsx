@@ -1,20 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpenCheck, ExternalLink, FileText, Library } from 'lucide-react';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
 import { Card } from '@/components/ui/Card';
+import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import {
   GROUND_SCHOOL_FAA_REFERENCES,
-  GROUND_SCHOOL_READING_ASSIGNMENTS,
+  GROUND_SCHOOL_READING_PLANS,
   type GroundSchoolReferenceRole,
   type GroundSchoolReferenceTier,
 } from '@/lib/ground-school/materials';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
+import type { GroundSchoolCourseId } from '@/types';
 
 interface GroundSchoolMaterialsSectionProps {
   copy: GroundSchoolCopy;
+  courseId?: GroundSchoolCourseId;
 }
 
 const REFERENCE_TIERS: readonly GroundSchoolReferenceTier[] = [
@@ -30,8 +33,16 @@ const ROLE_BADGE_VARIANT: Record<GroundSchoolReferenceRole, NonNullable<BadgePro
   reference: 'slate',
 };
 
-export function GroundSchoolMaterialsSection({ copy }: GroundSchoolMaterialsSectionProps) {
-  const [activeTier, setActiveTier] = useState<GroundSchoolReferenceTier>('private');
+export function GroundSchoolMaterialsSection({ copy, courseId = 'ppl' }: GroundSchoolMaterialsSectionProps) {
+  const [activeTier, setActiveTier] = useState<GroundSchoolReferenceTier>(
+    GROUND_SCHOOL_COURSES[courseId].referenceTier
+  );
+
+  useEffect(() => {
+    setActiveTier(GROUND_SCHOOL_COURSES[courseId].referenceTier);
+  }, [courseId]);
+
+  const readingPlan = GROUND_SCHOOL_READING_PLANS[courseId];
   const visibleReferences = GROUND_SCHOOL_FAA_REFERENCES.filter((manual) => manual.tier === activeTier);
 
   return (
@@ -49,7 +60,7 @@ export function GroundSchoolMaterialsSection({ copy }: GroundSchoolMaterialsSect
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {GROUND_SCHOOL_READING_ASSIGNMENTS.map((assignment) => (
+        {readingPlan.map((assignment) => (
           <Card key={assignment.id} borderAccent="sky" className="flex min-w-0 flex-col justify-between gap-4 p-5">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">

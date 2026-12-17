@@ -10,15 +10,19 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { IntlText } from '@/components/ui/IntlText';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
+import { GROUND_SCHOOL_COURSE_IDS } from '@/lib/ground-school/constants';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import type { Language } from '@/lib/i18n/languages';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
+import type { GroundSchoolCourseId } from '@/types';
 import { formatGroundSchoolTuition } from './format-tuition';
 import { GroundSchoolStudentFields, type GroundSchoolStudentValues } from './GroundSchoolStudentFields';
 
 interface GroundSchoolCheckoutCardProps {
   copy: GroundSchoolCopy;
   language: Language;
+  courseId?: GroundSchoolCourseId;
+  onSelectCourse?: (courseId: GroundSchoolCourseId) => void;
 }
 
 const initialCheckoutState: GroundSchoolStudentValues = {
@@ -29,7 +33,12 @@ const initialCheckoutState: GroundSchoolStudentValues = {
   modality: 'hybrid',
 };
 
-export function GroundSchoolCheckoutCard({ copy, language }: GroundSchoolCheckoutCardProps) {
+export function GroundSchoolCheckoutCard({
+  copy,
+  language,
+  courseId = 'ppl',
+  onSelectCourse,
+}: GroundSchoolCheckoutCardProps) {
   const fieldId = useId();
   const consent = useBookingConsent();
   const [form, setForm] = useState<GroundSchoolStudentValues>(initialCheckoutState);
@@ -88,6 +97,7 @@ export function GroundSchoolCheckoutCard({ copy, language }: GroundSchoolCheckou
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          courseId,
           ...form,
           consent: {
             rulesAccepted: true,
@@ -122,7 +132,7 @@ export function GroundSchoolCheckoutCard({ copy, language }: GroundSchoolCheckou
     }
   };
 
-  const formattedTuition = formatGroundSchoolTuition(language);
+  const formattedTuition = formatGroundSchoolTuition(language, courseId);
 
   return (
     <Card
@@ -140,6 +150,28 @@ export function GroundSchoolCheckoutCard({ copy, language }: GroundSchoolCheckou
             </bdi>
           </div>
         </div>
+        {onSelectCourse && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label={copy.courseSelectorLabel}>
+            {GROUND_SCHOOL_COURSE_IDS.map((id) => {
+              const active = id === courseId;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSelectCourse(id)}
+                  className={`min-h-10 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'border-sky-400 bg-sky-500/20 text-white'
+                      : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-sky-400/60 hover:text-white'
+                  }`}
+                >
+                  <BidiText text={copy.courseTabs[id].tabLabel} />
+                </button>
+              );
+            })}
+          </div>
+        )}
         <h2 id="ground-school-checkout" className="text-pretty text-2xl font-bold tracking-tight text-white sm:text-3xl">
           {copy.checkoutTitle}
         </h2>

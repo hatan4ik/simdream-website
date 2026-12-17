@@ -110,6 +110,7 @@ export async function sendWorkshopInquiryEmail(
 }
 
 export interface GroundSchoolInquiryEmail {
+  courseId?: string;
   fullName: string;
   email: string;
   phone: string;
@@ -126,14 +127,17 @@ export async function sendGroundSchoolInquiryEmail(
     return { success: false, message: 'Ground School inquiry email delivery is unavailable.' };
   }
 
+  const courseCode = (inquiry.courseId || 'ppl').toUpperCase();
   const safeName = escapeHtml(inquiry.fullName);
   const safeEmail = escapeHtml(inquiry.email);
   const safePhone = escapeHtml(inquiry.phone);
+  const safeCourse = escapeHtml(courseCode);
   const safePathway = escapeHtml(inquiry.pathway);
   const safeModality = escapeHtml(inquiry.modality);
   const safeTopics = escapeHtml(inquiry.focusTopics || 'Not specified').replace(/\n/g, '<br>');
   const text = [
     'New SimDream Ground School Enrollment Inquiry',
+    `Course: ${courseCode}`,
     `Candidate: ${inquiry.fullName}`,
     `Email: ${inquiry.email}`,
     `Phone: ${inquiry.phone}`,
@@ -147,9 +151,9 @@ export async function sendGroundSchoolInquiryEmail(
     await sendSendgridMail({
       to: getContactInquiryRecipient(),
       from: defaultSenderEmail(),
-      subject: `[SimDream Ground School] ${inquiry.pathway.toUpperCase()} — ${inquiry.fullName}`,
+      subject: `[SimDream Ground School · ${courseCode}] ${inquiry.pathway.toUpperCase()} — ${inquiry.fullName}`,
       text,
-      html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Ground School Inquiry</h1><p><strong>Candidate:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}<br><strong>Pathway:</strong> ${safePathway}<br><strong>Format:</strong> ${safeModality}</p><p><strong>Focus Topics</strong><br>${safeTopics}</p></div>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Ground School Inquiry (${safeCourse})</h1><p><strong>Course:</strong> ${safeCourse}<br><strong>Candidate:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}<br><strong>Pathway:</strong> ${safePathway}<br><strong>Format:</strong> ${safeModality}</p><p><strong>Focus Topics</strong><br>${safeTopics}</p></div>`,
     });
     return { success: true, message: 'Ground School inquiry delivered.' };
   } catch {

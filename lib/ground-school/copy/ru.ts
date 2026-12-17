@@ -2,6 +2,24 @@ import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_RU: GroundSchoolCopy = {
   navLabel: 'Наземная школа',
+  courseSelectorLabel: 'Выберите трек наземной подготовки FAA',
+  courseTabs: {
+    ppl: {
+      tabLabel: 'Private Pilot (PPL · PAR)',
+      tabMeta: '8 недель · 60 ч · 16 уроков',
+      tabSummary: 'Все 17 глав PHAK для старта в авиации и подготовки к экзамену PAR.',
+    },
+    ifr: {
+      tabLabel: 'Instrument Rating (IFR · IRA)',
+      tabMeta: '6 недель · 50 ч · 12 уроков',
+      tabSummary: 'Полный курс IFH и IPH: заходы, зоны ожидания, разрешения и тест IRA.',
+    },
+    cpl: {
+      tabLabel: 'Commercial Pilot (CPL · CAX)',
+      tabMeta: '4 недели · 40 ч · 8 уроков',
+      tabSummary: 'Правила Part 119, сложные/высотные системы, манёвры и тест CAX.',
+    },
+  },
   heroBadge: 'НАЗЕМНАЯ ШКОЛА FAA PRIVATE PILOT · 8 НЕДЕЛЬ · 60 ЧАСОВ В КЛАССЕ',
   heroTitle: 'Наземная школа FAA Private Pilot и подготовка к экзамену',
   heroSubtitle:
@@ -223,4 +241,118 @@ export const GROUND_SCHOOL_COPY_RU: GroundSchoolCopy = {
   disclosureTitle: 'Важное раскрытие информации',
   disclosure:
     'Наземная школа — независимое образовательное обучение и подготовка к экзаменам. Это не сертифицированная FAA или EASA лётная школа, она не выдаёт сертификат пилота, рейтинг, официальный зачёт или результат экзамена и не гарантирует сдачу внешнего экзамена. Точные даты и расписание подтверждаются после регистрации.',
+  advancedTracks: {
+    ifr: {
+      heroBadge: 'НАЗЕМНАЯ ШКОЛА FAA INSTRUMENT RATING · 6 НЕДЕЛЬ · 50 ЧАСОВ В КЛАССЕ',
+      heroTitle: 'Наземная школа FAA Instrument Rating (IFR) и подготовка к IRA',
+      heroSubtitle:
+        '6-недельная программа (50 часов живых занятий, 12 уроков), выстроенная строго по всем 11 главам Instrument Flying Handbook (IFH, FAA-H-8083-15B), всем 6 главам Instrument Procedures Handbook (IPH, FAA-H-8083-16B), правилам Part 91 IFR и стандарту ACS.',
+      heroSecondaryCta: 'Силлабус на 6 недель (IFR)',
+      durationValue: '6 недель',
+      hoursValue: '50 часов занятий · 12 уроков',
+      tuitionNote: 'Полный 6-недельный курс IFR в шекелях (с НДС)',
+      learnBadge: 'ПЛАН IFR НА 6 НЕДЕЛЬ · IFH ГЛ. 1–11 И IPH ГЛ. 1–6',
+      learnTitle: 'Что вы освоите на курсе IFR',
+      learnSubtitle:
+        'Каждая неделя последовательно ведёт от пилотирования по приборам и правил IFR к маршрутным картам, зонам ожидания, заходам ILS/RNAV, обледенению и действиям при потере связи.',
+      learnPillars: [
+        {
+          weekTag: 'Неделя 1 · IFH гл. 1–3',
+          title: 'Правила IFR, допуск и пространственная дезориентация',
+          description: 'Требования 14 CFR 61.65, валютность 6 HITS, оборудование GRABCARD, иллюзии в IMC и управление рисками одного пилота.',
+        },
+        {
+          weekTag: 'Неделя 2 · IFH гл. 4–7',
+          title: 'Приборы, Glass Cockpit и сканирование по приборам',
+          description: 'Отказы пито-статики и гиро/AHRS, резервные режимы PFD, методика сканирования и вывод из сложных положений на частичной панели.',
+        },
+        {
+          weekTag: 'Неделя 3 · IFH гл. 9–10 · IPH гл. 1',
+          title: 'Навигация IFR, разрешения и вылеты (ODP/SID)',
+          description: 'VOR, DME, ILS, RNAV/WAAS GPS, формат разрешения CRAFT, градиенты набора, схемы ODP и SID.',
+        },
+        {
+          weekTag: 'Неделя 4 · IPH гл. 2–3',
+          title: 'Маршрутные карты, зоны ожидания и STAR',
+          description: 'Трассы малых высот, высоты MEA/MOCA/OROCA, входы в зону ожидания (прямой, параллельный, капля), STAR и стандартные развороты.',
+        },
+        {
+          weekTag: 'Неделя 5 · IPH гл. 4 · Погода',
+          title: 'Схемы заходов и опасные явления погоды в IFR',
+          description: 'Брифинг схем ILS и RNAV/VOR, минимумы 14 CFR 91.175, уход на второй круг, обледенение и встроенные грозы.',
+        },
+        {
+          weekTag: 'Неделя 6 · IFH гл. 8 и 11 · IPH гл. 5–6',
+          title: 'Маршрут IFR, потеря связи и подготовка к IRA',
+          description: 'Правило запасного 1-2-3, минимумы 600-2/800-2, резервы топлива (91.167), потеря связи AVEF/MEA (91.185) и стратегия IRA.',
+        },
+      ],
+      learnMoreNote:
+        'Опирается на Instrument Flying Handbook (FAA-H-8083-15B) и Instrument Procedures Handbook (FAA-H-8083-16B) в связке со стандартом Instrument Rating – Airplane ACS (FAA-S-ACS-8C).',
+      syllabusBadge: 'ПОЛНЫЙ СИЛЛАБУС IFR · IR1–IR12 · IFH И IPH',
+      syllabusTitle: 'Учебный план IFR на 6 недель (50 часов в классе)',
+      syllabusSubtitle:
+        '12 структурированных уроков (2 занятия в неделю) по всем главам IFH (1–11) и IPH (1–6), разбор реальных схем захода и практикум FAA IRA.',
+      syllabusAllFilter: 'Все 12 уроков (50 ч)',
+      materialsSubtitle:
+        '4-этапный план чтения IFR совпадает с уроками IR1–IR12 по IFH и IPH. Ниже официальные руководства FAA разделены по ступеням.',
+      checkoutTitle: 'Забронировать место на IFR и оплатить курс',
+      checkoutSubtitle:
+        'Заполните данные студента и подтвердите условия программы для перехода к защищённой оплате 6-недельного курса FAA Instrument Rating (50 часов).',
+      tuitionLabel: 'Полная стоимость курса IFR (6 недель)',
+      tuitionDetail:
+        'Итоговая цена в израильских шекелях с НДС (50 часов в классе, IR1–IR12, IFH гл. 1–11 и IPH гл. 1–6). Даты потока и формат подтверждаются после регистрации.',
+    },
+    cpl: {
+      heroBadge: 'НАЗЕМНАЯ ШКОЛА FAA COMMERCIAL PILOT · 4 НЕДЕЛИ · 40 ЧАСОВ В КЛАССЕ',
+      heroTitle: 'Наземная школа FAA Commercial Pilot (CPL) и подготовка к CAX',
+      heroSubtitle:
+        '4-недельная программа (40 часов живых занятий, 8 уроков) по стандарту Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), правилам 14 CFR Parts 61, 91 & 119 / AC 120-12A, сложным и высотным системам PHAK и коммерческим манёврам AFH.',
+      heroSecondaryCta: 'Силлабус на 4 недели (CPL)',
+      durationValue: '4 недели',
+      hoursValue: '40 часов занятий · 8 уроков',
+      tuitionNote: 'Полный 4-недельный курс CPL в шекелях (с НДС)',
+      learnBadge: 'ПЛАН CPL НА 4 НЕДЕЛИ · ACS-7B И PART 119',
+      learnTitle: 'Что вы освоите на курсе CPL',
+      learnSubtitle:
+        'Создан для пилотов с PPL, переходящих на коммерческий стандарт: правовые границы, сложные и высотные системы, коммерческие манёвры и уверенная сдача CAX.',
+      learnPillars: [
+        {
+          weekTag: 'Неделя 1 · 14 CFR 61/119 · PHAK гл. 7',
+          title: 'Права CPL, Part 119 и сложные системы самолёта',
+          description: 'Общественные и частные перевозки (AC 120-12A), аренда ВС, ВИШ, убираемое шасси, турбонаддув и многошинные электросистемы.',
+        },
+        {
+          weekTag: 'Неделя 2 · PHAK гл. 5 и 17 · AFH гл. 7, 10, 16',
+          title: 'Герметизация, кислород и коммерческие манёвры',
+          description: 'Наддув кабины, правила кислорода 14 CFR 91.211, высотная физиология, диаграммы Va/Vg, Chandelles, Lazy Eights и крутые спирали.',
+        },
+        {
+          weekTag: 'Неделя 3 · PHAK гл. 10–13 · Погода',
+          title: 'Сложная центровка, характеристики и высотная погода',
+          description: 'Смещение груза, % САХ (MAC), расчёт расхода на этапах, максимальная дальность (L/Dmax), струйные течения, CAT и опасные грозы.',
+        },
+        {
+          weekTag: 'Неделя 4 · PHAK гл. 15–16 · AFH гл. 9 и 18',
+          title: 'Коммерческая навигация, ЧС и подготовка к CAX',
+          description: 'Опорная высота (Eights on Pylons), класс A/RVSM и MEL (91.213), посадка Power-Off 180°, отчётность NTSB 830 и стратегия CAX.',
+        },
+      ],
+      learnMoreNote:
+        'Построен по стандарту Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), правилам 14 CFR Part 119 / AC 120-12A, продвинутым главам PHAK и коммерческим манёврам AFH.',
+      syllabusBadge: 'ПОЛНЫЙ СИЛЛАБУС CPL · CP1–CP8 · ACS-7B',
+      syllabusTitle: 'Учебный план CPL на 4 недели (40 часов в классе)',
+      syllabusSubtitle:
+        '8 интенсивных уроков (2 занятия в неделю) по коммерческим правилам, сложным и высотным системам, точным расчётам и стратегии FAA CAX.',
+      syllabusAllFilter: 'Все 8 уроков (40 ч)',
+      materialsSubtitle:
+        '4-недельный план чтения CPL напрямую соответствует урокам CP1–CP8 по ACS-7B, Part 119, PHAK и AFH. Ниже руководства FAA разделены по ступеням.',
+      checkoutTitle: 'Забронировать место на CPL и оплатить курс',
+      checkoutSubtitle:
+        'Заполните данные студента и подтвердите условия программы для перехода к защищённой оплате 4-недельного курса FAA Commercial Pilot (40 часов).',
+      tuitionLabel: 'Полная стоимость курса CPL (4 недели)',
+      tuitionDetail:
+        'Итоговая цена в израильских шекелях с НДС (40 часов в классе, CP1–CP8, Commercial ACS-7B и Part 119). Даты потока и формат подтверждаются после регистрации.',
+    },
+  },
 };
