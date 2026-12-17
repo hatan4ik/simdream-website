@@ -6,6 +6,7 @@ import {
   giftCertificateAmount,
   giftCertificatePackageById,
   giftCertificatePreviewCode,
+  giftCertificateValidityDateYmd,
   isGiftCertificateCode,
   parseGiftCertificateCodeDuration,
 } from '@/lib/catalog/gift-voucher-packages';
@@ -398,6 +399,9 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(parseGiftCertificateCodeDuration(code)).toBe(120);
     expect(parseGiftCertificateCodeDuration('WINGMAN-ABCD1234')).toBeNull();
     expect(giftCertificatePackageIdForWixProduct(WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-grand-120']!)).toBe('pkg-grand-120');
+    expect(giftCertificateValidityDateYmd(new Date('2026-12-17T10:00:00Z'))).toBe('2028-12-17');
+    expect(giftCertificateValidityDateYmd(new Date('2028-02-29T10:00:00Z'))).toBe('2030-02-28');
+    expect(giftCertificateValidityDateYmd(new Date('2026-12-17T22:30:00Z'))).toBe('2028-12-18');
 
     for (const [packageId, language, expected] of [
       ['pkg-discovery-30', undefined, 'https://www.simdream.co.il/book?package=discovery-30&code=SDGC-30-ABCD2345'],
