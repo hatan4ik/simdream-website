@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.83.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.83.0) — 2026-12-17
+
+#### Features
+
+- **gifts,wix:** price-locked Wix Coupons V2 gift certificates (30/60/90/120m), SDGC-* flow & /gifts UI (#738) (99d4ea7)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.83.0).
+
 ### [v1.82.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.82.2) — 2026-12-17
 
 #### Bug Fixes
