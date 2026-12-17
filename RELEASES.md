@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.85.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.85.0) — 2026-12-17
+
+#### Features
+
+- **ground-school:** align syllabus to PHAK Ch. 1–17, tier FAA library by rating, and polish 7-locale FAA copy (#749) (bde9c4c)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.85.0).
+
 ### [v1.84.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.84.1) — 2026-12-17
 
 #### Bug Fixes
