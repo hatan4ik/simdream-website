@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import { getBearerToken as extractBearerToken, requireVerifiedMember } from '@/lib/auth/request-auth';
 import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { throttleRequest } from '@/lib/security/throttle';
+import {
+  listMemberGiftCertificates,
+  toMemberGiftCertificateVouchers,
+} from '@/lib/wix/gift-certificate-fulfillment';
 import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { listMemberWixLoyaltyCoupons } from '@/lib/wix/loyalty-coupon-convert';
@@ -41,7 +45,7 @@ export async function GET(request: Request) {
     const memberAccessToken = extractBearerToken(request);
 
     const snapshot = await resolveMemberCrewClubSnapshot(authenticated);
-    const [referral, vouchers, giftCards] = await Promise.all([
+    const [referral, loyaltyVouchers, giftCards, giftCertificates] = await Promise.all([
       includeReferral
         ? getMemberWingmanReferralStatus({
             memberId: authenticated.id,
@@ -59,7 +63,14 @@ export async function GET(request: Request) {
       includeVouchers && authenticated.email
         ? listMemberLoyaltyGiftCards(authenticated.email).catch(() => [])
         : Promise.resolve([]),
+      includeVouchers
+        ? listMemberGiftCertificates({
+            contactId: authenticated.contactId,
+            email: authenticated.email,
+          })
+        : Promise.resolve([]),
     ]);
+    const vouchers = [...toMemberGiftCertificateVouchers(giftCertificates), ...loyaltyVouchers];
     const nextGiftCardEligibleAt = null;
 
     return NextResponse.json(
@@ -67,7 +78,7 @@ export async function GET(request: Request) {
         enabled: true,
         ...snapshot,
         ...(referral ? { referral } : {}),
-        ...(includeVouchers ? { vouchers, giftCards, nextGiftCardEligibleAt } : {}),
+        ...(includeVouchers ? { vouchers, giftCards, giftCertificates, nextGiftCardEligibleAt } : {}),
       },
       { headers: PRIVATE_NO_STORE }
     );

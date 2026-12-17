@@ -21,8 +21,11 @@ import {
   WIX_GIFT_CARDS_APP_ID,
   WIX_GIFT_CARD_PRODUCT_ID,
   WIX_GIFT_CARD_VARIANT_IDS,
+  WIX_STORES_APP_ID,
   wixGiftCardVariantIdFor,
+  wixGiftCertificateProductIdFor,
 } from './catalog';
+import { encodeGiftCertificateOrderNote } from './gift-certificate-fulfillment';
 
 export {
   WIX_GIFT_CARDS_APP_ID,
@@ -194,9 +197,59 @@ export async function createWixGiftCardCheckout(
   const senderPhone = requireWixCheckoutPhone(input.senderPhone);
 
   const resolvedAmountIls = matchedPkg ? giftCertificateAmount(matchedPkg) : input.amountIls;
+
+  const baseConsentNote = input.consent
+    ? buildWixConsentNote({
+        language: input.consent.language,
+        confirmedAtIso: input.consent.acceptedAt,
+        birthday: null,
+      })
+    : undefined;
+
+  // Product 1 — Flight Gift Certificate (30/60/90/120m): sold via dedicated Wix Stores V1 product;
+  // ORDER_PAID mints a single-use, 2-year, 100%-off package-scoped Wix Coupon V2 (SDGC-<DUR>-<8-CHAR>).
+  if (matchedPkg) {
+    const certProductId = wixGiftCertificateProductIdFor(matchedPkg.id);
+    if (!certProductId) {
+      throw new CheckoutError('This flight gift certificate is temporarily unavailable.');
+    }
+    const encodedGiftMeta = encodeGiftCertificateOrderNote({
+      packageId: matchedPkg.id as 'pkg-discovery-30' | 'pkg-captain-60' | 'pkg-ultimate-90' | 'pkg-grand-120',
+      designId: input.certificateDesignId ?? 'skyline',
+      hidePrice: Boolean(input.hidePrice),
+      language: input.consent?.language,
+      recipientName: input.recipientName,
+      recipientEmail: input.recipientEmail,
+      senderName: input.senderName,
+      senderEmail: input.senderEmail,
+      personalMessage: input.personalMessage,
+    });
+    const combinedNote = baseConsentNote
+      ? `${baseConsentNote} | ${encodedGiftMeta}`.slice(0, 1_000)
+      : encodedGiftMeta.slice(0, 1_000);
+
+    const { cartId, url } = await createWixCartHostedCheckout({
+      catalogItems: [wixCatalogLineItem(WIX_STORES_APP_ID, certProductId)],
+      customer: {
+        fullName: input.senderName,
+        email: input.senderEmail,
+        phone: senderPhone,
+        birthDate: input.senderBirthDate,
+        note: combinedNote,
+      },
+      requireCustomerPatch: true,
+      logTag: '[wix:gift-certificates]',
+      cartCreateErrorMessage: 'Wix did not create a gift certificate checkout cart.',
+      insecureUrlErrorMessage: 'Wix did not return a secure checkout URL for the gift certificate.',
+    });
+
+    return { kind: 'wix', url, cartId, variantId: null, amountIls: resolvedAmountIls };
+  }
+
+  // Product 2 — Digital Gift Card (open NIS balance, ₪50–₪1,000): native Wix Gift Cards V1.
   const { productId, variantId } = await resolveWixGiftCardVariant({
     amountIls: resolvedAmountIls,
-    giftCardDesignId: matchedPkg ? undefined : input.giftCardDesignId,
+    giftCardDesignId: input.giftCardDesignId,
   });
 
   const deliveryEmail = (input.recipientEmail || '').trim() || input.senderEmail.trim();
@@ -210,22 +263,6 @@ export async function createWixGiftCardCheckout(
     catalogOptions.message = input.personalMessage.trim();
   }
 
-  const baseConsentNote = input.consent
-    ? buildWixConsentNote({
-        language: input.consent.language,
-        confirmedAtIso: input.consent.acceptedAt,
-        birthday: null,
-      })
-    : undefined;
-  const certificateMeta =
-    matchedPkg && (input.certificateDesignId || input.hidePrice)
-      ? `Boarding pass: ${input.certificateDesignId ?? 'skyline'}${input.hidePrice ? ' (hide price)' : ''}`
-      : undefined;
-  const consentNote =
-    baseConsentNote && certificateMeta
-      ? `${baseConsentNote} | ${certificateMeta}`
-      : baseConsentNote ?? certificateMeta;
-
   const { cartId, url } = await createWixCartHostedCheckout({
     catalogItems: [wixCatalogLineItem(WIX_GIFT_CARDS_APP_ID, productId, catalogOptions)],
     customer: {
@@ -233,9 +270,9 @@ export async function createWixGiftCardCheckout(
       email: input.senderEmail,
       phone: senderPhone,
       birthDate: input.senderBirthDate,
-      note: consentNote,
+      note: baseConsentNote,
     },
-    requireCustomerPatch: Boolean(consentNote),
+    requireCustomerPatch: Boolean(baseConsentNote),
     logTag: '[wix:gift-cards]',
     cartCreateErrorMessage: 'Wix did not create a gift card checkout cart.',
     insecureUrlErrorMessage: 'Wix did not return a secure checkout URL for the gift card.',
@@ -254,8 +291,8 @@ export interface GiftCardVariantMismatch {
 
 /**
  * Verifies that the live Wix Gift Card product exists and carries all 7
- * signature design preset variants (50–1000 ILS) plus every public gift
- * certificate package amount (450, 690, 850, 1590 ILS).
+ * signature design preset variants (50–1000 ILS). Flight Gift Certificates
+ * (30/60/90/120m) are sold via dedicated Wix Stores V1 products (`WIX_GIFT_CERTIFICATE_PRODUCT_IDS`).
  */
 export function reconcileGiftCardProduct(
   products: readonly WixGiftCardProduct[]
@@ -276,19 +313,12 @@ export function reconcileGiftCardProduct(
   }
 
   const mismatches: GiftCardVariantMismatch[] = [];
-  const requiredVariants: Array<{ label: string; amountIls: number; expectedVariantId: string | null }> = [
-    ...GIFT_CARD_DESIGNS.map((design) => ({
+  const requiredVariants: Array<{ label: string; amountIls: number; expectedVariantId: string | null }> =
+    GIFT_CARD_DESIGNS.map((design) => ({
       label: design.id,
       amountIls: design.amountIls,
       expectedVariantId: design.wixVariantId,
-    })),
-    ...GIFT_CERTIFICATE_PACKAGE_IDS.flatMap((packageId) => {
-      const pkg = giftCertificatePackageById(packageId);
-      if (!pkg) return [];
-      const amountIls = giftCertificateAmount(pkg);
-      return [{ label: packageId, amountIls, expectedVariantId: wixGiftCardVariantIdFor(amountIls) }];
-    }),
-  ];
+    }));
 
   for (const spec of requiredVariants) {
     const byId = spec.expectedVariantId

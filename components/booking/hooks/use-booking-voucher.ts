@@ -1,6 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import {
+  isGiftCertificateCode,
+  parseGiftCertificateCodeDuration,
+} from '@/lib/catalog/gift-voucher-packages';
 import { formatCurrency } from '@/lib/utils';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
@@ -117,7 +121,12 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     if (application.kind === 'not-eligible') {
       setDraft(application.draft);
       setVoucherDiscount(application.draft.giftCardCreditIls ?? 0);
-      setVoucherError(copy.wixCouponNotEligible);
+      const certDuration = parseGiftCertificateCodeDuration(code);
+      setVoucherError(
+        certDuration
+          ? `${copy.wixCouponNotEligible} (${certDuration}m)`
+          : copy.wixCouponNotEligible
+      );
       return;
     }
 
@@ -179,19 +188,25 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
 
     try {
       if (canUseWixNativeCheckout) {
-        if (couponBlockedByOffer && wixCheckoutCodeKind === 'coupon') {
+        // Flight Gift Certificates (`SDGC-*`) are package-scoped Wix Coupons V2; auto-route
+        // even if the buyer left the Gift Card tab active so redemption never dead-ends.
+        const effectiveKind: WixCheckoutCodeKind = isGiftCertificateCode(code) ? 'coupon' : wixCheckoutCodeKind;
+        if (effectiveKind !== wixCheckoutCodeKind) {
+          setWixCheckoutCodeKind(effectiveKind);
+        }
+        if (couponBlockedByOffer && effectiveKind === 'coupon') {
           setVoucherError(couponBlockedMessage);
           return;
         }
         if (!pilotName.trim() || !pilotEmail.trim() || !pilotPhone.trim()) {
           setVoucherError(
-            wixCheckoutCodeKind === 'gift-card'
+            effectiveKind === 'gift-card'
               ? copy.wixGiftCardNeedsPilotDetails
               : copy.wixCouponNeedsPilotDetails
           );
           return;
         }
-        if (wixCheckoutCodeKind === 'gift-card') {
+        if (effectiveKind === 'gift-card') {
           await applyGiftCardToCurrentCheckout(code);
         } else {
           await applyCouponToCurrentCheckout(code);

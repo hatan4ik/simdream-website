@@ -9,7 +9,7 @@ export const GIFT_CERTIFICATE_PACKAGE_IDS = [
   'pkg-discovery-30',
   'pkg-captain-60',
   'pkg-ultimate-90',
-  'pkg-assessment-prep-120',
+  'pkg-grand-120',
 ] as const;
 
 export type GiftCertificatePackageId = (typeof GIFT_CERTIFICATE_PACKAGE_IDS)[number];
@@ -36,6 +36,34 @@ if (!defaultGiftCertificatePackage) {
 }
 
 export const DEFAULT_GIFT_CERTIFICATE_AMOUNT = giftCertificateAmount(defaultGiftCertificatePackage);
+
+/** Preview boarding-pass code matching the live Wix Coupons V2 format (`SDGC-<DUR>-<8-CHAR>`). */
+export function giftCertificatePreviewCode(durationMinutes: number | undefined): string {
+  const dur = durationMinutes && Number.isFinite(durationMinutes) ? Math.round(durationMinutes) : 60;
+  return `SDGC-${dur}-PREVIEW`;
+}
+
+/** Extracts the embedded flight duration (`30|60|90|120`) from an `SDGC-<DUR>-<8-CHAR>` code. */
+export function parseGiftCertificateCodeDuration(rawCode: string): number | null {
+  const match = /^SDGC-(30|60|90|120)-[A-Z0-9]{6,12}$/i.exec(rawCode.trim());
+  return match ? Number(match[1]) : null;
+}
+
+/** True when a customer-entered code follows SimDream's Flight Gift Certificate prefix (`SDGC-`). */
+export function isGiftCertificateCode(rawCode: string): boolean {
+  return /^SDGC-/i.test(rawCode.trim());
+}
+
+/** Resolves the Flight Gift Certificate package ID from a duration embedded in an `SDGC-*` code. */
+export function giftCertificatePackageIdForDuration(durationMinutes: number): GiftCertificatePackageId | null {
+  switch (durationMinutes) {
+    case 30: return 'pkg-discovery-30';
+    case 60: return 'pkg-captain-60';
+    case 90: return 'pkg-ultimate-90';
+    case 120: return 'pkg-grand-120';
+    default: return null;
+  }
+}
 
 /**
  * Applies the canonical certificate order to either the source catalogue or its

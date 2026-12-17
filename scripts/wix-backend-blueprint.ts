@@ -15,7 +15,6 @@ import {
   PROMO_LEDGER_COLLECTION_ID,
 } from '@/lib/wix/promo-traceability-schema';
 import {
-  GIFT_CERTIFICATE_PRESET_SPECS,
   WIX_BACKEND_BLUEPRINT,
   type WixPricingPlanBlueprintSpec,
 } from './wix-backend-blueprint-spec';
@@ -238,22 +237,13 @@ export function planWixBackendProvisioning(
     title: string;
     amountIls: number;
     expectedWixId: string | null;
-  }> = [
-    ...WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants.map((spec) => ({
-      key: spec.designId,
-      localId: `gift-card-${spec.designId}-${spec.amountIls}`,
-      title: `Gift Card ${spec.designId} (₪${spec.amountIls})`,
-      amountIls: spec.amountIls,
-      expectedWixId: spec.wixVariantId,
-    })),
-    ...GIFT_CERTIFICATE_PRESET_SPECS.map((spec) => ({
-      key: spec.packageId,
-      localId: `gift-card-${spec.packageId}-${spec.amountIls}`,
-      title: `Gift Certificate ${spec.packageId} (₪${spec.amountIls})`,
-      amountIls: spec.amountIls,
-      expectedWixId: spec.wixVariantId || null,
-    })),
-  ];
+  }> = WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants.map((spec) => ({
+    key: spec.designId,
+    localId: `gift-card-${spec.designId}-${spec.amountIls}`,
+    title: `Gift Card ${spec.designId} (₪${spec.amountIls})`,
+    amountIls: spec.amountIls,
+    expectedWixId: spec.wixVariantId,
+  }));
 
   const giftCardItems: WixProvisionPlanItem[] = requiredGiftCardVariants.map((spec) => {
     const mismatches = giftCardMismatches.filter(

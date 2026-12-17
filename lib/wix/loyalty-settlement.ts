@@ -8,8 +8,25 @@ import type { SimulatorPackage } from '@/types';
 import { findClaimFieldValue } from './birthday-coupon-validation';
 import { verifyPromotionClaimForSettlement, type VerifiedPromotionClaim } from './birthday-pricing-claim';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
-import { packageIdForWixService, subscriptionPassIdForWixPlan, WIX_ADDON_PRODUCT_IDS, WIX_GIFT_CARD_PRODUCT_ID } from './catalog';
-import { adjustWixLoyaltyPoints, computeCrewClubRankState, ensureWixLoyaltyAccountRevision, formatTaggedLoyaltyDescription, getOrCreateWixLoyaltyAccountByContactId, getWixLoyaltyAccountByContactId } from './loyalty';
+import {
+  packageIdForWixService,
+  subscriptionPassIdForWixPlan,
+  WIX_ADDON_PRODUCT_IDS,
+  WIX_GIFT_CARD_PRODUCT_ID,
+  WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
+} from './catalog';
+import {
+  fulfillGiftCertificateOrderPaid,
+  revokeGiftCertificateOrderReversed,
+} from './gift-certificate-fulfillment';
+import {
+  adjustWixLoyaltyPoints,
+  computeCrewClubRankState,
+  ensureWixLoyaltyAccountRevision,
+  formatTaggedLoyaltyDescription,
+  getOrCreateWixLoyaltyAccountByContactId,
+  getWixLoyaltyAccountByContactId,
+} from './loyalty';
 import { isUnappliedLoyaltyClaim } from './loyalty-claim-pricing';
 import { extractResolvedHoldIds, recordSettledLoyaltyHold } from './loyalty-hold-reconcile';
 import { fetchMember24mRankHistory, isBookingPaidWithPlan, resolveExtendedBookingPaidPriceIls } from './loyalty-rank-history';
@@ -19,7 +36,11 @@ import { recordOrderPaidTraceability, recordOrderReversedTraceability } from './
 import { bookingAdditionalFieldSchema, extendedBookingWithOrderSchema } from './schemas';
 
 const MINIMUM_CLAIM_SECRET_BYTES = 32;
-const NON_BOOKING_CATALOG_IDS: ReadonlySet<string> = new Set([WIX_GIFT_CARD_PRODUCT_ID, ...Object.values(WIX_ADDON_PRODUCT_IDS)]);
+const NON_BOOKING_CATALOG_IDS: ReadonlySet<string> = new Set([
+  WIX_GIFT_CARD_PRODUCT_ID,
+  ...Object.values(WIX_GIFT_CERTIFICATE_PRODUCT_IDS),
+  ...Object.values(WIX_ADDON_PRODUCT_IDS),
+]);
 
 const bookingServiceSchema = extendedBookingWithOrderSchema;
 
@@ -159,6 +180,8 @@ async function resolveBookingServiceIds(bookingIds: readonly string[]): Promise<
 /** Settles a paid Wix eCom order against Crew Club (holds, No Double Discounts, single flights, Flight Tracks). */
 export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, options: LoyaltySettlementOptions = {}): Promise<LoyaltyPaidSettlementResult> {
   const now = options.now ?? new Date();
+  // Fulfill any Flight Gift Certificate Stores line items first (including guest buyers without a contactId).
+  await fulfillGiftCertificateOrderPaid(event, now);
   const finalize = async (result: LoyaltyPaidSettlementResult, claims: readonly VerifiedPromotionClaim[] = [], bookingId?: string) => {
     await recordOrderPaidTraceability({ event, claims, ...(bookingId ? { bookingId } : {}), now });
     return result;
@@ -305,6 +328,8 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
 
 /** Reverses loyalty ledger effects on order cancel/refund (restores spent holds, revokes earned credits up to balance). */
 export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: LoyaltySettlementOptions = {}): Promise<LoyaltyReverseSettlementResult> {
+  // Revoke any unredeemed Flight Gift Certificate coupons minted for this refunded/cancelled order first.
+  await revokeGiftCertificateOrderReversed(event, options.now);
   const contactId = event.contactId?.trim();
   if (!contactId) { await recordOrderReversedTraceability(event, options.now); return { action: 'ignored-no-contact', restoredIls: 0, revokedIls: 0 }; }
 

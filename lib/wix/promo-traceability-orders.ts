@@ -25,6 +25,8 @@ interface OrderGiftCardPayment {
 const WIX_ECOM_ORDER_PAYMENTS_BASE_URL = 'https://www.wixapis.com/ecom/v1/payments/orders';
 const WINGMAN_CODE_RE = /^WINGMAN-/i;
 const WINGMAN_NAME_REF_RE = /Wingman ref:([A-Za-z0-9_-]+)/i;
+const GIFT_CERTIFICATE_CODE_RE = /^SDGC-/i;
+const GIFT_CERTIFICATE_NAME_RE = /^Gift Cert \d+m/i;
 const LOYALTY_VOUCHER_CODE_RE = /^CREW-/i;
 const LOYALTY_VOUCHER_NAME_RE = /crew club|loyalty|voucher/i;
 
@@ -99,6 +101,9 @@ function classifyCoupon(coupon: WixOrderWebhookAppliedCoupon): { instrumentKind:
   const refMatch = coupon.name ? WINGMAN_NAME_REF_RE.exec(coupon.name) : null;
   if (WINGMAN_CODE_RE.test(coupon.code) || refMatch?.[1]) {
     return { instrumentKind: 'WINGMAN_REFERRAL', ...(refMatch?.[1] ? { referrerContactId: refMatch[1].trim() } : {}) };
+  }
+  if (GIFT_CERTIFICATE_CODE_RE.test(coupon.code) || (coupon.name && GIFT_CERTIFICATE_NAME_RE.test(coupon.name))) {
+    return { instrumentKind: 'GIFT_CERTIFICATE' };
   }
   if (LOYALTY_VOUCHER_CODE_RE.test(coupon.code) || (coupon.name && LOYALTY_VOUCHER_NAME_RE.test(coupon.name))) {
     return { instrumentKind: 'LOYALTY_VOUCHER' };

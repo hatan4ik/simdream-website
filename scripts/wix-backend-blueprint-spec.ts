@@ -8,11 +8,6 @@ import {
   MIN_GIFT_VOUCHER_AMOUNT_ILS,
   type GiftCardDesignId,
 } from '@/lib/catalog/gift-card-designs';
-import {
-  GIFT_CERTIFICATE_PACKAGE_IDS,
-  giftCertificateAmount,
-  giftCertificatePackageById,
-} from '@/lib/catalog/gift-voucher-packages';
 import { getReservedMinutesForFlight } from '@/lib/scheduler/kantorovich-engine';
 import {
   WIX_GIFT_CARDS_APP_ID,
@@ -160,14 +155,8 @@ const SIGNATURE_GIFT_CARD_VARIANTS: readonly WixGiftCardSignatureVariantSpec[] =
     wixMediaId: design.wixMediaId,
   }));
 
-export const GIFT_CERTIFICATE_PRESET_SPECS = GIFT_CERTIFICATE_PACKAGE_IDS.flatMap((packageId) => {
-  const pkg = giftCertificatePackageById(packageId);
-  const amountIls = pkg ? giftCertificateAmount(pkg) : null;
-  return amountIls === null ? [] : [{ packageId, amountIls, wixVariantId: wixGiftCardVariantIdFor(amountIls) ?? '' }];
-});
-
 const ALL_PRESET_GIFT_CARD_VARIANTS: readonly WixGiftCardPresetVariantSpec[] = [
-  ...new Set([...Object.keys(WIX_GIFT_CARD_VARIANT_IDS).map(Number), ...GIFT_CERTIFICATE_PRESET_SPECS.map((s) => s.amountIls)]),
+  ...new Set(Object.keys(WIX_GIFT_CARD_VARIANT_IDS).map(Number)),
 ]
   .map((amountIls) => {
     const matchingDesign = GIFT_CARD_DESIGNS.find((design) => design.amountIls === amountIls);
