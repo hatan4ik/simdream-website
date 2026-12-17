@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current suite baseline on `main` (`a7b85fc7`, post-`v1.80.3` live Staging Run `49921991574` + Wave-11 Must-Fix PRs `#649`/`#650`/`#652`/`#661`/`#662`/`#676`/`#687`/`#702`/`#705`/`#708`/`#710`/`#712`/`#713`/`#714`/`#718`/`#721`/`#724`/`#727`): **84** Vitest `*.test.ts` files (`73` unit + `7` integration + `3` security + `1` reliability; **`2,643` tests**, `41s`–`1m14s` CI quality job, **`96.06%` lines / `86.83%` branches** incl. `wix-apps/` coverage) and **26** Playwright `*.spec.ts` files (`14` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current suite baseline on `main` (`358e8b84`, post-`v1.82.0` live Staging Run `49973969529` + Wave-12 PRs `#649`/`#650`/`#652`/`#661`/`#662`/`#676`/`#687`/`#702`/`#705`/`#708`/`#710`/`#712`/`#713`/`#714`/`#718`/`#721`/`#724`/`#727`/`#730`/`#735`/`#736`/`#737`/`#740`/`#741`): **77** Vitest `*.test.ts` files (`67` unit + `6` integration + `3` security + `1` reliability; **`2,511` tests**, `41s`–`1m14s` CI quality job, **`96.34%` lines / `87.31%` branches** incl. `wix-apps/` coverage) and **25** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
