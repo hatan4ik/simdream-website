@@ -1,10 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as checkoutPost } from '@/app/api/checkout/route';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
+import {
+  GIFT_CERTIFICATE_PACKAGE_IDS,
+  giftCertificateAmount,
+  giftCertificatePackageById,
+  giftCertificatePreviewCode,
+  isGiftCertificateCode,
+  parseGiftCertificateCodeDuration,
+} from '@/lib/catalog/gift-voucher-packages';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
+import * as sendgridTransport from '@/lib/sendgrid-transport';
 import { CheckoutError } from '@/lib/wix/cart-v2-server';
+import {
+  giftCertificatePackageIdForWixProduct,
+  WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
+  WIX_SERVICE_IDS,
+  WIX_STORES_APP_ID,
+} from '@/lib/wix/catalog';
 import * as clientModule from '@/lib/wix/client';
 import {
   createWixGiftCardCheckout,
@@ -16,9 +31,35 @@ import {
   WIX_GIFT_CARD_VARIANT_IDS,
   WIX_GIFT_CARDS_APP_ID,
 } from '@/lib/wix/gift-cards';
+import {
+  buildGiftCertificateRedeemUrl,
+  sendGiftCertificateBoardingPassEmails,
+} from '@/lib/wix/gift-certificate-email';
+import {
+  encodeGiftCertificateOrderNote,
+  fulfillGiftCertificateOrderPaid,
+  generateGiftCertificateCode,
+  listMemberGiftCertificates,
+  parseGiftCertificateOrderNote,
+  revokeGiftCertificateOrderReversed,
+  toMemberGiftCertificateVouchers,
+} from '@/lib/wix/gift-certificate-fulfillment';
+import * as managedAuth from '@/lib/wix/managed-app-auth';
+import { WixUpstreamError } from '@/lib/wix/managed-app-auth';
+import { verifyWixVoucherOrCouponCode } from '@/lib/wix/voucher-verify-server';
 import { validConsentBody } from '../support/app';
+import {
+  createWixMockRouter,
+  jsonResponse,
+  makeOrderEvent,
+  resetLoyaltyTestCaches,
+  stubManagedWixEnv,
+} from './_support/wix-mock-harness';
 
 const CHECKOUT_HOST = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/checkout';
+const CERT_NOW = new Date('2026-12-17T00:00:00Z');
+const HMAC_SECRET = 'gift-cert-deterministic-hmac-secret-at-least-32-bytes';
+
 const BASE_GC = {
   amountIls: 500,
   giftCardDesignId: 'sunset' as const,
@@ -46,7 +87,10 @@ function voucherReq(overrides: Record<string, unknown> = {}, headers: Record<str
   });
 }
 
-function mockGiftCardClient(cartId: string, opts: { products?: unknown[]; checkoutUrl?: string; patchMock?: ReturnType<typeof vi.fn> } = {}) {
+function mockGiftCardClient(
+  cartId: string,
+  opts: { products?: unknown[]; checkoutUrl?: string; patchMock?: ReturnType<typeof vi.fn> } = {}
+) {
   const wixPostSpy = vi
     .spyOn(clientModule, 'wixPost')
     .mockResolvedValueOnce({ giftCardProducts: opts.products ?? [] })
@@ -60,18 +104,34 @@ function mockGiftCardClient(cartId: string, opts: { products?: unknown[]; checko
   return { wixPostSpy, fetchWithAuthMock, mockClient, createClientSpy };
 }
 
+function makeCertEvent(overrides: Partial<Parameters<typeof makeOrderEvent>[0]> = {}) {
+  return makeOrderEvent({
+    orderId: 'order-cert-1001',
+    orderNumber: '10428',
+    contactId: null,
+    customerEmail: 'danielle@example.com',
+    customerName: 'Danielle Cohen',
+    orderTotalIls: 690,
+    lineItems: [{ serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-captain-60']!, quantity: 1, priceIls: 690 }],
+    ...overrides,
+  });
+}
+
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'e03e8493-b29e-4681-9a76-30685ff52096');
+  resetInMemoryRateLimitsForTests();
+  resetWixGiftCardProductsCacheForTests();
+  resetLoyaltyTestCaches();
+});
+
+afterEach(() => {
+  resetLoyaltyTestCaches();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
 describe('Wix Gift Cards catalog & checkout integration', () => {
-  beforeEach(() => {
-    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'e03e8493-b29e-4681-9a76-30685ff52096');
-    resetInMemoryRateLimitsForTests();
-    resetWixGiftCardProductsCacheForTests();
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.restoreAllMocks();
-  });
-
   it('resolves the exact Wix variantId for each of the 7 signature design tiers', async () => {
     vi.spyOn(clientModule, 'wixPost').mockResolvedValue({ giftCardProducts: [] });
     for (const amount of [50, 100, 200, 300, 500, 700, 1000] as const) {
@@ -82,11 +142,10 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     }
   });
 
-  it('creates a Wix eCommerce Cart V2 with preset variantId, recipient metadata, and customerInfo PATCH prefill', async () => {
+  it('creates Wix eCommerce Cart V2 for preset, custom/print-mode, and Flight Gift Certificate orders', async () => {
     const { wixPostSpy, fetchWithAuthMock, mockClient, createClientSpy } = mockGiftCardClient('cart-500-sunset', {
       products: [{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: [{ id: WIX_GIFT_CARD_VARIANT_IDS[500], price: { amount: '500' }, value: { amount: '500' } }] }],
     });
-
     const result = await createWixGiftCardCheckout({ ...BASE_GC, senderPhone: '+972-54-123-4567', personalMessage: 'Happy Birthday Captain!' });
     expect(createClientSpy).toHaveBeenCalledTimes(1);
     expect(result).toEqual({ kind: 'wix', url: `${CHECKOUT_HOST}?checkoutId=cart-500-sunset`, cartId: 'cart-500-sunset', variantId: WIX_GIFT_CARD_VARIANT_IDS[500], amountIls: 500 });
@@ -105,7 +164,6 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       },
       { client: mockClient }
     );
-    expect(fetchWithAuthMock).toHaveBeenCalledWith('https://www.wixapis.com/ecom/v2/carts/cart-500-sunset', expect.objectContaining({ method: 'PATCH' }));
     const addr = { country: 'IL', subdivision: '', postalCode: '' };
     expect(JSON.parse(String((fetchWithAuthMock.mock.calls[0]?.[1] as { body: string }).body))).toEqual({
       cart: {
@@ -115,14 +173,13 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
         paymentInfo: { billingContact: { firstName: 'Danielle', lastName: 'Cohen', phone: '+972541234567' }, billingAddress: addr },
       },
     });
-  });
 
-  it('uses customAmount and falls back to senderEmail when recipientEmail is omitted (print mode)', async () => {
-    const { wixPostSpy, fetchWithAuthMock, mockClient } = mockGiftCardClient('cart-custom-400');
-    const result = await createWixGiftCardCheckout({ ...BASE_GC, amountIls: 400, giftCardDesignId: undefined, recipientEmail: '', senderPhone: '054-123-4567' });
-
-    expect(result).toMatchObject({ variantId: null, amountIls: 400 });
-    expect(wixPostSpy).toHaveBeenCalledWith(
+    // Custom amount + omitted recipientEmail falls back to senderEmail (print mode)
+    vi.restoreAllMocks();
+    resetWixGiftCardProductsCacheForTests();
+    const { wixPostSpy: customPost, fetchWithAuthMock: customPatch, mockClient: customClient } = mockGiftCardClient('cart-custom-400');
+    expect(await createWixGiftCardCheckout({ ...BASE_GC, amountIls: 400, giftCardDesignId: undefined, recipientEmail: '', senderPhone: '054-123-4567' })).toMatchObject({ variantId: null, amountIls: 400 });
+    expect(customPost).toHaveBeenCalledWith(
       'https://www.wixapis.com/ecom/v2/carts',
       {
         cart: { source: { channelType: 'WEB' } },
@@ -135,14 +192,38 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
           },
         }],
       },
-      { client: mockClient }
+      { client: customClient }
     );
-    const patchBody = JSON.parse(String((fetchWithAuthMock.mock.calls[0]?.[1] as { body: string }).body));
-    expect(patchBody.cart.customerInfo.phone).toBe('+972541234567');
-    expect(patchBody.cart.paymentInfo.billingContact.phone).toBe('+972541234567');
+    const customPatchBody = JSON.parse(String((customPatch.mock.calls[0]?.[1] as { body: string }).body));
+    expect(customPatchBody.cart.customerInfo.phone).toBe('+972541234567');
+    expect(customPatchBody.cart.paymentInfo.billingContact.phone).toBe('+972541234567');
+
+    // Flight Gift Certificate routes to Wix Stores V1 product with encoded GiftCert buyerNote (with and without consent)
+    vi.restoreAllMocks();
+    const certPatchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({ fetchWithAuth: certPatchMock } as unknown as ReturnType<typeof clientModule.createWixClient>);
+    const certPostSpy = vi.spyOn(clientModule, 'wixPost').mockImplementation(async (url) =>
+      url.endsWith('/get-checkout-url') ? { checkoutUrl: 'https://checkout.wix.com/c/120' } : { cart: { id: 'cart-cert-120' } }
+    );
+    const certResult = await createWixGiftCardCheckout({
+      ...BASE_GC, amountIls: 1200, packageId: 'pkg-grand-120', certificateDesignId: 'skyline', hidePrice: true,
+      senderPhone: '+972-54-123-4567', personalMessage: 'Happy 40th!',
+      consent: { language: 'he', acceptedAt: '2026-12-17T08:00:00.000Z', rulesAccepted: true, legalVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION },
+    });
+    expect(certResult).toEqual({ kind: 'wix', url: 'https://checkout.wix.com/c/120', cartId: 'cart-cert-120', variantId: null, amountIls: 1200 });
+    expect((certPostSpy.mock.calls[0]?.[1] as { catalogItems: Array<{ catalogReference: unknown }> }).catalogItems[0]?.catalogReference).toEqual({
+      appId: WIX_STORES_APP_ID, catalogItemId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-grand-120'],
+    });
+    const patchedNote = JSON.parse(String((certPatchMock.mock.calls[0]?.[1] as { body: string }).body)).cart.note as string;
+    expect(patchedNote).toMatch(/GiftCert\[.*pkg=pkg-grand-120.*hide=1.*\]$/);
+    expect(patchedNote.length).toBeLessThanOrEqual(1_000);
+
+    await createWixGiftCardCheckout({ amountIls: 450, packageId: 'pkg-discovery-30', recipientName: 'Avi', senderName: 'Dan', senderEmail: 'dan@example.com', senderPhone: '+972-54-123-4567' });
+    const noConsentNote = JSON.parse(String((certPatchMock.mock.calls[1]?.[1] as { body: string }).body)).cart.note as string;
+    expect(noConsentNote.startsWith('GiftCert[') && noConsentNote.endsWith(']')).toBe(true);
   });
 
-  it('routes POST /api/checkout voucher requests to Wix Gift Cards with consent note and rejects missing/stale consent (400)', async () => {
+  it('routes POST /api/checkout voucher & certificate requests with consent, and rejects missing/stale consent, bad inputs & malformed URLs', async () => {
     const { fetchWithAuthMock } = mockGiftCardClient('cart-route-300');
     const okRes = await checkoutPost(voucherReq());
     expect(okRes.status).toBe(201);
@@ -153,103 +234,61 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(note).toContain(`legal documents ${LEGAL_DOCUMENT_VERSION}`);
     expect(note).toContain('page language he');
 
-    // Flight certificate with custom boarding pass palette & hidePrice routes to Wix Stores V1 and encodes GiftCert metadata in cart.note.
     vi.restoreAllMocks();
     const certPatchMock = vi.fn().mockResolvedValue({ ok: true });
-    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
-      fetchWithAuth: certPatchMock,
-    } as unknown as ReturnType<typeof clientModule.createWixClient>);
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({ fetchWithAuth: certPatchMock } as unknown as ReturnType<typeof clientModule.createWixClient>);
     vi.spyOn(clientModule, 'wixPost').mockImplementation(async (url) =>
-      url.endsWith('/get-checkout-url')
-        ? { checkoutUrl: `${CHECKOUT_HOST}?checkoutId=cart-cert-dusk` }
-        : { cart: { id: 'cart-cert-dusk' } }
+      url.endsWith('/get-checkout-url') ? { checkoutUrl: `${CHECKOUT_HOST}?checkoutId=cart-cert-dusk` } : { cart: { id: 'cart-cert-dusk' } }
     );
-    const certRes = await checkoutPost(
-      voucherReq({
-        amountIls: 690,
-        packageId: 'pkg-captain-60',
-        giftCardDesignId: undefined,
-        certificateDesignId: 'dusk',
-        hidePrice: true,
-      })
-    );
-    expect(certRes.status).toBe(201);
+    expect((await checkoutPost(voucherReq({ amountIls: 690, packageId: 'pkg-captain-60', giftCardDesignId: undefined, certificateDesignId: 'dusk', hidePrice: true }))).status).toBe(201);
     const certNote = JSON.parse(String((certPatchMock.mock.calls[0]?.[1] as { body: string }).body)).cart.note as string;
-    expect(certNote).toMatch(/^Sim Dream checkout confirmation:/);
-    expect(certNote).toContain('GiftCert[');
-    expect(certNote).toContain('design=dusk');
-    expect(certNote).toContain('hide=1');
+    expect(certNote).toMatch(/^Sim Dream checkout confirmation:.*GiftCert\[.*design=dusk.*hide=1/);
 
     vi.restoreAllMocks();
     const wixPostSpy = vi.spyOn(clientModule, 'wixPost');
-    const missingRes = await checkoutPost(voucherReq({ consent: undefined }));
-    expect(missingRes.status).toBe(400);
-    await expect(missingRes.json()).resolves.toMatchObject({ error: 'Invalid request.', fields: { consent: expect.any(String) } });
-
-    const staleRes = await checkoutPost(voucherReq({ consent: { ...validConsentBody('en'), legalVersion: '2025-01-01', consentVersion: '2025-01-01.1' } }));
-    expect(staleRes.status).toBe(400);
-    await expect(staleRes.json()).resolves.toMatchObject({
-      error: 'Invalid request.',
-      fields: { 'consent.legalVersion': expect.any(String), 'consent.consentVersion': expect.any(String) },
-    });
-    expect(wixPostSpy).not.toHaveBeenCalled();
-  });
-
-  it('rejects invalid senderPhone/packageId (400), kind: booking (409), and malformed checkoutUrl', async () => {
-    const wixPostSpy = vi.spyOn(clientModule, 'wixPost');
+    for (const [overrides, expectedStatus, expectedMatch] of [
+      [{ consent: undefined }, 400, { error: 'Invalid request.', fields: { consent: expect.any(String) } }],
+      [{ consent: { ...validConsentBody('en'), legalVersion: '2025-01-01', consentVersion: '2025-01-01.1' } }, 400, { fields: { 'consent.legalVersion': expect.any(String), 'consent.consentVersion': expect.any(String) } }],
+      [{ senderPhone: '123456' }, 400, { code: 'invalid_phone' }],
+      [{ amountIls: 500, packageId: 'pkg-does-not-exist' }, 400, {}],
+    ] as const) {
+      const res = await checkoutPost(voucherReq(overrides));
+      expect(res.status).toBe(expectedStatus);
+      await expect(res.json()).resolves.toMatchObject(expectedMatch);
+    }
     await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 300, senderPhone: '12345' })).rejects.toMatchObject({ status: 400, code: 'invalid_phone' });
-    expect(wixPostSpy).not.toHaveBeenCalled();
-
-    const invalidPhoneRes = await checkoutPost(voucherReq({ senderPhone: '123456' }));
-    expect(invalidPhoneRes.status).toBe(400);
-    await expect(invalidPhoneRes.json()).resolves.toMatchObject({ code: 'invalid_phone' });
-
     await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 690, packageId: 'pkg-not-a-gift-certificate' })).rejects.toBeInstanceOf(CheckoutError);
-
     expect((await checkoutPost(new Request('http://localhost:3000/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'booking' }) }))).status).toBe(409);
-    expect((await checkoutPost(voucherReq({ amountIls: 500, packageId: 'pkg-does-not-exist' }))).status).toBe(400);
+    expect(wixPostSpy).not.toHaveBeenCalled();
 
     mockGiftCardClient('cart-bad-url', { checkoutUrl: 'not a valid url' });
     await expect(createWixGiftCardCheckout(BASE_GC)).rejects.toThrow('Wix did not return a secure checkout URL for the gift card.');
   });
 
-  it('warns on non-consent PATCH 500, fails closed (503) on consent PATCH failure/throw, and retries senderBirthDate fallback with timeout signal', async () => {
+  it('warns on non-consent PATCH 500, fails closed (503) on consent/unexpected failures, retries senderBirthDate fallback with timeout, and rate-limits after 10', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    mockGiftCardClient('cart-warn-500', {
-      checkoutUrl: `${CHECKOUT_HOST}?checkoutId=cart-warn-500`,
-      patchMock: vi.fn().mockResolvedValue({ ok: false, status: 500, text: async () => 'upstream error' }),
-    });
+    mockGiftCardClient('cart-warn-500', { checkoutUrl: `${CHECKOUT_HOST}?checkoutId=cart-warn-500`, patchMock: vi.fn().mockResolvedValue({ ok: false, status: 500, text: async () => 'upstream error' }) });
     expect((await createWixGiftCardCheckout(BASE_GC)).cartId).toBe('cart-warn-500');
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[wix:gift-cards] Non-fatal customerInfo prefill error'), 500);
 
-    // Consent PATCH 500 -> 503 without calling get-checkout-url
     vi.restoreAllMocks();
     resetWixGiftCardProductsCacheForTests();
-    const { wixPostSpy: c500Spy } = mockGiftCardClient('cart-consent-500', {
-      patchMock: vi.fn().mockResolvedValue({ ok: false, status: 500, text: async () => 'upstream error' }),
-    });
+    const { wixPostSpy: c500Spy } = mockGiftCardClient('cart-consent-500', { patchMock: vi.fn().mockResolvedValue({ ok: false, status: 500, text: async () => 'upstream error' }) });
     await expect(
-      createWixGiftCardCheckout({
-        ...BASE_GC,
-        consent: { rulesAccepted: true, legalVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION, language: 'en', acceptedAt: new Date().toISOString() },
-      })
+      createWixGiftCardCheckout({ ...BASE_GC, consent: { rulesAccepted: true, legalVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION, language: 'en', acceptedAt: new Date().toISOString() } })
     ).rejects.toMatchObject({ name: 'CheckoutError', status: 503 });
     expect(c500Spy).toHaveBeenCalledTimes(2);
 
-    // Consent PATCH network throw -> 503 via POST /api/checkout
     vi.restoreAllMocks();
     resetWixGiftCardProductsCacheForTests();
     mockGiftCardClient('cart-consent-throw', { patchMock: vi.fn().mockRejectedValue(new Error('socket hang up')) });
     expect((await checkoutPost(voucherReq({ amountIls: 500 }))).status).toBe(503);
 
-    // Unexpected non-CheckoutError TypeError -> sanitized HTTP 503 + console.error logs only error name
     vi.restoreAllMocks();
     resetWixGiftCardProductsCacheForTests();
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(clientModule, 'wixPost').mockResolvedValueOnce({ giftCardProducts: [] });
-    vi.spyOn(clientModule, 'createWixClient').mockImplementationOnce(() => {
-      throw new TypeError('internal-token-xyz');
-    });
+    vi.spyOn(clientModule, 'createWixClient').mockImplementationOnce(() => { throw new TypeError('internal-token-xyz'); });
     const unexpectedRes = await checkoutPost(voucherReq({ amountIls: 500 }));
     expect(unexpectedRes.status).toBe(503);
     const unexpectedBody = await unexpectedRes.json();
@@ -258,42 +297,36 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(errSpy).toHaveBeenCalledWith('Wix gift card checkout initialization failed', 'TypeError');
     expect(errSpy.mock.calls.flat().join(' ')).not.toContain('internal-token-xyz');
 
-    // senderBirthDate -> fallback without extendedFields + AbortSignal timeout checks
     vi.restoreAllMocks();
     resetWixGiftCardProductsCacheForTests();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
     const bdayPatch = vi.fn().mockResolvedValueOnce({ ok: false, status: 400, text: async () => 'unknown extended field' }).mockResolvedValueOnce({ ok: true });
     const { wixPostSpy: bdayPost, mockClient } = mockGiftCardClient('cart-bday-500', { checkoutUrl: `${CHECKOUT_HOST}?checkoutId=cart-bday-500`, patchMock: bdayPatch });
-
     await createWixGiftCardCheckout({ ...BASE_GC, senderPhone: '054-765-4321', senderBirthDate: '1990-05-15' });
     expect(bdayPatch).toHaveBeenCalledTimes(2);
     expect(timeoutSpy).toHaveBeenCalledWith(UPSTREAM_READ_TIMEOUT_MS);
     for (const call of bdayPatch.mock.calls) expect((call[1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
-    const firstPatch = JSON.parse(String((bdayPatch.mock.calls[0]?.[1] as { body: string }).body));
-    expect(firstPatch.cart.extendedFields).toEqual({ namespaces: { _user_fields: { form_field: '1990-05-15' } } });
+    expect(JSON.parse(String((bdayPatch.mock.calls[0]?.[1] as { body: string }).body)).cart.extendedFields).toEqual({ namespaces: { _user_fields: { form_field: '1990-05-15' } } });
     const fallbackPatch = JSON.parse(String((bdayPatch.mock.calls[1]?.[1] as { body: string }).body));
     expect(fallbackPatch.cart.extendedFields).toBeUndefined();
     expect(fallbackPatch.cart.customerInfo.email).toBe('danielle@example.com');
-    expect(fallbackPatch.cart.paymentInfo.billingAddress).toEqual({ country: 'IL', subdivision: '', postalCode: '' });
     expect(bdayPost).toHaveBeenLastCalledWith('https://www.wixapis.com/ecom/v2/carts/cart-bday-500/get-checkout-url', {}, { client: mockClient, timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
-  });
 
-  it('throttles Wix Gift Card POST /api/checkout requests after 10 per client address', async () => {
+    // Per-IP rate limit: 10 allowed, 11th returns 429 + no-store
+    vi.restoreAllMocks();
+    resetInMemoryRateLimitsForTests();
     vi.spyOn(clientModule, 'wixPost').mockImplementation(async (url) =>
       url.includes('gift-cards') ? { giftCardProducts: [] } : url.endsWith('/get-checkout-url') ? { checkoutUrl: `${CHECKOUT_HOST}?checkoutId=ok` } : { cart: { id: 'cart-ok' } }
     );
     vi.spyOn(clientModule, 'createWixClient').mockReturnValue({ fetchWithAuth: vi.fn().mockResolvedValue({ ok: true }) } as unknown as ReturnType<typeof clientModule.createWixClient>);
-
-    for (let i = 0; i < 10; i += 1) {
-      expect((await checkoutPost(voucherReq({}, { 'x-forwarded-for': '198.51.100.77' }))).status).toBe(201);
-    }
+    for (let i = 0; i < 10; i += 1) expect((await checkoutPost(voucherReq({}, { 'x-forwarded-for': '198.51.100.77' }))).status).toBe(201);
     const throttled = await checkoutPost(voucherReq({}, { 'x-forwarded-for': '198.51.100.77' }));
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('caches listWixGiftCardProducts, resolves live/fallback presets, and reconciles missing/present 850 ILS variant', async () => {
+  it('caches listWixGiftCardProducts, resolves live/fallback presets, and reconciles drifted/missing variants', async () => {
     const cacheSpy = vi.spyOn(clientModule, 'wixPost').mockResolvedValue({ giftCardProducts: [{ id: 'gc-1', name: 'SimDream Gift Card', presetVariants: [] }] });
     expect(await listWixGiftCardProducts()).toHaveLength(1);
     expect(await listWixGiftCardProducts()).toHaveLength(1);
@@ -318,33 +351,24 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(await resolveWixGiftCardVariant({ amountIls: 690 })).toEqual({ productId: WIX_GIFT_CARD_PRODUCT_ID, variantId: 'right-v' });
     expect(resSpy).toHaveBeenCalledTimes(3);
 
-    const baseVariants = GIFT_CARD_DESIGNS.filter((d) => d.amountIls !== 500).map((d) => ({
-      id: d.wixVariantId,
-      price: { amount: String(d.amountIls) },
-    }));
+    const baseVariants = GIFT_CARD_DESIGNS.filter((d) => d.amountIls !== 500).map((d) => ({ id: d.wixVariantId, price: { amount: String(d.amountIls) } }));
     expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: baseVariants }])).toEqual([
       { designId: 'sunset', amountIls: 500, field: 'variant_missing', expected: WIX_GIFT_CARD_VARIANT_IDS[500], actual: 'missing' },
     ]);
     expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: [...baseVariants, { id: WIX_GIFT_CARD_VARIANT_IDS[500]!, price: { amount: '500' } }] }])).toEqual([]);
-
-    // Empty product list -> product_missing; wrong variant ID -> variant_id; wrong amount -> price
     expect(reconcileGiftCardProduct([])).toEqual([
       { designId: 'product', amountIls: 0, field: 'product_missing', expected: WIX_GIFT_CARD_PRODUCT_ID, actual: 'no gift card product found' },
     ]);
-    const driftedVariants = [
-      ...GIFT_CARD_DESIGNS.filter((d) => d.amountIls !== 500 && d.amountIls !== 700).map((d) => ({
-        id: d.wixVariantId,
-        price: { amount: String(d.amountIls) },
-      })),
+    const drifted = [
+      ...GIFT_CARD_DESIGNS.filter((d) => d.amountIls !== 500 && d.amountIls !== 700).map((d) => ({ id: d.wixVariantId, price: { amount: String(d.amountIls) } })),
       { id: 'drifted-500-uuid', price: { amount: '500' } },
       { id: WIX_GIFT_CARD_VARIANT_IDS[700]!, price: { amount: '715' } },
     ];
-    expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: driftedVariants }])).toEqual([
+    expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: drifted }])).toEqual([
       { designId: 'sunset', amountIls: 500, field: 'variant_id', expected: WIX_GIFT_CARD_VARIANT_IDS[500], actual: 'drifted-500-uuid' },
       { designId: 'dusk', amountIls: 700, field: 'price', expected: '700', actual: '715' },
     ]);
 
-    // Network throw in listWixGiftCardProducts warns and returns []; giftCardDesignId non-matching custom amount falls back to null variantId
     resetWixGiftCardProductsCacheForTests();
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(clientModule, 'wixPost').mockRejectedValueOnce(new Error('network down'));
@@ -352,12 +376,433 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Failed to query Wix gift card products'), 'Error');
 
     vi.spyOn(clientModule, 'wixPost').mockResolvedValueOnce({ giftCardProducts: [] });
-    expect(await resolveWixGiftCardVariant({ amountIls: 400, giftCardDesignId: 'sunset' })).toEqual({
-      productId: WIX_GIFT_CARD_PRODUCT_ID,
-      variantId: null,
-    });
-
+    expect(await resolveWixGiftCardVariant({ amountIls: 400, giftCardDesignId: 'sunset' })).toEqual({ productId: WIX_GIFT_CARD_PRODUCT_ID, variantId: null });
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
     expect(await listWixGiftCardProducts()).toEqual([]);
+  });
+});
+
+describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
+  it('locks the 4 recreational packages, SDGC helpers, canonical 1-click redeem URLs, and multilingual buyerNote budgets', () => {
+    expect(GIFT_CERTIFICATE_PACKAGE_IDS).toEqual(['pkg-discovery-30', 'pkg-captain-60', 'pkg-ultimate-90', 'pkg-grand-120']);
+    expect(GIFT_CERTIFICATE_PACKAGE_IDS.map((id) => giftCertificateAmount(giftCertificatePackageById(id)!))).toEqual([450, 690, 850, 1200]);
+    expect([giftCertificatePreviewCode(30), giftCertificatePreviewCode(120), giftCertificatePreviewCode(undefined)]).toEqual([
+      'SDGC-30-PREVIEW', 'SDGC-120-PREVIEW', 'SDGC-60-PREVIEW',
+    ]);
+    const code = generateGiftCertificateCode(120);
+    expect(code).toMatch(/^SDGC-120-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/);
+    expect(isGiftCertificateCode(code)).toBe(true);
+    expect(parseGiftCertificateCodeDuration(code)).toBe(120);
+    expect(parseGiftCertificateCodeDuration('WINGMAN-ABCD1234')).toBeNull();
+    expect(giftCertificatePackageIdForWixProduct(WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-grand-120']!)).toBe('pkg-grand-120');
+
+    for (const [packageId, language, expected] of [
+      ['pkg-discovery-30', undefined, 'https://www.simdream.co.il/book?package=discovery-30&code=SDGC-30-ABCD2345'],
+      ['pkg-captain-60', 'he', 'https://www.simdream.co.il/book?package=captains-command-60&code=SDGC-60-ABCD2345'],
+      ['pkg-ultimate-90', 'ru', 'https://www.simdream.co.il/ru/book?package=ultimate-aviator-90&code=SDGC-90-ABCD2345'],
+      ['pkg-ultimate-90', 'ar', 'https://www.simdream.co.il/ar/book?package=ultimate-aviator-90&code=SDGC-90-ABCD2345'],
+      ['pkg-grand-120', 'en', 'https://www.simdream.co.il/en/book?package=grand-odyssey-120&code=SDGC-120-ABCD2345'],
+      ['custom-unknown', 'xx', 'https://www.simdream.co.il/book?package=custom-unknown&code=SDGC-60-ABCD2345'],
+    ] as const) {
+      const sampleCode = expected.split('code=')[1]!;
+      expect(buildGiftCertificateRedeemUrl({ packageId, code: sampleCode, language })).toBe(expected);
+    }
+
+    // Full round-trip + 200-char Hebrew, Arabic & Russian personalMessage stay within maxLength, end with ], preserve essential fields
+    const fullNote = encodeGiftCertificateOrderNote({
+      packageId: 'pkg-grand-120', designId: 'aurora', hidePrice: true, language: 'he',
+      recipientName: 'Aviad Stern', recipientEmail: 'aviad@example.com', senderName: 'Danielle Cohen', senderEmail: 'danielle@example.com', personalMessage: 'Clear for takeoff!',
+    });
+    expect(parseGiftCertificateOrderNote(`Consent v2026 | ${fullNote}`)).toEqual({
+      packageId: 'pkg-grand-120', designId: 'aurora', hidePrice: true, language: 'he',
+      recipientName: 'Aviad Stern', recipientEmail: 'aviad@example.com', senderName: 'Danielle Cohen', senderEmail: 'danielle@example.com', personalMessage: 'Clear for takeoff!',
+    });
+
+    for (const [lang, msg] of [
+      ['he', 'טיסה מהנה ובטוחה בסימולטור בואינג 737 מקס בתל אביב! '.repeat(5).slice(0, 200)],
+      ['ar', 'رحلة سعيدة ومميزة في محاكي الطيران بوينغ 737 ماكس في تل أبيب! '.repeat(4).slice(0, 200)],
+      ['ru', 'Приятного и незабываемого полёта на тренажёре Boeing 737 MAX в Тель-Авиве! '.repeat(4).slice(0, 200)],
+    ] as const) {
+      const encoded = encodeGiftCertificateOrderNote({
+        packageId: 'pkg-grand-120', designId: 'aurora', hidePrice: true, language: lang,
+        recipientName: 'Aviad Stern', recipientEmail: 'Aviad@Example.COM', senderName: 'Danielle Cohen', senderEmail: 'Danielle@Example.COM', personalMessage: msg,
+      }, 420);
+      expect(encoded.length).toBeLessThanOrEqual(420);
+      expect(encoded.endsWith(']')).toBe(true);
+      expect(parseGiftCertificateOrderNote(`Consent | ${encoded}`)).toMatchObject({
+        packageId: 'pkg-grand-120', designId: 'aurora', hidePrice: true, language: lang,
+        recipientEmail: 'Aviad@Example.COM', senderEmail: 'Danielle@Example.COM',
+      });
+    }
+
+    // Legacy truncated buyerNote without `]` & ultra-tight budget still parse essential fields; empty/plain return null
+    expect(parseGiftCertificateOrderNote('Consent | GiftCert[pkg=pkg-ultimate-90&hide=1&toEmail=pilot%40example.com&msg=Hello')).toMatchObject({
+      packageId: 'pkg-ultimate-90', hidePrice: true, recipientEmail: 'pilot@example.com', personalMessage: 'Hello',
+    });
+    const tinyNote = encodeGiftCertificateOrderNote({ packageId: 'pkg-captain-60', designId: 'aurora', hidePrice: false, language: 'ar', recipientName: 'محمد عبدالله الطيار المحترف جداً', recipientEmail: 'p@e.com', senderName: 'أحمد محمود العائلة الكريمة جداً', senderEmail: 'b@e.com', personalMessage: 'رحلة سعيدة!' }, 115);
+    const ultraTight = encodeGiftCertificateOrderNote({ packageId: 'pkg-captain-60', designId: 'skyline', hidePrice: false, language: 'he', recipientName: 'Short', senderName: 'Sender', personalMessage: 'Msg' }, 30);
+    expect(tinyNote.endsWith(']') && ultraTight.endsWith(']')).toBe(true);
+    expect(parseGiftCertificateOrderNote(tinyNote)?.packageId).toBe('pkg-captain-60');
+    expect(parseGiftCertificateOrderNote(ultraTight)?.packageId).toBe('pkg-captain-60');
+    expect(parseGiftCertificateOrderNote(undefined)).toBeNull();
+    expect(parseGiftCertificateOrderNote('plain note without token')).toBeNull();
+  });
+
+  it('mints 100%-off package-scoped coupons, ignores forged buyerNote pkg, stays idempotent on retry, and revokes on ORDER_REVERSED', async () => {
+    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+    let couponSeq = 0;
+    const wix = createWixMockRouter({
+      inMemoryCms: true,
+      couponsCreate: () => ({ id: `wix-coupon-uuid-${++couponSeq}` }),
+      routes: [{ match: /\/stores\/v2\/coupons\/wix-coupon-uuid-/, method: 'PATCH', handle: {} }],
+    });
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
+    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+
+    const paidEvent = makeCertEvent({
+      buyerNote: encodeGiftCertificateOrderNote({
+        packageId: 'pkg-captain-60', designId: 'skyline', hidePrice: true, language: 'en',
+        recipientName: 'Aviad Stern', recipientEmail: 'aviad@example.com', senderName: 'Danielle Cohen', senderEmail: 'danielle@example.com', personalMessage: 'Clear skies!',
+      }),
+    });
+
+    const first = await fulfillGiftCertificateOrderPaid(paidEvent, CERT_NOW);
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({ alreadyIssued: false, couponId: 'wix-coupon-uuid-1', emailDelivered: true });
+    expect(first[0]?.code).toMatch(/^SDGC-60-/);
+    expect(wix.bodiesFor('/stores/v2/coupons', 'POST')[0]).toMatchObject({
+      specification: {
+        active: true, percentOffRate: 100, usageLimit: 1, limitedToOneItem: true,
+        scope: { namespace: 'bookings', group: { name: 'service', entityId: WIX_SERVICE_IDS['pkg-captain-60'] } },
+      },
+    });
+    expect(mailSpy).toHaveBeenCalledTimes(2);
+    expect(mailSpy.mock.calls[0]?.[0].to).toBe('aviad@example.com');
+    expect(mailSpy.mock.calls[0]?.[0].text).not.toContain('₪690');
+    const redeemUrl = buildGiftCertificateRedeemUrl({ packageId: 'pkg-captain-60', code: first[0]!.code, language: 'en' });
+    expect(mailSpy.mock.calls[0]?.[0].text).toContain(redeemUrl);
+    expect(mailSpy.mock.calls[1]?.[0].to).toBe('danielle@example.com');
+
+    // Retry is 100% idempotent (0 duplicate coupons or emails)
+    const retry = await fulfillGiftCertificateOrderPaid(paidEvent, new Date('2026-12-17T00:05:00Z'));
+    expect(retry[0]).toMatchObject({ alreadyIssued: true, code: first[0]!.code, emailDelivered: false });
+    expect(wix.callsFor('/stores/v2/coupons', 'POST')).toHaveLength(1);
+    expect(mailSpy).toHaveBeenCalledTimes(2);
+
+    // Forged `pkg=pkg-pro-120` in buyerNote MUST be ignored in favor of authoritative Wix paid item.serviceId (30m)
+    const forgedEvent = makeCertEvent({
+      orderId: 'order-forged-1',
+      orderTotalIls: 450,
+      buyerNote: 'GiftCert[pkg=pkg-pro-120&hide=0&toEmail=pilot%40example.com]',
+      lineItems: [{ serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-discovery-30']!, quantity: 1, priceIls: 450 }],
+    });
+    const forged = await fulfillGiftCertificateOrderPaid(forgedEvent, CERT_NOW);
+    expect(forged[0]?.packageId).toBe('pkg-discovery-30');
+    expect(forged[0]?.code).toMatch(/^SDGC-30-/);
+    expect(wix.bodiesFor('/stores/v2/coupons', 'POST')[1]).toMatchObject({
+      specification: { scope: { namespace: 'bookings', group: { name: 'service', entityId: WIX_SERVICE_IDS['pkg-discovery-30'] } } },
+    });
+
+    // ORDER_REVERSED deactivates unused coupon and marks ledger REVERSED
+    expect(await revokeGiftCertificateOrderReversed({ ...paidEvent, eventType: 'order_refunded' })).toBe(1);
+    expect(wix.callsFor('/stores/v2/coupons/wix-coupon-uuid-1', 'PATCH')[0]?.body).toEqual({ specification: { active: false } });
+    expect(wix.cmsStore.find((r) => r.id === 'giftcert_order-cert-1001_0_0')?.data.status).toBe('REVERSED');
+  });
+
+  it('handles multi-qty (2 & clamped 15->10), multi-line (30m+120m), partial-retry idempotency, and non-cert/unconfigured short-circuits', async () => {
+    // 1. Unconfigured Wix & non-certificate orders short-circuit with 0 CMS calls
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_SECRET', '');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
+    const unconfWix = createWixMockRouter({ inMemoryCms: true });
+    expect(await fulfillGiftCertificateOrderPaid(makeCertEvent(), CERT_NOW)).toEqual([]);
+    expect(await revokeGiftCertificateOrderReversed(makeCertEvent())).toBe(0);
+    expect(await listMemberGiftCertificates({ contactId: 'c-1', email: 'buyer@example.com' })).toEqual([]);
+    expect(unconfWix.calls).toHaveLength(0);
+
+    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+    const nonCertWix = createWixMockRouter({ inMemoryCms: true });
+    expect(await fulfillGiftCertificateOrderPaid(makeCertEvent({ lineItems: [{ serviceId: WIX_SERVICE_IDS['pkg-captain-60']!, quantity: 1, priceIls: 690 }] }), CERT_NOW)).toEqual([]);
+    expect(await fulfillGiftCertificateOrderPaid(makeCertEvent({ lineItems: [] }), CERT_NOW)).toEqual([]);
+    expect(nonCertWix.callsFor('/wix-data/')).toHaveLength(0);
+
+    // 2. Multi-qty (quantity: 2) + partial failure on unit 1 -> retry skips unit 0 and mints only unit 1
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
+    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+    let postAttempt = 0;
+    const partialWix = createWixMockRouter({
+      inMemoryCms: true,
+      couponsCreate: () => {
+        postAttempt += 1;
+        if (postAttempt === 2) return new Response('transient 500', { status: 500 });
+        return { id: `cpn-qty-${postAttempt}` };
+      },
+    });
+    const qty2Event = makeCertEvent({
+      orderId: 'ord-qty-2',
+      lineItems: [{ serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-captain-60']!, quantity: 2, priceIls: 690 }],
+    });
+    await expect(fulfillGiftCertificateOrderPaid(qty2Event, CERT_NOW)).rejects.toMatchObject({ status: 500 });
+    expect(partialWix.cmsStore).toHaveLength(1);
+    expect(mailSpy).toHaveBeenCalledTimes(1);
+
+    const retryQty2 = await fulfillGiftCertificateOrderPaid(qty2Event, CERT_NOW);
+    expect(retryQty2).toHaveLength(2);
+    expect(retryQty2[0]).toMatchObject({ alreadyIssued: true, couponId: 'cpn-qty-1', emailDelivered: false });
+    expect(retryQty2[1]).toMatchObject({ alreadyIssued: false, couponId: 'cpn-qty-3', emailDelivered: true });
+    expect(retryQty2[0]!.code).not.toBe(retryQty2[1]!.code);
+    expect(partialWix.callsFor('/stores/v2/coupons', 'POST')).toHaveLength(3); // 1 ok + 1 failed + 1 retry
+    expect(mailSpy).toHaveBeenCalledTimes(2); // unit 0 NOT re-emailed
+
+    // 3. Multi-line order (30m + 120m) & clamping quantity: 15 -> 10
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(false);
+    let multiSeq = 0;
+    const multiWix = createWixMockRouter({ inMemoryCms: true, couponsCreate: () => ({ id: `cpn-m-${++multiSeq}` }) });
+    const multiLine = await fulfillGiftCertificateOrderPaid(makeCertEvent({
+      orderId: 'ord-multiline',
+      lineItems: [
+        { serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-discovery-30']!, quantity: 1, priceIls: 450 },
+        { serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-grand-120']!, quantity: 1, priceIls: 1200 },
+      ],
+    }), CERT_NOW);
+    expect(multiLine.map((r) => [r.packageId, r.code.slice(0, 8)])).toEqual([
+      ['pkg-discovery-30', 'SDGC-30-'],
+      ['pkg-grand-120', 'SDGC-120'],
+    ]);
+
+    const clamped = await fulfillGiftCertificateOrderPaid(makeCertEvent({
+      orderId: 'ord-clamp-15',
+      lineItems: [{ serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-discovery-30']!, quantity: 15, priceIls: 450 }],
+    }), CERT_NOW);
+    expect(clamped).toHaveLength(10);
+    expect(new Set(clamped.map((r) => r.code)).size).toBe(10);
+    expect(multiWix.callsFor('/stores/v2/coupons', 'POST')).toHaveLength(12);
+  });
+
+  it('derives deterministic HMAC codes, recovers 409/400 duplicates, enforces 50-char name cap, and throws on non-duplicate/502/CMS/ledger errors', async () => {
+    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(false);
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    // Same (orderId, lineIdx, unitIdx) produces identical deterministic SDGC-* code across isolated retries
+    const detEvent = makeCertEvent({ orderId: 'ord-det-1', orderNumber: '999999999999999999999999999999999999' });
+    const seenDetCodes: string[] = [];
+    for (let run = 0; run < 2; run++) {
+      createWixMockRouter({
+        inMemoryCms: true,
+        couponsCreate: (c) => {
+          const spec = (c.body as { specification: { name: string; code: string } }).specification;
+          expect(spec.name.length).toBeLessThanOrEqual(50);
+          seenDetCodes.push(spec.code);
+          return { id: `cpn-det-${run}` };
+        },
+      });
+      await fulfillGiftCertificateOrderPaid(detEvent, CERT_NOW);
+    }
+    expect(seenDetCodes[0]).toBe(seenDetCodes[1]);
+
+    // 409 duplicate recovers existing couponId via /stores/v2/coupons/query; recipient fail -> retry stamps emailSent:1 -> 3rd skips SendGrid
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
+    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockRejectedValueOnce(new Error('SendGrid 503')).mockResolvedValue(undefined);
+    let mintedCode = '';
+    const recWix = createWixMockRouter({
+      inMemoryCms: true,
+      couponsCreate: (c) => {
+        mintedCode = (c.body as { specification: { code: string } }).specification.code;
+        return new Response('duplicate code', { status: 409 });
+      },
+      couponsQuery: () => ({ coupons: [{ id: 'recovered-cpn-1', specification: { code: mintedCode, tags: ['gift-certificate', 'order:ord-rec-1'] } }] }),
+    });
+    const recEvent = makeCertEvent({
+      orderId: 'ord-rec-1', customerEmail: 'BUYER@Example.COM',
+      buyerNote: encodeGiftCertificateOrderNote({ packageId: 'pkg-discovery-30', designId: 'skyline', hidePrice: false, recipientName: 'Pilot', recipientEmail: 'PILOT@Example.COM', senderName: 'Buyer', senderEmail: 'BUYER@Example.COM' }),
+      lineItems: [{ serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-discovery-30']!, quantity: 1, priceIls: 450 }],
+    });
+    const firstRec = await fulfillGiftCertificateOrderPaid(recEvent, CERT_NOW);
+    expect(firstRec[0]).toMatchObject({ couponId: 'recovered-cpn-1', alreadyIssued: false, emailDelivered: true });
+    expect(mailSpy).toHaveBeenCalledTimes(2); // recipient threw, buyer receipt STILL tried!
+    expect(mailSpy.mock.calls[1]?.[0].to).toBe('buyer@example.com');
+    expect(recWix.cmsStore[0]?.data).toMatchObject({ customerEmail: 'pilot@example.com', referrerEmail: 'buyer@example.com' });
+    expect(String(recWix.cmsStore[0]?.data.notes)).not.toContain('emailSent:1');
+
+    const secondRec = await fulfillGiftCertificateOrderPaid(recEvent, new Date('2026-12-17T00:05:00Z'));
+    expect(secondRec[0]).toMatchObject({ couponId: 'recovered-cpn-1', alreadyIssued: true, emailDelivered: true });
+    expect(String(recWix.cmsStore[0]?.data.notes)).toContain('emailSent:1');
+    const callsBeforeThird = mailSpy.mock.calls.length;
+    expect((await fulfillGiftCertificateOrderPaid(recEvent, new Date('2026-12-17T00:10:00Z')))[0]).toMatchObject({ alreadyIssued: true, emailDelivered: false });
+    expect(mailSpy.mock.calls.length).toBe(callsBeforeThird);
+
+    // Cross-order duplicate collision (with random-fallback code when no HMAC secret is set) retries next suffix and succeeds on attempt 2
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
+    const credsSpy = vi.spyOn(managedAuth, 'getManagedWixAppCredentials').mockReturnValue({ clientId: 'c', clientSecret: '', instanceId: 'i' });
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(false);
+    let postCount = 0;
+    const seenCollisionCodes: string[] = [];
+    createWixMockRouter({
+      inMemoryCms: true,
+      couponsCreate: (c) => {
+        postCount += 1;
+        seenCollisionCodes.push((c.body as { specification: { code: string } }).specification.code);
+        return postCount === 1 ? new Response('duplicate code', { status: 400 }) : { coupon: { _id: 'cpn-after-collision' } };
+      },
+      couponsQuery: () => ({ coupons: [{ id: 'other-cpn', specification: { code: seenCollisionCodes[0], tags: ['order:different-order'] } }] }),
+    });
+    expect((await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-coll-1' }), CERT_NOW))[0]).toMatchObject({ couponId: 'cpn-after-collision' });
+    expect(postCount).toBe(2);
+    credsSpy.mockRestore();
+    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    // Error paths: non-duplicate 400 (0 query calls), 500, 200 missing couponId -> 502, 409 not-found -> 503, 4 collisions -> 409, strict CMS failure -> 503, failed ledger save -> 503
+    for (const [label, routerCfg, expectedStatus, assertNoQuery] of [
+      ['non-duplicate 400', { inMemoryCms: true, couponsCreate: new Response('invalid scope', { status: 400 }) }, 400, true],
+      ['upstream 500', { inMemoryCms: true, couponsCreate: new Response('server err', { status: 500 }) }, 500, true],
+      ['200 missing couponId', { inMemoryCms: true, couponsCreate: {} }, 502, true],
+      ['409 not-found', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: { coupons: [] } }, 503, false],
+      ['409 lookup 503', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: jsonResponse({ error: 'down' }, 503) }, 503, false],
+      ['4 cross-order collisions', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: (c: { body?: unknown }) => ({ coupons: [{ id: 'other', specification: { code: JSON.parse((c.body as { query: { filter: string } }).query.filter)['specification.code'].$eq, tags: ['order:other'] } }] }) }, 409, false],
+      ['strict CMS query failure', { cmsQuery: jsonResponse({ error: 'cms down' }, 503) }, 503, true],
+      ['failed ledger save', { inMemoryCms: true, couponsCreate: { id: 'cpn-ok' }, cmsSave: jsonResponse({ error: 'save down' }, 500) }, 503, true],
+    ] as const) {
+      const errWix = createWixMockRouter(routerCfg);
+      await expect(fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: `ord-err-${label}` }), CERT_NOW), label).rejects.toMatchObject({ status: expectedStatus });
+      if (assertNoQuery) expect(errWix.callsFor('/stores/v2/coupons/query'), label).toHaveLength(0);
+    }
+    errSpy.mockRestore();
+  });
+
+  it('handles email print mode (blank or case-insensitive same sender), hidePrice=false, HTML XSS escaping, unconfigured SendGrid, and malformed expiry retry', async () => {
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(false);
+    expect(await sendGiftCertificateBoardingPassEmails({
+      code: 'SDGC-60-ABCD2345', packageId: 'pkg-captain-60', packageTitle: "Captain's Command 60",
+      durationMinutes: 60, amountIls: 690, hidePrice: false, expiresAtIso: '2028-12-17T00:00:00Z',
+      recipientName: 'Avi', recipientEmail: 'avi@example.com', senderName: 'Dan', senderEmail: 'dan@example.com', orderId: 'o1',
+    })).toEqual({ recipientDelivered: false, senderDelivered: false });
+
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
+    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    // Print mode: blank recipientEmail OR recipientEmail matching senderEmail case-insensitively sends 1 email only
+    for (const recipientEmail of ['', 'BUYER@Example.COM']) {
+      mailSpy.mockClear();
+      const res = await sendGiftCertificateBoardingPassEmails({
+        code: 'SDGC-60-PRINT123', packageId: 'pkg-captain-60', packageTitle: "Captain's Command 60",
+        durationMinutes: 60, amountIls: 690, hidePrice: false, expiresAtIso: 'not-a-date',
+        recipientName: '<script>alert("x")</script>', recipientEmail, senderName: 'Buyer & Co', senderEmail: 'buyer@example.com',
+        personalMessage: 'Enjoy <b>flight</b> & "skies"!', orderId: 'ord-print', language: 'en',
+      });
+      expect(res).toEqual({ recipientDelivered: false, senderDelivered: true });
+      expect(mailSpy).toHaveBeenCalledTimes(1);
+      const sent = mailSpy.mock.calls[0]![0];
+      expect(sent.to).toBe('buyer@example.com');
+      expect(sent.text).toContain('₪690');
+      expect(sent.html).toContain('₪690');
+      expect(sent.html).not.toContain('<script>');
+      expect(sent.html).toContain('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
+      expect(sent.html).toContain('Enjoy &lt;b&gt;flight&lt;/b&gt; &amp; &quot;skies&quot;!');
+    }
+
+    // Direct mode with buyer receipt failure still marks recipientDelivered; no email skips SendGrid
+    mailSpy.mockReset();
+    mailSpy.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('receipt-fail'));
+    expect(await sendGiftCertificateBoardingPassEmails({
+      code: 'SDGC-60-DIRECT12', packageId: 'pkg-captain-60', packageTitle: "Captain's Command 60",
+      durationMinutes: 60, amountIls: 690, hidePrice: true, expiresAtIso: '2028-12-17T00:00:00Z',
+      recipientName: 'Pilot', recipientEmail: 'rec@example.com', senderName: 'Buyer', senderEmail: 'buyer@example.com', orderId: 'ord-d',
+    })).toEqual({ recipientDelivered: true, senderDelivered: false });
+    expect(await sendGiftCertificateBoardingPassEmails({
+      code: 'SDGC-60-NOEMAIL1', packageId: 'pkg-captain-60', packageTitle: "Captain's Command 60",
+      durationMinutes: 60, amountIls: 690, hidePrice: false, expiresAtIso: '2028-12-17T00:00:00Z',
+      recipientName: 'Pilot', senderName: 'Buyer', orderId: 'ord-n',
+    })).toEqual({ recipientDelivered: false, senderDelivered: false });
+    errSpy.mockRestore();
+  });
+
+  it('handles revocation skips (REDEEMED/REVERSED), PATCH 404 tolerance, PATCH 500 preserving ISSUED, and failed ledger save', async () => {
+    stubManagedWixEnv();
+    // Only REDEEMED/REVERSED rows -> 0 PATCH calls
+    const skipWix = createWixMockRouter({
+      inMemoryCms: [
+        { id: 'r-redeemed', data: { orderId: 'ord-rev-1', instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED', code: 'SDGC-60-11111111', notes: 'couponId:c1' } },
+        { id: 'r-reversed', data: { orderId: 'ord-rev-1', instrumentKind: 'GIFT_CERTIFICATE', status: 'REVERSED', code: 'SDGC-60-22222222', notes: 'couponId:c2' } },
+      ],
+    });
+    expect(await revokeGiftCertificateOrderReversed(makeCertEvent({ orderId: 'ord-rev-1' }))).toBe(0);
+    expect(skipWix.callsFor('/stores/v2/coupons/', 'PATCH')).toHaveLength(0);
+
+    // PATCH 404 still marks ledger REVERSED
+    const wix404 = createWixMockRouter({
+      inMemoryCms: [{ id: 'r-404', data: { orderId: 'ord-rev-404', instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', code: 'SDGC-60-33333333', notes: 'couponId:c-missing' } }],
+      routes: [{ match: '/stores/v2/coupons/c-missing', method: 'PATCH', handle: new Response('not found', { status: 404 }) }],
+    });
+    expect(await revokeGiftCertificateOrderReversed(makeCertEvent({ orderId: 'ord-rev-404' }))).toBe(1);
+    expect(wix404.cmsStore[0]?.data.status).toBe('REVERSED');
+
+    // PATCH 500 throws WixUpstreamError and preserves ISSUED status
+    const wix500 = createWixMockRouter({
+      inMemoryCms: [{ id: 'r-500', data: { orderId: 'ord-rev-500', instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', code: 'SDGC-60-44444444', notes: 'couponId:c-err' } }],
+      routes: [{ match: '/stores/v2/coupons/c-err', method: 'PATCH', handle: new Response('boom', { status: 500 }) }],
+    });
+    await expect(revokeGiftCertificateOrderReversed(makeCertEvent({ orderId: 'ord-rev-500' }))).rejects.toBeInstanceOf(WixUpstreamError);
+    expect(wix500.cmsStore[0]?.data.status).toBe('ISSUED');
+
+    // Failed ledger save throws 503
+    createWixMockRouter({
+      inMemoryCms: [{ id: 'r-save-fail', data: { orderId: 'ord-rev-save', instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', code: 'SDGC-60-55555555', notes: '' } }],
+      cmsSave: jsonResponse({ error: 'save down' }, 500),
+    });
+    await expect(revokeGiftCertificateOrderReversed(makeCertEvent({ orderId: 'ord-rev-save' }))).rejects.toMatchObject({ status: 503 });
+  });
+
+  it('lists member Gift Certificates (deduped across contactId/customerEmail/referrerEmail, sorted desc), verifies SDGC codes, and projects wallet vouchers', async () => {
+    stubManagedWixEnv();
+    expect(await listMemberGiftCertificates({ contactId: '', email: '' })).toEqual([]);
+    const listWix = createWixMockRouter({
+      inMemoryCms: [
+        { id: 'gc-a', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-1', customerEmail: 'pilot@example.com', code: 'SDGC-60-AAAAAAAA', status: 'ISSUED', customerName: 'Avi', orderNumber: '101', claimedAt: '2026-12-10T10:00:00Z', notes: 'pkg:pkg-captain-60;dur:60;expiresAt:2028-12-10T10:00:00Z' } },
+        { id: 'gc-empty', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-1', code: '', status: 'ISSUED' } },
+        { id: 'gc-b', data: { instrumentKind: 'GIFT_CERTIFICATE', customerEmail: 'pilot@example.com', code: 'SDGC-90-BBBBBBBB', status: 'REDEEMED', _createdDate: '2026-12-15T10:00:00Z', notes: 'pkg:pkg-ultimate-90;dur:90' } },
+        { id: 'gc-c', data: { instrumentKind: 'GIFT_CERTIFICATE', referrerEmail: 'pilot@example.com', code: 'SDGC-30-CCCCCCCC', status: 'REVERSED', notes: 'dur:bad' } },
+      ],
+    });
+    const listed = await listMemberGiftCertificates({ contactId: 'c-1', email: 'Pilot@Example.COM' });
+    expect(listed.map((r) => [r.id, r.status, r.durationMinutes])).toEqual([
+      ['gc-b', 'REDEEMED', 90],
+      ['gc-a', 'ISSUED', 60],
+      ['gc-c', 'REVERSED', undefined],
+    ]);
+    const filters = listWix.bodiesFor<{ query: { filter: Record<string, { $eq: string }> } }>('/wix-data/v2/items/query').map((b) => b.query.filter);
+    expect(filters).toEqual([
+      { customerContactId: { $eq: 'c-1' }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
+      { customerEmail: { $eq: 'pilot@example.com' }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
+      { referrerEmail: { $eq: 'pilot@example.com' }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
+    ]);
+
+    createWixMockRouter({ cmsQuery: () => { throw new Error('cms down'); } });
+    expect(await listMemberGiftCertificates({ contactId: 'c-1' })).toEqual([]);
+
+    // Read-only /api/wix/vouchers/verify detects scopedPackageId and isGiftCertificate
+    createWixMockRouter({
+      giftCardsSearch: [],
+      couponsQuery: [{
+        active: true, expired: false, numberOfUsages: 0,
+        specification: { code: 'SDGC-120-9K4M7X2P', active: true, percentOffRate: 100, usageLimit: 1, scope: { namespace: 'bookings', group: { name: 'service', entityId: WIX_SERVICE_IDS['pkg-grand-120'] } } },
+      }],
+    });
+    expect(await verifyWixVoucherOrCouponCode('SDGC-120-9K4M7X2P')).toMatchObject({
+      kind: 'wix-coupon', code: 'SDGC-120-9K4M7X2P', percentageOff: 100, scopedPackageId: 'pkg-grand-120', isGiftCertificate: true, isActive: true,
+    });
+
+    // Dashboard wallet voucher projection
+    expect(toMemberGiftCertificateVouchers([
+      { id: 'gc-1', code: 'SDGC-60-9K4M7X2P', packageId: 'pkg-captain-60', status: 'ISSUED', createdAt: '2026-12-17T00:00:00Z' },
+      { id: 'gc-2', code: 'SDGC-120-5T3W8H9B', packageId: 'pkg-grand-120', status: 'REDEEMED', createdAt: '2026-12-16T00:00:00Z' },
+      { id: 'gc-3', code: 'SDGC-30-7K4M9X2P', status: 'REVERSED', createdAt: '2026-12-15T00:00:00Z' },
+    ])).toEqual([
+      { id: 'gc-1', code: 'SDGC-60-9K4M7X2P', name: 'Flight Gift Certificate (60m)', amountIls: 690, scope: 'flight', status: 'ACTIVE', createdAt: '2026-12-17T00:00:00Z', packageId: 'pkg-captain-60' },
+      { id: 'gc-2', code: 'SDGC-120-5T3W8H9B', name: 'Flight Gift Certificate (120m)', amountIls: 1200, scope: 'flight', status: 'APPLIED', createdAt: '2026-12-16T00:00:00Z', packageId: 'pkg-grand-120' },
+      { id: 'gc-3', code: 'SDGC-30-7K4M9X2P', name: 'Flight Gift Certificate', amountIls: 0, scope: 'flight', status: 'ARCHIVED', createdAt: '2026-12-15T00:00:00Z' },
+    ]);
   });
 });

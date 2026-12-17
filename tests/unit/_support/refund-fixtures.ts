@@ -1,5 +1,8 @@
+import { vi } from 'vitest';
 import type { submitRefundRequest } from '@/lib/refund/service';
-import type { WixRefundOrderLookupResult } from '@/lib/refund/wix-order-lookup';
+import { lookupWixOrderForRefund, type WixRefundOrderLookupResult } from '@/lib/refund/wix-order-lookup';
+import * as bookingsReader from '@/lib/wix/bookings-reader';
+import * as managedAppAuth from '@/lib/wix/managed-app-auth';
 
 export type MatchedWixOrder = Extract<WixRefundOrderLookupResult, { status: 'matched' }>;
 
@@ -51,4 +54,31 @@ export function makeWixRefundOrder(overrides: Record<string, unknown> = {}) {
     lineItems: [],
     ...overrides,
   };
+}
+
+export async function lookupWithOrder(
+  orderOverrides: Record<string, unknown>,
+  args: {
+    ref?: string;
+    date?: string;
+    email?: string;
+    fetchError?: Error;
+    extendedBookings?: Array<{ booking: { id: string; startDate?: string; bookedEntity?: { slot?: { serviceId?: string } } } }>;
+    bookingsError?: Error;
+  } = {}
+) {
+  vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
+  const fetchSpy = args.fetchError
+    ? vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockRejectedValueOnce(args.fetchError)
+    : vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({ orders: [makeWixRefundOrder(orderOverrides)] });
+  const bookingsSpy = vi.spyOn(bookingsReader, 'queryWixExtendedBookings');
+  bookingsSpy.mockClear();
+  if (args.bookingsError) bookingsSpy.mockRejectedValueOnce(args.bookingsError);
+  else if (args.extendedBookings) bookingsSpy.mockResolvedValueOnce({ extendedBookings: args.extendedBookings });
+  const result = await lookupWixOrderForRefund(
+    args.ref ?? (typeof orderOverrides?.number === 'string' ? orderOverrides.number : '10042'),
+    args.date ?? '2026-12-01',
+    args.email ?? 'secret@example.com'
+  );
+  return { result, fetchSpy, bookingsSpy };
 }

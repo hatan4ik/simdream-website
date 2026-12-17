@@ -24,6 +24,14 @@ export const BASE_ORDER = {
   lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_ID }, quantity: 1, totalPriceAfterTax: { amount: '690' } }],
 };
 
+export const mkBookingRecord = (id: string, serviceId: string, claim?: string) => ({
+  booking: {
+    _id: id,
+    bookedEntity: { slot: { serviceId } },
+    additionalFields: claim ? [{ _id: CLAIM_FIELD_ID, value: claim }] : [],
+  },
+});
+
 export const mkPeer = (
   _id: string,
   status: string,

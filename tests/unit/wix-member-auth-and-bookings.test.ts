@@ -523,48 +523,80 @@ describe('Wix member OAuth callback & open-redirect defense', () => {
   });
 });
 
-describe('lib/wix/member-client-config browser session helpers', () => {
+describe('lib/wix/member-client-config, member-client & member-rest browser helpers', () => {
+  const VALID_TOKENS = {
+    accessToken: { value: 'valid-wix-member-access-token', expiresAt: Math.floor(Date.now() / 1_000) + 600 },
+    refreshToken: { value: 'member-refresh-token', role: 'member' },
+  };
+
+  async function loadMemberClient(renewToken = vi.fn()) {
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'wix-test-client-id');
+    vi.stubEnv('NODE_ENV', 'test');
+    const browser = makeFakeBrowser();
+    vi.stubGlobal('window', browser.window);
+    vi.doMock('@wix/sdk', () => ({
+      OAuthStrategy: (options: unknown) => options,
+      createClient: (config: { auth: { tokenStorage: { getTokens(): unknown; setTokens(value: unknown): void } } }) => ({
+        auth: {
+          getTokens: () => config.auth.tokenStorage.getTokens(),
+          setTokens: (tokens: unknown) => config.auth.tokenStorage.setTokens(tokens),
+          renewToken,
+        },
+      }),
+    }));
+    return { browser, memberClient: await import('@/lib/wix/member-client') };
+  }
+
   afterEach(() => {
     vi.doUnmock('@/lib/wix/member-client');
+    vi.doUnmock('@wix/sdk');
     vi.resetModules();
   });
 
-  it('handles unconfigured defaults, malformed sessionStorage JSON, and configured bearer/header/clear calls', async () => {
-    // Without window or with malformed/non-member sessionStorage JSON, hasStoredWixMemberSession fails closed to false
+  it('handles member-client-config session checks, sandbox fail-closed defaults, and configured bearer/header/clear calls', async () => {
     expect(memberClientConfig.hasStoredWixMemberSession()).toBe(false);
-    const store = new Map<string, string>();
-    vi.stubGlobal('window', {
-      sessionStorage: { getItem: (k: string) => store.get(k) ?? null },
-    });
-    expect(memberClientConfig.hasStoredWixMemberSession()).toBe(false);
-    store.set(memberClientConfig.WIX_MEMBER_TOKENS_KEY, '{bad-json');
-    expect(memberClientConfig.hasStoredWixMemberSession()).toBe(false);
-    store.set(memberClientConfig.WIX_MEMBER_TOKENS_KEY, JSON.stringify({ refreshToken: { role: 'visitor', value: 'v1' } }));
-    expect(memberClientConfig.hasStoredWixMemberSession()).toBe(false);
-    store.set(memberClientConfig.WIX_MEMBER_TOKENS_KEY, JSON.stringify({ refreshToken: { role: 'MEMBER', value: 'ref-1' } }));
-    expect(memberClientConfig.hasStoredWixMemberSession()).toBe(true);
+    const { store, window: fakeWin } = makeFakeBrowser();
+    vi.stubGlobal('window', fakeWin);
+    for (const [val, expected] of [
+      [null, false],
+      ['{bad-json', false],
+      [JSON.stringify({ refreshToken: { role: 'visitor', value: 'v1' } }), false],
+      [JSON.stringify({ refreshToken: { role: 'member', value: 'ref-lo' } }), true],
+      [JSON.stringify({ refreshToken: { role: 'MEMBER', value: 'ref-hi' } }), true],
+    ] as const) {
+      if (val === null) store.delete(memberClientConfig.WIX_MEMBER_TOKENS_KEY);
+      else store.set(memberClientConfig.WIX_MEMBER_TOKENS_KEY, val);
+      expect(memberClientConfig.hasStoredWixMemberSession()).toBe(expected);
+    }
 
-    // Unconfigured browser client: bearer token is null, auth headers empty, clear is a safe no-op
-    vi.resetModules();
-    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
-    vi.stubEnv('NEXT_PUBLIC_SANDBOX_RUNTIME', 'local');
-    const unconfigured = await import('@/lib/wix/member-client-config');
-    expect(unconfigured.getWixBrowserClientId()).toBeUndefined();
-    expect(await unconfigured.getWixMemberBearerToken()).toBeNull();
-    expect(await unconfigured.getWixMemberAuthHeaders()).toEqual({});
-    await expect(unconfigured.clearUnauthorizedWixSession()).resolves.toBeUndefined();
+    // Never leaks live staging appId in local/test sandbox builds
+    for (const [sandbox, expectedId, expectedConfigured] of [
+      ['local', undefined, false],
+      ['test', '00000000-0000-4000-8000-000000000000', true],
+    ] as const) {
+      vi.resetModules();
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
+      vi.stubEnv('ALLOW_IN_MEMORY_STORE', '');
+      vi.stubEnv('NEXT_DIST_DIR', '');
+      vi.stubEnv('NEXT_PUBLIC_SANDBOX_RUNTIME', sandbox);
+      const cfg = await import('@/lib/wix/member-client-config');
+      expect(cfg.getWixBrowserClientId()).toBe(expectedId);
+      expect(cfg.isWixBrowserClientConfigured()).toBe(expectedConfigured);
+      if (!expectedConfigured) {
+        expect(await cfg.getWixMemberBearerToken()).toBeNull();
+        expect(await cfg.getWixMemberAuthHeaders()).toEqual({});
+        await expect(cfg.clearUnauthorizedWixSession()).resolves.toBeUndefined();
+      }
+    }
 
-    // Configured browser client: delegates to lazy member-client helpers
     vi.resetModules();
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'wix-browser-cid');
     const getWixMemberAccessToken = vi.fn().mockResolvedValueOnce('tok-live-123').mockResolvedValueOnce(null);
     const clearWixMemberSession = vi.fn();
     const notifyWixMemberSessionChanged = vi.fn();
-    vi.doMock('@/lib/wix/member-client', () => ({
-      getWixMemberAccessToken,
-      clearWixMemberSession,
-      notifyWixMemberSessionChanged,
-    }));
+    vi.doMock('@/lib/wix/member-client', () => ({ getWixMemberAccessToken, clearWixMemberSession, notifyWixMemberSessionChanged }));
     const configured = await import('@/lib/wix/member-client-config');
     expect(configured.getWixBrowserClientId()).toBe('wix-browser-cid');
     expect(await configured.getWixMemberAuthHeaders()).toEqual({ Authorization: 'Bearer tok-live-123' });
@@ -572,5 +604,108 @@ describe('lib/wix/member-client-config browser session helpers', () => {
     await configured.clearUnauthorizedWixSession();
     expect(clearWixMemberSession).toHaveBeenCalledTimes(1);
     expect(notifyWixMemberSessionChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps valid member tokens tab-scoped, renews on expiry, preserves session on transient errors, and clears on auth rejection/logout', async () => {
+    const renewed = { accessToken: { value: 'renewed-tok', expiresAt: Math.floor(Date.now() / 1_000) + 600 }, refreshToken: { value: 'ref-2', role: 'member' } };
+    const renewToken = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce({ details: { httpStatus: 503 } })
+      .mockRejectedValueOnce({ details: { httpStatus: 429 } })
+      .mockResolvedValueOnce(renewed)
+      .mockRejectedValueOnce({ details: { httpStatus: 401 } })
+      .mockRejectedValueOnce(new Error('invalid_grant'))
+      .mockRejectedValueOnce(new Error('expired refresh'));
+    const { browser, memberClient: mc } = await loadMemberClient(renewToken);
+    expect(mc.isWixBrowserClientConfigured()).toBe(true);
+    const client = mc.getWixMemberClient();
+
+    // Live token stays tab-scoped
+    client.auth.setTokens(VALID_TOKENS as never);
+    await expect(mc.getWixMemberAccessToken()).resolves.toBe(VALID_TOKENS.accessToken.value);
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).toContain(VALID_TOKENS.accessToken.value);
+
+    // Transient network / 503 / 429 errors preserve sessionStorage; subsequent retry recovers
+    const expired = { ...VALID_TOKENS, accessToken: { value: 'expired', expiresAt: 1 } };
+    client.auth.setTokens(expired as never);
+    for (let i = 0; i < 3; i++) {
+      await expect(mc.getWixMemberAccessToken()).resolves.toBeNull();
+      expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).not.toBeNull();
+    }
+    await expect(mc.getWixMemberAccessToken()).resolves.toBe('renewed-tok');
+
+    // Explicit 401 / invalid_grant / generic refusal clears sessionStorage
+    for (let i = 0; i < 3; i++) {
+      client.auth.setTokens(expired as never);
+      await expect(mc.getWixMemberAccessToken()).resolves.toBeNull();
+      expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).toBeNull();
+    }
+
+    // Rejects visitor tokens (live or expired), incomplete/corrupt storage without calling renewToken
+    const callsBefore = renewToken.mock.calls.length;
+    for (const badTokens of [
+      { accessToken: { value: 'v-exp', expiresAt: 1 }, refreshToken: { value: 'v-ref', role: 'visitor' } },
+      { accessToken: { value: 'v-live', expiresAt: Math.floor(Date.now() / 1_000) + 600 }, refreshToken: { value: 'v-ref', role: 'visitor' } },
+      { accessToken: { value: 'no-ref', expiresAt: Math.floor(Date.now() / 1_000) + 600 }, refreshToken: { value: '', role: 'none' } },
+    ]) {
+      client.auth.setTokens(badTokens as never);
+      await expect(mc.getWixMemberAccessToken()).resolves.toBeNull();
+    }
+    browser.sessionStorage.setItem('simdream_wix_member_tokens', '{not-json');
+    await expect(mc.getWixMemberAccessToken()).resolves.toBeNull();
+    expect(renewToken).toHaveBeenCalledTimes(callsBefore);
+
+    // clearIfWixSessionRejected & notify/clear session on explicit logout
+    const listener = vi.fn();
+    browser.window.addEventListener(mc.WIX_MEMBER_SESSION_CHANGED_EVENT, listener);
+    client.auth.setTokens(VALID_TOKENS as never);
+    browser.sessionStorage.setItem(mc.WIX_MEMBER_OAUTH_DATA_KEY, 'pending-pkce');
+    expect(mc.clearIfWixSessionRejected({ details: { httpStatus: 500 } })).toBe(false);
+    expect(mc.clearIfWixSessionRejected(new Error('network'))).toBe(false);
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).not.toBeNull();
+    expect(mc.clearIfWixSessionRejected({ details: { httpStatus: 401 } })).toBe(true);
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).toBeNull();
+    expect(mc.clearIfWixSessionRejected({ details: { httpStatus: 403 } })).toBe(true);
+
+    mc.notifyWixMemberSessionChanged();
+    mc.clearWixMemberSession();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(browser.sessionStorage.getItem(mc.WIX_MEMBER_OAUTH_DATA_KEY)).toBeNull();
+  });
+
+  it('member-rest helpers call documented Wix REST endpoints with timeouts and surface WixRestHttpError', async () => {
+    const {
+      createWixRedirectSession, getWixCurrentMember, listWixMemberOrders,
+      WIX_MEMBER_MY_URL, WIX_MEMBER_ORDERS_URL, WIX_REDIRECT_SESSION_URL, WixRestHttpError,
+    } = await import('@/lib/wix/member-rest');
+    const fetchWithAuth = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ member: { id: 'm-1' } }))
+      .mockResolvedValueOnce(Response.json({ orders: [{ id: 'o-1', status: 'ACTIVE', planId: 'p-1' }] }))
+      .mockResolvedValueOnce(Response.json({ redirectSession: { fullUrl: 'https://checkout.wix.com/s' } }))
+      .mockResolvedValueOnce(new Response('denied', { status: 401 }))
+      .mockResolvedValueOnce(new Response('forbidden', { status: 403 }))
+      .mockResolvedValueOnce(new Response('boom', { status: 500 }));
+    const transport = { fetchWithAuth };
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+
+    await expect(getWixCurrentMember(transport)).resolves.toEqual({ member: { id: 'm-1' } });
+    expect(fetchWithAuth).toHaveBeenNthCalledWith(1, WIX_MEMBER_MY_URL, { method: 'GET', signal: expect.any(AbortSignal) });
+    expect(timeoutSpy).toHaveBeenLastCalledWith(10_000);
+
+    await expect(listWixMemberOrders(transport, 50, 7_500)).resolves.toEqual({ orders: [{ id: 'o-1', status: 'ACTIVE', planId: 'p-1' }] });
+    expect(fetchWithAuth).toHaveBeenNthCalledWith(2, `${WIX_MEMBER_ORDERS_URL}?limit=50`, { method: 'GET', signal: expect.any(AbortSignal) });
+    expect(timeoutSpy).toHaveBeenLastCalledWith(7_500);
+
+    await expect(createWixRedirectSession(transport, { paidPlansCheckout: { planId: 'p-1' } })).resolves.toEqual({ redirectSession: { fullUrl: 'https://checkout.wix.com/s' } });
+    expect(fetchWithAuth).toHaveBeenNthCalledWith(3, WIX_REDIRECT_SESSION_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paidPlansCheckout: { planId: 'p-1' } }), signal: expect.any(AbortSignal),
+    });
+    expect(timeoutSpy).toHaveBeenLastCalledWith(15_000);
+
+    await expect(getWixCurrentMember(transport)).rejects.toMatchObject({ name: 'WixRestHttpError', status: 401, details: { httpStatus: 401 } });
+    await expect(listWixMemberOrders(transport)).rejects.toBeInstanceOf(WixRestHttpError);
+    await expect(createWixRedirectSession(transport, { paidPlansCheckout: { planId: 'p-1' } })).rejects.toMatchObject({ status: 500, details: { httpStatus: 500 } });
   });
 });

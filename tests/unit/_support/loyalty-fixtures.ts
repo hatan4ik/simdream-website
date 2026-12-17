@@ -1,11 +1,16 @@
 import { SignJWT } from 'jose';
+import { WINGMAN_ANNUAL_CAP } from '@/lib/loyalty/loyalty-rules';
 import { issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
 import type { WixBirthdayPricingProviderConfig } from '@/lib/wix/birthday-pricing-server';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import type { WixLoyaltyAccountSummary, WixLoyaltyTransaction } from '@/lib/wix/loyalty';
-import { formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
+import { formatLoyaltyHoldDescription, reconcileExpiredLoyaltyHolds } from '@/lib/wix/loyalty-hold-reconcile';
+import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import {
   createWixMockRouter,
+  jsonResponse,
+  makeLoyaltyAccount,
+  resetLoyaltyTestCaches,
   stubManagedWixEnv,
   type WixMockRouterConfig,
 } from './wix-mock-harness';
@@ -254,6 +259,91 @@ export async function expectedGcTag(reqId: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(reqId));
   const hex = Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
   return `[gc-conv:${hex}]`;
+}
+
+export const LOYALTY_MOCK_REWARDS = {
+  rewards: [
+    { id: 'rwd-inactive', active: false, type: 'COUPON_REWARD', couponReward: { scope: { namespace: 'bookings' }, fixedAmount: { amount: 200 } } },
+    { id: 'rwd-flight-200', active: true, type: 'COUPON_REWARD', couponReward: { scope: { namespace: 'bookings' }, fixedAmount: { amount: 200 } } },
+    { id: 'rwd-plan-800', active: true, type: 'COUPON_REWARD', couponReward: { scope: { namespace: 'pricingPlans' }, fixedAmount: { configsByTier: [{ amount: 800 }] } } },
+  ],
+};
+
+export function mountCouponConvert(overrides: WixMockRouterConfig = {}, accOverrides: Parameters<typeof makeLoyaltyAccount>[0] = {}) {
+  resetLoyaltyTestCaches();
+  stubManagedWixEnv();
+  return createWixMockRouter({
+    loyaltyAccount: makeLoyaltyAccount({ id: 'acc-fc', contactId: 'c-fc', revision: '5', tier: { name: 'Fleet Captain' }, balance: 2500, ...accOverrides }),
+    loyaltyTransactions: [],
+    loyaltyMyCoupons: { loyaltyCoupons: [] },
+    loyaltyCouponsQuery: [],
+    loyaltyRewards: LOYALTY_MOCK_REWARDS,
+    loyaltyRedeemCoupon: { coupon: { id: 'lcpn-200', status: 'ACTIVE', couponReference: { code: 'WIX-FLT200A' } } },
+    loyaltyCouponsCreate: { coupon: { id: 'lcpn-200', status: 'ACTIVE', couponReference: { code: 'WIX-FLT200A' } } },
+    ...overrides,
+  });
+}
+
+export function mountGiftCardConvert(overrides: WixMockRouterConfig = {}, accOverrides: Parameters<typeof makeLoyaltyAccount>[0] = {}) {
+  resetManagedWixAppAuthForTests();
+  stubManagedWixEnv();
+  const id = String(accOverrides.id ?? 'acc-gc');
+  const rev = Number(accOverrides.revision ?? 1);
+  return createWixMockRouter({
+    loyaltyAccount: makeLoyaltyAccount({ id, contactId: 'c-gc', revision: rev, balance: 2500, ...accOverrides }),
+    loyaltyTransactions: [],
+    adjustPoints: { account: { id, revision: rev + 1, points: { balance: 300 } } },
+    giftCardsCreate: { giftCard: { id: 'gc-id-1', code: 'WIX-CARD-4321' } },
+    giftCardSendEmail: { ok: true },
+    ...overrides,
+  });
+}
+
+export function capGiftCards(refId: string, count = WINGMAN_ANNUAL_CAP, extra: Record<string, unknown> = {}, prefix = 'ord-cap') {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `gc-${prefix}-${i}`,
+    createdDate: '2026-08-01T10:00:00Z',
+    ...extra,
+    notificationInfo: { personalizedMessage: `Reward [wingman-gc:${prefix}-${i}] [ref:${refId}]` },
+  }));
+}
+
+export function mountWingmanSettlement(overrides: WixMockRouterConfig = {}, env?: Record<string, string>) {
+  resetLoyaltyTestCaches();
+  stubManagedWixEnv(env);
+  let gcIdx = 0;
+  return createWixMockRouter({
+    giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+    couponsQuery: { coupons: [{ id: 'cpn-used-1', numberOfUsages: 1 }], totalResults: 1 },
+    ordersSearch: { orders: [], metadata: { hasNext: false } },
+    loyaltyAccount: null,
+    contactById: jsonResponse({}, 404),
+    extendedBookings: [],
+    giftCardsCreate: () => ({ giftCard: { id: `gc-new-${++gcIdx}`, code: `GC-NEW-${gcIdx}` } }),
+    ...overrides,
+  });
+}
+
+export async function mountHoldReconcile(opts: {
+  id: string;
+  bal: number;
+  rev?: string;
+  contactId?: string;
+  env?: Record<string, string>;
+  bookings: Array<Record<string, unknown>>;
+  txs: WixLoyaltyTransaction[];
+  now: Date;
+  extraRouter?: WixMockRouterConfig;
+}) {
+  resetManagedWixAppAuthForTests();
+  stubManagedWixEnv(opts.env);
+  const wix = createWixMockRouter({
+    extendedBookings: opts.bookings,
+    adjustPoints: (c) => ({ account: { id: opts.id, revision: Number((c.body as { revision?: number }).revision ?? opts.rev ?? 1) + 1, points: { balance: opts.bal + Number((c.body as { amount: number }).amount) } } }),
+    ...opts.extraRouter,
+  });
+  const res = await reconcileExpiredLoyaltyHolds(holdAccount(opts.id, opts.bal, opts.txs, { ...(opts.rev ? { revision: opts.rev } : {}), ...(opts.contactId ? { contactId: opts.contactId } : {}), now: opts.now }), opts.now);
+  return { res, wix };
 }
 
 export async function resetLoyaltyTestCachesDynamic(): Promise<void> {
