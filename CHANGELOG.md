@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.86.0](https://github.com/hatan4ik/simdream-website/compare/v1.85.0...v1.86.0) (2026-12-17)
+
+
+### Features
+
+* **gifts,qr,book:** real scannable QR boarding pass, /r/[code] smart redeem, /book auto-apply & ₪1,200 parity ([#755](https://github.com/hatan4ik/simdream-website/issues/755)) ([6a07add](https://github.com/hatan4ik/simdream-website/commit/6a07add8d4746a1aa1fa7042dbd699260c0a0cf5))
+* **ground-school:** add FAA IFR and CPL tracks with full syllabi, 7-locale copy, and Wix Staging checkout ([#753](https://github.com/hatan4ik/simdream-website/issues/753)) ([86c0c96](https://github.com/hatan4ik/simdream-website/commit/86c0c96f584077fe3824d88d8378ad612e7c7210))
+
 ## [1.85.0](https://github.com/hatan4ik/simdream-website/compare/v1.84.1...v1.85.0) (2026-12-17)
 
 
