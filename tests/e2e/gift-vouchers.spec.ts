@@ -100,7 +100,7 @@ test.describe('gift vouchers', () => {
     vouchers,
   }) => {
     await vouchers.goto();
-    const valueTitle = page.getByRole('heading', { level: 2, name: '1. Choose Your Gift Value' });
+    const valueTitle = page.getByRole('heading', { level: 2, name: '1. Choose Your Gift Certificate Value' });
     const certificateDetails = page.getByRole('heading', { level: 2, name: '2. Personalize Gift Details' });
     await expect(valueTitle).toBeVisible();
     await expect(certificateDetails).toBeVisible();
@@ -111,11 +111,12 @@ test.describe('gift vouchers', () => {
       { service: /30-Min Discovery Flight/, amount: 450 },
       { service: /60-Min Captain's Command/, amount: 690 },
       { service: /90-Min Captains’ Challenge/, amount: 850 },
-      { service: /120-Min Pro Pilot Prep/, amount: 1590 },
+      { service: /120-Min Grand Captain's Odyssey/, amount: 1200 },
     ]) {
       await expect(vouchers.tier(service)).toContainText(ilsPattern(amount));
     }
     await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(690));
+    await expect(page.locator('[data-voucher-preview]')).toContainText('SDGC-60-PREVIEW');
 
     // Switch to Gift Card mode: swaps headings, hides package picker, defaults to ₪100 (Ivory).
     await vouchers.formatCard().click();

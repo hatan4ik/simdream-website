@@ -8,6 +8,8 @@ export interface VerifiedVoucherOrCodeResult {
   expiryDate?: string;
   discountIls?: number;
   percentageOff?: number;
+  scopedPackageId?: string;
+  isGiftCertificate?: boolean;
   isActive?: boolean;
 }
 

@@ -192,6 +192,29 @@ export function wixAddonProductIdFor(addonId: string): string | null {
 }
 
 /**
+ * Dedicated Wix Stores V1 digital Flight Gift Certificate products on SimDream-Staging
+ * (`317b0c6d-6608-499a-bb3c-b1c37650e460`). Purchasing one triggers the `ORDER_PAID`
+ * webhook to mint a single-use, 2-year, 100%-off package-scoped Wix Coupon V2 (`SDGC-<DUR>-<8-CHAR>`).
+ */
+export const WIX_GIFT_CERTIFICATE_PRODUCT_IDS: Readonly<Record<string, string>> = {
+  'pkg-discovery-30': '5cca9ecb-4633-4d34-bea0-3a5f90881f02', // gitleaks:allow public Wix Stores product UUID
+  'pkg-captain-60': '435c6bf6-5812-48a1-abed-29ae63e5b1a8', // gitleaks:allow public Wix Stores product UUID
+  'pkg-ultimate-90': '479401f5-6d44-4a5d-9923-7a5862aebd55', // gitleaks:allow public Wix Stores product UUID
+  'pkg-grand-120': '42f462fc-6fbd-48f9-a656-10e44e101d10', // gitleaks:allow public Wix Stores product UUID
+};
+
+export function wixGiftCertificateProductIdFor(packageId: string): string | null {
+  return WIX_GIFT_CERTIFICATE_PRODUCT_IDS[packageId] ?? null;
+}
+
+export function giftCertificatePackageIdForWixProduct(productId: string): string | null {
+  const trimmed = productId.trim();
+  if (!trimmed) return null;
+  const match = Object.entries(WIX_GIFT_CERTIFICATE_PRODUCT_IDS).find(([, id]) => id === trimmed);
+  return match ? match[0] : null;
+}
+
+/**
  * Ground School Wix Stores product & Wix Forms schema identifiers on the dedicated
  * "SimDream-Staging" Headless site (metasite 317b0c6d-6608-499a-bb3c-b1c37650e460).
  * Overridable via server environment variables for production cutover.

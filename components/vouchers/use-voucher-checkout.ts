@@ -26,6 +26,8 @@ export type GiftFormatMode = 'certificate' | 'card';
 export interface VoucherTierOption {
   amount: number;
   label: string;
+  description: string;
+  durationMinutes: number;
   popular: boolean;
   packageId: string;
 }
@@ -51,12 +53,14 @@ export function useVoucherCheckout() {
       'pkg-discovery-30': t.vouchers.tier1Label,
       'pkg-captain-60': t.vouchers.tier2Label,
       'pkg-ultimate-90': t.vouchers.tier3Label,
-      'pkg-assessment-prep-120': t.vouchers.tier4Label,
+      'pkg-grand-120': t.vouchers.tier4Label,
     };
 
     return orderGiftCertificatePackages(localizedPackages).map((pkg) => ({
       amount: giftCertificateAmount(pkg),
       label: labels[pkg.id as GiftCertificatePackageId],
+      description: pkg.shortDesc,
+      durationMinutes: pkg.durationMinutes,
       popular: pkg.id === 'pkg-captain-60',
       packageId: pkg.id,
     }));

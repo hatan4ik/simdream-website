@@ -80,7 +80,7 @@ export function useBookingUrlIntent(searchParams: SearchParamsReader): BookingUr
     experiencesCopy,
     requestedAddonIds,
     defaultPackageSlug: requestedPackageSlug(searchParams),
-    initialVoucherCode: searchParams.get('voucher') || '',
+    initialVoucherCode: searchParams.get('voucher') || searchParams.get('code') || '',
     wixSubscriptionRequested: isWixSubscriptionRequested(searchParams),
   };
 }

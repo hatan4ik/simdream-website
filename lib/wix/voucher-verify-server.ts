@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { packageIdForWixService } from './catalog';
 import { fetchManagedWixJson, getManagedWixAppCredentials, WixUpstreamError } from './managed-app-auth';
 import { numericLike, parseMoneyNumber } from './schemas';
 import type { VerifiedVoucherOrCodeResult } from './verify-voucher-or-code';
@@ -38,6 +39,19 @@ const couponSpecSchema = z
     startTime: numericLike.nullable().optional(),
     expirationTime: numericLike.nullable().optional(),
     usageLimit: z.number().nullable().optional(),
+    scope: z
+      .object({
+        namespace: z.string().optional(),
+        group: z
+          .object({
+            name: z.string().optional(),
+            entityId: z.string().optional(),
+          })
+          .loose()
+          .optional(),
+      })
+      .loose()
+      .optional(),
   })
   .loose();
 
@@ -167,11 +181,21 @@ async function lookupWixCoupon(
 
     const percentageOff = parseMoneyNumber(spec?.percentOffRate);
     const discountIls = parseMoneyNumber(spec?.moneyOffAmount);
+    const scopedEntityId =
+      spec?.scope?.namespace === 'bookings' && spec.scope.group?.name === 'service'
+        ? spec.scope.group.entityId?.trim()
+        : undefined;
+    const scopedPackageId = scopedEntityId ? packageIdForWixService(scopedEntityId) ?? undefined : undefined;
+    const isGiftCertificate = Boolean(
+      /^SDGC-/i.test(rawCouponCode) || (scopedPackageId && percentageOff === 100)
+    );
     return {
       kind: 'wix-coupon',
       code: rawCouponCode,
       ...(percentageOff !== undefined && percentageOff > 0 ? { percentageOff } : {}),
       ...(discountIls !== undefined && discountIls > 0 ? { discountIls } : {}),
+      ...(scopedPackageId ? { scopedPackageId } : {}),
+      ...(isGiftCertificate ? { isGiftCertificate: true } : {}),
       ...(expirationMs !== null ? { expiryDate: new Date(expirationMs).toISOString() } : {}),
       isActive: true,
     };

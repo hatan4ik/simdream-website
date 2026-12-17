@@ -153,9 +153,17 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(note).toContain(`legal documents ${LEGAL_DOCUMENT_VERSION}`);
     expect(note).toContain('page language he');
 
-    // Flight certificate with custom boarding pass palette & hidePrice records both in the cart note.
+    // Flight certificate with custom boarding pass palette & hidePrice routes to Wix Stores V1 and encodes GiftCert metadata in cart.note.
     vi.restoreAllMocks();
-    const { fetchWithAuthMock: certPatchMock } = mockGiftCardClient('cart-cert-dusk');
+    const certPatchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
+      fetchWithAuth: certPatchMock,
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
+    vi.spyOn(clientModule, 'wixPost').mockImplementation(async (url) =>
+      url.endsWith('/get-checkout-url')
+        ? { checkoutUrl: `${CHECKOUT_HOST}?checkoutId=cart-cert-dusk` }
+        : { cart: { id: 'cart-cert-dusk' } }
+    );
     const certRes = await checkoutPost(
       voucherReq({
         amountIls: 690,
@@ -168,7 +176,9 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(certRes.status).toBe(201);
     const certNote = JSON.parse(String((certPatchMock.mock.calls[0]?.[1] as { body: string }).body)).cart.note as string;
     expect(certNote).toMatch(/^Sim Dream checkout confirmation:/);
-    expect(certNote).toContain('Boarding pass: dusk (hide price)');
+    expect(certNote).toContain('GiftCert[');
+    expect(certNote).toContain('design=dusk');
+    expect(certNote).toContain('hide=1');
 
     vi.restoreAllMocks();
     const wixPostSpy = vi.spyOn(clientModule, 'wixPost');
@@ -308,28 +318,30 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(await resolveWixGiftCardVariant({ amountIls: 690 })).toEqual({ productId: WIX_GIFT_CARD_PRODUCT_ID, variantId: 'right-v' });
     expect(resSpy).toHaveBeenCalledTimes(3);
 
-    const baseVariants = [
-      ...GIFT_CARD_DESIGNS.map((d) => ({ id: d.wixVariantId, price: { amount: String(d.amountIls) } })),
-      ...[450, 690, 1590].map((amt) => ({ id: WIX_GIFT_CARD_VARIANT_IDS[amt as 450]!, price: { amount: String(amt) } })),
-    ];
+    const baseVariants = GIFT_CARD_DESIGNS.filter((d) => d.amountIls !== 500).map((d) => ({
+      id: d.wixVariantId,
+      price: { amount: String(d.amountIls) },
+    }));
     expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: baseVariants }])).toEqual([
-      { designId: 'pkg-ultimate-90', amountIls: 850, field: 'variant_missing', expected: WIX_GIFT_CARD_VARIANT_IDS[850], actual: 'missing' },
+      { designId: 'sunset', amountIls: 500, field: 'variant_missing', expected: WIX_GIFT_CARD_VARIANT_IDS[500], actual: 'missing' },
     ]);
-    expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: [...baseVariants, { id: WIX_GIFT_CARD_VARIANT_IDS[850]!, price: { amount: '850' } }] }])).toEqual([]);
+    expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: [...baseVariants, { id: WIX_GIFT_CARD_VARIANT_IDS[500]!, price: { amount: '500' } }] }])).toEqual([]);
 
     // Empty product list -> product_missing; wrong variant ID -> variant_id; wrong amount -> price
     expect(reconcileGiftCardProduct([])).toEqual([
       { designId: 'product', amountIls: 0, field: 'product_missing', expected: WIX_GIFT_CARD_PRODUCT_ID, actual: 'no gift card product found' },
     ]);
     const driftedVariants = [
-      ...baseVariants.filter((v) => v.id !== WIX_GIFT_CARD_VARIANT_IDS[500] && v.id !== WIX_GIFT_CARD_VARIANT_IDS[690]),
+      ...GIFT_CARD_DESIGNS.filter((d) => d.amountIls !== 500 && d.amountIls !== 700).map((d) => ({
+        id: d.wixVariantId,
+        price: { amount: String(d.amountIls) },
+      })),
       { id: 'drifted-500-uuid', price: { amount: '500' } },
-      { id: WIX_GIFT_CARD_VARIANT_IDS[690]!, price: { amount: '705' } },
-      { id: WIX_GIFT_CARD_VARIANT_IDS[850]!, price: { amount: '850' } },
+      { id: WIX_GIFT_CARD_VARIANT_IDS[700]!, price: { amount: '715' } },
     ];
     expect(reconcileGiftCardProduct([{ id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: driftedVariants }])).toEqual([
       { designId: 'sunset', amountIls: 500, field: 'variant_id', expected: WIX_GIFT_CARD_VARIANT_IDS[500], actual: 'drifted-500-uuid' },
-      { designId: 'pkg-captain-60', amountIls: 690, field: 'price', expected: '690', actual: '705' },
+      { designId: 'dusk', amountIls: 700, field: 'price', expected: '700', actual: '715' },
     ]);
 
     // Network throw in listWixGiftCardProducts warns and returns []; giftCardDesignId non-matching custom amount falls back to null variantId

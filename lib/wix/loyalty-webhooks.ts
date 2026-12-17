@@ -42,6 +42,7 @@ export interface WixOrderWebhookEvent {
   customerEmail?: string;
   customerPhone?: string;
   customerName?: string;
+  buyerNote?: string;
   orderTotalIls?: number | null;
   appliedCouponCodes: string[];
   appliedCoupons?: WixOrderWebhookAppliedCoupon[];
@@ -205,6 +206,7 @@ function normalizeWixOrderPayload(
   const firstName = nonEmpty(billingContact?.firstName) ?? nonEmpty(orderBuyer?.firstName);
   const lastName = nonEmpty(billingContact?.lastName) ?? nonEmpty(orderBuyer?.lastName);
   const customerName = [firstName, lastName].filter(Boolean).join(' ') || undefined;
+  const buyerNote = nonEmpty(order.buyerNote) ?? nonEmpty(inner.buyerNote);
   const orderTotalIls = extractOrderTotalIls(order);
   const eventType = resolveEventType([outer.eventType, outer.slug, inner.eventType, inner.slug, payloadEventType], order);
   const { appliedCouponCodes, appliedCoupons, hasAnyDiscount } = extractDiscounts(order);
@@ -236,6 +238,7 @@ function normalizeWixOrderPayload(
     eventType, orderId, ...(orderNumber ? { orderNumber } : {}), contactId,
     ...(memberId ? { memberId } : {}), ...(customerEmail ? { customerEmail } : {}),
     ...(customerPhone ? { customerPhone } : {}), ...(customerName ? { customerName } : {}),
+    ...(buyerNote ? { buyerNote } : {}),
     ...(orderTotalIls !== null ? { orderTotalIls } : {}), appliedCouponCodes,
     ...(appliedCoupons.length > 0 ? { appliedCoupons } : {}), hasAnyDiscount, lineItems,
   };
