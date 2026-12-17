@@ -23,6 +23,11 @@ Distilled from `skills-il/localization` (`hebrew-ai-text-humanizer` + `bidi.md`)
 | `לבצע הזמנה` / `לבצע בחירה` / `לבצע תשלום` | Stiff bureaucratic noun-verb padding | `להזמין`, `לבחור`, `לשלם` |
 | `להעלות את הטיסה לשלב הבא` / `פורץ דרך` / `לשדרג את החוויה` | Translated SaaS hype ("take it to the next level") | Specify what changes (`עוד 30 דקות בקוקפיט`, `המראה ממצב Cold & Dark`) |
 | `מושב הנהג` / `כפתור הגז` | Machine-translation aviation error | `מושב הקברניט`, `מצערות ממונעות` |
+| `למדנו את הדרך הקשה` / `ועוד הרבה מעבר לכך` / `בואו לצאת למסע` / `לפתוח את הדלת לעולם של...` | Literal English idiom / filler transition | State what actually happened (`ראינו יותר מדי חניכים ש...`) or cut the filler |
+| `להתמקד על` / `לעשות החלטה` / `התוכנית הלימודים` | Calqued English preposition / broken *smichut* definiteness | `להתמקד ב-`, `לקבל החלטה`, `תוכנית הלימודים` (`ה` only on the second noun) |
+
+- **Action-led conversion CTAs:** Lead buttons and headings with the concrete action or outcome (`לשמירת מקום במחזור`, `לבדיקת תאריכים`, `לסילבוס המלא`) instead of vague slogans. Cut stacked em-dashes (`—`) as sentence glue — use periods and short sentences.
+- **Hebrew typography hygiene:** Never apply CSS italics (`italic`) to Hebrew text (slanted Hebrew glyphs look synthetic and reduce legibility at small sizes); use `tabular-nums` (`font-variant-numeric: tabular-nums`) on prices, durations, hours, and phone numbers.
 
 ## 3. Hebrew Punctuation, Prefixes & RTL/Bidi Discipline
 
