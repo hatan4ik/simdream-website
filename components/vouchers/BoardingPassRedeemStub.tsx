@@ -33,7 +33,7 @@ export function BoardingPassRedeemStub({
 
   return (
     <div
-      className="relative flex flex-row items-center justify-between gap-4 overflow-hidden p-5 @[34rem]:flex-col @[34rem]:items-stretch @[34rem]:justify-between print:flex-col print:items-stretch print:justify-between"
+      className="relative flex flex-row items-center justify-between gap-3 overflow-hidden p-5 @[34rem]:flex-col @[34rem]:items-stretch @[34rem]:justify-between @[34rem]:gap-3.5 print:flex-col print:items-stretch print:justify-between print:gap-3"
       style={{
         background: palette.stubGradient,
         color: palette.stubInk,
@@ -43,7 +43,7 @@ export function BoardingPassRedeemStub({
       <CockpitDialWatermark stroke={palette.dialStroke} />
 
       {/* Stub Telemetry */}
-      <div className="relative z-10 min-w-0 space-y-3">
+      <div className="relative z-10 min-w-0 space-y-2.5">
         <div
           className="text-[10px] font-mono font-bold uppercase tracking-wider"
           style={{ color: palette.stubMuted }}
@@ -79,8 +79,33 @@ export function BoardingPassRedeemStub({
         </div>
       </div>
 
+      {/* Authentic 737 MAX Cockpit Vignette between Gift Certificate Code and QR */}
+      <div
+        data-redeem-stub-cockpit
+        className="relative z-10 hidden @[22rem]:block w-24 shrink-0 @[34rem]:w-full print:block print:w-full"
+      >
+        <div
+          className="overflow-hidden rounded-xl shadow-sm aspect-[16/9]"
+          style={{
+            border: `1px solid ${palette.accent}`,
+            backgroundColor: '#020617',
+          }}
+        >
+          <img
+            src="/media/cockpit/alpine-approach.webp"
+            alt=""
+            aria-hidden="true"
+            width={1600}
+            height={901}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover object-center"
+          />
+        </div>
+      </div>
+
       {/* White-framed QR Verification Block */}
-      <div className="relative z-10 flex shrink-0 flex-col items-center gap-1.5 @[34rem]:mt-4">
+      <div className="relative z-10 flex shrink-0 flex-col items-center gap-1.5">
         <div className="rounded-xl p-2 shadow-sm" style={{ backgroundColor: '#ffffff' }}>
           <BoardingPassQrPreview value={qrPreviewUrl} />
         </div>
