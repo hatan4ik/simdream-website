@@ -76,7 +76,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
   const sampleTrioOffer = resolveWorldTrioOffer('addon-extreme-airports');
 
   return (
-    <section id="world-routes" aria-labelledby="world-routes-title" className="space-y-10 scroll-mt-24 sd-defer-section">
+    <section id="world-routes" aria-labelledby="world-routes-title" className="space-y-10 scroll-mt-24">
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <Badge variant="sky">{copy.badge}</Badge>
