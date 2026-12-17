@@ -11,6 +11,15 @@ import {
   giftCertificatePackageIdForWixProduct,
   wixServiceIdFor,
 } from './catalog';
+import {
+  encodeGiftCertificateOrderNote,
+  generateGiftCertificateCode,
+  parseGiftCertificateOrderNote,
+  parseLedgerNoteTag,
+  toMemberGiftCertificateVouchers,
+  type GiftCertificateOrderMeta,
+  type MemberGiftCertificateRecord,
+} from './gift-certificate-codec';
 import { sendGiftCertificateBoardingPassEmails } from './gift-certificate-email';
 import type { WixOrderWebhookEvent } from './loyalty-webhooks';
 import { fetchManagedWixApi, getManagedWixAppCredentials, WixUpstreamError } from './managed-app-auth';
@@ -19,10 +28,17 @@ import {
   upsertPromoLedgerEntry,
 } from './promo-traceability-ledger';
 
+export {
+  encodeGiftCertificateOrderNote,
+  generateGiftCertificateCode,
+  parseGiftCertificateOrderNote,
+  toMemberGiftCertificateVouchers,
+  type GiftCertificateOrderMeta,
+  type MemberGiftCertificateRecord,
+};
+
 const WIX_COUPONS_BASE_URL = 'https://www.wixapis.com/stores/v2/coupons';
 const GIFT_CERT_TTL_MS = 2 * 365 * 86_400_000;
-const CROCKFORD_BASE32 = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const GIFT_CERT_NOTE_PREFIX = 'GiftCert[';
 const DUPLICATE_COUPON_RE = /duplicate|already\s*exists|unique|conflict/i;
 const MAX_CODE_MINT_ATTEMPTS = 4;
 
@@ -33,18 +49,6 @@ const createCouponResponseSchema = z
   })
   .loose();
 
-export interface GiftCertificateOrderMeta {
-  packageId?: GiftCertificatePackageId;
-  designId?: string;
-  hidePrice: boolean;
-  language?: string;
-  recipientName?: string;
-  recipientEmail?: string;
-  senderName?: string;
-  senderEmail?: string;
-  personalMessage?: string;
-}
-
 export interface IssuedGiftCertificateSummary {
   orderId: string;
   packageId: GiftCertificatePackageId;
@@ -53,82 +57,6 @@ export interface IssuedGiftCertificateSummary {
   expiresAtIso: string;
   alreadyIssued: boolean;
   emailDelivered: boolean;
-}
-
-export interface MemberGiftCertificateRecord {
-  id: string;
-  code: string;
-  packageId?: string;
-  durationMinutes?: number;
-  status: 'ISSUED' | 'REDEEMED' | 'REVERSED';
-  recipientName?: string;
-  expiresAtIso?: string;
-  createdAt: string;
-  orderNumber?: string;
-}
-
-/**
- * Generates a high-entropy, human-readable Flight Gift Certificate coupon code
- * (`SDGC-<DUR>-<8-CHAR>` using unambiguous Crockford Base32, ~40 bits entropy).
- */
-export function generateGiftCertificateCode(durationMinutes: number): string {
-  const bytes = new Uint8Array(8);
-  crypto.getRandomValues(bytes);
-  let suffix = '';
-  for (const byte of bytes) {
-    suffix += CROCKFORD_BASE32[byte % CROCKFORD_BASE32.length];
-  }
-  const dur = Math.round(durationMinutes);
-  return `SDGC-${dur}-${suffix}`;
-}
-
-/**
- * Encodes compact, URL-safe Gift Certificate personalization metadata into `buyerNote`
- * so Wix eCommerce preserves it verbatim onto `order.buyerNote` for `ORDER_PAID` fulfillment.
- */
-export function encodeGiftCertificateOrderNote(meta: GiftCertificateOrderMeta): string {
-  const params = new URLSearchParams();
-  if (meta.packageId) params.set('pkg', meta.packageId);
-  if (meta.designId) params.set('design', meta.designId);
-  if (meta.hidePrice) params.set('hide', '1');
-  if (meta.language) params.set('lang', meta.language);
-  if (meta.recipientName?.trim()) params.set('toName', meta.recipientName.trim().slice(0, 80));
-  if (meta.recipientEmail?.trim()) params.set('toEmail', meta.recipientEmail.trim().slice(0, 120));
-  if (meta.senderName?.trim()) params.set('fromName', meta.senderName.trim().slice(0, 80));
-  if (meta.senderEmail?.trim()) params.set('fromEmail', meta.senderEmail.trim().slice(0, 120));
-  if (meta.personalMessage?.trim()) params.set('msg', meta.personalMessage.trim().slice(0, 200));
-  return `${GIFT_CERT_NOTE_PREFIX}${params.toString()}]`;
-}
-
-/** Extracts structured Gift Certificate metadata previously embedded in `order.buyerNote`. */
-export function parseGiftCertificateOrderNote(buyerNote: string | undefined): GiftCertificateOrderMeta | null {
-  if (!buyerNote) return null;
-  const start = buyerNote.indexOf(GIFT_CERT_NOTE_PREFIX);
-  if (start < 0) return null;
-  const end = buyerNote.indexOf(']', start + GIFT_CERT_NOTE_PREFIX.length);
-  if (end < 0) return null;
-  const raw = buyerNote.slice(start + GIFT_CERT_NOTE_PREFIX.length, end);
-  const params = new URLSearchParams(raw);
-  const rawPkg = params.get('pkg')?.trim();
-  const matchedPkg = giftCertificatePackageById(rawPkg);
-  return {
-    ...(matchedPkg ? { packageId: matchedPkg.id as GiftCertificatePackageId } : {}),
-    ...(params.get('design')?.trim() ? { designId: params.get('design')!.trim() } : {}),
-    hidePrice: params.get('hide') === '1',
-    ...(params.get('lang')?.trim() ? { language: params.get('lang')!.trim() } : {}),
-    ...(params.get('toName')?.trim() ? { recipientName: params.get('toName')!.trim() } : {}),
-    ...(params.get('toEmail')?.trim() ? { recipientEmail: params.get('toEmail')!.trim() } : {}),
-    ...(params.get('fromName')?.trim() ? { senderName: params.get('fromName')!.trim() } : {}),
-    ...(params.get('fromEmail')?.trim() ? { senderEmail: params.get('fromEmail')!.trim() } : {}),
-    ...(params.get('msg')?.trim() ? { personalMessage: params.get('msg')!.trim() } : {}),
-  };
-}
-
-function parseNoteTag(notes: string | undefined, key: string): string | undefined {
-  if (!notes) return undefined;
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = new RegExp(`(?:^|[;|]\\s*)${escaped}:([^;|]+)`, 'i').exec(notes);
-  return match?.[1]?.trim() || undefined;
 }
 
 async function mintWixGiftCertificateCoupon(input: {
@@ -242,9 +170,9 @@ export async function fulfillGiftCertificateOrderPaid(
         issued.push({
           orderId: event.orderId,
           packageId,
-          couponId: parseNoteTag(existingNotes, 'couponId') ?? '',
+          couponId: parseLedgerNoteTag(existingNotes, 'couponId') ?? '',
           code: existingCode,
-          expiresAtIso: parseNoteTag(existingNotes, 'expiresAt') ?? '',
+          expiresAtIso: parseLedgerNoteTag(existingNotes, 'expiresAt') ?? '',
           alreadyIssued: true,
           emailDelivered: false,
         });
@@ -346,7 +274,7 @@ export async function revokeGiftCertificateOrderReversed(
     const status = String(row.data.status ?? '').toUpperCase();
     if (status === 'REDEEMED' || status === 'REVERSED') continue;
     const notes = String(row.data.notes ?? '');
-    const couponId = parseNoteTag(notes, 'couponId');
+    const couponId = parseLedgerNoteTag(notes, 'couponId');
     if (couponId) {
       const response = await fetchManagedWixApi(
         `${WIX_COUPONS_BASE_URL}/${encodeURIComponent(couponId)}`,
@@ -397,7 +325,12 @@ export async function listMemberGiftCertificates(input: {
     queries.push(queryPromoLedgerItems({ referrerEmail: { $eq: normalizedEmail }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }));
   }
 
-  const settled = await Promise.all(queries);
+  let settled: Array<Array<{ id: string; data: Record<string, unknown> }>>;
+  try {
+    settled = await Promise.all(queries);
+  } catch {
+    return [];
+  }
   const byId = new Map<string, MemberGiftCertificateRecord>();
 
   for (const list of settled) {
@@ -409,10 +342,10 @@ export async function listMemberGiftCertificates(input: {
       const status: MemberGiftCertificateRecord['status'] =
         rawStatus === 'REDEEMED' ? 'REDEEMED' : rawStatus === 'REVERSED' ? 'REVERSED' : 'ISSUED';
       const notes = String(item.data.notes ?? '');
-      const durStr = parseNoteTag(notes, 'dur');
+      const durStr = parseLedgerNoteTag(notes, 'dur');
       const durationMinutes = durStr && Number.isFinite(Number(durStr)) ? Number(durStr) : undefined;
-      const packageId = parseNoteTag(notes, 'pkg');
-      const expiresAtIso = parseNoteTag(notes, 'expiresAt');
+      const packageId = parseLedgerNoteTag(notes, 'pkg');
+      const expiresAtIso = parseLedgerNoteTag(notes, 'expiresAt');
       const recipientName = String(item.data.customerName ?? '').trim() || undefined;
       const orderNumber = String(item.data.orderNumber ?? '').trim() || undefined;
       const createdAt = String(item.data.claimedAt ?? item.data._createdDate ?? '').trim() || new Date(0).toISOString();

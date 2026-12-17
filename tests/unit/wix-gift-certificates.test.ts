@@ -23,6 +23,7 @@ import {
   generateGiftCertificateCode,
   parseGiftCertificateOrderNote,
   revokeGiftCertificateOrderReversed,
+  toMemberGiftCertificateVouchers,
 } from '@/lib/wix/gift-certificate-fulfillment';
 import * as managedAuth from '@/lib/wix/managed-app-auth';
 import * as promoLedger from '@/lib/wix/promo-traceability-ledger';
@@ -282,5 +283,18 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       isGiftCertificate: true,
       isActive: true,
     });
+  });
+
+  it('projects ISSUED, REDEEMED, and REVERSED Flight Gift Certificates into /dashboard wallet vouchers', () => {
+    const projected = toMemberGiftCertificateVouchers([
+      { id: 'gc-1', code: 'SDGC-60-9K4M7X2P', packageId: 'pkg-captain-60', status: 'ISSUED', createdAt: '2026-12-17T00:00:00Z' },
+      { id: 'gc-2', code: 'SDGC-120-5T3W8H9B', packageId: 'pkg-grand-120', status: 'REDEEMED', createdAt: '2026-12-16T00:00:00Z' },
+      { id: 'gc-3', code: 'SDGC-30-7K4M9X2P', status: 'REVERSED', createdAt: '2026-12-15T00:00:00Z' },
+    ]);
+    expect(projected).toEqual([
+      { id: 'gc-1', code: 'SDGC-60-9K4M7X2P', name: 'Flight Gift Certificate (60m)', amountIls: 690, scope: 'flight', status: 'ACTIVE', createdAt: '2026-12-17T00:00:00Z', packageId: 'pkg-captain-60' },
+      { id: 'gc-2', code: 'SDGC-120-5T3W8H9B', name: 'Flight Gift Certificate (120m)', amountIls: 1200, scope: 'flight', status: 'APPLIED', createdAt: '2026-12-16T00:00:00Z', packageId: 'pkg-grand-120' },
+      { id: 'gc-3', code: 'SDGC-30-7K4M9X2P', name: 'Flight Gift Certificate', amountIls: 0, scope: 'flight', status: 'ARCHIVED', createdAt: '2026-12-15T00:00:00Z' },
+    ]);
   });
 });

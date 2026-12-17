@@ -144,7 +144,7 @@ export function VoucherValueStep({
               <p className="text-xs text-slate-400 leading-relaxed line-clamp-3 mb-2">
                 {tier.description}
               </p>
-              <div className="text-[11px] font-medium text-sky-400/90">
+              <div className="text-[11px] font-medium text-sky-400">
                 {t.vouchers.observersIncluded}
               </div>
             </button>
