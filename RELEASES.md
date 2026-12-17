@@ -10,6 +10,15 @@
 
 ## Product changes by version
 
+### [v1.86.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.86.0) — 2026-12-17
+
+#### Features
+
+- **gifts,qr,book:** real scannable QR boarding pass, /r/[code] smart redeem, /book auto-apply & ₪1,200 parity (#755) (6a07add)
+- **ground-school:** add FAA IFR and CPL tracks with full syllabi, 7-locale copy, and Wix Staging checkout (#753) (86c0c96)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.86.0).
+
 ### [v1.85.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.85.0) — 2026-12-17
 
 #### Features
