@@ -9,11 +9,14 @@ import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-expre
 import {
   GROUND_SCHOOL_ACADEMIC_HOURS,
   GROUND_SCHOOL_COPY,
+  GROUND_SCHOOL_COURSES,
+  GROUND_SCHOOL_CURRICULA,
   GROUND_SCHOOL_DURATION_WEEKS,
   GROUND_SCHOOL_FAA_REFERENCES,
   GROUND_SCHOOL_INSTRUCTOR,
   GROUND_SCHOOL_LESSONS,
   GROUND_SCHOOL_READING_ASSIGNMENTS,
+  GROUND_SCHOOL_READING_PLANS,
   GROUND_SCHOOL_TUITION_ILS,
   groundSchoolCopy,
 } from '@/lib/data/ground-school';
@@ -252,6 +255,45 @@ describe('Ground School public registry', () => {
     expect(new Set(GROUND_SCHOOL_LESSONS.map((lesson) => lesson.week))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8]));
 
     expect(GROUND_SCHOOL_READING_ASSIGNMENTS).toHaveLength(4);
+    expect(GROUND_SCHOOL_READING_PLANS.ifr).toHaveLength(4);
+    expect(GROUND_SCHOOL_READING_PLANS.cpl).toHaveLength(4);
+    expect(GROUND_SCHOOL_COURSES.ifr).toMatchObject({
+      examCode: 'IRA',
+      durationWeeks: 6,
+      academicHours: 50,
+      lessonCount: 12,
+      tuitionIls: 4_500,
+    });
+    expect(GROUND_SCHOOL_COURSES.cpl).toMatchObject({
+      examCode: 'CAX',
+      durationWeeks: 4,
+      academicHours: 40,
+      lessonCount: 8,
+      tuitionIls: 3_600,
+    });
+    expect(GROUND_SCHOOL_CURRICULA.ifr).toHaveLength(12);
+    expect(GROUND_SCHOOL_CURRICULA.ifr.reduce((sum, l) => sum + l.academicHours, 0)).toBe(50);
+    expect(new Set(GROUND_SCHOOL_CURRICULA.ifr.map((l) => l.week))).toEqual(new Set([1, 2, 3, 4, 5, 6]));
+    expect(GROUND_SCHOOL_CURRICULA.cpl).toHaveLength(8);
+    expect(GROUND_SCHOOL_CURRICULA.cpl.reduce((sum, l) => sum + l.academicHours, 0)).toBe(40);
+    expect(new Set(GROUND_SCHOOL_CURRICULA.cpl.map((l) => l.week))).toEqual(new Set([1, 2, 3, 4]));
+
+    const ifrRefsText = [
+      ...GROUND_SCHOOL_CURRICULA.ifr.flatMap((lesson) => lesson.faaRefs),
+      ...GROUND_SCHOOL_READING_PLANS.ifr.map((stage) => stage.phakChapters),
+    ].join(' ');
+    expect(ifrRefsText).toContain('FAA-H-8083-15B');
+    expect(ifrRefsText).toContain('FAA-H-8083-16B');
+    expect(ifrRefsText).toContain('FAA-S-ACS-8C');
+
+    const cplRefsText = [
+      ...GROUND_SCHOOL_CURRICULA.cpl.flatMap((lesson) => lesson.faaRefs),
+      ...GROUND_SCHOOL_READING_PLANS.cpl.map((stage) => stage.phakChapters),
+    ].join(' ');
+    expect(cplRefsText).toContain('FAA-S-ACS-7B');
+    expect(cplRefsText).toContain('Part 119');
+    expect(cplRefsText).toContain('AC 120-12A');
+
     expect(GROUND_SCHOOL_FAA_REFERENCES.length).toBeGreaterThanOrEqual(12);
     expect(new Set(GROUND_SCHOOL_FAA_REFERENCES.map((ref) => ref.tier))).toEqual(
       new Set(['private', 'instrument', 'commercial', 'cfi'])
@@ -278,6 +320,9 @@ describe('Ground School public registry', () => {
     expect(copy.whyUsTitle.length).toBeGreaterThan(15);
     expect(copy.whyUsPillars).toHaveLength(5);
     expect(copy.learnPillars).toHaveLength(8);
+    expect(Object.keys(copy.courseTabs)).toEqual(['ppl', 'ifr', 'cpl']);
+    expect(copy.advancedTracks.ifr.learnPillars).toHaveLength(6);
+    expect(copy.advancedTracks.cpl.learnPillars).toHaveLength(4);
     expect(copy.audienceItems).toHaveLength(4);
     expect(copy.formatItems).toHaveLength(3);
     expect(Object.keys(copy.pathwayOptions)).toEqual(['faa', 'easa', 'exploring']);

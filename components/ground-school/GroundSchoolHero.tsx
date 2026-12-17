@@ -6,18 +6,26 @@ import { BidiText } from '@/components/ui/BidiText';
 import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { IntlText } from '@/components/ui/IntlText';
-import { GROUND_SCHOOL_INSTRUCTOR } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_COURSE_IDS, GROUND_SCHOOL_INSTRUCTOR } from '@/lib/ground-school/constants';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import type { Language } from '@/lib/i18n/languages';
+import type { GroundSchoolCourseId } from '@/types';
 import { formatGroundSchoolTuition } from './format-tuition';
 
 interface GroundSchoolHeroProps {
   copy: GroundSchoolCopy;
   language: Language;
+  courseId?: GroundSchoolCourseId;
+  onSelectCourse?: (courseId: GroundSchoolCourseId) => void;
 }
 
-export function GroundSchoolHero({ copy, language }: GroundSchoolHeroProps) {
-  const formattedTuition = formatGroundSchoolTuition(language);
+export function GroundSchoolHero({
+  copy,
+  language,
+  courseId = 'ppl',
+  onSelectCourse,
+}: GroundSchoolHeroProps) {
+  const formattedTuition = formatGroundSchoolTuition(language, courseId);
 
   return (
     <section aria-labelledby="ground-school-title" className="space-y-10">
@@ -67,8 +75,56 @@ export function GroundSchoolHero({ copy, language }: GroundSchoolHeroProps) {
         </div>
       </div>
 
+      {onSelectCourse && (
+        <div className="space-y-3">
+          <p className="text-center text-xs font-semibold tracking-wider text-sky-400 uppercase">
+            <BidiText text={copy.courseSelectorLabel} />
+          </p>
+          <div
+            className="grid gap-3 md:grid-cols-3"
+            role="group"
+            aria-label={copy.courseSelectorLabel}
+          >
+            {GROUND_SCHOOL_COURSE_IDS.map((id) => {
+              const active = id === courseId;
+              const tab = copy.courseTabs[id];
+              const tabPrice = formatGroundSchoolTuition(language, id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  data-testid={`ground-school-course-${id}`}
+                  aria-pressed={active}
+                  onClick={() => onSelectCourse(id)}
+                  className={`flex min-w-0 flex-col justify-between gap-2 rounded-2xl border p-4 text-start transition-colors ${
+                    active
+                      ? 'border-sky-400 bg-sky-500/20 text-white'
+                      : 'border-slate-800 bg-slate-900/50 text-slate-300 hover:border-sky-400/60 hover:text-white'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-base font-bold text-white">
+                      <BidiText text={tab.tabLabel} />
+                    </span>
+                    <bdi dir="ltr" className="font-mono text-sm font-bold text-emerald-400">
+                      <IntlText>{tabPrice}</IntlText>
+                    </bdi>
+                  </div>
+                  <span className="font-mono text-xs font-semibold text-sky-400">
+                    <BidiText text={tab.tabMeta} />
+                  </span>
+                  <span className="text-xs leading-5 text-slate-300">
+                    <BidiText text={tab.tabSummary} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card borderAccent="sky" className="space-y-1.5 p-5">
+        <Card borderAccent="sky" className="min-w-0 space-y-1.5 p-5">
           <dt className="flex items-center gap-2 text-xs font-semibold text-sky-400">
             <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
             {copy.stats.durationLabel}
@@ -78,7 +134,7 @@ export function GroundSchoolHero({ copy, language }: GroundSchoolHeroProps) {
           </dd>
         </Card>
 
-        <Card borderAccent="sky" className="space-y-1.5 p-5">
+        <Card borderAccent="sky" className="min-w-0 space-y-1.5 p-5">
           <dt className="flex items-center gap-2 text-xs font-semibold text-sky-400">
             <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
             {copy.stats.hoursLabel}
@@ -88,7 +144,7 @@ export function GroundSchoolHero({ copy, language }: GroundSchoolHeroProps) {
           </dd>
         </Card>
 
-        <Card borderAccent="amber" className="space-y-1.5 p-5">
+        <Card borderAccent="amber" className="min-w-0 space-y-1.5 p-5">
           <dt className="flex items-center gap-2 text-xs font-semibold text-amber-400">
             <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
             {copy.stats.instructorLabel}
@@ -104,7 +160,7 @@ export function GroundSchoolHero({ copy, language }: GroundSchoolHeroProps) {
           </dd>
         </Card>
 
-        <Card borderAccent="emerald" className="space-y-1.5 p-5">
+        <Card borderAccent="emerald" className="min-w-0 space-y-1.5 p-5">
           <dt className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
             <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
             {copy.stats.tuitionLabel}

@@ -2,6 +2,24 @@ import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
   navLabel: 'Cours au sol',
+  courseSelectorLabel: 'Choisissez votre parcours FAA',
+  courseTabs: {
+    ppl: {
+      tabLabel: 'Private Pilot (PPL · PAR)',
+      tabMeta: '8 semaines · 60 h · 16 leçons',
+      tabSummary: 'Les 17 chapitres du PHAK pour débuter et préparer l’examen PAR.',
+    },
+    ifr: {
+      tabLabel: 'Instrument Rating (IFR · IRA)',
+      tabMeta: '6 semaines · 50 h · 12 leçons',
+      tabSummary: 'Maîtrise IFH & IPH : approches, attentes, clairances et examen IRA.',
+    },
+    cpl: {
+      tabLabel: 'Commercial Pilot (CPL · CAX)',
+      tabMeta: '4 semaines · 40 h · 8 leçons',
+      tabSummary: 'Règles Part 119, systèmes complexes/haute altitude, manœuvres et CAX.',
+    },
+  },
   heroBadge: 'COURS AU SOL FAA PRIVATE PILOT · 8 SEMAINES · 60 HEURES EN CLASSE',
   heroTitle: 'Cours au sol FAA Private Pilot et préparation à l’examen',
   heroSubtitle:
@@ -223,4 +241,118 @@ export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
   disclosureTitle: 'Information réglementaire importante',
   disclosure:
     'Ces cours au sol constituent un accompagnement pédagogique indépendant et une préparation aux examens. Ce programme n’est pas une école de pilotage agréée par la FAA ou l’EASA, ne délivre ni certificat, ni qualification, ni crédit officiel de formation ni résultat d’examen, et ne garantit pas la réussite à un examen externe. Les dates définitives sont confirmées avec chaque élève inscrit.',
+  advancedTracks: {
+    ifr: {
+      heroBadge: 'COURS AU SOL FAA INSTRUMENT RATING · 6 SEMAINES · 50 HEURES EN CLASSE',
+      heroTitle: 'Cours au sol FAA Instrument Rating (IFR) et préparation IRA',
+      heroSubtitle:
+        'Une formation en direct de 6 semaines (50 heures en classe, 12 leçons) construite sur les 11 chapitres de l’Instrument Flying Handbook (IFH, FAA-H-8083-15B), les 6 chapitres de l’Instrument Procedures Handbook (IPH, FAA-H-8083-16B), le Part 91 IFR et l’ACS.',
+      heroSecondaryCta: 'Programme IFR sur 6 semaines',
+      durationValue: '6 semaines',
+      hoursValue: '50 heures de cours · 12 leçons',
+      tuitionNote: 'Formation IFR complète 6 semaines en ILS (TVA incluse)',
+      learnBadge: 'FEUILLE DE ROUTE IFR 6 SEMAINES · IFH CH. 1–11 & IPH CH. 1–6',
+      learnTitle: 'Ce que vous maîtriserez en cours au sol IFR',
+      learnSubtitle:
+        'Chaque semaine progresse du vol aux instruments et des règles IFR aux cartes en route, circuits d’attente, approches ILS/RNAV, givrage et pannes radio.',
+      learnPillars: [
+        {
+          weekTag: 'Semaine 1 · IFH ch. 1–3',
+          title: 'Règles IFR, maintien de compétences et désorientation',
+          description: 'Prérequis 14 CFR 61.65, règle 6 HITS, équipement GRABCARD, illusions en IMC et gestion des risques IFR monopilote.',
+        },
+        {
+          weekTag: 'Semaine 2 · IFH ch. 4–7',
+          title: 'Instruments, Glass Cockpit et circuit visuel',
+          description: 'Pannes pitot-statiques et gyro/AHRS, modes dégradés PFD, discipline de scan et récupération en panneau partiel.',
+        },
+        {
+          weekTag: 'Semaine 3 · IFH ch. 9–10 · IPH ch. 1',
+          title: 'Navigation IFR, clairances et départs (ODP/SID)',
+          description: 'VOR, DME, ILS, RNAV/WAAS GPS, clairances CRAFT, pentes de montée, ODP et procédures SID.',
+        },
+        {
+          weekTag: 'Semaine 4 · IPH ch. 2–3',
+          title: 'Cartes en route, attentes et arrivées (STAR)',
+          description: 'Routes basse altitude, altitudes MEA/MOCA/OROCA, entrées d’attente (directe, parallèle, goutte d’eau), STAR et virages conventionnels.',
+        },
+        {
+          weekTag: 'Semaine 5 · IPH ch. 4 · Météo',
+          title: 'Approches aux instruments et météo IFR',
+          description: 'Briefing des fiches ILS et RNAV/VOR, minimums 14 CFR 91.175, remise de gaz, givrage structural et orages noyés.',
+        },
+        {
+          weekTag: 'Semaine 6 · IFH ch. 8 & 11 · IPH ch. 5–6',
+          title: 'Navigation IFR, perte radio et préparation IRA',
+          description: 'Règle 1-2-3 de dégagement, minimums 600-2/800-2, réserves carburant (91.167), perte radio AVEF/MEA (91.185) et stratégie IRA.',
+        },
+      ],
+      learnMoreNote:
+        'Construit sur l’Instrument Flying Handbook (FAA-H-8083-15B) et l’Instrument Procedures Handbook (FAA-H-8083-16B), associés à l’Instrument Rating – Airplane ACS (FAA-S-ACS-8C).',
+      syllabusBadge: 'SYLLABUS IFR COMPLET · IR1–IR12 · IFH & IPH',
+      syllabusTitle: 'Programme Instrument Rating sur 6 semaines (50 heures)',
+      syllabusSubtitle:
+        '12 leçons structurées (2 séances par semaine) couvrant l’intégralité de l’IFH (ch. 1–11) et de l’IPH (ch. 1–6), l’étude de fiches d’approche et l’examen FAA IRA.',
+      syllabusAllFilter: 'Toutes les 12 leçons (50 h)',
+      materialsSubtitle:
+        'Votre plan de lecture IFR en 4 étapes suit exactement les leçons IR1–IR12 de l’IFH et de l’IPH. La bibliothèque FAA ci-dessous est triée par qualification.',
+      checkoutTitle: 'Réservez votre place IFR et réglez la formation',
+      checkoutSubtitle:
+        'Renseignez vos coordonnées et confirmez les conditions du programme pour accéder au paiement sécurisé du cours complet FAA Instrument Rating (6 semaines, 50 heures).',
+      tuitionLabel: 'Tarif complet IFR (6 semaines)',
+      tuitionDetail:
+        'Montant total en shekels israéliens, TVA incluse (50 heures en classe, IR1–IR12, IFH ch. 1–11 & IPH ch. 1–6). Les dates et le format sont confirmés après inscription.',
+    },
+    cpl: {
+      heroBadge: 'COURS AU SOL FAA COMMERCIAL PILOT · 4 SEMAINES · 40 HEURES EN CLASSE',
+      heroTitle: 'Cours au sol FAA Commercial Pilot (CPL) et préparation CAX',
+      heroSubtitle:
+        'Une formation en direct de 4 semaines (40 heures en classe, 8 leçons) basée sur le Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), les 14 CFR Parts 61, 91 & 119 / AC 120-12A, les systèmes avancés du PHAK et les manœuvres commerciales de l’AFH.',
+      heroSecondaryCta: 'Programme CPL sur 4 semaines',
+      durationValue: '4 semaines',
+      hoursValue: '40 heures de cours · 8 leçons',
+      tuitionNote: 'Formation CPL complète 4 semaines en ILS (TVA incluse)',
+      learnBadge: 'FEUILLE DE ROUTE CPL 4 SEMAINES · ACS-7B & PART 119',
+      learnTitle: 'Ce que vous maîtriserez en cours au sol CPL',
+      learnSubtitle:
+        'Conçu pour les pilotes privés visant le niveau professionnel : cadre réglementaire, systèmes complexes et haute altitude, manœuvres commerciales et examen CAX.',
+      learnPillars: [
+        {
+          weekTag: 'Semaine 1 · 14 CFR 61/119 · PHAK ch. 7',
+          title: 'Privilèges CPL, Part 119 et systèmes complexes',
+          description: 'Transport public vs privé (AC 120-12A), locations, hélice à pas variable, train rentrant, turbocompression et circuits électriques avancés.',
+        },
+        {
+          weekTag: 'Semaine 2 · PHAK ch. 5 & 17 · AFH ch. 7, 10, 16',
+          title: 'Pressurisation, oxygène et manœuvres commerciales',
+          description: 'Pressurisation cabine, règles oxygène 14 CFR 91.211, physiologie haute altitude, diagrammes Va/Vg, Chandelles, Lazy Eights et spirales serrées.',
+        },
+        {
+          weekTag: 'Semaine 3 · PHAK ch. 10–13 · Météo',
+          title: 'Centrage avancé, performances et météo haute altitude',
+          description: 'Transferts de masse, % MAC, consommation multi-étapes, rayon d’action (L/Dmax), courants-jets, turbulence en air clair et orages violents.',
+        },
+        {
+          weekTag: 'Semaine 4 · PHAK ch. 15–16 · AFH ch. 9 & 18',
+          title: 'Navigation commerciale, urgences et préparation CAX',
+          description: 'Altitude pivot (Eights on Pylons), classe A/RVSM et MEL (91.213), approche Power-Off 180°, rapports NTSB 830 et stratégie CAX.',
+        },
+      ],
+      learnMoreNote:
+        'Construit sur le Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), les 14 CFR Part 119 / AC 120-12A, les chapitres avancés du PHAK et les manœuvres commerciales de l’AFH.',
+      syllabusBadge: 'SYLLABUS CPL COMPLET · CP1–CP8 · ACS-7B',
+      syllabusTitle: 'Programme Commercial Pilot sur 4 semaines (40 heures)',
+      syllabusSubtitle:
+        '8 leçons intensives (2 séances par semaine) couvrant la réglementation commerciale, les systèmes complexes/haute altitude, les calculs avancés et l’examen FAA CAX.',
+      syllabusAllFilter: 'Toutes les 8 leçons (40 h)',
+      materialsSubtitle:
+        'Votre plan de lecture CPL suit directement les leçons CP1–CP8 sur l’ACS-7B, Part 119, le PHAK et l’AFH. Les manuels FAA sont triés par qualification ci-dessous.',
+      checkoutTitle: 'Réservez votre place CPL et réglez la formation',
+      checkoutSubtitle:
+        'Renseignez vos coordonnées et confirmez les conditions du programme pour accéder au paiement sécurisé du cours complet FAA Commercial Pilot (4 semaines, 40 heures).',
+      tuitionLabel: 'Tarif complet CPL (4 semaines)',
+      tuitionDetail:
+        'Montant total en shekels israéliens, TVA incluse (40 heures en classe, CP1–CP8, Commercial ACS-7B & Part 119). Les dates et le format sont confirmés après inscription.',
+    },
+  },
 };

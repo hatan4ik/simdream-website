@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import type { GroundSchoolCheckoutCommand } from '@/lib/validation';
 import { CheckoutError, createWixCartHostedCheckout } from '@/lib/wix/cart-v2-server';
@@ -8,6 +8,7 @@ import {
   WIX_GROUND_SCHOOL_CONTACT_LABEL,
   WIX_GROUND_SCHOOL_FORM_ID,
   WIX_GROUND_SCHOOL_PRODUCT_ID,
+  WIX_GROUND_SCHOOL_PRODUCT_IDS,
   WIX_STORES_APP_ID,
   wixGroundSchoolProductId,
 } from '@/lib/wix/catalog';
@@ -17,7 +18,7 @@ import { findEl, getReactHookHarness, wrapReactWithHookHarness } from './_suppor
 import { createWixMockRouter, jsonResponse, stubManagedWixEnv } from './_support/wix-mock-harness';
 
 const checkoutInput = (overrides: Partial<GroundSchoolCheckoutCommand> = {}): GroundSchoolCheckoutCommand => ({
-  fullName: 'Dana Candidate', email: '  dana.candidate@example.test  ', phone: '050-111-2233', pathway: 'easa', modality: 'hybrid',
+  courseId: 'ppl', fullName: 'Dana Candidate', email: '  dana.candidate@example.test  ', phone: '050-111-2233', pathway: 'easa', modality: 'hybrid',
   consent: { rulesAccepted: true, legalVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION, language: 'he', acceptedAt: '2026-12-15T09:30:00.000Z' },
   ...overrides,
 });
@@ -82,6 +83,17 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
     await createGroundSchoolWixCheckout(checkoutInput());
     const overrideBodies = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { catalogItemId: string } }> }>(/\/ecom\/v2\/carts$/, 'POST');
     expect(overrideBodies[1]?.catalogItems[0]?.catalogReference.catalogItemId).toBe('custom-gs-product-id');
+
+    // IFR & CPL tracks route to their dedicated Wix Stores products and authoritative ILS prices
+    expect(await createGroundSchoolWixCheckout(checkoutInput({ courseId: 'ifr' }))).toMatchObject({
+      amountIls: GROUND_SCHOOL_COURSES.ifr.tuitionIls,
+    });
+    expect(await createGroundSchoolWixCheckout(checkoutInput({ courseId: 'cpl' }))).toMatchObject({
+      amountIls: GROUND_SCHOOL_COURSES.cpl.tuitionIls,
+    });
+    const allCreateBodies = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { catalogItemId: string } }> }>(/\/ecom\/v2\/carts$/, 'POST');
+    expect(allCreateBodies[2]?.catalogItems[0]?.catalogReference.catalogItemId).toBe(WIX_GROUND_SCHOOL_PRODUCT_IDS.ifr);
+    expect(allCreateBodies[3]?.catalogItems[0]?.catalogReference.catalogItemId).toBe(WIX_GROUND_SCHOOL_PRODUCT_IDS.cpl);
   });
 
   it('fails closed (503 CheckoutError) when customer/consent PATCH throws a network error, and logs warning when requireCustomerPatch is false', async () => {

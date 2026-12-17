@@ -2,6 +2,24 @@ import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
   navLabel: 'Ground School',
+  courseSelectorLabel: 'Choose Your FAA Ground School Track',
+  courseTabs: {
+    ppl: {
+      tabLabel: 'Private Pilot (PPL · PAR)',
+      tabMeta: '8 Weeks · 60h · 16 Lessons',
+      tabSummary: 'Full PHAK (Ch. 1–17) foundation for first-time pilots & PAR exam prep.',
+    },
+    ifr: {
+      tabLabel: 'Instrument Rating (IFR · IRA)',
+      tabMeta: '6 Weeks · 50h · 12 Lessons',
+      tabSummary: 'Complete IFH & IPH mastery: approaches, holds, clearances & IRA exam prep.',
+    },
+    cpl: {
+      tabLabel: 'Commercial Pilot (CPL · CAX)',
+      tabMeta: '4 Weeks · 40h · 8 Lessons',
+      tabSummary: 'Part 119 rules, complex/high-altitude systems, maneuvers & CAX exam prep.',
+    },
+  },
   heroBadge: 'FAA PRIVATE PILOT GROUND SCHOOL · 8 WEEKS · 60 CLASSROOM HOURS',
   heroTitle: 'FAA Private Pilot Ground School & Knowledge Test Preparation',
   heroSubtitle:
@@ -223,4 +241,118 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
   disclosureTitle: 'Important Program Disclosure',
   disclosure:
     'Ground School is independent educational coaching and knowledge-test preparation. It is not an FAA- or EASA-approved flight school, does not issue a pilot certificate, rating, official training credit, or examination result, and does not guarantee passing an external written or oral test. Final cohort dates and schedule details are confirmed with each enrolled student.',
+  advancedTracks: {
+    ifr: {
+      heroBadge: 'FAA INSTRUMENT RATING GROUND SCHOOL · 6 WEEKS · 50 CLASSROOM HOURS',
+      heroTitle: 'FAA Instrument Rating (IFR) Ground School & IRA Test Preparation',
+      heroSubtitle:
+        'A 6-week, 50-hour live Instrument Ground School built directly on all 11 chapters of the Instrument Flying Handbook (IFH, FAA-H-8083-15B), all 6 chapters of the Instrument Procedures Handbook (IPH, FAA-H-8083-16B), 14 CFR Part 91 IFR rules, and the Instrument Rating ACS.',
+      heroSecondaryCta: 'View 6-Week IFR Syllabus',
+      durationValue: '6 Weeks',
+      hoursValue: '50 Classroom Hours · 12 Lessons',
+      tuitionNote: 'Full 6-week IFR program in ILS (VAT included)',
+      learnBadge: '6-WEEK IFR ROADMAP · IFH CH. 1–11 & IPH CH. 1–6',
+      learnTitle: 'What You Will Master in IFR Ground School',
+      learnSubtitle:
+        'Every week builds directly from attitude instrument flying and IFR regulations to en route charts, holding patterns, ILS/RNAV approaches, icing weather, and lost-communications drills.',
+      learnPillars: [
+        {
+          weekTag: 'Week 1 · IFH Ch. 1–3',
+          title: 'IFR Regulations, Currency & Spatial Disorientation',
+          description: '14 CFR 61.65 prerequisites, 6 HITS currency, GRABCARD equipment, vestibular illusions in IMC, and single-pilot IFR risk management.',
+        },
+        {
+          weekTag: 'Week 2 · IFH Ch. 4–7',
+          title: 'Flight Instruments, Glass Cockpits & Attitude Scan',
+          description: 'Pitot-static and gyro/AHRS failure modes, PFD reversionary displays, instrument scan discipline, and partial-panel unusual-attitude recovery.',
+        },
+        {
+          weekTag: 'Week 3 · IFH Ch. 9–10 · IPH Ch. 1',
+          title: 'IFR Navigation, Clearances & Departures (ODP/SID)',
+          description: 'VOR, DME, ILS, RNAV/WAAS GPS minimums, CRAFT clearances, climb gradients, Obstacle Departure Procedures, and SIDs.',
+        },
+        {
+          weekTag: 'Week 4 · IPH Ch. 2–3',
+          title: 'En Route Charts, Holdings & Arrivals (STARs)',
+          description: 'Low-altitude en route airways, MEA/MOCA/OROCA altitudes, direct/parallel/teardrop holding entries, STARs, and procedure turns.',
+        },
+        {
+          weekTag: 'Week 5 · IPH Ch. 4 · Weather',
+          title: 'Instrument Approaches & IFR Weather Hazards',
+          description: 'Briefing ILS precision and RNAV/VOR non-precision plates, 14 CFR 91.175 minimums, missed approaches, structural icing, and embedded convection.',
+        },
+        {
+          weekTag: 'Week 6 · IFH Ch. 8 & 11 · IPH Ch. 5–6',
+          title: 'IFR Cross-Country, Lost Comms & IRA Test Prep',
+          description: '1-2-3 alternate rule, 600-2/800-2 minimums, fuel reserves (91.167), lost-comms AVEF/MEA rules (91.185), and IRA Knowledge Test pacing.',
+        },
+      ],
+      learnMoreNote:
+        'Anchored to the Instrument Flying Handbook (FAA-H-8083-15B) and Instrument Procedures Handbook (FAA-H-8083-16B), paired with the Instrument Rating – Airplane ACS (FAA-S-ACS-8C).',
+      syllabusBadge: 'COMPLETE IFR SYLLABUS · IR1–IR12 · IFH & IPH',
+      syllabusTitle: '6-Week Instrument Rating Syllabus (50 Classroom Hours)',
+      syllabusSubtitle:
+        '12 structured lessons (2 sessions per week) covering every chapter of IFH (Ch. 1–11) and IPH (Ch. 1–6), real-world approach plate briefings, and FAA IRA Knowledge Test drills.',
+      syllabusAllFilter: 'All 12 Lessons (50h)',
+      materialsSubtitle:
+        'Your 4-stage Instrument Rating reading schedule maps directly to Lessons IR1–IR12 across IFH and IPH. Official FAA handbooks are grouped by rating below.',
+      checkoutTitle: 'Reserve Your IFR Seat & Pay Tuition',
+      checkoutSubtitle:
+        'Enter your details and confirm program policies to proceed to secure online checkout for the 6-week (50-hour) FAA Instrument Rating Ground School.',
+      tuitionLabel: 'Full 6-Week IFR Tuition',
+      tuitionDetail:
+        'Total tuition shown in Israeli shekels, VAT included (50 classroom hours, IR1–IR12, covering IFH Ch. 1–11 & IPH Ch. 1–6). Cohort dates and format are confirmed upon registration.',
+    },
+    cpl: {
+      heroBadge: 'FAA COMMERCIAL PILOT GROUND SCHOOL · 4 WEEKS · 40 CLASSROOM HOURS',
+      heroTitle: 'FAA Commercial Pilot (CPL) Ground School & CAX Test Preparation',
+      heroSubtitle:
+        'A 4-week, 40-hour live Commercial Ground School built directly on the Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), 14 CFR Parts 61, 91 & 119 / AC 120-12A, advanced PHAK systems & high-altitude ops, and AFH commercial maneuvers.',
+      heroSecondaryCta: 'View 4-Week CPL Syllabus',
+      durationValue: '4 Weeks',
+      hoursValue: '40 Classroom Hours · 8 Lessons',
+      tuitionNote: 'Full 4-week CPL program in ILS (VAT included)',
+      learnBadge: '4-WEEK CPL ROADMAP · ACS-7B & PART 119',
+      learnTitle: 'What You Will Master in CPL Ground School',
+      learnSubtitle:
+        'Designed for licensed Private Pilots stepping up to commercial standards: regulatory boundaries, complex/high-altitude aircraft systems, commercial maneuvers, and CAX test mastery.',
+      learnPillars: [
+        {
+          weekTag: 'Week 1 · 14 CFR 61/119 · PHAK Ch. 7',
+          title: 'Commercial Privileges, Part 119 & Complex Systems',
+          description: 'Common vs. private carriage (AC 120-12A), holding out, leases, constant-speed propellers, retractable gear, turbocharging, and multi-bus electrics.',
+        },
+        {
+          weekTag: 'Week 2 · PHAK Ch. 5 & 17 · AFH Ch. 7, 10, 16',
+          title: 'Pressurization, Oxygen & Commercial Maneuvers',
+          description: 'Cabin pressurization, 14 CFR 91.211 oxygen rules, high-altitude physiology, Va/Vg diagrams, Chandelles, Lazy Eights, and Steep Spirals.',
+        },
+        {
+          weekTag: 'Week 3 · PHAK Ch. 10–13 · Weather',
+          title: 'Advanced W&B, Performance & High-Altitude Weather',
+          description: 'Commercial weight-shift math, % MAC, multi-leg fuel burn, L/Dmax range charts, jet streams, Clear-Air Turbulence, and severe convection.',
+        },
+        {
+          weekTag: 'Week 4 · PHAK Ch. 15–16 · AFH Ch. 9 & 18',
+          title: 'Commercial Navigation, Emergencies & CAX Prep',
+          description: 'Pivotal altitude (Eights on Pylons), Class A/RVSM/MEL rules (91.213), Power-Off 180° energy control, NTSB 830, and CAX Knowledge Test pacing.',
+        },
+      ],
+      learnMoreNote:
+        'Anchored to the Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), 14 CFR Part 119 / AC 120-12A, advanced PHAK chapters, and Airplane Flying Handbook commercial maneuvers.',
+      syllabusBadge: 'COMPLETE CPL SYLLABUS · CP1–CP8 · ACS-7B',
+      syllabusTitle: '4-Week Commercial Pilot Syllabus (40 Classroom Hours)',
+      syllabusSubtitle:
+        '8 intensive lessons (2 sessions per week) covering commercial regulations, complex/high-altitude systems, precision performance math, and FAA CAX Knowledge Test strategy.',
+      syllabusAllFilter: 'All 8 Lessons (40h)',
+      materialsSubtitle:
+        'Your 4-week Commercial Pilot reading schedule maps directly to Lessons CP1–CP8 across ACS-7B, Part 119, PHAK, and AFH. Official FAA handbooks are grouped by rating below.',
+      checkoutTitle: 'Reserve Your CPL Seat & Pay Tuition',
+      checkoutSubtitle:
+        'Enter your details and confirm program policies to proceed to secure online checkout for the 4-week (40-hour) FAA Commercial Pilot Ground School.',
+      tuitionLabel: 'Full 4-Week CPL Tuition',
+      tuitionDetail:
+        'Total tuition shown in Israeli shekels, VAT included (40 classroom hours, CP1–CP8, covering Commercial ACS-7B & Part 119). Cohort dates and format are confirmed upon registration.',
+    },
+  },
 };

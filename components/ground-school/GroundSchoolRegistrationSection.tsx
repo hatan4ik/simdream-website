@@ -3,17 +3,25 @@
 import { CalendarDays, MapPin, Monitor, ShieldCheck } from 'lucide-react';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import type { Language } from '@/lib/i18n/languages';
+import type { GroundSchoolCourseId } from '@/types';
 import { GroundSchoolCheckoutCard } from './GroundSchoolCheckoutCard';
 import { GroundSchoolInquiryCard } from './GroundSchoolInquiryCard';
 
 interface GroundSchoolRegistrationSectionProps {
   copy: GroundSchoolCopy;
   language: Language;
+  courseId?: GroundSchoolCourseId;
+  onSelectCourse?: (courseId: GroundSchoolCourseId) => void;
 }
 
 const formatIcons = [Monitor, MapPin, CalendarDays] as const;
 
-export function GroundSchoolRegistrationSection({ copy, language }: GroundSchoolRegistrationSectionProps) {
+export function GroundSchoolRegistrationSection({
+  copy,
+  language,
+  courseId = 'ppl',
+  onSelectCourse,
+}: GroundSchoolRegistrationSectionProps) {
   return (
     <div className="space-y-10">
       <section aria-labelledby="ground-school-format" className="space-y-5">
@@ -37,8 +45,13 @@ export function GroundSchoolRegistrationSection({ copy, language }: GroundSchool
       </section>
 
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
-        <GroundSchoolCheckoutCard copy={copy} language={language} />
-        <GroundSchoolInquiryCard copy={copy} />
+        <GroundSchoolCheckoutCard
+          copy={copy}
+          language={language}
+          courseId={courseId}
+          onSelectCourse={onSelectCourse}
+        />
+        <GroundSchoolInquiryCard copy={copy} courseId={courseId} />
       </div>
 
       <aside
