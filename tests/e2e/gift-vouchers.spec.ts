@@ -277,6 +277,9 @@ test.describe('gift vouchers', () => {
     expect(previewBox!.y).toBeGreaterThanOrEqual(packagesBox!.y + packagesBox!.height - 4);
     if (!isMobile) {
       expect(passBox!.width).toBeGreaterThan(passBox!.height * 1.4);
+      const stubCockpit = page.locator('[data-redeem-stub-cockpit] img');
+      await expect(stubCockpit).toBeVisible();
+      await expect(stubCockpit).toHaveAttribute('src', '/media/cockpit/alpine-approach.webp');
     }
 
     // Clicking (i) on 120-min opens the full mission blueprint dialog and lets the buyer select that flight.
