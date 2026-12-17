@@ -76,7 +76,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 | Wix Headless integration, pricing SPI & cutover | [`docs/wix/architecture.md`](docs/wix/architecture.md), [`docs/wix/cutover-runbook.md`](docs/wix/cutover-runbook.md) |
 | Wix CLI Custom App (pricing, validations, order webhooks) | [`wix-apps/sim-dream-birthday-pricing/`](wix-apps/sim-dream-birthday-pricing/) |
 | CI/CD, reviews, blog languages, booking QA, bundle ops | [`docs/ops/ci-cd.md`](docs/ops/ci-cd.md), [`docs/ops/google-reviews.md`](docs/ops/google-reviews.md), [`docs/ops/blog-language.md`](docs/ops/blog-language.md), [`docs/ops/booking-qa.md`](docs/ops/booking-qa.md), [`docs/ops/client-bundle.md`](docs/ops/client-bundle.md) |
-| 7-language copy & marketing art direction skills | [`.agents/skills/simdream-copy-i18n/SKILL.md`](.agents/skills/simdream-copy-i18n/SKILL.md), [`.agents/skills/simdream-marketing-art-direction/SKILL.md`](.agents/skills/simdream-marketing-art-direction/SKILL.md) |
+| Copy, art direction & wave-audit skills | [`.agents/skills/simdream-copy-i18n/SKILL.md`](.agents/skills/simdream-copy-i18n/SKILL.md), [`.agents/skills/simdream-marketing-art-direction/SKILL.md`](.agents/skills/simdream-marketing-art-direction/SKILL.md), [`.agents/skills/simdream-wave-audit/SKILL.md`](.agents/skills/simdream-wave-audit/SKILL.md) |
 
 ---
 
