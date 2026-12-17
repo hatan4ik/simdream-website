@@ -10,6 +10,7 @@ import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { extractErrorMessage } from '@/lib/utils';
 import { useAuth } from '@/lib/auth/auth-context';
+import { isGiftCertificateCode } from '@/lib/catalog/gift-voucher-packages';
 import { WixBookingCheckoutClientError } from '@/lib/wix/booking-checkout-client';
 import { clearUnauthorizedWixSession } from '@/lib/wix/member-client-config';
 import {
@@ -182,10 +183,14 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
         }
         const enteredCode = voucher.voucherCode.trim();
         const { activeDraft } = wixDraft;
+        const isUnappliedGiftCertificate =
+          Boolean(enteredCode) &&
+          isGiftCertificateCode(enteredCode) &&
+          !(activeDraft?.couponId && activeDraft.couponCode === enteredCode);
         const hasAppliedCode = voucher.wixCheckoutCodeKind === 'gift-card'
           ? Boolean(activeDraft?.giftCardId)
           : Boolean(activeDraft?.couponId && activeDraft.couponCode === enteredCode);
-        if (enteredCode && !hasAppliedCode) {
+        if (enteredCode && !hasAppliedCode && !isUnappliedGiftCertificate) {
           voucher.setVoucherError(
             voucher.wixCheckoutCodeKind === 'gift-card' ? copy.wixGiftCardApplyFirst : copy.wixCouponApplyFirst
           );
@@ -193,8 +198,17 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           setIsSubmitting(false);
           return;
         }
-        const draft = await wixDraft.ensureDraft();
+        let draft = await wixDraft.ensureDraft();
         resolvedDraft = true;
+        if (isUnappliedGiftCertificate) {
+          const appliedDraft = await voucher.applyGiftCertificateForCheckout(draft, enteredCode);
+          if (!appliedDraft) {
+            inFlightRef.current = false;
+            setIsSubmitting(false);
+            return;
+          }
+          draft = appliedDraft;
+        }
         const adventureSummary = activeAdventure
           ? { id: activeAdventure.id, title: activeAdventure.title }
           : undefined;

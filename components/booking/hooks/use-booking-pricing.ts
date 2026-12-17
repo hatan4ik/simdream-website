@@ -101,6 +101,7 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
   });
   const voucher = useBookingVoucher({
     initialVoucherCode: args.initialVoucherCode,
+    activePackageId: activePackage.id,
     isWixSubscriptionRedemption: args.isWixSubscriptionRedemption,
     canUseWixNativeCheckout: args.canUseWixNativeCheckout,
     birthdayDiscountApplied: birthday.discountIls > 0,

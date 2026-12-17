@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
+  giftCertificatePackageIdForDuration,
   isGiftCertificateCode,
   parseGiftCertificateCodeDuration,
 } from '@/lib/catalog/gift-voucher-packages';
@@ -17,6 +18,7 @@ import {
   WixBirthdayClaimContactError,
   WixDraftPrepareError,
   type WixCheckoutCodeKind,
+  type WixCheckoutDraftState,
 } from '@/lib/booking/client';
 import type { WixCheckoutDraftHandle } from './use-wix-checkout-draft';
 
@@ -24,6 +26,7 @@ type BookingCopy = (typeof translations)['en']['booking'];
 
 interface UseBookingVoucherArgs {
   initialVoucherCode: string;
+  activePackageId?: string;
   isWixSubscriptionRedemption: boolean;
   /** Codes are applied to the Wix cart (coupon or native Gift Card). */
   canUseWixNativeCheckout: boolean;
@@ -45,6 +48,7 @@ interface UseBookingVoucherArgs {
 export function useBookingVoucher(args: UseBookingVoucherArgs) {
   const {
     initialVoucherCode,
+    activePackageId,
     isWixSubscriptionRedemption,
     canUseWixNativeCheckout,
     birthdayDiscountApplied,
@@ -66,13 +70,23 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     ? copy.wixBirthdayCouponNotCombinable
     : loyaltyBlockedMessage;
 
-  const [voucherCode, setVoucherCode] = useState<string>(initialVoucherCode);
+  const [voucherCode, setVoucherCodeState] = useState<string>(initialVoucherCode);
   const [voucherDiscount, setVoucherDiscount] = useState<number>(0);
   const [voucherError, setVoucherError] = useState<string>('');
   const [voucherSuccess, setVoucherSuccess] = useState<string>('');
+  const [mismatchPackageId, setMismatchPackageId] = useState<string | null>(null);
   const [isVerifyingVoucher, setIsVerifyingVoucher] = useState<boolean>(false);
   const [wixCheckoutCodeKind, setWixCheckoutCodeKind] = useState<WixCheckoutCodeKind>('coupon');
   const inFlightRef = useRef<boolean>(false);
+
+  const setVoucherCode = (next: string) => {
+    setVoucherCodeState(next);
+    setMismatchPackageId(null);
+  };
+  const clearMismatch = () => {
+    setMismatchPackageId(null);
+    setVoucherError('');
+  };
 
   useEffect(() => {
     if (!isWixSubscriptionRedemption) return;
@@ -113,30 +127,33 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     setVoucherDiscount(0);
     setVoucherError('');
     setVoucherSuccess('');
+    setMismatchPackageId(null);
   }, [activeDraft, draft]);
 
-  const applyCouponToCurrentCheckout = async (code: string): Promise<void> => {
-    const current = await ensureDraft();
+  const applyCouponOnDraft = async (current: WixCheckoutDraftState, code: string): Promise<WixCheckoutDraftState | null> => {
     const application = await applyCouponToDraft(current, code);
     if (application.kind === 'not-eligible') {
       setDraft(application.draft);
       setVoucherDiscount(application.draft.giftCardCreditIls ?? 0);
       const certDuration = parseGiftCertificateCodeDuration(code);
+      const targetPackageId = certDuration ? giftCertificatePackageIdForDuration(certDuration) : null;
+      setMismatchPackageId(targetPackageId && targetPackageId !== activePackageId ? targetPackageId : null);
       setVoucherError(
         certDuration
           ? `${copy.wixCouponNotEligible} (${certDuration}m)`
           : copy.wixCouponNotEligible
       );
-      return;
+      return null;
     }
 
+    setMismatchPackageId(null);
     setDraft(application.draft);
     const totalDeduction =
       (application.draft.couponDiscountIls ?? application.discountIls) +
       (application.draft.giftCardCreditIls ?? 0);
     setVoucherDiscount(totalDeduction);
     // Clear the input and switch to Gift Card when the Gift Card slot is still open so the second option never disappears.
-    setVoucherCode('');
+    setVoucherCodeState('');
     if (!application.draft.giftCardId) {
       setWixCheckoutCodeKind('gift-card');
     }
@@ -148,6 +165,24 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
         total: formatCurrency(application.totalIls),
       })
     );
+    return application.draft;
+  };
+
+  const applyCouponToCurrentCheckout = async (code: string): Promise<void> => {
+    const current = await ensureDraft();
+    await applyCouponOnDraft(current, code);
+  };
+
+  /** Auto-applies a prefilled `SDGC-*` Gift Certificate code right on checkout submit so QR recipients never need a second click. */
+  const applyGiftCertificateForCheckout = async (
+    current: WixCheckoutDraftState,
+    rawCode: string
+  ): Promise<WixCheckoutDraftState | null> => {
+    const code = rawCode.trim();
+    if (!isGiftCertificateCode(code)) return null;
+    setVoucherError('');
+    setVoucherSuccess('');
+    return applyCouponOnDraft(current, code);
   };
 
   const applyGiftCardToCurrentCheckout = async (code: string): Promise<void> => {
@@ -285,6 +320,12 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
 
   const isCouponApplied = Boolean(activeDraft?.couponId);
   const isNativeGiftCardApplied = Boolean(activeDraft?.giftCardId);
+  const isGiftCertificateReady =
+    canUseWixNativeCheckout &&
+    !isCouponApplied &&
+    !couponBlockedByOffer &&
+    !voucherError &&
+    isGiftCertificateCode(voucherCode);
   const canAddAnotherCode = canUseWixNativeCheckout
     ? !isNativeGiftCardApplied || (!isCouponApplied && !couponBlockedByOffer)
     : voucherDiscount <= 0;
@@ -297,6 +338,10 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     voucherError,
     setVoucherError,
     voucherSuccess,
+    mismatchPackageId,
+    clearMismatch,
+    isGiftCertificateReady,
+    applyGiftCertificateForCheckout,
     isVerifyingVoucher,
     wixCheckoutCodeKind,
     birthdayCouponBlocked: canUseWixNativeCheckout && couponBlockedByOffer,

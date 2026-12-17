@@ -87,7 +87,7 @@ export function useRefundForm(language: string) {
       ...(validRef
         ? {
             orderReference: normalizeOrderReference(reference),
-            productKind: reference.toUpperCase().startsWith('SD-VOUCH-') ? 'voucher' : current.productKind,
+            productKind: /^(?:SDGC-|SD-VOUCH-)/i.test(reference) ? 'voucher' : current.productKind,
           }
         : {}),
       ...(validPaid ? { paidIls: paidParam.trim() } : {}),

@@ -31,10 +31,13 @@ import {
   WIX_GIFT_CARD_VARIANT_IDS,
   WIX_GIFT_CARDS_APP_ID,
 } from '@/lib/wix/gift-cards';
+import { encodeQrMatrix, encodeQrPngBase64, qrMatrixToSvgPath, renderQrMatrixToPng } from '@/lib/qr';
 import {
+  buildGiftCertificateQrUrl,
   buildGiftCertificateRedeemUrl,
   sendGiftCertificateBoardingPassEmails,
 } from '@/lib/wix/gift-certificate-email';
+import { resolveGiftCertificateRedeemRedirect } from '@/lib/wix/gift-certificate-redeem-route';
 import {
   encodeGiftCertificateOrderNote,
   fulfillGiftCertificateOrderPaid,
@@ -479,8 +482,19 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(mailSpy).toHaveBeenCalledTimes(2);
     expect(mailSpy.mock.calls[0]?.[0].to).toBe('aviad@example.com');
     expect(mailSpy.mock.calls[0]?.[0].text).not.toContain('₪690');
+    const qrUrl = buildGiftCertificateQrUrl({ code: first[0]!.code, language: 'en' });
     const redeemUrl = buildGiftCertificateRedeemUrl({ packageId: 'pkg-captain-60', code: first[0]!.code, language: 'en' });
+    expect(mailSpy.mock.calls[0]?.[0].text).toContain(qrUrl);
     expect(mailSpy.mock.calls[0]?.[0].text).toContain(redeemUrl);
+    expect(mailSpy.mock.calls[0]?.[0].html).toContain('cid:simdream-gift-qr');
+    expect(mailSpy.mock.calls[0]?.[0].attachments).toEqual([
+      expect.objectContaining({
+        filename: 'simdream-boarding-pass-qr.png',
+        type: 'image/png',
+        disposition: 'inline',
+        contentId: 'simdream-gift-qr',
+      }),
+    ]);
     expect(mailSpy.mock.calls[1]?.[0].to).toBe('danielle@example.com');
 
     // Retry is 100% idempotent (0 duplicate coupons or emails)
@@ -804,5 +818,68 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       { id: 'gc-2', code: 'SDGC-120-5T3W8H9B', name: 'Flight Gift Certificate (120m)', amountIls: 1200, scope: 'flight', status: 'APPLIED', createdAt: '2026-12-16T00:00:00Z', packageId: 'pkg-grand-120' },
       { id: 'gc-3', code: 'SDGC-30-7K4M9X2P', name: 'Flight Gift Certificate', amountIls: 0, scope: 'flight', status: 'ARCHIVED', createdAt: '2026-12-15T00:00:00Z' },
     ]);
+  });
+
+  it('encodes ISO/IEC 18004 QR matrices (V1–V6 SVG + PNG) and resolves /r/[code] redemption redirects', async () => {
+    // 1. QR matrix across short/medium/long URLs, SVG path, valid PNG signature/chunks, capacity guard
+    const shortQr = encodeQrMatrix('https://sim.il');
+    expect(shortQr.version).toBe(1);
+    expect(shortQr.size).toBe(21);
+    // Top-left finder corner (0,0) is dark, separator (0,7) is light
+    expect(shortQr.modules[0]).toBe(1);
+    expect(shortQr.modules[7]).toBe(0);
+
+    const qrUrl = buildGiftCertificateQrUrl({ code: 'SDGC-60-A7K3M9Q2', language: 'he' });
+    expect(qrUrl).toBe('https://www.simdream.co.il/r/SDGC-60-A7K3M9Q2');
+    expect(buildGiftCertificateQrUrl({ code: 'SDGC-120-A7K3M9Q2', language: 'en' })).toBe(
+      'https://www.simdream.co.il/en/r/SDGC-120-A7K3M9Q2'
+    );
+
+    const urlQr = encodeQrMatrix(qrUrl);
+    const svg = qrMatrixToSvgPath(urlQr, 2);
+    expect(svg.viewBoxSize).toBe(urlQr.size + 4);
+    expect(svg.pathData.startsWith('M')).toBe(true);
+
+    const png = renderQrMatrixToPng(urlQr, { scale: 6, quietZone: 3 });
+    expect(Array.from(png.subarray(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(Buffer.from(png).toString('latin1')).toContain('IHDR');
+    expect(Buffer.from(png).toString('latin1')).toContain('IDAT');
+    expect(Buffer.from(png).toString('latin1')).toContain('IEND');
+    expect(encodeQrPngBase64(qrUrl)).toBe(Buffer.from(png).toString('base64'));
+    expect(() => encodeQrMatrix('x'.repeat(120))).toThrow(/exceeds maximum capacity/);
+
+    // 2. /r/[code] resolution: invalid, active scoped certificate (he + en), inactive/used, and upstream fallback
+    expect(await resolveGiftCertificateRedeemRedirect('bad code!!', 'he')).toEqual({ action: 'invalid' });
+
+    stubManagedWixEnv();
+    createWixMockRouter({
+      giftCardsSearch: [],
+      couponsQuery: [{
+        active: true, expired: false, numberOfUsages: 0,
+        specification: {
+          code: 'SDGC-120-9K4M7X2P', active: true, percentOffRate: 100, usageLimit: 1,
+          scope: { namespace: 'bookings', group: { name: 'service', entityId: WIX_SERVICE_IDS['pkg-grand-120'] } },
+        },
+      }],
+    });
+    expect(await resolveGiftCertificateRedeemRedirect('sdgc-120-9k4m7x2p', 'en')).toEqual({
+      action: 'redirect',
+      href: '/en/book?package=grand-odyssey-120&code=SDGC-120-9K4M7X2P',
+    });
+
+    createWixMockRouter({ giftCardsSearch: [], couponsQuery: [] });
+    expect(await resolveGiftCertificateRedeemRedirect('SDGC-60-USED0001', 'he')).toEqual({
+      action: 'inactive',
+      code: 'SDGC-60-USED0001',
+    });
+
+    // Upstream read outage falls through cleanly to /book with package inferred from SDGC-60-*
+    createWixMockRouter({
+      fallback: () => jsonResponse({ error: 'wix down' }, 503),
+    });
+    expect(await resolveGiftCertificateRedeemRedirect('SDGC-60-FALLBACK', 'he')).toEqual({
+      action: 'redirect',
+      href: '/book?package=captains-command-60&code=SDGC-60-FALLBACK',
+    });
   });
 });

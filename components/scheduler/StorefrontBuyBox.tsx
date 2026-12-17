@@ -29,6 +29,7 @@ interface StorefrontBuyBoxProps {
   stepCopy: SchedulerStep1Copy;
   promoCopy: UpgradePromoCopy;
   onToggleAddon: (addonId: string) => void;
+  onSelectPackage?: (pkg: SimulatorPackage) => void;
   pilot: PilotDetails;
   voucher?: BookingVoucher;
   isSwitchingGrid: boolean;
@@ -45,7 +46,7 @@ interface StorefrontBuyBoxProps {
 export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
   const {
     buyBoxFormRef, selectedDate, selectedPackage, selectedSlot, slotAdjustment = null, onChangeSlotTime,
-    manifest, stepCopy, promoCopy, onToggleAddon, pilot, voucher, isSwitchingGrid, isSubmitting, checkoutError,
+    manifest, stepCopy, promoCopy, onToggleAddon, onSelectPackage, pilot, voucher, isSwitchingGrid, isSubmitting, checkoutError,
     onSubmitBooking, accountNotice, subscriptionCheckout, extraFields, agreements, extraDiscountLines,
   } = props;
   const { t, language } = useLanguage();
@@ -253,6 +254,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
                 inputId="storefront-voucher-code"
                 voucher={voucher}
                 canUseWixNativeCheckout={voucher.canUseWixNativeCheckout}
+                onSwitchPackage={onSelectPackage}
                 compact
               />
             ) : null

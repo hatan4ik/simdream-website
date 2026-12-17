@@ -5,22 +5,31 @@ import {
   BoardingPassQrPreview,
   CockpitDialWatermark,
 } from '@/components/vouchers/CockpitDialWatermark';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { BoardingPassThemeTokens } from '@/lib/catalog/gift-card-designs';
 import { giftCertificatePreviewCode } from '@/lib/catalog/gift-voucher-packages';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useLanguage } from '@/lib/i18n/language-context';
 
 interface BoardingPassRedeemStubProps {
   palette: BoardingPassThemeTokens;
   durationMinutes?: number;
+  packageSlug?: string;
 }
 
 /**
  * Full-colour metallic tear-off redeem stub for the Boarding Pass Gift Certificate.
- * Carries SimDream's engraved 737 cockpit dial watermark, telemetry block, and QR badge.
+ * Carries SimDream's engraved 737 cockpit dial watermark, telemetry block, and real scannable QR.
  */
-export function BoardingPassRedeemStub({ palette, durationMinutes }: BoardingPassRedeemStubProps) {
-  const { t } = useLanguage();
+export function BoardingPassRedeemStub({
+  palette,
+  durationMinutes,
+  packageSlug,
+}: BoardingPassRedeemStubProps) {
+  const { t, language } = useLanguage();
   const previewCode = giftCertificatePreviewCode(durationMinutes);
+  const bookingPath = packageSlug ? `/book?package=${encodeURIComponent(packageSlug)}` : '/book';
+  const qrPreviewUrl = `${FACILITY_INFO.primaryDomain}${localizeInternalHref(bookingPath, language)}`;
 
   return (
     <div
@@ -73,7 +82,7 @@ export function BoardingPassRedeemStub({ palette, durationMinutes }: BoardingPas
       {/* White-framed QR Verification Block */}
       <div className="relative z-10 flex shrink-0 flex-col items-center gap-1.5 @[34rem]:mt-4">
         <div className="rounded-xl p-2 shadow-sm" style={{ backgroundColor: '#ffffff' }}>
-          <BoardingPassQrPreview />
+          <BoardingPassQrPreview value={qrPreviewUrl} />
         </div>
         <span
           className="max-w-[9rem] text-center text-[10px] leading-tight font-medium"

@@ -377,8 +377,8 @@ function describePage(file: string): PageFile {
 const publicPages = [path.join(APP_DIR, 'page.tsx'), ...pageFiles(path.join(APP_DIR, '(public)'))].map(describePage);
 function expandPage(page: PageFile): PageFile[] {
   if (page.route === '/post/[...segments]') return BLOG_SEO_LANGS.flatMap((lang) => blogPosts.map((post) => ({ ...page, route: blogPostPath(post.slug, lang) })));
-  if (page.route.includes('[')) throw new Error(`Teach seo-integrity.test.ts how to expand ${page.route}`);
   if (page.noindex || page.redirect) return [page];
+  if (page.route.includes('[')) throw new Error(`Teach seo-integrity.test.ts how to expand ${page.route}`);
   return LANGUAGE_CODES.map((lang) => ({ ...page, route: localizeInternalHref(page.route, lang) }));
 }
 

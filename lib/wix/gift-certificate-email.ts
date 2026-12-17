@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { encodeQrPngBase64 } from '@/lib/qr';
 import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 
 interface GiftCertificateEmailInput {
@@ -28,6 +29,16 @@ interface GiftCertificateEmailResult {
 
 const SITE_BASE_URL = 'https://www.simdream.co.il';
 const VALID_SECONDARY_LANGS = new Set(['en', 'ru', 'fr', 'ar', 'es', 'de']);
+const BOARDING_PASS_QR_CID = 'simdream-gift-qr';
+
+export function buildGiftCertificateQrUrl(options: {
+  code: string;
+  language?: string;
+}): string {
+  const lang = options.language?.trim().toLowerCase();
+  const prefix = lang && VALID_SECONDARY_LANGS.has(lang) ? `/${lang}` : '';
+  return `${SITE_BASE_URL}${prefix}/r/${encodeURIComponent(options.code.trim())}`;
+}
 
 export function buildGiftCertificateRedeemUrl(options: {
   packageId: string;
@@ -80,11 +91,16 @@ export async function sendGiftCertificateBoardingPassEmails(
     return { recipientDelivered: false, senderDelivered: false };
   }
 
+  const qrUrl = buildGiftCertificateQrUrl({
+    code,
+    language: input.language,
+  });
   const redeemUrl = buildGiftCertificateRedeemUrl({
     packageId: input.packageId,
     code,
     language: input.language,
   });
+  const qrPngBase64 = encodeQrPngBase64(qrUrl, { scale: 6, quietZone: 3 });
   const expiryLabel = formatExpiryDate(input.expiresAtIso);
   const recipientName = input.recipientName.trim() || 'Captain';
   const senderName = input.senderName.trim() || 'Sim Dream Guest';
@@ -93,6 +109,7 @@ export async function sendGiftCertificateBoardingPassEmails(
   const safeTitle = escapeHtml(input.packageTitle);
   const safeCode = escapeHtml(code);
   const safeExpiry = escapeHtml(expiryLabel);
+  const safeQrUrl = escapeHtml(qrUrl);
   const safeRedeemUrl = escapeHtml(redeemUrl);
   const safeOrderRef = escapeHtml(input.orderNumber?.trim() || input.orderId.trim());
   const safeMessage = input.personalMessage?.trim() ? escapeHtml(input.personalMessage.trim()) : '';
@@ -118,9 +135,10 @@ export async function sendGiftCertificateBoardingPassEmails(
     `Valid Until: ${expiryLabel} (2 years from issue, price-locked regardless of future price changes)`,
     '',
     'How to Redeem Your Flight:',
-    `1. Open ${redeemUrl}`,
+    `1. Scan the QR code on this boarding pass or open ${qrUrl}`,
     `2. Choose your preferred date and time (your ${input.durationMinutes}-minute session and code ${code} are pre-selected).`,
     '3. Complete your ₪0 flight reservation (optional cockpit add-ons can be added at checkout).',
+    `Direct booking link: ${redeemUrl}`,
     '',
     `Order Reference: ${input.orderNumber?.trim() || input.orderId.trim()}`,
     'Sim Dream Flight Center • Tel Aviv • simdream.co.il',
@@ -139,13 +157,14 @@ export async function sendGiftCertificateBoardingPassEmails(
       ? [`<blockquote style="margin:14px 0;padding:12px 16px;background:#f8fafc;border-left:3px solid #0284c7;color:#334155;font-style:normal">“${safeMessage}”</blockquote>`]
       : []),
     '<div style="margin:20px 0;padding:18px 20px;background:#f0f9ff;border:1px solid #7dd3fc;border-radius:10px;text-align:center">',
-    '<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#0369a1;font-weight:700;margin-bottom:6px">Gift Certificate Code (Enter at Checkout)</div>',
+    '<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#0369a1;font-weight:700;margin-bottom:6px">Gift Certificate Code (Scan QR or Enter at Checkout)</div>',
+    `<div style="margin:10px auto 12px"><a href="${safeQrUrl}" style="display:inline-block;padding:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px"><img src="cid:${BOARDING_PASS_QR_CID}" width="156" height="156" alt="Scan to redeem Gift Certificate ${safeCode}" style="display:block;border:0;image-rendering:pixelated" /></a></div>`,
     `<div style="font-size:24px;font-weight:800;letter-spacing:0.08em;color:#0f172a;font-family:monospace">${safeCode}</div>`,
     priceLineHtml,
     `<div style="font-size:12px;color:#475569;margin-top:6px">Valid until <strong>${safeExpiry}</strong> · Price-locked for 2 years</div>`,
     '</div>',
-    `<div style="text-align:center;margin:22px 0"><a href="${safeRedeemUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px">Book &amp; Redeem Your Flight →</a></div>`,
-    `<p style="font-size:13px;color:#475569">Prefer to book later? Visit <a href="${SITE_BASE_URL}/book" style="color:#0369a1">simdream.co.il/book</a>, select the <strong>${safeTitle}</strong>, and enter <strong>${safeCode}</strong> in the <em>Gift Code or Promo Code</em> box.</p>`,
+    `<div style="text-align:center;margin:22px 0"><a href="${safeQrUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px">Book &amp; Redeem Your Flight →</a></div>`,
+    `<p style="font-size:13px;color:#475569">Prefer to book later? Visit <a href="${safeRedeemUrl}" style="color:#0369a1">simdream.co.il/book</a>, select the <strong>${safeTitle}</strong>, and enter <strong>${safeCode}</strong> in the <em>Gift Code or Promo Code</em> box.</p>`,
     `<p style="font-size:11px;color:#64748b;margin-top:20px">Order Reference: ${safeOrderRef} · Sim Dream Flight Center, Tel Aviv</p>`,
     '</div>',
     '</div>',
@@ -161,6 +180,15 @@ export async function sendGiftCertificateBoardingPassEmails(
       subject,
       text,
       html,
+      attachments: [
+        {
+          content: qrPngBase64,
+          filename: 'simdream-boarding-pass-qr.png',
+          type: 'image/png',
+          disposition: 'inline',
+          contentId: BOARDING_PASS_QR_CID,
+        },
+      ],
     });
     if (isDirectToRecipient) recipientDelivered = true;
     else senderDelivered = true;

@@ -46,7 +46,9 @@ const SLOT_1000 = {
 type CheckoutArgs = Parameters<typeof useBookingCheckout>[0];
 const makeVoucherState = (overrides: Partial<CheckoutArgs['voucher']> = {}): CheckoutArgs['voucher'] => ({
   canUseWixNativeCheckout: true, voucherCode: '', setVoucherCode: vi.fn(), voucherDiscount: 0,
-  voucherError: '', setVoucherError: vi.fn(), voucherSuccess: '', isVerifyingVoucher: false,
+  voucherError: '', setVoucherError: vi.fn(), voucherSuccess: '', mismatchPackageId: null,
+  clearMismatch: vi.fn(), isGiftCertificateReady: false, applyGiftCertificateForCheckout: vi.fn().mockResolvedValue(null),
+  isVerifyingVoucher: false,
   wixCheckoutCodeKind: 'coupon', birthdayCouponBlocked: false, selectCodeKind: vi.fn(),
   verifyVoucher: vi.fn(), removeVoucher: vi.fn(), isCouponApplied: false, appliedCouponCode: undefined,
   appliedCouponDiscountIls: 0, appliedCouponPercentageOff: undefined, isNativeGiftCardApplied: false,
@@ -112,6 +114,37 @@ describe('useBookingCheckout draft & auth session recovery', () => {
     if (clearsDraft) expect(setDraft).toHaveBeenCalledWith(null);
     else expect(setDraft).not.toHaveBeenCalled();
     expect(clearSessionSpy).toHaveBeenCalledTimes(clearsAuth ? 1 : 0);
+  });
+
+  it('auto-applies prefilled SDGC-* gift certificate codes on submit and aborts cleanly if ineligible', async () => {
+    const assignSpy = vi.fn();
+    vi.stubGlobal('window', { location: { assign: assignSpy }, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({} as never);
+    const urlSpy = vi.spyOn(checkoutClient, 'getWixBookingCheckoutUrl').mockResolvedValue({ checkoutUrl: 'https://pay.wix.test/zero-shekel' });
+    const draft = { inputKey: 'k1', cartId: 'cart-1', totalIls: 690 };
+    const discountedDraft = { ...draft, couponId: 'cpn-1', couponCode: 'SDGC-60-A7K3M9Q2', couponDiscountIls: 690, totalIls: 0 };
+
+    // Eligible: applies automatically and opens hosted checkout
+    const applyOk = vi.fn().mockResolvedValue(discountedDraft);
+    const okCheckout = captureCheckout({
+      voucher: makeVoucherState({ voucherCode: 'SDGC-60-A7K3M9Q2', applyGiftCertificateForCheckout: applyOk }),
+      wixDraft: { draft, activeDraft: draft, setDraft: vi.fn(), ensureDraft: vi.fn(async () => draft) },
+    });
+    await okCheckout.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    expect(applyOk).toHaveBeenCalledWith(draft, 'SDGC-60-A7K3M9Q2');
+    expect(urlSpy).toHaveBeenCalledTimes(1);
+    expect(assignSpy).toHaveBeenCalledWith('https://pay.wix.test/zero-shekel');
+
+    // Ineligible / wrong duration: stops cleanly without charging full price
+    urlSpy.mockClear();
+    const applyFail = vi.fn().mockResolvedValue(null);
+    const failCheckout = captureCheckout({
+      voucher: makeVoucherState({ voucherCode: 'SDGC-90-WRONGDUR', applyGiftCertificateForCheckout: applyFail }),
+      wixDraft: { draft, activeDraft: draft, setDraft: vi.fn(), ensureDraft: vi.fn(async () => draft) },
+    });
+    await failCheckout.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    expect(applyFail).toHaveBeenCalledWith(draft, 'SDGC-90-WRONGDUR');
+    expect(urlSpy).not.toHaveBeenCalled();
   });
 });
 
