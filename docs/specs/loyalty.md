@@ -56,7 +56,7 @@ Under Option 1 (`1 ₪ = 1 Flight Point`), the **Fundamental Loyalty Equation** 
 | **Captains' Course `10×90`** (`airline-readiness-10x90`) | ₪5,950 | 900m / 1,050m (`17.50h`) | ~₪2,981 | ₪2,969 | **49.9%** | ₪170/h | **5,950 pts** | Flat `1×` | 10.0% / ~9% blended† | **41.0%–42.0%** (`42.4%` w/ ₪800 voucher)* |
 | **PRO Interview `3×90`** (`pro-interview-3x90`) | ₪2,565 | 270m / 315m (`5.25h`) | ~₪911 | ₪1,654 | **64.5%** | ₪315/h | **2,565 pts** | Flat `1×` | 10.0% / 15.4% | **49.1%–54.5%** (`49.0%` w/ ₪800 voucher)* |
 | **PRO Interview `5×60`** (`pro-interview-5x60`) | ₪4,165 | 300m / 375m (`6.25h`) | ~₪1,042 | ₪3,123 | **75.0%** | ₪500/h | **4,165 pts** | Flat `1×` | 10.0% / 15.4% | **59.6%–65.0%** (`69.4%` w/ ₪800 voucher)* |
-| **Gift Cards / Vouchers** | ₪50–₪1,590 | — | — | — | — | — | **0 pts** | 0 pts | 0.0% | Prevents circular ₪50 card farming |
+| **Gift Cards / Flight Certificates** | ₪50–₪1,200 | — | — | — | — | — | **0 pts** | 0 pts | 0.0% | Prevents circular ₪50 card farming |
 | **Corporate Workshops** (`/workshops`) | ₪4,500 | 240m / 255m (`4.25h`) | ~₪859 | ₪3,641 | **80.9%** | ₪857/h | **0 pts** | 0 pts | 0.0% | B2B excluded |
 
 *\*Flight Track orders purchased with a `₪800` Plan Voucher earn `0` new points (No Double Discounts), keeping realized net-cash gross margin at **42.4%–69.4%** (`10×90`: `₪5,150` cash − `~₪2,963` direct cost = `₪2,187` gross profit = **42.5%**).*

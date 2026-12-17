@@ -2,7 +2,7 @@
 
 import type { FormEvent, ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
-import type { FlightAddon, FlightSlot, MissionManifestCalculation } from '@/types';
+import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { SlotAdjustment } from '@/lib/booking/client';
@@ -33,6 +33,8 @@ interface PilotManifestStepProps {
   onRemoveAddon?: (addonId: string) => void;
   /** Optional escape hatch for Mission-Locked World Trio buyers to add Step-2 upgrades. */
   onOpenAddons?: () => void;
+  /** Optional 1-click package switch when a scanned Gift Certificate targets another duration. */
+  onSwitchPackage?: (pkg: SimulatorPackage) => void;
   voucher: BookingVoucher;
   canUseWixNativeCheckout: boolean;
   /** The payable total shown in the summary and on the button. */
@@ -72,6 +74,7 @@ export function PilotManifestStep({
   addons,
   onRemoveAddon,
   onOpenAddons,
+  onSwitchPackage,
   voucher,
   canUseWixNativeCheckout,
   displayTotalAmount,
@@ -112,7 +115,12 @@ export function PilotManifestStep({
           totalIls={displayTotalAmount}
           extraDiscountLines={extraDiscountLines}
           redeem={
-            <VoucherRedeem formId={formId} voucher={voucher} canUseWixNativeCheckout={canUseWixNativeCheckout} />
+            <VoucherRedeem
+              formId={formId}
+              voucher={voucher}
+              canUseWixNativeCheckout={canUseWixNativeCheckout}
+              onSwitchPackage={onSwitchPackage}
+            />
           }
         >
           {agreements}

@@ -102,7 +102,7 @@ export const germanTranslations = {
     workshopsCta: 'Corporate Workshops ansehen',
     vouchersBadge: 'GESCHENKE & KARTEN',
     vouchersTitle: 'Geschenke & Geschenkkarten',
-    vouchersDesc: 'Ein Geschenk mit echtem Eindruck: Flug-Geschenkzertifikate (₪450–₪1.590) oder digitale Geschenkkarten (₪50–₪1.000) sofort per E-Mail — der Beschenkte wählt seinen Termin selbst.',
+    vouchersDesc: 'Ein Geschenk mit echtem Eindruck: Flug-Geschenkzertifikate (₪450–₪1.200) oder digitale Geschenkkarten (₪50–₪1.000) sofort per E-Mail — der Beschenkte wählt seinen Termin selbst.',
     vouchersCta: 'Einen Flug verschenken',
   },
   howItWorks: {
@@ -622,7 +622,7 @@ export const germanTranslations = {
     balanceCheckDesc:
       'Geben Sie unten Ihren Geschenkcode ein, um Restguthaben und Gültigkeitsdatum zu prüfen und direkt zur Flugbuchung zu springen.',
     balanceInputLabel: 'Zertifikat- oder Geschenkkartencode',
-    balanceInputPlaceholder: 'z. B. SD-VOUCH-H5TZR8K2V9M3Q7LNXB',
+    balanceInputPlaceholder: 'z. B. SDGC-60-A7K3M9Q2',
     balanceCheckBtn: 'Guthaben prüfen',
     balanceChecking: 'Wird geprüft...',
     balanceAvailable: 'Verfügbares Guthaben',

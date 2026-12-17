@@ -116,7 +116,7 @@ const baseTranslations = {
       workshopsCta: 'Explore Corporate Workshops',
       vouchersBadge: 'GIFTS & GIFT CARDS',
       vouchersTitle: 'Gifts & Gift Cards',
-      vouchersDesc: 'Give the Captain’s seat for a birthday or milestone: Flight Gift Certificates (₪450–₪1,590) or Digital Gift Cards (₪50–₪1,000), emailed instantly — they choose their own date.',
+      vouchersDesc: 'Give the Captain’s seat for a birthday or milestone: Flight Gift Certificates (₪450–₪1,200) or Digital Gift Cards (₪50–₪1,000), emailed instantly — they choose their own date.',
       vouchersCta: 'Gift a Flight',
     },
     howItWorks: {
@@ -171,7 +171,7 @@ const baseTranslations = {
       giftTeaserBadge: 'BOEING 737 MAX GIFT • TEL AVIV',
       giftTeaserTitle: 'Gift a Real Boeing 737 MAX Flight',
       giftTeaserDesc:
-        'Choose a Flight Gift Certificate (₪450–₪1,590) or a flexible Digital Gift Card (₪50–₪1,000). Delivered instantly by email — the recipient picks their own date.',
+        'Choose a Flight Gift Certificate (₪450–₪1,200) or a flexible Digital Gift Card (₪50–₪1,000). Delivered instantly by email — the recipient picks their own date.',
       customizeVoucher: 'Gift a Flight',
     },
     packages: {
@@ -586,7 +586,7 @@ const baseTranslations = {
       balanceCheckTitle: 'Check Gift Certificate or Gift Card Balance & Redeem',
       balanceCheckDesc: 'Enter your gift code below to verify your remaining balance, expiry date, and jump straight to flight booking.',
       balanceInputLabel: 'Gift Certificate or Gift Card Code',
-      balanceInputPlaceholder: 'e.g. SD-VOUCH-H5TZR8K2V9M3Q7LNXB',
+      balanceInputPlaceholder: 'e.g. SDGC-60-A7K3M9Q2',
       balanceCheckBtn: 'Check Balance',
       balanceChecking: 'Checking...',
       balanceAvailable: 'Available Balance',
@@ -876,7 +876,7 @@ const baseTranslations = {
       workshopsCta: 'לסדנאות ארגוניות',
       vouchersBadge: 'מתנות וגיפט קארד',
       vouchersTitle: 'שוברי מתנה וגיפט קארד',
-      vouchersDesc: 'מחפשים מתנה שתישאר בזיכרון? שובר טיסה אישי (₪450–₪1,590) או גיפט קארד גמיש (₪50–₪1,000) במשלוח מיידי למייל — המקבלים בוחרים את המועד בעצמם.',
+      vouchersDesc: 'מחפשים מתנה שתישאר בזיכרון? שובר טיסה אישי (₪450–₪1,200) או גיפט קארד גמיש (₪50–₪1,000) במשלוח מיידי למייל — המקבלים בוחרים את המועד בעצמם.',
       vouchersCta: 'העניקו טיסה במתנה',
     },
     howItWorks: {
@@ -931,7 +931,7 @@ const baseTranslations = {
       giftTeaserBadge: 'מתנת טיסה ב-737 MAX • תל אביב',
       giftTeaserTitle: 'העניקו טיסה אמיתית בבואינג 737 MAX',
       giftTeaserDesc:
-        'בחרו שובר טיסה אישי (₪450–₪1,590) או גיפט קארד גמיש (₪50–₪1,000). נשלח מיידית למייל — והמקבלים בוחרים את התאריך בעצמם.',
+        'בחרו שובר טיסה אישי (₪450–₪1,200) או גיפט קארד גמיש (₪50–₪1,000). נשלח מיידית למייל — והמקבלים בוחרים את התאריך בעצמם.',
       customizeVoucher: 'העניקו טיסה במתנה',
     },
     packages: {
@@ -1346,7 +1346,7 @@ const baseTranslations = {
       balanceCheckTitle: 'בדיקת יתרה ומימוש קוד מתנה',
       balanceCheckDesc: 'הזינו את קוד המתנה שלכם כדי לבדוק את היתרה הפנויה, תאריך התוקף ולהמשיך ישירות לתיאום מועד הטיסה.',
       balanceInputLabel: 'קוד מתנה או גיפט קארד',
-      balanceInputPlaceholder: 'לדוגמה: SD-VOUCH-H5TZR8K2V9M3Q7LNXB',
+      balanceInputPlaceholder: 'לדוגמה: SDGC-60-A7K3M9Q2',
       balanceCheckBtn: 'בדיקת יתרה',
       balanceChecking: 'בודק...',
       balanceAvailable: 'יתרה זמינה למימוש',
@@ -1636,7 +1636,7 @@ const baseTranslations = {
       workshopsCta: 'Корпоративные программы',
       vouchersBadge: 'ПОДАРКИ И КАРТЫ',
       vouchersTitle: 'Подарочные сертификаты',
-      vouchersDesc: 'Подарок, который запомнится надолго: сертификат на полёт (₪450–₪1,590) или подарочная карта (₪50–₪1,000) с мгновенной отправкой — дату выбирает получатель.',
+      vouchersDesc: 'Подарок, который запомнится надолго: сертификат на полёт (₪450–₪1,200) или подарочная карта (₪50–₪1,000) с мгновенной отправкой — дату выбирает получатель.',
       vouchersCta: 'Подарить полёт',
     },
     howItWorks: {
@@ -1691,7 +1691,7 @@ const baseTranslations = {
       giftTeaserBadge: 'ПОДАРОК BOEING 737 MAX • ТЕЛЬ-АВИВ',
       giftTeaserTitle: 'Подарите полёт в кабине Boeing 737 MAX',
       giftTeaserDesc:
-        'Сертификат на полёт (₪450–₪1,590) или подарочная карта (₪50–₪1,000). Мгновенная доставка на email — получатель сам выбирает дату.',
+        'Сертификат на полёт (₪450–₪1,200) или подарочная карта (₪50–₪1,000). Мгновенная доставка на email — получатель сам выбирает дату.',
       customizeVoucher: 'Подарить полёт',
     },
     packages: {
@@ -2106,7 +2106,7 @@ const baseTranslations = {
       balanceCheckTitle: 'Проверка баланса и бронирование по коду',
       balanceCheckDesc: 'Введите ваш код подарка ниже, чтобы проверить доступный остаток, срок действия и перейти к выбору даты полёта.',
       balanceInputLabel: 'Код сертификата или подарочной карты',
-      balanceInputPlaceholder: 'Например: SD-VOUCH-H5TZR8K2V9M3Q7LNXB',
+      balanceInputPlaceholder: 'Например: SDGC-60-A7K3M9Q2',
       balanceCheckBtn: 'Проверить баланс',
       balanceChecking: 'Проверка...',
       balanceAvailable: 'Доступный остаток',
@@ -2397,7 +2397,7 @@ const baseTranslations = {
       workshopsCta: 'Offres entreprises',
       vouchersBadge: 'CADEAUX & CARTES',
       vouchersTitle: 'Cadeaux & Cartes cadeaux',
-      vouchersDesc: 'Offrez le siège du commandant : certificats cadeaux de vol (₪450–₪1,590) ou cartes cadeaux numériques (₪50–₪1,000) envoyés par email — le bénéficiaire choisit sa date.',
+      vouchersDesc: 'Offrez le siège du commandant : certificats cadeaux de vol (₪450–₪1,200) ou cartes cadeaux numériques (₪50–₪1,000) envoyés par email — le bénéficiaire choisit sa date.',
       vouchersCta: 'Offrir un vol',
     },
     howItWorks: {
@@ -2452,7 +2452,7 @@ const baseTranslations = {
       giftTeaserBadge: 'CADEAU BOEING 737 MAX • TEL AVIV',
       giftTeaserTitle: 'Offrez un vrai vol en Boeing 737 MAX',
       giftTeaserDesc:
-        'Choisissez un certificat cadeau de vol (₪450–₪1,590) ou une carte cadeau numérique (₪50–₪1,000). Livraison instantanée par email — le bénéficiaire choisit sa date.',
+        'Choisissez un certificat cadeau de vol (₪450–₪1,200) ou une carte cadeau numérique (₪50–₪1,000). Livraison instantanée par email — le bénéficiaire choisit sa date.',
       customizeVoucher: 'Offrir un vol',
     },
     packages: {
@@ -2867,7 +2867,7 @@ const baseTranslations = {
       balanceCheckTitle: 'Vérifier le solde d’un Certificat ou d’une Carte Cadeau',
       balanceCheckDesc: 'Saisissez votre code cadeau pour consulter votre solde disponible, sa date de validité et réserver votre créneau de vol.',
       balanceInputLabel: 'Code Certificat ou Carte Cadeau',
-      balanceInputPlaceholder: 'ex : SD-VOUCH-H5TZR8K2V9M3Q7LNXB',
+      balanceInputPlaceholder: 'ex : SDGC-60-A7K3M9Q2',
       balanceCheckBtn: 'Vérifier le solde',
       balanceChecking: 'Vérification...',
       balanceAvailable: 'Solde disponible',
@@ -3157,7 +3157,7 @@ const baseTranslations = {
       workshopsCta: 'استكشف ورش الشركات',
       vouchersBadge: 'هدايا وبطاقات هدايا',
       vouchersTitle: 'هدايا وبطاقات هدايا',
-      vouchersDesc: 'تبحث عن هدية تترك أثراً حقيقياً؟ شهادة هدية طيران (₪450–₪1,590) أو بطاقة هدية رقمية (₪50–₪1,000) تصل فوراً بالبريد — والمستلم يختار موعده بنفسه.',
+      vouchersDesc: 'تبحث عن هدية تترك أثراً حقيقياً؟ شهادة هدية طيران (₪450–₪1,200) أو بطاقة هدية رقمية (₪50–₪1,000) تصل فوراً بالبريد — والمستلم يختار موعده بنفسه.',
       vouchersCta: 'أهدِ تجربة طيران',
     },
     howItWorks: {
@@ -3212,7 +3212,7 @@ const baseTranslations = {
       giftTeaserBadge: 'هدية بوينغ 737 MAX • تل أبيب',
       giftTeaserTitle: 'أهدِ تجربة طيران حقيقية في بوينغ 737 MAX',
       giftTeaserDesc:
-        'اختر شهادة هدية طيران (₪450–₪1,590) أو بطاقة هدية رقمية (₪50–₪1,000). إرسال فوري بالبريد الإلكتروني — والمستلم يختار موعده بنفسه.',
+        'اختر شهادة هدية طيران (₪450–₪1,200) أو بطاقة هدية رقمية (₪50–₪1,000). إرسال فوري بالبريد الإلكتروني — والمستلم يختار موعده بنفسه.',
       customizeVoucher: 'أهدِ تجربة طيران',
     },
     packages: {
@@ -3627,7 +3627,7 @@ const baseTranslations = {
       balanceCheckTitle: 'التحقق من رصيد الهدية والحجز',
       balanceCheckDesc: 'أدخل رمز الهدية أدناه للتحقق من الرصيد المتبقي وتاريخ الصلاحية والانتقال مباشرة لحجز موعد الطيران.',
       balanceInputLabel: 'رمز شهادة الهدية أو البطاقة الرقمية',
-      balanceInputPlaceholder: 'مثال: SD-VOUCH-H5TZR8K2V9M3Q7LNXB',
+      balanceInputPlaceholder: 'مثال: SDGC-60-A7K3M9Q2',
       balanceCheckBtn: 'فحص الرصيد',
       balanceChecking: 'جاري الفحص...',
       balanceAvailable: 'الرصيد المتاح',
@@ -3911,7 +3911,7 @@ const spanishTranslations = {
     workshopsCta: 'Ver talleres corporativos',
     vouchersBadge: 'REGALOS Y TARJETAS',
     vouchersTitle: 'Regalos y tarjetas regalo',
-    vouchersDesc: '¿Buscas un regalo que impresione de verdad? Certificados de regalo de vuelo (₪450–₪1,590) o tarjetas regalo digitales (₪50–₪1,000) por correo al instante: quien lo recibe elige fecha.',
+    vouchersDesc: '¿Buscas un regalo que impresione de verdad? Certificados de regalo de vuelo (₪450–₪1,200) o tarjetas regalo digitales (₪50–₪1,000) por correo al instante: quien lo recibe elige fecha.',
     vouchersCta: 'Regalar un vuelo',
   },
   howItWorks: {
@@ -3962,7 +3962,7 @@ const spanishTranslations = {
     b2bButton: 'Explorar talleres corporativos',
     giftTeaserBadge: 'REGALO BOEING 737 MAX • TEL AVIV',
     giftTeaserTitle: 'Regala un vuelo real en Boeing 737 MAX',
-    giftTeaserDesc: 'Elige un certificado de regalo de vuelo (₪450–₪1,590) o una tarjeta regalo digital (₪50–₪1,000). Entrega instantánea por correo — quien lo recibe elige la fecha.',
+    giftTeaserDesc: 'Elige un certificado de regalo de vuelo (₪450–₪1,200) o una tarjeta regalo digital (₪50–₪1,000). Entrega instantánea por correo — quien lo recibe elige la fecha.',
     customizeVoucher: 'Regalar un vuelo',
   },
   packages: {
@@ -4318,7 +4318,7 @@ const spanishTranslations = {
     balanceCheckTitle: 'Consultar saldo y canjear regalo o tarjeta regalo',
     balanceCheckDesc: 'Introduce tu código de regalo abajo para comprobar tu saldo disponible, fecha de validez y pasar directo a reservar tu vuelo.',
     balanceInputLabel: 'Código de certificado o tarjeta regalo',
-    balanceInputPlaceholder: 'ej. SD-VOUCH-H5TZR8K2V9M3Q7LNXB',
+    balanceInputPlaceholder: 'ej. SDGC-60-A7K3M9Q2',
     balanceCheckBtn: 'Consultar saldo',
     balanceChecking: 'Consultando...',
     balanceAvailable: 'Saldo disponible',

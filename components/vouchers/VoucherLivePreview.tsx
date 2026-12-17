@@ -125,7 +125,7 @@ export function VoucherLivePreview({
               <div className="text-end">
                 <div className="text-[10px] font-mono text-sky-400">{t.vouchers.multiUseCredit}</div>
                 <div className="text-xs font-mono font-bold text-slate-300 mt-1">
-                  <bdi dir="ltr">SD-VOUCH-CARD</bdi>
+                  <bdi dir="ltr">XXXX-XXXX-XXXX</bdi>
                 </div>
               </div>
             </div>

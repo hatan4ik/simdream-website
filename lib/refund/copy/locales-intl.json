@@ -55,7 +55,7 @@
       "referenceLabel": "Invoice or order number",
       "referenceHints": {
         "flight": "From your invoice or confirmation email (e.g. #10042 or SD-737-).",
-        "voucher": "Your invoice number or voucher code (starts with SD-VOUCH-).",
+        "voucher": "Your invoice number or voucher code (starts with SDGC-60-).",
         "subscription": "The invoice or order number from your flight track purchase.",
         "pro_flight": "The invoice or order number from your registration confirmation email.",
         "voucher_booking": "Your booking reference or the voucher code used to schedule the slot."
@@ -407,7 +407,7 @@
       "referenceLabel": "Номер счета или заказа",
       "referenceHints": {
         "flight": "Из счета или письма с подтверждением (например, #10042 или SD-737-).",
-        "voucher": "Номер счета или код сертификата (начинается с SD-VOUCH-).",
+        "voucher": "Номер счета или код сертификата (начинается с SDGC-60-).",
         "subscription": "Номер счета или заказа из подтверждения покупки курса.",
         "pro_flight": "Номер счета или заказа из письма с подтверждением записи.",
         "voucher_booking": "Номер бронирования полета или код использованного сертификата."
@@ -759,7 +759,7 @@
       "referenceLabel": "Numéro de facture ou de commande",
       "referenceHints": {
         "flight": "Indiqué sur votre facture ou e-mail de confirmation (ex. #10042 ou SD-737-).",
-        "voucher": "Numéro de facture ou code du bon (commençant par SD-VOUCH-).",
+        "voucher": "Numéro de facture ou code du bon (commençant par SDGC-60-).",
         "subscription": "Numéro de facture ou de commande de votre parcours de vols.",
         "pro_flight": "Numéro de facture ou de commande figurant sur votre confirmation d’inscription.",
         "voucher_booking": "Référence de réservation du vol ou code du bon utilisé."
@@ -1111,7 +1111,7 @@
       "referenceLabel": "رقم الفاتورة أو الطلب",
       "referenceHints": {
         "flight": "من الفاتورة أو رسالة التأكيد (مثل #10042 أو SD-737-).",
-        "voucher": "رقم الفاتورة أو رمز القسيمة (يبدأ بـ SD-VOUCH-).",
+        "voucher": "رقم الفاتورة أو رمز القسيمة (يبدأ بـ SDGC-60-).",
         "subscription": "رقم الفاتورة أو الطلب من تأكيد شراء المسار.",
         "pro_flight": "رقم الفاتورة أو الطلب من رسالة تأكيد التسجيل.",
         "voucher_booking": "رقم حجز الرحلة أو رمز القسيمة المستخدمة."
@@ -1463,7 +1463,7 @@
       "referenceLabel": "Número de factura o pedido",
       "referenceHints": {
         "flight": "De tu factura o correo de confirmación (p. ej., #10042 o SD-737-).",
-        "voucher": "Tu número de factura o código de vale (empieza por SD-VOUCH-).",
+        "voucher": "Tu número de factura o código de vale (empieza por SDGC-60-).",
         "subscription": "Número de factura o pedido de tu compra del plan de vuelos.",
         "pro_flight": "Número de factura o pedido de tu confirmación de inscripción.",
         "voucher_booking": "Tu referencia de reserva o el código del vale utilizado."
@@ -1815,7 +1815,7 @@
       "referenceLabel": "Rechnungs- oder Bestellnummer",
       "referenceHints": {
         "flight": "Aus Ihrer Rechnung oder Bestätigungs-E-Mail (z. B. #10042 oder SD-737-).",
-        "voucher": "Ihre Rechnungsnummer oder der Gutscheincode (beginnt mit SD-VOUCH-).",
+        "voucher": "Ihre Rechnungsnummer oder der Gutscheincode (beginnt mit SDGC-60-).",
         "subscription": "Rechnungs- oder Bestellnummer Ihres Flugpakets.",
         "pro_flight": "Rechnungs- oder Bestellnummer aus Ihrer Anmeldebestätigung.",
         "voucher_booking": "Ihre Buchungsreferenz oder der verwendete Gutscheincode."

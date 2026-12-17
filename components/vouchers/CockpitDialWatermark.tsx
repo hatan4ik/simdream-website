@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
+import { encodeQrMatrix, qrMatrixToSvgPath } from '@/lib/qr';
 
 interface CockpitDialWatermarkProps {
   stroke: string;
@@ -50,59 +51,31 @@ export function CockpitDialWatermark({ stroke }: CockpitDialWatermarkProps) {
   );
 }
 
+const DEFAULT_QR_URL = 'https://www.simdream.co.il/book';
+
 /**
- * Crisp decorative preview QR matrix rendered on the boarding pass redeem stub.
- * Real issued certificates carry the customer's unique verification URL/code.
+ * Real ISO/IEC 18004 scannable QR code rendered on the boarding pass redeem stub.
+ * On `/gifts` preview it encodes the selected flight package's booking URL; issued certificates
+ * carry the buyer's unique `/r/SDGC-<DUR>-<8-CHAR>` single-use redemption URL.
  */
-export function BoardingPassQrPreview() {
+export function BoardingPassQrPreview({ value = DEFAULT_QR_URL }: { value?: string }) {
+  const { viewBoxSize, pathData } = useMemo(
+    () => qrMatrixToSvgPath(encodeQrMatrix(value || DEFAULT_QR_URL), 2),
+    [value]
+  );
+
   return (
     <svg
-      aria-hidden="true"
+      role="img"
+      aria-label="QR code to book and redeem flight"
       focusable="false"
-      viewBox="0 0 29 29"
+      viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
       shapeRendering="crispEdges"
-      className="h-14 w-14 shrink-0"
+      className="h-16 w-16 shrink-0"
+      data-qr-value={value || DEFAULT_QR_URL}
     >
-      <rect width="29" height="29" fill="#ffffff" />
-      <g fill="#0f172a">
-        {/* Top-left finder */}
-        <path d="M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3z" fillRule="evenodd" />
-        {/* Top-right finder */}
-        <path d="M21 1h7v7h-7zM22 2v5h5V2zM23 3h3v3h-3z" fillRule="evenodd" />
-        {/* Bottom-left finder */}
-        <path d="M1 21h7v7H1zM2 22v5h5v-5zM3 23h3v3H3z" fillRule="evenodd" />
-        {/* Timing & data modules */}
-        <rect x="10" y="2" width="2" height="2" />
-        <rect x="14" y="2" width="3" height="2" />
-        <rect x="18" y="3" width="2" height="2" />
-        <rect x="10" y="6" width="2" height="3" />
-        <rect x="14" y="6" width="2" height="2" />
-        <rect x="17" y="7" width="2" height="2" />
-        <rect x="2" y="10" width="3" height="2" />
-        <rect x="6" y="11" width="3" height="2" />
-        <rect x="11" y="10" width="2" height="3" />
-        <rect x="15" y="10" width="3" height="2" />
-        <rect x="20" y="10" width="2" height="3" />
-        <rect x="24" y="10" width="3" height="2" />
-        <rect x="2" y="14" width="2" height="3" />
-        <rect x="6" y="15" width="2" height="2" />
-        <rect x="10" y="15" width="3" height="2" />
-        <rect x="15" y="14" width="2" height="3" />
-        <rect x="19" y="15" width="3" height="2" />
-        <rect x="24" y="14" width="2" height="3" />
-        <rect x="3" y="18" width="4" height="2" />
-        <rect x="10" y="19" width="2" height="2" />
-        <rect x="14" y="19" width="3" height="2" />
-        <rect x="19" y="19" width="2" height="2" />
-        <rect x="23" y="19" width="4" height="2" />
-        <rect x="10" y="23" width="2" height="4" />
-        <rect x="14" y="22" width="3" height="2" />
-        <rect x="14" y="26" width="2" height="2" />
-        <rect x="18" y="23" width="3" height="3" />
-        <rect x="22" y="22" width="2" height="2" />
-        <rect x="25" y="23" width="2" height="4" />
-        <rect x="21" y="26" width="3" height="2" />
-      </g>
+      <rect width={viewBoxSize} height={viewBoxSize} fill="#ffffff" />
+      <path d={pathData} fill="#0f172a" />
     </svg>
   );
 }

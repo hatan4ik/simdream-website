@@ -8,6 +8,7 @@ import {
   type SubscriptionPass,
 } from '@/lib/data/subscription-passes';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { GIFT_CERTIFICATE_PACKAGE_IDS } from '@/lib/catalog/gift-voucher-packages';
 import { CBT_THERAPIST_ADDON_ID } from '@/lib/scheduler/mission-calculator';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import {
@@ -98,8 +99,7 @@ export function buildLlmsTxt(): string {
   const rating = lastKnownRating.overallRating.toFixed(1);
   const reviews = lastKnownRating.totalReviewsCount.toLocaleString('en-US');
   const walkable = ROUTE_ORIGIN_PRESETS.filter((preset) => preset.walkingMinutes !== undefined);
-  const voucherLadderIds = ['pkg-discovery-30', 'pkg-captain-60', 'pkg-ultimate-90', 'pkg-assessment-prep-120'] as const;
-  const voucherPackages = voucherLadderIds
+  const voucherPackages = GIFT_CERTIFICATE_PACKAGE_IDS
     .map((id) => SIMULATOR_PACKAGES.find((pkg) => pkg.id === id))
     .filter((pkg): pkg is NonNullable<typeof pkg> => Boolean(pkg));
   const giftCardAmounts = GIFT_CARD_DESIGNS.map((d) => formatWholeIls(d.amountIls)).join(', ');

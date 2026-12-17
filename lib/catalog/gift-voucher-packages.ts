@@ -54,6 +54,17 @@ export function isGiftCertificateCode(rawCode: string): boolean {
   return /^SDGC-/i.test(rawCode.trim());
 }
 
+/** Resolves the Flight Gift Certificate package ID from an embedded duration (`30|60|90|120`). */
+export function giftCertificatePackageIdForDuration(durationMinutes: number): GiftCertificatePackageId | null {
+  switch (durationMinutes) {
+    case 30: return 'pkg-discovery-30';
+    case 60: return 'pkg-captain-60';
+    case 90: return 'pkg-ultimate-90';
+    case 120: return 'pkg-grand-120';
+    default: return null;
+  }
+}
+
 /**
  * Applies the canonical certificate order to either the source catalogue or its
  * localized projection. Missing packages are a programming error, not a UI fallback.

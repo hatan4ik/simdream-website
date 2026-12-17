@@ -327,6 +327,7 @@ export function AmazonFlightStorefront({
         stepCopy={stepCopy}
         promoCopy={promoCopy}
         onToggleAddon={onToggleAddon}
+        onSelectPackage={onSelectPackage}
         pilot={pilot}
         voucher={voucher}
         isSwitchingGrid={isSwitchingGrid}

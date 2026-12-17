@@ -243,6 +243,7 @@ function BookContent() {
               addons={localizedAddons}
               onRemoveAddon={addonControls.toggleAddon}
               onOpenAddons={canOpenOptionalAddons ? () => { setAddonsStepOpened(true); setCurrentStep(STEP_ADDONS); } : undefined}
+              onSwitchPackage={selection.handleSelectPackage}
               voucher={voucher}
               canUseWixNativeCheckout={canUseWixNativeCheckout}
               displayTotalAmount={displayTotalAmount}

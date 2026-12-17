@@ -30,6 +30,15 @@ export function escapeHtml(value: string | number): string {
     .replace(/'/g, '&#039;');
 }
 
+export interface SendgridMailAttachment {
+  /** Base64-encoded file payload. */
+  content: string;
+  filename: string;
+  type: string;
+  disposition?: 'inline' | 'attachment';
+  contentId?: string;
+}
+
 export interface SendgridMailMessage {
   to: string;
   from: string;
@@ -37,6 +46,7 @@ export interface SendgridMailMessage {
   subject: string;
   text?: string;
   html: string;
+  attachments?: readonly SendgridMailAttachment[];
 }
 
 /**
@@ -58,6 +68,15 @@ export async function sendSendgridMail(message: SendgridMailMessage): Promise<vo
     content,
   };
   if (message.replyTo) payload.reply_to = { email: message.replyTo };
+  if (message.attachments && message.attachments.length > 0) {
+    payload.attachments = message.attachments.map((att) => ({
+      content: att.content,
+      filename: att.filename,
+      type: att.type,
+      ...(att.disposition ? { disposition: att.disposition } : {}),
+      ...(att.contentId ? { content_id: att.contentId } : {}),
+    }));
+  }
 
   const response = await fetch(SENDGRID_SEND_URL, {
     method: 'POST',
