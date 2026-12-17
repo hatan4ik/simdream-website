@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.82.1](https://github.com/hatan4ik/simdream-website/compare/v1.82.0...v1.82.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **wave12:** boarding pass & proxy polish, Wix pagination timeouts, form guards, and prod slimming ([#736](https://github.com/hatan4ik/simdream-website/issues/736)) ([fe2e9c3](https://github.com/hatan4ik/simdream-website/commit/fe2e9c38fce01c2c35545b77510ebe256a7913ed))
+
 ## [1.82.0](https://github.com/hatan4ik/simdream-website/compare/v1.81.0...v1.82.0) (2026-12-17)
 
 
