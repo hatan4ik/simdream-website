@@ -3,11 +3,16 @@ import { GET as clientAddressDiagnosticGet } from '@/app/api/diagnostics/client-
 import { clientAddressIsConfigured, shouldUseSharedRateLimit } from '@/lib/security/client-address';
 import { clientAddressDiagnosticIsOpen, describeClientAddressHeaders } from '@/lib/security/client-address-diagnostic';
 import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
+import {
+  consumeRateLimit,
+  rateLimitClientAddress,
+  RateLimitUnavailableError,
+  resetInMemoryRateLimitsForTests,
+} from '@/lib/security/rate-limit';
 import { throttleRequest } from '@/lib/security/throttle';
 import { apiRequest } from '../support/http';
 
-async function loadRateLimit(env: Record<string, string> = {}) {
-  vi.resetModules();
+function stubRateLimitEnv(env: Record<string, string> = {}) {
   vi.stubEnv('NODE_ENV', env.NODE_ENV ?? 'test');
   vi.stubEnv('ALLOW_IN_MEMORY_STORE', env.ALLOW_IN_MEMORY_STORE ?? '');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', env.NEXT_PUBLIC_SUPABASE_URL ?? '');
@@ -17,11 +22,11 @@ async function loadRateLimit(env: Record<string, string> = {}) {
   vi.stubEnv('VERCEL', env.VERCEL ?? '');
   vi.stubEnv('RATE_LIMIT_CLIENT_IP_HEADER', env.RATE_LIMIT_CLIENT_IP_HEADER ?? '');
   vi.stubEnv('RATE_LIMIT_TRUSTED_PROXY_HOPS', env.RATE_LIMIT_TRUSTED_PROXY_HOPS ?? '');
-  return import('@/lib/security/rate-limit');
+  resetInMemoryRateLimitsForTests();
 }
 
-async function clientAddressFor(headers: Record<string, string>, env: Record<string, string> = {}) {
-  const { rateLimitClientAddress } = await loadRateLimit(env);
+function clientAddressFor(headers: Record<string, string>, env: Record<string, string> = {}) {
+  stubRateLimitEnv(env);
   return rateLimitClientAddress(apiRequest('/api/vouchers', { headers }));
 }
 
@@ -36,7 +41,7 @@ describe('rate-limit boundary', () => {
   });
 
   it('limits only the matching scope and subject, then resets at the next window', async () => {
-    const { consumeRateLimit } = await loadRateLimit();
+    stubRateLimitEnv();
     const rule = { scope: 'unit-voucher', subject: '203.0.113.7', limit: 2, windowSeconds: 60 };
 
     await expect(consumeRateLimit(rule)).resolves.toMatchObject({ allowed: true });
@@ -48,82 +53,105 @@ describe('rate-limit boundary', () => {
     await expect(consumeRateLimit(rule)).resolves.toMatchObject({ allowed: true });
   });
 
-  it('normalizes only valid forwarded client addresses and never stores a raw value', async () => {
-    const { rateLimitClientAddress } = await loadRateLimit();
+  it('normalizes only valid forwarded client addresses and never stores a raw value', () => {
+    stubRateLimitEnv();
     expect(rateLimitClientAddress(apiRequest('/api/vouchers', { headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' } }))).toBe('10.0.0.1');
     expect(rateLimitClientAddress(apiRequest('/api/vouchers', { headers: { 'x-forwarded-for': '2001:DB8::1' } }))).toBe('2001:db8::1');
     expect(rateLimitClientAddress(apiRequest('/api/vouchers', { headers: { 'x-forwarded-for': 'attacker.example' } }))).toBe('unknown-client');
   });
 
   it('enforces limits in production using the bounded in-isolate limiter without requiring a database', async () => {
-    const { consumeRateLimit } = await loadRateLimit({ NODE_ENV: 'production' });
+    stubRateLimitEnv({ NODE_ENV: 'production' });
     const rule = { scope: 'production-check', subject: '203.0.113.7', limit: 1, windowSeconds: 60 };
     await expect(consumeRateLimit(rule)).resolves.toMatchObject({ allowed: true });
     await expect(consumeRateLimit(rule)).resolves.toMatchObject({ allowed: false, retryAfterSeconds: 60 });
   });
 
   it('cannot bypass rate limiting unless all browser-sandbox markers are present', async () => {
-    const { consumeRateLimit } = await loadRateLimit({ SIMDREAM_TEST_RATE_LIMIT_BYPASS: 'true' });
+    stubRateLimitEnv({ SIMDREAM_TEST_RATE_LIMIT_BYPASS: 'true' });
     const rule = { scope: 'bypass-check', subject: '203.0.113.7', limit: 1, windowSeconds: 60 };
     await expect(consumeRateLimit(rule)).resolves.toMatchObject({ allowed: true });
     await expect(consumeRateLimit(rule)).resolves.toMatchObject({ allowed: false });
   });
+
+  it.each([
+    ['empty scope', { scope: '', subject: '203.0.113.7', limit: 1, windowSeconds: 60 }],
+    ['non-positive limit', { scope: 'bad-limit', subject: '203.0.113.7', limit: 0, windowSeconds: 60 }],
+    ['window above 24h', { scope: 'bad-window', subject: '203.0.113.7', limit: 1, windowSeconds: 86_401 }],
+  ])('rejects invalid rate-limit rule (%s) with RateLimitUnavailableError', async (_label, rule) => {
+    stubRateLimitEnv();
+    await expect(consumeRateLimit(rule)).rejects.toBeInstanceOf(RateLimitUnavailableError);
+  });
+
+  it('evicts the oldest scope once 65 distinct scopes are consumed so scope #1 resets on re-entry', async () => {
+    stubRateLimitEnv();
+    const firstRule = { scope: 'evict-scope-0', subject: '203.0.113.7', limit: 1, windowSeconds: 600 };
+    expect((await consumeRateLimit(firstRule)).allowed).toBe(true);
+    expect((await consumeRateLimit(firstRule)).allowed).toBe(false);
+
+    for (let i = 1; i <= 64; i += 1) {
+      expect((await consumeRateLimit({ scope: `evict-scope-${i}`, subject: '203.0.113.7', limit: 1, windowSeconds: 600 })).allowed).toBe(true);
+    }
+    // Scope 64 is still tracked, while scope 0 was evicted as the 65th scope entered.
+    expect((await consumeRateLimit({ scope: 'evict-scope-64', subject: '203.0.113.7', limit: 1, windowSeconds: 600 })).allowed).toBe(false);
+    expect((await consumeRateLimit(firstRule)).allowed).toBe(true);
+  });
 });
 
 describe('trusted client address for rate limiting', () => {
-  it('ignores spoofed leftmost x-forwarded-for and non-Vercel x-vercel-forwarded-for', async () => {
+  it('ignores spoofed leftmost x-forwarded-for and non-Vercel x-vercel-forwarded-for', () => {
     for (const spoofed of ['198.51.100.1', '198.51.100.2', '2001:db8::99', 'attacker.example']) {
-      await expect(clientAddressFor({ 'x-forwarded-for': `${spoofed}, 203.0.113.7` })).resolves.toBe('203.0.113.7');
+      expect(clientAddressFor({ 'x-forwarded-for': `${spoofed}, 203.0.113.7` })).toBe('203.0.113.7');
     }
-    await expect(clientAddressFor({ 'x-forwarded-for': '203.0.113.7' })).resolves.toBe('203.0.113.7');
+    expect(clientAddressFor({ 'x-forwarded-for': '203.0.113.7' })).toBe('203.0.113.7');
 
     for (const spoofed of ['198.51.100.1', '198.51.100.2', '198.51.100.3']) {
-      await expect(clientAddressFor({ 'x-vercel-forwarded-for': spoofed, 'x-forwarded-for': '203.0.113.7' })).resolves.toBe('203.0.113.7');
+      expect(clientAddressFor({ 'x-vercel-forwarded-for': spoofed, 'x-forwarded-for': '203.0.113.7' })).toBe('203.0.113.7');
     }
-    await expect(clientAddressFor({ 'x-vercel-forwarded-for': '198.51.100.1' })).resolves.toBe('unknown-client');
+    expect(clientAddressFor({ 'x-vercel-forwarded-for': '198.51.100.1' })).toBe('unknown-client');
   });
 
-  it('reads only x-vercel-forwarded-for on Vercel or the configured header', async () => {
+  it('reads only x-vercel-forwarded-for on Vercel or the configured header', () => {
     const onVercel = { VERCEL: '1' };
-    await expect(clientAddressFor({ 'x-vercel-forwarded-for': '203.0.113.9', 'x-forwarded-for': '198.51.100.1, 198.51.100.2' }, onVercel)).resolves.toBe('203.0.113.9');
-    await expect(clientAddressFor({ 'x-forwarded-for': '198.51.100.2' }, onVercel)).resolves.toBe('unknown-client');
+    expect(clientAddressFor({ 'x-vercel-forwarded-for': '203.0.113.9', 'x-forwarded-for': '198.51.100.1, 198.51.100.2' }, onVercel)).toBe('203.0.113.9');
+    expect(clientAddressFor({ 'x-forwarded-for': '198.51.100.2' }, onVercel)).toBe('unknown-client');
 
     const cloudflare = { RATE_LIMIT_CLIENT_IP_HEADER: 'cf-connecting-ip', VERCEL: '1' };
     const otherHeaders = { 'x-vercel-forwarded-for': '198.51.100.3', 'x-forwarded-for': '198.51.100.4', 'x-real-ip': '198.51.100.5' };
-    await expect(clientAddressFor({ 'cf-connecting-ip': '203.0.113.10', ...otherHeaders }, cloudflare)).resolves.toBe('203.0.113.10');
-    await expect(clientAddressFor(otherHeaders, cloudflare)).resolves.toBe('unknown-client');
-    await expect(clientAddressFor({ 'cf-connecting-ip': '203.0.113.10' }, { RATE_LIMIT_CLIENT_IP_HEADER: ' CF-Connecting-IP ' })).resolves.toBe('203.0.113.10');
-    await expect(clientAddressFor({ 'x-real-ip': '203.0.113.11', 'x-forwarded-for': '198.51.100.4' }, { RATE_LIMIT_CLIENT_IP_HEADER: 'x-real-ip' })).resolves.toBe('203.0.113.11');
-    await expect(
+    expect(clientAddressFor({ 'cf-connecting-ip': '203.0.113.10', ...otherHeaders }, cloudflare)).toBe('203.0.113.10');
+    expect(clientAddressFor(otherHeaders, cloudflare)).toBe('unknown-client');
+    expect(clientAddressFor({ 'cf-connecting-ip': '203.0.113.10' }, { RATE_LIMIT_CLIENT_IP_HEADER: ' CF-Connecting-IP ' })).toBe('203.0.113.10');
+    expect(clientAddressFor({ 'x-real-ip': '203.0.113.11', 'x-forwarded-for': '198.51.100.4' }, { RATE_LIMIT_CLIENT_IP_HEADER: 'x-real-ip' })).toBe('203.0.113.11');
+    expect(
       clientAddressFor({ 'x-forwarded-for': '198.51.100.6, 203.0.113.12', 'x-vercel-forwarded-for': '198.51.100.7' }, { RATE_LIMIT_CLIENT_IP_HEADER: 'x-forwarded-for', VERCEL: '1' })
-    ).resolves.toBe('203.0.113.12');
+    ).toBe('203.0.113.12');
   });
 
-  it('counts trusted proxy hops from the right of x-forwarded-for and falls back on invalid config or malformed headers', async () => {
+  it('counts trusted proxy hops from the right of x-forwarded-for and falls back on invalid config or malformed headers', () => {
     const twoHops = { RATE_LIMIT_TRUSTED_PROXY_HOPS: '2' };
-    await expect(clientAddressFor({ 'x-forwarded-for': '198.51.100.1, 203.0.113.7, 10.0.0.1' }, twoHops)).resolves.toBe('203.0.113.7');
-    await expect(clientAddressFor({ 'x-forwarded-for': '10.0.0.1' }, twoHops)).resolves.toBe('unknown-client');
-    await expect(clientAddressFor({ 'x-forwarded-for': '198.51.100.1, 198.51.100.2, 203.0.113.7, 10.0.0.2, 10.0.0.1' }, { RATE_LIMIT_TRUSTED_PROXY_HOPS: '4' })).resolves.toBe('198.51.100.2');
-    await expect(clientAddressFor({ 'x-real-ip': '203.0.113.11' }, { RATE_LIMIT_CLIENT_IP_HEADER: 'x-real-ip', RATE_LIMIT_TRUSTED_PROXY_HOPS: '3' })).resolves.toBe('203.0.113.11');
+    expect(clientAddressFor({ 'x-forwarded-for': '198.51.100.1, 203.0.113.7, 10.0.0.1' }, twoHops)).toBe('203.0.113.7');
+    expect(clientAddressFor({ 'x-forwarded-for': '10.0.0.1' }, twoHops)).toBe('unknown-client');
+    expect(clientAddressFor({ 'x-forwarded-for': '198.51.100.1, 198.51.100.2, 203.0.113.7, 10.0.0.2, 10.0.0.1' }, { RATE_LIMIT_TRUSTED_PROXY_HOPS: '4' })).toBe('198.51.100.2');
+    expect(clientAddressFor({ 'x-real-ip': '203.0.113.11' }, { RATE_LIMIT_CLIENT_IP_HEADER: 'x-real-ip', RATE_LIMIT_TRUSTED_PROXY_HOPS: '3' })).toBe('203.0.113.11');
 
     const headers = { 'cf-connecting-ip': '198.51.100.8', 'true-client-ip': '198.51.100.9', 'x-forwarded-for': '198.51.100.1, 203.0.113.7' };
     for (const header of ['true-client-ip', 'x-client-ip', 'cf-connecting-ip, x-forwarded-for', 'forwarded', '   ']) {
-      await expect(clientAddressFor(headers, { RATE_LIMIT_CLIENT_IP_HEADER: header })).resolves.toBe('203.0.113.7');
+      expect(clientAddressFor(headers, { RATE_LIMIT_CLIENT_IP_HEADER: header })).toBe('203.0.113.7');
     }
-    await expect(clientAddressFor({ ...headers, 'x-vercel-forwarded-for': '203.0.113.9' }, { RATE_LIMIT_CLIENT_IP_HEADER: 'true-client-ip', VERCEL: '1' })).resolves.toBe('203.0.113.9');
+    expect(clientAddressFor({ ...headers, 'x-vercel-forwarded-for': '203.0.113.9' }, { RATE_LIMIT_CLIENT_IP_HEADER: 'true-client-ip', VERCEL: '1' })).toBe('203.0.113.9');
 
     const chain = { 'x-forwarded-for': '198.51.100.1, 203.0.113.7, 10.0.0.1' };
     for (const hops of ['0', '6', '-1', '1.5', '2x', 'two', ' ']) {
-      await expect(clientAddressFor(chain, { RATE_LIMIT_TRUSTED_PROXY_HOPS: hops })).resolves.toBe('10.0.0.1');
+      expect(clientAddressFor(chain, { RATE_LIMIT_TRUSTED_PROXY_HOPS: hops })).toBe('10.0.0.1');
     }
-    await expect(clientAddressFor(chain, { RATE_LIMIT_TRUSTED_PROXY_HOPS: ' 2 ' })).resolves.toBe('203.0.113.7');
+    expect(clientAddressFor(chain, { RATE_LIMIT_TRUSTED_PROXY_HOPS: ' 2 ' })).toBe('203.0.113.7');
 
     for (const value of ['attacker.example', '[2001:db8::1]', '203.0.113.7,', '203.0.113.7 ; 10.0.0.1', 'unknown', '1'.repeat(65)]) {
-      await expect(clientAddressFor({ 'x-forwarded-for': value })).resolves.toBe('unknown-client');
+      expect(clientAddressFor({ 'x-forwarded-for': value })).toBe('unknown-client');
     }
-    await expect(clientAddressFor({})).resolves.toBe('unknown-client');
-    await expect(clientAddressFor({ 'cf-connecting-ip': '203.0.113.7, 198.51.100.1' }, { RATE_LIMIT_CLIENT_IP_HEADER: 'cf-connecting-ip' })).resolves.toBe('unknown-client');
-    await expect(clientAddressFor({ 'x-vercel-forwarded-for': 'spoofed' }, { VERCEL: '1' })).resolves.toBe('unknown-client');
+    expect(clientAddressFor({})).toBe('unknown-client');
+    expect(clientAddressFor({ 'cf-connecting-ip': '203.0.113.7, 198.51.100.1' }, { RATE_LIMIT_CLIENT_IP_HEADER: 'cf-connecting-ip' })).toBe('unknown-client');
+    expect(clientAddressFor({ 'x-vercel-forwarded-for': 'spoofed' }, { VERCEL: '1' })).toBe('unknown-client');
   });
 });
 
@@ -140,13 +168,13 @@ describe('clientAddressIsConfigured & shared fallback', () => {
     expect(clientAddressIsConfigured(env)).toBe(expected);
   });
 
-  it('widens rate limits to shared ceiling in unconfigured production and collapses spoofed x-forwarded-for', async () => {
+  it('widens rate limits to shared ceiling in unconfigured production and collapses spoofed x-forwarded-for', () => {
     expect(shouldUseSharedRateLimit('203.0.113.10', { NODE_ENV: 'production' })).toBe(true);
     expect(shouldUseSharedRateLimit('203.0.113.10', { NODE_ENV: 'production', RATE_LIMIT_CLIENT_IP_HEADER: 'cf-connecting-ip' })).toBe(false);
     expect(shouldUseSharedRateLimit('unknown-client', { NODE_ENV: 'test' })).toBe(true);
     expect(shouldUseSharedRateLimit('203.0.113.10', { NODE_ENV: 'test' })).toBe(false);
 
-    const { rateLimitClientAddress } = await loadRateLimit({ NODE_ENV: 'production' });
+    stubRateLimitEnv({ NODE_ENV: 'production' });
     expect(rateLimitClientAddress(new Request('https://simdream.co.il/api/contact', { headers: { 'x-forwarded-for': '203.0.113.1' } }))).toBe('unknown-client');
     expect(rateLimitClientAddress(new Request('https://simdream.co.il/api/contact', { headers: { 'x-forwarded-for': '203.0.113.2' } }))).toBe('unknown-client');
   });
@@ -179,8 +207,7 @@ describe('fixed-window limiter, per-scope isolation, and public inquiry fallback
   });
 
   it('isolates per-scope maps so high-cardinality slot reads cannot evict voucher limits', async () => {
-    const { consumeRateLimit, resetInMemoryRateLimitsForTests } = await loadRateLimit();
-    resetInMemoryRateLimitsForTests();
+    stubRateLimitEnv();
     const voucherRule = { scope: 'wix-voucher-verify-code', subject: 'CODE123', limit: 1, windowSeconds: 600 };
     expect((await consumeRateLimit(voucherRule)).allowed).toBe(true);
     expect((await consumeRateLimit(voucherRule)).allowed).toBe(false);
@@ -192,8 +219,7 @@ describe('fixed-window limiter, per-scope isolation, and public inquiry fallback
   });
 
   it('applies shared fallback ceiling instead of single-IP limit for unknown-client on throttleRequest', async () => {
-    const { resetInMemoryRateLimitsForTests } = await loadRateLimit();
-    resetInMemoryRateLimitsForTests();
+    stubRateLimitEnv();
     for (let i = 0; i < 30; i += 1) {
       expect(await throttleRequest(new Request('https://simdream.co.il/api/contact', { method: 'POST' }), 'contact-inquiry-ip')).toBeNull();
     }

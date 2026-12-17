@@ -375,4 +375,21 @@ describe('Wix checkout start throttling', () => {
     for (let i = 0; i < 25; i += 1) expect((await checkRateLimitScope(slotsReq(), 'wix-slots-read-ip')).allowed).toBe(true);
     expect((await checkRateLimitScope(slotsReq(), 'wix-slots-read-ip')).allowed).toBe(false);
   });
+
+  it('maps WixBookingUnavailableError to HTTP 409 and sanitizes unexpected errors to HTTP 503', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    throttleMocks.resolveWixBookingCheckout.mockRejectedValueOnce(new WixBookingUnavailableError('slot taken'));
+    const conflict = await bookingCheckoutPost(bookingRequest(ADDRESS_A));
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toEqual({ error: 'That departure is no longer available. Please choose another time.' });
+
+    throttleMocks.resolveWixBookingCheckout.mockRejectedValueOnce(new Error('secret upstream detail'));
+    const failed = await bookingCheckoutPost(bookingRequest(ADDRESS_A));
+    expect(failed.status).toBe(503);
+    const failedBody = await failed.json();
+    expect(failedBody).toEqual({ error: 'Online booking is temporarily unavailable.' });
+    expect(JSON.stringify(failedBody)).not.toContain('secret upstream detail');
+    expect(errSpy).toHaveBeenCalledTimes(1);
+  });
 });

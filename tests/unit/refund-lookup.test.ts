@@ -94,7 +94,8 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
     input: RefundEligibilityInput;
     expected: Record<string, unknown>;
     flag?: string;
-    primaryFigure?: string;
+    absentFlag?: string;
+    primaryFigure?: string | null;
   }>([
     {
       name: 'centre fault ₪0 fee (4.11)',
@@ -132,6 +133,8 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
       name: '§14C1 does not extend in-person voucher',
       input: { productKind: 'voucher', purchaseChannel: 'in_person', extendedConsumerRight: true, reason: 'gift_voucher', orderDate: '2026-10-01', requestedAt: at('2026-11-15') },
       expected: { outcome: 'voucher_valid_no_refund', refundBlockers: ['order_older_than_14_days'], facts: { extendedConsumerRightApplied: false } },
+      flag: 'in_person_purchase',
+      absentFlag: 'protected_consumer_14c1',
     },
     {
       name: 'unredeemed voucher within 14 days (4.2)',
@@ -143,6 +146,7 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
       input: { productKind: 'voucher', reason: 'gift_voucher', requestedAt: at('2026-12-10') },
       expected: { outcome: 'manual_review', clauses: ['4.2', '6.3'] },
       flag: 'order_date_unknown',
+      primaryFigure: null,
     },
     {
       name: 'voucher_booking >=24h restores voucher (4.4.2)',
@@ -181,6 +185,7 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
         alsoPossible: ['voucher_booking_restore', 'reschedule_free'],
       },
       flag: 'order_date_unknown',
+      primaryFigure: null,
     },
     {
       name: 'voucher_booking cash refund >14d falls back to free restore with blocker (Scenario 45)',
@@ -262,22 +267,15 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
       expected: { outcome: 'full_refund_possible', clauses: ['4.3', '4.10', '4.23', '4.12', '4.24'], amounts: { paidIls: 490, alreadyRefundedIls: 200, cancellationFeeIls: 24.5, estimatedNetRefundIls: 465.5 } },
       primaryFigure: '₪465.50',
     },
-  ])('evaluates $name', ({ input, expected, flag, primaryFigure }) => {
+  ])('evaluates $name', ({ input, expected, flag, absentFlag, primaryFigure }) => {
     const res = evaluateRefundEligibility(input);
     expect(res).toMatchObject(expected);
     if (flag) expect(res.staff.flags).toContain(flag);
-    if (primaryFigure) expect(describeEvaluation(res, REFUND_COPY.en, 'en').amountSummary.primaryFigure).toBe(primaryFigure);
+    if (absentFlag) expect(res.staff.flags).not.toContain(absentFlag);
+    if (primaryFigure !== undefined) expect(describeEvaluation(res, REFUND_COPY.en, 'en').amountSummary.primaryFigure).toBe(primaryFigure);
   });
 
-  it('routes unused subscriptions past 14d or with blank orderDate to manual_review, always flags subscription_check_used_sessions, and omits §14C1 flag on in-person orders', () => {
-    const day5 = evaluateRefundEligibility({
-      productKind: 'subscription', reason: 'subscription', orderDate: '2026-12-05', paidIls: 2750,
-      subscription: { audience: 'consumer', usedSessions: { 60: 0 } }, requestedAt: at('2026-12-10'),
-    });
-    expect(day5.outcome).toBe('subscription_prorata');
-    expect(day5.amounts.estimatedNetRefundIls).toBe(2650);
-    expect(day5.staff.flags).toContain('subscription_check_used_sessions');
-
+  it('routes unused subscriptions past 14d or with blank orderDate to manual_review and always flags subscription_check_used_sessions', () => {
     const day45 = evaluateRefundEligibility({
       productKind: 'subscription', reason: 'subscription', orderDate: '2026-10-26', paidIls: 2750,
       subscription: { audience: 'consumer', usedSessions: { 60: 0 } }, requestedAt: at('2026-12-10'),
@@ -310,27 +308,6 @@ describe('Chapter 4 rules engine: fee math, in-person, §14C1, vouchers & alread
       subscription: { audience: 'consumer', usedSessions: { 60: 1 } }, requestedAt: at('2026-12-10'),
     });
     expect(usedSub.staff.flags).toContain('subscription_check_used_sessions');
-
-    const inPersonProtected = evaluateRefundEligibility({
-      productKind: 'voucher', purchaseChannel: 'in_person', extendedConsumerRight: true,
-      reason: 'gift_voucher', orderDate: '2026-10-01', requestedAt: at('2026-11-15'),
-    });
-    expect(inPersonProtected.facts.extendedConsumerRightApplied).toBe(false);
-    expect(inPersonProtected.staff.flags).not.toContain('protected_consumer_14c1');
-    expect(inPersonProtected.staff.flags).toContain('in_person_purchase');
-
-    // Blank orderDate on booked-voucher cash refund must never quote ₪0 restore-only
-    const blankBookedVoucher = evaluateRefundEligibility({
-      productKind: 'voucher_booking',
-      reason: 'gift_voucher',
-      sessionDateTime: '2026-12-24T10:00',
-      paidIls: 690,
-      requestedAt: at('2026-12-10'),
-    });
-    expect(blankBookedVoucher.outcome).toBe('manual_review');
-    expect(blankBookedVoucher.alsoPossible).toEqual(['voucher_booking_restore', 'reschedule_free']);
-    expect(blankBookedVoucher.staff.flags).toContain('order_date_unknown');
-    expect(describeEvaluation(blankBookedVoucher, REFUND_COPY.en, 'en').amountSummary.primaryFigure).toBeNull();
   });
 });
 
@@ -342,15 +319,23 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
 
   async function lookupWithOrder(
     orderOverrides: Parameters<typeof makeWixRefundOrder>[0],
-    args: { ref?: string; date?: string; email?: string; extendedBookings?: Array<{ booking: { id: string; startDate: string } }> } = {}
+    args: {
+      ref?: string;
+      date?: string;
+      email?: string;
+      fetchError?: Error;
+      extendedBookings?: Array<{ booking: { id: string; startDate?: string; bookedEntity?: { slot?: { serviceId?: string } } } }>;
+      bookingsError?: Error;
+    } = {}
   ) {
     vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
-    const fetchSpy = vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
-      orders: [makeWixRefundOrder(orderOverrides)],
-    });
-    const bookingsSpy = args.extendedBookings
-      ? vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockResolvedValueOnce({ extendedBookings: args.extendedBookings })
-      : vi.spyOn(bookingsReader, 'queryWixExtendedBookings');
+    const fetchSpy = args.fetchError
+      ? vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockRejectedValueOnce(args.fetchError)
+      : vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({ orders: [makeWixRefundOrder(orderOverrides)] });
+    const bookingsSpy = vi.spyOn(bookingsReader, 'queryWixExtendedBookings');
+    bookingsSpy.mockClear();
+    if (args.bookingsError) bookingsSpy.mockRejectedValueOnce(args.bookingsError);
+    else if (args.extendedBookings) bookingsSpy.mockResolvedValueOnce({ extendedBookings: args.extendedBookings });
     const result = await lookupWixOrderForRefund(
       args.ref ?? (typeof orderOverrides?.number === 'string' ? orderOverrides.number : '10042'),
       args.date ?? '2026-12-01',
@@ -448,129 +433,38 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
       ],
     })).result).toMatchObject({ status: 'matched', alreadyCanceled: true, detectedProductKind: null });
 
-    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
-    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockRejectedValueOnce(new Error('Wix eCom 502'));
-    expect(await lookupWixOrderForRefund('10105', '2026-12-01', 'secret@example.com')).toEqual({ status: 'unavailable' });
+    expect((await lookupWithOrder({ number: '10105' }, { fetchError: new Error('Wix eCom 502') })).result)
+      .toEqual({ status: 'unavailable' });
 
-    // Invalid inline slot.startDate falls through to options.bookingId -> extendedBookings resolves serviceId fallback & kindFromServiceId
-    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
-    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
-      orders: [
-        makeWixRefundOrder({
-          number: '10106',
-          lineItems: [
-            {
-              catalogReference: {
-                catalogItemId: 'opaque-item-id',
-                options: { slot: { startDate: 'not-a-date' }, bookingId: 'bkg-fallback-1' },
-              },
-            },
-          ],
-        }),
-      ],
-    });
-    vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockResolvedValueOnce({
-      extendedBookings: [
-        { booking: { id: 'bkg-fallback-1', bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-captain-60'] } } } },
-      ],
-    });
-    expect(await lookupWixOrderForRefund('10106', '2026-12-01', 'secret@example.com')).toMatchObject({
-      status: 'matched',
-      detectedProductKind: 'flight',
-      sessionDate: null,
-      sessionTime: null,
-    });
+    // Invalid inline slot.startDate falls through to options.bookingId -> extendedBookings resolves serviceId fallback
+    expect((await lookupWithOrder(
+      { number: '10106', lineItems: [{ catalogReference: { catalogItemId: 'opaque-item-id', options: { slot: { startDate: 'not-a-date' }, bookingId: 'bkg-fallback-1' } } }] },
+      { extendedBookings: [{ booking: { id: 'bkg-fallback-1', bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-captain-60'] } } } }] }
+    )).result).toMatchObject({ status: 'matched', detectedProductKind: 'flight', sessionDate: null, sessionTime: null });
 
     // Extended bookings throw is caught softly (order stays matched with null session) & options.serviceId detects pro_flight
-    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
-    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
-      orders: [
-        makeWixRefundOrder({
-          number: '10107',
-          lineItems: [
-            {
-              catalogReference: { options: { serviceId: WIX_SERVICE_IDS['pkg-pro-60'], bookingId: 'bkg-err-1' } },
-            },
-          ],
-        }),
-      ],
-    });
-    vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockRejectedValueOnce(new Error('Bookings Reader 503'));
-    expect(await lookupWixOrderForRefund('10107', '2026-12-01', 'secret@example.com')).toMatchObject({
-      status: 'matched',
-      detectedProductKind: 'pro_flight',
-      sessionDate: null,
-      sessionTime: null,
-    });
+    expect((await lookupWithOrder(
+      { number: '10107', lineItems: [{ catalogReference: { options: { serviceId: WIX_SERVICE_IDS['pkg-pro-60'], bookingId: 'bkg-err-1' } } }] },
+      { bookingsError: new Error('Bookings Reader 503') }
+    )).result).toMatchObject({ status: 'matched', detectedProductKind: 'pro_flight', sessionDate: null, sessionTime: null });
   });
 
   it('resolves live Wix eCom Orders V1 Bookings line items (catalogItemId=bookingId, empty options) using booking.id filter and fails closed on mismatch', async () => {
-    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
-    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
-      orders: [
-        makeWixRefundOrder({
-          number: '12654',
-          balanceSummary: { paid: { amount: '690' }, refunded: { amount: '0' } },
-          lineItems: [
-            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bkg-real-1', options: {} } },
-          ],
-        }),
-      ],
-    });
-    const bookingsSpy = vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockResolvedValueOnce({
-      extendedBookings: [
-        {
-          booking: {
-            id: 'bkg-real-1',
-            startDate: '2026-12-20T08:30:00Z', // 10:30 Israel winter time
-            bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-captain-60'] } },
-          },
-        },
-      ],
-    });
-
-    const matched = await lookupWixOrderForRefund('#12654', '2026-12-01', 'secret@example.com');
-    expect(bookingsSpy).toHaveBeenCalledWith({ 'booking.id': { $eq: 'bkg-real-1' } }, 5, 1, { allowTruncated: true });
-    expect(matched).toEqual({
-      status: 'matched',
-      orderNumber: '12654',
-      orderDate: '2026-12-01',
-      paidIls: 690,
-      alreadyRefundedIls: 0,
-      alreadyCanceled: false,
-      detectedProductKind: 'flight',
-      sessionDate: '2026-12-20',
-      sessionTime: '10:30',
+    const live = await lookupWithOrder(
+      { number: '12654', lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bkg-real-1', options: {} } }] },
+      { ref: '#12654', extendedBookings: [{ booking: { id: 'bkg-real-1', startDate: '2026-12-20T08:30:00Z', bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-captain-60'] } } } }] }
+    );
+    expect(live.bookingsSpy).toHaveBeenCalledWith({ 'booking.id': { $eq: 'bkg-real-1' } }, 5, 1, { allowTruncated: true });
+    expect(live.result).toEqual({
+      status: 'matched', orderNumber: '12654', orderDate: '2026-12-01', paidIls: 690, alreadyRefundedIls: 0,
+      alreadyCanceled: false, detectedProductKind: 'flight', sessionDate: '2026-12-20', sessionTime: '10:30',
     });
 
     // Fail-closed when extendedBookings returns a different booking.id
-    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
-      orders: [
-        makeWixRefundOrder({
-          number: '12655',
-          lineItems: [
-            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bkg-real-2', options: {} } },
-          ],
-        }),
-      ],
-    });
-    vi.spyOn(bookingsReader, 'queryWixExtendedBookings').mockResolvedValueOnce({
-      extendedBookings: [
-        {
-          booking: {
-            id: 'bkg-wrong-id',
-            startDate: '2026-12-20T08:30:00Z',
-            bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-pro-60'] } },
-          },
-        },
-      ],
-    });
-    expect(await lookupWixOrderForRefund('12655', '2026-12-01', 'secret@example.com')).toMatchObject({
-      status: 'matched',
-      detectedProductKind: null,
-      sessionDate: null,
-      sessionTime: null,
-    });
+    expect((await lookupWithOrder(
+      { number: '12655', lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bkg-real-2', options: {} } }] },
+      { extendedBookings: [{ booking: { id: 'bkg-wrong-id', startDate: '2026-12-20T08:30:00Z', bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-pro-60'] } } } }] }
+    )).result).toMatchObject({ status: 'matched', detectedProductKind: null, sessionDate: null, sessionTime: null });
   });
 
   it('auto-detects Staging PRO 3x90 plan UUID as subscription (pro, 90m) even when WIX_PLAN_ID_* env vars are unset', async () => {
@@ -582,112 +476,32 @@ describe('Wix order lookup adapter (non-PII & anti-enumeration)', () => {
       lineItems: [{ catalogReference: { catalogItemId: 'ab72ed1e-afee-4c33-982a-e0a09aa9c98a' } }],
     });
     expect(result).toEqual({
-      status: 'matched',
-      orderNumber: '12700',
-      orderDate: '2026-12-01',
-      paidIls: 2565,
-      alreadyRefundedIls: 0,
-      alreadyCanceled: false,
-      detectedProductKind: 'subscription',
-      detectedSubscriptionAudience: 'pro',
-      detectedSubscriptionMinutes: 90,
-      sessionDate: null,
-      sessionTime: null,
+      status: 'matched', orderNumber: '12700', orderDate: '2026-12-01', paidIls: 2565, alreadyRefundedIls: 0,
+      alreadyCanceled: false, detectedProductKind: 'subscription', detectedSubscriptionAudience: 'pro',
+      detectedSubscriptionMinutes: 90, sessionDate: null, sessionTime: null,
     });
   });
 
   it('preserves PRO serviceId when options.slot.startDate is present (from slot.serviceId or Bookings Reader fallback)', async () => {
-    // 1) options.slot carries both startDate and serviceId -> resolves pro_flight without an extra Bookings Reader call
-    vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue({ ...MANAGED_WIX_TEST_CREDS });
-    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
-      orders: [
-        makeWixRefundOrder({
-          number: '12701',
-          balanceSummary: { paid: { amount: '950' }, refunded: { amount: '0' } },
-          lineItems: [
-            {
-              catalogReference: {
-                appId: WIX_BOOKINGS_APP_ID,
-                catalogItemId: 'bkg-pro-slot-1',
-                options: {
-                  slot: { startDate: '2026-12-20T08:30:00Z', serviceId: WIX_SERVICE_IDS['pkg-pro-60'] },
-                },
-              },
-            },
-          ],
-        }),
-      ],
+    const inline = await lookupWithOrder({
+      number: '12701', balanceSummary: { paid: { amount: '950' }, refunded: { amount: '0' } },
+      lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bkg-pro-slot-1', options: { slot: { startDate: '2026-12-20T08:30:00Z', serviceId: WIX_SERVICE_IDS['pkg-pro-60'] } } } }],
     });
-    const readerSpy = vi.spyOn(bookingsReader, 'queryWixExtendedBookings');
-    expect(await lookupWixOrderForRefund('12701', '2026-12-01', 'secret@example.com')).toMatchObject({
-      status: 'matched',
-      detectedProductKind: 'pro_flight',
-      sessionDate: '2026-12-20',
-      sessionTime: '10:30',
-    });
-    expect(readerSpy).not.toHaveBeenCalled();
+    expect(inline.result).toMatchObject({ status: 'matched', detectedProductKind: 'pro_flight', sessionDate: '2026-12-20', sessionTime: '10:30' });
+    expect(inline.bookingsSpy).not.toHaveBeenCalled();
 
-    // 2) options.slot has startDate only (no slot.serviceId) -> queries Bookings Reader to detect pro_flight
-    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
-      orders: [
-        makeWixRefundOrder({
-          number: '12702',
-          balanceSummary: { paid: { amount: '950' }, refunded: { amount: '0' } },
-          lineItems: [
-            {
-              catalogReference: {
-                appId: WIX_BOOKINGS_APP_ID,
-                catalogItemId: 'bkg-pro-slot-2',
-                options: { slot: { startDate: '2026-12-21T10:00:00Z' } },
-              },
-            },
-          ],
-        }),
-      ],
-    });
-    readerSpy.mockResolvedValueOnce({
-      extendedBookings: [
-        {
-          booking: {
-            id: 'bkg-pro-slot-2',
-            startDate: '2026-12-21T10:00:00Z',
-            bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-pro-90'] } },
-          },
-        },
-      ],
-    });
-    expect(await lookupWixOrderForRefund('12702', '2026-12-01', 'secret@example.com')).toMatchObject({
-      status: 'matched',
-      detectedProductKind: 'pro_flight',
-      sessionDate: '2026-12-21',
-      sessionTime: '12:00',
-    });
-    expect(readerSpy).toHaveBeenCalledTimes(1);
+    const fallback = await lookupWithOrder(
+      { number: '12702', balanceSummary: { paid: { amount: '950' }, refunded: { amount: '0' } }, lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bkg-pro-slot-2', options: { slot: { startDate: '2026-12-21T10:00:00Z' } } } }] },
+      { extendedBookings: [{ booking: { id: 'bkg-pro-slot-2', startDate: '2026-12-21T10:00:00Z', bookedEntity: { slot: { serviceId: WIX_SERVICE_IDS['pkg-pro-90'] } } } }] }
+    );
+    expect(fallback.result).toMatchObject({ status: 'matched', detectedProductKind: 'pro_flight', sessionDate: '2026-12-21', sessionTime: '12:00' });
+    expect(fallback.bookingsSpy).toHaveBeenCalledTimes(1);
 
-    // 3) Bookings Reader error preserves inline slot.startDate rather than losing the session date
-    vi.spyOn(managedAppAuth, 'fetchManagedWixJson').mockResolvedValueOnce({
-      orders: [
-        makeWixRefundOrder({
-          number: '12703',
-          lineItems: [
-            {
-              catalogReference: {
-                appId: WIX_BOOKINGS_APP_ID,
-                catalogItemId: 'bkg-pro-slot-3',
-                options: { slot: { startDate: '2026-12-22T09:00:00Z' } },
-              },
-            },
-          ],
-        }),
-      ],
-    });
-    readerSpy.mockRejectedValueOnce(new Error('Bookings Reader 503'));
-    expect(await lookupWixOrderForRefund('12703', '2026-12-01', 'secret@example.com')).toMatchObject({
-      status: 'matched',
-      detectedProductKind: null,
-      sessionDate: '2026-12-22',
-      sessionTime: '11:00',
-    });
+    const errFallback = await lookupWithOrder(
+      { number: '12703', lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bkg-pro-slot-3', options: { slot: { startDate: '2026-12-22T09:00:00Z' } } } }] },
+      { bookingsError: new Error('Bookings Reader 503') }
+    );
+    expect(errFallback.result).toMatchObject({ status: 'matched', detectedProductKind: null, sessionDate: '2026-12-22', sessionTime: '11:00' });
   });
 });
 

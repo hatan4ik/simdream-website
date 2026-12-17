@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { FlightAddon, FlightSlot, MissionManifestCalculation } from '@/types';
+import type { FlightAddon, FlightSlot, MissionManifestCalculation, MissionUpgradePromo } from '@/types';
 import { getCheckoutExtrasCopy } from '@/lib/booking/client/extras-copy';
+import { resolveWixBookingTarget } from '@/lib/booking/client/wix-checkout-draft';
+import { WIX_CART_NOTE_MAX_LENGTH } from '@/lib/booking/client/wix-consent-note';
 import {
   DEFAULT_PACKAGE_SLUG,
   STEP_ADDONS,
@@ -193,7 +195,22 @@ describe('checkout mode, draft keying, mission notes & blockers', () => {
     expect(resolveCheckoutMode(input)).toEqual(expected);
   });
 
-  it('keys Wix drafts across pilot/slot/birthday/addon/route/loyalty inputs and presents active draft totals', () => {
+  it('keys Wix drafts across pilot/slot/birthday/addon/route/adventure/loyalty inputs, preserves caller arrays, and resolves promo booking targets', () => {
+    const promo: MissionUpgradePromo = {
+      isPromoActive: true, missionAddonCount: 2, effectivePackageId: 'pkg-captain-90', effectiveDurationMinutes: 90,
+      effectiveTierPriceIls: 950, nonMissionAddonsPriceIls: 150, promoSubtotalIls: 1100, strikeOutAnchorSubtotalIls: 1240,
+      savingsIls: 140, discountPercent: 11, bundledMissionAddonIds: ['addon-cold-dark', 'addon-weather'], standalonePaidAddonIds: ['addon-extra-seat'],
+    };
+    const addons = ['addon-cold-dark', 'addon-extra-seat'];
+    expect(resolveWixBookingTarget('pkg-captain-60', ['addon-cold-dark', 'addon-weather', 'addon-extra-seat'], promo, (id) => id === 'pkg-captain-90')).toEqual({
+      packageId: 'pkg-captain-90', addonIds: ['addon-extra-seat'], usesUpgradedWixPackage: true,
+    });
+    for (const [p, mapped] of [[undefined, true], [{ ...promo, isPromoActive: false }, true], [promo, false]] as const) {
+      expect(resolveWixBookingTarget('pkg-captain-60', addons, p, () => mapped)).toEqual({
+        packageId: 'pkg-captain-60', addonIds: addons, usesUpgradedWixPackage: false,
+      });
+    }
+
     const inputs = {
       packageId: 'pkg-captain-60', selectedDate: '2026-11-09', slotId: 'slot-1',
       pilotName: ' Ada ', pilotEmail: 'ada@example.com ', pilotPhone: '+972501234567',
@@ -202,11 +219,18 @@ describe('checkout mode, draft keying, mission notes & blockers', () => {
     const key = buildWixCheckoutDraftKey(inputs);
     const draft: WixCheckoutDraftState = { inputKey: key, cartId: 'cart', totalIls: 500 };
 
-    expect(key).toBe(buildWixCheckoutDraftKey({ ...inputs, pilotName: 'Ada', notes: '' }));
-    expect(buildWixCheckoutDraftKey({ ...inputs, addonIds: ['a', 'b'] })).toBe(buildWixCheckoutDraftKey({ ...inputs, addonIds: ['b', 'a'] }));
+    expect(key).toBe(buildWixCheckoutDraftKey({
+      ...inputs, pilotName: 'Ada', pilotEmail: 'ada@example.com', notes: '',
+      birthdayDiscountApplied: false, loyaltyRedeemIls: 0, loyaltyUpgradeId: '', addonIds: [], requestedRouteId: '', selectedAdventureId: '',
+    }));
+    const orderA = ['b', 'a'];
+    expect(buildWixCheckoutDraftKey({ ...inputs, addonIds: ['a', 'b'] })).toBe(buildWixCheckoutDraftKey({ ...inputs, addonIds: orderA }));
+    expect(orderA).toEqual(['b', 'a']);
     for (const diff of [
-      { slotId: 'slot-2' }, { pilotPhone: '+972500000000' }, { birthdayValue: '1990-11-26' },
-      { addonIds: ['addon-cold-dark'] }, { requestedRouteId: 'route-alpine' }, { loyaltyRedeemIls: 100 },
+      { packageId: 'pkg-captain-90' }, { selectedDate: '2026-11-10' }, { slotId: 'slot-2' }, { slotId: undefined },
+      { pilotName: 'Dana' }, { pilotEmail: 'dana@example.com' }, { pilotPhone: '+972500000000' }, { notes: 'Night' },
+      { birthdayValue: '1990-11-26' }, { birthdayDiscountApplied: true }, { addonIds: ['addon-cold-dark'] },
+      { requestedRouteId: 'route-alpine' }, { selectedAdventureId: 'adv-paro' }, { loyaltyRedeemIls: 100 },
     ]) {
       expect(buildWixCheckoutDraftKey({ ...inputs, ...diff })).not.toBe(key);
     }
@@ -223,6 +247,8 @@ describe('checkout mode, draft keying, mission notes & blockers', () => {
 
     expect(pickActiveWixCheckoutDraft(draft, key)).toBe(draft);
     expect(pickActiveWixCheckoutDraft(draft, buildWixCheckoutDraftKey({ ...inputs, notes: 'x' }))).toBeNull();
+    expect(pickActiveWixCheckoutDraft(draft, buildWixCheckoutDraftKey({ ...inputs, loyaltyUpgradeId: 'offpeak_plus_30m' }))).toBeNull();
+    expect(pickActiveWixCheckoutDraft(draft, buildWixCheckoutDraftKey({ ...inputs, birthdayDiscountApplied: true }))).toBeNull();
     expect(pickActiveWixCheckoutDraft(null, key)).toBeNull();
 
     const manifest = { totalIls: 700, subtotalIls: 700 } as MissionManifestCalculation;
@@ -233,21 +259,28 @@ describe('checkout mode, draft keying, mission notes & blockers', () => {
     expect(manifest.totalIls).toBe(700);
   });
 
-  it('formats mission notes and cart notes with selected add-ons and requested route', () => {
+  it('formats mission notes and cart notes with add-ons, route, adventure, and 1000-char truncation', () => {
     const route = { id: 'route-test', airports: [{ icao: 'LLBG' }, { icao: 'LOWI' }, { icao: 'LSZH' }] };
-    expect(buildWixMissionNotes('  Window seat ', ['addon-cold-dark'], route)).toBe(
-      'Window seat | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-cold-dark'
+    const catalog = [{ id: 'addon-cold-dark', name: 'Cold & Dark' }, { id: 'addon-extra-seat', name: 'Extra Observer Seat' }];
+    expect(buildWixMissionNotes('   ')).toBe('');
+    expect(buildWixMissionNotes('  Window seat ', ['addon-cold-dark', 'addon-custom'], route, catalog, 90, { id: 'adv-kai-tak', title: 'Kai Tak Checkerboard' })).toBe(
+      'Window seat | Requested route: route-test (LLBG-LOWI-LSZH) | Adventure: adv-kai-tak (Kai Tak Checkerboard) | Promo Upgrade (90m) Add-ons: Cold & Dark, addon-custom'
     );
-    expect(buildWixMissionNotes('', ['addon-cold-dark'], { id: 'route-bare' }, [{ id: 'addon-cold-dark', name: 'Cold & Dark' }], 90)).toBe(
-      'Requested route: route-bare | Promo Upgrade (90m) Add-ons: Cold & Dark'
+    expect(buildWixMissionNotes('', ['addon-extra-seat'], { id: 'route-bare' }, catalog, undefined, { id: 'adv-bare' })).toBe(
+      'Requested route: route-bare | Adventure: adv-bare | Add-ons: Extra Observer Seat'
     );
     expect(appendWixMissionSummaryToNote('Consent ok', ['addon-extra-seat'], route)).toBe(
       'Consent ok | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-extra-seat'
     );
-    expect(appendWixMissionSummaryToNote('Consent ok', ['addon-extra-seat'], route, undefined, undefined, '  Surprise birthday cake  ')).toBe(
-      'Consent ok | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-extra-seat | Pilot note: Surprise birthday cake'
+    expect(appendWixMissionSummaryToNote('  Consent ok  ', ['addon-cold-dark'], route, catalog, undefined, '  Bring headset  ', { id: 'adv-1', title: 'Paro Approach' })).toBe(
+      'Consent ok | Requested route: route-test (LLBG-LOWI-LSZH) | Adventure: adv-1 (Paro Approach) | Add-ons: Cold & Dark | Pilot note: Bring headset'
     );
     expect(appendWixMissionSummaryToNote(null, [], undefined)).toBeNull();
+    expect(appendWixMissionSummaryToNote('   ', [], undefined, undefined, undefined, '   ')).toBeNull();
+
+    const truncated = appendWixMissionSummaryToNote('A'.repeat(900), ['addon-cold-dark'], undefined, catalog, undefined, 'B'.repeat(400));
+    expect(truncated).toHaveLength(WIX_CART_NOTE_MAX_LENGTH);
+    expect(truncated!.startsWith('A'.repeat(900))).toBe(true);
   });
 
   const ready = {
