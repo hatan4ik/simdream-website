@@ -20,6 +20,7 @@ import {
   recordNoteOnWixDraft,
   startWixSubscriptionCheckout,
   WixBirthdayClaimContactError,
+  type WixCheckoutDraftState,
   type WixSubscriptionBookingCopy,
 } from '@/lib/booking/client';
 import type { PilotDetails } from './use-booking-form-state';
@@ -154,6 +155,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
     setIsSubmitting(true);
     setBookingError('');
     let resolvedDraft = false;
+    let activeCheckoutDraft: WixCheckoutDraftState | null = null;
 
     try {
       if (isWixSubscriptionRedemption) {
@@ -175,13 +177,15 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
         const hasPricingProviderOffer = birthdayDiscountApplied || loyaltyDiscountApplied;
         const enteredCode = voucher.voucherCode.trim();
         const { activeDraft } = wixDraft;
+        const alreadyAppliedThisCoupon = Boolean(activeDraft?.couponId && activeDraft.couponCode === enteredCode);
         const isUnappliedGiftCertificate =
-          Boolean(enteredCode) &&
-          isGiftCertificateCode(enteredCode) &&
-          !(activeDraft?.couponId && activeDraft.couponCode === enteredCode);
+          Boolean(enteredCode) && isGiftCertificateCode(enteredCode) && !alreadyAppliedThisCoupon;
+        const isPreservedCoupon =
+          Boolean(enteredCode) && enteredCode === voucher.preservedCouponCode && !alreadyAppliedThisCoupon;
+        const shouldAutoApplyCoupon = isUnappliedGiftCertificate || isPreservedCoupon;
         if (
           hasPricingProviderOffer &&
-          (Boolean(activeDraft?.couponId) || voucher.wixCheckoutCodeKind === 'coupon' || isUnappliedGiftCertificate)
+          (Boolean(activeDraft?.couponId) || voucher.wixCheckoutCodeKind === 'coupon' || shouldAutoApplyCoupon)
         ) {
           voucher.setVoucherError(
             birthdayDiscountApplied ? copy.wixBirthdayCouponNotCombinable : loyaltyBlockedMessage
@@ -192,8 +196,8 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
         }
         const hasAppliedCode = voucher.wixCheckoutCodeKind === 'gift-card'
           ? Boolean(activeDraft?.giftCardId)
-          : Boolean(activeDraft?.couponId && activeDraft.couponCode === enteredCode);
-        if (enteredCode && !hasAppliedCode && !isUnappliedGiftCertificate) {
+          : alreadyAppliedThisCoupon;
+        if (enteredCode && !hasAppliedCode && !shouldAutoApplyCoupon) {
           voucher.setVoucherError(
             voucher.wixCheckoutCodeKind === 'gift-card' ? copy.wixGiftCardApplyFirst : copy.wixCouponApplyFirst
           );
@@ -203,14 +207,18 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
         }
         let draft = await wixDraft.ensureDraft();
         resolvedDraft = true;
-        if (isUnappliedGiftCertificate) {
-          const appliedDraft = await voucher.applyGiftCertificateForCheckout(draft, enteredCode);
+        activeCheckoutDraft = draft;
+        if (shouldAutoApplyCoupon) {
+          const appliedDraft = isUnappliedGiftCertificate
+            ? await voucher.applyGiftCertificateForCheckout(draft, enteredCode)
+            : await voucher.reapplyCouponForCheckout(draft, enteredCode);
           if (!appliedDraft) {
             inFlightRef.current = false;
             setIsSubmitting(false);
             return;
           }
           draft = appliedDraft;
+          activeCheckoutDraft = draft;
         }
         const adventureSummary = activeAdventure
           ? { id: activeAdventure.id, title: activeAdventure.title }
@@ -244,6 +252,10 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
       // fetch rejects with a TypeError on network loss; never show the raw "Failed to fetch".
       const offline = err instanceof TypeError || (typeof navigator !== 'undefined' && navigator.onLine === false);
       if (resolvedDraft && !offline) {
+        // Preserve any applied promo coupon before discarding an expired/rejected cart so retry keeps it.
+        if (activeCheckoutDraft?.couponCode) {
+          voucher.preserveCouponForRetry(activeCheckoutDraft.couponCode);
+        }
         // Invalidate the cached draft so the next retry builds a fresh Wix cart instead of
         // deadlocking on an expired, consumed, or rejected cart.
         wixDraft.setDraft(null);
