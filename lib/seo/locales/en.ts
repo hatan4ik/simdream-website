@@ -152,7 +152,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   vouchers: {
     title: 'Flight Gift Certificates & Digital Gift Cards | Sim Dream Tel Aviv',
     description:
-      `Gift a real Boeing 737 MAX simulator flight in Tel Aviv. Flight gift certificates (${F.discovery30Price}–${F.pro120Price}, valid 2 years) or flexible digital gift cards (${F.giftCardMin}–${F.giftCardMax}, valid 5 years), sent instantly by email. Recipient picks the date.`,
+      `Gift a real Boeing 737 MAX simulator flight in Tel Aviv. Flight gift certificates (${F.discovery30Price}–${F.grand120Price}, valid 2 years) or flexible digital gift cards (${F.giftCardMin}–${F.giftCardMax}, valid 5 years), sent instantly by email. Recipient picks the date.`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'flight simulator gift card Israel',

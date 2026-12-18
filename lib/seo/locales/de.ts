@@ -135,7 +135,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   vouchers: {
     title: 'Fluggeschenke & digitale Geschenkkarten Boeing 737 MAX | Sim Dream Tel Aviv',
     description:
-      `Verschenken Sie einen Flug im Boeing 737 MAX Simulator in Tel Aviv: Flug-Geschenkzertifikate (${F.discovery30Price}–${F.pro120Price}, 2 Jahre gültig) oder flexible digitale Geschenkkarten (${F.giftCardMin}–${F.giftCardMax}, 5 Jahre gültig), sofort per E-Mail, freie Terminwahl.`,
+      `Verschenken Sie einen Flug im Boeing 737 MAX Simulator in Tel Aviv: Flug-Geschenkzertifikate (${F.discovery30Price}–${F.grand120Price}, 2 Jahre gültig) oder flexible digitale Geschenkkarten (${F.giftCardMin}–${F.giftCardMax}, 5 Jahre gültig), sofort per E-Mail, freie Terminwahl.`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Flugsimulator Geschenkkarte Israel',

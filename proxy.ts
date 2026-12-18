@@ -4,6 +4,7 @@ import packageJson from './package.json';
 import { languageFromLocalePathname, stripLocalePrefix } from '@/lib/i18n/locale-routing';
 
 const REQUEST_LANGUAGE_HEADER = 'x-simdream-locale';
+const REQUEST_PATHNAME_HEADER = 'x-simdream-pathname';
 const INTERNAL_LOCALE_MARK_HEADER = 'x-simdream-locale-mark';
 // Process-scoped random mark: lets Next.js's post-rewrite internal proxy pass keep
 // the locale set on pass 1 while still stripping any client-forged header.
@@ -72,6 +73,7 @@ export async function proxy(request: NextRequest) {
 
   const language = languageFromLocalePathname(request.nextUrl.pathname);
   const resolvedPathname = language ? stripLocalePrefix(request.nextUrl.pathname) : request.nextUrl.pathname;
+  requestHeaders.set(REQUEST_PATHNAME_HEADER, resolvedPathname);
   // Never rewrite locale-prefixed API paths (e.g. /en/api/*) onto /api/*, and return JSON 404
   // instead of falling through to an unprotected HTML 404 page.
   if (language && (resolvedPathname === '/api' || resolvedPathname.startsWith('/api/'))) {

@@ -6,6 +6,7 @@ interface StructuredDataLocaleCopy {
   businessDescription: string;
   consumerCatalogName: string;
   proCatalogName: string;
+  corporateCatalogName: string;
 }
 
 const { streetEn, streetHe } = FACILITY_INFO.address;
@@ -24,6 +25,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
       `מתאים מגיל ${minAge}+ ללא ניסיון קודם, למשפחות, מתנות, אימון חרדת טיסה והכנה למיוני טייסים, עם עד ${maxGuests} אורחים חינם בקוקפיט.`,
     consumerCatalogName: 'חבילות סימולטור טיסה בואינג 737 MAX',
     proCatalogName: 'הדרכה מקצועית לטייסים והכנה למיוני חברות תעופה (PRO)',
+    corporateCatalogName: 'סדנאות CRM ומנהיגות לארגונים בקוקפיט בואינג 737 MAX',
   },
   en: {
     websiteName: 'Sim Dream Israel | Boeing 737 MAX Flight Simulator Tel Aviv',
@@ -32,6 +34,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
       `Suitable for ages ${minAge}+, first-time flyers, families, aviation enthusiasts, gifts, and non-clinical fear-of-flying coaching, with up to ${maxGuests} free cockpit guests.`,
     consumerCatalogName: 'Boeing 737 MAX Flight Simulator Packages',
     proCatalogName: 'Airline Interview & Assessment Preparation (PRO)',
+    corporateCatalogName: 'Corporate CRM Leadership Workshops',
   },
   ru: {
     websiteName: 'Sim Dream Израиль | Авиасимулятор Boeing 737 MAX Тель-Авив',
@@ -40,6 +43,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
       `Подходит от ${minAge} лет без опыта, для семей, подарков, преодоления страха полётов и подготовки пилотов, до ${maxGuests} гостей в кабине бесплатно.`,
     consumerCatalogName: 'Пакеты полётов на симуляторе Boeing 737 MAX',
     proCatalogName: 'Профессиональная подготовка пилотов и ассессмент (PRO)',
+    corporateCatalogName: 'Корпоративные CRM-воркшопы для команд',
   },
   fr: {
     websiteName: 'Sim Dream Israël | Simulateur de vol Boeing 737 MAX Tel-Aviv',
@@ -48,6 +52,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
       `Dès ${minAge} ans sans expérience, pour familles, cadeaux, accompagnement peur de l’avion et sélection pilotes, jusqu’à ${maxGuests} invités gratuits.`,
     consumerCatalogName: 'Formules de vol simulateur Boeing 737 MAX',
     proCatalogName: 'Préparation aux sélections compagnies aériennes (PRO)',
+    corporateCatalogName: 'Ateliers corporate CRM et leadership en cockpit',
   },
   ar: {
     websiteName: 'Sim Dream إسرائيل | محاكي طيران Boeing 737 MAX تل أبيب',
@@ -56,6 +61,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
       `مناسب من عمر ${minAge}+ دون خبرة سابقة، للعائلات والهدايا وإرشاد الخوف من الطيران وتدريب الطيارين، مع حتى ${maxGuests} ضيوف مجاناً في القمرة.`,
     consumerCatalogName: 'باقات محاكي طيران Boeing 737 MAX',
     proCatalogName: 'تدريب الطيارين والتحضير لاختبارات شركات الطيران (PRO)',
+    corporateCatalogName: 'ورش عمل CRM والقيادة للشركات في قمرة القيادة',
   },
   es: {
     websiteName: 'Sim Dream Israel | Simulador de vuelo Boeing 737 MAX Tel Aviv',
@@ -64,6 +70,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
       `Desde ${minAge} años sin experiencia previa, para familias, regalos, miedo a volar y preparación de pilotos, con hasta ${maxGuests} acompañantes gratis.`,
     consumerCatalogName: 'Paquetes de simulador de vuelo Boeing 737 MAX',
     proCatalogName: 'Preparación de entrevistas y pruebas de aerolínea (PRO)',
+    corporateCatalogName: 'Talleres corporativos de liderazgo CRM en cabina',
   },
   de: {
     websiteName: 'Sim Dream Israel | Boeing 737 MAX Flugsimulator Tel Aviv',
@@ -72,6 +79,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
       `Geeignet ab ${minAge} Jahren ohne Vorkenntnisse für Familien, Geschenke, Flugangst-Coaching und Piloten-Assessments, bis zu ${maxGuests} Begleitpersonen gratis.`,
     consumerCatalogName: 'Boeing 737 MAX Flugsimulator-Pakete',
     proCatalogName: 'Professionelle Airline-Assessment-Vorbereitung (PRO)',
+    corporateCatalogName: 'Corporate CRM-Leadership-Workshops im Cockpit',
   },
 };
 

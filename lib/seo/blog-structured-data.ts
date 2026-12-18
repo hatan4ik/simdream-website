@@ -44,6 +44,35 @@ export function blogPostCanonicalUrl(
   return siteUrl(BASE_URL, blogPostPath(post.shortSlug || post.slug, lang));
 }
 
+const AUTHOR_KNOWS_ABOUT = [
+  'Boeing 737 MAX',
+  'Commercial Aviation Operations',
+  'Flight Simulation',
+  'Airline Pilot Assessment Preparation',
+  'Fear of Flying Coaching',
+  'Aviation Safety',
+] as const;
+
+const BLOG_CATEGORY_SECTION_EN: Record<BlogPost['category'], string> = {
+  airline_prep: 'Airline Interview & Assessment Preparation',
+  cockpit_skills: 'Boeing 737 Cockpit Skills & Procedures',
+  gifts_and_events: 'Flight Gifts & Cockpit Experiences',
+  fear_of_flying: 'Overcoming Fear of Flying',
+  aviation_knowledge: 'Commercial Aviation Knowledge',
+};
+
+function countBlogPostWords(nodes: BlogPost['contentNodes']): number {
+  let total = 0;
+  for (const node of nodes) {
+    const chunks = node.type === 'list' ? node.items : [node.text];
+    for (const chunk of chunks) {
+      const trimmed = chunk.trim();
+      if (trimmed) total += trimmed.split(/\s+/).length;
+    }
+  }
+  return total;
+}
+
 /** `Person` entity for the post's byline; `sameAs` lists only official Sim Dream profiles. */
 function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId'>) {
   const author = getBlogAuthor(post.authorId);
@@ -55,9 +84,11 @@ function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId'>) {
     jobTitle: author.roleEn,
     description: author.roleHe,
     url: author.url,
+    knowsAbout: [...AUTHOR_KNOWS_ABOUT],
     sameAs: [...author.sameAs],
     worksFor: {
       '@type': 'Organization',
+      '@id': `${BASE_URL}/#localbusiness`,
       name: FACILITY_INFO.legalNameEn,
       url: BASE_URL,
     },
@@ -72,6 +103,7 @@ export function buildBlogPostingJsonLd(post: BlogPost) {
   const lang = resolveLang(post.language);
   const inLanguage = BLOG_LANGUAGE_LOCALES[lang];
   const canonicalUrl = blogPostCanonicalUrl(post);
+  const wordCount = countBlogPostWords(post.contentNodes);
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -81,6 +113,9 @@ export function buildBlogPostingJsonLd(post: BlogPost) {
     datePublished: post.datePublished,
     ...(post.dateModified ? { dateModified: post.dateModified } : {}),
     inLanguage,
+    articleSection: BLOG_CATEGORY_SECTION_EN[post.category],
+    ...(wordCount > 0 ? { wordCount } : {}),
+    ...(post.seoKeywords?.length ? { keywords: post.seoKeywords.join(', ') } : {}),
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': canonicalUrl,
@@ -88,6 +123,7 @@ export function buildBlogPostingJsonLd(post: BlogPost) {
     author: buildBlogAuthorJsonLd(post),
     publisher: {
       '@type': 'Organization',
+      '@id': `${BASE_URL}/#localbusiness`,
       name: 'Sim Dream LTD',
       url: BASE_URL,
       logo: {

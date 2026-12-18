@@ -149,7 +149,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
   vouchers: {
     title: 'שוברי מתנה וגיפט קארד לסימולטור טיסה בואינג 737 MAX | סים דרים',
     description:
-      `העניקו טיסה בבואינג 737 MAX בתל אביב: שוברי מתנה לטיסה (${F.discovery30Price}–${F.pro120Price}, תוקף שנתיים) או גיפט קארד דיגיטלי (${F.giftCardMin}–${F.giftCardMax}, תוקף 5 שנים), נשלח מיידית למייל. המקבלים בוחרים תאריך בעצמם.`,
+      `העניקו טיסה בבואינג 737 MAX בתל אביב: שוברי מתנה לטיסה (${F.discovery30Price}–${F.grand120Price}, תוקף שנתיים) או גיפט קארד דיגיטלי (${F.giftCardMin}–${F.giftCardMax}, תוקף 5 שנים), נשלח מיידית למייל. המקבלים בוחרים תאריך בעצמם.`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'שובר מתנה סימולטור טיסה',
