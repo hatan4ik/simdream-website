@@ -590,6 +590,8 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
           expect(pattern.test(text), `${p} contains ${name}`).toBe(false);
         }
         expect(WIX_WORD.test(text), `${p} exposes Wix`).toBe(false);
+        expect(/\bPHAK\b/i.test(text), `${p} exposes raw PHAK acronym`).toBe(false);
+        expect(/\bSim Dream\b/.test(text), `${p} uses two-word Sim Dream instead of SimDream`).toBe(false);
         if (lang === 'ar') expect(EASTERN_ARABIC_DIGITS.test(text), `${p} Eastern Arabic digits`).toBe(false);
       }
 
@@ -609,6 +611,13 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       ...stringLeaves(GROUND_SCHOOL_READING_PLANS, 'readings'),
       ...stringLeaves(GROUND_SCHOOL_FAA_REFERENCES, 'references'),
     ];
-    expect(staticLeaves.filter(([, text]) => text.trim() === '' || WIX_WORD.test(text))).toEqual([]);
+    expect(
+      staticLeaves.filter(
+        ([p, text]) =>
+          text.trim() === '' ||
+          WIX_WORD.test(text) ||
+          (!/\.(id|url)$/.test(p) && /\bPHAK\b/i.test(text)),
+      ),
+    ).toEqual([]);
   });
 });

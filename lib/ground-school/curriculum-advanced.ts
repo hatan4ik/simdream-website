@@ -19,7 +19,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'Required IFR equipment (GRABCARD), VOR checks, and transponder/ADS-B',
       'Instrument Rating Knowledge Test (IRA) & ACS blueprint',
     ],
-    faaRefs: ['IFH (FAA-H-8083-15B) Ch. 1', '14 CFR 61.65 & Part 91', 'FAA-S-ACS-8C'],
+    faaRefs: ['FAA-H-8083-15B Ch. 1', '14 CFR 61.65 & Part 91', 'FAA-S-ACS-8C'],
   },
   {
     code: 'IR2',
@@ -33,7 +33,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'Single-Pilot Resource Management (SRM) & workload shedding in IMC',
       'IFR personal minimums, risk matrices, and automation traps',
     ],
-    faaRefs: ['IFH (FAA-H-8083-15B) Ch. 2–3', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-15B Ch. 2–3', 'FAA AIM'],
   },
   {
     code: 'IR3',
@@ -47,7 +47,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'PFD/MFD failure modes, reversionary mode, and standby instrumentation',
       'Compass acceleration and turning errors (ANDS / UNOS)',
     ],
-    faaRefs: ['IFH (FAA-H-8083-15B) Ch. 4–5'],
+    faaRefs: ['FAA-H-8083-15B Ch. 4–5'],
   },
   {
     code: 'IR4',
@@ -61,7 +61,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'Timed turns, compass turns, and partial-panel instrument scan',
       'Unusual-attitude recoveries (nose-high / nose-low) in IMC',
     ],
-    faaRefs: ['IFH (FAA-H-8083-15B) Ch. 6–7'],
+    faaRefs: ['FAA-H-8083-15B Ch. 6–7'],
   },
   {
     code: 'IR5',
@@ -75,7 +75,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'RNAV / GPS, WAAS vs. non-WAAS (RAIM), LPV/LNAV+V/LNAV minimums',
       'PBN specifications, RNP monitoring, and database currency rules',
     ],
-    faaRefs: ['IFH (FAA-H-8083-15B) Ch. 9', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-15B Ch. 9', 'FAA AIM'],
   },
   {
     code: 'IR6',
@@ -89,7 +89,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'Climb gradients (200 ft/NM), takeoff minimums, and diverse departures',
       'Radar vectors, tower-en-route control, and VFR-on-top operations',
     ],
-    faaRefs: ['IFH (FAA-H-8083-15B) Ch. 10', 'IPH (FAA-H-8083-16B) Ch. 1', '14 CFR 91.175'],
+    faaRefs: ['FAA-H-8083-15B Ch. 10', 'FAA-H-8083-16B Ch. 1', '14 CFR 91.175'],
   },
   {
     code: 'IR7',
@@ -103,7 +103,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'Holding entries (direct, parallel, teardrop) & wind-drift correction',
       'Published vs. unpublished holds, leg timing, and EFC times',
     ],
-    faaRefs: ['IFH (FAA-H-8083-15B) Ch. 10', 'IPH (FAA-H-8083-16B) Ch. 2', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-15B Ch. 10', 'FAA-H-8083-16B Ch. 2', 'FAA AIM'],
   },
   {
     code: 'IR8',
@@ -117,7 +117,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'Holding-in-lieu-of-procedure-turn (HILPT) & NoPT routing rules',
       'Speed adjustments, descent planning, and ATC transition briefings',
     ],
-    faaRefs: ['IPH (FAA-H-8083-16B) Ch. 3', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-16B Ch. 3', 'FAA AIM'],
   },
   {
     code: 'IR9',
@@ -131,7 +131,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       '14 CFR 91.175 descent below DA/MDA, approach lighting, and circling rules',
       'Stabilized approach criteria & executing the published missed approach',
     ],
-    faaRefs: ['IPH (FAA-H-8083-16B) Ch. 4', '14 CFR 91.175', 'FAA-S-ACS-8C'],
+    faaRefs: ['FAA-H-8083-16B Ch. 4', '14 CFR 91.175', 'FAA-S-ACS-8C'],
   },
   {
     code: 'IR10',
@@ -145,7 +145,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'Low IFR ceilings, advection/radiation fog, and low-level wind shear',
       'Surface analysis, prog charts, GFA, and Skew-T / icing severity tools',
     ],
-    faaRefs: ['FAA-H-8083-28A', 'IFH (FAA-H-8083-15B) Ch. 10', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-28A', 'FAA-H-8083-15B Ch. 10', 'FAA AIM'],
   },
   {
     code: 'IR11',
@@ -159,7 +159,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'Filing an ICAO IFR flight plan with equipment & PBN codes',
       'Complete end-to-end IFR cross-country planning & briefing lab',
     ],
-    faaRefs: ['IFH (FAA-H-8083-15B) Ch. 10', 'IPH (FAA-H-8083-16B) Ch. 5–6', '14 CFR 91.167–91.169'],
+    faaRefs: ['FAA-H-8083-15B Ch. 10', 'FAA-H-8083-16B Ch. 5–6', '14 CFR 91.167–91.169'],
   },
   {
     code: 'IR12',
@@ -173,7 +173,7 @@ export const GROUND_SCHOOL_IFR_LESSONS: readonly GroundSchoolLesson[] = [
       'Emergency authority (91.3), transponder 7600/7700, and radar assistance',
       'IRA Knowledge Test pacing, Testing Supplement figures & final debrief',
     ],
-    faaRefs: ['IFH (FAA-H-8083-15B) Ch. 8 & 11', '14 CFR 91.185', 'FAA-S-ACS-8C'],
+    faaRefs: ['FAA-H-8083-15B Ch. 8 & 11', '14 CFR 91.185', 'FAA-S-ACS-8C'],
   },
 ];
 
@@ -210,7 +210,7 @@ export const GROUND_SCHOOL_CPL_LESSONS: readonly GroundSchoolLesson[] = [
       'Turbocharging, turbonormalizing, wastegates, and detonation/pre-ignition',
       'Multi-bus electrical architecture, fuel injection, and FADEC basics',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 7', 'AFH (FAA-H-8083-3C) Ch. 12'],
+    faaRefs: ['FAA-H-8083-25C Ch. 7', 'FAA-H-8083-3C Ch. 12'],
   },
   {
     code: 'CP3',
@@ -224,7 +224,7 @@ export const GROUND_SCHOOL_CPL_LESSONS: readonly GroundSchoolLesson[] = [
       'Time of Useful Consciousness (TUC), hypoxia stages, and decompression sickness',
       'High-altitude endorsements, physiological training, and passenger briefings',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 7 & 17', '14 CFR 91.211', 'AFH (FAA-H-8083-3C) Ch. 16'],
+    faaRefs: ['FAA-H-8083-25C Ch. 7 & 17', '14 CFR 91.211', 'FAA-H-8083-3C Ch. 16'],
   },
   {
     code: 'CP4',
@@ -238,7 +238,7 @@ export const GROUND_SCHOOL_CPL_LESSONS: readonly GroundSchoolLesson[] = [
       'Steep spirals & steep turns (50° bank) load-factor calculations',
       'High-altitude aerodynamics, Mach tuck, coffin corner, and swept-wing basics',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 5', 'AFH (FAA-H-8083-3C) Ch. 7 & 10'],
+    faaRefs: ['FAA-H-8083-25C Ch. 5', 'FAA-H-8083-3C Ch. 7 & 10'],
   },
   {
     code: 'CP5',
@@ -252,7 +252,7 @@ export const GROUND_SCHOOL_CPL_LESSONS: readonly GroundSchoolLesson[] = [
       'Interpolating complex takeoff, climb, cruise, and landing performance tables',
       'Maximum range (L/Dmax), maximum endurance, and wind-optimized altitudes',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 10–11', 'FAA-H-8083-1B'],
+    faaRefs: ['FAA-H-8083-25C Ch. 10–11', 'FAA-H-8083-1B'],
   },
   {
     code: 'CP6',
@@ -266,7 +266,7 @@ export const GROUND_SCHOOL_CPL_LESSONS: readonly GroundSchoolLesson[] = [
       'Upper-air constant-pressure charts, winds/temps aloft, and SIGMETs',
       'Commercial dispatch weather risk management & passenger-comfort planning',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 12–13', 'FAA-H-8083-28A'],
+    faaRefs: ['FAA-H-8083-25C Ch. 12–13', 'FAA-H-8083-28A'],
   },
   {
     code: 'CP7',
@@ -280,7 +280,7 @@ export const GROUND_SCHOOL_CPL_LESSONS: readonly GroundSchoolLesson[] = [
       'Commercial fuel, payload, diversion, and E6B time-speed-distance accuracy',
       'Night commercial operations, inoperative equipment (91.213), and MELs',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 15–16', 'AFH (FAA-H-8083-3C) Ch. 7 & 11', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-25C Ch. 15–16', 'FAA-H-8083-3C Ch. 7 & 11', 'FAA AIM'],
   },
   {
     code: 'CP8',
@@ -294,6 +294,6 @@ export const GROUND_SCHOOL_CPL_LESSONS: readonly GroundSchoolLesson[] = [
       'NTSB Part 830 accident/incident reporting & commercial ADM under pressure',
       'CAX Knowledge Test pacing, figure supplement drills & oral checkride prep',
     ],
-    faaRefs: ['AFH (FAA-H-8083-3C) Ch. 9 & 18', '14 CFR Part 91 & 49 CFR 830', 'FAA-S-ACS-7B'],
+    faaRefs: ['FAA-H-8083-3C Ch. 9 & 18', '14 CFR Part 91 & 49 CFR 830', 'FAA-S-ACS-7B'],
   },
 ];
