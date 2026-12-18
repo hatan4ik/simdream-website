@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.90.0](https://github.com/hatan4ik/simdream-website/compare/v1.89.1...v1.90.0) (2026-12-18)
+
+
+### Features
+
+* **seo:** add 1200x630 progressive JPEG Open Graph preview cards ([#777](https://github.com/hatan4ik/simdream-website/issues/777)) ([147790d](https://github.com/hatan4ik/simdream-website/commit/147790dfee94545bc596d350a81a5caf9c8f83d4))
+
 ## [1.89.1](https://github.com/hatan4ik/simdream-website/compare/v1.89.0...v1.89.1) (2026-12-18)
 
 
