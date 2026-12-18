@@ -153,6 +153,22 @@ export function isHttpsCheckoutUrl(checkoutUrl: string | undefined): checkoutUrl
   }
 }
 
+const WIX_CHECKOUT_LANG_RE = /^(?:he|en|ru|fr|ar|es|de)$/;
+
+/** Appends Wix's documented `lang` query parameter to an HTTPS Hosted Checkout URL without overriding an existing `lang`. */
+export function withCheckoutLanguage(checkoutUrl: string, language?: string): string {
+  if (!language || !WIX_CHECKOUT_LANG_RE.test(language)) return checkoutUrl;
+  try {
+    const parsed = new URL(checkoutUrl);
+    if (!parsed.searchParams.has('lang')) {
+      parsed.searchParams.set('lang', language);
+    }
+    return parsed.toString();
+  } catch {
+    return checkoutUrl;
+  }
+}
+
 /** Create Cart reply. */
 export interface WixCartCreateResponse {
   cart?: { id?: string };

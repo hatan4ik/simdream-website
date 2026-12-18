@@ -87,6 +87,17 @@ describe('Wix native booking checkout client', () => {
     });
     await applyWixCoupon(mock.client, draft.cartId, 'WIX-TEST', draft.price.totalIls);
     await expect(getWixBookingCheckoutUrl(mock.client, draft.cartId)).resolves.toEqual({ checkoutUrl: 'https://checkout.wix.com/pay/session' });
+    const langMock = createWixBrowserClientMock([
+      { checkoutUrl: 'https://checkout.wix.com/checkout?checkoutId=cart-lang' },
+      { checkoutUrl: 'https://checkout.wix.com/checkout?checkoutId=cart-lang&lang=ru' },
+    ]);
+    await expect(getWixBookingCheckoutUrl(langMock.client, 'cart-lang', 'en')).resolves.toEqual({
+      checkoutUrl: 'https://checkout.wix.com/checkout?checkoutId=cart-lang&lang=en',
+    });
+    // Never overwrites an explicit lang parameter already returned by Wix
+    await expect(getWixBookingCheckoutUrl(langMock.client, 'cart-lang', 'en')).resolves.toEqual({
+      checkoutUrl: 'https://checkout.wix.com/checkout?checkoutId=cart-lang&lang=ru',
+    });
 
     expect(mock.calls).toHaveLength(8);
     expect(mock.calls[0]).toMatchObject({
@@ -304,10 +315,14 @@ describe('Wix native booking checkout client', () => {
     await prepareWixBookingCheckout(invalidMock.client, { ...BASE_INPUT, pilotPhone: '054-765-4321', pilotBirthDate: '2025-02-29' });
 
     const addr = { country: 'IL', subdivision: '', postalCode: '' };
-    expect(validMock.bodiesFor('/carts/cart-1', 'PATCH')[0]).toMatchObject({
-      cart: { deliveryInfo: { address: addr }, paymentInfo: { billingAddress: addr }, extendedFields: { namespaces: { _user_fields: { form_field: '1990-05-15' } } } },
-    });
-    expect((invalidMock.bodiesFor<{ cart: Record<string, unknown> }>('/carts/cart-1', 'PATCH')[0])?.cart.extendedFields).toBeUndefined();
+    const validPatches = validMock.bodiesFor<{ cart: Record<string, unknown> }>('/carts/cart-1', 'PATCH');
+    expect(validPatches).toHaveLength(2);
+    expect(validPatches[0]).toMatchObject({ cart: { deliveryInfo: { address: addr }, paymentInfo: { billingAddress: addr } } });
+    expect(validPatches[0]?.cart.extendedFields).toBeUndefined();
+    expect(validPatches[1]).toEqual({ cart: { id: 'cart-1', extendedFields: { namespaces: { _user_fields: { form_field: '1990-05-15' } } } } });
+    const invalidPatches = invalidMock.bodiesFor<{ cart: Record<string, unknown> }>('/carts/cart-1', 'PATCH');
+    expect(invalidPatches).toHaveLength(1);
+    expect(invalidPatches[0]?.cart.extendedFields).toBeUndefined();
   });
 
   it('surfaces Wix error status, code, and message (or clean HTTP status) from wixPost failures', async () => {

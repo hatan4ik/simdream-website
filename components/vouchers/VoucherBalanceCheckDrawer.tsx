@@ -11,6 +11,20 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { formatCrewDate } from '@/components/crew-club/format-crew-date';
 import { verifyVoucherOrWixCode, type VerifiedVoucherOrCodeResult } from '@/lib/wix/verify-voucher-or-code';
 
+/** Builds the `/book` handoff path for a verified code: preserves promo coupons in `?code=`, never bearer Gift Cards. */
+export function buildBalanceBookNowPath(
+  verified: Pick<VerifiedVoucherOrCodeResult, 'kind' | 'code' | 'scopedPackageId'> | null,
+  matchedPackageSlug?: string
+): string {
+  if (verified?.kind !== 'wix-coupon' || !verified.code.trim()) return '/book';
+  const params = new URLSearchParams();
+  if (verified.scopedPackageId) {
+    params.set('package', matchedPackageSlug ?? verified.scopedPackageId);
+  }
+  params.set('code', verified.code.trim());
+  return `/book?${params.toString()}`;
+}
+
 export function VoucherBalanceCheckDrawer() {
   const { t, language, isRTL, localizedPackages } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -65,12 +79,7 @@ export function VoucherBalanceCheckDrawer() {
       ? localizedPackages.find((p) => p.id === verifiedVoucher.scopedPackageId) ??
         SIMULATOR_PACKAGES.find((p) => p.id === verifiedVoucher.scopedPackageId)
       : undefined;
-  const bookNowHref =
-    verifiedVoucher?.kind === 'wix-coupon' && verifiedVoucher.scopedPackageId
-      ? localHref(
-          `/book?package=${encodeURIComponent(matchedScopedPackage?.slug ?? verifiedVoucher.scopedPackageId)}&code=${encodeURIComponent(verifiedVoucher.code)}`
-        )
-      : localHref('/book');
+  const bookNowHref = localHref(buildBalanceBookNowPath(verifiedVoucher, matchedScopedPackage?.slug));
 
   return (
     <div className="mt-16 max-w-4xl mx-auto" data-voucher-balance-drawer>

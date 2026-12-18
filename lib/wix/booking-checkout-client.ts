@@ -16,6 +16,7 @@ import {
 import {
   isHttpsCheckoutUrl,
   readWixResponseError,
+  withCheckoutLanguage,
   wixCartUrl,
   type WixCartCouponResponse,
   type WixCartGiftCardResponse,
@@ -374,12 +375,16 @@ export async function removeWixGiftCard(
   return priceFromCalculation(calculation);
 }
 
-/** Cart V2 has no documented locale/return field; redirect sessions carry `preferences.additionalQueryParameters.lang`. */
-export async function getWixBookingCheckoutUrl(client: WixBrowserClient, cartId: string): Promise<{ checkoutUrl: string }> {
+/** Retrieves Cart V2's HTTPS Hosted Checkout URL and inherits the visitor's locale via `lang`. */
+export async function getWixBookingCheckoutUrl(
+  client: WixBrowserClient,
+  cartId: string,
+  language?: string
+): Promise<{ checkoutUrl: string }> {
   const checkout = await wixPost<WixCheckoutUrlResponse>(client, wixCartUrl(cartId, 'get-checkout-url'), {});
   if (!checkout.checkoutUrl) throw new WixBookingCheckoutClientError('We could not open the checkout page. Please try again.');
   if (!isHttpsCheckoutUrl(checkout.checkoutUrl)) {
     throw new WixBookingCheckoutClientError('We could not open a secure checkout page. Please try again.');
   }
-  return { checkoutUrl: checkout.checkoutUrl };
+  return { checkoutUrl: withCheckoutLanguage(checkout.checkoutUrl, language) };
 }

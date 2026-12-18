@@ -13,6 +13,9 @@ import {
 import { hydrateBookingSchedulerCopy } from '@/lib/i18n/booking-scheduler-meta';
 import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import { getLocalizedPackages, translations } from '@/lib/i18n/translations';
+import { buildBalanceBookNowPath } from '@/components/vouchers/VoucherBalanceCheckDrawer';
+import { BirthdayCalculator } from '@/components/offers/BirthdayCalculator';
+import { OFFERS_COPY } from '@/lib/offers/offers-copy';
 import {
   WIX_DEFAULT_COUNTRY_CODE,
   patchWixCartCustomerInfo,
@@ -32,8 +35,11 @@ const connection = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('next/server', () => ({ connection }));
 
 vi.mock('react', async (importOriginal) => {
-  const { wrapReactWithHookHarness } = await import('./_support/react-hook-harness');
-  return wrapReactWithHookHarness(await importOriginal<typeof import('react')>());
+  const { getReactHookHarness, wrapReactWithHookHarness } = await import('./_support/react-hook-harness');
+  const actual = await importOriginal<typeof import('react')>();
+  const wrapped = wrapReactWithHookHarness(actual);
+  const useId = () => (getReactHookHarness().active ? 'bday-calc-id' : actual.useId());
+  return { ...wrapped, useId, default: { ...wrapped.default, useId } };
 });
 
 vi.mock('@/lib/i18n/use-booking-scheduler-copy', async (importOriginal) => {
@@ -43,6 +49,10 @@ vi.mock('@/lib/i18n/use-booking-scheduler-copy', async (importOriginal) => {
     useBookingSchedulerCopy: () => {
       if (!languageOverride.forceEnglish) return actual.useBookingSchedulerCopy();
       return hydrateBookingSchedulerCopy(resolveNamespaceCopy('booking-scheduler', 'en'), 'en');
+    },
+    useBookingSchedulerCopyForLanguage: (lang: Parameters<typeof actual.useBookingSchedulerCopyForLanguage>[0]) => {
+      if (!languageOverride.forceEnglish) return actual.useBookingSchedulerCopyForLanguage(lang);
+      return hydrateBookingSchedulerCopy(resolveNamespaceCopy('booking-scheduler', lang), lang);
     },
   };
 });
@@ -69,6 +79,7 @@ vi.mock('@/lib/i18n/language-context', async (importOriginal) => {
         setLanguage: () => {},
         t: translations.en,
         isRTL: false,
+        localizedPackages: getLocalizedPackages('en'),
       };
     },
   };
@@ -514,10 +525,16 @@ describe('customer draft state & checkout prefill', () => {
       cart: {
         deliveryInfo: { address: { country: 'IL', subdivision: '', postalCode: '' } },
         paymentInfo: { billingAddress: { country: 'IL', subdivision: '', postalCode: '' } },
+      },
+    });
+    expect((calls[0]?.body.cart as Record<string, unknown>).extendedFields).toBeUndefined();
+    expect(calls[1]?.body).toEqual({
+      cart: {
+        id: 'cart-1',
         extendedFields: { namespaces: { _user_fields: { form_field: '1990-05-15' } } },
       },
     });
-    expect(calls[1]?.body).toEqual({
+    expect(calls[2]?.body).toEqual({
       checkout: {
         billingInfo: {
           address: { country: 'IL', subdivision: '', postalCode: '' },
@@ -531,5 +548,50 @@ describe('customer draft state & checkout prefill', () => {
         },
       },
     });
+  });
+
+  it('builds /book handoff links preserving promo coupons (never Gift Cards) and shares birthDate from /offers BirthdayCalculator', () => {
+    expect(buildBalanceBookNowPath({ kind: 'wix-coupon', code: '100-OFF' })).toBe('/book?code=100-OFF');
+    expect(buildBalanceBookNowPath({ kind: 'wix-coupon', code: 'SDGC-90-AB12CD34', scopedPackageId: 'pkg-ultimate-90' }, 'ultimate-aviator-90')).toBe(
+      '/book?package=ultimate-aviator-90&code=SDGC-90-AB12CD34'
+    );
+    expect(buildBalanceBookNowPath({ kind: 'wix-gift-card', code: '****9876' })).toBe('/book');
+    expect(buildBalanceBookNowPath(null)).toBe('/book');
+
+    // BirthdayCalculator inherits customerDraft.birthDate and writes edits back to customerDraft
+    hookHarness.reset();
+    hookHarness.active = true;
+    languageOverride.forceEnglish = true;
+    try {
+      hookHarness.beginRender();
+      useCustomerDraft().updateCustomerDraft({ birthDate: '1991-08-22' });
+
+      hookHarness.reset();
+      hookHarness.active = true;
+      const renderCalc = () => {
+        hookHarness.beginRender();
+        const tree = BirthdayCalculator({ copy: OFFERS_COPY.en, language: 'en' });
+        hookHarness.flushChangedEffects();
+        return tree;
+      };
+
+      renderCalc();
+      const hydratedTree = renderCalc();
+      const birthInput = findEl(
+        hydratedTree,
+        (el) => el.type === 'input' && el.props?.type === 'date' && el.props?.id === 'bday-calc-id-birth'
+      );
+      expect(birthInput?.props?.value).toBe('1991-08-22');
+
+      (birthInput!.props!.onChange as (e: { target: { value: string } }) => void)({
+        target: { value: '1988-03-14' },
+      });
+      hookHarness.beginRender();
+      expect(useCustomerDraft().draft.birthDate).toBe('1988-03-14');
+    } finally {
+      languageOverride.forceEnglish = false;
+      syncAuthUserToCustomerDraft(null);
+      hookHarness.reset();
+    }
   });
 });

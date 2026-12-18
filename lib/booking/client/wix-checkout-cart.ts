@@ -215,10 +215,12 @@ export async function removeAppliedCodeFromDraft(
   };
 }
 
-/** The Wix-hosted payment URL for an already calculated draft cart. */
-export async function getWixCheckoutUrl(draft: WixCheckoutDraftState): Promise<string> {
+/** The Wix-hosted payment URL for an already calculated draft cart, inheriting the page locale when given. */
+export async function getWixCheckoutUrl(draft: WixCheckoutDraftState, language?: string): Promise<string> {
   const { getWixMemberClient } = await loadWixMemberClient();
-  const { checkoutUrl } = await getWixBookingCheckoutUrl(getWixMemberClient(), draft.cartId);
+  const { checkoutUrl } = language
+    ? await getWixBookingCheckoutUrl(getWixMemberClient(), draft.cartId, language)
+    : await getWixBookingCheckoutUrl(getWixMemberClient(), draft.cartId);
   return checkoutUrl;
 }
 

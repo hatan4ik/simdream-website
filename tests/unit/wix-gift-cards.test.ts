@@ -222,16 +222,18 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       senderPhone: '+972-54-123-4567', personalMessage: 'Happy 40th!',
       consent: { language: 'he', acceptedAt: '2026-12-17T08:00:00.000Z', rulesAccepted: true, legalVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION },
     });
-    expect(certResult).toEqual({ kind: 'wix', url: 'https://checkout.wix.com/c/120', cartId: 'cart-cert-120', variantId: null, amountIls: 1200 });
+    expect(certResult).toEqual({ kind: 'wix', url: 'https://checkout.wix.com/c/120?lang=he', cartId: 'cart-cert-120', variantId: null, amountIls: 1200 });
     expect((certPostSpy.mock.calls[0]?.[1] as { catalogItems: Array<{ catalogReference: unknown }> }).catalogItems[0]?.catalogReference).toEqual({
       appId: WIX_STORES_APP_ID, catalogItemId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-grand-120'],
     });
     const patchedNote = JSON.parse(String((certPatchMock.mock.calls[0]?.[1] as { body: string }).body)).cart.note as string;
     expect(patchedNote).toMatch(/GiftCert\[.*pkg=pkg-grand-120.*hide=1.*\]$/);
     expect(patchedNote.length).toBeLessThanOrEqual(1_000);
+    // Flight Gift Certificate (Wix Stores product) also prefills Checkout V1 shipping/billing contact
+    expect(String(certPatchMock.mock.calls[1]?.[0])).toBe('https://www.wixapis.com/ecom/v1/checkouts/cart-cert-120');
 
     await createWixGiftCardCheckout({ amountIls: 450, packageId: 'pkg-discovery-30', recipientName: 'Avi', senderName: 'Dan', senderEmail: 'dan@example.com', senderPhone: '+972-54-123-4567' });
-    const noConsentNote = JSON.parse(String((certPatchMock.mock.calls[1]?.[1] as { body: string }).body)).cart.note as string;
+    const noConsentNote = JSON.parse(String((certPatchMock.mock.calls[2]?.[1] as { body: string }).body)).cart.note as string;
     expect(noConsentNote.startsWith('GiftCert[') && noConsentNote.endsWith(']')).toBe(true);
   });
 
@@ -318,16 +320,17 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     resetWixGiftCardProductsCacheForTests();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
-    const bdayPatch = vi.fn().mockResolvedValueOnce({ ok: false, status: 400, text: async () => 'unknown extended field' }).mockResolvedValueOnce({ ok: true });
+    const bdayPatch = vi.fn().mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, status: 428, text: async () => 'DATA_EXTENSION_UPDATE_FAILED' });
     const { wixPostSpy: bdayPost, mockClient } = mockGiftCardClient('cart-bday-500', { checkoutUrl: `${CHECKOUT_HOST}?checkoutId=cart-bday-500`, patchMock: bdayPatch });
     await createWixGiftCardCheckout({ ...BASE_GC, senderPhone: '054-765-4321', senderBirthDate: '1990-05-15' });
     expect(bdayPatch).toHaveBeenCalledTimes(2);
     expect(timeoutSpy).toHaveBeenCalledWith(UPSTREAM_READ_TIMEOUT_MS);
     for (const call of bdayPatch.mock.calls) expect((call[1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
-    expect(JSON.parse(String((bdayPatch.mock.calls[0]?.[1] as { body: string }).body)).cart.extendedFields).toEqual({ namespaces: { _user_fields: { form_field: '1990-05-15' } } });
-    const fallbackPatch = JSON.parse(String((bdayPatch.mock.calls[1]?.[1] as { body: string }).body));
-    expect(fallbackPatch.cart.extendedFields).toBeUndefined();
-    expect(fallbackPatch.cart.customerInfo.email).toBe('danielle@example.com');
+    // Base customerInfo/IL PATCH runs first (always 200 without extendedFields); extendedFields follows best-effort
+    const firstPatch = JSON.parse(String((bdayPatch.mock.calls[0]?.[1] as { body: string }).body));
+    expect(firstPatch.cart.extendedFields).toBeUndefined();
+    expect(firstPatch.cart.customerInfo.email).toBe('danielle@example.com');
+    expect(JSON.parse(String((bdayPatch.mock.calls[1]?.[1] as { body: string }).body)).cart.extendedFields).toEqual({ namespaces: { _user_fields: { form_field: '1990-05-15' } } });
     expect(bdayPost).toHaveBeenLastCalledWith('https://www.wixapis.com/ecom/v2/carts/cart-bday-500/get-checkout-url', {}, { client: mockClient, timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
 
     // Per-IP rate limit: 10 allowed, 11th returns 429 + no-store

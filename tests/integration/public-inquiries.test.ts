@@ -407,6 +407,7 @@ describe('POST /api/ground-school/checkout (Wix Cart V2 hosted registration paym
             return { cart: { id: 'cart-gs-1' } };
           },
         },
+        { match: /\/ecom\/v1\/checkouts\/cart-gs-1$/, method: 'PATCH', handle: { checkout: { id: 'cart-gs-1' } } },
         { match: /\/ecom\/v2\/carts\/cart-gs-1\/get-checkout-url$/, method: 'POST', handle: { checkoutUrl: 'https://checkout.wix.com/gs-1' } },
       ],
     });
@@ -414,7 +415,7 @@ describe('POST /api/ground-school/checkout (Wix Cart V2 hosted registration paym
     const ok = await submitCheckout(app, checkoutBody());
     expect(ok.status).toBe(201);
     expect(ok.headers.get('cache-control')).toBe('private, no-store');
-    expect(ok.body).toEqual({ kind: 'wix', url: 'https://checkout.wix.com/gs-1', cartId: 'cart-gs-1', amountIls: 5_400 });
+    expect(ok.body).toEqual({ kind: 'wix', url: 'https://checkout.wix.com/gs-1?lang=en', cartId: 'cart-gs-1', amountIls: 5_400 });
 
     patchShouldFail = true;
     const failedPatch = await submitCheckout(app, checkoutBody(), { 'x-forwarded-for': '203.0.113.12' });

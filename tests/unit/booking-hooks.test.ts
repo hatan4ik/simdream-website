@@ -133,7 +133,7 @@ describe('useBookingCheckout draft & auth session recovery', () => {
     });
     await okCheckout.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
     expect(reapplyOk).toHaveBeenCalledWith(freshDraft, '100-off');
-    expect(urlSpy).toHaveBeenCalledWith(expect.anything(), 'cart-2');
+    expect(urlSpy).toHaveBeenCalledWith(expect.anything(), 'cart-2', 'en');
     expect(assignSpy).toHaveBeenCalledWith('https://pay.wix.test/coupon-ok');
 
     // 2. If the updated booking is no longer eligible (e.g. switched under minimum), abort before opening hosted checkout
@@ -662,6 +662,20 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       vState.setVoucherCode('');
       vState = renderStatefulVoucher('dob-1990-05-15');
       expect(vState.preservedCouponCode).toBeNull();
+
+      // 4c. URL-prefilled promo codes (?code= / ?voucher=) seed preservedCouponCode and sync when initialVoucherCode changes
+      h.reset();
+      h.active = true;
+      storedDraft = null;
+      let urlVoucher = renderVoucher({ initialVoucherCode: 'WINGMAN-AB12CD34', draft: { draft: null, activeDraft: null, setDraft: syncSetDraft, ensureDraft: vi.fn(async () => baseDraft) } });
+      expect(urlVoucher.voucherCode).toBe('WINGMAN-AB12CD34');
+      expect(urlVoucher.preservedCouponCode).toBe('WINGMAN-AB12CD34');
+      // In-app navigation changes ?code= while /book stays mounted -> syncs input, tab, and preservedCouponCode
+      urlVoucher = renderVoucher({ initialVoucherCode: '100-OFF', draft: { draft: null, activeDraft: null, setDraft: syncSetDraft, ensureDraft: vi.fn(async () => baseDraft) } });
+      urlVoucher = renderVoucher({ initialVoucherCode: '100-OFF', draft: { draft: null, activeDraft: null, setDraft: syncSetDraft, ensureDraft: vi.fn(async () => baseDraft) } });
+      expect(urlVoucher.voucherCode).toBe('100-OFF');
+      expect(urlVoucher.wixCheckoutCodeKind).toBe('coupon');
+      expect(urlVoucher.preservedCouponCode).toBe('100-OFF');
 
       // 5. useNativeModal: drag from inside dialog panel onto backdrop MUST NOT dismiss; direct backdrop click MUST dismiss
       h.reset();

@@ -112,6 +112,7 @@ export const groundSchoolCheckoutSchema = z.object({
   fullName: safeText(120),
   email: z.string().trim().email().max(254),
   phone: phone,
+  birthDate: isoDate.optional(),
   pathway: z.enum(['faa', 'easa', 'exploring']),
   modality: z.enum(['online', 'in_person', 'hybrid']),
   consent: voucherConsentSchema,
