@@ -14,7 +14,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'What is the most affordable flight package, and can I book same-day?',
         answer:
-          `Our lowest-priced option is the ${F.discovery30Min}-minute Discovery Flight at ${F.discovery30Price}, followed by the ${F.promo45Min}-minute Daytime Special at ${F.promo45Price} (Sunday–Tuesday, 10:00–18:00). SimDream is a fixed-location simulator center, not a seller of commercial airline tickets. We operate daily from ${F.hoursRange}, and open slots can be booked online the same day with instant confirmation.`,
+          `Our lowest-priced option is the ${F.discovery30Min}-minute Discovery Flight at ${F.discovery30Price}, followed by the ${F.promo45Min}-minute Daytime Special at ${F.promo45Price} (Sunday–Tuesday, 10:00–18:00). SimDream is a fixed-location simulator center, not a seller of commercial airline tickets. We operate daily from ${F.openTime} to ${F.closeTime}, and open slots can be booked online the same day with instant confirmation.`,
       },
       {
         question: 'Can my spouse, kids, or friends join me inside the cockpit?',
@@ -73,7 +73,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'Is this aviation coaching or clinical care, and can a CBT specialist join?',
         answer:
-          `The captain-only session (${F.fofPrice}) is structured aviation coaching and graduated simulator exposure, not medical care or clinical psychotherapy. For clinical CBT support, add our optional Licensed CBT Therapist Co-Lead (${F.cbtAddonPrice} add-on) or bring your own licensed clinician in a free jumpseat, as detailed in /rules#fear-of-flying (Chapter 9). No specific outcome or cure is guaranteed.`,
+          `The captain-only session (${F.fofPrice}) is structured aviation coaching and graduated simulator exposure, not medical care or clinical psychotherapy. For clinical CBT support, add our optional Licensed CBT Therapist Co-Lead (${F.cbtAddonPrice} add-on) or bring your own licensed clinician in a free jumpseat, as detailed in our Facility Rules (Chapter 9). No specific outcome or cure is guaranteed.`,
       },
       {
         question: 'Will I be forced to fly through storms or turbulence?',

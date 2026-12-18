@@ -14,7 +14,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Welches Paket ist am günstigsten und kann ich am selben Tag buchen?',
         answer:
-          `Am günstigsten ist der ${F.discovery30Min}-Minuten-Schnupperflug für ${F.discovery30Price}, gefolgt vom ${F.promo45Min}-Minuten-Tages-Special für ${F.promo45Price} (Sonntag–Dienstag, 10:00–18:00). SimDream ist ein fest installiertes Simulatorzentrum und verkauft keine kommerziellen Flugtickets. Wir öffnen täglich von ${F.hoursRange}, mit Sofortbuchung am selben Tag.`,
+          `Am günstigsten ist der ${F.discovery30Min}-Minuten-Schnupperflug für ${F.discovery30Price}, gefolgt vom ${F.promo45Min}-Minuten-Tages-Special für ${F.promo45Price} (Sonntag–Dienstag, 10:00–18:00). SimDream ist ein fest installiertes Simulatorzentrum und verkauft keine kommerziellen Flugtickets. Wir öffnen täglich von ${F.openTime} bis ${F.closeTime}, mit Sofortbuchung am selben Tag.`,
       },
       {
         question: 'Dürfen Partner, Kinder oder Freunde mit ins Cockpit?',
@@ -73,7 +73,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Ist dies Luftfahrt-Coaching oder klinische Hilfe, und darf ein CBT-Therapeut mit?',
         answer:
-          `Die reine Kapitänssitzung (${F.fofPrice}) ist strukturiertes Luftfahrt-Coaching mit schrittweiser Gewöhnung und keine medizinische Behandlung. Für klinische Begleitung wählen Sie optional unseren lizenzierten CBT-Therapeuten (${F.cbtAddonPrice} Aufpreis) oder bringen Ihren eigenen Spezialisten kostenlos auf dem Jumpseat mit (/rules#fear-of-flying, Kapitel 9). Eine Heilung wird nicht garantiert.`,
+          `Die reine Kapitänssitzung (${F.fofPrice}) ist strukturiertes Luftfahrt-Coaching mit schrittweiser Gewöhnung und keine medizinische Behandlung. Für klinische Begleitung wählen Sie optional unseren lizenzierten CBT-Therapeuten (${F.cbtAddonPrice} Aufpreis) oder bringen Ihren eigenen Spezialisten kostenlos auf dem Jumpseat mit (gemäß Nutzungsbedingungen, Kapitel 9). Eine Heilung wird nicht garantiert.`,
       },
       {
         question: 'Werde ich durch Stürme oder Turbulenzen fliegen müssen?',

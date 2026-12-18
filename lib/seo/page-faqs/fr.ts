@@ -14,7 +14,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Quelle est la formule la plus accessible et puis-je réserver le jour même ?',
         answer:
-          `L’option la plus abordable est le vol Découverte de ${F.discovery30Min} min à ${F.discovery30Price}, suivi de l’offre de journée de ${F.promo45Min} min à ${F.promo45Price} (dimanche–mardi, 10:00–18:00). SimDream est un centre de simulation, pas une agence de billets d’avion. Nous ouvrons tous les jours de ${F.hoursRange}, avec réservation en ligne le jour même.`,
+          `L’option la plus abordable est le vol Découverte de ${F.discovery30Min} min à ${F.discovery30Price}, suivi de l’offre de journée de ${F.promo45Min} min à ${F.promo45Price} (dimanche–mardi, 10:00–18:00). SimDream est un centre de simulation, pas une agence de billets d’avion. Nous ouvrons tous les jours de ${F.openTime} à ${F.closeTime}, avec réservation en ligne le jour même.`,
       },
       {
         question: 'Mon conjoint, mes enfants ou mes amis peuvent-ils entrer dans le cockpit ?',
@@ -56,7 +56,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Faut-il choisir la date dès l’achat et le destinataire choisit-il ses escales ?',
         answer:
-          `Aucune date n’est requise à l’achat. Le destinataire réserve en ligne le créneau de son choix jusqu’à un an à l’avance, tous les jours de ${F.hoursRange}. Avant le décollage, il sélectionne ses aéroports, sa météo et son ambiance lumineuse avec le commandant.`,
+          `Aucune date n’est requise à l’achat. Le destinataire réserve en ligne le créneau de son choix jusqu’à un an à l’avance, tous les jours de ${F.openTime} à ${F.closeTime}. Avant le décollage, il sélectionne ses aéroports, sa météo et son ambiance lumineuse avec le commandant.`,
       },
     ],
   },
@@ -73,7 +73,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'S’agit-il de coaching aéronautique ou d’un suivi clinique avec thérapeute TCC ?',
         answer:
-          `La séance avec commandant seul (${F.fofPrice}) constitue un coaching aéronautique et une exposition progressive, et non un acte médical. Pour un accompagnement clinique, ajoutez notre thérapeute TCC agréé en option (supplément ${F.cbtAddonPrice}) ou invitez votre propre praticien sur le siège observateur gratuit, selon /rules#fear-of-flying (chapitre 9). Aucune guérison n’est garantie.`,
+          `La séance avec commandant seul (${F.fofPrice}) constitue un coaching aéronautique et une exposition progressive, et non un acte médical. Pour un accompagnement clinique, ajoutez notre thérapeute TCC agréé en option (supplément ${F.cbtAddonPrice}) ou invitez votre propre praticien sur le siège observateur gratuit, selon le Règlement du centre (chapitre 9). Aucune guérison n’est garantie.`,
       },
       {
         question: 'Vais-je devoir traverser des orages ou des turbulences ?',

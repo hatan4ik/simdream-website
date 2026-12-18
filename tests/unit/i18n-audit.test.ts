@@ -651,6 +651,15 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     const PAGE_FAQ_KEYS = Object.keys(EXPECTED_COUNTS) as Array<keyof typeof EXPECTED_COUNTS>;
     const FORBIDDEN_CLINICAL = /\b(therapy|терапия|terapia|therapie)\b|טיפול\s+רפואי|علاج\s+طبي/i;
     const CBT_CO_LEAD_RE = /CBT|TCC|КПТ/;
+    const RULES_CHAPTER_9_RE: Record<Language, RegExp> = {
+      he: /תקנון המרכז \(פרק 9\)/,
+      en: /Facility Rules \(Chapter 9\)/,
+      ru: /Правилам центра \(глава 9\)/,
+      fr: /Règlement du centre \(chapitre 9\)/,
+      ar: /قواعد المركز \(الفصل 9\)/,
+      es: /Reglamento del centro \(capítulo 9\)/,
+      de: /Nutzungsbedingungen, Kapitel 9/,
+    };
 
     for (const lang of CODES) {
       const dict = PAGE_FAQS_COPY[lang];
@@ -678,6 +687,11 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
         expect(/\bPHAK\b/i.test(text), `${p} exposes raw PHAK`).toBe(false);
         expect(/\bSim Dream\b/.test(text), `${p} uses two-word Sim Dream`).toBe(false);
         expect(/\+₪/.test(text), `${p} uses raw +₪`).toBe(false);
+        expect(text.includes('/rules#'), `${p} exposes raw /rules# slug`).toBe(false);
+        expect(
+          /(?:\b(?:from|between|von|de)|בין|من|с)\s+\d{2}:\d{2}–\d{2}:\d{2}/i.test(text),
+          `${p} preposition before en-dash time range`,
+        ).toBe(false);
         for (const re of patterns) {
           expect(re.test(text), `${p} matched ${re}`).toBe(false);
         }
@@ -700,9 +714,10 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(voucherText, `pageFaqs.${lang}.vouchers stale 1590`).not.toContain('1,590');
 
       const fofText = JSON.stringify(dict.fearOfFlying);
-      for (const token of ['₪690', '₪350', '/rules#fear-of-flying']) {
+      for (const token of ['₪690', '₪350']) {
         expect(fofText, `pageFaqs.${lang}.fearOfFlying ${token}`).toContain(token);
       }
+      expect(fofText, `pageFaqs.${lang}.fearOfFlying rules chapter 9`).toMatch(RULES_CHAPTER_9_RE[lang]);
       expect(fofText, `pageFaqs.${lang}.fearOfFlying CBT`).toMatch(CBT_CO_LEAD_RE);
 
       const gsText = JSON.stringify(dict.groundSchool);

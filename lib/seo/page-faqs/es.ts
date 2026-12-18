@@ -14,7 +14,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Cuál es el paquete más económico y puedo reservar el mismo día?',
         answer:
-          `La opción más accesible es el vuelo Descubrimiento de ${F.discovery30Min} min por ${F.discovery30Price}, seguido del Especial de día de ${F.promo45Min} min por ${F.promo45Price} (domingo–martes, 10:00–18:00). SimDream es un centro de simulación, no vende billetes de avión comerciales. Abrimos a diario de ${F.hoursRange}, con reserva online en el día.`,
+          `La opción más accesible es el vuelo Descubrimiento de ${F.discovery30Min} min por ${F.discovery30Price}, seguido del Especial de día de ${F.promo45Min} min por ${F.promo45Price} (domingo–martes, 10:00–18:00). SimDream es un centro de simulación, no vende billetes de avión comerciales. Abrimos a diario de ${F.openTime} a ${F.closeTime}, con reserva online en el día.`,
       },
       {
         question: '¿Pueden entrar mi pareja, hijos o amigos conmigo en la cabina?',
@@ -73,7 +73,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Es coaching aeronáutico o atención clínica, y puede asistir un terapeuta CBT?',
         answer:
-          `La sesión solo con comandante (${F.fofPrice}) es coaching aeronáutico y exposición gradual en simulador, no un tratamiento médico. Para apoyo clínico puedes añadir nuestro terapeuta CBT titulado opcional (suplemento ${F.cbtAddonPrice}) o traer al tuyo en un jumpseat gratuito según /rules#fear-of-flying (Capítulo 9). No se promete cura garantizada.`,
+          `La sesión solo con comandante (${F.fofPrice}) es coaching aeronáutico y exposición gradual en simulador, no un tratamiento médico. Para apoyo clínico puedes añadir nuestro terapeuta CBT titulado opcional (suplemento ${F.cbtAddonPrice}) o traer al tuyo en un jumpseat gratuito según el Reglamento del centro (capítulo 9). No se promete cura garantizada.`,
       },
       {
         question: '¿Me obligarán a volar entre tormentas o turbulencias?',
