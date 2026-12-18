@@ -60,7 +60,7 @@ export function GroundSchoolCheckoutCard({
     return () => window.removeEventListener('pageshow', onPageShow);
   }, []);
 
-  const { updateCustomerDraft } = useCustomerContactSeed((contact) => {
+  const { draft: customerDraft, updateCustomerDraft } = useCustomerContactSeed((contact) => {
     setForm((current) => ({
       ...current,
       fullName: current.fullName || contact.fullName,
@@ -99,6 +99,9 @@ export function GroundSchoolCheckoutCard({
         body: JSON.stringify({
           courseId,
           ...form,
+          ...(/^\d{4}-\d{2}-\d{2}$/.test(customerDraft?.birthDate ?? '')
+            ? { birthDate: customerDraft.birthDate }
+            : {}),
           consent: {
             rulesAccepted: true,
             legalVersion: LEGAL_DOCUMENT_VERSION,

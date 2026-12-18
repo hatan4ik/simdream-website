@@ -128,39 +128,49 @@ export async function patchWixCartCustomerInfo(
       ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     });
 
-  if (!birthDate) {
-    return patchCart(baseCart);
+  // Patch authoritative customer details, billing/delivery IL defaults, and consent note first so a
+  // site-schema rejection on custom extendedFields (428 DATA_EXTENSION_UPDATE_FAILED) never rejects
+  // or forces a duplicate write of customerInfo / consent note.
+  const baseResponse = await patchCart(baseCart);
+  if (!baseResponse.ok || !birthDate) {
+    return baseResponse;
   }
 
-  const response = await patchCart({
-    ...baseCart,
-    extendedFields: {
-      namespaces: {
-        _user_fields: {
-          form_field: birthDate,
+  try {
+    const birthResponse = await patchCart({
+      id: cartId,
+      extendedFields: {
+        namespaces: {
+          _user_fields: {
+            form_field: birthDate,
+          },
         },
       },
-    },
-  });
-  if (response.ok) return response;
-
-  // Fail-open retry without custom extendedFields if Wix rejects the site-configured field schema,
-  // so Customer Details and Country = Israel still reach Hosted Checkout.
-  await cancelResponseBody(response);
-  console.warn('[wix:checkout-prefill] Non-fatal extendedFields birthDate prefill error:', response.status);
-  return patchCart(baseCart);
+    });
+    if (!birthResponse.ok) {
+      console.warn('[wix:checkout-prefill] Non-fatal extendedFields birthDate prefill error:', birthResponse.status);
+    }
+    await cancelResponseBody(birthResponse);
+  } catch (err) {
+    console.warn(
+      '[wix:checkout-prefill] Non-fatal extendedFields birthDate prefill error:',
+      err instanceof Error ? err.name : 'unknown'
+    );
+  }
+  return baseResponse;
 }
 
 /**
  * Best-effort Checkout V1 patch setting billingInfo and shippingDestination contact details + Country (`IL`).
  * Cart V2 `deliveryInfo` only holds `address` (no `contactDetails`), so when a cart includes
- * shippable Wix Stores items (e.g. simulator add-ons), Checkout V1 preserves contact details and
- * Israel default address across both Delivery Details and Billing Info.
+ * shippable Wix Stores items (e.g. simulator add-ons, Flight Gift Certificates, Ground School),
+ * Checkout V1 preserves contact details and Israel default address across Delivery and Billing.
  */
 export async function patchWixCheckoutShippingContact(
   fetchWithAuth: WixFetchWithAuth,
   cartId: string,
-  contactDetails: WixShippingContactPrefill
+  contactDetails: WixShippingContactPrefill,
+  timeoutMs?: number
 ): Promise<void> {
   try {
     const response = await fetchWithAuth(`${WIX_CHECKOUT_V1_URL}/${cartId}`, {
@@ -180,6 +190,7 @@ export async function patchWixCheckoutShippingContact(
           },
         },
       }),
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     });
     if (!response.ok) {
       console.warn('[wix:checkout-prefill] Non-fatal shipping contactDetails prefill error:', response.status);

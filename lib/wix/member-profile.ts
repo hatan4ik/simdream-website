@@ -65,7 +65,8 @@ export function readWixMemberProfile(member: unknown): WixMemberProfile | null {
   const firstName = stringValue(value.profile?.firstName) ?? stringValue(value.contact?.firstName);
   const lastName = stringValue(value.profile?.lastName) ?? stringValue(value.contact?.lastName);
   const nickname = stringValue(value.profile?.nickname);
-  const fullName = nickname ?? ([firstName, lastName].filter(Boolean).join(' ') || undefined);
+  const contactFullName = [firstName, lastName].filter(Boolean).join(' ') || undefined;
+  const fullName = (firstName && lastName ? contactFullName : undefined) ?? nickname ?? contactFullName;
 
   const contactId = stringValue(value.contactId);
   return {

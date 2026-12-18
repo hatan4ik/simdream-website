@@ -235,7 +235,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           adventureSummary
         );
         if (note) await recordNoteOnWixDraft(draft, note, copy.paymentStartFailed);
-        window.location.assign(await getWixCheckoutUrl(draft));
+        window.location.assign(await getWixCheckoutUrl(draft, language));
         return;
       }
 

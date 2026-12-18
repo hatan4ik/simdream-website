@@ -178,6 +178,11 @@ describe('Wix member profile projection', () => {
       { _id: 'wix-member-login-email', loginEmail: 'login@example.test', loginEmailVerified: true, contact: { emails: ['contact-only@example.test'] } },
       { id: 'wix-member-login-email', email: 'login@example.test', emailVerified: true, fullName: undefined, phone: undefined, createdAt: undefined },
     ],
+    [
+      'prefers full firstName + lastName over single-word nickname so /book prefill never fails two-word check',
+      { _id: 'wix-member-nick', loginEmail: 'pilot@example.test', loginEmailVerified: true, profile: { nickname: 'hatan4ik' }, contact: { firstName: 'Nathanel', lastName: 'Sulimanov', phones: ['+972547773074'] } },
+      { id: 'wix-member-nick', email: 'pilot@example.test', emailVerified: true, fullName: 'Nathanel Sulimanov', phone: '+972547773074', createdAt: undefined },
+    ],
     ['rejects payload without member ID', { loginEmail: 'captain@example.test' }, null],
     ['rejects null payload', null, null],
   ])('%s', (_label, input, expected) => {

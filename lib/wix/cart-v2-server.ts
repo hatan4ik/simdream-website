@@ -2,13 +2,19 @@ import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeout
 import {
   WIX_CART_V2_URL,
   isHttpsCheckoutUrl,
+  withCheckoutLanguage,
   wixCartUrl,
   wixCreateCartBody,
   type wixCatalogLineItem,
   type WixCartCreateResponse,
   type WixCheckoutUrlResponse,
 } from './cart-v2-shared';
-import { normalizeWixPhone, patchWixCartCustomerInfo, splitWixContactName } from './checkout-prefill';
+import {
+  normalizeWixPhone,
+  patchWixCartCustomerInfo,
+  patchWixCheckoutShippingContact,
+  splitWixContactName,
+} from './checkout-prefill';
 import { createWixClient, wixPost } from './client';
 
 /** Validation or business-rule error mapped to an HTTP client error status in Cart V2 checkout routes. */
@@ -41,6 +47,10 @@ interface CreateWixCartHostedCheckoutOptions {
     birthDate?: string;
     note?: string;
   };
+  /** Optional visitor locale (`he|en|ru|fr|ar|es|de`) appended to the hosted checkout URL via `lang`. */
+  language?: string;
+  /** When true (Wix Stores items), also patches Checkout V1 shipping/billing contact details (best-effort). */
+  prefillShippingContact?: boolean;
   /** When true, fails closed with HTTP 503 if customer/consent PATCH fails (required whenever consent note is attached). */
   requireCustomerPatch: boolean;
   /** Log prefix for non-fatal prefill warnings when `requireCustomerPatch` is false. */
@@ -104,6 +114,19 @@ export async function createWixCartHostedCheckout(
     console.warn(`${options.logTag} Non-fatal customerInfo prefill error:`, error instanceof Error ? error.name : 'unknown');
   }
 
+  if (options.prefillShippingContact) {
+    await patchWixCheckoutShippingContact(
+      (req, init) => client.fetchWithAuth(req, init),
+      cartId,
+      {
+        firstName: contactName.firstName,
+        lastName: contactName.lastName,
+        phone: normalizedPhone,
+      },
+      UPSTREAM_READ_TIMEOUT_MS
+    );
+  }
+
   const checkoutResponse = await wixPost<WixCheckoutUrlResponse>(
     wixCartUrl(cartId, 'get-checkout-url'),
     {},
@@ -114,5 +137,5 @@ export async function createWixCartHostedCheckout(
     throw new Error(options.insecureUrlErrorMessage);
   }
 
-  return { cartId, url: checkoutUrl };
+  return { cartId, url: withCheckoutLanguage(checkoutUrl, options.language) };
 }

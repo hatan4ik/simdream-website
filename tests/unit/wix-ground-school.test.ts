@@ -39,6 +39,7 @@ const mockCartRouter = (
     routes: [
       { match: /\/ecom\/v2\/carts$/, method: 'POST', handle: { cart: { id: cartId } } },
       { match: new RegExp(`/ecom/v2/carts/${cartId}$`), method: 'PATCH', handle: patchHandle as never },
+      { match: new RegExp(`/ecom/v1/checkouts/${cartId}$`), method: 'PATCH', handle: { checkout: { id: cartId } } },
       { match: new RegExp(`/ecom/v2/carts/${cartId}/get-checkout-url$`), method: 'POST', handle: checkoutHandle as never },
     ],
   });
@@ -68,8 +69,8 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-id');
     const router = mockCartRouter('cart-gs-1', undefined, { checkoutUrl: 'https://checkout.wix.com/gs-1' });
 
-    expect(await createGroundSchoolWixCheckout(checkoutInput())).toEqual({
-      kind: 'wix', url: 'https://checkout.wix.com/gs-1', cartId: 'cart-gs-1', amountIls: GROUND_SCHOOL_TUITION_ILS,
+    expect(await createGroundSchoolWixCheckout(checkoutInput({ birthDate: '1992-04-10' }))).toEqual({
+      kind: 'wix', url: 'https://checkout.wix.com/gs-1?lang=he', cartId: 'cart-gs-1', amountIls: GROUND_SCHOOL_TUITION_ILS,
     });
 
     const [createBody] = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { appId: string; catalogItemId: string }; quantity: number }> }>(/\/ecom\/v2\/carts$/, 'POST');
@@ -77,11 +78,14 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
     expect(router.callsFor(/\/ecom\/v2\/carts$/, 'POST')[0]?.signal).toBeInstanceOf(AbortSignal);
     expect(wixGroundSchoolProductId()).toBe(WIX_GROUND_SCHOOL_PRODUCT_ID);
 
-    const [patchBody] = router.bodiesFor<{ cart: { note: string; customerInfo?: Record<string, string> } }>(/\/ecom\/v2\/carts\/cart-gs-1$/, 'PATCH');
+    const [patchBody, birthPatchBody] = router.bodiesFor<{ cart: { note?: string; customerInfo?: Record<string, string>; extendedFields?: unknown } }>(/\/ecom\/v2\/carts\/cart-gs-1$/, 'PATCH');
     expect(patchBody.cart.customerInfo).toEqual({ firstName: 'Dana', lastName: 'Candidate', email: 'dana.candidate@example.test', phone: '+972501112233' });
+    expect(birthPatchBody?.cart.extendedFields).toEqual({ namespaces: { _user_fields: { form_field: '1992-04-10' } } });
     for (const token of [LEGAL_DOCUMENT_VERSION, CONSENT_VERSION, '2026-12-15T09:30:00.000Z', 'he', 'pathway=easa', 'modality=hybrid']) {
       expect(patchBody.cart.note).toContain(token);
     }
+    // Ground School (Wix Stores product) also prefills Checkout V1 shipping/billing contact
+    expect(router.callsFor(/\/ecom\/v1\/checkouts\/cart-gs-1$/, 'PATCH')).toHaveLength(1);
 
     vi.stubEnv('WIX_GROUND_SCHOOL_PRODUCT_ID', 'custom-gs-product-id');
     expect(wixGroundSchoolProductId()).toBe('custom-gs-product-id');
@@ -413,7 +417,10 @@ describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', ()
       useBookingConsent: () => ({ validate: () => null, accepted: true, setAccepted: vi.fn(), error: '' }),
     }));
     vi.doMock('@/lib/customer/customer-draft', () => ({
-      useCustomerContactSeed: () => ({ updateCustomerDraft: vi.fn() }),
+      useCustomerContactSeed: () => ({
+        draft: { fullName: '', email: '', phone: '', birthDate: '1991-06-15' },
+        updateCustomerDraft: vi.fn(),
+      }),
     }));
 
     try {
@@ -431,10 +438,12 @@ describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', ()
       expect(form1).not.toBeNull();
       const onSubmit1 = form1!.props!.onSubmit as (e: { preventDefault: () => void }) => Promise<void>;
 
-      // Rapid double-submit fires only one /api/ground-school/checkout request
+      // Rapid double-submit fires only one /api/ground-school/checkout request (inheriting customerDraft.birthDate)
       const firstSubmit = onSubmit1({ preventDefault: vi.fn() });
       const secondSubmit = onSubmit1({ preventDefault: vi.fn() });
       expect(fetchMock).toHaveBeenCalledTimes(1);
+      const postedInit = (fetchMock.mock.calls[0] as unknown[] | undefined)?.[1] as { body?: string } | undefined;
+      expect(JSON.parse(postedInit?.body ?? '{}')).toMatchObject({ birthDate: '1991-06-15' });
 
       resolveFetch(jsonResponse({ url: 'https://checkout.wix.com/gs-bfcache' }));
       await Promise.all([firstSubmit, secondSubmit]);

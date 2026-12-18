@@ -56,8 +56,12 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
   const couponBlockedByOffer = birthdayDiscountApplied || loyaltyDiscountApplied;
   const couponBlockedMessage = birthdayDiscountApplied ? copy.wixBirthdayCouponNotCombinable : loyaltyBlockedMessage;
 
+  const trimmedInitialCode = initialVoucherCode.trim();
   const [voucherCode, setVoucherCodeState] = useState<string>(initialVoucherCode);
-  const [preservedCouponCode, setPreservedCouponCode] = useState<string | null>(null);
+  const [preservedCouponCode, setPreservedCouponCode] = useState<string | null>(() =>
+    trimmedInitialCode && !couponBlockedByOffer && !isWixSubscriptionRedemption ? trimmedInitialCode : null
+  );
+  const lastInitialCodeRef = useRef<string>(trimmedInitialCode);
   const [voucherDiscount, setVoucherDiscount] = useState<number>(0);
   const [voucherError, setVoucherError] = useState<string>('');
   const [voucherSuccess, setVoucherSuccess] = useState<string>('');
@@ -65,6 +69,24 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
   const [isVerifyingVoucher, setIsVerifyingVoucher] = useState<boolean>(false);
   const [wixCheckoutCodeKind, setWixCheckoutCodeKind] = useState<WixCheckoutCodeKind>('coupon');
   const inFlightRef = useRef<boolean>(false);
+
+  // Keep `?code=` / `?voucher=` query-param transitions in sync when `/book` stays mounted across links.
+  useEffect(() => {
+    if (lastInitialCodeRef.current === trimmedInitialCode) return;
+    lastInitialCodeRef.current = trimmedInitialCode;
+    if (!trimmedInitialCode || isWixSubscriptionRedemption) return;
+    setMismatchPackageId(null);
+    if (couponBlockedByOffer) {
+      setPreservedCouponCode(null);
+      setVoucherCodeState('');
+      setVoucherError(couponBlockedMessage);
+      return;
+    }
+    setWixCheckoutCodeKind('coupon');
+    setVoucherCodeState(trimmedInitialCode);
+    setPreservedCouponCode(trimmedInitialCode);
+    setVoucherError('');
+  }, [trimmedInitialCode, couponBlockedByOffer, couponBlockedMessage, isWixSubscriptionRedemption]);
 
   const setVoucherCode = (next: string) => {
     setVoucherCodeState(next);
