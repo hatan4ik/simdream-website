@@ -4,7 +4,7 @@ How a blog article reaches the visitor in the right language, which PRs built ea
 
 ## Languages and routes
 
-Seven languages: `he` (the master, default), `en`, `ru`, `fr`, `es`, `ar`, `de` (`BLOG_SEO_LANGS` in `lib/data/blog-short-slugs.ts`). 39 articles, each a group of seven posts that share one Wix `translationId`.
+Seven languages: `he` (the master, default), `en`, `ru`, `fr`, `es`, `ar`, `de` (`BLOG_SEO_LANGS` in `lib/data/blog-short-slugs.ts`). 41 articles, each a group of seven posts that share one Wix `translationId`.
 
 | URL | What it is |
 | :--- | :--- |
@@ -91,7 +91,7 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 
 ## Live contract check (nightly)
 
-`npm run wix:check-blog-languages` (`scripts/check-wix-blog-languages.ts`, pure logic in `lib/wix/blog-language-contract.ts`) proves against the LIVE Wix API, as an anonymous visitor and read-only, that every translation group in `lib/data/blog-slug-map.json` has exactly one post per language with that slug (39 groups x 7 languages = 273 checks in 14 requests: one `slug $in` batch per language plus the exact `slug $eq` plus `language $eq` body the resolver sends). It reports `missing`, `wrong-language`, `duplicate`, `http-error`, `truncated`, `no-slug` and `not-checked`, paces requests 600 ms apart, stops at the first HTTP 429 and never prints the token; any finding exits 1. The `wix-blog-languages` job in `.github/workflows/nightly.yml` runs it every night, so a rejected operator or a post removed from Wix is caught within a day even when nothing is released. It does not run on pull requests (network, and Wix owns the data), so the post-publish smoke check remains the gate for a release.
+`npm run wix:check-blog-languages` (`scripts/check-wix-blog-languages.ts`, pure logic in `lib/wix/blog-language-contract.ts`) proves against the LIVE Wix API, as an anonymous visitor and read-only, that every translation group in `lib/data/blog-slug-map.json` has exactly one post per language with that slug (41 groups x 7 languages = 287 checks in 14 requests: one `slug $in` batch per language plus the exact `slug $eq` plus `language $eq` body the resolver sends). It reports `missing`, `wrong-language`, `duplicate`, `http-error`, `truncated`, `no-slug` and `not-checked`, paces requests 600 ms apart, stops at the first HTTP 429 and never prints the token; any finding exits 1. The `wix-blog-languages` job in `.github/workflows/nightly.yml` runs it every night, so a rejected operator or a post removed from Wix is caught within a day even when nothing is released. It does not run on pull requests (network, and Wix owns the data), so the post-publish smoke check remains the gate for a release.
 
 ## Known gaps
 

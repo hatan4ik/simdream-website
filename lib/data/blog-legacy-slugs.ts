@@ -18,6 +18,7 @@ export interface BlogGroupMeta {
   category?: BlogPost['category'];
   coverImage?: string;
   ctaTarget?: BlogPost['ctaTarget'];
+  authorId?: BlogPost['authorId'];
   [key: string]: unknown;
 }
 

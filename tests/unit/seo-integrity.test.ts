@@ -11,6 +11,7 @@ import { PageJsonLd } from '@/components/seo/PageJsonLd';
 import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
+import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { BLOG_SEO_LANGS } from '@/lib/data/blog-seo';
@@ -341,6 +342,7 @@ describe('public/llms.txt is generated from the registries', () => {
       ...FLIGHT_ADDONS.map((a) => a.priceIls),
       ...SUBSCRIPTION_PASSES.flatMap((p) => [p.priceIls, getSubscriptionPassFinancials(p).savingsIls]),
       ...GIFT_CARD_DESIGNS.map((d) => d.amountIls),
+      ...Object.values(GROUND_SCHOOL_COURSES).map((c) => c.tuitionIls),
       RESCHEDULE_FEE_ILS, CANCELLATION_FEE_CAP_ILS, 1,
     ]);
     const printedPrices = [...generatedLlms.matchAll(/₪([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
@@ -400,7 +402,7 @@ function expandPage(page: PageFile): PageFile[] {
 }
 
 describe('public route coverage: sitemap vs app/(public)', () => {
-  it('covers every indexable public page, 7-language static alternates, and 39 blog posts while excluding noindex/redirect/private routes', () => {
+  it('covers every indexable public page, 7-language static alternates, and 41 blog posts while excluding noindex/redirect/private routes', () => {
     const sitemapEntries = sitemap();
     const indexablePages = publicPages.flatMap(expandPage);
     const sitemapPaths = sitemapEntries.map((entry) => {
@@ -410,7 +412,7 @@ describe('public route coverage: sitemap vs app/(public)', () => {
 
     expect(publicPages.map((p) => p.route)).toEqual(expect.arrayContaining(['/', '/book', '/blog', '/post/[...segments]', '/fear-of-flying', '/subscriptions', '/gifts', '/crew-club']));
     expect(PUBLIC_SITE_ROUTES).toHaveLength(16);
-    expect(blogPosts).toHaveLength(39);
+    expect(blogPosts).toHaveLength(41);
 
     const set = new Set(sitemapPaths);
     expect(indexablePages.filter((p) => !p.noindex && !p.redirect && !set.has(p.route)).map((p) => `${p.route} (${p.file})`)).toEqual([]);
@@ -437,7 +439,7 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     expect(new Set(sitemapPaths).size).toBe(sitemapPaths.length);
 
     const articleEntries = sitemapPaths.filter((p) => p.startsWith('/post/'));
-    expect(articleEntries).toHaveLength(39 * BLOG_SEO_LANGS.length);
+    expect(articleEntries).toHaveLength(41 * BLOG_SEO_LANGS.length);
     expect(new Set(articleEntries)).toEqual(new Set(BLOG_SEO_LANGS.flatMap((lang) => blogPosts.map((post) => blogPostPath(post.slug, lang)))));
     for (const route of articleEntries) expect(route).not.toMatch(/[\u0590-\u05FF\s%]/);
 
