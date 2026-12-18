@@ -18,8 +18,10 @@ import {
   BLOG_BREADCRUMB_LABELS,
   blogPostCanonicalUrl,
   buildBlogBreadcrumbJsonLd,
+  buildBlogFaqJsonLd,
   buildBlogPostingJsonLd,
 } from '@/lib/seo/blog-structured-data';
+import { GET as getRssFeed } from '@/app/rss.xml/route';
 import { blogPostPath } from '@/lib/seo/site-routes';
 import * as wixClient from '@/lib/wix/client';
 import * as wixConfig from '@/lib/wix/config';
@@ -335,11 +337,76 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     });
     for (const label of Object.values(BLOG_BREADCRUMB_LABELS.he)) expect(label).toMatch(/^[\u0590-\u05FF\s]+$/);
 
-    const enPost: BlogPost = { ...samplePost, language: 'en', title: 'Does Autopilot Land by Itself?' };
-    expect(buildBlogPostingJsonLd(enPost)).toMatchObject({ inLanguage: 'en-US', mainEntityOfPage: { '@id': `${FACILITY_INFO.primaryDomain}${blogPostPath(samplePost.slug, 'en')}` } });
+    const enPost: BlogPost = { ...samplePost, language: 'en', title: 'Does Autopilot Land by Itself?', authorId: 'edan-eisenberg' };
+    const edan = getBlogAuthor('edan-eisenberg');
+    expect(buildBlogPostingJsonLd(enPost)).toMatchObject({
+      inLanguage: 'en-US',
+      mainEntityOfPage: { '@id': `${FACILITY_INFO.primaryDomain}${blogPostPath(samplePost.slug, 'en')}` },
+      author: { '@type': 'Person', name: edan.nameEn, alternateName: edan.nameHe, description: edan.roleEn },
+    });
     const enBread = buildBlogBreadcrumbJsonLd(enPost);
     expect(enBread.inLanguage).toBe('en-US');
     expect(enBread.itemListElement.slice(0, 2).map((i) => i.name)).toEqual([BLOG_BREADCRUMB_LABELS.en.home, BLOG_BREADCRUMB_LABELS.en.blog]);
+    expect(buildBlogFaqJsonLd(samplePost)).toBeNull();
+    const faqLd = buildBlogFaqJsonLd({
+      language: 'en',
+      faq: [{ question: 'How long is PPL Ground School?', answer: '8 weeks and 60 classroom hours.' }],
+    });
+    expect(faqLd).toMatchObject({
+      '@type': 'FAQPage',
+      inLanguage: 'en-US',
+      mainEntity: [{ '@type': 'Question', name: 'How long is PPL Ground School?' }],
+    });
+  });
+
+  it('renders article lang, TOC anchors, quick answer, visible FAQ + FAQPage JSON-LD, service hub links, and ground_school/workshops CTAs', async () => {
+    const richPost = makeBlogPost({
+      language: 'en',
+      category: 'airline_prep',
+      ctaTarget: 'ground_school',
+      authorId: 'edan-eisenberg',
+      quickAnswer: 'FAA Private Pilot Ground School takes 8 weeks and 60 classroom hours.',
+      contentNodes: [
+        { type: 'heading', level: 2, text: 'Course Timeline' },
+        { type: 'paragraph', text: '16 structured lessons.' },
+        { type: 'heading', level: 2, text: 'Syllabus Breakdown' },
+        { type: 'paragraph', text: 'Airspace, weather, navigation.' },
+        { type: 'heading', level: 2, text: 'Tuition and Endorsement' },
+        { type: 'paragraph', text: 'Includes knowledge test endorsement.' },
+      ],
+      faq: [
+        { question: 'Is online attendance available?', answer: 'Yes, Tel Aviv, live online, or hybrid.' },
+      ],
+    });
+    const html = await renderWithLang(React.createElement(BlogPostPageView, { post: richPost }), 'en');
+    expect(html).toContain('<article dir="ltr" lang="en"');
+    expect(html).toContain('href="#section-1"');
+    expect(html).toContain('id="section-1"');
+    expect(html).toContain('id="section-3"');
+    expect(html).toContain('FAA Private Pilot Ground School takes 8 weeks and 60 classroom hours.');
+    expect(html).toContain('Is online attendance available?');
+    expect(html).toContain('"@type":"FAQPage"');
+    expect(html).toContain('href="/en/ground-school"');
+    expect(html).toContain('href="/en/pro"');
+    expect(html).toContain('Edan A. Eisenberg');
+
+    const workshopHtml = await renderWithLang(
+      React.createElement(BlogPostPageView, { post: makeBlogPost({ language: 'en', ctaTarget: 'workshops' }) }),
+      'en'
+    );
+    expect(workshopHtml).toContain('href="/en/workshops"');
+  });
+
+  it('serves a valid RSS 2.0 feed at /rss.xml with canonical article links and cache headers', async () => {
+    const res = await getRssFeed();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('application/rss+xml; charset=utf-8');
+    expect(res.headers.get('Cache-Control')).toContain('s-maxage=3600');
+    const xml = await res.text();
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(xml).toContain('<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">');
+    expect(xml).toContain(`href="${FACILITY_INFO.primaryDomain}/rss.xml"`);
+    expect(xml.match(/<item>/g)?.length).toBe(allPosts.length);
   });
 
   it('escapes hostile script-closing payloads via serializeJsonLd on BlogPostPageView', async () => {

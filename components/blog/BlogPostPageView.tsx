@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Calendar, Clock, ArrowRight, ArrowLeft, UserCheck } from 'lucide-react';
+import { Calendar, Clock, ArrowRight, ArrowLeft, UserCheck, ListOrdered, Compass, HelpCircle } from 'lucide-react';
 import {
   getRelatedBlogPosts,
   BLOG_CATEGORIES,
@@ -14,6 +14,7 @@ import {
   BLOG_BREADCRUMB_LABELS,
   BLOG_LANGUAGE_LOCALES,
   buildBlogBreadcrumbJsonLd,
+  buildBlogFaqJsonLd,
   buildBlogPostingJsonLd,
 } from '@/lib/seo/blog-structured-data';
 import { blogPostPath } from '@/lib/seo/site-routes';
@@ -21,7 +22,8 @@ import { serializeJsonLd } from '@/lib/seo/structured-data';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { isSupportedLanguage } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
-import { BlogContentRenderer } from './BlogContentRenderer';
+import { BLOG_ARTICLE_UI_LABELS, getServiceHubLinksForCategory } from './blog-article-ui';
+import { BlogContentRenderer, extractBlogHeadings } from './BlogContentRenderer';
 import { BlogConversionCta } from './BlogConversionCta';
 import { BlogCard } from './BlogCard';
 import { BlogPostLanguageSync } from './BlogPostLanguageSync';
@@ -97,7 +99,12 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
 
   const blogPostingJsonLd = buildBlogPostingJsonLd(post);
   const breadcrumbJsonLd = buildBlogBreadcrumbJsonLd(post);
+  const faqJsonLd = buildBlogFaqJsonLd(post);
   const breadcrumbLabels = BLOG_BREADCRUMB_LABELS[seoLang];
+  const uiLabels = BLOG_ARTICLE_UI_LABELS[lang];
+  const headings = extractBlogHeadings(post.contentNodes);
+  const serviceHubLinks = getServiceHubLinksForCategory(post.category, lang);
+  const visibleFaqs = post.faq?.filter((item) => item.question.trim() && item.answer.trim()) ?? [];
 
   const shortSlug = post.shortSlug || resolveShortSlug(post.translationId || post.slug);
   const siblingPaths: Record<string, string> = {};
@@ -122,6 +129,12 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+        />
+      )}
 
       <BlogPostLanguageSync
         key={lang}
@@ -130,7 +143,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
         currentLang={lang}
       />
 
-      <article dir={isRTL ? 'rtl' : 'ltr'} className="min-h-dvh bg-slate-950 pt-8 pb-24">
+      <article dir={isRTL ? 'rtl' : 'ltr'} lang={lang} className="min-h-dvh bg-slate-950 pt-8 pb-24">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav
             aria-label={BREADCRUMB_NAV_LABELS[lang]}
@@ -199,11 +212,98 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
             />
           </div>
 
+          {post.quickAnswer?.trim() && (
+            <aside
+              aria-label={uiLabels.quickAnswerBadge}
+              className="mb-8 rounded-2xl border border-sky-500/30 bg-slate-900/80 p-5 sm:p-6"
+            >
+              <p className="text-xs font-mono font-bold uppercase tracking-wider text-sky-400 mb-2">
+                {uiLabels.quickAnswerBadge}
+              </p>
+              <p className="text-slate-200 text-base leading-relaxed font-medium">
+                {post.quickAnswer.trim()}
+              </p>
+            </aside>
+          )}
+
+          {headings.length >= 3 && (
+            <nav
+              aria-label={uiLabels.tocTitle}
+              className="mb-10 rounded-2xl border border-slate-800 bg-slate-900/60 p-5"
+            >
+              <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-3">
+                <ListOrdered className="w-4 h-4 text-sky-400 shrink-0" />
+                <span>{uiLabels.tocTitle}</span>
+              </div>
+              <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                {headings.map((heading, idx) => (
+                  <li key={heading.id} className="min-w-0">
+                    <a
+                      href={`#${heading.id}`}
+                      className="text-slate-300 hover:text-sky-400 transition-colors inline-flex items-baseline gap-2"
+                    >
+                      <span className="text-xs font-mono text-sky-400 shrink-0">{idx + 1}.</span>
+                      <span className="truncate">{heading.text}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+
           <div className="prose prose-invert max-w-none">
             <BlogContentRenderer nodes={post.contentNodes} />
           </div>
 
+          {visibleFaqs.length > 0 && (
+            <section
+              aria-label={uiLabels.faqTitle}
+              className="mt-12 pt-8 border-t border-slate-800 space-y-4"
+            >
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-5 h-5 text-sky-400 shrink-0" />
+                <h2 className="text-2xl font-bold text-white">{uiLabels.faqTitle}</h2>
+              </div>
+              <div className="space-y-3">
+                {visibleFaqs.map((item, idx) => (
+                  <details
+                    key={`faq-${idx}`}
+                    className="rounded-2xl border border-slate-800 bg-slate-900/60 px-5 py-4"
+                  >
+                    <summary className="cursor-pointer font-semibold text-white text-base">
+                      {item.question}
+                    </summary>
+                    <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+                      {item.answer}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
+
           <BlogConversionCta target={post.ctaTarget} language={lang} />
+
+          <nav
+            aria-label={uiLabels.serviceHubTitle}
+            className="my-8 rounded-2xl border border-slate-800 bg-slate-900/60 p-5"
+          >
+            <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-3">
+              <Compass className="w-4 h-4 text-sky-400 shrink-0" />
+              <span>{uiLabels.serviceHubTitle}</span>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              {serviceHubLinks.map((hub) => (
+                <Link
+                  key={hub.href}
+                  href={localizeInternalHref(hub.href, lang)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:text-white transition-colors"
+                >
+                  <span>{hub.label}</span>
+                </Link>
+              ))}
+            </div>
+          </nav>
 
           <div className="my-10 text-center">
             <Link

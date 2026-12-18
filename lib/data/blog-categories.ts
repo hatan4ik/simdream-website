@@ -23,7 +23,14 @@ export type BlogCtaTarget =
   | 'experiences'
   | 'vouchers'
   | 'fear_of_flying'
+  | 'ground_school'
+  | 'workshops'
   | 'general_booking';
+
+export interface BlogFaqItem {
+  question: string;
+  answer: string;
+}
 
 export interface BlogContentHeadingNode {
   type: 'heading';
@@ -73,6 +80,10 @@ export interface BlogPost {
   seoTitle?: string;
   seoDescription?: string;
   seoKeywords?: string[];
+  /** Optional 40–60 word direct-answer takeaway rendered above the body (AEO / GEO). */
+  quickAnswer?: string;
+  /** Optional visible FAQ items; emits `FAQPage` JSON-LD only when rendered on the page. */
+  faq?: readonly BlogFaqItem[];
   /** False when a non-Hebrew post fell back to the local Hebrew body copy. */
   hasTranslatedBody?: boolean;
 }

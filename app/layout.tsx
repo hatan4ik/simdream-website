@@ -90,6 +90,7 @@ export default async function RootLayout({
       <head>
         <meta name="text-scale" content="scale" />
         <link rel="alternate" type="text/markdown" href="/llms.txt" title="SimDream AI Reference (llms.txt)" />
+        <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="SimDream Flight Deck Journal (RSS)" />
         {LOCALE_FONT_PRELOADS[initialLanguage].map((href) => (
           <link key={href} rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href={href} />
         ))}
