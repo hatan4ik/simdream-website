@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 import ExperiencesPage from '@/app/(public)/experiences/page';
+import { RouteIntentBanner } from '@/components/booking/RouteIntentBanner';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioDialogBody } from '@/components/experiences/WorldTrioDialogBody';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
@@ -199,8 +200,17 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
     const copy = EXPERIENCE_ROUTES_COPY[code] ?? EXPERIENCE_ROUTES_COPY.en;
     expect(copy.routeRequestEyebrow.trim()).not.toHaveLength(0);
     expect(copy.routeRequestDescription.trim()).not.toHaveLength(0);
+    expect(copy.routeRequest90Description.trim()).not.toHaveLength(0);
+    expect(copy.onRequest90Badge.trim()).not.toHaveLength(0);
+    expect(copy.requestRoute90Cta.trim()).not.toHaveLength(0);
     expect(copy.routeRequestSaved.trim()).not.toHaveLength(0);
     expect(copy.routeRequestConfirmation.trim()).not.toHaveLength(0);
+    expect(copy.includedPillarTitle).toContain('60');
+    expect(copy.includedPillarTitle).toContain('90');
+    expect(copy.howItWorksSubtitle).toContain('60');
+    expect(copy.howItWorksSubtitle).toContain('90');
+    expect(copy.onRequestHint).toContain('60');
+    expect(copy.onRequestHint).toContain('90');
   });
 
   it('resolves only non-priced World Trios as captain-confirmed requests', () => {
@@ -400,5 +410,39 @@ describe('World Trio explainer modal and triggers', () => {
     expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-ifr-torture-test');
     expect(html).toContain(EXPERIENCE_ROUTES_COPY.en.onRequest90Badge);
     expect(html).toContain(EXPERIENCE_ROUTES_COPY.en.requestRoute90Cta);
+
+    setNamespaceFallbackForTests((namespace, language) => resolveNamespaceCopy(namespace, language));
+    const catalogHtml = renderBody('en');
+    expect(catalogHtml).toContain(EXPERIENCE_ROUTES_COPY.en.onRequest90Badge);
+    expect(catalogHtml).toContain(EXPERIENCE_ROUTES_COPY.en.onRequestBadge);
+
+    const route90 = WORLD_ROUTES_META.find((r) => r.id === 'route-new-seven-wonders')!;
+    const route60 = WORLD_ROUTES_META.find((r) => r.id === 'route-israel-home-skies')!;
+    const banner90 = renderDialogInLanguage(
+      'en',
+      React.createElement(RouteIntentBanner, {
+        selectedRoute: route90,
+        requestedRoute: route90,
+        experiencesCopy: EXPERIENCES_NAMESPACE_COPY.en,
+        selectedRouteAddon: undefined,
+        hasSelectedRouteAddon: false,
+        isNoiseFreeBooking: false,
+      })
+    );
+    expect(banner90).toContain(EXPERIENCE_ROUTES_COPY.en.routeRequest90Description);
+    expect(banner90).not.toContain(EXPERIENCE_ROUTES_COPY.en.routeRequestDescription);
+
+    const banner60 = renderDialogInLanguage(
+      'en',
+      React.createElement(RouteIntentBanner, {
+        selectedRoute: route60,
+        requestedRoute: route60,
+        experiencesCopy: EXPERIENCES_NAMESPACE_COPY.en,
+        selectedRouteAddon: undefined,
+        hasSelectedRouteAddon: false,
+        isNoiseFreeBooking: false,
+      })
+    );
+    expect(banner60).toContain(EXPERIENCE_ROUTES_COPY.en.routeRequestDescription);
   });
 });

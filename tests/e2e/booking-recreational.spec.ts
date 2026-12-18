@@ -255,7 +255,7 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
       noiseFree: true,
     });
 
-    await expect(page.getByRole('heading', { level: 3, name: 'Airline Interview Prep 60 PRO' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Airline Interview Prep 60 PRO' })).toBeVisible();
     await expect(wizard.submit()).toHaveText(ilsPattern(PRO_60_PRICE_ILS));
     await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
 

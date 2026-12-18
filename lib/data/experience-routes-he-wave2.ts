@@ -117,8 +117,8 @@ export const EXPERIENCES_ROUTES_HE_WAVE2: Record<string, WorldRouteCopy> = {
       'כל אחת מנקודות הציון האלה נמצאת באמת במסד הנתונים של בואינג 737. לראות אורח מזין MORDR ואחריה HOBTT או GNDLF ו-SMAWG לתוך מחשב ה-FMC האמיתי באטלנטה — ואז טס את ITAWT, ITAWA, PUDYE, TTATT עד המינימום בפורטסמות׳ כשיודעים ש-IDEED מחכה בהליכה סביב — תמיד מעלה חיוך ענק בקוקפיט.',
     airports: [
       { name: 'אטלנטה הרטספילד-ג׳קסון, ג׳ורג׳יה', sight: 'כניסות STAR אמיתיות GNDLF ו-HOBTT (MORDR, SHYRE, FRDDO, SMAWG) או JJEDI של מלחמת הכוכבים' },
-      { name: 'פורטסמות׳ פיז, ניו המפשייר', sight: 'מפת RNAV RWY 16 המפורסמת: ITAWT ← ITAWA ← PUDYE ← TTATT והליכה סביב אל IDEED' },
-      { name: 'קנזס סיטי, מיזורי', sight: 'גישת ILS RWY 01R הרשמית דרך נקודות הברביקיו SPICY ← BARBQ ← RIBBS' },
+      { name: 'פורטסמות׳ פיז, ניו המפשייר', sight: 'מפת RNAV RWY 16 המפורסמת: ITAWT → ITAWA → PUDYE → TTATT והליכה סביב אל IDEED' },
+      { name: 'קנזס סיטי, מיזורי', sight: 'גישת ILS RWY 01R הרשמית דרך נקודות הברביקיו SPICY → BARBQ → RIBBS' },
     ],
     bestFor: ['חובבי תעופה ו-IFR', 'מעריצי פנטזיה ומדע בדיוני', 'תכנות FMC אמיתי עם חיוך'],
   },

@@ -170,6 +170,49 @@ describe('useBookingSelection ?package= sync on language switch', () => {
     expect(selection.selectedPackage.id).toBe('pkg-ultimate-90');
   });
 
+  it.each([
+    ['no ?package=', new URLSearchParams({ route: 'route-new-seven-wonders' })],
+    ['?package=captains-command-60', new URLSearchParams({ package: 'captains-command-60', route: 'route-new-seven-wonders' })],
+  ])('synchronously resolves 90m on-request route (%s) to pkg-ultimate-90 and locks out 30/45/60m', (_label, params) => {
+    hookHarness.beginRender();
+    const intent = useBookingUrlIntent(params);
+    expect(intent.requestedRoute?.id).toBe('route-new-seven-wonders');
+    expect(intent.requestedRoute?.minimumSessionMinutes).toBe(90);
+
+    hookHarness.reset();
+    hookHarness.active = true;
+    hookHarness.beginRender();
+    const selection = useBookingSelection({
+      searchParams: params,
+      intent,
+      localizedPackages: SIMULATOR_PACKAGES,
+      localizedAddons: FLIGHT_ADDONS,
+    });
+    // Synchronous on first render (no flushChangedEffects needed -> zero extraneous 60m /api/slots fetch).
+    expect(selection.selectedPackage.id).toBe('pkg-ultimate-90');
+    expect(selection.activePackage.durationMinutes).toBe(90);
+    expect(selection.scopedPackages.map((p) => p.durationMinutes)).toEqual([90, 120]);
+  });
+
+  it('keeps 60m available for 60m on-request routes such as route-israel-home-skies', () => {
+    const params = new URLSearchParams({ route: 'route-israel-home-skies' });
+    hookHarness.beginRender();
+    const intent = useBookingUrlIntent(params);
+    expect(intent.requestedRoute?.id).toBe('route-israel-home-skies');
+
+    hookHarness.reset();
+    hookHarness.active = true;
+    hookHarness.beginRender();
+    const selection = useBookingSelection({
+      searchParams: params,
+      intent,
+      localizedPackages: SIMULATOR_PACKAGES,
+      localizedAddons: FLIGHT_ADDONS,
+    });
+    expect(selection.selectedPackage.id).toBe('pkg-captain-60');
+    expect(selection.scopedPackages.map((p) => p.durationMinutes)).toEqual([60, 90, 120]);
+  });
+
   it('useBookingVoucher auto-switches SDGC-* from Gift Card tab to coupon, appends duration on not-eligible, and blocks stacking with Birthday/Loyalty', async () => {
     const draftObj = { inputKey: 'k1', cartId: 'cart-1', totalIls: 850 };
     const ensureDraft = vi.fn(async () => draftObj);

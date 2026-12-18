@@ -103,7 +103,7 @@ export function ProSessionsView({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-amber-300 font-mono text-xs font-bold">
-                      <Clock className="w-4 h-4" />
+                      <Clock className="w-4 h-4" aria-hidden="true" />
                       <span>{pkg.duration}</span>
                     </div>
                     {isRecommended && (
@@ -149,7 +149,7 @@ export function ProSessionsView({
                     )}
                   >
                     <span>{copy.bookBtn.replace('{title}', pkg.title).replace('{price}', price)}</span>
-                    <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+                    <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
                   </Link>
 
                   <div className="text-center pt-1">
@@ -166,7 +166,7 @@ export function ProSessionsView({
                         {copy.officialServicePage}
                         <span className="sr-only"> — {pkg.title}</span>
                       </span>
-                      <ExternalLink className="w-3.5 h-3.5 text-amber-400/80" />
+                      <ExternalLink className="w-3.5 h-3.5 text-amber-400/80" aria-hidden="true" />
                     </a>
                   </div>
                 </div>

@@ -142,7 +142,7 @@ export function DateSlotStep({
           className="w-full sm:w-auto sm:shrink-0"
         >
           <span>{skipAddonsStep ? t.booking.continueToPilot : t.booking.continueToAddons}</span>
-          <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+          <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
         </Button>
       </div>
     </div>

@@ -90,6 +90,7 @@ export function MemberVoucherConverter({
   const pendingGiftCardKeyRef = useRef<PendingIdempotencyState | null>(null);
   const convertInFlightRef = useRef(false);
   const giftCardInFlightRef = useRef(false);
+  const giftCardEmailRef = useRef<HTMLInputElement>(null);
 
   const hasEnoughPointsForGiftCard = balanceIls >= FRIEND_GIFTCARD_CONVERSION_POINTS;
   const giftCardMissingPts = Math.max(0, FRIEND_GIFTCARD_CONVERSION_POINTS - balanceIls);
@@ -146,6 +147,7 @@ export function MemberVoucherConverter({
     if (trimmedEmail && !isValidEmail(trimmedEmail)) {
       setGiftCardEmailInvalid(true);
       setGiftCardError(vCopy.invalidEmailError);
+      giftCardEmailRef.current?.focus();
       return;
     }
     giftCardInFlightRef.current = true;
@@ -315,7 +317,7 @@ export function MemberVoucherConverter({
               </div>
               <div className="space-y-1">
                 <label htmlFor="crew-gc-friend-email" className="block text-xs font-semibold text-slate-300">{vCopy.friendEmailLabel}</label>
-                <input id="crew-gc-friend-email" name="recipientEmail" type="email" dir="ltr" autoComplete="section-recipient email" autoCorrect="off" autoCapitalize="none" spellCheck={false} maxLength={120} aria-invalid={giftCardEmailInvalid || undefined} value={friendEmail} onChange={(e) => { setFriendEmail(e.target.value); if (giftCardEmailInvalid) setGiftCardEmailInvalid(false); }} placeholder={vCopy.friendEmailPlaceholder} className={INPUT_CLASS} />
+                <input ref={giftCardEmailRef} id="crew-gc-friend-email" name="recipientEmail" type="email" dir="ltr" autoComplete="section-recipient email" autoCorrect="off" autoCapitalize="none" spellCheck={false} maxLength={120} aria-invalid={giftCardEmailInvalid || undefined} aria-describedby={giftCardEmailInvalid && giftCardError ? 'crew-gc-error' : undefined} value={friendEmail} onChange={(e) => { setFriendEmail(e.target.value); if (giftCardEmailInvalid) setGiftCardEmailInvalid(false); }} placeholder={vCopy.friendEmailPlaceholder} className={INPUT_CLASS} />
               </div>
             </div>
             <div className="space-y-1">
@@ -328,7 +330,7 @@ export function MemberVoucherConverter({
           </form>
         )}
 
-        {giftCardError && <p role="alert" className="text-xs font-semibold text-red-300"><BidiText text={giftCardError} /></p>}
+        {giftCardError && <p id="crew-gc-error" role="alert" className="text-xs font-semibold text-red-300"><BidiText text={giftCardError} /></p>}
 
         {createdGiftCard && (
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3" data-gift-card-created>

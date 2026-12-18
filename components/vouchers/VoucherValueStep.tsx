@@ -140,8 +140,8 @@ export function VoucherValueStep({
                 aria-pressed={isSelected}
                 className="flex-1 w-full p-4 text-start flex flex-col justify-between gap-2.5 rounded-xl cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
-                <div className="space-y-1.5 pe-10">
-                  <div className="flex flex-wrap items-baseline gap-2">
+                <span className="block space-y-1.5 pe-10">
+                  <span className="flex flex-wrap items-baseline gap-2">
                     <span className="text-xl font-bold text-white tabular-nums" dir="ltr">
                       {formatCurrency(tier.amount)}
                     </span>
@@ -151,16 +151,16 @@ export function VoucherValueStep({
                     >
                       {tier.durationMinutes}m
                     </span>
-                  </div>
-                  <div className="text-sm text-white font-semibold leading-snug">{tier.label}</div>
-                  <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">
+                  </span>
+                  <span className="block text-sm text-white font-semibold leading-snug">{tier.label}</span>
+                  <span className="block text-xs text-slate-400 leading-relaxed line-clamp-2">
                     {tier.description}
-                  </p>
-                </div>
+                  </span>
+                </span>
 
-                <div className="pt-2.5 border-t border-slate-800/80 text-[11px] font-medium text-sky-400">
+                <span className="block pt-2.5 border-t border-slate-800/80 text-[11px] font-medium text-sky-400">
                   {t.vouchers.observersIncluded}
-                </div>
+                </span>
               </button>
 
               <button

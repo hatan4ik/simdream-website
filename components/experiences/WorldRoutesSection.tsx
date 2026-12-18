@@ -105,7 +105,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
           { value: String(airportCount), label: copy.statsAirports },
           { value: '24,000+', label: copy.statsWorldwide },
         ].map((stat) => (
-          <div key={stat.label} className="rounded-xl border border-slate-800 bg-slate-900/60 px-2 py-3 sm:py-4 sd-card-lift">
+          <div key={stat.label} className="flex flex-col gap-1 rounded-xl border border-slate-800 bg-slate-900/60 px-2 py-3 sm:py-4 sd-card-lift">
             <dt className="order-2 text-xs text-slate-400 leading-tight">{stat.label}</dt>
             <dd className="text-xl sm:text-3xl font-bold tabular-nums text-sky-400 font-mono" dir="ltr">
               {stat.value}
@@ -124,7 +124,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
       <div className="max-w-4xl mx-auto rounded-2xl border border-sky-500/25 bg-slate-900/80 p-5 sm:p-6 space-y-4 sd-panel-lift">
         <div className="text-center space-y-1">
           <h3 className="text-base sm:text-lg font-bold text-white flex items-center justify-center gap-2">
-            <Compass className="w-4 h-4 text-sky-400" />
+            <Compass className="w-4 h-4 text-sky-400" aria-hidden="true" />
             <span>{copy.howItWorksTitle}</span>
           </h3>
           <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">
@@ -148,7 +148,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
             <li key={route.id} className="min-w-0">
               <Card
                 borderAccent={addon ? 'sky' : 'none'}
-                // No backdrop blur: with 22 cards on a 7,000px section, WebKit without a GPU
+                // No backdrop blur: with 36 cards on a 7,000px section, WebKit without a GPU
                 // (the CI runner) rasterises each blur per repaint, stalls, and crashes.
                 className="h-full flex flex-col gap-5 backdrop-blur-none sd-card-lift"
                 data-world-route={route.id}
@@ -162,7 +162,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
                   </div>
                   {trioOffer ? (
                     <Badge variant="emerald" className="shrink-0">
-                      {copy.bookableBadge(trioOffer.totalMinutes)} • <span dir="ltr" className="tabular-nums">{formatCurrency(trioOffer.totalIls)}</span>
+                      {copy.bookableBadge(trioOffer.totalMinutes)} • <bdi dir="ltr" className="tabular-nums">{formatCurrency(trioOffer.totalIls)}</bdi>
                     </Badge>
                   ) : (
                     <Badge variant="slate" className="shrink-0">

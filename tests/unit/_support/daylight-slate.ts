@@ -23,6 +23,18 @@ export function slateFillClasses(text: string): string[] {
   return [...text.matchAll(SLATE_FILL)].map((match) => match[0]);
 }
 
+/**
+ * Dark tinted red panels (`bg-red-950/*`) and pale tinted inks (`text-(amber|emerald|red)-(100|200)*`)
+ * that become unreadable on Brand Daylight's light surfaces unless explicitly overridden.
+ */
+const TINTED_DAYLIGHT_CLASS =
+  /(?<![^\s"'`])((?:[^\s"'`:]+:)*!?)(?:bg-red-950(?:\/\d{1,3})?|text-(?:amber|emerald|red)-(?:100|200)(?:\/\d{1,3})?)(?![\w/-])/g;
+
+/** Every dark red fill or light tinted text utility class in `text`. */
+export function tintedDaylightClasses(text: string): string[] {
+  return [...text.matchAll(TINTED_DAYLIGHT_CLASS)].map((match) => match[0]);
+}
+
 /** Shade of a slate fill class: `hover:bg-slate-900/40` -> `900`. */
 export function slateShade(className: string): string {
   const match = /-slate-(\d{2,3})/.exec(className);
@@ -173,6 +185,25 @@ export function daylightSlateOverrides(css: string): Set<string> {
       if (!scoped) continue;
       for (const className of subjectUtilityClasses(scoped)) {
         if (slateFillClasses(className)[0] === className) covered.add(className);
+      }
+    }
+  }
+  return covered;
+}
+
+/**
+ * Dark red fills (`bg-red-950/*`) and light tinted text classes (`text-amber-100*`,
+ * `text-amber-200*`, `text-emerald-200*`, `text-red-100*`, `text-red-200*`) explicitly overridden
+ * under Brand Daylight (`html[data-ui="brand"]`) in app/globals.css.
+ */
+export function daylightTintedOverrides(css: string): Set<string> {
+  const covered = new Set<string>();
+  for (const [, prelude] of stripComments(css).matchAll(/([^{};]+)\{/g)) {
+    for (const selector of splitTopLevel(prelude!, (char) => char === ',')) {
+      const scoped = stripBrandScope(selector);
+      if (!scoped) continue;
+      for (const className of subjectUtilityClasses(scoped)) {
+        if (tintedDaylightClasses(className)[0] === className) covered.add(className);
       }
     }
   }

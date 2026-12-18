@@ -194,6 +194,35 @@ describe('native Wix Bookings add-ons', () => {
     expect(wixNativeAddonIdsFor('pkg-captain-60', ['addon-cold-dark', 'addon-extra-seat', 'addon-nope'])).toEqual(['addon-cold-dark', 'addon-extra-seat']);
     expect(wixNativeAddonIdsFor('pkg-pro-90', ['addon-cold-dark'])).toEqual([]);
   });
+
+  it('maps Wave 2 native trios (addon-isafjordur-aurora & addon-ifr-easter-eggs) into guests across all 5 consumer services and rejects them on PRO/FoF', () => {
+    const wave2Ids = ['addon-isafjordur-aurora', 'addon-ifr-easter-eggs'] as const;
+    for (const id of wave2Ids) {
+      expect(WIX_NATIVE_ADDON_ENTRIES[id]).toMatchObject({ group: 'guests', durationBased: true });
+    }
+    const consumerServices: Array<[string, string]> = [
+      ['pkg-discovery-30', '9670a518-bc11-494d-9d9e-b1d5ff1e2881'],
+      ['pkg-promo-45', 'deaa6ac1-e014-4f08-a2f4-bcd2a575d644'],
+      ['pkg-captain-60', '98af09e5-e535-4f3d-b67e-9480627e43c7'],
+      ['pkg-ultimate-90', '7f64dd49-af54-4af1-93fc-ff9099f0f67b'],
+      ['pkg-grand-120', '08c84946-5cd7-4090-8b33-13e839f68081'],
+    ];
+    for (const [pkgId, expectedGuestsGroupId] of consumerServices) {
+      expect(wixBookedAddOnsFor(pkgId, wave2Ids), pkgId).toEqual([
+        { id: 'a988756f-ad41-4f9e-ba4b-2ec48104560b', groupId: expectedGuestsGroupId },
+        { id: '47364577-94d5-4901-8a17-be996c0f5347', groupId: expectedGuestsGroupId },
+      ]);
+      expect(wixAvailabilityAddOnIds(pkgId, wave2Ids), pkgId).toEqual([
+        'a988756f-ad41-4f9e-ba4b-2ec48104560b',
+        '47364577-94d5-4901-8a17-be996c0f5347',
+      ]);
+      const nativeIds = wixNativeAddonIdsFor(pkgId, wave2Ids);
+      expect(nativeIds, pkgId).toEqual([...wave2Ids]);
+      expect(wixCartAddonIds(wave2Ids, { nativeAddonIds: nativeIds }), pkgId).toEqual([]);
+    }
+    expect(wixBookedAddOnsFor('pkg-pro-60', wave2Ids)).toEqual([]);
+    expect(wixBookedAddOnsFor('pkg-fear-of-flying-90', wave2Ids)).toEqual([]);
+  });
 });
 
 const THROTTLE_ORIGIN = 'https://simdream.co.il';
@@ -267,6 +296,30 @@ describe('POST /api/wix/bookings/checkout validation and guards', () => {
         addonIds: ['addon-cold-dark', 'addon-xwind-ifr', 'addon-extra-seat'],
       }).success
     ).toBe(true);
+    expect(
+      wixBookingCheckoutSchema.safeParse({
+        packageId: 'pkg-captain-60', bookingDate: '2027-01-18', startTime: '10:00',
+        addonIds: ['addon-isafjordur-aurora', 'addon-ifr-easter-eggs', 'addon-extra-seat'],
+      }).success
+    ).toBe(true);
+    expect(
+      wixBookingCheckoutSchema.safeParse({
+        packageId: 'pkg-captain-60', bookingDate: '2027-01-18', startTime: '10:00',
+        addonIds: ['addon-isafjordur-aurora', 'addon-ifr-easter-eggs', 'addon-cold-dark'],
+      }).success
+    ).toBe(false);
+    expect(
+      wixBookingCheckoutSchema.safeParse({
+        packageId: 'pkg-pro-60', bookingDate: '2027-01-18', startTime: '10:00',
+        addonIds: ['addon-isafjordur-aurora'],
+      }).success
+    ).toBe(false);
+    expect(
+      wixBookingCheckoutSchema.safeParse({
+        packageId: 'pkg-fear-of-flying-90', bookingDate: '2027-01-18', startTime: '10:00',
+        addonIds: ['addon-ifr-easter-eggs'],
+      }).success
+    ).toBe(false);
 
     const parsed = wixBookingCheckoutSchema.safeParse({
       packageId: 'pkg-captain-60', bookingDate: '2027-01-18', startTime: '10:00',

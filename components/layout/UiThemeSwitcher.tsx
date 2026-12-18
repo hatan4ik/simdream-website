@@ -40,32 +40,34 @@ export function UiThemeSwitcher({ variant = 'compact' }: { variant?: 'compact' |
         onClick={toggleTheme}
         className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono transition-colors group touch-manipulation cursor-pointer"
       >
-        <div className="flex items-center gap-2.5">
-          <div
+        <span className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
               isBrandTheme
                 ? 'bg-sky-500 text-white shadow-sm'
                 : 'bg-slate-800 text-sky-400 border border-slate-700'
             }`}
           >
-            <Icon className={`w-4 h-4 ${isBrandTheme ? 'text-white' : 'text-sky-400'}`} />
-          </div>
-          <div className="text-start">
-            <div className="font-bold text-slate-200">{themeName}</div>
-            <div className="text-xs text-slate-400">{switchLabel}</div>
-          </div>
-        </div>
+            <Icon className={`w-4 h-4 ${isBrandTheme ? 'text-white' : 'text-sky-400'}`} aria-hidden="true" />
+          </span>
+          <span className="block text-start">
+            <span className="block font-bold text-slate-200">{themeName}</span>
+            <span className="block text-xs text-slate-400">{switchLabel}</span>
+          </span>
+        </span>
 
         {/* Toggle Indicator Pill */}
-        <div
-          className={`w-[40px] h-[20px] shrink-0 rounded-full p-[2px] transition-colors duration-200 ease-in-out ${
+        <span
+          aria-hidden="true"
+          className={`block w-[40px] h-[20px] shrink-0 rounded-full p-[2px] transition-colors duration-200 ease-in-out ${
             isBrandTheme ? 'bg-sky-500' : 'bg-slate-800 border border-slate-700'
           }`}
         >
-          <div
-            className={`w-[16px] h-[16px] rounded-full bg-white transition-transform duration-200 ease-in-out ${FULL_KNOB[theme]}`}
+          <span
+            className={`block w-[16px] h-[16px] rounded-full bg-white transition-transform duration-200 ease-in-out ${FULL_KNOB[theme]}`}
           />
-        </div>
+        </span>
       </button>
     );
   }
@@ -80,12 +82,14 @@ export function UiThemeSwitcher({ variant = 'compact' }: { variant?: 'compact' |
       // Icon and state pill only: a visible name crowded the header. The full variant (drawer, footer) shows it.
       aria-label={`${themeName}, ${switchLabel}`}
     >
-      <div
+      <span
+        aria-hidden="true"
         className={`w-[20px] h-[20px] shrink-0 rounded flex items-center justify-center transition-colors ${
           isBrandTheme ? 'text-sky-400' : 'text-sky-300'
         }`}
       >
         <Icon
+          aria-hidden="true"
           className={`w-[14px] h-[14px] transition-transform ${
             isStudioTheme
               ? 'text-sky-500'
@@ -94,16 +98,17 @@ export function UiThemeSwitcher({ variant = 'compact' }: { variant?: 'compact' |
                 : 'text-sky-400 group-hover:-rotate-12'
           }`}
         />
-      </div>
+      </span>
 
       {/* Mini state pill. It must not shrink: the knob travels a fixed distance across it. */}
-      <div
-        className={`w-[28px] h-[14px] shrink-0 rounded-full p-[2px] transition-colors duration-200 ${
+      <span
+        aria-hidden="true"
+        className={`block w-[28px] h-[14px] shrink-0 rounded-full p-[2px] transition-colors duration-200 ${
           isBrandTheme ? 'bg-sky-500' : 'bg-slate-800 border border-slate-700'
         }`}
       >
-        <div className={`w-[10px] h-[10px] rounded-full bg-white transition-transform duration-200 ${COMPACT_KNOB[theme]}`} />
-      </div>
+        <span className={`block w-[10px] h-[10px] rounded-full bg-white transition-transform duration-200 ${COMPACT_KNOB[theme]}`} />
+      </span>
     </button>
   );
 }

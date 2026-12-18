@@ -97,6 +97,8 @@ describe('Fear of Flying — Licensed CBT Therapist add-on catalog, Wix mapping 
     expect(isAddonAllowedForPackage(CBT_THERAPIST_ADDON_ID, fofPkg)).toBe(true);
     expect(isAddonAllowedForPackage('addon-cold-dark', fofPkg)).toBe(false);
     expect(isAddonAllowedForPackage('addon-extra-seat', fofPkg)).toBe(false);
+    expect(isAddonAllowedForPackage('addon-isafjordur-aurora', fofPkg)).toBe(false);
+    expect(isAddonAllowedForPackage('addon-ifr-easter-eggs', fofPkg)).toBe(false);
     expect(
       filterAddonsForPackage(['addon-cold-dark', CBT_THERAPIST_ADDON_ID, 'addon-extra-seat', CBT_THERAPIST_ADDON_ID], fofPkg)
     ).toEqual([CBT_THERAPIST_ADDON_ID]);
@@ -110,6 +112,8 @@ describe('Fear of Flying — Licensed CBT Therapist add-on catalog, Wix mapping 
     // PRO & Corporate: ZERO add-ons allowed.
     expect(isAddonAllowedForPackage(CBT_THERAPIST_ADDON_ID, proPkg)).toBe(false);
     expect(isAddonAllowedForPackage('addon-cold-dark', proPkg)).toBe(false);
+    expect(isAddonAllowedForPackage('addon-isafjordur-aurora', proPkg)).toBe(false);
+    expect(isAddonAllowedForPackage('addon-ifr-easter-eggs', proPkg)).toBe(false);
     expect(filterAddonsForPackage([CBT_THERAPIST_ADDON_ID, 'addon-cold-dark'], proPkg)).toEqual([]);
     expect(isAddonAllowedForPackage(CBT_THERAPIST_ADDON_ID, corpPkg)).toBe(false);
 
@@ -217,6 +221,22 @@ describe('Fear of Flying — Licensed CBT Therapist add-on catalog, Wix mapping 
         bookingDate: '2027-01-18',
         startTime: '10:00',
         addonIds: [CBT_THERAPIST_ADDON_ID],
+      }).success
+    ).toBe(false);
+    expect(
+      wixBookingCheckoutSchema.safeParse({
+        packageId: 'pkg-fear-of-flying-90',
+        bookingDate: '2027-01-18',
+        startTime: '10:00',
+        addonIds: ['addon-isafjordur-aurora'],
+      }).success
+    ).toBe(false);
+    expect(
+      wixBookingCheckoutSchema.safeParse({
+        packageId: 'pkg-pro-60',
+        bookingDate: '2027-01-18',
+        startTime: '10:00',
+        addonIds: ['addon-ifr-easter-eggs'],
       }).success
     ).toBe(false);
     expect(

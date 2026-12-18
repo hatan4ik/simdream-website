@@ -34,6 +34,7 @@ export const wixBookingCheckoutSchema = z
     packageId: z.string().refine(isMappedBookablePackage),
     bookingDate: isoDate,
     startTime: startTimeSchema,
+    // Raw input array bound; superRefine enforces category isolation and MAX_MISSION_ADDONS (2) + Extra Seat.
     addonIds: z.array(z.string().refine(isKnownAddonId)).max(20).optional(),
   })
   .superRefine((data, ctx) => {

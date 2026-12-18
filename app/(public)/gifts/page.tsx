@@ -99,7 +99,7 @@ export default function GiftVouchersPage() {
             aria-live="polite"
             className="mb-8 rounded-2xl bg-emerald-500/10 border border-emerald-500/40 p-5 flex items-start gap-4 text-emerald-200"
           >
-            <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <h2 className="text-base font-bold text-white">{t.vouchers.purchaseSuccessTitle}</h2>
               <p className="text-sm text-emerald-200/90 mt-1">{t.vouchers.purchaseSuccessDesc}</p>
@@ -113,7 +113,7 @@ export default function GiftVouchersPage() {
             aria-live="polite"
             className="mb-8 rounded-2xl bg-amber-500/10 border border-amber-500/40 p-5 flex items-start gap-4 text-amber-200"
           >
-            <AlertCircle className="w-6 h-6 text-amber-400 shrink-0 mt-0.5" />
+            <AlertCircle className="w-6 h-6 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <h2 className="text-base font-bold text-white">{t.vouchers.purchaseCancelledTitle}</h2>
               <p className="text-sm text-amber-200/90 mt-1">{t.vouchers.purchaseCancelledDesc}</p>
@@ -187,11 +187,11 @@ export default function GiftVouchersPage() {
                         : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-bold text-xs mb-1">
-                      <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <span className="flex items-center gap-2 font-bold text-xs mb-1">
+                      <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
                       <span>{t.vouchers.deliveryDirectTitle}</span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-slate-400">{t.vouchers.deliveryDirectDesc}</p>
+                    </span>
+                    <span className="block text-xs leading-relaxed text-slate-400">{t.vouchers.deliveryDirectDesc}</span>
                   </button>
 
                   <button
@@ -204,11 +204,11 @@ export default function GiftVouchersPage() {
                         : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-bold text-xs mb-1">
-                      <Printer className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                    <span className="flex items-center gap-2 font-bold text-xs mb-1">
+                      <Printer className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
                       <span>{t.vouchers.deliveryPrintTitle}</span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-slate-400">{t.vouchers.deliveryPrintDesc}</p>
+                    </span>
+                    <span className="block text-xs leading-relaxed text-slate-400">{t.vouchers.deliveryPrintDesc}</span>
                   </button>
                 </div>
               </div>
@@ -219,7 +219,7 @@ export default function GiftVouchersPage() {
                     {t.vouchers.recipientNameLabel}
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <User className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                     <input
                       id="voucher-recipient-name"
                       name="recipientName"
@@ -240,7 +240,7 @@ export default function GiftVouchersPage() {
                     {t.vouchers.recipientEmailLabel}
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Mail className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                     <input
                       id="voucher-recipient-email"
                       name="recipientEmail"
@@ -340,7 +340,7 @@ export default function GiftVouchersPage() {
 
             {/* The site's primary action pill, the same component as the navbar Book button and the /book checkout. */}
             <Button type="submit" size="lg" data-testid="gift-checkout-submit" isLoading={isSubmitting} className={`w-full ${formBlockSpan}`}>
-              <CreditCard className="w-5 h-5" />
+              <CreditCard className="w-5 h-5" aria-hidden="true" />
               <span>
                 {isSubmitting ? (
                   t.vouchers.processing
@@ -352,7 +352,7 @@ export default function GiftVouchersPage() {
               </span>
             </Button>
             <p className={`${formBlockSpan} text-center text-xs text-slate-400 flex items-center justify-center gap-1.5`}>
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>{t.vouchers.securePaymentNotice}</span>
             </p>
           </form>

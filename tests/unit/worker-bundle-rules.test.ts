@@ -202,12 +202,12 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
         'components/booking/RouteIntentBanner.tsx', 'components/booking/hooks/use-booking-url-intent.ts',
         'components/contact/use-contact-url-prefill.ts',
       ],
-      bannedValue: /^lib\/data\/experience-routes(-namespace|-section-copy|-expansion-west|-expansion-east)?\.ts$/,
+      bannedValue: /^lib\/data\/experience-routes(-namespace|-section-copy|-expansion-west|-expansion-east|-wave2-[a-z-]+)?\.ts$/,
     },
     {
       label: 'RouteIntentBanner & WorldTrioDialogBody off experience-routes-he',
       files: ['components/booking/RouteIntentBanner.tsx', 'components/experiences/WorldTrioDialogBody.tsx'],
-      bannedSpecifier: /(^|\/)data\/experience-routes-he$/,
+      bannedSpecifier: /(^|\/)data\/experience-routes-he(-wave2)?$/,
     },
     {
       label: '/experiences, /subscriptions, /pro & loyalty off 7-locale subscription-passes',

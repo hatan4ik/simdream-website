@@ -112,7 +112,7 @@ export function ProTracksAndBridgeSection({
                     {copy.proTracksStandardValueLabel}: <s>{formatCurrency(financials.standardValueIls)}</s>
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold tabular-nums" data-pro-track-savings>
-                    <TrendingUp className="w-3.5 h-3.5" />
+                    <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
                     {copy.proTracksSavingsLabel}: {formatCurrency(financials.savingsIls)} ({financials.savingsPercent}%)
                   </span>
                 </div>
@@ -124,7 +124,7 @@ export function ProTracksAndBridgeSection({
               <ul className="space-y-2.5 text-sm text-slate-200">
                 {localizedCopy.curriculum.map((item, i) => (
                   <li key={i} className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
                     <span className="leading-snug">{item}</span>
                   </li>
                 ))}
@@ -141,13 +141,13 @@ export function ProTracksAndBridgeSection({
                 >
                   {pendingPassId === track.id ? (
                     <span className="inline-flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                       <span>{copy.proTracksRedirecting}</span>
                     </span>
                   ) : (
                     <>
                       <span>{copy.proTracksCta}</span>
-                      <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+                      <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
                     </>
                   )}
                 </Button>
@@ -167,7 +167,7 @@ export function ProTracksAndBridgeSection({
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
         <div className="space-y-1 text-center md:text-start">
           <div className="inline-flex items-center gap-1.5 text-xs font-mono text-sky-400 font-semibold">
-            <Award className="w-4 h-4" />
+            <Award className="w-4 h-4" aria-hidden="true" />
             <span>{copy.b2cBridgeBadge}</span>
           </div>
           <h3 className="text-xl font-bold text-white">

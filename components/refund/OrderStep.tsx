@@ -141,10 +141,12 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
               {({ id, describedBy, invalid }) => (
                 <input
                   id={id}
+                  name="orderReference"
                   data-testid="refund-order-ref"
                   type="text"
                   dir="ltr"
                   autoComplete="off"
+                  autoCorrect="off"
                   autoCapitalize="characters"
                   spellCheck={false}
                   maxLength={64}
@@ -169,6 +171,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
                 {({ id, describedBy, invalid }) => (
                   <input
                     id={id}
+                    name="orderDate"
                     data-testid="refund-order-date"
                     type="date"
                     dir="ltr"
@@ -191,6 +194,9 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
                     dir="ltr"
                     inputMode="email"
                     autoComplete="email"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     maxLength={254}
                     aria-required="true"
                     aria-invalid={invalid}
@@ -213,6 +219,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
               {({ id, describedBy, invalid }) => (
                 <input
                   id={id}
+                  name="paidIls"
                   data-testid="refund-paid-ils"
                   type="text"
                   dir="ltr"
@@ -275,6 +282,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
                 {({ id, describedBy, invalid }) => (
                   <input
                     id={id}
+                    name="sessionDate"
                     data-testid="refund-session-date"
                     type="date"
                     dir="ltr"
@@ -295,6 +303,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
                 {({ id, describedBy, invalid }) => (
                   <input
                     id={id}
+                    name="sessionTime"
                     data-testid="refund-session-time"
                     type="time"
                     dir="ltr"
