@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.88.2](https://github.com/hatan4ik/simdream-website/compare/v1.88.1...v1.88.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **security:** harden /r/[code], key Wingman HMAC codes, and tighten checkout/SPI routes ([#764](https://github.com/hatan4ik/simdream-website/issues/764)) ([a8d5f12](https://github.com/hatan4ik/simdream-website/commit/a8d5f12c6a2c1a89875cd5caf31baa7ec2aba4ac))
+
 ## [1.88.1](https://github.com/hatan4ik/simdream-website/compare/v1.88.0...v1.88.1) (2026-12-17)
 
 
