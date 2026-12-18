@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { syncAgentConfigs } from '@/scripts/sync-agent-configs';
-import { evaluateAudit } from '../../scripts/audit-gate.mjs';
+import { AUDIT_TARGETS, evaluateAudit, mergeAuditReports } from '../../scripts/audit-gate.mjs';
 import { expected, violations, hm, qaDates, israelMinutes, toDate, toHm } from '../../scripts/booking-qa/oracle.mjs';
 import { REPO_ROOT } from './_support/source';
 
@@ -143,6 +143,20 @@ describe('audit gate', () => {
     const result = evaluateAudit(auditReport(), '2026-11-17', AUDIT_EXCEPTIONS);
     expect(result.ok).toBe(false);
     expect(result.problems[0]).toContain('no longer matches');
+  });
+
+  it('audits both root and the Wix CLI app and prefixes sub-package advisories with their target label', () => {
+    expect(AUDIT_TARGETS.map((t) => t.dir)).toEqual(['.', 'wix-apps/sim-dream-birthday-pricing']);
+    const combined = mergeAuditReports([
+      { label: 'root', report: auditReport() },
+      {
+        label: 'wix-apps/sim-dream-birthday-pricing',
+        report: auditReport(advisory('GHSA-dddd-dddd-dddd', 'high', 'tar')),
+      },
+    ]);
+    const result = evaluateAudit(combined, '2026-11-17', []);
+    expect(result.ok).toBe(false);
+    expect(result.blocking).toEqual(['high GHSA-dddd-dddd-dddd wix-apps/sim-dream-birthday-pricing:tar: tar problem']);
   });
 });
 

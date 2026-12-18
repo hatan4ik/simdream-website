@@ -24,5 +24,12 @@
     "@wix/cli-zero-config-flow": "^1.0.7",
     "@wix/custom-extensions": "^1.0.8",
     "typescript": "~6.0.2"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "glob": "^15.0.8",
+    "i18next": "26.3.4",
+    "minimatch": "^11.0.8",
+    "tar": "^8.1.9"
   }
 }

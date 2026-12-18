@@ -12,7 +12,29 @@ import { pathToFileURL } from 'node:url';
 /** @type {ReadonlyArray<{ advisory: string; reason: string; expires: string }>} */
 export const AUDIT_EXCEPTIONS = [];
 
+/** Lockfiles enforced by the CI high/critical audit gate. */
+export const AUDIT_TARGETS = [
+  { label: 'root', dir: '.' },
+  { label: 'wix-apps/sim-dream-birthday-pricing', dir: 'wix-apps/sim-dream-birthday-pricing' },
+];
+
 const BLOCKING = new Set(['high', 'critical']);
+
+/** Merge per-target npm audit JSON reports into one combined report for `evaluateAudit`. */
+export function mergeAuditReports(targets) {
+  const vulnerabilities = {};
+  for (const { label, report } of targets) {
+    for (const [name, vulnerability] of Object.entries(report.vulnerabilities ?? {})) {
+      const via = (vulnerability.via ?? []).map((entry) =>
+        typeof entry === 'object' && entry.url
+          ? { ...entry, name: label === 'root' ? entry.name : `${label}:${entry.name}` }
+          : entry
+      );
+      vulnerabilities[`${label}:${name}`] = { ...vulnerability, via };
+    }
+  }
+  return { vulnerabilities };
+}
 
 /** Every advisory object npm reports (transitive `via` strings repeat one of these). */
 export function advisoriesOf(report) {
@@ -54,9 +76,9 @@ export function evaluateAudit(report, today, exceptions = AUDIT_EXCEPTIONS) {
   return { blocking, excused, problems, ok: blocking.length === 0 && problems.length === 0 };
 }
 
-function runAudit() {
+function runAudit(dir = '.') {
   try {
-    return execFileSync('npm', ['audit', '--json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    return execFileSync('npm', ['audit', '--json'], { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   } catch (error) {
     // npm audit exits non-zero whenever it finds anything; the JSON report is still on stdout.
     if (error.stdout) return String(error.stdout);
@@ -66,10 +88,15 @@ function runAudit() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const today = new Date().toISOString().slice(0, 10);
-  const result = evaluateAudit(JSON.parse(runAudit()), today);
+  const combined = mergeAuditReports(
+    AUDIT_TARGETS.map((target) => ({ label: target.label, report: JSON.parse(runAudit(target.dir)) }))
+  );
+  const result = evaluateAudit(combined, today);
   for (const line of result.excused) console.log(`excepted: ${line}`);
   for (const line of result.blocking) console.error(`BLOCKING: ${line}`);
   for (const line of result.problems) console.error(`EXCEPTION PROBLEM: ${line}`);
   if (!result.ok) process.exit(1);
-  console.log('npm audit: no high or critical advisory outside the reviewed exceptions.');
+  console.log(
+    `npm audit (${AUDIT_TARGETS.map((target) => target.label).join(', ')}): no high or critical advisory outside the reviewed exceptions.`
+  );
 }
