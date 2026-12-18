@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.88.3](https://github.com/hatan4ik/simdream-website/compare/v1.88.2...v1.88.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ground-school:** editorial 7-locale copy rewrite removing raw FAA acronym clutter ([#769](https://github.com/hatan4ik/simdream-website/issues/769)) ([8ff0d54](https://github.com/hatan4ik/simdream-website/commit/8ff0d541f4a3a32457041819e8c8e1b993fff683))
+* **wave15:** harden audit-gate, gift-cert/refund edge cases, and web-best-practices ([#768](https://github.com/hatan4ik/simdream-website/issues/768)) ([88f9296](https://github.com/hatan4ik/simdream-website/commit/88f929650d81eb43b4e40aa8740610f8aba0f726))
+
 ## [1.88.2](https://github.com/hatan4ik/simdream-website/compare/v1.88.1...v1.88.2) (2026-12-18)
 
 

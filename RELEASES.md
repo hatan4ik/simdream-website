@@ -10,6 +10,15 @@
 
 ## Product changes by version
 
+### [v1.88.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.3) — 2026-12-18
+
+#### Bug Fixes
+
+- **ground-school:** editorial 7-locale copy rewrite removing raw FAA acronym clutter (#769) (8ff0d54)
+- **wave15:** harden audit-gate, gift-cert/refund edge cases, and web-best-practices (#768) (88f9296)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.3).
+
 ### [v1.88.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.2) — 2026-12-18
 
 #### Bug Fixes
