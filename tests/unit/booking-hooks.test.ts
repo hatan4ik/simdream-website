@@ -47,6 +47,7 @@ const makeVoucherState = (overrides: Partial<CheckoutArgs['voucher']> = {}): Che
   canUseWixNativeCheckout: true, voucherCode: '', setVoucherCode: vi.fn(), voucherDiscount: 0,
   voucherError: '', setVoucherError: vi.fn(), voucherSuccess: '', mismatchPackageId: null,
   clearMismatch: vi.fn(), isGiftCertificateReady: false, applyGiftCertificateForCheckout: vi.fn().mockResolvedValue(null),
+  preservedCouponCode: null, reapplyCouponForCheckout: vi.fn().mockResolvedValue(null), preserveCouponForRetry: vi.fn(),
   isVerifyingVoucher: false,
   wixCheckoutCodeKind: 'coupon', birthdayCouponBlocked: false, selectCodeKind: vi.fn(),
   verifyVoucher: vi.fn(), removeVoucher: vi.fn(), isCouponApplied: false, appliedCouponCode: undefined,
@@ -113,6 +114,85 @@ describe('useBookingCheckout draft & auth session recovery', () => {
     if (clearsDraft) expect(setDraft).toHaveBeenCalledWith(null);
     else expect(setDraft).not.toHaveBeenCalled();
     expect(clearSessionSpy).toHaveBeenCalledTimes(clearsAuth ? 1 : 0);
+  });
+
+  it('auto-reapplies a preserved coupon on a fresh cart after draft invalidation, aborts if ineligible, blocks stacking, and preserves on retry', async () => {
+    const assignSpy = vi.fn();
+    vi.stubGlobal('navigator', { onLine: true });
+    vi.stubGlobal('window', { location: { assign: assignSpy }, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({} as never);
+    const urlSpy = vi.spyOn(checkoutClient, 'getWixBookingCheckoutUrl').mockResolvedValue({ checkoutUrl: 'https://pay.wix.test/coupon-ok' });
+    const freshDraft = { inputKey: 'k2', cartId: 'cart-2', totalIls: 850 };
+    const discountedDraft = { ...freshDraft, couponId: 'cpn-100', couponCode: '100-off', couponDiscountIls: 850, totalIls: 0 };
+
+    // 1. Preserved coupon (e.g. applied before entering Date of Birth) auto-reapplies onto Cart #2 and passes to hosted checkout
+    const reapplyOk = vi.fn().mockResolvedValue(discountedDraft);
+    const okCheckout = captureCheckout({
+      voucher: makeVoucherState({ voucherCode: '100-off', preservedCouponCode: '100-off', reapplyCouponForCheckout: reapplyOk }),
+      wixDraft: { draft: null, activeDraft: null, setDraft: vi.fn(), ensureDraft: vi.fn(async () => freshDraft) },
+    });
+    await okCheckout.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    expect(reapplyOk).toHaveBeenCalledWith(freshDraft, '100-off');
+    expect(urlSpy).toHaveBeenCalledWith(expect.anything(), 'cart-2');
+    expect(assignSpy).toHaveBeenCalledWith('https://pay.wix.test/coupon-ok');
+
+    // 2. If the updated booking is no longer eligible (e.g. switched under minimum), abort before opening hosted checkout
+    urlSpy.mockClear();
+    const reapplyFail = vi.fn().mockResolvedValue(null);
+    const failCheckout = captureCheckout({
+      voucher: makeVoucherState({ voucherCode: '100-off', preservedCouponCode: '100-off', reapplyCouponForCheckout: reapplyFail }),
+      wixDraft: { draft: null, activeDraft: null, setDraft: vi.fn(), ensureDraft: vi.fn(async () => freshDraft) },
+    });
+    await failCheckout.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    expect(reapplyFail).toHaveBeenCalledWith(freshDraft, '100-off');
+    expect(urlSpy).not.toHaveBeenCalled();
+
+    // 3. Brand-new unapplied promo code (not preserved, not SDGC-*) still asks user to Apply first
+    const setVoucherError = vi.fn();
+    const ensureFresh = vi.fn(async () => freshDraft);
+    const unappliedCheckout = captureCheckout({
+      voucher: makeVoucherState({ voucherCode: '15-OFF', preservedCouponCode: null, setVoucherError }),
+      wixDraft: { draft: null, activeDraft: null, setDraft: vi.fn(), ensureDraft: ensureFresh },
+    });
+    await unappliedCheckout.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    expect(setVoucherError).toHaveBeenCalledWith(translations.en.booking.wixCouponApplyFirst);
+    expect(ensureFresh).not.toHaveBeenCalled();
+
+    // 4. Non-stacking: Birthday or Loyalty active blocks a preserved coupon before creating a cart
+    for (const [offerFlags, expectedMsg] of [
+      [{ birthdayDiscountApplied: true, loyaltyDiscountApplied: false }, translations.en.booking.wixBirthdayCouponNotCombinable],
+      [{ birthdayDiscountApplied: false, loyaltyDiscountApplied: true }, CREW_CLUB_MEMBER_COPY.en.booking.blockedByOtherOffer],
+    ] as const) {
+      const errSpy = vi.fn();
+      const reapplySpy = vi.fn();
+      const blocked = captureCheckout({
+        ...offerFlags,
+        voucher: makeVoucherState({
+          voucherCode: '100-off',
+          preservedCouponCode: '100-off',
+          wixCheckoutCodeKind: 'gift-card',
+          setVoucherError: errSpy,
+          reapplyCouponForCheckout: reapplySpy,
+        }),
+        wixDraft: { draft: null, activeDraft: null, setDraft: vi.fn(), ensureDraft: ensureFresh },
+      });
+      await blocked.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+      expect(errSpy).toHaveBeenCalledWith(expectedMsg);
+      expect(ensureFresh).not.toHaveBeenCalled();
+      expect(reapplySpy).not.toHaveBeenCalled();
+    }
+
+    // 5. Transient checkout URL failure on a discounted cart preserves the coupon before clearing the stale draft
+    urlSpy.mockRejectedValueOnce(new WixBookingCheckoutClientError('Cart expired', 404));
+    const preserveSpy = vi.fn();
+    const setDraftSpy = vi.fn();
+    const retryCheckout = captureCheckout({
+      voucher: makeVoucherState({ preserveCouponForRetry: preserveSpy }),
+      wixDraft: { draft: discountedDraft, activeDraft: discountedDraft, setDraft: setDraftSpy, ensureDraft: vi.fn(async () => discountedDraft) },
+    });
+    await retryCheckout.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    expect(preserveSpy).toHaveBeenCalledWith('100-off');
+    expect(setDraftSpy).toHaveBeenCalledWith(null);
   });
 
   it('auto-applies prefilled SDGC-* gift certificate codes on submit and aborts cleanly if ineligible', async () => {
@@ -520,6 +600,68 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       // 4. Thrown error propagates cleanly from applyGiftCertificateForCheckout
       applyCouponMock.mockRejectedValueOnce(new Error('Wix coupon service 503'));
       await expect(renderVoucher().applyGiftCertificateForCheckout(baseDraft, 'SDGC-60-ERR50300')).rejects.toThrow('Wix coupon service 503');
+
+      // 4b. Draft invalidation (e.g. entering Date of Birth after applying 100-off) preserves coupon for re-apply
+      h.reset();
+      h.active = true;
+      let storedDraft: typeof baseDraft & { couponId?: string; couponCode?: string; couponDiscountIls?: number } | null = null;
+      const syncSetDraft = vi.fn((next) => { storedDraft = next; });
+      const cart1 = { inputKey: 'dob-empty', cartId: 'cart-dob-1', totalIls: 850 };
+      const cart1WithCoupon = { ...cart1, couponId: 'cpn-100', couponCode: '100-off', couponDiscountIls: 850, totalIls: 0 };
+      const cart2 = { inputKey: 'dob-1990-05-15', cartId: 'cart-dob-2', totalIls: 850 };
+      const cart2WithCoupon = { ...cart2, couponId: 'cpn-100', couponCode: '100-off', couponDiscountIls: 850, totalIls: 0 };
+      const renderStatefulVoucher = (activeKey: string, extra: Partial<Parameters<typeof realUseBookingVoucher>[0]> = {}) => {
+        const active = storedDraft && storedDraft.inputKey === activeKey ? storedDraft : null;
+        return renderVoucher({
+          initialVoucherCode: '',
+          draft: {
+            draft: storedDraft,
+            activeDraft: active,
+            setDraft: syncSetDraft,
+            ensureDraft: vi.fn(async () => active ?? (storedDraft = { ...cart1, inputKey: activeKey })),
+          },
+          ...extra,
+        });
+      };
+
+      applyCouponMock.mockResolvedValueOnce({ kind: 'applied', draft: cart1WithCoupon, discountIls: 850, percentageOff: 100, totalIls: 0 });
+      let vState = renderStatefulVoucher('dob-empty');
+      await vState.verifyVoucher('100-off');
+      vState = renderStatefulVoucher('dob-empty');
+      expect(vState.isCouponApplied).toBe(true);
+      expect(vState.voucherCode).toBe('');
+      expect(vState.wixCheckoutCodeKind).toBe('gift-card');
+
+      // User now enters a non-birthday Date of Birth -> draftKey changes, activeDraft becomes null
+      vState = renderStatefulVoucher('dob-1990-05-15');
+      vState = renderStatefulVoucher('dob-1990-05-15');
+      expect(vState.voucherCode).toBe('100-off');
+      expect(vState.wixCheckoutCodeKind).toBe('coupon');
+      expect(vState.preservedCouponCode).toBe('100-off');
+
+      // Submit re-applies preserved coupon onto Cart #2 and clears preservedCouponCode
+      applyCouponMock.mockResolvedValueOnce({ kind: 'applied', draft: cart2WithCoupon, discountIls: 850, percentageOff: 100, totalIls: 0 });
+      await expect(vState.reapplyCouponForCheckout(cart2, '100-off')).resolves.toEqual(cart2WithCoupon);
+      vState = renderStatefulVoucher('dob-1990-05-15');
+      expect(vState.preservedCouponCode).toBeNull();
+      expect(vState.isCouponApplied).toBe(true);
+
+      // If entering Date of Birth DOES activate Birthday 15%, coupon MUST NOT be preserved and error must display
+      vState = renderStatefulVoucher('dob-birthday-month', { birthdayDiscountApplied: true });
+      vState = renderStatefulVoucher('dob-birthday-month', { birthdayDiscountApplied: true });
+      expect(vState.preservedCouponCode).toBeNull();
+      expect(vState.voucherCode).toBe('');
+      expect(vState.wixCheckoutCodeKind).toBe('gift-card');
+      expect(vState.voucherError).toBe(translations.en.booking.wixBirthdayCouponNotCombinable);
+
+      // Manually editing/clearing a preserved coupon clears preservedCouponCode
+      storedDraft = cart1WithCoupon;
+      vState = renderStatefulVoucher('dob-1990-05-15');
+      vState = renderStatefulVoucher('dob-1990-05-15');
+      expect(vState.preservedCouponCode).toBe('100-off');
+      vState.setVoucherCode('');
+      vState = renderStatefulVoucher('dob-1990-05-15');
+      expect(vState.preservedCouponCode).toBeNull();
 
       // 5. useNativeModal: drag from inside dialog panel onto backdrop MUST NOT dismiss; direct backdrop click MUST dismiss
       h.reset();
