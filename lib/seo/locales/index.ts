@@ -48,9 +48,9 @@ interface OgImageSpec {
 }
 
 const COCKPIT_ALPINE_IMAGE: OgImageSpec = {
-  path: '/media/cockpit/alpine-approach.webp',
-  width: 1600,
-  height: 901,
+  path: '/media/og/alpine-approach.jpg',
+  width: 1200,
+  height: 630,
   alt: {
     he: 'קוקפיט סימולטור בואינג 737 MAX 1:1 של Sim Dream בתל אביב',
     en: 'Sim Dream 1:1 Boeing 737 MAX flight simulator cockpit in Tel Aviv',
@@ -63,9 +63,9 @@ const COCKPIT_ALPINE_IMAGE: OgImageSpec = {
 };
 
 const COCKPIT_MENTORSHIP_IMAGE: OgImageSpec = {
-  path: '/media/cockpit/captain-mentorship.webp',
+  path: '/media/og/captain-mentorship.jpg',
   width: 1200,
-  height: 900,
+  height: 630,
   alt: {
     he: 'הדרכה אישית 1-על-1 עם קברניט בתא הטייס של בואינג 737 MAX בתל אביב',
     en: '1-on-1 airline captain mentorship inside the Boeing 737 MAX cockpit in Tel Aviv',
@@ -78,9 +78,9 @@ const COCKPIT_MENTORSHIP_IMAGE: OgImageSpec = {
 };
 
 const COCKPIT_DAYLIGHT_IMAGE: OgImageSpec = {
-  path: '/media/cockpit/captain-seat-daylight.webp',
+  path: '/media/og/captain-seat-daylight.jpg',
   width: 1200,
-  height: 900,
+  height: 630,
   alt: {
     he: 'מושב הקברניט המואר בסימולטור בואינג 737 MAX של Sim Dream בתל אביב',
     en: 'Bright Captain’s seat view inside the Sim Dream Boeing 737 MAX cockpit in Tel Aviv',

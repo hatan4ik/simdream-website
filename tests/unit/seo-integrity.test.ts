@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -242,9 +242,13 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
 
       const og = meta.openGraph as Record<string, unknown>;
       expect([og.locale, og.url]).toEqual([OG_LOCALE_BY_LANGUAGE[language], expectedAlternates.canonical]);
-      const ogImages = og.images as Array<{ url: string }>;
+      const ogImages = og.images as Array<{ url: string; width?: number; height?: number; type?: string }>;
       expect(ogImages).toHaveLength(1);
-      expect(existsSync(path.join(REPO_ROOT, 'public', OG_IMAGE_BY_PAGE[key].path))).toBe(true);
+      const ogAssetPath = path.join(REPO_ROOT, 'public', OG_IMAGE_BY_PAGE[key].path);
+      expect(existsSync(ogAssetPath)).toBe(true);
+      expect(OG_IMAGE_BY_PAGE[key].path).toMatch(/\.(?:jpe?g|png)$/i);
+      expect([ogImages[0]!.width, ogImages[0]!.height, ogImages[0]!.type]).toEqual([1200, 630, 'image/jpeg']);
+      expect(statSync(ogAssetPath).size).toBeLessThan(300 * 1024);
       expect(ogImages[0]!.url).toBe(siteUrl(BASE_URL, OG_IMAGE_BY_PAGE[key].path));
 
       const combined = `${copy.title} ${copy.description}`;

@@ -126,6 +126,7 @@ export function buildPageMetadata(
           url: ogImageUrl,
           width: ogImage.width,
           height: ogImage.height,
+          type: 'image/jpeg',
           alt: ogImageAlt,
         },
       ],
