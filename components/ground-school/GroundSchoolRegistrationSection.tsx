@@ -3,6 +3,7 @@
 import { CalendarDays, MapPin, Monitor, ShieldCheck } from 'lucide-react';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import type { Language } from '@/lib/i18n/languages';
+import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { GroundSchoolCourseId } from '@/types';
 import { GroundSchoolCheckoutCard } from './GroundSchoolCheckoutCard';
 import { GroundSchoolInquiryCard } from './GroundSchoolInquiryCard';
@@ -12,6 +13,9 @@ interface GroundSchoolRegistrationSectionProps {
   language: Language;
   courseId?: GroundSchoolCourseId;
   onSelectCourse?: (courseId: GroundSchoolCourseId) => void;
+  initialLanguage?: Language;
+  initialConsentCopy?: ConsentCopy;
+  initialOpensInNewTab?: string;
 }
 
 const formatIcons = [Monitor, MapPin, CalendarDays] as const;
@@ -21,6 +25,9 @@ export function GroundSchoolRegistrationSection({
   language,
   courseId = 'ppl',
   onSelectCourse,
+  initialLanguage,
+  initialConsentCopy,
+  initialOpensInNewTab,
 }: GroundSchoolRegistrationSectionProps) {
   return (
     <div className="space-y-10">
@@ -50,6 +57,9 @@ export function GroundSchoolRegistrationSection({
           language={language}
           courseId={courseId}
           onSelectCourse={onSelectCourse}
+          initialLanguage={initialLanguage}
+          initialConsentCopy={initialConsentCopy}
+          initialOpensInNewTab={initialOpensInNewTab}
         />
         <GroundSchoolInquiryCard copy={copy} courseId={courseId} />
       </div>

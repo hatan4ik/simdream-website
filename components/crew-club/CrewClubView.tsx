@@ -34,7 +34,7 @@ export function CrewClubView({
   initialCopy,
   initialPointsGuideCopy,
   initialDashboardVouchersCopy,
-}: CrewClubViewProps = {}) {
+}: CrewClubViewProps) {
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopy(

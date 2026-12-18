@@ -1,6 +1,8 @@
 'use client';
 
 import { CONSENT_COPY_HE, CONSENT_LINKS, splitConsentLabel, type ConsentCopy } from '@/lib/legal/consent-copy-he';
+import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -9,6 +11,9 @@ import type { BookingConsent } from './hooks';
 
 interface ConsentBlockProps {
   consent: BookingConsent;
+  initialLanguage?: Language;
+  initialCopy?: ConsentCopy;
+  initialOpensInNewTab?: string;
 }
 
 /**
@@ -46,9 +51,18 @@ function ConsentRulesLabel({ copy, newTabHint }: { copy: ConsentCopy['rules']; n
  * the Chapter 4 cancellation & refund policy, and the privacy policy. Starts unchecked.
  * Copy hydrates on demand via the `legal-consent` JSON namespace (Hebrew inline default).
  */
-export function ConsentBlock({ consent }: ConsentBlockProps) {
-  const copy = useNamespaceCopy('legal-consent', 'he', CONSENT_COPY_HE);
-  const { opensInNewTab } = useBookingSchedulerCopy().extras;
+export function ConsentBlock({ consent, initialLanguage, initialCopy, initialOpensInNewTab }: ConsentBlockProps) {
+  const { language } = useLanguage();
+  const copy = useNamespaceCopy(
+    'legal-consent',
+    initialCopy ? (initialLanguage ?? 'he') : 'he',
+    initialCopy ?? CONSENT_COPY_HE
+  );
+  const schedulerCopy = useBookingSchedulerCopy();
+  const opensInNewTab =
+    initialOpensInNewTab && (!initialLanguage || initialLanguage === language)
+      ? initialOpensInNewTab
+      : schedulerCopy.extras.opensInNewTab;
 
   return (
     <fieldset data-consent-block className="min-w-0 space-y-3 border-0 p-0">

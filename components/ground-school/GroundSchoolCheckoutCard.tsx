@@ -13,6 +13,7 @@ import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import { GROUND_SCHOOL_COURSE_IDS } from '@/lib/ground-school/constants';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import type { Language } from '@/lib/i18n/languages';
+import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import type { GroundSchoolCourseId } from '@/types';
 import { formatGroundSchoolTuition } from './format-tuition';
@@ -23,6 +24,9 @@ interface GroundSchoolCheckoutCardProps {
   language: Language;
   courseId?: GroundSchoolCourseId;
   onSelectCourse?: (courseId: GroundSchoolCourseId) => void;
+  initialLanguage?: Language;
+  initialConsentCopy?: ConsentCopy;
+  initialOpensInNewTab?: string;
 }
 
 const initialCheckoutState: GroundSchoolStudentValues = {
@@ -38,6 +42,9 @@ export function GroundSchoolCheckoutCard({
   language,
   courseId = 'ppl',
   onSelectCourse,
+  initialLanguage,
+  initialConsentCopy,
+  initialOpensInNewTab,
 }: GroundSchoolCheckoutCardProps) {
   const fieldId = useId();
   const consent = useBookingConsent();
@@ -190,7 +197,12 @@ export function GroundSchoolCheckoutCard({
         <GroundSchoolStudentFields fieldId={fieldId} copy={copy} values={form} onChange={update} />
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
-          <ConsentBlock consent={consent} />
+          <ConsentBlock
+            consent={consent}
+            initialLanguage={initialLanguage}
+            initialCopy={initialConsentCopy}
+            initialOpensInNewTab={initialOpensInNewTab}
+          />
         </div>
 
         {errorMessage && (

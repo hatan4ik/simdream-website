@@ -5,7 +5,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
+import { ContactPageView } from '@/components/contact/ContactPageView';
+import { CrewClubView } from '@/components/crew-club';
+import { GroundSchoolView } from '@/components/ground-school/GroundSchoolView';
 import { NOT_FOUND_COPY, NotFoundView, notFoundCopyFor } from '@/components/not-found';
+import { OffersPageContent } from '@/components/offers';
 import { FaqPageJsonLd } from '@/components/seo/FaqPageJsonLd';
 import { PageJsonLd } from '@/components/seo/PageJsonLd';
 import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
@@ -22,7 +26,17 @@ import { BIRTHDAY_60M_DISCOUNT_PERCENT, BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/
 import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
 import { LANGUAGES, translations, type Language } from '@/lib/i18n/translations';
+import { setNamespaceFallbackForTests } from '@/lib/i18n/use-namespace-copy';
+import {
+  getBirthdayExample,
+  getConsumerTrackSavingPercent,
+  getDaytimePromotion,
+  getGiftCardRange,
+  getProTrackSavingRange,
+  getSaluteHeroesOffer,
+} from '@/lib/offers/offers-data';
 import {
   CANCELLATION_FEE_CAP_ILS, CANCELLATION_FEE_PERCENT, FREE_RESCHEDULE_NOTICE_HOURS,
   MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS, REFUND_LEISURE_MIN_NON_REST_DAYS, REFUND_WINDOW_DAYS,
@@ -706,5 +720,100 @@ describe('the not-found page copy & markup', () => {
 
   it('falls back to English for an unknown language', () => {
     expect(notFoundCopyFor('xx' as Language)).toBe(NOT_FOUND_COPY.en);
+  });
+});
+
+describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
+  const readNsJson = (namespace: string, language: Language): unknown => {
+    try {
+      return JSON.parse(
+        readFileSync(path.join(REPO_ROOT, 'public', 'data', 'i18n', 'ns', namespace, `${language}.json`), 'utf8')
+      );
+    } catch {
+      return JSON.parse(readFileSync(path.join(REPO_ROOT, 'public', 'data', 'i18n', 'ns', namespace, 'en.json'), 'utf8'));
+    }
+  };
+
+  it('loads localized ground-school, crew-club, points-guide, offers, contact, legal-consent, and booking-scheduler slices and SSR-renders zero Hebrew for non-Hebrew locales', async () => {
+    const [enGroundSchool, enConsent, enScheduler, enCrewClub, enPointsGuide, ruOffers, enContact] =
+      await Promise.all([
+        getServerNamespaceCopy('ground-school', 'en'),
+        getServerNamespaceCopy('legal-consent', 'en'),
+        getServerNamespaceCopy('booking-scheduler', 'en'),
+        getServerNamespaceCopy('crew-club', 'en'),
+        getServerNamespaceCopy('points-guide', 'en'),
+        getServerNamespaceCopy('offers', 'ru'),
+        getServerNamespaceCopy('contact', 'en'),
+      ]);
+
+    expect(enGroundSchool.heroTitle).toBe('FAA Private Pilot Ground School & Knowledge Test Preparation');
+    expect(JSON.stringify(enGroundSchool)).not.toMatch(HEBREW_RE);
+    expect(JSON.stringify(enConsent)).not.toMatch(HEBREW_RE);
+    expect(enScheduler.extras.opensInNewTab).not.toMatch(HEBREW_RE);
+    expect(enCrewClub.heroTitle).toBe('SimDream Crew Club');
+    expect(JSON.stringify(enCrewClub)).not.toMatch(HEBREW_RE);
+    expect(JSON.stringify(enPointsGuide)).not.toMatch(HEBREW_RE);
+    expect(ruOffers.page.heroTitle).toBe('Акции и привилегии');
+    expect(JSON.stringify(ruOffers)).not.toMatch(HEBREW_RE);
+    expect(enContact.minAgeLabel).toBe('MINIMUM PILOT AGE');
+    expect(JSON.stringify(enContact)).not.toMatch(HEBREW_RE);
+
+    setNamespaceFallbackForTests(null);
+    try {
+      const groundSchoolHtml = renderInLanguage(
+        'en',
+        React.createElement(GroundSchoolView, {
+          initialLanguage: 'en',
+          initialCopy: enGroundSchool,
+          initialConsentCopy: enConsent,
+          initialOpensInNewTab: enScheduler.extras.opensInNewTab,
+        })
+      );
+      const gsH1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(groundSchoolHtml)?.[1] ?? '';
+      expect(gsH1).toContain('FAA Private Pilot Ground School &amp; Knowledge Test Preparation');
+      expect(groundSchoolHtml).not.toMatch(HEBREW_RE);
+
+      const crewClubHtml = renderInLanguage(
+        'en',
+        React.createElement(CrewClubView, {
+          initialLanguage: 'en',
+          initialCopy: enCrewClub,
+          initialPointsGuideCopy: enPointsGuide,
+        })
+      );
+      expect(crewClubHtml).toContain('SimDream Crew Club');
+      expect(crewClubHtml).not.toMatch(HEBREW_RE);
+
+      const proRange = getProTrackSavingRange();
+      const offersHtml = renderInLanguage(
+        'ru',
+        React.createElement(OffersPageContent, {
+          initialLanguage: 'ru',
+          initialNamespaceCopy: ruOffers,
+          birthdayExample: getBirthdayExample(),
+          saluteHeroesOffer: getSaluteHeroesOffer(),
+          daytimePromo: getDaytimePromotion(),
+          giftCardRange: getGiftCardRange(),
+          consumerTrackSavingPercent: getConsumerTrackSavingPercent(),
+          proTrackSavingMinPercent: proRange.minPercent,
+          proTrackSavingMaxPercent: proRange.maxPercent,
+        })
+      );
+      expect(offersHtml).toContain('Акции и привилегии');
+      expect(offersHtml).not.toMatch(HEBREW_RE);
+
+      const contactHtml = renderInLanguage(
+        'en',
+        React.createElement(ContactPageView, {
+          initialLanguage: 'en',
+          initialCopy: enContact,
+        })
+      );
+      expect(contactHtml).toContain('MINIMUM PILOT AGE');
+      expect(contactHtml).toContain('Dynamic Google Maps Arrival Calculator');
+      expect(contactHtml).not.toMatch(HEBREW_RE);
+    } finally {
+      setNamespaceFallbackForTests((namespace, language) => readNsJson(namespace, language) as never);
+    }
   });
 });

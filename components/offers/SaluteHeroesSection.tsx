@@ -22,6 +22,7 @@ import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { fillTemplate, formatWholeIls } from '@/lib/utils';
 import type { SaluteHeroesOffer } from '@/lib/offers/offers-data';
+import type { OffersNamespaceCopy } from '@/lib/offers/offers-copy';
 import { OFFERS_NAMESPACE_COPY_HE } from '@/lib/offers/offers-he';
 import type { SaluteHeroesGroupId } from '@/lib/offers/salute-heroes-copy';
 
@@ -40,15 +41,22 @@ const GROUP_ICONS: Record<SaluteHeroesGroupId, IconComponent> = {
 interface SaluteHeroesSectionProps {
   language: Language;
   offer: SaluteHeroesOffer;
+  copy?: OffersNamespaceCopy['saluteHeroes'];
 }
 
 /**
  * Full-width "Saluting Our Heroes" (`BRAVO15`) section on `/offers`.
  * Strictly scoped to the 90-minute Captains' Challenge (`pkg-ultimate-90`) from the registry.
  */
-export function SaluteHeroesSection({ language, offer }: SaluteHeroesSectionProps) {
+export function SaluteHeroesSection({ language, offer, copy: providedCopy }: SaluteHeroesSectionProps) {
   const localHref = useLocalizedInternalHref();
-  const copy = useNamespaceCopyForLanguage('offers', language, 'he', OFFERS_NAMESPACE_COPY_HE).saluteHeroes;
+  const fallbackNamespace = useNamespaceCopyForLanguage(
+    'offers',
+    language,
+    providedCopy ? undefined : 'he',
+    providedCopy ? { ...OFFERS_NAMESPACE_COPY_HE, saluteHeroes: providedCopy } : OFFERS_NAMESPACE_COPY_HE
+  );
+  const copy = providedCopy ?? fallbackNamespace.saluteHeroes;
   const { copied, copy: copyToClipboard } = useCopyToClipboard();
 
   const templateValues = {

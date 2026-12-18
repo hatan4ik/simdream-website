@@ -21,7 +21,14 @@ type ServerCopyNamespace =
   | 'about'
   | 'fear-of-flying'
   | 'experiences'
-  | 'hero-spotlight';
+  | 'hero-spotlight'
+  | 'ground-school'
+  | 'crew-club'
+  | 'points-guide'
+  | 'offers'
+  | 'contact'
+  | 'legal-consent'
+  | 'booking-scheduler';
 
 // Capture the repo-relative static namespace root once at module load.
 const PUBLIC_NAMESPACE_DIR = path.join(process.cwd(), 'public', 'data', 'i18n', 'ns');
