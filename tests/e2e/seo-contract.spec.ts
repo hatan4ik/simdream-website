@@ -26,7 +26,7 @@ async function readJsonLd(page: import('@playwright/test').Page): Promise<JsonLd
 }
 
 test.describe('blog article structured data', () => {
-  test('BlogPosting names a Person author without invented dateModified and BreadcrumbList follows Home → Blog → article in Hebrew', async ({
+  test('BlogPosting names an E-E-A-T Organization/Person author without invented dateModified and BreadcrumbList follows Home → Blog → article in Hebrew', async ({
     page,
   }) => {
     await page.goto(blogPostPath(post.slug));
@@ -39,10 +39,10 @@ test.describe('blog article structured data', () => {
     if (post.dateModified) expect(posting!.dateModified).toBe(post.dateModified);
     else expect(posting).not.toHaveProperty('dateModified');
 
-    const person = posting!.author as JsonLd;
-    expect(person['@type']).toBe('Person');
-    expect(person.name).toBe(author.nameHe);
-    expect(person.sameAs).toEqual([...author.sameAs]);
+    const authorNode = posting!.author as JsonLd;
+    expect(authorNode['@type']).toBe(author.id === 'simdream-captains' ? 'Organization' : 'Person');
+    expect(authorNode.name).toBe(author.nameHe);
+    expect(authorNode.sameAs).toEqual([...author.sameAs]);
     // The visible byline and the schema come from the same registry entry.
     await expect(page.getByText(author.nameHe, { exact: true })).toBeVisible();
 
