@@ -24,28 +24,35 @@ export function BookingStepper({ isNoiseFreeBooking, currentStep, onSelectStep }
   const visibleSteps = stepsFor(twoStepMode);
   return (
     <div className="max-w-3xl mx-auto">
-      <div
-        className={`grid ${
+      <ol
+        className={`grid list-none p-0 m-0 ${
           twoStepMode ? 'grid-cols-2' : 'grid-cols-3'
         } gap-2 text-center text-xs font-mono font-semibold`}
       >
-        {visibleSteps.map((item, idx) => (
-          <button
-            key={item.step}
-            type="button"
-            onClick={() => item.step < currentStep && onSelectStep(item.step)}
-            className={`py-2 border-b-2 transition-colors ${
-              currentStep === item.step
-                ? 'border-sky-400 text-sky-400 font-bold'
-                : currentStep > item.step
-                ? 'border-emerald-500 text-emerald-400'
-                : 'border-slate-800 text-slate-400'
-            }`}
-          >
-            {`${idx + 1}. ${stripStepPrefix(t.booking[item.labelKey])}`}
-          </button>
-        ))}
-      </div>
+        {visibleSteps.map((item, idx) => {
+          const isCurrent = currentStep === item.step;
+          const canJump = item.step < currentStep;
+          return (
+            <li key={item.step}>
+              <button
+                type="button"
+                aria-current={isCurrent ? 'step' : undefined}
+                disabled={!canJump}
+                onClick={() => canJump && onSelectStep(item.step)}
+                className={`w-full py-2 border-b-2 transition-colors ${
+                  isCurrent
+                    ? 'border-sky-400 text-sky-400 font-bold cursor-default'
+                    : canJump
+                    ? 'border-emerald-500 text-emerald-400 cursor-pointer hover:text-emerald-300'
+                    : 'border-slate-800 text-slate-400 cursor-default'
+                }`}
+              >
+                {`${idx + 1}. ${stripStepPrefix(t.booking[item.labelKey])}`}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

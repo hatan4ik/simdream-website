@@ -73,7 +73,7 @@ export function DateSlotStep({
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-bold text-white">{t.booking.step2Title}</h1>
+        <h1 tabIndex={-1} className="text-3xl font-bold text-white focus:outline-none">{t.booking.step2Title}</h1>
         <p className="text-slate-400 text-sm">
           {t.booking.step2Subtitle}
         </p>

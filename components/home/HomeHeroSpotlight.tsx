@@ -193,8 +193,8 @@ export function HomeHeroSpotlight({
           />
         ) : (
           <div
-            className="h-full bg-sky-400 motion-safe:transition-[width] motion-safe:duration-300"
-            style={{ width: `${((state.activeIndex + 1) / slides.length) * 100}%` }}
+            className="h-full w-full bg-sky-400 origin-left rtl:origin-right motion-safe:transition-transform motion-safe:duration-300"
+            style={{ transform: `scaleX(${(state.activeIndex + 1) / slides.length})` }}
           />
         )}
       </div>

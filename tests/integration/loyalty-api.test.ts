@@ -550,7 +550,7 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
     expect((await callRaw(postPaid, '/api/wix/loyalty/webhooks/order-paid', await signWh({ eventType: 'ORDER_CANCELED', entity: { id: 'ord-r1', status: 'CANCELED', buyerInfo: { contactId: 'contact-wh-1' } } }))).body).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
     expect((await callRaw(postRev, '/api/wix/loyalty/webhooks/order-reversed', await signWh({ eventType: 'ORDER_PAID', entity: { id: 'ord-r2', paymentStatus: 'PAID', buyerInfo: { contactId: 'contact-wh-1' } } }))).body).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
 
-    // Gift Certificate fulfillment & revocation run even when WIX_LOYALTY_ENABLED=false if Wix is configured
+    // Gift Certificate fulfillment, revocation & promo traceability run even when WIX_LOYALTY_ENABLED=false if Wix is configured
     await loadSharedApp({
       env: {
         ...MANAGED_WIX_TEST_ENV,
@@ -560,7 +560,12 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       },
     });
     const gcWix = createWixMockRouter({
-      inMemoryCms: [],
+      inMemoryCms: [
+        {
+          id: 'promo-flag-off-1',
+          data: { orderId: 'ord-gc-flag-off-1', instrumentKind: 'PROMO_COUPON', status: 'REDEEMED', code: 'SAVE15' },
+        },
+      ],
       couponsCreate: { id: 'cpn-gc-flag-off-1' },
       routes: [{ match: '/stores/v2/coupons/cpn-gc-flag-off-1', method: 'PATCH', handle: {} }],
     });
@@ -585,6 +590,7 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
     const gcRevRes = await callRaw(postRev, '/api/wix/loyalty/webhooks/order-reversed', gcRevBody, await signCliOrderWebhook(gcRevBody, CLAIM_SECRET, nowSec));
     expect(gcRevRes).toMatchObject({ status: 200, body: { action: 'loyalty-disabled', restoredIls: 0, revokedIls: 0 } });
     expect(gcWix.callsFor('/stores/v2/coupons/cpn-gc-flag-off-1', 'PATCH')).toHaveLength(1);
+    expect(gcWix.cmsStore.find((row) => row.id === 'promo-flag-off-1')?.data.status).toBe('REVERSED');
   });
 
   it('POST /api/wix/loyalty/reconcile-holds handles cron (200/400/401), member own-contactId scoping, tx-503 fail-closed, and upstream 503', async () => {

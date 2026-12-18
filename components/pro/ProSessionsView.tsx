@@ -162,7 +162,10 @@ export function ProSessionsView({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-300 transition-colors"
                     >
-                      <span>{copy.officialServicePage}</span>
+                      <span>
+                        {copy.officialServicePage}
+                        <span className="sr-only"> — {pkg.title}</span>
+                      </span>
                       <ExternalLink className="w-3.5 h-3.5 text-amber-400/80" />
                     </a>
                   </div>

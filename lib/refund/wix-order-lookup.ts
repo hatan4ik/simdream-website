@@ -272,7 +272,7 @@ export async function lookupWixOrderForRefund(
     const alreadyRefundedIls = Math.round(refunded * 100) / 100;
     const paidIls = Math.max(0, Math.round((grossPaid - refunded) * 100) / 100);
     const alreadyCanceled = orderStatus === 'CANCELED' || orderStatus === 'CANCELLED' || paymentStatus === 'FULLY_REFUNDED';
-    if (grossPaid <= 0 && !alreadyCanceled) return { status: 'not_found' };
+    if (grossPaid <= 0 && paymentStatus !== 'PAID' && !alreadyCanceled) return { status: 'not_found' };
 
     const sessionInfo = await resolveSessionFromOrder(match.lineItems);
     const detectedProductKind = detectProductKind(match.lineItems, sessionInfo.serviceId);

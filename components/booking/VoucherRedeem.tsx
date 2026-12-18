@@ -81,6 +81,7 @@ export function VoucherRedeem({
     : undefined;
   const isGiftCardEntry = canUseWixNativeCheckout && wixCheckoutCodeKind === 'gift-card';
   const couponTabDisabled = birthdayCouponBlocked || isCouponApplied;
+  const resolvedInputId = inputId ?? `${formId}-voucher-code`;
   const errorId = `${formId}-voucher-error`;
   const kindBase = compact ? CODE_KIND_COMPACT : CODE_KIND_BASE;
 
@@ -88,7 +89,7 @@ export function VoucherRedeem({
     <div className={compact ? 'pt-2 space-y-2' : 'p-4 rounded-xl border border-sky-500/30 bg-slate-950/60 space-y-3'}>
       <div className="flex items-center justify-between gap-3">
         <label
-          htmlFor={inputId}
+          htmlFor={resolvedInputId}
           className={
             compact
               ? 'text-xs font-medium text-slate-300 flex items-center gap-1 min-w-0'
@@ -208,10 +209,11 @@ export function VoucherRedeem({
           )}
           <div className={compact ? 'flex gap-1.5' : 'flex gap-2'}>
             <input
-              id={inputId}
+              id={resolvedInputId}
               name="voucherCode"
               data-testid="booking-promo-input"
               type="text"
+              autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -252,7 +254,7 @@ export function VoucherRedeem({
         </p>
       )}
       {voucherSuccess && (
-        <p className="text-xs text-emerald-400 font-mono">
+        <p role="status" aria-live="polite" className="text-xs text-emerald-400 font-mono">
           {voucherSuccess}
         </p>
       )}

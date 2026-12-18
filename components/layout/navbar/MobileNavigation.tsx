@@ -35,7 +35,6 @@ export function MobileNavigation({ links, aboutLinks, pathname, menu }: MobileNa
     <div
       id="mobile-navigation"
       data-mobile-navigation
-      aria-label={t.nav.openMenu}
       className="xl:hidden absolute inset-x-0 top-full z-[70] max-h-[calc(100svh-8rem)] overflow-y-auto overscroll-contain border-t border-slate-700 bg-slate-950/98 px-4 pt-3 pb-safe-area-4 space-y-3 shadow-2xl backdrop-blur-xl"
     >
       <div className="rounded-xl border border-sky-500/20 bg-sky-500/5">

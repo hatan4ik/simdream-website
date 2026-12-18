@@ -158,6 +158,18 @@ describe('audit gate', () => {
     expect(result.ok).toBe(false);
     expect(result.blocking).toEqual(['high GHSA-dddd-dddd-dddd wix-apps/sim-dream-birthday-pricing:tar: tar problem']);
   });
+
+  it('fails closed when npm audit returns an error envelope or omits vulnerabilities', () => {
+    expect(() =>
+      mergeAuditReports([{ label: 'root', report: { error: { code: 'ENOAUDIT', summary: 'registry error' } } }])
+    ).toThrow(/npm audit \(root\) failed: registry error/);
+    expect(() =>
+      mergeAuditReports([{ label: 'root', report: { message: 'offline' } }])
+    ).toThrow(/npm audit \(root\) failed: offline/);
+    expect(() =>
+      mergeAuditReports([{ label: 'root', report: null }])
+    ).toThrow(/npm audit \(root\) failed: missing vulnerabilities object/);
+  });
 });
 
 // ---------------------------------------------------------------------------

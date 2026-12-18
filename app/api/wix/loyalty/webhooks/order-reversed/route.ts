@@ -1,6 +1,7 @@
 import { revokeGiftCertificateOrderReversed } from '@/lib/wix/gift-certificate-fulfillment';
 import { reverseOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import { handleLoyaltyOrderWebhook } from '@/lib/wix/loyalty-webhooks';
+import { recordOrderReversedTraceability } from '@/lib/wix/promo-traceability-orders';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,7 @@ export function POST(request: Request) {
     handle: async (event, opts) => {
       if (!opts.loyaltyEnabled) {
         await revokeGiftCertificateOrderReversed(event);
+        await recordOrderReversedTraceability(event);
         return { action: 'loyalty-disabled', restoredIls: 0, revokedIls: 0 };
       }
       return reverseOrderLoyalty(event, opts);

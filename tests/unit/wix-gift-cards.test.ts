@@ -673,10 +673,35 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
 
     const secondRec = await fulfillGiftCertificateOrderPaid(recEvent, new Date('2026-12-17T00:05:00Z'));
     expect(secondRec[0]).toMatchObject({ couponId: 'recovered-cpn-1', alreadyIssued: true, emailDelivered: true });
-    expect(String(recWix.cmsStore[0]?.data.notes)).toContain('emailSent:1');
+    const retryNotes = String(recWix.cmsStore[0]?.data.notes);
+    expect(retryNotes).toContain('emailSent:1');
+    expect(retryNotes.split('couponId:recovered-cpn-1')).toHaveLength(2);
     const callsBeforeThird = mailSpy.mock.calls.length;
     expect((await fulfillGiftCertificateOrderPaid(recEvent, new Date('2026-12-17T00:10:00Z')))[0]).toMatchObject({ alreadyIssued: true, emailDelivered: false });
     expect(mailSpy.mock.calls.length).toBe(callsBeforeThird);
+
+    // Delayed order_paid against existing REVERSED or REDEEMED rows (even without emailSent:1) sends 0 emails & preserves status
+    for (const terminalStatus of ['REVERSED', 'REDEEMED'] as const) {
+      mailSpy.mockClear();
+      const terminalOrderId = `ord-stale-${terminalStatus.toLowerCase()}`;
+      const terminalWix = createWixMockRouter({
+        inMemoryCms: [{
+          id: `giftcert_${terminalOrderId}_0_0`,
+          data: {
+            orderId: terminalOrderId,
+            instrumentKind: 'GIFT_CERTIFICATE',
+            status: terminalStatus,
+            code: 'SDGC-60-TERM1234',
+            notes: 'couponId:cpn-term;pkg:pkg-captain-60;dur:60;expiresAt:2028-12-17T21:59:59.000Z',
+          },
+        }],
+      });
+      const staleRes = await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: terminalOrderId }), CERT_NOW);
+      expect(staleRes[0]).toMatchObject({ orderId: terminalOrderId, code: 'SDGC-60-TERM1234', alreadyIssued: true, emailDelivered: false });
+      expect(mailSpy).not.toHaveBeenCalled();
+      expect(terminalWix.cmsStore[0]?.data.status).toBe(terminalStatus);
+      expect(terminalWix.callsFor('/wix-data/v2/items/save')).toHaveLength(0);
+    }
 
     // Cross-order duplicate collision (with random-fallback code when no HMAC secret is set) retries next suffix and succeeds on attempt 2
     vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
@@ -784,6 +809,8 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     });
     expect(await revokeGiftCertificateOrderReversed(makeCertEvent({ orderId: 'ord-rev-404' }))).toBe(1);
     expect(wix404.cmsStore[0]?.data.status).toBe('REVERSED');
+    expect(String(wix404.cmsStore[0]?.data.notes)).toContain('revokedByOrderReversal');
+    expect(String(wix404.cmsStore[0]?.data.notes).split('couponId:c-missing')).toHaveLength(2);
 
     // PATCH 500 throws WixUpstreamError and preserves ISSUED status
     const wix500 = createWixMockRouter({

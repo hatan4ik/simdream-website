@@ -520,6 +520,8 @@ describe('Wix order lookup adapter, SSR ReviewStep & 7-locale copy hygiene', () 
     expect((await lookupWithOrder({}, { date: '2026-12-02' })).result).toEqual({ status: 'not_found' });
     expect((await lookupWithOrder({}, { email: 'attacker@example.com' })).result).toEqual({ status: 'not_found' });
     expect((await lookupWithOrder({ number: '10055', paymentStatus: 'NOT_PAID', balanceSummary: { paid: { amount: '0' }, refunded: { amount: '0' } }, priceSummary: { total: { amount: '690' } } })).result).toEqual({ status: 'not_found' });
+    expect((await lookupWithOrder({ number: '10056', paymentStatus: 'NOT_PAID', balanceSummary: { paid: { amount: '0' }, refunded: { amount: '0' } }, priceSummary: { total: { amount: '0' } } })).result).toEqual({ status: 'not_found' });
+    expect((await lookupWithOrder({ number: '10057', paymentStatus: 'PAID', balanceSummary: { paid: { amount: '0' }, refunded: { amount: '0' } }, priceSummary: { total: { amount: '0' } }, lineItems: [{ catalogReference: { catalogItemId: WIX_SERVICE_IDS['pkg-captain-60'] } }] })).result).toMatchObject({ status: 'matched', orderNumber: '10057', paidIls: 0, alreadyCanceled: false, detectedProductKind: 'flight' });
     expect((await lookupWithOrder({ number: '10105' }, { fetchError: new Error('Wix eCom 502') })).result).toEqual({ status: 'unavailable' });
 
     // Product detection matrix (gift card, gift cert UUID & name, subscription, PPL/IFR/CPL Ground School, mixed cart, add-on skip + partial refund, live bookingId + PRO slot fallbacks, Staging PRO 3x90)

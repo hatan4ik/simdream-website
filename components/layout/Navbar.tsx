@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { useLanguage } from '@/lib/i18n/language-context';
+import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import { stripLocalePrefix } from '@/lib/i18n/locale-routing';
 import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
@@ -20,6 +20,16 @@ import {
   useNavbarMenus,
 } from './navbar/index';
 import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
+
+const PRIMARY_NAV_LABELS: Readonly<Record<Language, string>> = {
+  he: 'ניווט ראשי',
+  en: 'Primary navigation',
+  ru: 'Основная навигация',
+  fr: 'Navigation principale',
+  ar: 'التنقل الرئيسي',
+  es: 'Navegación principal',
+  de: 'Hauptnavigation',
+};
 
 /**
  * A compact, Apple-inspired navigation model: clear categories with a full-width detail
@@ -60,7 +70,8 @@ export function Navbar() {
     <nav
       ref={menus.navbarRef}
       data-site-navbar
-      className="sticky top-0 z-50 relative bg-slate-950/85 backdrop-blur-lg border-b border-slate-800/80"
+      aria-label={PRIMARY_NAV_LABELS[language] ?? PRIMARY_NAV_LABELS.en}
+      className="relative bg-slate-950/85 backdrop-blur-lg border-b border-slate-800/80"
       onMouseLeave={menus.desktop.onPointerExit}
     >
       {/* Same 80rem column as the utility bar and the page content, so on a wide Mac screen the logo,
@@ -73,7 +84,7 @@ export function Navbar() {
               long short Book label): it scales down proportionally instead of pushing the menu
               trigger off screen. With room to spare nothing changes, so no layout shifts by a pixel. */}
           <Link href={localHref('/')} className="flex items-center group min-w-0 shrink">
-            <BrandLogo className="h-6 sm:h-7 w-auto min-w-0 object-contain group-hover:opacity-90 transition-opacity" priority />
+            <BrandLogo className="h-6 sm:h-7 w-auto min-w-0 object-contain group-hover:opacity-90 transition-opacity" />
           </Link>
 
           <DesktopNavTriggers groups={navigationGroups} pathname={normalizedPathname} menu={menus.desktop} />

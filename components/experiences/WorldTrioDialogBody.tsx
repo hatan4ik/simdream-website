@@ -78,7 +78,7 @@ export function WorldTrioDialogBody({
         lightDismiss(event);
       }}
     >
-      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-3xl max-h-[88dvh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-800 px-5 sm:px-6 py-4 shrink-0">
           <div className="space-y-1 min-w-0">
@@ -115,7 +115,7 @@ export function WorldTrioDialogBody({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-5 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 py-5 space-y-5">
           {!experiencesCopy || !routesCopy ? (
             <div className="space-y-4" aria-busy="true" data-world-trio-loading>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

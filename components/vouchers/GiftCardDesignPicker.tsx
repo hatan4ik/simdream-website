@@ -23,7 +23,7 @@ export function GiftCardDesignPicker({
   onChange,
   label,
 }: GiftCardDesignPickerProps) {
-  const { t } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const designRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const selected = getGiftCardDesign(selectedDesignId);
 
@@ -34,7 +34,7 @@ export function GiftCardDesignPicker({
   };
 
   return (
-    <div className="w-full" aria-label={label}>
+    <div className="w-full">
       {/* The art is one shared canvas with the whole card centred on it (see GIFT_CARD_ART), so it
           is shown uncropped at its natural proportions on every screen. The name sits beside the
           swatches below; a caption over the card would cover its tagline. */}
@@ -81,10 +81,17 @@ export function GiftCardDesignPicker({
                 title={t.vouchers[design.nameKey]}
                 onClick={() => onChange(design.id)}
                 onKeyDown={(event) => {
-                  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                  const horizontalStep = isRTL ? -1 : 1;
+                  if (event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    chooseAt(index + horizontalStep);
+                  } else if (event.key === 'ArrowLeft') {
+                    event.preventDefault();
+                    chooseAt(index - horizontalStep);
+                  } else if (event.key === 'ArrowDown') {
                     event.preventDefault();
                     chooseAt(index + 1);
-                  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                  } else if (event.key === 'ArrowUp') {
                     event.preventDefault();
                     chooseAt(index - 1);
                   } else if (event.key === 'Home') {

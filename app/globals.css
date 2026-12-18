@@ -853,9 +853,13 @@ html[data-ui="brand"] :is(input:not([type="checkbox"]):not([type="radio"]), text
   color: #0f172a;
   border-color: #cbd5e1;
 }
-html[data-ui="brand"] :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus {
+:is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible {
+  outline: 2px solid #56b9e9;
+  outline-offset: 2px;
+}
+html[data-ui="brand"] :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible {
   border-color: #1a87b4;
-  outline: 2px solid rgba(26, 135, 180, 0.2);
+  outline-color: #136c91;
 }
 
 /* ==========================================================================
@@ -1153,7 +1157,7 @@ html[data-look="studio"] .sd-bc {
   margin-bottom: 0.5rem;
 }
 .sd-bc:hover .sd-bc-t { color: var(--sd-bc-link); }
-.sd-bc-t a:focus { outline: none; text-decoration: underline; }
+.sd-bc-t a:focus-visible { outline: 2px solid var(--sd-bc-link); outline-offset: 2px; border-radius: 0.25rem; text-decoration: underline; }
 .sd-bc-x {
   font-size: 0.875rem;
   line-height: 1.625;
