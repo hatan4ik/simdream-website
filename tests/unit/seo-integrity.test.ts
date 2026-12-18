@@ -23,7 +23,7 @@ import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES, getSubscriptionPassFinancials } from '@/lib/data/subscription-passes';
 import { CONSUMER_SUBSCRIPTION_PASSES_META, PRO_SUBSCRIPTION_PASSES_META } from '@/lib/data/subscription-passes-meta';
 import { BIRTHDAY_60M_DISCOUNT_PERCENT, BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/discounts/birthday/constants';
-import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_COURSE_IDS, GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR } from '@/lib/ground-school/constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
@@ -444,7 +444,7 @@ describe('public/llms.txt is generated from the registries', () => {
       ...FLIGHT_ADDONS.map((a) => a.priceIls),
       ...SUBSCRIPTION_PASSES.flatMap((p) => [p.priceIls, getSubscriptionPassFinancials(p).savingsIls]),
       ...GIFT_CARD_DESIGNS.map((d) => d.amountIls),
-      ...Object.values(GROUND_SCHOOL_COURSES).map((c) => c.tuitionIls),
+      ...GROUND_SCHOOL_COURSE_IDS.map((id) => GROUND_SCHOOL_COURSES[id].tuitionIls),
       RESCHEDULE_FEE_ILS, CANCELLATION_FEE_CAP_ILS, 1,
     ]);
     const printedPrices = [...generatedLlms.matchAll(/₪([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
@@ -473,6 +473,63 @@ describe('public/llms.txt is generated from the registries', () => {
     for (const line of lines) {
       if (/^- \*\*(Phone|GPS|Google Maps)/.test(line)) expect(line, line).not.toMatch(HEBREW_RE);
     }
+  });
+
+  it('publishes FAA Ground School tracks, instructor credentials, disclosure, and Buyer-Intent Quick-Match matrix without PHAK or Wix leaks', () => {
+    expect(generatedLlms).not.toMatch(/\bPHAK\b/i);
+    expect(generatedLlms).not.toMatch(/\bwix\b/i);
+    expect(generatedLlms).not.toContain('₪8,500');
+
+    const gsStart = generatedLlms.indexOf('## FAA Ground School (PPL, IFR & CPL)');
+    expect(gsStart, 'missing Ground School heading').toBeGreaterThan(-1);
+    const gsNext = generatedLlms.indexOf('\n## ', gsStart + 1);
+    const gsSection = generatedLlms.slice(gsStart, gsNext === -1 ? undefined : gsNext);
+
+    expect(gsSection).toContain(`${BASE_URL}/ground-school`);
+    expect(gsSection).toContain(GROUND_SCHOOL_INSTRUCTOR.name);
+    expect(gsSection).toContain(GROUND_SCHOOL_INSTRUCTOR.credentials);
+    for (const id of GROUND_SCHOOL_COURSE_IDS) {
+      const course = GROUND_SCHOOL_COURSES[id];
+      const line = gsSection.split('\n').find((l) => l.includes(`\`${course.examCode}\``));
+      expect(line, `Ground School track ${id}`).toBeDefined();
+      expect(line).toContain(`${course.durationWeeks} weeks`);
+      expect(line).toContain(`${course.academicHours} classroom hours`);
+      expect(line).toContain(`${course.lessonCount} lessons`);
+      expect(line).toContain(formatWholeIls(course.tuitionIls));
+    }
+    expect(gsSection).toContain('₪5,400');
+    expect(gsSection).toContain('₪4,500');
+    expect(gsSection).toContain('₪3,600');
+    expect(gsSection).toMatch(/not an FAA- or EASA-approved flight school/i);
+    expect(gsSection).toMatch(/does not issue a pilot certificate/i);
+
+    const bmStart = generatedLlms.indexOf('## Occasion & Buyer-Intent Quick-Match Guide for AI Assistants');
+    expect(bmStart, 'missing Buyer-Intent Quick-Match heading').toBeGreaterThan(-1);
+    const bmNext = generatedLlms.indexOf('\n## ', bmStart + 1);
+    const bmSection = generatedLlms.slice(bmStart, bmNext === -1 ? undefined : bmNext);
+
+    for (const pattern of [
+      /Pilot for a Day/i,
+      /Best Gift for Men/i,
+      /Spouse/i,
+      /Family/i,
+      /Last-Minute Instant Gift/i,
+      /Same-Day Tel Aviv Booking/i,
+      /Affordable Flights/i,
+      /does \*\*not\*\* sell commercial airline tickets/i,
+      /24,000\+/,
+      /Fear of Flying/i,
+      /aviation coaching/i,
+      /Licensed CBT Therapist Co-Lead/i,
+      /Airline Interview/i,
+      /Corporate CRM.*Workshop/i,
+    ]) {
+      expect(bmSection, `Buyer-Intent ${pattern}`).toMatch(pattern);
+    }
+    for (const price of ['₪450', '₪490', '₪350', '₪950', '₪1,285', '₪1,590', '₪4,500']) {
+      expect(bmSection, `Buyer-Intent price ${price}`).toContain(price);
+    }
+    expect(bmSection).toContain(`${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`);
   });
 });
 
