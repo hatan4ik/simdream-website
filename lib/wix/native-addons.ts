@@ -7,8 +7,8 @@
  * records the choice in `bookedAddOns`. That is what blocks the simulator on the Wix
  * calendar for the whole mission, not only for the base session.
  *
- * Add-on ids are shared by the four consumer services; each service has its own
- * add-on groups. Prices and minutes stay in the SimDream registry (`FLIGHT_ADDONS`),
+ * Add-on ids are shared by the five consumer services (plus `clinical` on Fear of Flying);
+ * each service has its own add-on groups. Prices and minutes stay in the SimDream registry (`FLIGHT_ADDONS`),
  * and `tests/unit/wix-catalog.test.ts` fails if the two ever drift apart.
  * Kept free of server and browser imports: the server resolves the slot and the
  * browser creates the booking, and both read this one map.

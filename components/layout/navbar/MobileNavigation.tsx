@@ -76,18 +76,22 @@ export function MobileNavigation({ links, aboutLinks, pathname, menu }: MobileNa
         )}
       </div>
       <div className="space-y-1">
-        {links.map((link) => (
-          <Link
-            key={link.href}
-            href={localHref(link.href)}
-            onClick={() => menu.close()}
-            className={`block min-h-12 px-3 py-3 rounded-xl text-base font-medium ${
-              isNavPathActive(pathname, link.href) ? 'text-sky-400 bg-sky-500/10' : 'text-slate-300 hover:bg-slate-900'
-            }`}
-          >
-            {link.name}
-          </Link>
-        ))}
+        {links.map((link) => {
+          const isActive = isNavPathActive(pathname, link.href);
+          return (
+            <Link
+              key={link.href}
+              href={localHref(link.href)}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => menu.close()}
+              className={`block min-h-12 px-3 py-3 rounded-xl text-base font-medium ${
+                isActive ? 'text-sky-400 bg-sky-500/10' : 'text-slate-300 hover:bg-slate-900'
+              }`}
+            >
+              {link.name}
+            </Link>
+          );
+        })}
       </div>
 
       <MobileAboutGroup links={aboutLinks} menu={menu} />

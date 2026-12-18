@@ -126,6 +126,7 @@ export function WorldTrioPillarsExplainer({
       <div className={`rounded-xl border border-slate-800 bg-slate-950/60 ${cardPad}`}>
         <div className="flex items-center gap-2">
           <span
+            aria-hidden="true"
             className={`flex ${badgeClass} items-center justify-center rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-bold shrink-0`}
           >
             <Check className={checkClass} aria-hidden="true" />
@@ -140,6 +141,7 @@ export function WorldTrioPillarsExplainer({
       <div className={`rounded-xl border border-emerald-500/30 bg-emerald-950/20 ${cardPad}`}>
         <div className="flex items-center gap-2">
           <span
+            aria-hidden="true"
             className={`flex ${badgeClass} items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold shrink-0`}
           >
             +

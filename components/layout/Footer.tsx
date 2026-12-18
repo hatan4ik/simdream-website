@@ -28,6 +28,16 @@ const COMPANY_REG_LABELS: Record<Language, string> = {
   de: 'Reg.-Nr.',
 };
 
+const SOCIAL_CHANNELS_LABELS: Record<Language, string> = {
+  he: 'ערוצי הרשתות החברתיות של SimDream',
+  en: 'SimDream social channels',
+  ru: 'Социальные сети SimDream',
+  fr: 'Réseaux sociaux SimDream',
+  ar: 'قنوات SimDream على الشبكات الاجتماعية',
+  es: 'Redes sociales de SimDream',
+  de: 'Social-Media-Kanäle von SimDream',
+};
+
 export function Footer() {
   const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -61,6 +71,7 @@ export function Footer() {
                   }`}
                 >
                   <span
+                    aria-hidden="true"
                     className={`h-2 w-2 rounded-full shrink-0 ${
                       liveStatus.isOpen ? 'bg-emerald-500' : 'bg-amber-400'
                     }`}
@@ -71,7 +82,7 @@ export function Footer() {
             </div>
 
             {/* Official channels, as on the live site's header. Brand names need no translation. */}
-            <ul className="flex items-center gap-2" aria-label="Sim Dream social channels">
+            <ul className="flex items-center gap-2" aria-label={SOCIAL_CHANNELS_LABELS[language] ?? SOCIAL_CHANNELS_LABELS.en}>
               {SOCIAL_CHANNELS.map(({ name, href, icon: Icon, iconClassName, hoverClassName }) => (
                 <li key={name}>
                   <a
@@ -177,13 +188,13 @@ export function Footer() {
               </li>
               <li>
                 <Link href={localHref('/rules')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
-                  <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                  <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
                   <span>{t.footer.termsRules}</span>
                 </Link>
               </li>
               <li>
                 <Link href={localHref('/privacy-policy')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
                   <span>{t.footer.privacyPolicy}</span>
                 </Link>
               </li>
@@ -208,7 +219,7 @@ export function Footer() {
             </h2>
             <ul className="space-y-3 text-sm leading-relaxed">
               <li className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-sky-400 shrink-0 mt-1" />
+                <MapPin className="w-4 h-4 text-sky-400 shrink-0 mt-1" aria-hidden="true" />
                 <a
                   href={FACILITY_INFO.googleMapsUrl}
                   target="_blank"
@@ -221,7 +232,7 @@ export function Footer() {
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-sky-400 shrink-0" />
+                <Phone className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
                 <a
                   href={FACILITY_INFO.contact.phoneHref}
                   dir="ltr"
@@ -231,7 +242,7 @@ export function Footer() {
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-sky-400 shrink-0" />
+                <Mail className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
                 <a
                   href={FACILITY_INFO.contact.emailHref}
                   dir="ltr"
@@ -241,7 +252,7 @@ export function Footer() {
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-sky-400 shrink-0" />
+                <Clock className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
                 <p className="font-mono tabular-nums text-xs sm:text-sm"><BidiText text={t.footer.hoursWeek} /></p>
               </li>
             </ul>

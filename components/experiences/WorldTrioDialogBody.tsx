@@ -250,7 +250,10 @@ export function WorldTrioDialogBody({
               data-button-variant="secondary"
               className={buttonClassName('secondary', 'sm', 'w-full sm:w-auto')}
             >
-              <span>{modalCopy.openFullGuide}</span>
+              <span>
+                {modalCopy.openFullGuide}
+                <span className="sr-only"> {modalCopy.opensInNewTab}</span>
+              </span>
               <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </a>
           ) : (

@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { daylightSlateOverrides, slateFillClasses, uncoveredSlateFills } from './_support/daylight-slate';
+import {
+  daylightSlateOverrides,
+  daylightTintedOverrides,
+  slateFillClasses,
+  tintedDaylightClasses,
+  uncoveredSlateFills,
+} from './_support/daylight-slate';
 import { literalTexts, parseSource, REPO_ROOT, sourceFiles } from './_support/source';
 
 /**
@@ -136,6 +142,38 @@ describe('Brand Daylight covers every slate fill the application uses', () => {
       expect(used.has(className), `${className} is no longer used: remove it from ALLOWED_UNCOVERED`).toBe(true);
       expect(uncovered.has(className), `${className} now has a daylight override: remove it from ALLOWED_UNCOVERED`).toBe(true);
     }
+  });
+});
+
+describe('Brand Daylight covers dark red panels and pale tinted text classes', () => {
+  const usedTinted = new Map<string, string[]>();
+  for (const file of sourceFiles('app', 'components')) {
+    const relative = path.relative(REPO_ROOT, file);
+    for (const text of literalTexts(parseSource(file))) {
+      for (const className of tintedDaylightClasses(text)) {
+        usedTinted.set(className, [...(usedTinted.get(className) ?? []), relative]);
+      }
+    }
+  }
+  const tintedOverrides = daylightTintedOverrides(GLOBALS_CSS);
+
+  it('extracts bg-red-950/* and pale amber/emerald/red text utilities from real source', () => {
+    expect(usedTinted.has('bg-red-950/20')).toBe(true);
+    expect(usedTinted.has('text-amber-100')).toBe(true);
+    expect(usedTinted.has('text-amber-200/90')).toBe(true);
+    expect(usedTinted.has('text-emerald-200/90')).toBe(true);
+    expect(usedTinted.has('text-red-100')).toBe(true);
+  });
+
+  it('has an html[data-ui="brand"] override for every bg-red-950/* and pale tinted text class used in app/ & components/', () => {
+    const missing = [...usedTinted.keys()]
+      .filter((className) => !tintedOverrides.has(className))
+      .sort()
+      .map((className) => `${className}  (${[...new Set(usedTinted.get(className))].join(', ')})`);
+    expect(
+      missing,
+      'Add an html[data-ui="brand"] override in app/globals.css so text and alert panels stay WCAG AA readable in Brand Daylight and Clean Studio'
+    ).toEqual([]);
   });
 });
 

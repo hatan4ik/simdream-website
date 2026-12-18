@@ -79,7 +79,7 @@ export function OrderSummary({
     <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-5 shadow-xl">
       <div className="border-b border-slate-800 pb-4">
         <Badge variant="sky">{t.booking.orderSummary}</Badge>
-        <h3 className="text-xl font-bold text-white mt-2">{missionTitle}</h3>
+        <h2 className="text-xl font-bold text-white mt-2">{missionTitle}</h2>
         <div className="flex flex-wrap items-center gap-2 mt-1.5">
           <bdi
             dir="ltr"
@@ -167,9 +167,9 @@ export function OrderSummary({
                     type="button"
                     onClick={() => onRemoveAddon(addonId)}
                     aria-label={formatBookingTemplate(t.booking.removeAddonAria, { name: addon.name })}
-                    className="p-1 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 transition-colors"
+                    className="inline-flex min-h-6 min-w-6 items-center justify-center p-1.5 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 )}
               </div>

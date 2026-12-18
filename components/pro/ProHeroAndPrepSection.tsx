@@ -27,7 +27,7 @@ export function ProHeroAndPrepSection({
       {/* 1. PROFESSIONAL TRAINING HERO WITH PROMINENT BOOK CTA */}
       <section className="text-center max-w-4xl mx-auto space-y-6 sm:space-y-8">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-xs font-mono text-amber-300 font-bold">
-          <Award className="w-4 h-4 text-amber-400" />
+          <Award className="w-4 h-4 text-amber-400" aria-hidden="true" />
           <span>{copy.heroBadge}</span>
         </div>
 
@@ -62,25 +62,25 @@ export function ProHeroAndPrepSection({
         {/* Trust & Avionics Highlights Bar */}
         <div className="pt-4 grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5 max-w-4xl mx-auto text-start">
           <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
-            <Compass className="w-4 h-4 text-sky-400 shrink-0" />
+            <Compass className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
             <span className="text-xs text-slate-200 font-semibold leading-tight">
               {copy.trustFMC}
             </span>
           </div>
           <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
-            <Users className="w-4 h-4 text-amber-400 shrink-0" />
+            <Users className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
             <span className="text-xs text-slate-200 font-semibold leading-tight">
               {copy.trustMentors}
             </span>
           </div>
           <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
-            <Radio className="w-4 h-4 text-emerald-400 shrink-0" />
+            <Radio className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
             <span className="text-xs text-slate-200 font-semibold leading-tight">
               {copy.trustIOS}
             </span>
           </div>
           <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
             <span className="text-xs text-slate-200 font-semibold leading-tight">
               {copy.trustZeroNoise}
             </span>
@@ -103,7 +103,7 @@ export function ProHeroAndPrepSection({
         {/* Screening Reality Callout Box */}
         <div className="rounded-2xl border border-amber-500/30 bg-slate-900/80 p-6 sm:p-7 flex flex-col sm:flex-row items-start gap-4 sd-panel-lift">
           <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
-            <ShieldCheck className="w-6 h-6" />
+            <ShieldCheck className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
             <h3 className="text-lg font-bold text-white">
@@ -127,7 +127,7 @@ export function ProHeroAndPrepSection({
               >
                 <div className="space-y-3">
                   <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                    <IconComp className="w-5 h-5" />
+                    <IconComp className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
                     {pillar.title}
@@ -166,7 +166,7 @@ export function ProHeroAndPrepSection({
               className={buttonClassName('primary', 'md', 'w-full sm:w-auto')}
             >
               <span className="tabular-nums">{copy.bookDirectCta.replace('{price}', priceForSlug('airline-prep-90-pro'))}</span>
-              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
             </Link>
             <div className="flex flex-wrap items-center gap-2">
               <Link
