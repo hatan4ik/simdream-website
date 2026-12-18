@@ -110,7 +110,10 @@ test.describe('7-language core page SSR metadata, hreflang, OG images & sitemap'
         expect(html, `${c.path} hreflang=${hreflang}`).toContain(`hrefLang="${hreflang}"`);
       }
       expect(html).toContain(`property="og:locale" content="${c.ogLocale}"`);
-      expect(html).toContain('property="og:image" content="https://www.simdream.co.il/media/cockpit/');
+      expect(html).toContain('property="og:image" content="https://www.simdream.co.il/media/og/');
+      expect(html).toContain('property="og:image:type" content="image/jpeg"');
+      expect(html).toContain('property="og:image:width" content="1200"');
+      expect(html).toContain('property="og:image:height" content="630"');
     });
   }
 
