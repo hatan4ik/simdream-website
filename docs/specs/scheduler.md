@@ -113,7 +113,7 @@ Run the repository's checks after changing scheduling or checkout behavior:
 npm run typecheck       # Verify strict TypeScript types
 npm run docs:verify     # Verify SSoT docs and byte budgets
 npm run test:quick      # Fast unit & integration test run with Vitest
-npm run build           # Verify all 58 Next.js production routes (24 page routes + 34 API routes)
+npm run build           # Verify all 59 Next.js production routes (25 page routes + 34 API routes)
 npm run test:all        # Full automated quality framework (see TESTING.md)
 ```
 
