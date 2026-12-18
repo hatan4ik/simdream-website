@@ -305,15 +305,19 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     for (const post of allPosts) expect(BLOG_AUTHORS[getBlogAuthor(post.authorId).id]).toBeDefined();
   });
 
-  it('builds BlogPosting and BreadcrumbList JSON-LD with Person author, publisher, dateModified policy, and locales', () => {
+  it('builds BlogPosting and BreadcrumbList JSON-LD with Organization/Person author, speakable selectors, publisher, dateModified policy, and locales', () => {
     const author = getBlogAuthor(samplePost.authorId);
-    expect(buildBlogPostingJsonLd(samplePost)).toMatchObject({
+    const sampleLd = buildBlogPostingJsonLd(samplePost);
+    expect(sampleLd).toMatchObject({
       '@context': 'https://schema.org', '@type': 'BlogPosting', headline: samplePost.title, description: samplePost.excerpt,
       image: [samplePost.coverImage], datePublished: samplePost.datePublished, inLanguage: 'he-IL',
       mainEntityOfPage: { '@type': 'WebPage', '@id': blogPostCanonicalUrl(samplePost) },
-      author: { '@type': 'Person', name: author.nameHe, alternateName: author.nameEn, jobTitle: author.roleEn, url: author.url, sameAs: [...author.sameAs], worksFor: { '@type': 'Organization', url: FACILITY_INFO.primaryDomain } },
+      author: { '@type': 'Organization', name: author.nameHe, alternateName: author.nameEn, description: author.roleHe, url: author.url, sameAs: [...author.sameAs], parentOrganization: { '@type': 'Organization', url: FACILITY_INFO.primaryDomain } },
       publisher: { '@type': 'Organization', name: 'Sim Dream LTD', logo: { '@type': 'ImageObject', url: `${FACILITY_INFO.primaryDomain}/brand/simdream-logo.png` } },
+      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1'] },
     });
+    expect(sampleLd.author).not.toHaveProperty('jobTitle');
+    expect(sampleLd.author).not.toHaveProperty('worksFor');
     expect(blogPostCanonicalUrl(samplePost)).toBe(`${FACILITY_INFO.primaryDomain}${blogPostPath(samplePost.slug, 'he')}`);
 
     for (const post of allPosts) {
@@ -342,8 +346,18 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     expect(buildBlogPostingJsonLd(enPost)).toMatchObject({
       inLanguage: 'en-US',
       mainEntityOfPage: { '@id': `${FACILITY_INFO.primaryDomain}${blogPostPath(samplePost.slug, 'en')}` },
-      author: { '@type': 'Person', name: edan.nameEn, alternateName: edan.nameHe, description: edan.roleEn },
+      author: { '@type': 'Person', name: edan.nameEn, alternateName: edan.nameHe, jobTitle: edan.roleEn, description: edan.roleEn, worksFor: { '@type': 'Organization', url: FACILITY_INFO.primaryDomain } },
+      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1'] },
     });
+    expect(
+      buildBlogPostingJsonLd({ ...enPost, quickAnswer: 'Summary answer.' }).speakable
+    ).toEqual({ '@type': 'SpeakableSpecification', cssSelector: ['h1', '[data-aeo-summary]'] });
+    expect(
+      buildBlogPostingJsonLd({ ...enPost, faq: [{ question: 'Q?', answer: 'A.' }] }).speakable
+    ).toEqual({ '@type': 'SpeakableSpecification', cssSelector: ['h1', '[data-faq-section]'] });
+    expect(
+      buildBlogPostingJsonLd({ ...enPost, quickAnswer: 'Summary answer.', faq: [{ question: 'Q?', answer: 'A.' }] }).speakable
+    ).toEqual({ '@type': 'SpeakableSpecification', cssSelector: ['h1', '[data-aeo-summary]', '[data-faq-section]'] });
     const enBread = buildBlogBreadcrumbJsonLd(enPost);
     expect(enBread.inLanguage).toBe('en-US');
     expect(enBread.itemListElement.slice(0, 2).map((i) => i.name)).toEqual([BLOG_BREADCRUMB_LABELS.en.home, BLOG_BREADCRUMB_LABELS.en.blog]);
@@ -385,8 +399,11 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     expect(html).toContain('id="section-1"');
     expect(html).toContain('id="section-3"');
     expect(html).toContain('FAA Private Pilot Ground School takes 8 weeks and 60 classroom hours.');
+    expect(html).toContain('data-aeo-summary=');
+    expect(html).toContain('data-faq-section=');
     expect(html).toContain('Is online attendance available?');
     expect(html).toContain('"@type":"FAQPage"');
+    expect(html).toContain('"cssSelector":["h1","[data-aeo-summary]","[data-faq-section]"]');
     expect(html).toContain('href="/en/ground-school"');
     expect(html).toContain('href="/en/pro"');
     expect(html).toContain('Edan A. Eisenberg');
@@ -396,6 +413,9 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
       'en'
     );
     expect(workshopHtml).toContain('href="/en/workshops"');
+    expect(workshopHtml).not.toContain('data-aeo-summary');
+    expect(workshopHtml).not.toContain('data-faq-section');
+    expect(workshopHtml).toContain('"cssSelector":["h1"]');
   });
 
   it('serves a valid RSS 2.0 feed at /rss.xml with canonical article links and cache headers', async () => {

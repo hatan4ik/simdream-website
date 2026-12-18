@@ -214,6 +214,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
 
           {post.quickAnswer?.trim() && (
             <aside
+              data-aeo-summary=""
               aria-label={uiLabels.quickAnswerBadge}
               className="mb-8 rounded-2xl border border-sky-500/30 bg-slate-900/80 p-5 sm:p-6"
             >
@@ -257,6 +258,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
 
           {visibleFaqs.length > 0 && (
             <section
+              data-faq-section=""
               aria-label={uiLabels.faqTitle}
               className="mt-12 pt-8 border-t border-slate-800 space-y-4"
             >

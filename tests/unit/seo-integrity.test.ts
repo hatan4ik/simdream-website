@@ -17,6 +17,7 @@ import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { BLOG_SEO_LANGS } from '@/lib/data/blog-seo';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES, getSubscriptionPassFinancials } from '@/lib/data/subscription-passes';
+import { CONSUMER_SUBSCRIPTION_PASSES_META, PRO_SUBSCRIPTION_PASSES_META } from '@/lib/data/subscription-passes-meta';
 import { BIRTHDAY_60M_DISCOUNT_PERCENT, BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/discounts/birthday/constants';
 import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
@@ -183,7 +184,9 @@ describe('FAQPage markup', () => {
       .filter(([, s]) => /FaqPageJsonLd|'FAQPage'/.test(s));
     expect(jsonLdConsumers.map(([f]) => f).sort()).toEqual(['components/ui/FaqAccordion.tsx']);
     for (const [f, s] of jsonLdConsumers) {
-      for (const re of [/faqs=\{faqs\}/, /faqs\.map\(/, /faq\.question/, /faq\.answer/]) expect(s, f).toMatch(re);
+      for (const re of [/faqs=\{faqs\}/, /faqs\.map\(/, /faq\.question/, /faq\.answer/, /data-faq-section/]) {
+        expect(s, f).toMatch(re);
+      }
     }
 
     const accordionConsumers = sourceFiles('app', 'components')
@@ -576,6 +579,77 @@ describe('route-level BreadcrumbList and Course/Service/Offer JSON-LD', () => {
     const courses = nodesOfType(groundSchool, 'Course');
     expect(courses.map((c) => c.courseCode)).toEqual(['PAR', 'IRA', 'CAX']);
     expect(courses.map((c) => (c.offers as JsonObject).price)).toEqual(['5400', '4500', '3600']);
+    for (const course of courses) {
+      expect(course.inLanguage).toEqual([...LANGUAGE_CODES]);
+      expect(course.educationalLevel).toBeTruthy();
+      expect(String(course.name)).not.toMatch(/\b(PAR|IRA|CAX)\b/);
+    }
+
+    const experiencesGraph = buildPageGraphStructuredData('experiences', 'en');
+    expect(nodesOfType(experiencesGraph, 'Service')).toHaveLength(1);
+    const experienceCatalog = nodesOfType(experiencesGraph, 'OfferCatalog')[0];
+    expect(experienceCatalog).toBeDefined();
+    const recreationalPackages = SIMULATOR_PACKAGES.filter((p) => p.category === 'recreational');
+    const experienceOffers = nodesOfType(experiencesGraph, 'Offer');
+    expect(experienceOffers.map((o) => [o.name, o.price, o.priceCurrency])).toEqual(
+      recreationalPackages.map((p) => [p.title, String(p.priceIls), 'ILS'])
+    );
+    for (const offer of experienceOffers) {
+      expect((offer.url as string).startsWith(`${BASE_URL}/en/book?package=`)).toBe(true);
+    }
+
+    const proGraph = buildPageGraphStructuredData('pro', 'he');
+    expect(nodesOfType(proGraph, 'Service')).toHaveLength(1);
+    expect(nodesOfType(proGraph, 'OfferCatalog')).toHaveLength(1);
+    const proPackages = SIMULATOR_PACKAGES.filter((p) => p.category === 'training');
+    const proOffers = nodesOfType(proGraph, 'Offer');
+    expect(proOffers.map((o) => o.price)).toEqual([
+      ...proPackages.map((p) => String(p.priceIls)),
+      ...PRO_SUBSCRIPTION_PASSES_META.map((t) => String(t.priceIls)),
+    ]);
+    for (const track of PRO_SUBSCRIPTION_PASSES_META) {
+      expect(proOffers.some((o) => String(o.name).includes(`${track.sessions} × ${track.sessionMinutes}m`))).toBe(true);
+    }
+
+    const offersGraph = buildPageGraphStructuredData('offers', 'en');
+    expect(nodesOfType(offersGraph, 'OfferCatalog')).toHaveLength(1);
+    const promoPkg = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-promo-45')!;
+    expect(nodesOfType(offersGraph, 'Offer').some((o) => o.price === String(promoPkg.priceIls))).toBe(true);
+    expect(
+      nodesOfType(offersGraph, 'Offer').some(
+        (o) =>
+          String(o.description).includes(`${BIRTHDAY_60M_DISCOUNT_PERCENT}%`) &&
+          String(o.description).includes(`${BIRTHDAY_DISCOUNT_PERCENT}%`)
+      )
+    ).toBe(true);
+    const offerAggregates = nodesOfType(offersGraph, 'AggregateOffer');
+    const trackPrices = CONSUMER_SUBSCRIPTION_PASSES_META.map((t) => t.priceIls);
+    expect(
+      offerAggregates.some(
+        (a) => a.lowPrice === String(Math.min(...trackPrices)) && a.highPrice === String(Math.max(...trackPrices))
+      )
+    ).toBe(true);
+
+    const blogGraph = buildPageGraphStructuredData('blog', 'en');
+    expect(nodesOfType(blogGraph, 'Blog')).toHaveLength(1);
+    expect(nodesOfType(blogGraph, 'CollectionPage')).toHaveLength(1);
+    expect(JSON.stringify(blogGraph)).toContain(`${BASE_URL}/rss.xml`);
+    expect(JSON.stringify(blogGraph)).toContain(`${BASE_URL}/#localbusiness`);
+
+    const faqSpeakablePages = new Set<Exclude<SeoPageKey, 'home'>>(['subscriptions', 'crewClub']);
+    for (const key of nonHomeKeys) {
+      const pageGraph = buildPageGraphStructuredData(key, 'en');
+      const speakables = nodesOfType(pageGraph, 'SpeakableSpecification');
+      if (faqSpeakablePages.has(key)) {
+        expect(nodesOfType(pageGraph, 'WebPage'), key).toHaveLength(1);
+        expect(speakables, key).toEqual([
+          { '@type': 'SpeakableSpecification', cssSelector: ['h1', '[data-faq-section]'] },
+        ]);
+      } else {
+        expect(speakables, key).toEqual([]);
+        expect(JSON.stringify(pageGraph), key).not.toContain('[data-faq-section]');
+      }
+    }
 
     const giftsGraph = buildPageGraphStructuredData('vouchers', 'en');
     const giftOffers = nodesOfType(giftsGraph, 'Offer');
