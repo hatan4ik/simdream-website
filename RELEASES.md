@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.90.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.90.0) — 2026-12-18
+
+#### Features
+
+- **seo:** add 1200x630 progressive JPEG Open Graph preview cards (#777) (147790d)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.90.0).
+
 ### [v1.89.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.89.1) — 2026-12-18
 
 #### Bug Fixes
