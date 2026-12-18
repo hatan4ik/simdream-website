@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.91.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.91.0) — 2026-12-18
+
+#### Features
+
+- **seo:** harden SEO, AEO, and GEO structured data, crawlers, and 7-locale gift parity (#780) (0b2c4ac)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.91.0).
+
 ### [v1.90.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.90.0) — 2026-12-18
 
 #### Features
