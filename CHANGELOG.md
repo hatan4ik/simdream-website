@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.89.1](https://github.com/hatan4ik/simdream-website/compare/v1.89.0...v1.89.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **wave16:** restore Daylight contrast, fix Wave-2 World Trios & web-best-practices ([#774](https://github.com/hatan4ik/simdream-website/issues/774)) ([b446d4c](https://github.com/hatan4ik/simdream-website/commit/b446d4c5ed78d074dece60e708ef956b76dfeb25))
+
 ## [1.89.0](https://github.com/hatan4ik/simdream-website/compare/v1.88.3...v1.89.0) (2026-12-18)
 
 
