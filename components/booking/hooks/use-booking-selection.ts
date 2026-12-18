@@ -66,7 +66,7 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
   const isFearOfFlyingBooking = activePackage.category === 'fear_of_flying';
   const isNoiseFreeBooking = !packageAllowsAddons(activePackage) || isWixSubscriptionRedemption;
   const minMissionMinutes = Math.max(
-    requestedRoute ? MINIMUM_ROUTE_REQUEST_MINUTES : 0,
+    requestedRoute ? (requestedRoute.minimumSessionMinutes ?? MINIMUM_ROUTE_REQUEST_MINUTES) : 0,
     selectedAdventure?.minimumSessionMinutes ?? 0
   );
 

@@ -184,6 +184,8 @@ export const WIX_ADDON_PRODUCT_IDS: Readonly<Record<string, string>> = {
   'addon-east-asia-insiders': 'ef0a5f05-9014-4594-b9b6-eba080d27403',
   'addon-red-sea-rift': '0d637307-1e6e-4533-9d24-033aae6dcf29',
   'addon-aegean-meltemi': 'a0da3294-27e6-4059-922e-88510e35dedf',
+  'addon-isafjordur-aurora': '87e4f4a7-8b3e-44dd-987d-f2bbe4dfc248', // gitleaks:allow public Wix Stores product UUID
+  'addon-ifr-easter-eggs': '9d504293-7ad1-4c8f-96ff-60a45e0fb206', // gitleaks:allow public Wix Stores product UUID
   'addon-extra-seat': '5c873a27-0e54-4736-bccd-9ed7755a23fc',
   'addon-cbt-therapist': 'a73ebe15-f0dd-4384-bf9a-f68a88f19e0b', // gitleaks:allow public Wix Stores product UUID
 };

@@ -77,4 +77,22 @@ export const EXPANSION_WORLD_TRIO_ADDONS: FlightAddon[] = [
     durationMinutes: 40,
     icon: 'Globe',
   },
+  {
+    id: 'addon-isafjordur-aurora',
+    name: 'Ísafjörður & Deep Aurora Trio — Ísafjörður (BIIS), Rovaniemi (EFRO) & Fairbanks (PAFA)',
+    description:
+      'Route & Sights: A sheer-walled Icelandic fjord dare and two real 737 aurora runways. Fly the 180° visual hairpin inside Ísafjörður fjord (BIIS), cross the Arctic Circle on Rovaniemi’s winter runway (EFRO), and drop through -35°C inversions beneath Alaska’s aurora oval into Fairbanks (PAFA).',
+    priceIls: 450,
+    durationMinutes: 40,
+    icon: 'Compass',
+  },
+  {
+    id: 'addon-ifr-easter-eggs',
+    name: 'IFR Easter-Egg Charts Trio — Atlanta (KATL), Portsmouth (KPSM) & Kansas City (KMCI)',
+    description:
+      'Route & Sights: Real published FAA instrument charts with legendary waypoint Easter eggs. Program Atlanta’s Middle-earth GNDLF/HOBTT or Star Wars JJEDI STARs (KATL), fly Portsmouth’s ITAWT-ITAWA-PUDYE-TTATT-IDEED RNAV 16 plate (KPSM), and line up on Kansas City’s SPICY-BARBQ-RIBBS ILS 01R (KMCI).',
+    priceIls: 450,
+    durationMinutes: 40,
+    icon: 'Compass',
+  },
 ];

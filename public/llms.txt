@@ -90,6 +90,8 @@ Add-ons extend a consumer Experience Flight (max 2 time-extending add-ons). Prof
 - **East Asia Insider Approaches Trio — Busan (RKPK), Taipei Songshan (RCSS) & Fukuoka (RJFF)** (+40 min): ₪450
 - **Red Sea Rift & Spice Route Trio — Aqaba (OJAQ), Sharm el-Sheikh (HESH) & Muscat (OOMS)** (+40 min): ₪450
 - **Aegean Meltemi Holiday Trio — Rhodes (LGRP), Santorini (LGSR) & Paphos Cyprus (LCPH)** (+40 min): ₪450
+- **Ísafjörður & Deep Aurora Trio — Ísafjörður (BIIS), Rovaniemi (EFRO) & Fairbanks (PAFA)** (+40 min): ₪450
+- **IFR Easter-Egg Charts Trio — Atlanta (KATL), Portsmouth (KPSM) & Kansas City (KMCI)** (+40 min): ₪450
 - **Extra Cockpit Jumpseat Passenger**: ₪90
 
 ### Fear of Flying Optional Co-Lead Add-On (Fear of Flying sessions only)

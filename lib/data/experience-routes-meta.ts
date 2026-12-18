@@ -29,6 +29,8 @@ export interface WorldRouteMeta {
   id: string;
   /** Present when the trio is sold as a booking add-on; price and minutes come from FLIGHT_ADDONS. */
   addonId?: string;
+  /** Minimum booked session in minutes for on-request routes (defaults to MINIMUM_ROUTE_REQUEST_MINUTES = 60). */
+  minimumSessionMinutes?: 60 | 90;
   region: RouteRegion;
   /** Captain's handling rating, 1 (relaxed sightseeing) to 5 (captain-only approach). */
   difficulty: 1 | 2 | 3 | 4 | 5;
@@ -63,6 +65,7 @@ export interface ExperienceRoutesSectionTemplates {
   regions: Record<RouteRegion, string>;
   bookableBadgeTemplate: string;
   onRequestBadge: string;
+  onRequest90Badge: string;
   extraMinutesTemplate: string;
   difficultyLabel: string;
   difficultyLevels: Record<1 | 2 | 3 | 4 | 5, string>;
@@ -70,11 +73,13 @@ export interface ExperienceRoutesSectionTemplates {
   bestForLabel: string;
   bookTrioCtaTemplate: string;
   requestRouteCta: string;
+  requestRoute90Cta: string;
   bookingIntentEyebrow: string;
   bookingIntentDescriptionTemplate: string;
   bookingIntentAddOn: string;
   routeRequestEyebrow: string;
   routeRequestDescription: string;
+  routeRequest90Description: string;
   routeRequestPriceNote: string;
   routeRequestSaved: string;
   routeRequestConfirmation: string;
@@ -107,6 +112,7 @@ export interface ExperienceRoutesCopy {
   regions: Record<RouteRegion, string>;
   bookableBadge: (minutes: number) => string;
   onRequestBadge: string;
+  onRequest90Badge: string;
   /** Registry-derived upgrade summary: e.g. "90 min total · +₪160 vs 60m (Save ₪290)". */
   extraMinutes: (totalMinutes: number, upgradeDeltaFormatted?: string, savingsFormatted?: string) => string;
   difficultyLabel: string;
@@ -115,11 +121,13 @@ export interface ExperienceRoutesCopy {
   bestForLabel: string;
   bookTrioCta: (minutes: number, totalFormatted?: string) => string;
   requestRouteCta: string;
+  requestRoute90Cta: string;
   bookingIntentEyebrow: string;
   bookingIntentDescription: (minutes: number) => string;
   bookingIntentAddOn: string;
   routeRequestEyebrow: string;
   routeRequestDescription: string;
+  routeRequest90Description: string;
   routeRequestPriceNote: string;
   routeRequestSaved: string;
   routeRequestConfirmation: string;
@@ -183,6 +191,18 @@ export const WORLD_ROUTES_META: readonly WorldRouteMeta[] = [
   { id: 'route-east-asia-insiders', addonId: 'addon-east-asia-insiders', region: 'asia_pacific', difficulty: 4, icon: 'Compass', airports: [{ icao: 'RKPK', iata: 'PUS' }, { icao: 'RCSS', iata: 'TSA' }, { icao: 'RJFF', iata: 'FUK' }] },
   { id: 'route-red-sea-rift', addonId: 'addon-red-sea-rift', region: 'africa_middle_east', difficulty: 2, icon: 'Globe', airports: [{ icao: 'OJAQ', iata: 'AQJ' }, { icao: 'HESH', iata: 'SSH' }, { icao: 'OOMS', iata: 'MCT' }] },
   { id: 'route-aegean-meltemi', addonId: 'addon-aegean-meltemi', region: 'europe', difficulty: 3, icon: 'Globe', airports: [{ icao: 'LGRP', iata: 'RHO' }, { icao: 'LGSR', iata: 'JTR' }, { icao: 'LCPH', iata: 'PFO' }] },
+  { id: 'route-isafjordur-aurora', addonId: 'addon-isafjordur-aurora', region: 'extreme', difficulty: 5, icon: 'Compass', airports: [{ icao: 'BIIS', iata: 'IFJ' }, { icao: 'EFRO', iata: 'RVN' }, { icao: 'PAFA', iata: 'FAI' }] },
+  { id: 'route-new-seven-wonders', minimumSessionMinutes: 90, region: 'extreme', difficulty: 4, icon: 'Globe', airports: [{ icao: 'SPZO', iata: 'CUZ' }, { icao: 'LIRF', iata: 'FCO' }, { icao: 'ZBAA', iata: 'PEK' }] },
+  { id: 'route-ancient-wonders', minimumSessionMinutes: 90, region: 'africa_middle_east', difficulty: 2, icon: 'Globe', airports: [{ icao: 'OJAI', iata: 'AMM' }, { icao: 'VIAG', iata: 'AGR' }, { icao: 'MMUN', iata: 'CUN' }] },
+  { id: 'route-glacier-fjords', minimumSessionMinutes: 90, region: 'americas', difficulty: 5, icon: 'Compass', airports: [{ icao: 'PAJN', iata: 'JNU' }, { icao: 'BGSF', iata: 'SFJ' }, { icao: 'ENBO', iata: 'BOO' }] },
+  { id: 'route-midnight-skylines', minimumSessionMinutes: 90, region: 'asia_pacific', difficulty: 3, icon: 'Globe', airports: [{ icao: 'WSSS', iata: 'SIN' }, { icao: 'OTHH', iata: 'DOH' }, { icao: 'ZSSS', iata: 'SHA' }] },
+  { id: 'route-us-tight-strips', minimumSessionMinutes: 90, region: 'americas', difficulty: 4, icon: 'Compass', airports: [{ icao: 'KSAN', iata: 'SAN' }, { icao: 'KMDW', iata: 'MDW' }, { icao: 'KMIA', iata: 'MIA' }] },
+  { id: 'route-books-flight-deck', minimumSessionMinutes: 90, region: 'europe', difficulty: 3, icon: 'BookOpen', airports: [{ icao: 'LFBO', iata: 'TLS' }, { icao: 'EGPH', iata: 'EDI' }, { icao: 'GMMN', iata: 'CMN' }] },
+  { id: 'route-cinema-spies', minimumSessionMinutes: 90, region: 'europe', difficulty: 3, icon: 'Compass', airports: [{ icao: 'LIPZ', iata: 'VCE' }, { icao: 'LRCL', iata: 'CLJ' }, { icao: 'LTFM', iata: 'IST' }] },
+  { id: 'route-grand-prix-skies', minimumSessionMinutes: 90, region: 'europe', difficulty: 3, icon: 'Zap', airports: [{ icao: 'LIML', iata: 'LIN' }, { icao: 'OBBI', iata: 'BAH' }, { icao: 'KAUS', iata: 'AUS' }] },
+  { id: 'route-ifr-easter-eggs', addonId: 'addon-ifr-easter-eggs', region: 'americas', difficulty: 3, icon: 'Compass', airports: [{ icao: 'KATL', iata: 'ATL' }, { icao: 'KPSM', iata: 'PSM' }, { icao: 'KMCI', iata: 'MCI' }] },
+  { id: 'route-ifr-pop-culture', minimumSessionMinutes: 90, region: 'americas', difficulty: 2, icon: 'Globe', airports: [{ icao: 'KMCO', iata: 'MCO' }, { icao: 'KBNA', iata: 'BNA' }, { icao: 'EIDW', iata: 'DUB' }] },
+  { id: 'route-ifr-torture-test', minimumSessionMinutes: 90, region: 'extreme', difficulty: 5, icon: 'Compass', airports: [{ icao: 'KEGE', iata: 'EGE' }, { icao: 'LFLB', iata: 'CMF' }, { icao: 'KBUR', iata: 'BUR' }] },
 ];
 
 export const ADVENTURES_META: readonly AdventureMeta[] = [
@@ -234,6 +254,7 @@ export function hydrateExperienceRoutesCopy(t: ExperienceRoutesSectionTemplates)
     regions: t.regions,
     bookableBadge: (minutes) => t.bookableBadgeTemplate.replace('{minutes}', String(minutes)),
     onRequestBadge: t.onRequestBadge,
+    onRequest90Badge: t.onRequest90Badge,
     extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
       t.extraMinutesTemplate
         .replace('{minutes}', String(totalMinutes))
@@ -246,11 +267,13 @@ export function hydrateExperienceRoutesCopy(t: ExperienceRoutesSectionTemplates)
     bookTrioCta: (minutes, total = '₪850') =>
       t.bookTrioCtaTemplate.replace('{minutes}', String(minutes)).replace('{total}', total),
     requestRouteCta: t.requestRouteCta,
+    requestRoute90Cta: t.requestRoute90Cta,
     bookingIntentEyebrow: t.bookingIntentEyebrow,
     bookingIntentDescription: (minutes) => t.bookingIntentDescriptionTemplate.replace('{minutes}', String(minutes)),
     bookingIntentAddOn: t.bookingIntentAddOn,
     routeRequestEyebrow: t.routeRequestEyebrow,
     routeRequestDescription: t.routeRequestDescription,
+    routeRequest90Description: t.routeRequest90Description,
     routeRequestPriceNote: t.routeRequestPriceNote,
     routeRequestSaved: t.routeRequestSaved,
     routeRequestConfirmation: t.routeRequestConfirmation,

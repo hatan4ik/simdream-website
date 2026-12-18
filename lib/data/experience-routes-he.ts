@@ -1,4 +1,5 @@
 import type { ExperiencesNamespaceCopy } from './experience-routes-meta';
+import { EXPERIENCES_ROUTES_HE_WAVE2 } from './experience-routes-he-wave2';
 
 /** Hebrew-only default SSR slice for `/experiences` and World Trio UI (zero flash on Hebrew SSR). */
 export const EXPERIENCES_COPY_HE: ExperiencesNamespaceCopy = {
@@ -21,6 +22,7 @@ export const EXPERIENCES_COPY_HE: ExperiencesNamespaceCopy = {
     },
     "bookableBadgeTemplate": "משימה מורחבת ({minutes} דק׳)",
     "onRequestBadge": "כלול בטיסת 60 דק׳",
+    "onRequest90Badge": "כלול בטיסת 90 דק׳",
     "extraMinutesTemplate": "{minutes} דקות סה״כ · שדרוג ב-+{upgradeDelta} מ-60 דק׳ (חיסכון {savings})",
     "difficultyLabel": "דירוג הקושי של הקברניט",
     "difficultyLevels": {
@@ -34,11 +36,13 @@ export const EXPERIENCES_COPY_HE: ExperiencesNamespaceCopy = {
     "bestForLabel": "מתאים במיוחד ל",
     "bookTrioCtaTemplate": "הזמנת משימה מורחבת ({minutes} דק׳) — {total}",
     "requestRouteCta": "בחירת מסלול זה (60 דק׳)",
+    "requestRoute90Cta": "בחירת מסלול זה (90 דק׳)",
     "bookingIntentEyebrow": "השלישייה העולמית המורחבת נעולה עבורכם",
     "bookingIntentDescriptionTemplate": "הטיסה שלכם משודרגת אוטומטית למפגש מלא של {minutes} דקות עם שלושת שדות התעופה טעונים מראש. בחרו תאריך ושעת המראה ועברו ישר לתשלום.",
     "bookingIntentAddOn": "סה״כ משימה מורחבת",
     "routeRequestEyebrow": "בקשת מסלול מותאם",
     "routeRequestDescription": "בחרו תאריך ושעה למפגש של 60 דקות או יותר. בקשת המסלול נשמרת עם ההזמנה, והקברניט יאשר את תוכנית המשימה הסופית לפני ההגעה.",
+    "routeRequest90Description": "בחרו תאריך ושעה למפגש של 90 דקות או יותר. בקשת המסלול נשמרת עם ההזמנה, והקברניט יאשר את תוכנית המשימה הסופית לפני ההגעה.",
     "routeRequestPriceNote": "אין תוספת מחיר למסלול כעת",
     "routeRequestSaved": "בקשת המסלול נשמרה עם ההזמנה",
     "routeRequestConfirmation": "נדרש אישור קברניט",
@@ -321,6 +325,7 @@ export const EXPERIENCES_COPY_HE: ExperiencesNamespaceCopy = {
       ],
       bestFor: ["זוגות","אוהבי איי יוון","טייסים ויזואליים מתחילים"],
     },
+    ...EXPERIENCES_ROUTES_HE_WAVE2,
   },
   adventures: {
     "adventure-dead-sea-low-pass": {

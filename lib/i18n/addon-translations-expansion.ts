@@ -48,6 +48,16 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
       description:
         'Route & Sights (+40 min): Tel Aviv’s classic summer 737 run. Sweep past medieval walls in Rhodes under Meltemi crosswinds (LGRP), bank past Santorini’s volcanic caldera onto a sloped island strip (LGSR), and fly low past Aphrodite’s Rock into Paphos (LCPH).',
     },
+    'addon-isafjordur-aurora': {
+      name: 'Ísafjörður & Deep Aurora Trio — Ísafjörður (BIIS), Rovaniemi (EFRO) & Fairbanks (PAFA)',
+      description:
+        'Route & Sights (+40 min): A sheer-walled Icelandic fjord dare and two real 737 aurora runways. Fly the 180° visual hairpin inside Ísafjörður fjord (BIIS), cross the Arctic Circle on Rovaniemi’s winter runway (EFRO), and drop beneath Alaska’s aurora oval into Fairbanks (PAFA).',
+    },
+    'addon-ifr-easter-eggs': {
+      name: 'IFR Easter-Egg Charts Trio — Atlanta (KATL), Portsmouth (KPSM) & Kansas City (KMCI)',
+      description:
+        'Route & Sights (+40 min): Real FAA charts with legendary waypoint Easter eggs. Program Atlanta’s GNDLF/HOBTT/JJEDI STARs (KATL), fly Portsmouth’s ITAWT-ITAWA-PUDYE-TTATT-IDEED RNAV 16 plate (KPSM), and line up on Kansas City’s SPICY-BARBQ-RIBBS ILS 01R (KMCI).',
+    },
   },
   he: {
     'addon-lost-runways': {
@@ -89,6 +99,16 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
       name: 'שלישיית רוחות המלטמי בים האגאי — רודוס (LGRP), סנטוריני (LGSR) ופאפוס קפריסין (LCPH)',
       description:
         'מסלול ונופים (+40 דק׳): קלאסיקת הקיץ מנתב״ג. פנייה מול חומות הנמל ברודוס ברוח צד (LGRP), הטיה מעל הקלדרה הגעשית בסנטוריני (LGSR), וגישה חופית נמוכה ליד סלע אפרודיטה לפאפוס (LCPH).',
+    },
+    'addon-isafjordur-aurora': {
+      name: 'שלישיית איספיורדור והזוהר הצפוני — איספיורדור (BIIS), רובניימי (EFRO) ופיירבנקס (PAFA)',
+      description:
+        'מסלול ונופים (+40 דק׳): פניית פרסה ויזואלית של 180° בתוך קירות הפיורד של איספיורדור (BIIS), חציית החוג הארקטי במסלול החורף של רובניימי (EFRO), והנמכה מתחת לאובל הזוהר הצפוני לפיירבנקס אלסקה (PAFA).',
+    },
+    'addon-ifr-easter-eggs': {
+      name: 'שלישיית מפות ה-IFR הסודיות — אטלנטה (KATL), פורטסמות׳ (KPSM) וקנזס סיטי (KMCI)',
+      description:
+        'מסלול ונופים (+40 דק׳): מפות מכשירים אמיתיות עם נקודות ציון מפורסמות. כניסות GNDLF/HOBTT ו-JJEDI באטלנטה (KATL), הגישה ההומוריסטית ITAWT-ITAWA-PUDYE-TTATT-IDEED בפורטסמות׳ (KPSM), ו-SPICY-BARBQ-RIBBS בקנזס סיטי (KMCI).',
     },
   },
   ru: {
@@ -132,6 +152,16 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
       description:
         'Маршрут и виды (+40 мин): Летняя классика из Тель-Авива. Заход у крепостных стен Родоса при боковом ветре (LGRP), кальдера Санторини на короткой полосе (LGSR) и прибрежный Пафос (LCPH).',
     },
+    'addon-isafjordur-aurora': {
+      name: 'Трио «Исафьордюр и северное сияние» — Исафьордюр (BIIS), Рованиеми (EFRO) и Фэрбанкс (PAFA)',
+      description:
+        'Маршрут и виды (+40 мин): Визуальный разворот на 180° между скалами фьорда Исафьордюр (BIIS), зимняя полоса Полярного круга в Рованиеми (EFRO) и снижение под овалом полярного сияния в Фэрбанкс (PAFA).',
+    },
+    'addon-ifr-easter-eggs': {
+      name: 'Трио «Пасхалки на картах IFR» — Атланта (KATL), Портсмут (KPSM) и Канзас-Сити (KMCI)',
+      description:
+        'Маршрут и виды (+40 мин): Реальные схемы FAA с легендарными точками. Заходы GNDLF/HOBTT/JJEDI в Атланте (KATL), знаменитая схема ITAWT-ITAWA-PUDYE-TTATT-IDEED в Портсмуте (KPSM) и SPICY-BARBQ-RIBBS в Канзас-Сити (KMCI).',
+    },
   },
   fr: {
     'addon-lost-runways': {
@@ -173,6 +203,16 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
       name: 'Trio Meltem égéen — Rhodes (LGRP), Santorin (LGSR) & Paphos Chypre (LCPH)',
       description:
         'Itinéraire (+40 min) : Les grands classiques d’été. Remparts de Rhodes par vent de travers (LGRP), caldeira volcanique de Santorin (LGSR) et côte d’Aphrodite vers Paphos à Chypre (LCPH).',
+    },
+    'addon-isafjordur-aurora': {
+      name: 'Trio Ísafjörður & Aurore boréale — Ísafjörður (BIIS), Rovaniemi (EFRO) & Fairbanks (PAFA)',
+      description:
+        'Itinéraire (+40 min) : Épingle à vue de 180° dans le fjord d’Ísafjörður (BIIS), piste hivernale du cercle polaire à Rovaniemi (EFRO) et approche sous l’ovale auroral d’Alaska à Fairbanks (PAFA).',
+    },
+    'addon-ifr-easter-eggs': {
+      name: 'Trio Cartes IFR insolites — Atlanta (KATL), Portsmouth (KPSM) & Kansas City (KMCI)',
+      description:
+        'Itinéraire (+40 min) : Vraies cartes FAA aux points cultes. Arrivées GNDLF/HOBTT/JJEDI à Atlanta (KATL), approche ITAWT-ITAWA-PUDYE-TTATT-IDEED à Portsmouth (KPSM) et séquence SPICY-BARBQ-RIBBS à Kansas City (KMCI).',
     },
   },
   ar: {
@@ -216,6 +256,16 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
       description:
         'المسار والمشاهد (+40 دقيقة): مقاربات الصيف الكلاسيكية. أسوار ميناء رودس مع الرياح الجانبية (LGRP)، وفوهة سانتوريني البركانية (LGSR)، والوصول الساحلي المنخفض إلى بافوس في قبرص (LCPH).',
     },
+    'addon-isafjordur-aurora': {
+      name: 'ثلاثية إيسافيوردور والشفق القطبي — إيسافيوردور (BIIS) وروفانييمي (EFRO) وفيربانكس (PAFA)',
+      description:
+        'المسار والمشاهد (+40 دقيقة): التفاف بصري بزاوية 180° داخل جدران مضيق إيسافيوردور (BIIS)، ومدرج الدائرة القطبية الشتوي في روفانييمي (EFRO)، وهبوط تحت قوس الشفق القطبي في فيربانكس ألاسكا (PAFA).',
+    },
+    'addon-ifr-easter-eggs': {
+      name: 'ثلاثية خرائط الطيران الآلي الطريفة — أتلانتا (KATL) وبورتسموث (KPSM) وكانساس سيتي (KMCI)',
+      description:
+        'المسار والمشاهد (+40 دقيقة): خرائط FAA حقيقية بنقاط ملاحة شهيرة. وصول GNDLF/HOBTT/JJEDI في أتلانتا (KATL)، ومقاربة ITAWT-ITAWA-PUDYE-TTATT-IDEED في بورتسموث (KPSM)، وتسلسل SPICY-BARBQ-RIBBS في كانساس سيتي (KMCI).',
+    },
   },
   de: {
     'addon-lost-runways': {
@@ -258,6 +308,16 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
       description:
         'Route & Highlights (+40 Min.): Die beliebten Sommerklassiker. Hafenmauern von Rhodos bei Meltemi-Seitenwind (LGRP), Vulkankaldera von Santorini (LGSR) und Küstenanflug vorbei am Aphrodite-Felsen nach Paphos (LCPH).',
     },
+    'addon-isafjordur-aurora': {
+      name: 'Trio Ísafjörður & Polarlicht — Ísafjörður (BIIS), Rovaniemi (EFRO) & Fairbanks (PAFA)',
+      description:
+        'Route & Highlights (+40 Min.): Die 180°-Sichtkehre im Fjord von Ísafjörður (BIIS), Winteranflug am Polarkreis in Rovaniemi (EFRO) und Sinkflug unter Alaskas Polarlicht-Oval nach Fairbanks (PAFA).',
+    },
+    'addon-ifr-easter-eggs': {
+      name: 'Trio Kult-IFR-Karten — Atlanta (KATL), Portsmouth (KPSM) & Kansas City (KMCI)',
+      description:
+        'Route & Highlights (+40 Min.): Echte FAA-Karten mit legendären Wegpunkten. GNDLF/HOBTT/JJEDI-Anflüge in Atlanta (KATL), ITAWT-ITAWA-PUDYE-TTATT-IDEED in Portsmouth (KPSM) und SPICY-BARBQ-RIBBS in Kansas City (KMCI).',
+    },
   },
   es: {
     'addon-lost-runways': {
@@ -299,6 +359,16 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
       name: 'Trío Meltemi del Egeo — Rodas (LGRP), Santorini (LGSR) y Pafos Chipre (LCPH)',
       description:
         'Ruta y vistas (+40 min): Los clásicos de verano desde Tel Aviv. Murallas medievales de Rodas con viento cruzado (LGRP), caldera volcánica de Santorini (LGSR) y llegada costera junto a la Roca de Afrodita en Pafos (LCPH).',
+    },
+    'addon-isafjordur-aurora': {
+      name: 'Trío Ísafjörður y Aurora Profunda — Ísafjörður (BIIS), Rovaniemi (EFRO) y Fairbanks (PAFA)',
+      description:
+        'Ruta y vistas (+40 min): Viraje visual de 180° entre las paredes del fiordo de Ísafjörður (BIIS), pista invernal del Círculo Polar en Rovaniemi (EFRO) y descenso bajo el óvalo auroral hacia Fairbanks, Alaska (PAFA).',
+    },
+    'addon-ifr-easter-eggs': {
+      name: 'Trío Cartas IFR Curiosas — Atlanta (KATL), Portsmouth (KPSM) y Kansas City (KMCI)',
+      description:
+        'Ruta y vistas (+40 min): Cartas FAA reales con puntos legendarios. Llegadas GNDLF/HOBTT/JJEDI en Atlanta (KATL), aproximación ITAWT-ITAWA-PUDYE-TTATT-IDEED en Portsmouth (KPSM) y secuencia SPICY-BARBQ-RIBBS en Kansas City (KMCI).',
     },
   },
 };

@@ -172,7 +172,9 @@ export function RouteIntentBanner({
         </div>
         <p className="mt-1 text-xs sm:text-sm leading-relaxed text-slate-300">
           {requestedRoute
-            ? routeCopy.routeRequestDescription
+            ? (requestedRoute.minimumSessionMinutes === 90
+                ? routeCopy.routeRequest90Description
+                : routeCopy.routeRequestDescription)
             : routeCopy.bookingIntentDescription(totalDurationMinutes ?? 90)}
         </p>
       </div>
