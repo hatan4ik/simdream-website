@@ -55,7 +55,7 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
   offers: {
     title: 'Meilleures offres et réservation le jour même | SimDream Tel-Aviv',
     description:
-      `Les offres SimDream Tel-Aviv en toute clarté : vol de journée ${F.promo45Min} min à ${F.promo45Price}, jusqu’à ${F.birthdayMaxPercent} % de réduction anniversaire (${F.birthday60Percent} % sur 60 min), 20 à 30 % d’économie en parcours de vol et cartes cadeaux instantanées.`,
+      `Les offres SimDream Tel-Aviv en toute clarté : vol de journée en simulateur ${F.promo45Min} min à ${F.promo45Price}, jusqu’à ${F.birthdayMaxPercent} % de réduction anniversaire (${F.birthday60Percent} % sur 60 min), 20 à 30 % d’économie en parcours de vol et cartes cadeaux instantanées.`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'réduction anniversaire simulateur de vol',

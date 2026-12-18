@@ -55,7 +55,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   offers: {
     title: 'Выгодные предложения и запись день в день | SimDream Тель-Авив',
     description:
-      `Прозрачные условия SimDream Тель-Авив: дневной полёт ${F.promo45Min} мин за ${F.promo45Price}, скидка до ${F.birthdayMaxPercent}% в месяц дня рождения (${F.birthday60Percent}% на 60 мин), экономия 20–30% на абонементах и мгновенные подарочные карты.`,
+      `Прозрачные условия SimDream Тель-Авив: дневной полёт на авиасимуляторе ${F.promo45Min} мин за ${F.promo45Price}, скидка до ${F.birthdayMaxPercent}% в месяц дня рождения (${F.birthday60Percent}% на 60 мин), экономия 20–30% на абонементах и мгновенные подарочные карты.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'скидка на день рождения авиасимулятор',

@@ -61,7 +61,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
   offers: {
     title: 'הטבות ומבצעים | טיסת יום, יום הולדת והזמנה לאותו היום | סים דרים',
     description:
-      `כל ההטבות של סים דרים תל אביב בשפה פשוטה: טיסת יום ${F.promo45Min} דק׳ ב-${F.promo45Price}, עד ${F.birthdayMaxPercent}% הנחת יום הולדת (${F.birthday60Percent}% על 60 דק׳, ${F.birthdayMaxPercent}% על 90/120 דק׳), חיסכון של 20–30% במסלולי טיסה וגיפט קארד מיידי למייל.`,
+      `כל ההטבות בסימולטור סים דרים תל אביב בשפה פשוטה: טיסת יום ${F.promo45Min} דק׳ ב-${F.promo45Price}, עד ${F.birthdayMaxPercent}% הנחת יום הולדת (${F.birthday60Percent}% על 60 דק׳, ${F.birthdayMaxPercent}% על 90/120 דק׳), חיסכון של 20–30% במסלולי טיסה וגיפט קארד מיידי למייל.`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'הנחת יום הולדת סימולטור טיסה',

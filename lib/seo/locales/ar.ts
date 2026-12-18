@@ -56,7 +56,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   offers: {
     title: 'أفضل العروض والحجز في نفس اليوم | SimDream تل أبيب',
     description:
-      `عروض SimDream تل أبيب بوضوح: رحلة نهارية ${F.promo45Min} دقيقة بسعر ${F.promo45Price}، خصم حتى ${F.birthdayMaxPercent}% في شهر عيد ميلادك (${F.birthday60Percent}% على 60 د)، توفير 20–30% في مسارات الطيران وبطاقات هدايا رقمية فورية.`,
+      `عروض محاكي SimDream تل أبيب بوضوح: رحلة نهارية ${F.promo45Min} دقيقة بسعر ${F.promo45Price}، خصم حتى ${F.birthdayMaxPercent}% في شهر عيد ميلادك (${F.birthday60Percent}% على 60 د)، توفير 20–30% في مسارات الطيران وبطاقات هدايا رقمية فورية.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'خصم عيد الميلاد محاكي طيران',
