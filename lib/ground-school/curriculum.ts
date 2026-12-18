@@ -47,7 +47,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       '14 CFR Part 91 general operating rules & FAA AIM',
       'Private Pilot Knowledge Test (PAR) & ACS overview',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 1', '14 CFR Parts 61 & 91', 'FAA-S-ACS-6C'],
+    faaRefs: ['FAA-H-8083-25C Ch. 1', '14 CFR Parts 61 & 91', 'FAA-S-ACS-6C'],
   },
   {
     code: 'GL2',
@@ -62,7 +62,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Load factors, turning tendencies, and stability',
       'Energy management & wake turbulence avoidance',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 3–5', 'AFH (FAA-H-8083-3C) Ch. 4'],
+    faaRefs: ['FAA-H-8083-25C Ch. 3–5', 'FAA-H-8083-3C Ch. 4'],
   },
   {
     code: 'GL3',
@@ -76,7 +76,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Flaps, trim systems, spoilers, and high-lift devices',
       'Control effectiveness across airspeed regimes',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 6'],
+    faaRefs: ['FAA-H-8083-25C Ch. 6'],
   },
   {
     code: 'GL4',
@@ -90,7 +90,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Magnetic compass errors (variation, deviation, dip)',
       'Electronic flight displays (glass cockpit / PFD & MFD)',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 8'],
+    faaRefs: ['FAA-H-8083-25C Ch. 8'],
   },
   {
     code: 'GL5',
@@ -104,7 +104,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Electrical, vacuum, hydraulic, and brake systems',
       'Landing gear configurations & environmental systems',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 7'],
+    faaRefs: ['FAA-H-8083-25C Ch. 7'],
   },
   {
     code: 'GL6',
@@ -118,7 +118,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Required inspections, Airworthiness Directives (ADs), and MEL',
       'Preventive maintenance & preflight airworthiness checks',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 9', '14 CFR Part 91', 'FAA ADs & ACs'],
+    faaRefs: ['FAA-H-8083-25C Ch. 9', '14 CFR Part 91', 'FAA ADs & ACs'],
   },
   {
     code: 'GL7',
@@ -132,7 +132,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Computation, loading graphs, and tabulated CG charts',
       'Hands-on weight shift & flight-plan loading workshop',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 10', 'FAA-H-8083-1B'],
+    faaRefs: ['FAA-H-8083-25C Ch. 10', 'FAA-H-8083-1B'],
   },
   {
     code: 'GL8',
@@ -146,7 +146,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Climb, cruise, range, and endurance performance tables',
       'High-density-altitude and short/soft-field operations',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 11'],
+    faaRefs: ['FAA-H-8083-25C Ch. 11'],
   },
   {
     code: 'GL9',
@@ -160,7 +160,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Runway/taxiway signage, markings, and lighting',
       'ATC phraseology, light-gun signals, and runway incursion avoidance',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 14', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-25C Ch. 14', 'FAA AIM'],
   },
   {
     code: 'GL10',
@@ -174,7 +174,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Special use airspace (MOA, Restricted, Prohibited, TFR)',
       'Sectional Charts, the Chart Supplement, and NOTAMs',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 15', '14 CFR Part 91', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-25C Ch. 15', '14 CFR Part 91', 'FAA AIM'],
   },
   {
     code: 'GL11',
@@ -188,7 +188,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Clouds, fog, precipitation, and visibility restrictions',
       'Turbulence, structural icing, and thunderstorm hazards',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 12', 'FAA-H-8083-28A'],
+    faaRefs: ['FAA-H-8083-25C Ch. 12', 'FAA-H-8083-28A'],
   },
   {
     code: 'GL12',
@@ -202,7 +202,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Prog charts, radar imagery, and official weather briefings',
       'Personal minimums & real-world go/no-go decision drills',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 13', 'FAA-H-8083-28A', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-25C Ch. 13', 'FAA-H-8083-28A', 'FAA AIM'],
   },
   {
     code: 'GL13',
@@ -216,7 +216,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Spatial disorientation, vestibular & visual flight illusions',
       'Alcohol, drugs, and controlled substances (14 CFR 91.17)',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 17', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-25C Ch. 17', 'FAA AIM'],
   },
   {
     code: 'GL14',
@@ -230,7 +230,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Workload management, automation traps, and CFIT prevention',
       'Risk assessment matrices & NASA ASRS safety reporting',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 2', 'FAA-S-ACS-6C'],
+    faaRefs: ['FAA-H-8083-25C Ch. 2', 'FAA-S-ACS-6C'],
   },
   {
     code: 'GL15',
@@ -244,7 +244,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'Hands-on E6B flight computer, plotter, and EFB workflow',
       'VOR / GPS navigation basics, diversions, and VFR flight plans',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 16', 'FAA AIM'],
+    faaRefs: ['FAA-H-8083-25C Ch. 16', 'FAA AIM'],
   },
   {
     code: 'GL16',
@@ -258,7 +258,7 @@ export const GROUND_SCHOOL_LESSONS: readonly GroundSchoolLesson[] = [
       'In-flight icing, wind shear, and lost-communication procedures',
       'FAA Private Pilot Knowledge Test (PAR) pacing & final review',
     ],
-    faaRefs: ['PHAK (FAA-H-8083-25C) Ch. 12 & 16', 'AFH (FAA-H-8083-3C) Ch. 18', 'FAA-S-ACS-6C'],
+    faaRefs: ['FAA-H-8083-25C Ch. 12 & 16', 'FAA-H-8083-3C Ch. 18', 'FAA-S-ACS-6C'],
   },
 ];
 
