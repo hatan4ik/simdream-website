@@ -6,7 +6,9 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
+import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
 import {
   getSubscriptionPassMetaFinancials,
   PRO_SUBSCRIPTION_PASSES_META,
@@ -14,7 +16,12 @@ import {
 } from '@/lib/data/subscription-passes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
+import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
+import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
+import { siteUrl } from '@/lib/seo/site-routes';
 import { formatCurrency } from '@/lib/utils';
 import type { ProCopy } from './pro-copy';
 import { ProHeroAndPrepSection } from './ProHeroAndPrepSection';
@@ -39,17 +46,29 @@ interface ProSessionsViewProps {
   initialLanguage?: Language;
   initialCopy?: ProCopy;
   initialPassesCopy?: SubscriptionPassesNamespaceCopy;
+  initialPageFaqs?: PageFaqsNamespaceCopy;
 }
 
 export function ProSessionsView({
   initialLanguage,
   initialCopy,
   initialPassesCopy,
+  initialPageFaqs,
 }: ProSessionsViewProps = {}) {
-  const { isRTL } = useLanguage();
+  const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopy('pro', initialLanguage, initialCopy);
   const passesNamespaceCopy = useNamespaceCopy('subscription-passes', initialLanguage, initialPassesCopy);
+  const pageFaqs = useNamespaceCopy(
+    'page-faqs',
+    initialPageFaqs ? (initialLanguage ?? 'he') : 'he',
+    initialPageFaqs ?? PAGE_FAQS_COPY_HE
+  );
+  const faqSection = pageFaqs.pro;
+  const canonicalUrl = siteUrl(
+    FACILITY_INFO.primaryDomain,
+    localizeInternalHref(PAGE_SEO_PATHS.pro, language)
+  );
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
 
   /** PRO prices come from the package registry, never from the copy (AGENTS.md §6.3, §8). */
@@ -187,6 +206,20 @@ export function ProSessionsView({
         proTracks={proTracks}
         pendingPassId={pendingPassId}
         onBuyTrack={buySubscription}
+      />
+
+      <FaqAccordion
+        groupName="pro-faq"
+        id="faq"
+        titleId="pro-faq-title"
+        eyebrow={faqSection.eyebrow}
+        title={faqSection.title}
+        subtitle={faqSection.subtitle}
+        faqs={faqSection.faqs}
+        canonicalUrl={canonicalUrl}
+        language={language}
+        useBidiText
+        sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
     </div>
   );

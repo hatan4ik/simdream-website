@@ -10,6 +10,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function FearOfFlyingPage() {
   const initialLanguage = await resolveRequestLanguage();
-  const initialCopy = await getServerNamespaceCopy('fear-of-flying', initialLanguage);
-  return <FearOfFlyingView initialLanguage={initialLanguage} initialCopy={initialCopy} />;
+  const [initialCopy, initialPageFaqs] = await Promise.all([
+    getServerNamespaceCopy('fear-of-flying', initialLanguage),
+    getServerNamespaceCopy('page-faqs', initialLanguage),
+  ]);
+  return (
+    <FearOfFlyingView
+      initialLanguage={initialLanguage}
+      initialCopy={initialCopy}
+      initialPageFaqs={initialPageFaqs}
+    />
+  );
 }

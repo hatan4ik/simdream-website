@@ -8,6 +8,8 @@ import sitemap from '@/app/sitemap';
 import { ContactPageView } from '@/components/contact/ContactPageView';
 import { CrewClubView } from '@/components/crew-club';
 import { GroundSchoolView } from '@/components/ground-school/GroundSchoolView';
+import { GiftVouchersView } from '@/components/vouchers/GiftVouchersView';
+import { WorkshopsView } from '@/components/workshops/WorkshopsView';
 import { NOT_FOUND_COPY, NotFoundView, notFoundCopyFor } from '@/components/not-found';
 import { OffersPageContent } from '@/components/offers';
 import { FaqPageJsonLd } from '@/components/seo/FaqPageJsonLd';
@@ -57,6 +59,7 @@ import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes
 import { timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { buildFaqPageStructuredData, buildSiteStructuredData, schemaClosingTime } from '@/lib/seo/structured-data';
 import { formatWholeIls } from '@/lib/utils';
+import { WORKSHOP_TIERS } from '@/lib/workshops/tiers';
 import { ARABIC_RE, HEBREW_RE, escapeHtml, renderInLanguage } from './_support/i18n-helpers';
 import { REPO_ROOT, sourceFiles } from './_support/source';
 
@@ -208,7 +211,13 @@ describe('FAQPage markup', () => {
       .filter(([, s]) => /<FaqAccordion\b/.test(s));
     expect(accordionConsumers.map(([f]) => f).sort()).toEqual([
       'components/crew-club/CrewClubView.tsx',
+      'components/experiences/ExperiencesView.tsx',
+      'components/fear-of-flying/FearOfFlyingView.tsx',
+      'components/ground-school/GroundSchoolView.tsx',
+      'components/pro/ProSessionsView.tsx',
       'components/subscriptions/SubscriptionsView.tsx',
+      'components/vouchers/GiftVouchersView.tsx',
+      'components/workshops/WorkshopsView.tsx',
     ]);
     for (const [f, s] of accordionConsumers) expect(s, f).toMatch(/faqs=\{\w+\.faqs\}/);
   });
@@ -705,7 +714,16 @@ describe('route-level BreadcrumbList and Course/Service/Offer JSON-LD', () => {
     expect(JSON.stringify(blogGraph)).toContain(`${BASE_URL}/rss.xml`);
     expect(JSON.stringify(blogGraph)).toContain(`${BASE_URL}/#localbusiness`);
 
-    const faqSpeakablePages = new Set<Exclude<SeoPageKey, 'home'>>(['subscriptions', 'crewClub']);
+    const faqSpeakablePages = new Set<Exclude<SeoPageKey, 'home'>>([
+      'subscriptions',
+      'crewClub',
+      'experiences',
+      'vouchers',
+      'fearOfFlying',
+      'groundSchool',
+      'pro',
+      'workshops',
+    ]);
     for (const key of nonHomeKeys) {
       const pageGraph = buildPageGraphStructuredData(key, 'en');
       const speakables = nodesOfType(pageGraph, 'SpeakableSpecification');
@@ -789,8 +807,8 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
     }
   };
 
-  it('loads localized ground-school, crew-club, points-guide, offers, contact, legal-consent, and booking-scheduler slices and SSR-renders zero Hebrew for non-Hebrew locales', async () => {
-    const [enGroundSchool, enConsent, enScheduler, enCrewClub, enPointsGuide, ruOffers, enContact] =
+  it('loads localized ground-school, crew-club, points-guide, offers, contact, legal-consent, booking-scheduler, and page-faqs slices and SSR-renders zero Hebrew for non-Hebrew locales', async () => {
+    const [enGroundSchool, enConsent, enScheduler, enCrewClub, enPointsGuide, ruOffers, enContact, enPageFaqs] =
       await Promise.all([
         getServerNamespaceCopy('ground-school', 'en'),
         getServerNamespaceCopy('legal-consent', 'en'),
@@ -799,6 +817,7 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
         getServerNamespaceCopy('points-guide', 'en'),
         getServerNamespaceCopy('offers', 'ru'),
         getServerNamespaceCopy('contact', 'en'),
+        getServerNamespaceCopy('page-faqs', 'en'),
       ]);
 
     expect(enGroundSchool.heroTitle).toBe('FAA Private Pilot Ground School & Knowledge Test Preparation');
@@ -812,6 +831,7 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
     expect(JSON.stringify(ruOffers)).not.toMatch(HEBREW_RE);
     expect(enContact.minAgeLabel).toBe('MINIMUM PILOT AGE');
     expect(JSON.stringify(enContact)).not.toMatch(HEBREW_RE);
+    expect(JSON.stringify(enPageFaqs)).not.toMatch(HEBREW_RE);
 
     setNamespaceFallbackForTests(null);
     try {
@@ -822,11 +842,64 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
           initialCopy: enGroundSchool,
           initialConsentCopy: enConsent,
           initialOpensInNewTab: enScheduler.extras.opensInNewTab,
+          initialPageFaqs: enPageFaqs,
         })
       );
       const gsH1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(groundSchoolHtml)?.[1] ?? '';
       expect(gsH1).toContain('FAA Private Pilot Ground School &amp; Knowledge Test Preparation');
       expect(groundSchoolHtml).not.toMatch(HEBREW_RE);
+
+      const giftsHtml = renderInLanguage(
+        'en',
+        React.createElement(GiftVouchersView, {
+          initialLanguage: 'en',
+          initialPageFaqs: enPageFaqs,
+        })
+      );
+      const giftsFaqSection = /<section[^>]*data-faq-section=""[\s\S]*?<\/section>/.exec(giftsHtml)?.[0] ?? '';
+      expect(giftsFaqSection).toBeTruthy();
+      expect(giftsFaqSection).not.toMatch(HEBREW_RE);
+      for (const faq of enPageFaqs.vouchers.faqs) {
+        expect(giftsFaqSection).toContain(escapeHtml(faq.question));
+      }
+      const giftsJsonLdMatch = /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(giftsFaqSection);
+      expect(giftsJsonLdMatch).not.toBeNull();
+      const giftsFaqJsonLd = JSON.parse(giftsJsonLdMatch![1]) as JsonObject;
+      expect(giftsFaqJsonLd).toMatchObject({
+        '@type': 'FAQPage',
+        url: siteUrl(BASE_URL, localizeInternalHref(PAGE_SEO_PATHS.vouchers, 'en')),
+        inLanguage: 'en',
+      });
+      expect((giftsFaqJsonLd.mainEntity as JsonObject[]).map((q) => [q.name, (q.acceptedAnswer as JsonObject).text])).toEqual(
+        enPageFaqs.vouchers.faqs.map((f) => [f.question, f.answer])
+      );
+
+      const workshopsHtml = renderInLanguage(
+        'en',
+        React.createElement(WorkshopsView, {
+          initialLanguage: 'en',
+          initialPageFaqs: enPageFaqs,
+        })
+      );
+      expect(workshopsHtml).toContain(formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls));
+      expect(workshopsHtml).toContain(formatWholeIls(WORKSHOP_TIERS.fullDay.priceIls));
+      expect(workshopsHtml).not.toMatch(HEBREW_RE);
+      const workshopsFaqSection = /<section[^>]*data-faq-section=""[\s\S]*?<\/section>/.exec(workshopsHtml)?.[0] ?? '';
+      expect(workshopsFaqSection).toBeTruthy();
+      for (const faq of enPageFaqs.workshops.faqs) {
+        expect(workshopsFaqSection).toContain(escapeHtml(faq.question));
+      }
+      const workshopsJsonLdMatch = /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(workshopsFaqSection);
+      expect(workshopsJsonLdMatch).not.toBeNull();
+      const workshopsFaqJsonLd = JSON.parse(workshopsJsonLdMatch![1]) as JsonObject;
+      expect(workshopsFaqJsonLd).toMatchObject({
+        '@type': 'FAQPage',
+        url: siteUrl(BASE_URL, localizeInternalHref(PAGE_SEO_PATHS.workshops, 'en')),
+        inLanguage: 'en',
+      });
+      expect((workshopsFaqJsonLd.mainEntity as JsonObject[]).map((q) => [q.name, (q.acceptedAnswer as JsonObject).text])).toEqual(
+        enPageFaqs.workshops.faqs.map((f) => [f.question, f.answer])
+      );
 
       const crewClubHtml = renderInLanguage(
         'en',

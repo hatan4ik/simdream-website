@@ -21,11 +21,16 @@ const LOCAL_BUSINESS_REF = { '@id': `${BASE_URL}/#localbusiness` } as const;
 
 /**
  * Routes that render `<FaqAccordion>` (`data-faq-section`) alongside an `<h1>`.
- * Expanded in PR 2 as the remaining 6 revenue pages adopt `FaqAccordion`.
  */
 const FAQ_SPEAKABLE_PAGES: ReadonlySet<Exclude<SeoPageKey, 'home'>> = new Set([
   'subscriptions',
   'crewClub',
+  'experiences',
+  'vouchers',
+  'fearOfFlying',
+  'groundSchool',
+  'pro',
+  'workshops',
 ]);
 
 const HOME_CRUMB_LABELS: Record<Language, string> = {

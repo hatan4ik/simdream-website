@@ -1,13 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { FaqAccordion } from '@/components/ui/FaqAccordion';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { GROUND_SCHOOL_COPY_HE } from '@/lib/ground-school/copy/he';
 import { resolveGroundSchoolCopy } from '@/lib/ground-school/copy/resolve-track';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
+import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
+import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
+import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
+import { siteUrl } from '@/lib/seo/site-routes';
 import type { GroundSchoolCourseId } from '@/types';
 import { GroundSchoolCurriculumOverview } from './GroundSchoolCurriculumOverview';
 import { GroundSchoolHero } from './GroundSchoolHero';
@@ -26,6 +33,7 @@ interface GroundSchoolViewProps {
   initialCopy?: GroundSchoolCopy;
   initialConsentCopy?: ConsentCopy;
   initialOpensInNewTab?: string;
+  initialPageFaqs?: PageFaqsNamespaceCopy;
 }
 
 /**
@@ -39,12 +47,23 @@ export function GroundSchoolView({
   initialCopy,
   initialConsentCopy,
   initialOpensInNewTab,
+  initialPageFaqs,
 }: GroundSchoolViewProps) {
   const { language } = useLanguage();
   const baseCopy = useNamespaceCopy(
     'ground-school',
     initialCopy ? (initialLanguage ?? 'he') : 'he',
     initialCopy ?? GROUND_SCHOOL_COPY_HE
+  );
+  const pageFaqs = useNamespaceCopy(
+    'page-faqs',
+    initialPageFaqs ? (initialLanguage ?? 'he') : 'he',
+    initialPageFaqs ?? PAGE_FAQS_COPY_HE
+  );
+  const faqSection = pageFaqs.groundSchool;
+  const canonicalUrl = siteUrl(
+    FACILITY_INFO.primaryDomain,
+    localizeInternalHref(PAGE_SEO_PATHS.groundSchool, language)
   );
   const [courseId, setCourseId] = useState<GroundSchoolCourseId>('ppl');
 
@@ -79,6 +98,19 @@ export function GroundSchoolView({
         initialLanguage={initialLanguage}
         initialConsentCopy={initialConsentCopy}
         initialOpensInNewTab={initialOpensInNewTab}
+      />
+      <FaqAccordion
+        groupName="ground-school-faq"
+        id="faq"
+        titleId="ground-school-faq-title"
+        eyebrow={faqSection.eyebrow}
+        title={faqSection.title}
+        subtitle={faqSection.subtitle}
+        faqs={faqSection.faqs}
+        canonicalUrl={canonicalUrl}
+        language={language}
+        useBidiText
+        sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
     </div>
   );

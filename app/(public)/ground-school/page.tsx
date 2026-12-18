@@ -9,10 +9,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function GroundSchoolPage() {
   const initialLanguage = await resolveRequestLanguage();
-  const [initialCopy, initialConsentCopy, initialSchedulerCopy] = await Promise.all([
+  const [initialCopy, initialConsentCopy, initialSchedulerCopy, initialPageFaqs] = await Promise.all([
     getServerNamespaceCopy('ground-school', initialLanguage),
     getServerNamespaceCopy('legal-consent', initialLanguage),
     getServerNamespaceCopy('booking-scheduler', initialLanguage),
+    getServerNamespaceCopy('page-faqs', initialLanguage),
   ]);
   return (
     <div data-typography="technical">
@@ -21,6 +22,7 @@ export default async function GroundSchoolPage() {
         initialCopy={initialCopy}
         initialConsentCopy={initialConsentCopy}
         initialOpensInNewTab={initialSchedulerCopy.extras.opensInNewTab}
+        initialPageFaqs={initialPageFaqs}
       />
     </div>
   );

@@ -1,113 +1,15 @@
-'use client';
-
 import React from 'react';
-import { Users, Shield, Compass, CheckCircle2 } from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
-import { WorkshopInquiryForm } from '@/components/workshops/WorkshopInquiryForm';
-import { useLanguage } from '@/lib/i18n/language-context';
+import { WorkshopsView } from '@/components/workshops/WorkshopsView';
+import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
+import { resolveRequestLanguage } from '@/lib/seo/request-locale';
 
-export default function WorkshopsPage() {
-  const { t } = useLanguage();
-
+export default async function WorkshopsPage() {
+  const initialLanguage = await resolveRequestLanguage();
+  const initialPageFaqs = await getServerNamespaceCopy('page-faqs', initialLanguage);
   return (
-    <div className="flex-1 w-full min-w-0 py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-20">
-      {/* Header */}
-      <div className="text-center max-w-4xl mx-auto space-y-4">
-        <Badge variant="amber">{t.workshops.badge}</Badge>
-        <h1 className="text-4xl sm:text-6xl font-bold text-white tracking-tight">
-          {t.workshops.title}
-        </h1>
-        <p className="text-slate-300 text-lg leading-relaxed">
-          {t.workshops.subtitle}
-        </p>
-      </div>
-
-      {/* 3 Pillars of Aviation CRM */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <Card borderAccent="amber" className="space-y-4 sd-card-lift">
-          <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-            <Users className="w-6 h-6" aria-hidden="true" />
-          </div>
-          <h2 className="text-xl font-bold text-white">{t.workshops.pillar2Title}</h2>
-          <p className="text-slate-400 text-sm leading-relaxed">
-            {t.workshops.pillar2Desc}
-          </p>
-        </Card>
-
-        <Card borderAccent="sky" className="space-y-4 sd-card-lift">
-          <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
-            <Shield className="w-6 h-6" aria-hidden="true" />
-          </div>
-          <h2 className="text-xl font-bold text-white">{t.workshops.pillar3Title}</h2>
-          <p className="text-slate-400 text-sm leading-relaxed">
-            {t.workshops.description}
-          </p>
-        </Card>
-
-        <Card borderAccent="emerald" className="space-y-4 sd-card-lift">
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <Compass className="w-6 h-6" aria-hidden="true" />
-          </div>
-          <h2 className="text-xl font-bold text-white">{t.workshops.pillar1Title}</h2>
-          <p className="text-slate-400 text-sm leading-relaxed">
-            {t.workshops.pillar1Desc}
-          </p>
-        </Card>
-      </div>
-
-      {/* Workshop Formats */}
-      <div className="space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <h2 className="text-3xl font-bold text-white">{t.workshops.formatsTitle}</h2>
-          <p className="text-slate-400 text-sm">{t.workshops.formatsSubtitle}</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="space-y-6 sd-card-lift">
-            <div className="flex justify-between items-start">
-              <div>
-                <Badge variant="sky">{t.workshops.mod1Badge}</Badge>
-                <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod1Title}</h3>
-                <p className="text-xs font-mono text-slate-400">{t.workshops.mod1Meta}</p>
-              </div>
-              <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">₪4,500</span>
-            </div>
-
-            <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
-              {t.workshops.mod1Points.map((point, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-
-          <Card className="space-y-6 sd-card-lift">
-            <div className="flex justify-between items-start">
-              <div>
-                <Badge variant="amber">{t.workshops.mod2Badge}</Badge>
-                <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod2Title}</h3>
-                <p className="text-xs font-mono text-slate-400">{t.workshops.mod2Meta}</p>
-              </div>
-              <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">₪8,500</span>
-            </div>
-
-            <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
-              {t.workshops.mod2Points.map((point, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </div>
-      </div>
-
-      {/* Inquiry Form */}
-      <WorkshopInquiryForm />
-    </div>
+    <WorkshopsView
+      initialLanguage={initialLanguage}
+      initialPageFaqs={initialPageFaqs}
+    />
   );
 }
