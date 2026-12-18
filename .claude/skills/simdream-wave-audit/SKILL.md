@@ -10,7 +10,7 @@ description: >-
 
 # SimDream Wave Audit, FAANG Slimming & GitOps Playbook
 
-Authoritative runbook for recurring audit, bug-closing, code/test-slimming, docs-sync, and PR-monitoring waves on **Sim Dream LTD** (`simdream.co.il`). `AGENTS.md` remains the master contract; this skill encodes the verified operational discipline built across Waves 1–16+.
+Authoritative runbook for recurring audit, bug-closing, code/test-slimming, docs-sync, and PR-monitoring waves on **Sim Dream LTD** (`simdream.co.il`). `AGENTS.md` remains the master contract; this skill encodes the verified operational discipline built across Waves 1–17+.
 
 ## 1. Choose the Operating Mode
 
