@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.91.0](https://github.com/hatan4ik/simdream-website/compare/v1.90.0...v1.91.0) (2026-12-18)
+
+
+### Features
+
+* **seo:** harden SEO, AEO, and GEO structured data, crawlers, and 7-locale gift parity ([#780](https://github.com/hatan4ik/simdream-website/issues/780)) ([0b2c4ac](https://github.com/hatan4ik/simdream-website/commit/0b2c4ac55602db7d9193ea50b9a22f6a7041c807))
+
 ## [1.90.0](https://github.com/hatan4ik/simdream-website/compare/v1.89.1...v1.90.0) (2026-12-18)
 
 
