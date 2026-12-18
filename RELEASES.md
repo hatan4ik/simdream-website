@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.89.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.89.0) — 2026-12-18
+
+#### Features
+
+- **experiences:** add 12 Wave 2 90m World Trios, IFR Easter-Egg charts & 2 native staging add-ons (#772) (df0869d)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.89.0).
+
 ### [v1.88.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.3) — 2026-12-18
 
 #### Bug Fixes
