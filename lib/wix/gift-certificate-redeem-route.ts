@@ -31,7 +31,9 @@ function buildBookingTargetHref(code: string, packageId: string | null | undefin
 }
 
 /**
- * Resolves a scanned `/r/[code]` QR redemption link against live Wix Coupons V2 / Gift Cards V1.
+ * Resolves a scanned `/r/[code]` QR redemption link against live Wix Coupons V2.
+ * Strictly gated to `SDGC-*` Flight Gift Certificate codes so arbitrary promo or bearer
+ * Gift Card codes never reach Wix APIs via `/r/[code]`.
  * - Active certificate → redirects straight to `/{lang}/book?package=<slug>&code=<CODE>`.
  * - Redeemed / expired / revoked / unknown → renders a clear status screen before slot picking.
  * - Transient upstream outage → falls through to `/book` with package inferred from `SDGC-<DUR>-*`
@@ -42,24 +44,17 @@ export async function resolveGiftCertificateRedeemRedirect(
   language: Language
 ): Promise<GiftRedeemResolution> {
   const code = rawCode.trim().toUpperCase();
-  if (!VALID_REDEEM_CODE_RE.test(code)) {
+  if (!VALID_REDEEM_CODE_RE.test(code) || !isGiftCertificateCode(code)) {
     return { action: 'invalid' };
   }
 
-  const inferredDuration = isGiftCertificateCode(code) ? parseGiftCertificateCodeDuration(code) : null;
+  const inferredDuration = parseGiftCertificateCodeDuration(code);
   const inferredPackageId = inferredDuration ? giftCertificatePackageIdForDuration(inferredDuration) : null;
 
   try {
-    const verified = await verifyWixVoucherOrCouponCode(code);
+    const verified = await verifyWixVoucherOrCouponCode(code, undefined, { skipGiftCards: true });
     if (!verified) {
       return { action: 'inactive', code };
-    }
-    if (verified.kind !== 'wix-coupon') {
-      // Never echo a raw bearer Wix Gift Card code into a URL or query string.
-      return {
-        action: 'redirect',
-        href: localizeInternalHref('/book', language),
-      };
     }
     const resolvedPackageId = verified.scopedPackageId ?? inferredPackageId;
     return {
@@ -68,12 +63,10 @@ export async function resolveGiftCertificateRedeemRedirect(
     };
   } catch {
     // Graceful fallback during temporary Wix read outage: carry SDGC-* coupon codes into /book
-    // where cart-level Wix validation remains authoritative, without echoing arbitrary bearer codes.
+    // where cart-level Wix validation remains authoritative.
     return {
       action: 'redirect',
-      href: isGiftCertificateCode(code)
-        ? buildBookingTargetHref(code, inferredPackageId, language)
-        : localizeInternalHref('/book', language),
+      href: buildBookingTargetHref(code, inferredPackageId, language),
     };
   }
 }

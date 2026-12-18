@@ -254,8 +254,11 @@ describe('refund service, concurrency, rate-limit ceilings & authoritative Wix o
     expect(errorSpy).toHaveBeenCalledWith('Refund rl failed.');
 
     rateLimit.resetInMemoryRateLimitsForTests();
-    for (let i = 0; i < 20; i++) expect(await throttleRequest(new Request('https://simdream.co.il/api/refund-requests/lookup', { method: 'POST' }), 'refund-lookup-ip', { extraRules: [scopeRule('refund-lookup-order', `100${i}`)], sequential: true })).toBeNull();
-    expect((await throttleRequest(new Request('https://simdream.co.il/api/refund-requests/lookup', { method: 'POST' }), 'refund-lookup-ip', { extraRules: [scopeRule('refund-lookup-order', '99999')], sequential: true }))?.status).toBe(429);
+    for (let i = 0; i < 20; i++) expect(await throttleRequest(new Request('https://simdream.co.il/api/refund-requests/lookup', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.88' } }), 'refund-lookup-ip', { extraRules: [scopeRule('refund-lookup-order', `100${i}`)], sequential: true })).toBeNull();
+    expect((await throttleRequest(new Request('https://simdream.co.il/api/refund-requests/lookup', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.88' } }), 'refund-lookup-ip', { extraRules: [scopeRule('refund-lookup-order', '99999')], sequential: true }))?.status).toBe(429);
+    // Shared unknown-client bucket stays resilient up to 100/hr before throttling at 101
+    for (let i = 0; i < 100; i++) expect(await throttleRequest(new Request('https://simdream.co.il/api/refund-requests/lookup', { method: 'POST' }), 'refund-lookup-ip', { extraRules: [scopeRule('refund-lookup-order', `200${i}`)], sequential: true })).toBeNull();
+    expect((await throttleRequest(new Request('https://simdream.co.il/api/refund-requests/lookup', { method: 'POST' }), 'refund-lookup-ip', { extraRules: [scopeRule('refund-lookup-order', '88888')], sequential: true }))?.status).toBe(429);
 
     staffSpy.mockClear();
     staffSpy.mockResolvedValue(undefined);

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { validationError, voucherCheckoutSchema } from '@/lib/validation';
@@ -32,19 +33,19 @@ export async function POST(request: Request) {
   ) {
     return NextResponse.json(
       { error: 'Online booking is required for this live calendar. Complete this reservation through checkout.' },
-      { status: 409 }
+      { status: 409, headers: PRIVATE_NO_STORE }
     );
   }
 
   const parsed = voucherCheckoutSchema.safeParse(read.body);
   if (!parsed.success) {
-    return NextResponse.json(validationError(parsed.error), { status: 400 });
+    return NextResponse.json(validationError(parsed.error), { status: 400, headers: PRIVATE_NO_STORE });
   }
 
   if (!isWixConfigured()) {
     return NextResponse.json(
       { error: 'Online payments are temporarily unavailable. Please contact us to book.' },
-      { status: 503 }
+      { status: 503, headers: PRIVATE_NO_STORE }
     );
   }
 
@@ -53,15 +54,15 @@ export async function POST(request: Request) {
 
   try {
     const result = await createWixGiftCardCheckout(parsed.data);
-    return NextResponse.json(result, { status: 201 });
+    return NextResponse.json(result, { status: 201, headers: PRIVATE_NO_STORE });
   } catch (error) {
     if (error instanceof CheckoutError) {
       return NextResponse.json(
         { error: error.message, ...(error.code ? { code: error.code } : {}) },
-        { status: error.status }
+        { status: error.status, headers: PRIVATE_NO_STORE }
       );
     }
     console.error('Wix gift card checkout initialization failed', error instanceof Error ? error.name : 'unknown');
-    return NextResponse.json({ error: 'Unable to start checkout. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: 'Unable to start checkout. Please try again.' }, { status: 503, headers: PRIVATE_NO_STORE });
   }
 }

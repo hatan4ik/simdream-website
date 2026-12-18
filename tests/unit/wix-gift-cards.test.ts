@@ -233,6 +233,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     const { fetchWithAuthMock } = mockGiftCardClient('cart-route-300');
     const okRes = await checkoutPost(voucherReq());
     expect(okRes.status).toBe(201);
+    expect(okRes.headers.get('cache-control')).toBe('private, no-store');
     await expect(okRes.json()).resolves.toMatchObject({ kind: 'wix', cartId: 'cart-route-300', variantId: WIX_GIFT_CARD_VARIANT_IDS[300], amountIls: 300 });
     const note = JSON.parse(String((fetchWithAuthMock.mock.calls[0]?.[1] as { body: string }).body)).cart.note as string;
     expect(note).toMatch(/^Sim Dream checkout confirmation:/);
@@ -260,11 +261,14 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     ] as const) {
       const res = await checkoutPost(voucherReq(overrides));
       expect(res.status).toBe(expectedStatus);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
       await expect(res.json()).resolves.toMatchObject(expectedMatch);
     }
     await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 300, senderPhone: '12345' })).rejects.toMatchObject({ status: 400, code: 'invalid_phone' });
     await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 690, packageId: 'pkg-not-a-gift-certificate' })).rejects.toBeInstanceOf(CheckoutError);
-    expect((await checkoutPost(new Request('http://localhost:3000/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'booking' }) }))).status).toBe(409);
+    const bookingRefused = await checkoutPost(new Request('http://localhost:3000/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'booking' }) }));
+    expect(bookingRefused.status).toBe(409);
+    expect(bookingRefused.headers.get('cache-control')).toBe('private, no-store');
     expect(wixPostSpy).not.toHaveBeenCalled();
 
     mockGiftCardClient('cart-bad-url', { checkoutUrl: 'not a valid url' });
@@ -297,6 +301,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     vi.spyOn(clientModule, 'createWixClient').mockImplementationOnce(() => { throw new TypeError('internal-token-xyz'); });
     const unexpectedRes = await checkoutPost(voucherReq({ amountIls: 500 }));
     expect(unexpectedRes.status).toBe(503);
+    expect(unexpectedRes.headers.get('cache-control')).toBe('private, no-store');
     const unexpectedBody = await unexpectedRes.json();
     expect(unexpectedBody).toEqual({ error: 'Unable to start checkout. Please try again.' });
     expect(JSON.stringify(unexpectedBody)).not.toContain('internal-token-xyz');
@@ -509,18 +514,39 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(wix.callsFor('/stores/v2/coupons', 'POST')).toHaveLength(1);
     expect(mailSpy).toHaveBeenCalledTimes(2);
 
-    // Forged `pkg=pkg-pro-120` in buyerNote MUST be ignored in favor of authoritative Wix paid item.serviceId (30m)
+    // Forged `pkg=pkg-pro-120` in buyerNote MUST be ignored in favor of authoritative Wix paid item.serviceId (30m);
+    // authoritative event.customerEmail MUST override tampered meta.senderEmail, and malformed meta.recipientEmail MUST fall back to senderEmail.
     const forgedEvent = makeCertEvent({
       orderId: 'order-forged-1',
       orderTotalIls: 450,
-      buyerNote: 'GiftCert[pkg=pkg-pro-120&hide=0&toEmail=pilot%40example.com]',
+      customerEmail: 'real-buyer@example.com',
+      buyerNote: 'GiftCert[pkg=pkg-pro-120&hide=0&fromEmail=spoofed%40evil.example&toEmail=not-a-valid-email]',
       lineItems: [{ serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-discovery-30']!, quantity: 1, priceIls: 450 }],
     });
+    const mailCountBeforeForged = mailSpy.mock.calls.length;
     const forged = await fulfillGiftCertificateOrderPaid(forgedEvent, CERT_NOW);
     expect(forged[0]?.packageId).toBe('pkg-discovery-30');
     expect(forged[0]?.code).toMatch(/^SDGC-30-/);
     expect(wix.bodiesFor('/stores/v2/coupons', 'POST')[1]).toMatchObject({
       specification: { scope: { namespace: 'bookings', group: { name: 'service', entityId: WIX_SERVICE_IDS['pkg-discovery-30'] } } },
+    });
+    expect(mailSpy.mock.calls.length).toBe(mailCountBeforeForged + 1);
+    expect(mailSpy.mock.calls[mailCountBeforeForged]?.[0].to).toBe('real-buyer@example.com');
+    expect(wix.cmsStore.find((r) => r.id === 'giftcert_order-forged-1_0_0')?.data).toMatchObject({
+      customerEmail: 'real-buyer@example.com',
+    });
+    expect(wix.cmsStore.find((r) => r.id === 'giftcert_order-forged-1_0_0')?.data.referrerEmail).toBeUndefined();
+
+    // Missing event.customerEmail safely falls back to valid meta.senderEmail
+    const fallbackSenderRes = await fulfillGiftCertificateOrderPaid(makeCertEvent({
+      orderId: 'order-fallback-sender',
+      customerEmail: undefined,
+      buyerNote: 'GiftCert[pkg=pkg-discovery-30&hide=0&fromEmail=fallback-buyer%40example.com]',
+      lineItems: [{ serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-discovery-30']!, quantity: 1, priceIls: 450 }],
+    }), CERT_NOW);
+    expect(fallbackSenderRes[0]?.emailDelivered).toBe(true);
+    expect(wix.cmsStore.find((r) => r.id === 'giftcert_order-fallback-sender_0_0')?.data).toMatchObject({
+      customerEmail: 'fallback-buyer@example.com',
     });
 
     // ORDER_REVERSED deactivates unused coupon and marks ledger REVERSED
@@ -913,11 +939,21 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     ]);
     vi.unstubAllGlobals();
 
-    // 2. /r/[code] resolution: invalid, active scoped certificate (he + en), bearer Gift Card non-echo, inactive/used, and upstream fallback
-    expect(await resolveGiftCertificateRedeemRedirect('bad code!!', 'he')).toEqual({ action: 'invalid' });
-
+    // 2. /r/[code] resolution: strictly gated to SDGC-* (0 Wix calls for non-SDGC), Coupons V2 only (0 Gift Cards calls), inactive, and upstream fallback
     stubManagedWixEnv();
-    createWixMockRouter({
+    const zeroCallRouter = createWixMockRouter({
+      giftCardsSearch: [{
+        id: 'gc-bearer-1', codeSuffix: '9999', disabled: false,
+        initialValue: { amount: '500', currency: 'ILS' }, balance: { amount: '500', currency: 'ILS' },
+      }],
+      couponsQuery: [{ active: true, expired: false, specification: { code: 'SAVE15', active: true, percentOffRate: 15 } }],
+    });
+    for (const nonCert of ['bad code!!', 'BEARER-SECRET-9999', 'SAVE15', 'BEARER-OUTAGE-1234']) {
+      expect(await resolveGiftCertificateRedeemRedirect(nonCert, 'en'), nonCert).toEqual({ action: 'invalid' });
+    }
+    expect(zeroCallRouter.calls).toHaveLength(0);
+
+    const activeRouter = createWixMockRouter({
       giftCardsSearch: [],
       couponsQuery: [{
         active: true, expired: false, numberOfUsages: 0,
@@ -931,37 +967,33 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       action: 'redirect',
       href: '/en/book?package=grand-odyssey-120&code=SDGC-120-9K4M7X2P',
     });
+    expect(activeRouter.callsFor('/gift-cards/v1/gift-cards/search')).toHaveLength(0);
+    expect(activeRouter.callsFor('/stores/v2/coupons/query')).toHaveLength(1);
 
-    // Active bearer Wix Gift Card MUST NOT echo raw code into URL query string
+    // Unscoped SDGC-* with non-standard duration redirects cleanly without a package param
     createWixMockRouter({
-      giftCardsSearch: [{
-        id: 'gc-bearer-1', codeSuffix: '9999', disabled: false,
-        initialValue: { amount: '500', currency: 'ILS' }, balance: { amount: '500', currency: 'ILS' },
-      }],
-      couponsQuery: [],
+      giftCardsSearch: [],
+      couponsQuery: [{ active: true, expired: false, numberOfUsages: 0, specification: { code: 'SDGC-99-UNSCOPED', active: true, percentOffRate: 100 } }],
     });
-    expect(await resolveGiftCertificateRedeemRedirect('BEARER-SECRET-9999', 'en')).toEqual({
+    expect(await resolveGiftCertificateRedeemRedirect('SDGC-99-UNSCOPED', 'he')).toEqual({
       action: 'redirect',
-      href: '/en/book',
+      href: '/book?code=SDGC-99-UNSCOPED',
     });
 
-    createWixMockRouter({ giftCardsSearch: [], couponsQuery: [] });
+    const inactiveRouter = createWixMockRouter({ giftCardsSearch: [], couponsQuery: [] });
     expect(await resolveGiftCertificateRedeemRedirect('SDGC-60-USED0001', 'he')).toEqual({
       action: 'inactive',
       code: 'SDGC-60-USED0001',
     });
+    expect(inactiveRouter.callsFor('/gift-cards/v1/gift-cards/search')).toHaveLength(0);
 
-    // Upstream read outage falls through cleanly for SDGC-* and strips non-SDGC potential bearer codes
+    // Upstream read outage falls through cleanly for SDGC-*
     createWixMockRouter({
       fallback: () => jsonResponse({ error: 'wix down' }, 503),
     });
     expect(await resolveGiftCertificateRedeemRedirect('SDGC-60-FALLBACK', 'he')).toEqual({
       action: 'redirect',
       href: '/book?package=captains-command-60&code=SDGC-60-FALLBACK',
-    });
-    expect(await resolveGiftCertificateRedeemRedirect('BEARER-OUTAGE-1234', 'he')).toEqual({
-      action: 'redirect',
-      href: '/book',
     });
   });
 

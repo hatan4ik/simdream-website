@@ -41,3 +41,9 @@ export async function signHmacSha256(key: CryptoKey, message: string): Promise<U
 export function verifyHmacSha256(key: CryptoKey, signature: Uint8Array, message: string): Promise<boolean> {
   return crypto.subtle.verify('HMAC', key, copyToArrayBuffer(signature), copyToArrayBuffer(encoder.encode(message)));
 }
+
+/** Keyed HMAC-SHA-256 digest of a UTF-8 message as lowercase hex. */
+export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const key = await importHmacKey(secret, ['sign']);
+  return bytesToHex(await signHmacSha256(key, message));
+}

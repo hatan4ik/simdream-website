@@ -249,7 +249,9 @@ describe('POST /api/wix/bookings/checkout validation and guards', () => {
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(body),
     });
-    expect((await bookingCheckoutPost(req)).status).toBe(status);
+    const res = await bookingCheckoutPost(req);
+    expect(res.status).toBe(status);
+    if (status === 400) expect(res.headers.get('cache-control')).toBe('private, no-store');
   });
 
   it('enforces the 2-mission-addon cap and rejects pkg-promo-45 on Wed–Sat before any Wix fetch', async () => {
@@ -299,14 +301,35 @@ describe('Wix checkout start throttling', () => {
 
   afterEach(() => { throttleMocks.mockBookingResolve = false; vi.useRealTimers(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
-  it('throttles POST /api/wix/bookings/checkout per-IP (30/10m), ignores schema 400s, and caps unknown clients at 240', async () => {
-    await repeatStatus(30, () => bookingCheckoutPost(bookingRequest(ADDRESS_A)), 200);
+  it('throttles POST /api/wix/bookings/checkout per-IP (30/10m), sets private, no-store, sanitizes 503 error logs, ignores schema 400s, and caps unknown clients at 240', async () => {
+    const firstOk = await bookingCheckoutPost(bookingRequest(ADDRESS_A));
+    expect(firstOk.status).toBe(200);
+    expect(firstOk.headers.get('cache-control')).toBe('private, no-store');
+    await repeatStatus(29, () => bookingCheckoutPost(bookingRequest(ADDRESS_A)), 200);
     const refused = await bookingCheckoutPost(bookingRequest(ADDRESS_A));
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
     expect(await refused.json()).toEqual({ error: 'Too many checkout attempts. Please wait and try again.' });
     expect(throttleMocks.resolveWixBookingCheckout).toHaveBeenCalledTimes(30);
     expect((await bookingCheckoutPost(bookingRequest(ADDRESS_B))).status).toBe(200);
+
+    // 409 unavailable and 503 unexpected error both emit private, no-store and log only error.name
+    throttleMocks.resolveWixBookingCheckout.mockRejectedValueOnce(new WixBookingUnavailableError('slot taken'));
+    const res409 = await bookingCheckoutPost(bookingRequest(ADDRESS_B));
+    expect(res409.status).toBe(409);
+    expect(res409.headers.get('cache-control')).toBe('private, no-store');
+
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    throttleMocks.resolveWixBookingCheckout
+      .mockRejectedValueOnce(new RangeError('raw-upstream-secret-token'))
+      .mockRejectedValueOnce('raw-string-error');
+    const res503 = await bookingCheckoutPost(bookingRequest(ADDRESS_B));
+    expect(res503.status).toBe(503);
+    expect(res503.headers.get('cache-control')).toBe('private, no-store');
+    expect(errSpy).toHaveBeenCalledWith('Wix booking checkout lookup failed', 'RangeError');
+    expect((await bookingCheckoutPost(bookingRequest(ADDRESS_B))).status).toBe(503);
+    expect(errSpy).toHaveBeenCalledWith('Wix booking checkout lookup failed', 'unknown');
+    expect(JSON.stringify(errSpy.mock.calls)).not.toContain('raw-upstream-secret-token');
 
     vi.setSystemTime(new Date('2026-11-01T10:10:00Z'));
     await repeatStatus(40, () => bookingCheckoutPost(bookingRequest(ADDRESS_A, { packageId: '' })), 400);

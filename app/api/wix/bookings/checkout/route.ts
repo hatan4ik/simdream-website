@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
@@ -22,14 +23,14 @@ export async function POST(request: Request) {
   if (!read.ok && read.response.status !== 400) return read.response;
   const input = wixBookingCheckoutSchema.safeParse(read.ok ? read.body : null);
   if (!input.success) {
-    return NextResponse.json({ error: 'Use a valid package, date, and departure time.' }, { status: 400 });
+    return NextResponse.json({ error: 'Use a valid package, date, and departure time.' }, { status: 400, headers: PRIVATE_NO_STORE });
   }
   const today = israelToday();
   if (input.data.bookingDate < today) {
-    return NextResponse.json({ error: 'Past dates cannot be booked.' }, { status: 400 });
+    return NextResponse.json({ error: 'Past dates cannot be booked.' }, { status: 400, headers: PRIVATE_NO_STORE });
   }
   if (isBeyondBookingHorizon(input.data.bookingDate, today)) {
-    return NextResponse.json({ error: BOOKING_HORIZON_MESSAGE }, { status: 400 });
+    return NextResponse.json({ error: BOOKING_HORIZON_MESSAGE }, { status: 400, headers: PRIVATE_NO_STORE });
   }
 
   // Counted only for a request the schema accepts, and before any Wix read.
@@ -38,12 +39,15 @@ export async function POST(request: Request) {
 
   try {
     const checkout = await resolveWixBookingCheckout(input.data);
-    return NextResponse.json(checkout);
+    return NextResponse.json(checkout, { headers: PRIVATE_NO_STORE });
   } catch (error) {
     if (error instanceof WixBookingUnavailableError) {
-      return NextResponse.json({ error: 'That departure is no longer available. Please choose another time.' }, { status: 409 });
+      return NextResponse.json(
+        { error: 'That departure is no longer available. Please choose another time.' },
+        { status: 409, headers: PRIVATE_NO_STORE }
+      );
     }
-    console.error('Wix booking checkout lookup failed', error instanceof Error ? error.message : 'unknown error');
-    return NextResponse.json({ error: 'Online booking is temporarily unavailable.' }, { status: 503 });
+    console.error('Wix booking checkout lookup failed', error instanceof Error ? error.name : 'unknown');
+    return NextResponse.json({ error: 'Online booking is temporarily unavailable.' }, { status: 503, headers: PRIVATE_NO_STORE });
   }
 }

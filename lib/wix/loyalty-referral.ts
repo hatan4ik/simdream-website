@@ -12,10 +12,10 @@ import { issueWingmanReferrerGiftCard, queryWixGiftCardsSince, sendWixGiftCardEm
 import { getWixLoyaltyAccountByContactId, resolveMemberCrewClubSnapshot, WixLoyaltyUpstreamError, type MemberCrewClubAccountSnapshot, type WixLoyaltyTransaction } from './loyalty';
 import { getWixLoyaltyReferralSecret } from './loyalty-config';
 import { sendWingmanGiftCardEmail } from './loyalty-referral-email';
-import { issueWingmanReferralCode, verifyWingmanReferralCode } from './loyalty-referral-token';
+import { deriveWingmanCouponCode, issueWingmanReferralCode, verifyWingmanReferralCode } from './loyalty-referral-token';
 import { eqOrIn, findWixReferralContactsByPhone, upsertWixWingmanFriendContact } from './loyalty-referral-contacts';
 import { getOrCreateWixReferringCustomer, isWixNativeReferralCode, lookupWixReferringCustomerByCode, registerWixReferredFriend, WixReferralProgramError } from './wix-referral-program';
-import { fetchManagedWixJson, getManagedWixAppAuthEpoch } from './managed-app-auth';
+import { fetchManagedWixJson, getManagedWixAppAuthEpoch, getManagedWixAppCredentials } from './managed-app-auth';
 import {
   buildReferralPhoneQueryCandidates, canonicalizeReferralEmail, canonicalPhoneDigits,
   createWixWingmanCoupon, extractReferrerContactId, fetchWixReferralContact,
@@ -250,11 +250,14 @@ export async function claimWingmanFriendCoupon(input: {
   const emailTag = await sha256Hex12(canonicalFriendEmail);
   const canonicalPhone = canonicalPhoneDigits(input.friendPhone);
   const phoneTag = canonicalPhone ? await sha256Hex12(canonicalPhone) : '';
-  const code = `WINGMAN-${emailTag.slice(0, 8).toUpperCase()}`;
-  let annualGiftCards: WixGiftCardRecord[], alreadyClaimedCoupon: boolean;
+  const legacyCode = `WINGMAN-${emailTag.slice(0, 8).toUpperCase()}`;
+  const hmacSecret = input.secret?.trim() || getWixLoyaltyReferralSecret() || getManagedWixAppCredentials()?.clientSecret;
+  const code = hmacSecret ? await deriveWingmanCouponCode(canonicalFriendEmail, hmacSecret) : legacyCode;
+  let annualGiftCards: WixGiftCardRecord[], hasCurrentCoupon: boolean, hasLegacyCoupon: boolean;
   try {
-    [annualGiftCards, alreadyClaimedCoupon] = await Promise.all([
+    [annualGiftCards, hasCurrentCoupon, hasLegacyCoupon] = await Promise.all([
       fetchAnnualWingmanGiftCardsStrictCached(yearStartIso), hasExistingWingmanCoupon(code),
+      legacyCode !== code ? hasExistingWingmanCoupon(legacyCode) : Promise.resolve(false),
     ]);
   } catch (error) {
     if (error instanceof WingmanReferralError) throw error;
@@ -262,7 +265,7 @@ export async function claimWingmanFriendCoupon(input: {
   }
   const { annualCountByRefLower } = indexWingmanGiftCards(annualGiftCards, now.getUTCFullYear());
   if ((annualCountByRefLower.get(referrerContactId.toLowerCase()) ?? 0) >= WINGMAN_ANNUAL_CAP) throw new WingmanReferralError('annual-cap', 409);
-  if (alreadyClaimedCoupon || phoneContacts.hasWingmanReferredLabel) throw new WingmanReferralError('existing-customer', 409);
+  if (hasCurrentCoupon || hasLegacyCoupon || phoneContacts.hasWingmanReferredLabel) throw new WingmanReferralError('existing-customer', 409);
 
   const startTime = String(now.getTime());
   const expirationTime = String(now.getTime() + WINGMAN_COUPON_TTL_MS);

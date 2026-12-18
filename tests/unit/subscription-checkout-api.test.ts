@@ -42,7 +42,9 @@ describe('/api/subscriptions/checkout API Route', () => {
   it('rejects unknown/missing plan IDs with 400 and sets private, no-store on GET JSON/error responses', async () => {
     const unknown = await postCheckout({ planId: 'unknown-id-123' });
     expect(unknown.status).toBe(400);
-    expect((await unknown.json()).error).toContain('Unknown or invalid');
+    const unknownBody = await unknown.json();
+    expect(unknownBody).toEqual({ error: 'Unknown or invalid subscription pass id' });
+    expect(unknownBody.planId).toBeUndefined();
 
     const emptyForm = await postCheckout(undefined, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -52,7 +54,7 @@ describe('/api/subscriptions/checkout API Route', () => {
 
     const emptyGet = await getCheckout();
     expect(emptyGet.status).toBe(400);
-    expect((await emptyGet.json()).planId).toBe('');
+    expect(await emptyGet.json()).toEqual({ error: 'Unknown or invalid subscription pass id' });
 
     const nullJson = await postCheckout(undefined, {
       headers: { 'Content-Type': 'application/json', Origin: 'https://simdream.co.il' },
@@ -99,14 +101,24 @@ describe('/api/subscriptions/checkout API Route', () => {
       wixConnected: false,
     });
 
-    vi.spyOn(wixModule, 'resolveWixPlanId').mockRejectedValueOnce(new Error('Wix 503'));
+    vi.spyOn(wixModule, 'resolveWixPlanId')
+      .mockRejectedValueOnce(new Error('Wix 503'))
+      .mockRejectedValueOnce('non-error-failure');
     const failed = await getCheckout('planId=advanced-captain-5x90', { headers: { Accept: 'application/json' } });
     expect(failed.status).toBe(200);
     expect(await failed.json()).toMatchObject({
       wixConnected: false,
       checkoutUrl: expect.stringContaining('notice=dispatch_assisted'),
     });
-    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(
+      '[subscriptions:checkout] Wix Pricing Plans redirect generation failed:',
+      'Error'
+    );
+    expect((await getCheckout('planId=advanced-captain-5x90', { headers: { Accept: 'application/json' } })).status).toBe(200);
+    expect(console.warn).toHaveBeenCalledWith(
+      '[subscriptions:checkout] Wix Pricing Plans redirect generation failed:',
+      'unknown'
+    );
   });
 
   it.each([

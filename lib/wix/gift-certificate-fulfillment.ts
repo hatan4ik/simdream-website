@@ -34,6 +34,13 @@ export {
 };
 
 const GIFT_CERT_LEDGER_QUERY_LIMIT = 100;
+const VALID_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function parseSafeEmail(raw?: string): string | undefined {
+  const normalized = raw?.trim().toLowerCase();
+  if (!normalized || normalized.length > 254 || !VALID_EMAIL_RE.test(normalized)) return undefined;
+  return normalized;
+}
 
 interface IssuedGiftCertificateSummary {
   orderId: string;
@@ -81,9 +88,9 @@ export async function fulfillGiftCertificateOrderPaid(
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
 
   const recipientName = meta?.recipientName || event.customerName || 'Captain';
-  const recipientEmail = meta?.recipientEmail?.trim().toLowerCase() || undefined;
+  const recipientEmail = parseSafeEmail(meta?.recipientEmail);
   const senderName = meta?.senderName || event.customerName || 'Sim Dream Guest';
-  const senderEmail = (meta?.senderEmail || event.customerEmail)?.trim().toLowerCase() || undefined;
+  const senderEmail = parseSafeEmail(event.customerEmail) ?? parseSafeEmail(meta?.senderEmail);
   const targetEmail = recipientEmail || senderEmail;
   const isDirectToRecipient = Boolean(recipientEmail) && recipientEmail !== senderEmail;
 

@@ -210,7 +210,8 @@ async function lookupWixCoupon(
  */
 export async function verifyWixVoucherOrCouponCode(
   rawCode: string,
-  now = new Date()
+  now = new Date(),
+  options?: { skipGiftCards?: boolean }
 ): Promise<VerifiedVoucherOrCodeResult | null> {
   const rawTrimmed = rawCode.trim();
   const normalizedCode = rawTrimmed.toUpperCase();
@@ -225,11 +226,13 @@ export async function verifyWixVoucherOrCouponCode(
   const nowMs = now.getTime();
   // Query Gift Card first (single exact lookup), then indexed Coupon query if no active gift card matches.
   let giftCardError: unknown = null;
-  try {
-    const giftCard = await lookupWixGiftCard(normalizedCode, nowMs);
-    if (giftCard) return giftCard;
-  } catch (error) {
-    giftCardError = error;
+  if (!options?.skipGiftCards) {
+    try {
+      const giftCard = await lookupWixGiftCard(normalizedCode, nowMs);
+      if (giftCard) return giftCard;
+    } catch (error) {
+      giftCardError = error;
+    }
   }
 
   let couponError: unknown = null;

@@ -50,7 +50,7 @@ const SCOPE_LIMITS: Record<string, ScopeLimitSpec> = {
   'ground-school-inquiry-ip': { perAddress: 5, shared: 30, windowSeconds: ONE_HOUR },
   'ground-school-checkout-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
   'refund-submit-ip': { perAddress: 8, shared: 60, windowSeconds: ONE_HOUR },
-  'refund-lookup-ip': { perAddress: 20, shared: 20, windowSeconds: ONE_HOUR },
+  'refund-lookup-ip': { perAddress: 20, shared: 100, windowSeconds: ONE_HOUR },
   'refund-lookup-order': { perAddress: 10, shared: 10, windowSeconds: ONE_HOUR },
   'reviews-ip': { perAddress: 60, shared: 300, windowSeconds: ONE_MINUTE },
 };
