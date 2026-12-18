@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.93.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.93.2) — 2026-12-18
+
+#### Bug Fixes
+
+- **checkout:** unify language, coupon URL, member name, birthDate, and Cart V2 prefill inheritance (#791) (42af009)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.93.2).
+
 ### [v1.93.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.93.1) — 2026-12-18
 
 #### Bug Fixes
