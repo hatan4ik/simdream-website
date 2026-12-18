@@ -203,6 +203,15 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
   const CYRILLIC = /[\u0400-\u04FF]/;
   const ARABIC_INDIC = /[\u0660-\u0669]/;
   const FORBIDDEN_CLINICAL = /\b(therapy|терапия|terapia|therapie)\b|טיפול\s+רפואי|علاج\s+طبي/i;
+  const SIMULATOR_WORD_RE: Record<Language, RegExp> = {
+    he: /סימולטור/,
+    en: /\bsimulator\b/i,
+    ru: /симулятор/i,
+    fr: /\bsimulateur\b/i,
+    ar: /محاكي/,
+    es: /\bsimulador\b/i,
+    de: /simulator/i,
+  };
   const VOUCHER_INSTANT_RE: Record<Language, RegExp> = {
     he: /מיידי|ברגע האחרון/,
     en: /instant|last[- ]minute/i,
@@ -320,7 +329,11 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
         expect(combined, `${language}.home 3DoF`).toMatch(/3dof/i);
         expect(combined, `${language}.home minAge`).not.toMatch(/מגיל 10|ages?\s*10|10\+|от 10|dès 10|من عمر 10|desde 10|ab 10/i);
       }
+      if (key === 'experiences') {
+        expect(copy.description, `${language}.experiences simulator`).toMatch(SIMULATOR_WORD_RE[language]);
+      }
       if (key === 'vouchers') {
+        expect(copy.description, `${language}.vouchers simulator`).toMatch(SIMULATOR_WORD_RE[language]);
         expect(copy.description, `${language}.vouchers max price`).toContain('₪1,200');
         expect(copy.description, `${language}.vouchers stale 1590`).not.toContain('1,590');
         expect(combined, `${language}.vouchers instant/last-minute`).toMatch(VOUCHER_INSTANT_RE[language]);

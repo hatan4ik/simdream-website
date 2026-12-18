@@ -32,9 +32,9 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'Pilot für einen Tag — Flugpakete & Preise | SimDream Tel Aviv',
+    title: 'Pilot für einen Tag — Flugsimulator-Pakete & Preise | SimDream Tel Aviv',
     description:
-      `Vergleichen Sie Boeing 737 MAX Flüge zu über 24.000 Flughäfen ohne Reisepass: Schnupperflug ${F.discovery30Min} Min. (${F.discovery30Price}), Tages-Special ${F.promo45Min} Min. (${F.promo45Price}), Kapitänsflug ${F.captain60Min} Min. (${F.captain60Price}), Challenge ${F.ultimate90Min} Min. (${F.ultimate90Price}) und ${F.grand120Min} Min. (${F.grand120Price}).`,
+      `Vergleichen Sie Boeing 737 MAX Flugsimulator-Pakete zu über 24.000 Flughäfen ohne Reisepass: Schnupperflug ${F.discovery30Min} Min. (${F.discovery30Price}), Tages-Special ${F.promo45Min} Min. (${F.promo45Price}), Kapitänsflug ${F.captain60Min} Min. (${F.captain60Price}), Challenge ${F.ultimate90Min} Min. (${F.ultimate90Price}) und ${F.grand120Min} Min. (${F.grand120Price}).`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Pilot für einen Tag Israel',
@@ -116,7 +116,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'Flugangst überwinden in Tel Aviv | SimDream Kapitäns-Coaching',
     description:
-      `Ruhige, private ${F.fofMin}-Minuten-Sitzung (${F.fofPrice}) im 1:1 Boeing 737 MAX Cockpit in Tel Aviv. Verstehen Sie jedes Geräusch und jede Turbulenz in Ihrem Tempo. Luftfahrt-Coaching, keine medizinische Behandlung; optional mit lizenzierter CBT-Begleitung (${F.cbtAddonPrice}).`,
+      `Ruhige, private ${F.fofMin}-Minuten-Sitzung (${F.fofPrice}) im 1:1 Boeing 737 MAX Cockpit in Tel Aviv. Verstehen Sie jedes Geräusch und jede Turbulenz in Ihrem Tempo. Luftfahrt-Coaching, keine medizinische Behandlung; optional mit lizenziertem CBT-Therapeuten (${F.cbtAddonPrice} Aufpreis).`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Flugangst Coaching Tel Aviv',
@@ -135,9 +135,9 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Geschenk für Männer, Partner & Familie — Flug-Gutschein | SimDream',
+    title: 'Geschenk für Männer, Partner & Familie — Flugsimulator | SimDream',
     description:
-      `Originelles Geschenk für Männer, Partner oder Familie — sofort per E-Mail auch als Last-Minute-Geschenk. Flug-Geschenkzertifikate (${F.discovery30Price}–${F.grand120Price}, 2 Jahre gültig) oder digitale Geschenkkarten (${F.giftCardMin}–${F.giftCardMax}, 5 Jahre gültig).`,
+      `Originelles Geschenk für Männer, Partner oder Familie — sofort per E-Mail auch als Last-Minute-Geschenk. Flugsimulator-Geschenkzertifikate (${F.discovery30Price}–${F.grand120Price}, 2 Jahre gültig) oder digitale Geschenkkarten (${F.giftCardMin}–${F.giftCardMax}, 5 Jahre gültig).`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Geschenk für Männer Tel Aviv',

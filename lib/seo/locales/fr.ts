@@ -32,9 +32,9 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'Pilote d’un jour — Formules de vol et prix | SimDream Tel-Aviv',
+    title: 'Pilote d’un jour — Simulateur de vol et prix | SimDream Tel-Aviv',
     description:
-      `Comparez les vols sur Boeing 737 MAX vers plus de 24 000 aéroports sans passeport : Découverte ${F.discovery30Min} min (${F.discovery30Price}), Offre de journée ${F.promo45Min} min (${F.promo45Price}), Commandant ${F.captain60Min} min (${F.captain60Price}), Défi ${F.ultimate90Min} min (${F.ultimate90Price}) et Grand Vol ${F.grand120Min} min (${F.grand120Price}).`,
+      `Comparez les vols en simulateur Boeing 737 MAX vers plus de 24 000 aéroports sans passeport : Découverte ${F.discovery30Min} min (${F.discovery30Price}), Offre de journée ${F.promo45Min} min (${F.promo45Price}), Commandant ${F.captain60Min} min (${F.captain60Price}), Défi ${F.ultimate90Min} min (${F.ultimate90Price}) et Grand Vol ${F.grand120Min} min (${F.grand120Price}).`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'pilote d’un jour Israël',
@@ -116,7 +116,7 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'Surmonter la peur de l’avion à Tel-Aviv | SimDream avec commandant',
     description:
-      `Séance privée et apaisante de ${F.fofMin} min (${F.fofPrice}) dans notre cockpit Boeing 737 MAX 1:1 à Tel-Aviv. Comprenez chaque bruit et turbulence à votre rythme. Coaching aéronautique, non médical ; co-animation optionnelle avec thérapeute TCC agréé (${F.cbtAddonPrice}).`,
+      `Séance privée et apaisante de ${F.fofMin} min (${F.fofPrice}) dans notre cockpit Boeing 737 MAX 1:1 à Tel-Aviv. Comprenez chaque bruit et turbulence à votre rythme. Coaching aéronautique, non médical ; co-animation optionnelle avec thérapeute TCC agréé (supplément ${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'peur de l’avion Tel-Aviv',
@@ -135,9 +135,9 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Cadeau homme, conjoint et famille — Vol Boeing 737 MAX | SimDream',
+    title: 'Cadeau homme, conjoint et famille — Simulateur 737 MAX | SimDream',
     description:
-      `Cadeau original pour homme, conjoint, partenaire ou famille — envoi immédiat par e-mail pour une idée de dernière minute. Certificats cadeaux de vol (${F.discovery30Price}–${F.grand120Price}, valables 2 ans) ou cartes cadeaux numériques (${F.giftCardMin}–${F.giftCardMax}, valables 5 ans).`,
+      `Cadeau original pour homme, conjoint, partenaire ou famille — envoi immédiat par e-mail pour une idée de dernière minute. Certificats cadeaux en simulateur Boeing 737 MAX (${F.discovery30Price}–${F.grand120Price}, valables 2 ans) ou cartes cadeaux numériques (${F.giftCardMin}–${F.giftCardMax}, valables 5 ans).`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'cadeau homme Tel-Aviv',

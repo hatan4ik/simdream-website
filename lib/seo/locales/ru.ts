@@ -32,9 +32,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'Пилот на один день — пакеты полётов и цены | SimDream Тель-Авив',
+    title: 'Пилот на один день — пакеты авиасимулятора и цены | SimDream Тель-Авив',
     description:
-      `Сравните полёты в более чем 24,000 аэропортов мира без паспорта на Boeing 737 MAX: ${F.discovery30Min} мин (${F.discovery30Price}), дневной ${F.promo45Min} мин (${F.promo45Price}), ${F.captain60Min} мин (${F.captain60Price}), ${F.ultimate90Min} мин (${F.ultimate90Price}) и ${F.grand120Min} мин (${F.grand120Price}).`,
+      `Сравните полёты в авиасимуляторе Boeing 737 MAX в более чем 24,000 аэропортов мира без паспорта: ${F.discovery30Min} мин (${F.discovery30Price}), дневной ${F.promo45Min} мин (${F.promo45Price}), ${F.captain60Min} мин (${F.captain60Price}), ${F.ultimate90Min} мин (${F.ultimate90Price}) и ${F.grand120Min} мин (${F.grand120Price}).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'пилот на один день Тель-Авив',
@@ -117,7 +117,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'Преодоление страха полётов с капитаном | SimDream Тель-Авив',
     description:
-      `Спокойная индивидуальная сессия ${F.fofMin} мин (${F.fofPrice}) в кабине Boeing 737 MAX 1:1 в Тель-Авиве. Разберите каждый звук и турбулентность в своём темпе. Авиационный коучинг, не медицинская процедура; опционально с лицензированным CBT-терапевтом (${F.cbtAddonPrice}).`,
+      `Спокойная индивидуальная сессия ${F.fofMin} мин (${F.fofPrice}) в кабине Boeing 737 MAX 1:1 в Тель-Авиве. Разберите каждый звук и турбулентность в своём темпе. Авиационный коучинг, не медицинская процедура; опционально с лицензированным CBT-терапевтом (доплата ${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'страх полётов Тель-Авив',
@@ -136,9 +136,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Подарок мужчине, партнёру и семье — сертификат на полёт | SimDream',
+    title: 'Подарок мужчине, партнёру и семье — авиасимулятор | SimDream',
     description:
-      `Оригинальный подарок для мужчины, супруга или партнёра и всей семьи — даже в последний момент с мгновенной отправкой на email. Сертификаты на полёт Boeing 737 MAX (${F.discovery30Price}–${F.grand120Price}, срок 2 года) или карты (${F.giftCardMin}–${F.giftCardMax}, срок 5 лет).`,
+      `Оригинальный подарок для мужчины, супруга или партнёра и всей семьи — даже в последний момент с мгновенной отправкой на email. Сертификаты на полёт в авиасимуляторе Boeing 737 MAX (${F.discovery30Price}–${F.grand120Price}, срок 2 года) или карты (${F.giftCardMin}–${F.giftCardMax}, срок 5 лет).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'подарок мужчине Тель-Авив',

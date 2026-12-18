@@ -35,7 +35,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   experiences: {
     title: 'طيار ليوم واحد — باقات محاكي الطيران والأسعار | SimDream تل أبيب',
     description:
-      `قارن باقات Boeing 737 MAX نحو أكثر من 24,000 مطار عالمي دون جواز سفر: استكشاف ${F.discovery30Min} د (${F.discovery30Price})، رحلة نهارية ${F.promo45Min} د (${F.promo45Price})، قيادة القبطان ${F.captain60Min} د (${F.captain60Price})، تحدي ${F.ultimate90Min} د (${F.ultimate90Price}) ورحلة ${F.grand120Min} د (${F.grand120Price}).`,
+      `قارن باقات محاكي Boeing 737 MAX نحو أكثر من 24,000 مطار عالمي دون جواز سفر: استكشاف ${F.discovery30Min} د (${F.discovery30Price})، رحلة نهارية ${F.promo45Min} د (${F.promo45Price})، قيادة القبطان ${F.captain60Min} د (${F.captain60Price})، تحدي ${F.ultimate90Min} د (${F.ultimate90Price}) ورحلة ${F.grand120Min} د (${F.grand120Price}).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'طيار ليوم واحد إسرائيل',
@@ -118,7 +118,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'التغلب على الخوف من الطيران في تل أبيب | SimDream مع قبطان',
     description:
-      `جلسة هادئة وخاصة لمدة ${F.fofMin} دقيقة (${F.fofPrice}) داخل قمرة Boeing 737 MAX 1:1 في تل أبيب. افهم كل صوت ومطب هوائي بالوتيرة التي تناسبك. إرشاد طيران شخصي وليس إجراءً طبياً، مع خيار معالج CBT مرخّص (${F.cbtAddonPrice}).`,
+      `جلسة هادئة وخاصة لمدة ${F.fofMin} دقيقة (${F.fofPrice}) داخل قمرة Boeing 737 MAX 1:1 في تل أبيب. افهم كل صوت ومطب هوائي بالوتيرة التي تناسبك. إرشاد طيران شخصي وليس إجراءً طبياً، مع خيار معالج CBT مرخّص (إضافة اختيارية ${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'الخوف من الطيران تل أبيب',
@@ -137,9 +137,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'هدية للرجال والشريك والعائلة — قسائم رحلات SimDream',
+    title: 'هدية للرجال والشريك والعائلة — محاكي طيران | SimDream',
     description:
-      `هدية أصلية للرجال أو لشريك الحياة أو للعائلة — حتى في اللحظة الأخيرة مع تسليم فوري بالبريد الإلكتروني. شهادات هدايا للرحلات (${F.discovery30Price}–${F.grand120Price}، صالحة سنتين) أو بطاقات هدايا رقمية (${F.giftCardMin}–${F.giftCardMax}، صالحة 5 سنوات).`,
+      `هدية أصلية للرجال أو لشريك الحياة أو للعائلة — حتى في اللحظة الأخيرة مع تسليم فوري بالبريد الإلكتروني. شهادات هدايا لمحاكي Boeing 737 MAX (${F.discovery30Price}–${F.grand120Price}، صالحة سنتين) أو بطاقات هدايا رقمية (${F.giftCardMin}–${F.giftCardMax}، صالحة 5 سنوات).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'هدية للرجال تل أبيب',

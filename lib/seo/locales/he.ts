@@ -38,7 +38,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
   experiences: {
     title: 'טייס ליום אחד — חבילות סימולטור טיסה ומחירים | סים דרים תל אביב',
     description:
-      `חוויית טייס ליום אחד מעל 24,000 שדות תעופה בעולם ללא דרכון: היכרות ${F.discovery30Min} דק׳ (${F.discovery30Price}), טיסת יום ${F.promo45Min} דק׳ (${F.promo45Price}), פיקוד קברניט ${F.captain60Min} דק׳ (${F.captain60Price}), אתגר ${F.ultimate90Min} דק׳ (${F.ultimate90Price}) ו-${F.grand120Min} דק׳ (${F.grand120Price}).`,
+      `חוויית טייס ליום אחד בסימולטור בואינג 737 MAX מעל 24,000 שדות תעופה בעולם ללא דרכון: היכרות ${F.discovery30Min} דק׳ (${F.discovery30Price}), טיסת יום ${F.promo45Min} דק׳ (${F.promo45Price}), פיקוד קברניט ${F.captain60Min} דק׳ (${F.captain60Price}), אתגר ${F.ultimate90Min} דק׳ (${F.ultimate90Price}) ו-${F.grand120Min} דק׳ (${F.grand120Price}).`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'טייס ליום אחד',
@@ -152,9 +152,9 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'מתנה מקורית לגבר, לבן/בת זוג ולמשפחה — שוברי טיסה | סים דרים',
+    title: 'מתנה מקורית לגבר, לבן/בת זוג ולמשפחה — שובר סימולטור | סים דרים',
     description:
-      `מתנה מקורית לגבר, לבן/בת זוג או למשפחה — גם ברגע האחרון עם שליחה מיידית למייל. שוברי מתנה לטיסה בבואינג 737 MAX (${F.discovery30Price}–${F.grand120Price}, תוקף שנתיים) או גיפט קארד דיגיטלי (${F.giftCardMin}–${F.giftCardMax}, תוקף 5 שנים). המקבלים בוחרים תאריך בעצמם.`,
+      `מתנה מקורית לגבר, לבן/בת זוג או למשפחה — גם ברגע האחרון עם שליחה מיידית למייל. שוברי מתנה לטיסה בסימולטור בואינג 737 MAX (${F.discovery30Price}–${F.grand120Price}, תוקף שנתיים) או גיפט קארד דיגיטלי (${F.giftCardMin}–${F.giftCardMax}, תוקף 5 שנים). המקבלים בוחרים תאריך בעצמם.`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'מתנה מקורית לגבר',

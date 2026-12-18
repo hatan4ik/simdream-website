@@ -36,9 +36,9 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'Pilot for a Day Packages, World Routes & Pricing | SimDream Tel Aviv',
+    title: 'Pilot for a Day — Flight Simulator Packages & Pricing | SimDream Tel Aviv',
     description:
-      `Compare Pilot for a Day Boeing 737 MAX flights to over 24,000 airports (no passport): ${F.discovery30Min}-min Discovery (${F.discovery30Price}), ` +
+      `Compare Pilot for a Day Boeing 737 MAX flight simulator packages to over 24,000 airports (no passport): ${F.discovery30Min}-min Discovery (${F.discovery30Price}), ` +
       `${F.promo45Min}-min Daytime Special (${F.promo45Price}), ${F.captain60Min}-min Captain’s Command (${F.captain60Price}), ` +
       `${F.ultimate90Min}-min Challenge (${F.ultimate90Price}), and ${F.grand120Min}-min Grand Odyssey (${F.grand120Price}).`,
     keywords: [
@@ -154,9 +154,9 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Last-Minute Gift for Men, Spouse & Family | SimDream Flight Vouchers',
+    title: 'Last-Minute Gift for Men, Spouse & Family | SimDream Simulator Vouchers',
     description:
-      `Original gift for men, spouse, partner, or family — instant email delivery for last-minute gifting. Boeing 737 MAX Flight Gift Certificates (${F.discovery30Price}–${F.grand120Price}, valid 2 years) or digital gift cards (${F.giftCardMin}–${F.giftCardMax}, valid 5 years). Recipient picks the date.`,
+      `Original gift for men, spouse, partner, or family — instant email delivery for last-minute gifting. Boeing 737 MAX simulator flight gift certificates (${F.discovery30Price}–${F.grand120Price}, valid 2 years) or digital gift cards (${F.giftCardMin}–${F.giftCardMax}, valid 5 years). Recipient picks the date.`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'best gift for men Tel Aviv',
