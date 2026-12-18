@@ -307,6 +307,11 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
 
   it('builds BlogPosting and BreadcrumbList JSON-LD with Organization/Person author, speakable selectors, publisher, dateModified policy, and locales', () => {
     const author = getBlogAuthor(samplePost.authorId);
+    const expectedSampleSpeakable = [
+      'h1',
+      ...(samplePost.quickAnswer?.trim() ? ['[data-aeo-summary]'] : []),
+      ...(samplePost.faq?.some((item) => item.question.trim() && item.answer.trim()) ? ['[data-faq-section]'] : []),
+    ];
     const sampleLd = buildBlogPostingJsonLd(samplePost);
     expect(sampleLd).toMatchObject({
       '@context': 'https://schema.org', '@type': 'BlogPosting', headline: samplePost.title, description: samplePost.excerpt,
@@ -314,7 +319,11 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
       mainEntityOfPage: { '@type': 'WebPage', '@id': blogPostCanonicalUrl(samplePost) },
       author: { '@type': 'Organization', name: author.nameHe, alternateName: author.nameEn, description: author.roleHe, url: author.url, sameAs: [...author.sameAs], parentOrganization: { '@type': 'Organization', url: FACILITY_INFO.primaryDomain } },
       publisher: { '@type': 'Organization', name: 'Sim Dream LTD', logo: { '@type': 'ImageObject', url: `${FACILITY_INFO.primaryDomain}/brand/simdream-logo.png` } },
-      speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1'] },
+      speakable: { '@type': 'SpeakableSpecification', cssSelector: expectedSampleSpeakable },
+    });
+    expect(buildBlogPostingJsonLd({ ...samplePost, quickAnswer: undefined, faq: undefined }).speakable).toEqual({
+      '@type': 'SpeakableSpecification',
+      cssSelector: ['h1'],
     });
     expect(sampleLd.author).not.toHaveProperty('jobTitle');
     expect(sampleLd.author).not.toHaveProperty('worksFor');
@@ -341,7 +350,7 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     });
     for (const label of Object.values(BLOG_BREADCRUMB_LABELS.he)) expect(label).toMatch(/^[\u0590-\u05FF\s]+$/);
 
-    const enPost: BlogPost = { ...samplePost, language: 'en', title: 'Does Autopilot Land by Itself?', authorId: 'edan-eisenberg' };
+    const enPost: BlogPost = { ...samplePost, language: 'en', title: 'Does Autopilot Land by Itself?', authorId: 'edan-eisenberg', quickAnswer: undefined, faq: undefined };
     const edan = getBlogAuthor('edan-eisenberg');
     expect(buildBlogPostingJsonLd(enPost)).toMatchObject({
       inLanguage: 'en-US',

@@ -15,7 +15,6 @@ import { PageJsonLd } from '@/components/seo/PageJsonLd';
 import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
-import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { BLOG_SEO_LANGS } from '@/lib/data/blog-seo';
