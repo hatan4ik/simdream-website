@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.88.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.2) — 2026-12-18
+
+#### Bug Fixes
+
+- **security:** harden /r/[code], key Wingman HMAC codes, and tighten checkout/SPI routes (#764) (a8d5f12)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.2).
+
 ### [v1.88.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.88.1) — 2026-12-17
 
 #### Bug Fixes
