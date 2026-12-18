@@ -150,13 +150,13 @@ export function AddonsStep({
 
         <div className="flex items-center gap-2.5 sm:contents">
           <Button variant="secondary" onClick={onBack} className="shrink-0 sm:order-1">
-            <ChevronLeft className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+            <ChevronLeft className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
             <span>{t.booking.back}</span>
           </Button>
 
           <Button size="lg" onClick={onContinue} className="flex-1 sm:flex-none sm:order-3">
             <span>{t.booking.continueToPilot}</span>
-            <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+            <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </Button>
         </div>
       </div>

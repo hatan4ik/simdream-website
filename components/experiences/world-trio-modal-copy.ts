@@ -8,6 +8,7 @@ interface WorldTrioModalCopy {
   closeDialogLabel: string;
   closeBtn: string;
   airportsHeading: string;
+  opensInNewTab: string;
 }
 
 export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
@@ -19,6 +20,7 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
     closeDialogLabel: 'סגירת חלון שלישיות העולם',
     closeBtn: 'סגור',
     airportsHeading: '3 שדות התעופה בשלישייה הזו',
+    opensInNewTab: '(נפתח בלשונית חדשה)',
   },
   en: {
     whatIsWorldTrio: 'What’s a World Trio?',
@@ -28,6 +30,7 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
     closeDialogLabel: 'Close World Trio dialog',
     closeBtn: 'Close',
     airportsHeading: '3 real-world airports in this Trio',
+    opensInNewTab: '(opens in a new tab)',
   },
   ru: {
     whatIsWorldTrio: 'Что такое World Trio?',
@@ -37,6 +40,7 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
     closeDialogLabel: 'Закрыть окно World Trio',
     closeBtn: 'Закрыть',
     airportsHeading: '3 реальных аэропорта в этом Trio',
+    opensInNewTab: '(откроется в новой вкладке)',
   },
   fr: {
     whatIsWorldTrio: 'Qu’est-ce qu’un Trio mondial ?',
@@ -46,6 +50,7 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
     closeDialogLabel: 'Fermer la fenêtre Trio mondial',
     closeBtn: 'Fermer',
     airportsHeading: 'Les 3 aéroports réels de ce Trio',
+    opensInNewTab: '(s’ouvre dans un nouvel onglet)',
   },
   ar: {
     whatIsWorldTrio: 'ما هي باقة ثلاثية المطارات (Trio)؟',
@@ -55,6 +60,7 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
     closeDialogLabel: 'إغلاق نافذة ثلاثية المطارات',
     closeBtn: 'إغلاق',
     airportsHeading: 'المطارات الحقيقية الـ3 في هذه الباقة',
+    opensInNewTab: '(يُفتح في علامة تبويب جديدة)',
   },
   es: {
     whatIsWorldTrio: '¿Qué es un Trío Mundial?',
@@ -64,6 +70,7 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
     closeDialogLabel: 'Cerrar ventana de Trío Mundial',
     closeBtn: 'Cerrar',
     airportsHeading: 'Los 3 aeropuertos reales de este Trío',
+    opensInNewTab: '(se abre en una pestaña nueva)',
   },
   de: {
     whatIsWorldTrio: 'Was ist ein Welt-Trio?',
@@ -73,5 +80,6 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
     closeDialogLabel: 'Welt-Trio-Fenster schließen',
     closeBtn: 'Schließen',
     airportsHeading: '3 echte Flughäfen in diesem Trio',
+    opensInNewTab: '(öffnet in einem neuen Tab)',
   },
 };

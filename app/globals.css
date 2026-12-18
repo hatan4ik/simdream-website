@@ -691,7 +691,7 @@ html[data-ui="brand"] .hover\:bg-emerald-950\/30:hover {
 html[data-ui="brand"] .bg-amber-950\/40 {
   background-color: #fef3c7;
 }
-html[data-ui="brand"] .bg-red-950\/30 {
+html[data-ui="brand"] :is(.bg-red-950\/20, .bg-red-950\/30) {
   background-color: #fef2f2;
 }
 html[data-ui="brand"] :is(.bg-red-950\/40, .bg-red-950\/50, .bg-red-500\/10),
@@ -738,7 +738,7 @@ html[data-ui="brand"] :is(.border-orange-500\/30, .border-orange-500\/40) {
   border-color: var(--color-orange-200);
 }
 
-html[data-ui="brand"] :is(.text-emerald-300, .text-emerald-400) {
+html[data-ui="brand"] :is(.text-emerald-200, .text-emerald-200\/90, .text-emerald-300, .text-emerald-400) {
   color: #047857;
 }
 html[data-ui="brand"] :is(.bg-emerald-500\/10, .bg-emerald-500\/15, .bg-emerald-500\/20),
@@ -749,7 +749,7 @@ html[data-ui="brand"] :is(.border-emerald-500\/30, .border-emerald-500\/40) {
   border-color: #6ee7b7;
 }
 
-html[data-ui="brand"] :is(.text-amber-200, .text-amber-300, .text-amber-400, .text-amber-400\/80) {
+html[data-ui="brand"] :is(.text-amber-100, .text-amber-100\/90, .text-amber-200, .text-amber-200\/90, .text-amber-300, .text-amber-400, .text-amber-400\/80) {
   color: #92400e;
 }
 html[data-ui="brand"] .hover\:text-amber-300:hover {
@@ -762,7 +762,7 @@ html[data-ui="brand"] :is(.border-amber-500\/30, .border-amber-500\/40) {
   border-color: #fcd34d;
 }
 
-html[data-ui="brand"] :is(.text-red-200, .text-red-300, .text-red-400) {
+html[data-ui="brand"] :is(.text-red-100, .text-red-200, .text-red-300, .text-red-400) {
   color: #b91c1c;
 }
 html[data-ui="brand"] .hover\:text-red-300:hover {

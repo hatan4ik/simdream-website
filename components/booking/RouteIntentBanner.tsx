@@ -202,10 +202,10 @@ export function RouteIntentBanner({
             )}
           </div>
         ) : (
-          <div dir="ltr">
+          <div>
             <p className="text-xs font-mono text-slate-400">{routeCopy.bookingIntentAddOn}</p>
-            <p className="text-sm font-mono font-bold text-sky-300">
-              +{selectedRouteAddon!.durationMinutes} min · +{formatCurrency(selectedRouteAddon!.priceIls)}
+            <p className="text-sm font-mono font-bold text-sky-300 tabular-nums">
+              <bdi dir="ltr">+{stepCopy.minutesShort(selectedRouteAddon!.durationMinutes)} · +{formatCurrency(selectedRouteAddon!.priceIls)}</bdi>
             </p>
           </div>
         )}

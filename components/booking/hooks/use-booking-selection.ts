@@ -35,11 +35,26 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     [localizedAddons, requestedAddonIds]
   );
 
-  // Selected package (synced with ?package= query param when coming from Homepage or /experiences)
-  const initialPackage =
+  const minMissionMinutes = Math.max(
+    requestedRoute ? (requestedRoute.minimumSessionMinutes ?? MINIMUM_ROUTE_REQUEST_MINUTES) : 0,
+    selectedAdventure?.minimumSessionMinutes ?? 0
+  );
+
+  // Selected package (synced with ?package= query param when coming from Homepage or /experiences).
+  // Enforce minMissionMinutes synchronously so 90m on-request routes / adventures never fire an
+  // extraneous shorter-duration /api/slots request before the guard effect corrects the package.
+  const matchedInitialPackage =
     localizedPackages.find((p) => p.slug === defaultPackageSlug || p.id === defaultPackageSlug) ||
     localizedPackages[2] ||
     localizedPackages[0];
+  const initialIsNoiseFree =
+    !packageAllowsAddons(matchedInitialPackage) ||
+    (wixSubscriptionRequested && isWixSubscriptionBookingPackageId(matchedInitialPackage.id));
+  const initialPackage =
+    minMissionMinutes > 0 && !initialIsNoiseFree && matchedInitialPackage.durationMinutes < minMissionMinutes
+      ? localizedPackages.find((p) => p.category === 'recreational' && p.durationMinutes >= minMissionMinutes) ||
+        matchedInitialPackage
+      : matchedInitialPackage;
   const [selectedPackage, setSelectedPackage] = useState<SimulatorPackage>(initialPackage);
   const requestedPackageSlug = searchParams.get('package');
   const lastAppliedPackageSlugRef = useRef<string | null>(requestedPackageSlug);
@@ -65,10 +80,6 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
   const isProBooking = activePackage.category === 'training';
   const isFearOfFlyingBooking = activePackage.category === 'fear_of_flying';
   const isNoiseFreeBooking = !packageAllowsAddons(activePackage) || isWixSubscriptionRedemption;
-  const minMissionMinutes = Math.max(
-    requestedRoute ? (requestedRoute.minimumSessionMinutes ?? MINIMUM_ROUTE_REQUEST_MINUTES) : 0,
-    selectedAdventure?.minimumSessionMinutes ?? 0
-  );
 
   // Scoped packages:
   // - PRO: strictly show the 3 PRO training tiers (60, 90, 120 PRO)

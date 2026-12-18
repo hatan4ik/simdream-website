@@ -133,7 +133,7 @@ export function ExperiencesView({
                 <div className="space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-sky-400 pt-0.5">
-                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>{pkg.durationMinutes} {t.experiences.minutesTime}</span>
                     </div>
                     {pkg.badge && (
@@ -160,7 +160,7 @@ export function ExperiencesView({
                   </div>
                   <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
                     <span className="flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5 text-sky-400" />
+                      <Users className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
                       <span>
                         {pkg.guestSeats <= 1
                           ? t.experiences.guestsIncludedOne
@@ -168,7 +168,7 @@ export function ExperiencesView({
                       </span>
                     </span>
                     <span className="flex items-center gap-1">
-                      <Award className="w-3.5 h-3.5 text-emerald-400" />
+                      <Award className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
                       <span>{t.experiences.instructorIncluded}</span>
                     </span>
                   </div>
@@ -182,7 +182,7 @@ export function ExperiencesView({
                   <ul className="space-y-2 text-sm text-slate-200">
                     {pkg.features.map((feat, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -207,7 +207,7 @@ export function ExperiencesView({
                     {t.experiences.bookThisFlight}
                     <span className="sr-only"> — {pkg.title}</span>
                   </span>
-                  <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+                  <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </Link>
               </div>
             </Card>
@@ -291,7 +291,7 @@ export function ExperiencesView({
       <div className="rounded-2xl border border-sky-500/25 bg-slate-900/80 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
         <div className="space-y-2 text-center md:text-start">
           <div className="inline-flex items-center gap-2 text-xs font-mono text-sky-400 font-semibold">
-            <Gift className="w-4 h-4" />
+            <Gift className="w-4 h-4" aria-hidden="true" />
             <span>{t.experiences.giftTeaserBadge}</span>
           </div>
           <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">{t.experiences.giftTeaserTitle}</h2>
@@ -306,7 +306,7 @@ export function ExperiencesView({
           data-button-variant="primary"
           className={buttonClassName('primary', 'lg', 'text-center sm:whitespace-nowrap min-h-[44px]')}
         >
-          <Gift className="w-5 h-5" />
+          <Gift className="w-5 h-5" aria-hidden="true" />
           <span>{t.experiences.customizeVoucher}</span>
         </Link>
       </div>

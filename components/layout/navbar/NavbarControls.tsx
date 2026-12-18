@@ -84,7 +84,7 @@ export function CompactNavActions({ menu }: { menu: NavbarMobileMenu }) {
             : 'border-slate-700 bg-slate-900/80 text-slate-100 hover:border-slate-500 hover:bg-slate-800 hover:text-white'
         }`}
       >
-        {menu.open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        {menu.open ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
       </button>
     </div>
   );

@@ -8,6 +8,7 @@ import {
   type RefundCopy,
 } from '@/lib/refund';
 import { HoneypotField } from '@/components/ui/HoneypotField';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import type { Language } from '@/lib/i18n/translations';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 import { formatDurationOptionNodes } from './SubscriptionUsageFields';
@@ -31,6 +32,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 /** Step 3: a summary to check, the two declarations, and the honeypot only a script fills. */
 export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
+  const localHref = useLocalizedInternalHref();
   const { values, setField, errors, lookupState, evaluation } = form;
   const isVerified = lookupState.status === 'matched';
   const netRefund = evaluation?.amounts.estimatedNetRefundIls ?? evaluation?.amounts.subscription?.refundIls;
@@ -148,12 +150,12 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
           'acceptedRules',
           <>
             {copy.review.rules}{' '}
-            <Link href={REFUND_POLICY.rulesPath} target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-400 underline underline-offset-2">
+            <Link href={localHref(REFUND_POLICY.rulesPath)} target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-400 underline underline-offset-2">
               {copy.review.rulesLink}
               <span className="sr-only"> {copy.labels.newTab}</span>
             </Link>
             {' · '}
-            <Link href={REFUND_POLICY.privacyPath} target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-400 underline underline-offset-2">
+            <Link href={localHref(REFUND_POLICY.privacyPath)} target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-400 underline underline-offset-2">
               {copy.review.privacyLink}
               <span className="sr-only"> {copy.labels.newTab}</span>
             </Link>

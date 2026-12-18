@@ -72,6 +72,10 @@ function WingmanFriendClaimCardContent({
   const [friendPhone, setFriendPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const inFlightRef = useRef(false);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+  const [emailInvalid, setEmailInvalid] = useState(false);
+  const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isExistingCustomerError, setIsExistingCustomerError] = useState(false);
   const [claimed, setClaimed] = useState<ClaimedReferralCode | null>(null);
@@ -82,12 +86,19 @@ function WingmanFriendClaimCardContent({
     if (inFlightRef.current || submitting) return;
     const email = friendEmail.trim();
     const phone = friendPhone.trim();
-    if (!isValidEmail(email) || phone.replace(/\D/g, '').length < 7) {
+    const emailBad = !isValidEmail(email);
+    const phoneBad = phone.replace(/\D/g, '').length < 7;
+    if (emailBad || phoneBad) {
+      setEmailInvalid(emailBad);
+      setPhoneInvalid(phoneBad);
       setErrorMessage(copy.errorInvalid);
+      (emailBad ? emailInputRef : phoneInputRef).current?.focus();
       return;
     }
 
     inFlightRef.current = true;
+    setEmailInvalid(false);
+    setPhoneInvalid(false);
     setSubmitting(true);
     setErrorMessage(null);
     setIsExistingCustomerError(false);
@@ -225,6 +236,7 @@ function WingmanFriendClaimCardContent({
                 {copy.emailLabel}
               </label>
               <input
+                ref={emailInputRef}
                 id="wingman-claim-email"
                 name="friendEmail"
                 type="email"
@@ -235,8 +247,13 @@ function WingmanFriendClaimCardContent({
                 spellCheck={false}
                 maxLength={254}
                 dir="ltr"
+                aria-invalid={emailInvalid || undefined}
+                aria-describedby={emailInvalid && errorMessage ? 'wingman-claim-error' : undefined}
                 value={friendEmail}
-                onChange={(event) => setFriendEmail(event.target.value)}
+                onChange={(event) => {
+                  setFriendEmail(event.target.value);
+                  if (emailInvalid) setEmailInvalid(false);
+                }}
                 className={INPUT_CLASS}
               />
             </div>
@@ -245,6 +262,7 @@ function WingmanFriendClaimCardContent({
                 {copy.phoneLabel}
               </label>
               <input
+                ref={phoneInputRef}
                 id="wingman-claim-phone"
                 name="friendPhone"
                 type="tel"
@@ -252,15 +270,20 @@ function WingmanFriendClaimCardContent({
                 autoComplete="tel"
                 maxLength={40}
                 dir="ltr"
+                aria-invalid={phoneInvalid || undefined}
+                aria-describedby={phoneInvalid && errorMessage ? 'wingman-claim-error' : undefined}
                 value={friendPhone}
-                onChange={(event) => setFriendPhone(event.target.value)}
+                onChange={(event) => {
+                  setFriendPhone(event.target.value);
+                  if (phoneInvalid) setPhoneInvalid(false);
+                }}
                 className={INPUT_CLASS}
               />
             </div>
           </div>
 
           {errorMessage && (
-            <div role="alert" className="text-xs font-semibold text-red-300 space-y-1.5">
+            <div id="wingman-claim-error" role="alert" className="text-xs font-semibold text-red-300 space-y-1.5">
               <p>
                 <BidiText text={errorMessage} />
               </p>
