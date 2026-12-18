@@ -10,14 +10,15 @@ const COMMON_AR_KEYWORDS = [
 
 export const SEO_COPY_AR: LocaleSeoDictionary = {
   home: {
-    title: 'Sim Dream إسرائيل | محاكي طيران Boeing 737 MAX في تل أبيب',
+    title: 'SimDream إسرائيل | طيار ليوم واحد — محاكي Boeing 737 MAX تل أبيب',
     description:
-      `تولَّ زمام السماء في محاكي طيران Boeing 737 MAX بمقياس 1:1 على منصة حركة 3DoF في ${F.streetEn}، تل أبيب. إرشاد فردي مع قبطان طيران نشط، دون خبرة سابقة ومع حتى ${F.maxGuests} ضيوف مجاناً في القمرة.`,
+      `عش تجربة طيار ليوم واحد في محاكي Boeing 737 MAX بمقياس 1:1 على منصة حركة 3DoF في ${F.streetEn}، تل أبيب. إرشاد فردي مع قبطان طيران نشط، حجز في نفس اليوم (${F.hoursRange})، دون خبرة سابقة ومع حتى ${F.maxGuests} ضيوف مجاناً.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
+      'طيار ليوم واحد تل أبيب',
+      'أفضل معلم سياحي تل أبيب',
       'تجربة طيران في تل أبيب',
       'بطاقة هدية محاكي طيران',
-      'هدية محاكي طيران تل أبيب',
       'قمرة قيادة Boeing 737 تل أبيب',
     ],
   },
@@ -32,11 +33,12 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'باقات محاكي الطيران والوجهات العالمية والأسعار | Sim Dream تل أبيب',
+    title: 'طيار ليوم واحد — باقات محاكي الطيران والأسعار | SimDream تل أبيب',
     description:
-      `قارن باقات Boeing 737 MAX في تل أبيب: استكشاف ${F.discovery30Min} د (${F.discovery30Price})، رحلة نهارية ${F.promo45Min} د (${F.promo45Price})، قيادة القبطان ${F.captain60Min} د (${F.captain60Price})، تحدي ${F.ultimate90Min} د (${F.ultimate90Price}) ورحلة ${F.grand120Min} د (${F.grand120Price}).`,
+      `قارن باقات Boeing 737 MAX نحو أكثر من 24,000 مطار عالمي دون جواز سفر: استكشاف ${F.discovery30Min} د (${F.discovery30Price})، رحلة نهارية ${F.promo45Min} د (${F.promo45Price})، قيادة القبطان ${F.captain60Min} د (${F.captain60Price})، تحدي ${F.ultimate90Min} د (${F.ultimate90Price}) ورحلة ${F.grand120Min} د (${F.grand120Price}).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
+      'طيار ليوم واحد إسرائيل',
       'باقات محاكي طيران تل أبيب',
       'أسعار رحلات المحاكي',
     ],
@@ -52,13 +54,13 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'العروض والمزايا | خصم عيد الميلاد والرحلة النهارية وبطاقات الهدايا | Sim Dream',
+    title: 'أفضل العروض والحجز في نفس اليوم | SimDream تل أبيب',
     description:
-      `عروض Sim Dream تل أبيب بوضوح: خصم حتى ${F.birthdayMaxPercent}% في شهر عيد ميلادك، رحلة نهارية ${F.promo45Min} دقيقة بسعر ${F.promo45Price}، توفير مسارات الطيران وشهادات وبطاقات الهدايا الرقمية.`,
+      `عروض SimDream تل أبيب بوضوح: رحلة نهارية ${F.promo45Min} دقيقة بسعر ${F.promo45Price}، خصم حتى ${F.birthdayMaxPercent}% في شهر عيد ميلادك (${F.birthday60Percent}% على 60 د)، توفير 20–30% في مسارات الطيران وبطاقات هدايا رقمية فورية.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'خصم عيد الميلاد محاكي طيران',
-      'عروض Sim Dream تل أبيب',
+      'عروض SimDream تل أبيب',
     ],
   },
   crewClub: {
@@ -93,19 +95,20 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   pro: {
-    title: 'تدريب الطيارين المحترفين PRO والتحضير للمقابلات | Sim Dream تل أبيب',
+    title: 'التحضير لاختبارات El Al وArkia وIsrair وWizz Air | SimDream PRO',
     description:
-      `تحضير مركز في قمرة Boeing 737 MAX 1:1 في ${F.streetEn}، تل أبيب. جلسات 60 و90 و120 PRO مع قباطنة نشطين لتدريب Raw Data وV1 Cut وILS وإجراءات QRH.`,
+      `تحضير مركز في قمرة Boeing 737 MAX 1:1 (${F.streetEn}، تل أبيب) لاختبارات El Al وArkia وIsrair وWizz Air وشركات الطيران الأوروبية. جلسات 60 و90 و120 PRO لتدريب Raw Data وV1 Cut وILS وQRH.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
+      'تحضير اختبارات El Al Arkia Israir Wizz Air',
       'تدريب طيارين PRO تل أبيب',
       'اختبار محاكي شركات الطيران',
     ],
   },
   groundSchool: {
-    title: 'المدرسة الأرضية FAA — مسارات PPL وIFR وCPL | SimDream تل أبيب',
+    title: 'المدرسة الأرضية FAA في إسرائيل — PPL وIFR وCPL | SimDream تل أبيب',
     description:
-      'برامج المدرسة الأرضية FAA في تل أبيب أو أونلاين أو مدمجة: طيار خاص PPL (8 أسابيع · 60 ساعة)، أهلية الطيران الآلي IFR (6 أسابيع · 50 ساعة)، وطيار تجاري CPL (4 أسابيع · 40 ساعة) مع المنهج الكامل والتسجيل عبر الإنترنت.',
+      `برامج المدرسة الأرضية FAA في تل أبيب أو أونلاين أو مدمجة: PPL (${F.gsPplWeeks} أسابيع · ${F.gsPplHours} ساعة · ${F.gsPplPrice})، IFR (${F.gsIfrWeeks} أسابيع · ${F.gsIfrHours} ساعة · ${F.gsIfrPrice})، وCPL (${F.gsCplWeeks} أسابيع · ${F.gsCplHours} ساعة · ${F.gsCplPrice}) مع المنهج الكامل والتسجيل عبر الإنترنت.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'المدرسة الأرضية FAA إسرائيل',
@@ -113,19 +116,20 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   fearOfFlying: {
-    title: 'جلسة التغلب على الخوف من الطيران مع قبطان | Sim Dream تل أبيب',
+    title: 'التغلب على الخوف من الطيران في تل أبيب | SimDream مع قبطان',
     description:
-      `جلسة هادئة وخاصة لمدة ${F.fofMin} دقيقة (${F.fofPrice}) داخل قمرة Boeing 737 MAX 1:1 في تل أبيب. افهم كل صوت ومطب هوائي بالوتيرة التي تناسبك. إرشاد طيران شخصي وليس إجراءً طبياً.`,
+      `جلسة هادئة وخاصة لمدة ${F.fofMin} دقيقة (${F.fofPrice}) داخل قمرة Boeing 737 MAX 1:1 في تل أبيب. افهم كل صوت ومطب هوائي بالوتيرة التي تناسبك. إرشاد طيران شخصي وليس إجراءً طبياً، مع خيار معالج CBT مرخّص (${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'الخوف من الطيران تل أبيب',
       'تجاوز رهاب الطيران محاكي',
+      'التغلب على الخوف من الطيران CBT',
     ],
   },
   workshops: {
-    title: 'ورش عمل CRM للشركات والقيادة التنفيذية | Sim Dream تل أبيب',
+    title: 'ورش عمل CRM للشركات والقيادة التنفيذية | SimDream تل أبيب',
     description:
-      'ورش بناء فرق وإدارة موارد الطاقم (CRM) للمديرين والفرق داخل قمرة Boeing 737 MAX 1:1 في تل أبيب: التواصل تحت الضغط، اتخاذ القرار والقيادة الجماعية.',
+      'ورش بناء فرق وإدارة موارد الطاقم (CRM) للمديرين والفرق داخل قمرة Boeing 737 MAX 1:1 في وسط تل أبيب: التواصل تحت الضغط، اتخاذ القرار والقيادة الجماعية.',
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'ورش عمل للشركات تل أبيب',
@@ -133,24 +137,27 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'هدايا الطيران وبطاقات الهدايا الرقمية لمحاكي Boeing 737 MAX | Sim Dream',
+    title: 'هدية للرجال والشريك والعائلة — قسائم رحلات SimDream',
     description:
-      `أهدِ رحلة في محاكي Boeing 737 MAX في تل أبيب: شهادات هدايا للرحلات (${F.discovery30Price}–${F.grand120Price}، صالحة سنتين) أو بطاقات هدايا رقمية مرنة (${F.giftCardMin}–${F.giftCardMax}، صالحة 5 سنوات) تصل فوراً بالبريد الإلكتروني. المستلم يختار الموعد.`,
+      `هدية أصلية للرجال أو لشريك الحياة أو للعائلة — حتى في اللحظة الأخيرة مع تسليم فوري بالبريد الإلكتروني. شهادات هدايا للرحلات (${F.discovery30Price}–${F.grand120Price}، صالحة سنتين) أو بطاقات هدايا رقمية (${F.giftCardMin}–${F.giftCardMax}، صالحة 5 سنوات).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
+      'هدية للرجال تل أبيب',
+      'هدية اللحظة الأخيرة بالبريد الإلكتروني',
       'شهادة هدية محاكي طيران تل أبيب',
       'بطاقة هدية تجربة طيران',
-      'هدايا طيران تل أبيب',
     ],
   },
   contact: {
-    title: 'الموقع، المواقف وساعات العمل — Gershon Shatz 36 | Sim Dream تل أبيب',
+    title: 'محاكي طيران قريب مني في تل أبيب — Gershon Shatz 36 | SimDream',
     description:
-      `زُر Sim Dream في ${F.streetEn}، تل أبيب (4 دقائق سيراً من محطة يهوديت للقطار الخفيف و9 دقائق من قطار هشالوم). الساعات: الأحد–السبت ${F.hoursRange}، هاتف ${F.phoneDisplay}، ${F.email}.`,
+      `زُر SimDream في حي مونتيفيوري وسط تل أبيب (${F.streetEn}): 4 دقائق سيراً من محطة يهوديت للقطار الخفيف و9 دقائق من قطار هشالوم / عزرائيلي. الساعات: الأحد–السبت ${F.hoursRange}، مواقف، هاتف ${F.phoneDisplay}، ${F.email}.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
-      'عنوان Sim Dream تل أبيب',
+      'محاكي طيران قريب مني تل أبيب',
+      'حي مونتيفيوري تل أبيب',
       'مواقف Gershon Shatz 36',
+      'محطة يهوديت قطار هشالوم',
       F.phoneDisplay,
     ],
   },

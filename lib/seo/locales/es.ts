@@ -10,12 +10,13 @@ const COMMON_ES_KEYWORDS = [
 
 export const SEO_COPY_ES: LocaleSeoDictionary = {
   home: {
-    title: 'Sim Dream Israel | Simulador de vuelo Boeing 737 MAX en Tel Aviv',
+    title: 'SimDream Israel | Piloto por un día — Boeing 737 MAX en Tel Aviv',
     description:
-      `Toma el control del cielo en nuestro simulador Boeing 737 MAX a escala 1:1 con movimiento 3DoF en ${F.streetEn}, Tel Aviv. Guía 1 a 1 con capitán de aerolínea activo, sin experiencia previa y hasta ${F.maxGuests} acompañantes gratis.`,
+      `Sé piloto por un día en nuestro simulador Boeing 737 MAX 1:1 con movimiento 3DoF en ${F.streetEn}, Tel Aviv. Guía 1 a 1 con capitán activo, reserva el mismo día (${F.hoursRange}), sin experiencia y hasta ${F.maxGuests} acompañantes gratis.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
-      'qué hacer en Tel Aviv',
+      'piloto por un día Tel Aviv',
+      'mejor atracción en Tel Aviv',
       'regalo simulador de vuelo Israel',
       'cabina Boeing 737 Tel Aviv',
     ],
@@ -31,11 +32,12 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'Paquetes de vuelo, rutas del mundo y precios | Sim Dream Tel Aviv',
+    title: 'Piloto por un día — Paquetes de vuelo y precios | SimDream Tel Aviv',
     description:
-      `Compara vuelos en Boeing 737 MAX en Tel Aviv: Descubrimiento ${F.discovery30Min} min (${F.discovery30Price}), Especial de día ${F.promo45Min} min (${F.promo45Price}), Mando ${F.captain60Min} min (${F.captain60Price}), Desafío ${F.ultimate90Min} min (${F.ultimate90Price}) y Gran Vuelo ${F.grand120Min} min (${F.grand120Price}).`,
+      `Compara vuelos en Boeing 737 MAX a más de 24,000 aeropuertos sin pasaporte: Descubrimiento ${F.discovery30Min} min (${F.discovery30Price}), Especial de día ${F.promo45Min} min (${F.promo45Price}), Mando ${F.captain60Min} min (${F.captain60Price}), Desafío ${F.ultimate90Min} min (${F.ultimate90Price}) y Gran Vuelo ${F.grand120Min} min (${F.grand120Price}).`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
+      'piloto por un día Israel',
       'paquetes simulador de vuelo Tel Aviv',
       'experiencia Boeing 737 precios',
     ],
@@ -51,13 +53,13 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'Ofertas y ventajas | Descuento de cumpleaños, vuelo de día y tarjetas regalo | Sim Dream',
+    title: 'Mejores ofertas y reserva el mismo día | SimDream Tel Aviv',
     description:
-      `Ofertas claras en Sim Dream Tel Aviv: hasta ${F.birthdayMaxPercent}% de descuento en tu mes de cumpleaños, vuelo de día de ${F.promo45Min} min por ${F.promo45Price}, ahorro en Programas de vuelo, certificados y tarjetas regalo.`,
+      `Ofertas claras en SimDream Tel Aviv: vuelo de día de ${F.promo45Min} min por ${F.promo45Price}, hasta ${F.birthdayMaxPercent}% de descuento de cumpleaños (${F.birthday60Percent}% en 60 min), 20–30% de ahorro en Programas y tarjetas regalo instantáneas.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'descuento cumpleaños simulador de vuelo',
-      'ofertas Sim Dream Tel Aviv',
+      'ofertas SimDream Tel Aviv',
     ],
   },
   crewClub: {
@@ -92,19 +94,19 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   pro: {
-    title: 'Entrenamiento profesional de pilotos PRO | Sim Dream Tel Aviv',
+    title: 'Preparación aerolíneas El Al, Arkia, Israir y Wizz Air | SimDream PRO',
     description:
-      `Preparación específica en cabina Boeing 737 MAX 1:1 en ${F.streetEn}, Tel Aviv. Sesiones 60, 90 y 120 PRO con capitanes en activo: Raw Data, corte en V1, ILS y procedimientos QRH.`,
+      `Preparación en cabina Boeing 737 MAX 1:1 (${F.streetEn}, Tel Aviv) para pruebas de El Al, Arkia, Israir, Wizz Air y aerolíneas europeas. Sesiones 60, 90 y 120 PRO: Raw Data, corte en V1, ILS y QRH.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
-      'pruebas de simulador aerolínea Tel Aviv',
+      'preparación simulador El Al Arkia Israir Wizz Air',
       'sesiones PRO Boeing 737',
     ],
   },
   groundSchool: {
-    title: 'Escuela en tierra FAA — Cursos PPL, IFR y CPL | SimDream Tel Aviv',
+    title: 'Escuela en tierra FAA en Israel — PPL, IFR y CPL | SimDream Tel Aviv',
     description:
-      'Programas FAA Ground School presencial en Tel Aviv, online o híbrido: Private Pilot PPL (8 semanas · 60 h), Instrument Rating IFR (6 semanas · 50 h) y Commercial Pilot CPL (4 semanas · 40 h) con temario completo e inscripción online.',
+      `Programas FAA Ground School en Tel Aviv, online o híbrido: PPL (${F.gsPplWeeks} sem. · ${F.gsPplHours} h · ${F.gsPplPrice}), IFR (${F.gsIfrWeeks} sem. · ${F.gsIfrHours} h · ${F.gsIfrPrice}) y CPL (${F.gsCplWeeks} sem. · ${F.gsCplHours} h · ${F.gsCplPrice}) con temario completo e inscripción online.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'escuela en tierra FAA Israel',
@@ -112,19 +114,20 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   fearOfFlying: {
-    title: 'Sesión para el miedo a volar con capitán de aerolínea | Sim Dream Tel Aviv',
+    title: 'Superar el miedo a volar en Tel Aviv | SimDream con capitán',
     description:
-      `Sesión privada y tranquila de ${F.fofMin} min (${F.fofPrice}) en nuestra cabina Boeing 737 MAX 1:1 en Tel Aviv. Comprende cada sonido y turbulencia a tu ritmo. Coaching aeronáutico, no médico.`,
+      `Sesión privada y tranquila de ${F.fofMin} min (${F.fofPrice}) en nuestra cabina Boeing 737 MAX 1:1 en Tel Aviv. Comprende cada sonido y turbulencia a tu ritmo. Coaching aeronáutico, no médico; terapeuta CBT titulado opcional (${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'miedo a volar Tel Aviv',
       'superar aerofobia simulador Israel',
+      'miedo a volar CBT Tel Aviv',
     ],
   },
   workshops: {
-    title: 'Talleres corporativos CRM y liderazgo en cabina | Sim Dream Tel Aviv',
+    title: 'Talleres corporativos CRM y liderazgo en cabina | SimDream Tel Aviv',
     description:
-      'Talleres de team building y Crew Resource Management (CRM) para directivos y equipos en una cabina Boeing 737 MAX 1:1 en Tel Aviv: comunicación bajo presión y toma de decisiones.',
+      'Talleres de team building y Crew Resource Management (CRM) para directivos y equipos en una cabina Boeing 737 MAX 1:1 en el centro de Tel Aviv: comunicación bajo presión y toma de decisiones.',
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'talleres corporativos Tel Aviv',
@@ -132,24 +135,27 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Regalos de vuelo y tarjetas regalo digitales Boeing 737 MAX | Sim Dream',
+    title: 'Regalo para hombre, pareja y familia — Vuelos SimDream Tel Aviv',
     description:
-      `Regala un vuelo en simulador Boeing 737 MAX en Tel Aviv: certificados regalo de vuelo (${F.discovery30Price}–${F.grand120Price}, validez 2 años) o tarjetas regalo digitales (${F.giftCardMin}–${F.giftCardMax}, validez 5 años), entrega inmediata por correo y fecha flexible.`,
+      `Regalo original para hombres, pareja o familia — entrega inmediata por correo para compras de último minuto. Certificados regalo de vuelo (${F.discovery30Price}–${F.grand120Price}, validez 2 años) o tarjetas regalo digitales (${F.giftCardMin}–${F.giftCardMax}, validez 5 años).`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
+      'regalo original para hombre Tel Aviv',
+      'regalo último minuto correo Israel',
       'tarjeta regalo simulador de vuelo Israel',
       'certificado regalo vuelo Tel Aviv',
-      'regalo original Tel Aviv',
     ],
   },
   contact: {
-    title: 'Ubicación, aparcamiento, cómo llegar y horarios — Gershon Shatz 36 | Sim Dream',
+    title: 'Simulador de vuelo cerca de mí en Tel Aviv — Gershon Shatz 36 | SimDream',
     description:
-      `Visita Sim Dream en ${F.streetEn}, Tel Aviv (4 min a pie del tren ligero Yehudit y 9 min de la estación HaShalom). Horario: dom–sáb ${F.hoursRange}, aparcamiento cercano, tel. ${F.phoneDisplay}, ${F.email}.`,
+      `SimDream en Montefiore, centro de Tel Aviv (${F.streetEn}): 4 min a pie del tren ligero Yehudit y 9 min de HaShalom / Azrieli. Horario: dom–sáb ${F.hoursRange}, aparcamiento cercano, tel. ${F.phoneDisplay}, ${F.email}.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
-      'dirección Sim Dream Tel Aviv',
+      'simulador de vuelo cerca de mí Tel Aviv',
+      'barrio Montefiore Tel Aviv',
       'aparcamiento Gershon Shatz 36',
+      'tren ligero Yehudit estación HaShalom',
       F.phoneDisplay,
     ],
   },

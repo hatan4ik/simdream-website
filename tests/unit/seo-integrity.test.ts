@@ -18,6 +18,7 @@ import { BLOG_SEO_LANGS } from '@/lib/data/blog-seo';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES, getSubscriptionPassFinancials } from '@/lib/data/subscription-passes';
 import { BIRTHDAY_60M_DISCOUNT_PERCENT, BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/discounts/birthday/constants';
+import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { LANGUAGES, translations, type Language } from '@/lib/i18n/translations';
@@ -29,7 +30,7 @@ import {
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
 import { buildBlogBreadcrumbJsonLd } from '@/lib/seo/blog-structured-data';
 import { buildLlmsTxt, LLMS_TXT_GENERATE_COMMAND, LLMS_TXT_PUBLIC_PATH } from '@/lib/seo/llms-txt';
-import { LOCALIZED_SEO_COPY, OG_IMAGE_BY_PAGE, OG_LOCALE_BY_LANGUAGE } from '@/lib/seo/locales';
+import { LOCALIZED_SEO_COPY, OG_IMAGE_BY_PAGE, OG_LOCALE_BY_LANGUAGE, SEO_REGISTRY_FACTS } from '@/lib/seo/locales';
 import {
   buildPageBreadcrumbJsonLd,
   buildPageGraphStructuredData,
@@ -41,6 +42,7 @@ import {
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
 import { timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { buildFaqPageStructuredData, buildSiteStructuredData, schemaClosingTime } from '@/lib/seo/structured-data';
+import { formatWholeIls } from '@/lib/utils';
 import { ARABIC_RE, HEBREW_RE, escapeHtml, renderInLanguage } from './_support/i18n-helpers';
 import { REPO_ROOT, sourceFiles } from './_support/source';
 
@@ -201,6 +203,57 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
   const CYRILLIC = /[\u0400-\u04FF]/;
   const ARABIC_INDIC = /[\u0660-\u0669]/;
   const FORBIDDEN_CLINICAL = /\b(therapy|терапия|terapia|therapie)\b|טיפול\s+רפואי|علاج\s+طبي/i;
+  const VOUCHER_INSTANT_RE: Record<Language, RegExp> = {
+    he: /מיידי|ברגע האחרון/,
+    en: /instant|last[- ]minute/i,
+    ru: /мгновенн|последний момент/i,
+    fr: /immédiat|instantané|dernière minute/i,
+    ar: /فوري|اللحظة الأخيرة/,
+    es: /inmediat|último minuto/i,
+    de: /sofort|last[- ]minute/i,
+  };
+  const VOUCHER_RECIPIENT_RES: Record<Language, RegExp[]> = {
+    he: [/לגבר/, /בן\/בת זוג|לבן או בת זוג|זוג/, /משפח/],
+    en: [/\bmen\b/i, /spouse|partner/i, /famil/i],
+    ru: [/мужчин/i, /супруг|партн[её]р/i, /семь/i],
+    fr: [/\bhommes?\b/i, /conjoint|partenaire/i, /famill/i],
+    ar: [/للرجال/, /شريك|الزوج/, /عائل|الأسرة/],
+    es: [/\bhombres?\b/i, /pareja/i, /famil/i],
+    de: [/männer|herr/i, /partner/i, /famil/i],
+  };
+
+  it('exports Ground School registry facts and aligns intent copy on home, experiences, and contact', () => {
+    expect(SEO_REGISTRY_FACTS).toMatchObject({
+      gsPplPrice: formatWholeIls(GROUND_SCHOOL_COURSES.ppl.tuitionIls),
+      gsPplWeeks: GROUND_SCHOOL_COURSES.ppl.durationWeeks,
+      gsPplHours: GROUND_SCHOOL_COURSES.ppl.academicHours,
+      gsIfrPrice: formatWholeIls(GROUND_SCHOOL_COURSES.ifr.tuitionIls),
+      gsIfrWeeks: GROUND_SCHOOL_COURSES.ifr.durationWeeks,
+      gsIfrHours: GROUND_SCHOOL_COURSES.ifr.academicHours,
+      gsCplPrice: formatWholeIls(GROUND_SCHOOL_COURSES.cpl.tuitionIls),
+      gsCplWeeks: GROUND_SCHOOL_COURSES.cpl.durationWeeks,
+      gsCplHours: GROUND_SCHOOL_COURSES.cpl.academicHours,
+    });
+    expect([
+      SEO_REGISTRY_FACTS.gsPplPrice,
+      SEO_REGISTRY_FACTS.gsIfrPrice,
+      SEO_REGISTRY_FACTS.gsCplPrice,
+    ]).toEqual(['₪5,400', '₪4,500', '₪3,600']);
+
+    expect(`${LOCALIZED_SEO_COPY.en.home.title} ${LOCALIZED_SEO_COPY.en.home.description}`).toMatch(/pilot for a day/i);
+    expect(`${LOCALIZED_SEO_COPY.en.experiences.title} ${LOCALIZED_SEO_COPY.en.experiences.description}`).toMatch(/pilot for a day/i);
+    expect(`${LOCALIZED_SEO_COPY.he.home.title} ${LOCALIZED_SEO_COPY.he.home.description}`).toContain('טייס ליום אחד');
+    expect(`${LOCALIZED_SEO_COPY.he.experiences.title} ${LOCALIZED_SEO_COPY.he.experiences.description}`).toContain('טייס ליום אחד');
+
+    const contactEn = `${LOCALIZED_SEO_COPY.en.contact.title} ${LOCALIZED_SEO_COPY.en.contact.description}`;
+    for (const pattern of [/near me/i, /montefiore/i, /yehudit/i, /hashalom/i]) {
+      expect(contactEn, `en.contact ${pattern}`).toMatch(pattern);
+    }
+    const contactHe = `${LOCALIZED_SEO_COPY.he.contact.title} ${LOCALIZED_SEO_COPY.he.contact.description}`;
+    for (const token of ['מונטיפיורי', 'יהודית', 'השלום', `${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`, FACILITY_INFO.contact.phoneDisplay, FACILITY_INFO.contact.email]) {
+      expect(contactHe, `he.contact ${token}`).toContain(token);
+    }
+  });
 
   it('anchors SEO prices, contact hours, Crew Club figures, blog breadcrumbs, and proxy.ts CSP hosts to registries', () => {
     const quoted = [...PAGE_SEO_DEFINITIONS.experiences.description.matchAll(/₪([\d,]+)/g)].map(([, a]) => Number(a.replace(/,/g, '')));
@@ -262,7 +315,7 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
       expect(ogImages[0]!.url).toBe(siteUrl(BASE_URL, OG_IMAGE_BY_PAGE[key].path));
 
       const combined = `${copy.title} ${copy.description}`;
-      expect(combined, `${language}.${key}`).not.toMatch(/\bstripe\b|discounted promotion/i);
+      expect(combined, `${language}.${key}`).not.toMatch(/\bstripe\b|discounted promotion|\bwix\b|\bPHAK\b/i);
       if (key === 'home') {
         expect(combined, `${language}.home 3DoF`).toMatch(/3dof/i);
         expect(combined, `${language}.home minAge`).not.toMatch(/מגיל 10|ages?\s*10|10\+|от 10|dès 10|من عمر 10|desde 10|ab 10/i);
@@ -270,6 +323,25 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
       if (key === 'vouchers') {
         expect(copy.description, `${language}.vouchers max price`).toContain('₪1,200');
         expect(copy.description, `${language}.vouchers stale 1590`).not.toContain('1,590');
+        expect(combined, `${language}.vouchers instant/last-minute`).toMatch(VOUCHER_INSTANT_RE[language]);
+        for (const recipientRe of VOUCHER_RECIPIENT_RES[language]) {
+          expect(combined, `${language}.vouchers recipient ${recipientRe}`).toMatch(recipientRe);
+        }
+      }
+      if (key === 'groundSchool') {
+        for (const token of [
+          SEO_REGISTRY_FACTS.gsPplPrice,
+          SEO_REGISTRY_FACTS.gsIfrPrice,
+          SEO_REGISTRY_FACTS.gsCplPrice,
+          String(SEO_REGISTRY_FACTS.gsPplWeeks),
+          String(SEO_REGISTRY_FACTS.gsIfrWeeks),
+          String(SEO_REGISTRY_FACTS.gsCplWeeks),
+          String(SEO_REGISTRY_FACTS.gsPplHours),
+          String(SEO_REGISTRY_FACTS.gsIfrHours),
+          String(SEO_REGISTRY_FACTS.gsCplHours),
+        ]) {
+          expect(copy.description, `${language}.groundSchool ${token}`).toContain(token);
+        }
       }
       if (key !== 'fearOfFlying') expect(combined, `${language}.${key} clinical`).not.toMatch(FORBIDDEN_CLINICAL);
       if (language === 'he') {
