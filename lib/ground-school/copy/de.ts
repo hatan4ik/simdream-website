@@ -5,27 +5,27 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
   courseSelectorLabel: 'Wählen Sie Ihren FAA-Kurs',
   courseTabs: {
     ppl: {
-      tabLabel: 'Private Pilot (PPL · PAR)',
+      tabLabel: 'Privatpilot (PPL)',
       tabMeta: '8 Wochen · 60 Std. · 16 Einheiten',
-      tabSummary: 'Alle 17 PHAK-Kapitel für Einsteiger & PAR-Prüfungsvorbereitung.',
+      tabSummary: 'Alle 17 Kapitel des offiziellen FAA-Handbuchs für Einsteiger und Prüfungsvorbereitung.',
     },
     ifr: {
-      tabLabel: 'Instrument Rating (IFR · IRA)',
+      tabLabel: 'Instrumentenflug (IFR)',
       tabMeta: '6 Wochen · 50 Std. · 12 Einheiten',
-      tabSummary: 'IFH & IPH komplett: Anflüge, Holdings, Freigaben & IRA-Test.',
+      tabSummary: 'Komplette IFR-Theorie: Freigaben, Holdings, Anflüge, Wetter und Prüfungsvorbereitung.',
     },
     cpl: {
-      tabLabel: 'Commercial Pilot (CPL · CAX)',
+      tabLabel: 'Berufspilot (CPL)',
       tabMeta: '4 Wochen · 40 Std. · 8 Einheiten',
-      tabSummary: 'Part 119, komplexe/Höhensysteme, Manöver & CAX-Test.',
+      tabSummary: 'Part-119-Regeln, komplexe und Höhensysteme, CPL-Manöver und Prüfungsvorbereitung.',
     },
   },
   heroBadge: 'FAA PRIVATE PILOT GROUND SCHOOL · 8 WOCHEN · 60 UNTERRICHTSSTUNDEN',
   heroTitle: 'FAA Private Pilot Ground School & Vorbereitung auf den Knowledge Test',
   heroSubtitle:
-    'Ein 8-wöchiger Live-Kurs (60 Unterrichtsstunden, 16 Einheiten), direkt aufgebaut auf allen 17 Kapiteln des FAA Pilot’s Handbook of Aeronautical Knowledge (PHAK, FAA-H-8083-25C), 14 CFR Parts 61 & 91 sowie dem Private Pilot ACS.',
+    'Ein 8-wöchiger Live-Kurs (60 Unterrichtsstunden, 16 Einheiten), direkt aufgebaut auf allen 17 Kapiteln des offiziellen FAA Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C), 14 CFR Parts 61 & 91 sowie dem Private Pilot ACS.',
   heroPrimaryCta: 'Online anmelden & bezahlen',
-  heroSecondaryCta: '8-Wochen-PHAK-Lehrplan',
+  heroSecondaryCta: '8-Wochen-Lehrplan ansehen',
   heroInquiryCta: 'Nächsten Kursstart anfragen',
   stats: {
     durationLabel: 'Dauer',
@@ -33,14 +33,14 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
     hoursLabel: 'Umfang',
     hoursValue: '60 Unterrichtsstunden · 16 Einheiten',
     instructorLabel: 'Leitender Fluglehrer',
-    instructorRole: 'FAA-zertifizierter Fluglehrer (CFI / CFII / MEI)',
+    instructorRole: 'FAA-zertifizierter Flug-, Instrumenten- und Mehrmotorenlehrer',
     tuitionLabel: 'Kursgebühr',
     tuitionNote: 'Gesamter 8-Wochen-Kurs in ILS (inkl. MwSt.)',
   },
   whyUsBadge: 'WARUM MIT UNS · 20 JAHRE AUSBILDUNGSERFAHRUNG',
   whyUsTitle: '20 Jahre Ausbildung: von Tag 1 an richtig lernen',
   whyUsLead:
-    'Viele Flugschüler wählen den teuersten Weg: unzusammenhängende Fragenkataloge auswendig lernen, technisches FAA-Englisch allein entschlüsseln oder für reinen Klassenunterricht ins Ausland reisen. Mit 20 Jahren Ausbildungserfahrung trainieren wir Sie ab der ersten Stunde im Rechnen, Briefen und Durchdenken aller PHAK-Kapitel.',
+    'Viele Flugschüler wählen den teuersten Weg: unzusammenhängende Fragenkataloge auswendig lernen, technisches FAA-Englisch allein entschlüsseln oder für reinen Klassenunterricht ins Ausland reisen. Mit 20 Jahren Ausbildungserfahrung trainieren wir Sie ab der ersten Stunde im Rechnen, Briefen und Durchdenken aller Handbuch-Kapitel.',
   whyUsPillars: [
     {
       title: '20 Jahre Unterricht: echtes Verständnis statt Auswendiglernen',
@@ -50,7 +50,7 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
     {
       title: 'Professionelles Luftfahrtenglisch vor dem Prüfungstag',
       description:
-        'FAR/AIM-Regeln, Sectional-Chart-Legenden, Wetterbriefings und FAA-Testfragen nutzen präzises Fachenglisch. In 8 Wochen arbeiten Sie direkt mit der offiziellen PHAK-Terminologie.',
+        'FAR/AIM-Regeln, Sectional-Chart-Legenden, Wetterbriefings und FAA-Testfragen nutzen präzises Fachenglisch. In 8 Wochen arbeiten Sie direkt mit der offiziellen FAA-Handbuch-Terminologie.',
     },
     {
       title: 'Tausende an Reisekosten sparen: Ausbildung von zu Hause',
@@ -58,14 +58,14 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
         'Theorie im Ausland verbraucht Budget für Flüge, Hotels und Wartetage noch vor Ihrer ersten Flugstunde. Absolvieren Sie alle 60 Stunden von Israel aus (Tel Aviv, live online oder hybrid) und nutzen Sie Ihr Reisebudget für echte Flugstunden.',
     },
     {
-      title: 'Gezielte Vorbereitung auf den FAA Private Pilot Knowledge Test (PAR)',
+      title: 'Gezielte Vorbereitung auf den FAA Private Pilot Knowledge Test',
       description:
         'Wir gehen das offizielle FAA-Testformat Schritt für Schritt durch: Arbeiten mit dem Testing Supplement, Zeitmanagement bei E6B- und Leistungsrechnungen sowie Erkennen typischer Prüfungsfallen.',
     },
     {
       title: 'Präzise Schwachstellen-Analyse über alle 16 Einheiten',
       description:
-        'Statt bereits beherrschte Kapitel zu wiederholen, identifiziert Ihr Fluglehrer Ihre exakten Lücken in den 17 PHAK-Kapiteln und schließt sie mit gezielten Übungen, Probetests und 1-zu-1-Nachbesprechungen.',
+        'Statt bereits beherrschte Kapitel zu wiederholen, identifiziert Ihr Fluglehrer Ihre exakten Lücken in den 17 Handbuch-Kapiteln und schließt sie mit gezielten Übungen, Probetests und 1-zu-1-Nachbesprechungen.',
     },
   ],
   overviewBadge: 'KURSFORMAT',
@@ -77,55 +77,55 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
     'Jede Einheit bietet Raum für Fragen, Streckenplanung auf Sectional Charts, Winddreiecke mit dem E6B sowie das Auswerten aktueller METARs und TAFs noch vor der ersten Flugstunde.',
   instructorCardBadge: 'LEITENDER FLUGLEHRER',
   instructorCardDescription:
-    'Aktiver FAA-Fluglehrer, der Flugschüler Woche für Woche durch alle 17 PHAK-Kapitel begleitet — von Aerodynamik und Luftraum bis zur VFR-Streckenplanung und mündlichen Checkride-Reife.',
-  learnBadge: '8-WOCHEN-FAHRPLAN · PHAK-KAPITEL 1–17',
+    'Aktiver FAA-Fluglehrer, der Flugschüler Woche für Woche durch alle 17 Kapitel des offiziellen Handbuchs begleitet — von Aerodynamik und Luftraum bis zur VFR-Streckenplanung und mündlichen Checkride-Reife.',
+  learnBadge: '8-WOCHEN-FAHRPLAN · ALLE 17 HANDBUCH-KAPITEL',
   learnTitle: 'Was Sie lernen — Woche für Woche',
   learnSubtitle:
-    'Jede Woche ist direkt bestimmten Kapiteln des Pilot’s Handbook of Aeronautical Knowledge (PHAK, FAA-H-8083-25C), 14 CFR Parts 61 & 91 und dem Private Pilot – Airplane ACS (FAA-S-ACS-6C) zugeordnet.',
+    'Jede Woche ist direkt bestimmten Kapiteln des Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C), 14 CFR Parts 61 & 91 und dem Private Pilot – Airplane ACS (FAA-S-ACS-6C) zugeordnet.',
   learnPillars: [
     {
-      weekTag: 'Woche 1 · PHAK Kap. 1, 3–5',
+      weekTag: 'Woche 1 · Kap. 1, 3–5',
       title: 'FAA-Regeln, Flugzeugbau & Aerodynamik',
       description: 'Lizenzregeln (Part 61), Betriebsregeln (Part 91), Zellenaufbau, vier Kräfte im Flug, Strömungsabriss, Stabilität und Wirbelschleppen.',
     },
     {
-      weekTag: 'Woche 2 · PHAK Kap. 6 & 8',
+      weekTag: 'Woche 2 · Kap. 6 & 8',
       title: 'Flugsteuerung & Fluginstrumente',
       description: 'Primäre und sekundäre Steuerflächen, Klappen und Trimmung, Pitot-Statik- und Kreiselgeräte, Magnetkompassfehler und Glass Cockpit.',
     },
     {
-      weekTag: 'Woche 3 · PHAK Kap. 7 & 9',
+      weekTag: 'Woche 3 · Kap. 7 & 9',
       title: 'Flugzeugsysteme & Lufttüchtigkeit',
       description: 'Motor, Propeller, Elektrik und Kraftstoff, Fahrwerk, POH/AFM-Grenzwerte, mitzuführende Borddokumente, Inspektionen und ADs.',
     },
     {
-      weekTag: 'Woche 4 · PHAK Kap. 10–11',
+      weekTag: 'Woche 4 · Kap. 10–11',
       title: 'Masse, Schwerpunkt & Flugleistung',
       description: 'Schwerpunktberechnung (CG), Beladungsdiagramme, Dichtehöhe, Start- und Landestreckentabellen, Steigflug, Reiseflug und Reichweite.',
     },
     {
-      weekTag: 'Woche 5 · PHAK Kap. 14–15',
+      weekTag: 'Woche 5 · Kap. 14–15',
       title: 'Flugplatzbetrieb & Luftraum (NAS)',
       description: 'Kontrollierte und unkontrollierte Plätze, Platzrunden, Beschilderung, Funkverfahren, Luftraumklassen (A–G), Sectional Charts und NOTAMs.',
     },
     {
-      weekTag: 'Woche 6 · PHAK Kap. 12–13',
+      weekTag: 'Woche 6 · Kap. 12–13',
       title: 'Wettertheorie & Flugwetterdienste',
       description: 'Atmosphäre, Fronten, Vereisung, Turbulenz, Gewitter, METAR/TAF/PIREP-Auswertung, AIRMET/SIGMET-Meldungen und Go/No-Go-Entscheidungen.',
     },
     {
-      weekTag: 'Woche 7 · PHAK Kap. 2 & 17',
+      weekTag: 'Woche 7 · Kap. 2 & 17',
       title: 'Flugmedizin & Entscheidungsfindung (ADM)',
-      description: 'IMSAFE-Check, Tauglichkeitszeugnisse, Hypoxie, räumliche Desorientierung, Flugillusionen, PAVE/DECIDE-Modelle und Ressourcenmanagement (SRM).',
+      description: 'Flugtauglichkeit vor dem Flug, medizinische Zeugnisse, Hypoxie, räumliche Desorientierung, Flugillusionen, Risikobewertung und Ressourcenmanagement (SRM).',
     },
     {
-      weekTag: 'Woche 8 · PHAK Kap. 16 & ACS',
-      title: 'VFR-Navigation, Notverfahren & PAR-Test',
+      weekTag: 'Woche 8 · Kap. 16 & Prüfung',
+      title: 'VFR-Navigation, Notverfahren & Prüfung',
       description: 'Sicht- und Koppelnavigation, E6B-Streckenplanung, VFR-Flugpläne, Systemausfälle, Vermeidung von unbeabsichtigtem IMC und Teststrategie.',
     },
   ],
   learnMoreNote:
-    'Das PHAK (FAA-H-8083-25C) ist das zentrale Lehrbuch für den schriftlichen FAA Private Pilot Knowledge Test. Das Airplane Flying Handbook (FAA-H-8083-3C) dient separat als Begleitwerk für Flugmanöver und Notverfahren.',
+    'Das Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C) ist das zentrale Lehrbuch für den schriftlichen FAA Private Pilot Knowledge Test. Das Airplane Flying Handbook (FAA-H-8083-3C) dient separat als Begleitwerk für Flugmanöver und Notverfahren.',
   audienceBadge: 'ZIELGRUPPE',
   audienceTitle: 'Für angehende Piloten und aktive Flugschüler',
   audienceSubtitle: 'Keine vorherigen Flugstunden erforderlich — entscheidend ist die Bereitschaft zu gründlicher Vorbereitung.',
@@ -139,18 +139,18 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
       description: 'Verbinden Sie Ihre Flugstunden mit wöchentlichem Unterricht, damit jedes Briefing und jedes Manöver sofort sitzt.',
     },
     {
-      title: 'Kandidaten für den FAA Private Pilot Knowledge Test (PAR)',
-      description: 'Arbeiten Sie alle 17 PHAK-Kapitel systematisch durch, üben Sie Karten und E6B und schließen Sie Wissenslücken mit dem Lehrer.',
+      title: 'Kandidaten für den FAA Private Pilot Knowledge Test',
+      description: 'Arbeiten Sie alle 17 Handbuch-Kapitel systematisch durch, üben Sie Karten und E6B und schließen Sie Wissenslücken mit dem Lehrer.',
     },
     {
       title: 'Luftfahrtbegeisterte mit Lust auf fundiertes Wissen',
       description: 'Vertiefen Sie Ihr Verständnis von Luftraum, Meteorologie, Systemen und Cockpit-Entscheidungen in einer aktiven Lerngruppe.',
     },
   ],
-  syllabusBadge: 'VOLLSTÄNDIGER LEHRPLAN · GL1–GL16 · ALLE 17 PHAK-KAPITEL',
+  syllabusBadge: 'VOLLSTÄNDIGER LEHRPLAN · GL1–GL16 · ALLE 17 KAPITEL',
   syllabusTitle: '8-Wochen-Lehrplan (60 Unterrichtsstunden)',
   syllabusSubtitle:
-    'Direkt aufgebaut auf allen 17 Kapiteln des Pilot’s Handbook of Aeronautical Knowledge (PHAK, FAA-H-8083-25C), 14 CFR Parts 61 & 91 und dem Private Pilot – Airplane ACS (FAA-S-ACS-6C). Zwei strukturierte Einheiten pro Woche.',
+    'Direkt aufgebaut auf allen 17 Kapiteln des Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C), 14 CFR Parts 61 & 91 und dem Private Pilot – Airplane ACS (FAA-S-ACS-6C). Zwei strukturierte Einheiten pro Woche.',
   syllabusAllFilter: 'Alle 16 Einheiten (60 Std.)',
   syllabusCategoryLabels: {
     regulations: 'Regeln & Luftraum',
@@ -168,28 +168,28 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
   syllabusTopicCol: 'Themen & Umfang',
   syllabusRefsLabel: 'FAA-Quellen',
   materialsBadge: 'LERNMATERIALIEN & FAA-HANDBUCH-LEITFADEN',
-  materialsTitle: 'PHAK-Leseplan & offizielle FAA-Bibliothek nach Lizenzstufe',
+  materialsTitle: 'Wöchentlicher Leseplan & offizielle FAA-Bibliothek nach Lizenzstufe',
   materialsSubtitle:
-    'Ihr Leseplan folgt dem 8-Wochen-Lehrplan und deckt alle 17 PHAK-Kapitel ab. Darunter sind die offiziellen FAA-Handbücher nach Lizenz und Berechtigung geordnet, damit sofort klar ist, welche Bücher für Private Pilot gelten und welche für spätere Stufen.',
+    'Ihr Leseplan folgt dem 8-Wochen-Lehrplan und deckt alle 17 Handbuch-Kapitel ab. Darunter sind die offiziellen FAA-Handbücher nach Lizenz und Berechtigung geordnet, damit sofort klar ist, welche Bücher für jede Stufe gelten.',
   materialsReadingLabel: 'Zugeordnete Kapitel & offizielle Quellen',
   materialsReferencesTitle: 'Offizielle FAA-Handbücher nach Lizenz & Berechtigung',
   materialsReferencesSubtitle:
-    'Neu in der FAA-Ausbildung? Konzentrieren Sie sich ausschließlich auf den Tab «Private Pilot». Handbücher für Instrument, Commercial und Flight Instructor (CFI) dienen nur als Ausblick und gehören nicht zum Private-Pilot-Kurs.',
+    'Neu in der FAA-Ausbildung? Konzentrieren Sie sich ausschließlich auf den Tab «Privatpilot (PPL)». Handbücher für Instrumentenflug, Berufspilot und Fluglehrer (CFI) dienen separat als Ausblick.',
   materialsTierLabels: {
-    private: 'Private Pilot (dieser Kurs)',
-    instrument: 'Instrument Rating (nächster Schritt)',
-    commercial: 'Commercial Pilot (CPL)',
+    private: 'Privatpilot (PPL)',
+    instrument: 'Instrumentenflug (IFR)',
+    commercial: 'Berufspilot (CPL)',
     cfi: 'Fluglehrer (CFI)',
   },
   materialsTierDescriptions: {
     private:
-      'Pflicht- und Begleitwerke für Private Pilot Ground School: Das PHAK deckt den gesamten schriftlichen Teststoff ab, FAR/AIM und ACS definieren Regeln und Standards, und das Airplane Flying Handbook unterstützt Flugmanöver.',
+      'Pflicht- und Begleitwerke für Private Pilot Ground School: FAA-H-8083-25C deckt den gesamten schriftlichen Teststoff ab, FAR/AIM und ACS definieren Regeln und Standards, und das Airplane Flying Handbook unterstützt Flugmanöver.',
     instrument:
-      'Für Private Pilot nicht erforderlich. Diese Handbücher nutzen Sie später in der Instrumentenflug-Ausbildung (Instrument Rating / IRA).',
+      'Grundlage unseres IFR-Kurses (für Private Pilot nicht erforderlich): aufgebaut auf dem Instrument Flying Handbook (FAA-H-8083-15B) und dem Instrument Procedures Handbook (FAA-H-8083-16B).',
     commercial:
-      'Für Private Pilot nicht erforderlich. Diese Unterlagen gelten später für die Berufspiloten-Lizenz (Commercial Pilot / CAX).',
+      'Grundlage unseres CPL-Kurses (für Private Pilot nicht erforderlich): aufgebaut auf dem Commercial Pilot ACS (FAA-S-ACS-7B), Part-119-Regeln und CPL-Manövern.',
     cfi:
-      'Für Private Pilot nicht erforderlich. Das Aviation Instructor’s Handbook (FOI) und AC 61-65 richten sich ausschließlich an Fluglehrer-Anwärter (CFI).',
+      'Für PPL, IFR und CPL nicht erforderlich. Das Aviation Instructor’s Handbook und AC 61-65 richten sich ausschließlich an Fluglehrer-Anwärter (CFI).',
   },
   materialsRoleLabels: {
     primary: 'Kernlehrbuch / Standard',
@@ -205,7 +205,7 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
     'Tragen Sie Ihre Teilnehmerdaten ein und bestätigen Sie die Kursbedingungen, um direkt zur sicheren Zahlung für den gesamten 8-Wochen-Kurs (60 Stunden) zu gelangen.',
   tuitionLabel: 'Gesamtgebühr (8-Wochen-Kurs)',
   tuitionDetail:
-    'Gesamtpreis in Israelischen Schekel inkl. MwSt. (60 Unterrichtsstunden, GL1–GL16, PHAK-Kapitel 1–17). Kursdaten und Format werden nach der Anmeldung bestätigt.',
+    'Gesamtpreis in Israelischen Schekel inkl. MwSt. (60 Unterrichtsstunden, GL1–GL16, Kapitel 1–17 von FAA-H-8083-25C). Kursdaten und Format werden nach der Anmeldung bestätigt.',
   checkoutSubmit: 'Weiter zur sicheren Zahlung',
   checkoutSubmitting: 'Kasse wird geöffnet…',
   checkoutRedirecting: 'Weiterleitung zur Zahlung…',
@@ -221,17 +221,17 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
   formPathway: 'Ausbildungsweg',
   formModality: 'Bevorzugtes Format',
   formFocus: 'Themen oder Fragen',
-  formFocusPlaceholder: 'Zum Beispiel: nächster Kursstart, Abendplan oder Zeitplan für den FAA Private Pilot Knowledge Test…',
-  formConsent: 'Ich stimme zu, dass Sim Dream diese Angaben zur Beantwortung meiner Ground-School-Anfrage gemäß der Datenschutzerklärung verwendet.',
+  formFocusPlaceholder: 'Zum Beispiel: nächster Kursstart, Abendplan oder Wahl zwischen PPL, IFR und CPL…',
+  formConsent: 'Ich stimme zu, dass SimDream diese Angaben zur Beantwortung meiner Ground-School-Anfrage gemäß der Datenschutzerklärung verwendet.',
   formSubmit: 'Anfrage senden',
   formSubmitting: 'Wird gesendet…',
   formSuccessTitle: 'Anfrage erhalten',
   formSuccessDescription: 'Unsere Ausbildungsleitung hat Ihre Anfrage erhalten und sendet Ihnen die nächsten Kurstermine und Unterrichtszeiten.',
   formError: 'Ihre Anfrage konnte nicht gesendet werden. Prüfen Sie die Felder und versuchen Sie es erneut.',
   pathwayOptions: {
-    faa: 'FAA Private Pilot Ground School (PAR)',
+    faa: 'FAA Ground School (PPL / IFR / CPL)',
     easa: 'EASA-Grundlagen / mündliche Vorbereitung',
-    exploring: 'Unsicher / spätere Berechtigungen (IR, CPL, CFI)',
+    exploring: 'Unsicher / Beratung zur Kurswahl',
   },
   modalityOptions: {
     online: 'Online (Live)',
@@ -244,109 +244,109 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
   advancedTracks: {
     ifr: {
       heroBadge: 'FAA INSTRUMENT RATING GROUND SCHOOL · 6 WOCHEN · 50 UNTERRICHTSSTUNDEN',
-      heroTitle: 'FAA Instrument Rating (IFR) Ground School & IRA-Testvorbereitung',
+      heroTitle: 'FAA Instrument Rating (IFR) Ground School & Prüfungsvorbereitung',
       heroSubtitle:
-        'Ein 6-wöchiger Live-Kurs (50 Unterrichtsstunden, 12 Einheiten), direkt aufgebaut auf allen 11 Kapiteln des Instrument Flying Handbook (IFH, FAA-H-8083-15B), allen 6 Kapiteln des Instrument Procedures Handbook (IPH, FAA-H-8083-16B), Part 91 IFR und dem ACS.',
-      heroSecondaryCta: '6-Wochen-IFR-Lehrplan',
+        'Ein 6-wöchiger Live-Kurs (50 Unterrichtsstunden, 12 Einheiten), direkt aufgebaut auf allen 11 Kapiteln des Instrument Flying Handbook (FAA-H-8083-15B), allen 6 Kapiteln des Instrument Procedures Handbook (FAA-H-8083-16B), 14 CFR Part 91 IFR und dem ACS.',
+      heroSecondaryCta: '6-Wochen-IFR-Lehrplan ansehen',
       durationValue: '6 Wochen',
       hoursValue: '50 Unterrichtsstunden · 12 Einheiten',
       tuitionNote: 'Gesamter 6-Wochen-IFR-Kurs in ILS (inkl. MwSt.)',
-      learnBadge: '6-WOCHEN-IFR-FAHRPLAN · IFH KAP. 1–11 & IPH KAP. 1–6',
+      learnBadge: '6-WOCHEN-IFR-FAHRPLAN · OFFIZIELLE FAA-HANDBÜCHER',
       learnTitle: 'Was Sie im IFR-Kurs beherrschen werden',
       learnSubtitle:
         'Jede Woche führt gezielt von Instrumentenflug und IFR-Regeln über Streckenkarten, Holdings und ILS/RNAV-Anflüge bis zu Vereisung und Funkausfall.',
       learnPillars: [
         {
-          weekTag: 'Woche 1 · IFH Kap. 1–3',
+          weekTag: 'Woche 1 · Regeln & Faktor Mensch',
           title: 'IFR-Regeln, Inübunghaltung & Desorientierung',
-          description: 'Voraussetzungen 14 CFR 61.65, 6-HITS-Regel, GRABCARD-Ausrüstung, Sinnestäuschungen in IMC und Single-Pilot-Risikomanagement.',
+          description: 'Voraussetzungen 14 CFR 61.65, Instrumenten-Inübunghaltung und vorgeschriebene Avionik, Sinnestäuschungen in IMC und Single-Pilot-Risikomanagement.',
         },
         {
-          weekTag: 'Woche 2 · IFH Kap. 4–7',
+          weekTag: 'Woche 2 · Instrumente & Scan',
           title: 'Fluginstrumente, Glass Cockpit & Scan-Technik',
           description: 'Pitot-Statik- und Gyro/AHRS-Ausfälle, PFD-Ersatzanzeigen, Scan-Disziplin und Ausleiten ungewöhnlicher Fluglagen bei Teilausfall.',
         },
         {
-          weekTag: 'Woche 3 · IFH Kap. 9–10 · IPH Kap. 1',
+          weekTag: 'Woche 3 · Navigation & Abflüge',
           title: 'IFR-Navigation, Freigaben & Abflüge (ODP/SID)',
-          description: 'VOR, DME, ILS, RNAV/WAAS GPS, CRAFT-Freigaben, Steiggradienten, Obstacle Departure Procedures und SIDs.',
+          description: 'VOR, DME, ILS, RNAV/WAAS GPS, Aufnehmen von IFR-Freigaben, Steiggradienten, Obstacle Departure Procedures und SIDs.',
         },
         {
-          weekTag: 'Woche 4 · IPH Kap. 2–3',
+          weekTag: 'Woche 4 · Strecke & Holdings',
           title: 'Streckenkarten, Holdings & Anflugrouten (STARs)',
-          description: 'Low-Altitude-Luftstraßen, MEA/MOCA/OROCA, Holding-Einflüge (Direct, Parallel, Teardrop), STARs und Procedure Turns.',
+          description: 'Low-Altitude-Luftstraßen, sichere Mindesthöhen, Holding-Einflüge (Direct, Parallel, Teardrop), STARs und Procedure Turns.',
         },
         {
-          weekTag: 'Woche 5 · IPH Kap. 4 · Wetter',
+          weekTag: 'Woche 5 · Anflüge & Wetter',
           title: 'Instrumentenanflüge & IFR-Wettergefahren',
           description: 'Briefing von ILS- und RNAV/VOR-Karten, Minima nach 14 CFR 91.175, Fehlanflüge, Vereisung und eingelagerte Gewitter.',
         },
         {
-          weekTag: 'Woche 6 · IFH Kap. 8 & 11 · IPH Kap. 5–6',
-          title: 'IFR-Streckenplanung, Funkausfall & IRA-Test',
-          description: '1-2-3-Ausweichregel, 600-2/800-2-Minima, Treibstoffreserven (91.167), Funkausfall AVEF/MEA (91.185) und IRA-Teststrategie.',
+          weekTag: 'Woche 6 · Planung & Notfälle',
+          title: 'IFR-Streckenplanung, Funkausfall & Prüfung',
+          description: '1-2-3-Ausweichregel, gesetzliche Treibstoffreserven (91.167), Funkausfall-Verfahren (14 CFR 91.185) und Strategie für den IFR-Test.',
         },
       ],
       learnMoreNote:
         'Aufgebaut auf dem Instrument Flying Handbook (FAA-H-8083-15B) und dem Instrument Procedures Handbook (FAA-H-8083-16B) zusammen mit dem Instrument Rating – Airplane ACS (FAA-S-ACS-8C).',
-      syllabusBadge: 'VOLLSTÄNDIGER IFR-LEHRPLAN · IR1–IR12 · IFH & IPH',
+      syllabusBadge: 'VOLLSTÄNDIGER IFR-LEHRPLAN · IR1–IR12 · 50 STUNDEN',
       syllabusTitle: '6-Wochen-IFR-Lehrplan (50 Unterrichtsstunden)',
       syllabusSubtitle:
-        '12 strukturierte Einheiten (2 Termine pro Woche) zu allen Kapiteln von IFH (1–11) und IPH (1–6), Anflugkarten-Briefings und FAA-IRA-Übungen.',
+        '12 strukturierte Einheiten (2 Termine pro Woche) zu allen Kapiteln von FAA-H-8083-15B und FAA-H-8083-16B, Anflugkarten-Briefings und FAA-IFR-Testübungen.',
       syllabusAllFilter: 'Alle 12 Einheiten (50 Std.)',
       materialsSubtitle:
-        'Ihr 4-stufiger IFR-Leseplan folgt direkt den Einheiten IR1–IR12 in IFH und IPH. Darunter finden Sie die FAA-Bibliothek nach Lizenzstufe.',
+        'Ihr 4-stufiger IFR-Leseplan folgt direkt den Einheiten IR1–IR12 in FAA-H-8083-15B und 16B. Darunter finden Sie die FAA-Bibliothek nach Lizenzstufe.',
       checkoutTitle: 'IFR-Platz sichern & Kursgebühr bezahlen',
       checkoutSubtitle:
         'Tragen Sie Ihre Daten ein und bestätigen Sie die Kursbedingungen für die sichere Zahlung des 6-Wochen-Kurses FAA Instrument Rating (50 Stunden).',
       tuitionLabel: 'Gesamtgebühr IFR-Kurs (6 Wochen)',
       tuitionDetail:
-        'Gesamtpreis in Israelischen Schekel inkl. MwSt. (50 Unterrichtsstunden, IR1–IR12, IFH Kap. 1–11 & IPH Kap. 1–6). Termine und Format werden nach Anmeldung bestätigt.',
+        'Gesamtpreis in Israelischen Schekel inkl. MwSt. (50 Unterrichtsstunden, IR1–IR12, FAA-H-8083-15B & 16B). Termine und Format werden nach Anmeldung bestätigt.',
     },
     cpl: {
       heroBadge: 'FAA COMMERCIAL PILOT GROUND SCHOOL · 4 WOCHEN · 40 UNTERRICHTSSTUNDEN',
-      heroTitle: 'FAA Commercial Pilot (CPL) Ground School & CAX-Testvorbereitung',
+      heroTitle: 'FAA Commercial Pilot (CPL) Ground School & Prüfungsvorbereitung',
       heroSubtitle:
-        'Ein 4-wöchiger Live-Kurs (40 Unterrichtsstunden, 8 Einheiten) nach dem Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), 14 CFR Parts 61, 91 & 119 / AC 120-12A, fortgeschrittenen PHAK-Systemen und AFH-Manövern.',
-      heroSecondaryCta: '4-Wochen-CPL-Lehrplan',
+        'Ein 4-wöchiger Live-Kurs (40 Unterrichtsstunden, 8 Einheiten) nach dem Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), 14 CFR Parts 61, 91 & 119 / AC 120-12A, komplexen und Höhensystemen sowie CPL-Manövern.',
+      heroSecondaryCta: '4-Wochen-CPL-Lehrplan ansehen',
       durationValue: '4 Wochen',
       hoursValue: '40 Unterrichtsstunden · 8 Einheiten',
       tuitionNote: 'Gesamter 4-Wochen-CPL-Kurs in ILS (inkl. MwSt.)',
       learnBadge: '4-WOCHEN-CPL-FAHRPLAN · ACS-7B & PART 119',
       learnTitle: 'Was Sie im CPL-Kurs beherrschen werden',
       learnSubtitle:
-        'Für Privatpiloten auf dem Weg zur Berufspilotenlizenz: gewerbliche Rechtsgrenzen, komplexe und Höhensysteme, CPL-Manöver und sichere CAX-Vorbereitung.',
+        'Für Privatpiloten auf dem Weg zur Berufspilotenlizenz: gewerbliche Rechtsgrenzen, komplexe und Höhensysteme, CPL-Manöver und sichere Prüfungsvorbereitung.',
       learnPillars: [
         {
-          weekTag: 'Woche 1 · 14 CFR 61/119 · PHAK Kap. 7',
+          weekTag: 'Woche 1 · Regeln & komplexe Systeme',
           title: 'CPL-Rechte, Part 119 & komplexe Systeme',
           description: 'Gewerbliche vs. private Beförderung (AC 120-12A), Leasing, Verstellpropeller, Einziehfahrwerk, Turboaufladung und Mehrkreis-Elektrik.',
         },
         {
-          weekTag: 'Woche 2 · PHAK Kap. 5 & 17 · AFH Kap. 7, 10, 16',
+          weekTag: 'Woche 2 · Höhenflug & Manöver',
           title: 'Druckkabine, Sauerstoff & CPL-Manöver',
-          description: 'Kabinenbedruckung, Sauerstoffregeln 14 CFR 91.211, Höhenphysiologie, Va/Vg-Diagramme, Chandelles, Lazy Eights und Steilspiralen.',
+          description: 'Kabinenbedruckung, Sauerstoffregeln 14 CFR 91.211, Höhenphysiologie, Manövergeschwindigkeitsdiagramme, Chandelles, Lazy Eights und Steilspiralen.',
         },
         {
-          weekTag: 'Woche 3 · PHAK Kap. 10–13 · Wetter',
+          weekTag: 'Woche 3 · Leistung & Höhenwetter',
           title: 'Erweiterte W&B, Flugleistung & Höhenwetter',
-          description: 'Schwerpunktverschiebung, % MAC, mehrstufige Kraftstoffplanung, maximale Reichweite (L/Dmax), Jetstreams, CAT und Schwergewitter.',
+          description: 'Schwerpunktverschiebung, % MAC, mehrstufige Kraftstoffplanung, maximale Reichweite, Jetstreams, Klarluftturbulenz und Schwergewitter.',
         },
         {
-          weekTag: 'Woche 4 · PHAK Kap. 15–16 · AFH Kap. 9 & 18',
-          title: 'CPL-Navigation, Notverfahren & CAX-Test',
-          description: 'Bezugshöhe (Eights on Pylons), Klasse A/RVSM & MEL (91.213), Power-Off-180°-Landeanflug, NTSB 830 und CAX-Prüfungsstrategie.',
+          weekTag: 'Woche 4 · Navigation, Notfälle & Prüfung',
+          title: 'CPL-Navigation, Notverfahren & Prüfung',
+          description: 'Bezugshöhe (Eights on Pylons), Klasse A/RVSM & nicht funktionsfähige Ausrüstung (91.213), Power-Off-180°-Landeanflug, NTSB 830 und CPL-Prüfungsstrategie.',
         },
       ],
       learnMoreNote:
-        'Aufgebaut auf dem Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), 14 CFR Part 119 / AC 120-12A, fortgeschrittenen PHAK-Kapiteln und AFH-Manövern.',
-      syllabusBadge: 'VOLLSTÄNDIGER CPL-LEHRPLAN · CP1–CP8 · ACS-7B',
+        'Aufgebaut auf dem Commercial Pilot – Airplane ACS (FAA-S-ACS-7B), 14 CFR Part 119 / AC 120-12A, fortgeschrittenen System- und Leistungskapiteln von FAA-H-8083-25C und den CPL-Manövern im Airplane Flying Handbook.',
+      syllabusBadge: 'VOLLSTÄNDIGER CPL-LEHRPLAN · CP1–CP8 · 40 STUNDEN',
       syllabusTitle: '4-Wochen-CPL-Lehrplan (40 Unterrichtsstunden)',
       syllabusSubtitle:
-        '8 intensive Einheiten (2 Termine pro Woche) zu gewerblichen Vorschriften, komplexen/Höhensystemen, Leistungsrechnung und FAA-CAX-Strategie.',
+        '8 intensive Einheiten (2 Termine pro Woche) zu gewerblichen Vorschriften, komplexen und Höhensystemen, Leistungsrechnung und Strategie für den schriftlichen FAA-CPL-Test.',
       syllabusAllFilter: 'Alle 8 Einheiten (40 Std.)',
       materialsSubtitle:
-        'Ihr 4-wöchiger CPL-Leseplan entspricht direkt den Einheiten CP1–CP8 in ACS-7B, Part 119, PHAK und AFH. Darunter die FAA-Bibliothek nach Lizenzstufe.',
+        'Ihr 4-wöchiger CPL-Leseplan entspricht direkt den Einheiten CP1–CP8 in ACS-7B, Part 119 und offiziellen FAA-Handbüchern. Darunter die FAA-Bibliothek nach Lizenzstufe.',
       checkoutTitle: 'CPL-Platz sichern & Kursgebühr bezahlen',
       checkoutSubtitle:
         'Tragen Sie Ihre Daten ein und bestätigen Sie die Kursbedingungen für die sichere Zahlung des 4-Wochen-Kurses FAA Commercial Pilot (40 Stunden).',

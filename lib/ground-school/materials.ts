@@ -34,14 +34,14 @@ export const GROUND_SCHOOL_READING_ASSIGNMENTS: readonly GroundSchoolReadingAssi
     weeksLabel: 'Weeks 1–2',
     lessonRange: 'GL1–GL4',
     title: 'Regulations, Aerodynamics, Controls & Flight Instruments',
-    phakChapters: 'PHAK Ch. 1, 3, 4, 5, 6 & 8',
+    phakChapters: 'FAA-H-8083-25C · Ch. 1, 3, 4, 5, 6 & 8',
     topics: [
       'Pilot certification rules (14 CFR Part 61) and operating basics (Part 91)',
       'Airframe construction, four forces, stalls, stability, and control surfaces',
       'Pitot-static, gyroscopic, magnetic compass, and glass-cockpit instruments',
     ],
     references: [
-      'FAA-H-8083-25C (PHAK) — Chapters 1, 3, 4, 5, 6 & 8',
+      'Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C) — Ch. 1, 3, 4, 5, 6 & 8',
       '14 CFR Parts 61 & 91 · FAA-S-ACS-6C',
     ],
   },
@@ -50,14 +50,14 @@ export const GROUND_SCHOOL_READING_ASSIGNMENTS: readonly GroundSchoolReadingAssi
     weeksLabel: 'Weeks 3–4',
     lessonRange: 'GL5–GL8',
     title: 'Aircraft Systems, Airworthiness, Weight & Balance & Performance',
-    phakChapters: 'PHAK Ch. 7, 9, 10 & 11',
+    phakChapters: 'FAA-H-8083-25C · Ch. 7, 9, 10 & 11',
     topics: [
       'Powerplants, propellers, electrical, fuel, and landing-gear systems',
       'POH/AFM limitations, required onboard documents, inspections, and ADs',
       'Weight & balance CG calculations and density-altitude performance charts',
     ],
     references: [
-      'FAA-H-8083-25C (PHAK) — Chapters 7, 9, 10 & 11',
+      'Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C) — Ch. 7, 9, 10 & 11',
       '14 CFR Part 91 · FAA-H-8083-1B (optional W&B deep dive)',
     ],
   },
@@ -66,14 +66,14 @@ export const GROUND_SCHOOL_READING_ASSIGNMENTS: readonly GroundSchoolReadingAssi
     weeksLabel: 'Weeks 5–6',
     lessonRange: 'GL9–GL12',
     title: 'Airport Operations, National Airspace & Aviation Weather',
-    phakChapters: 'PHAK Ch. 12, 13, 14 & 15',
+    phakChapters: 'FAA-H-8083-25C · Ch. 12, 13, 14 & 15',
     topics: [
       'Towered/non-towered traffic patterns, markings, lighting, and ATC phraseology',
       'Airspace classes (A–G), special-use airspace, Sectional Charts, and NOTAMs',
       'Weather theory, METAR/TAF/PIREPs, advisories, and go/no-go decision-making',
     ],
     references: [
-      'FAA-H-8083-25C (PHAK) — Chapters 12, 13, 14 & 15',
+      'Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C) — Ch. 12, 13, 14 & 15',
       'FAA AIM · FAA-H-8083-28A (Aviation Weather Handbook)',
     ],
   },
@@ -82,15 +82,15 @@ export const GROUND_SCHOOL_READING_ASSIGNMENTS: readonly GroundSchoolReadingAssi
     weeksLabel: 'Weeks 7–8',
     lessonRange: 'GL13–GL16',
     title: 'Aeromedical, ADM, Cross-Country Navigation & Test Readiness',
-    phakChapters: 'PHAK Ch. 2, 16 & 17',
+    phakChapters: 'FAA-H-8083-25C · Ch. 2, 16 & 17',
     topics: [
       'Aeromedical fitness (IMSAFE), hypoxia, illusions, and alcohol/drug rules',
       'Aeronautical Decision-Making (ADM), SRM, and risk-management models',
-      'Pilotage, dead reckoning, E6B/plotter/EFB planning, emergencies & PAR test prep',
+      'Pilotage, dead reckoning, E6B/plotter/EFB planning, emergencies & Knowledge Test prep',
     ],
     references: [
-      'FAA-H-8083-25C (PHAK) — Chapters 2, 16 & 17',
-      'FAA-S-ACS-6C · FAA-H-8083-3C (AFH Ch. 18 Emergencies)',
+      'Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C) — Ch. 2, 16 & 17',
+      'FAA-S-ACS-6C · Airplane Flying Handbook (FAA-H-8083-3C) Ch. 18',
     ],
   },
 ];
@@ -101,7 +101,7 @@ const GROUND_SCHOOL_IFR_READINGS: readonly GroundSchoolReadingAssignment[] = [
     weeksLabel: 'Weeks 1–2',
     lessonRange: 'IR1–IR4',
     title: 'IFR Regulations, Human Factors, Instruments & Attitude Flying',
-    phakChapters: 'IFH Ch. 1–7',
+    phakChapters: 'FAA-H-8083-15B · Ch. 1–7',
     topics: [
       'Instrument prerequisites (61.65), currency (6 HITS / IPC), and required equipment',
       'Spatial disorientation, vestibular illusions, and single-pilot IFR workload',
@@ -117,7 +117,7 @@ const GROUND_SCHOOL_IFR_READINGS: readonly GroundSchoolReadingAssignment[] = [
     weeksLabel: 'Week 3',
     lessonRange: 'IR5–IR6',
     title: 'IFR Navigation Systems, Clearances & Departures (ODP / SID)',
-    phakChapters: 'IFH Ch. 9–10 · IPH Ch. 1',
+    phakChapters: 'FAA-H-8083-15B Ch. 9–10 · 16B Ch. 1',
     topics: [
       'VOR, DME, ILS, RNAV/GPS, WAAS/RAIM, and PBN database requirements',
       'CRAFT IFR clearances, release/void times, and climb-gradient math',
@@ -133,7 +133,7 @@ const GROUND_SCHOOL_IFR_READINGS: readonly GroundSchoolReadingAssignment[] = [
     weeksLabel: 'Weeks 4–5',
     lessonRange: 'IR7–IR10',
     title: 'En Route Airways, Holds, STARs, Approaches & IFR Weather',
-    phakChapters: 'IPH Ch. 2–4 · Weather',
+    phakChapters: 'FAA-H-8083-16B Ch. 2–4 · Weather',
     topics: [
       'Low-altitude en route charts, MEAs/MOCAs, holding entries, and EFC timing',
       'STARs, feeder routes, ILS precision approaches, and RNAV/VOR non-precision IAPs',
@@ -149,7 +149,7 @@ const GROUND_SCHOOL_IFR_READINGS: readonly GroundSchoolReadingAssignment[] = [
     weeksLabel: 'Week 6',
     lessonRange: 'IR11–IR12',
     title: 'IFR Cross-Country Planning, Lost Comms & IRA Test Mastery',
-    phakChapters: 'IFH Ch. 8 & 11 · IPH Ch. 5–6',
+    phakChapters: 'FAA-H-8083-15B Ch. 8, 11 · 16B Ch. 5–6',
     topics: [
       '1-2-3 alternate rule, 600-2 / 800-2 minimums, fuel reserves (91.167), and ICAO filing',
       'Lost-communications AVEF / MEA rules (14 CFR 91.185) and IMC emergencies',
@@ -168,7 +168,7 @@ const GROUND_SCHOOL_CPL_READINGS: readonly GroundSchoolReadingAssignment[] = [
     weeksLabel: 'Week 1',
     lessonRange: 'CP1–CP2',
     title: 'Commercial Privileges, Part 119 & Complex Systems',
-    phakChapters: '14 CFR 61/119 · PHAK Ch. 7',
+    phakChapters: '14 CFR 61/119 · FAA-H-8083-25C Ch. 7',
     topics: [
       'Commercial privileges, common vs. private carriage, holding out, and leases',
       'Constant-speed propellers, retractable gear, turbocharging, and fuel injection',
@@ -176,7 +176,7 @@ const GROUND_SCHOOL_CPL_READINGS: readonly GroundSchoolReadingAssignment[] = [
     ],
     references: [
       '14 CFR Part 61 Subpart F · Part 119 · AC 120-12A',
-      'FAA-H-8083-25C (PHAK) Ch. 7 · AFH Ch. 12',
+      'FAA-H-8083-25C Ch. 7 · Airplane Flying Handbook (FAA-H-8083-3C) Ch. 12',
     ],
   },
   {
@@ -184,15 +184,15 @@ const GROUND_SCHOOL_CPL_READINGS: readonly GroundSchoolReadingAssignment[] = [
     weeksLabel: 'Week 2',
     lessonRange: 'CP3–CP4',
     title: 'Pressurization, Oxygen, High Altitude & Commercial Maneuvers',
-    phakChapters: 'PHAK Ch. 5 & 17 · AFH Ch. 7, 10, 16',
+    phakChapters: 'FAA-H-8083-25C Ch. 5, 17 · 3C Ch. 7, 10, 16',
     topics: [
       'Cabin pressurization, rapid decompression, and oxygen rules (14 CFR 91.211)',
       'Accelerated stalls, Va weight scaling, Vg diagrams, and high-altitude aerodynamics',
       'Chandelles, Lazy Eights, Steep Spirals, and Steep Turns energy theory',
     ],
     references: [
-      'FAA-H-8083-25C (PHAK) Ch. 5, 7 & 17 · 14 CFR 91.211',
-      'FAA-H-8083-3C (AFH) Chapters 7, 10 & 16',
+      'FAA-H-8083-25C Ch. 5, 7 & 17 · 14 CFR 91.211',
+      'Airplane Flying Handbook (FAA-H-8083-3C) Chapters 7, 10 & 16',
     ],
   },
   {
@@ -200,14 +200,14 @@ const GROUND_SCHOOL_CPL_READINGS: readonly GroundSchoolReadingAssignment[] = [
     weeksLabel: 'Week 3',
     lessonRange: 'CP5–CP6',
     title: 'Advanced Weight & Balance, Performance & High-Altitude Weather',
-    phakChapters: 'PHAK Ch. 10–13 · W&B',
+    phakChapters: 'FAA-H-8083-25C · Ch. 10–13',
     topics: [
       'Commercial payload shifts, % MAC, multi-leg fuel burn, and complex chart interpolation',
       'Maximum range (L/Dmax), endurance, and wind-optimized cruise altitudes',
       'Jet streams, Clear-Air Turbulence, mountain waves, and severe convective systems',
     ],
     references: [
-      'FAA-H-8083-25C (PHAK) Chapters 10–13 · FAA-H-8083-1B',
+      'FAA-H-8083-25C Chapters 10–13 · FAA-H-8083-1B',
       'FAA-H-8083-28A (Aviation Weather Handbook)',
     ],
   },
@@ -216,14 +216,14 @@ const GROUND_SCHOOL_CPL_READINGS: readonly GroundSchoolReadingAssignment[] = [
     weeksLabel: 'Week 4',
     lessonRange: 'CP7–CP8',
     title: 'Commercial Navigation, Emergencies & CAX Test Mastery',
-    phakChapters: 'PHAK Ch. 15–16 · AFH Ch. 9 & 18',
+    phakChapters: 'FAA-H-8083-25C Ch. 15–16 · 3C Ch. 9, 18',
     topics: [
       'Pivotal altitude (GS² / 11.3), Class A/RVSM/ADIZ airspace, and MELs (91.213)',
       'Power-Off 180° energy control, emergency descents, gear failures, and NTSB 830',
       'CAX Knowledge Test pacing, complex figure drills, and commercial oral readiness',
     ],
     references: [
-      'FAA-H-8083-25C (PHAK) Ch. 15–16 · AFH Ch. 7, 9, 11 & 18',
+      'FAA-H-8083-25C Ch. 15–16 · Airplane Flying Handbook (FAA-H-8083-3C) Ch. 7, 9, 11 & 18',
       '14 CFR 91.213 · 49 CFR 830 · FAA-S-ACS-7B',
     ],
   },
@@ -249,7 +249,7 @@ export const GROUND_SCHOOL_FAA_REFERENCES: readonly GroundSchoolFaaReference[] =
     tier: 'private',
     role: 'primary',
     code: 'FAA-H-8083-25C',
-    title: 'Pilot’s Handbook of Aeronautical Knowledge (PHAK)',
+    title: 'Pilot’s Handbook of Aeronautical Knowledge',
     scope: 'Primary Private Pilot textbook. Covers every aeronautical knowledge area tested on the FAA Private Pilot Knowledge Test (Chapters 1–17).',
     url: 'https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak',
   },
@@ -286,7 +286,7 @@ export const GROUND_SCHOOL_FAA_REFERENCES: readonly GroundSchoolFaaReference[] =
     role: 'reference',
     code: 'FAA-H-8083-28A',
     title: 'Aviation Weather Handbook',
-    scope: 'Optional deep-dive reference expanding on PHAK Chapters 12–13 for meteorology, weather hazards, and aviation weather products.',
+    scope: 'Optional deep-dive reference expanding on Chapters 12–13 of the Pilot’s Handbook for meteorology, weather hazards, and aviation weather products.',
     url: 'https://www.faa.gov/regulations_policies/handbooks_manuals/aviation',
   },
   {
@@ -295,7 +295,7 @@ export const GROUND_SCHOOL_FAA_REFERENCES: readonly GroundSchoolFaaReference[] =
     role: 'reference',
     code: 'FAA-H-8083-1B',
     title: 'Aircraft Weight and Balance Handbook',
-    scope: 'Optional deep-dive reference with extra center-of-gravity (CG) calculation examples supplementing PHAK Chapter 10.',
+    scope: 'Optional deep-dive reference with extra center-of-gravity (CG) calculation examples supplementing Chapter 10 of the Pilot’s Handbook.',
     url: 'https://www.faa.gov/regulations_policies/handbooks_manuals/aviation',
   },
 
@@ -351,7 +351,7 @@ export const GROUND_SCHOOL_FAA_REFERENCES: readonly GroundSchoolFaaReference[] =
     id: 'cpl-phak-regs',
     tier: 'commercial',
     role: 'primary',
-    code: 'PHAK · 14 CFR Parts 61, 91 & 119',
+    code: 'FAA-H-8083-25C · 14 CFR 61, 91 & 119',
     title: 'Advanced Systems & Commercial Operating Rules (AC 120-12A)',
     scope: 'Pressurization, supplemental oxygen (91.211), complex/high-performance systems, and private vs. common carriage rules (Part 119 / AC 120-12A).',
     url: 'https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak',
