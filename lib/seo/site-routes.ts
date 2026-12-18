@@ -21,6 +21,13 @@ interface PublicSiteRoute {
   labelEn: string;
 }
 
+/**
+ * Honest content-change date for static routes in `sitemap.xml` (avoids faking `lastmod`
+ * with `new Date()` on every crawl request, which search engines ignore). Update when
+ * substantive catalog, pricing, or landing-page content ships.
+ */
+export const SITE_CONTENT_LAST_MODIFIED = '2026-12-18';
+
 export const PUBLIC_SITE_ROUTES: readonly PublicSiteRoute[] = [
   { path: '/', changeFrequency: 'daily', priority: 1.0, labelEn: 'Home' },
   { path: '/book', changeFrequency: 'daily', priority: 0.95, labelEn: 'Express Online Booking (calendar, packages and add-ons)' },

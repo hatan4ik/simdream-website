@@ -92,10 +92,22 @@ function packageOffer(
 
 const CONSUMER_CATEGORIES: ReadonlyArray<SimulatorPackage['category']> = ['recreational', 'fear_of_flying'];
 const PROFESSIONAL_CATEGORIES: ReadonlyArray<SimulatorPackage['category']> = ['training'];
+const CORPORATE_CATEGORIES: ReadonlyArray<SimulatorPackage['category']> = ['corporate'];
 
 const CONSUMER_OFFER_PACKAGES = SIMULATOR_PACKAGES.filter((pkg) => CONSUMER_CATEGORIES.includes(pkg.category));
 /** The three PRO tiers (AGENTS.md §2). */
 const PROFESSIONAL_OFFER_PACKAGES = SIMULATOR_PACKAGES.filter((pkg) => PROFESSIONAL_CATEGORIES.includes(pkg.category));
+const CORPORATE_OFFER_PACKAGES = SIMULATOR_PACKAGES.filter((pkg) => CORPORATE_CATEGORIES.includes(pkg.category));
+
+const SUPPORTED_LANGUAGE_NAMES = ['Hebrew', 'English', 'Russian', 'French', 'Arabic', 'Spanish', 'German'] as const;
+const TOPICAL_AUTHORITY_TOPICS = [
+  'Boeing 737 MAX Flight Simulation',
+  'Commercial Aviation Cockpit Procedures',
+  'Airline Pilot Simulator Assessment Preparation',
+  'FAA Private, Instrument and Commercial Ground School',
+  'Fear of Flying Aviation Coaching',
+  'Crew Resource Management (CRM)',
+] as const;
 
 function walkingMinutesFrom(presetId: string): number {
   const preset = ROUTE_ORIGIN_PRESETS.find((candidate) => candidate.id === presetId);
@@ -137,6 +149,17 @@ export function buildSiteStructuredData(
         sameAs: sameAsProfiles(),
         telephone: FACILITY_INFO.contact.phoneInternational,
         email: FACILITY_INFO.contact.email,
+        contactPoint: [
+          {
+            '@type': 'ContactPoint',
+            telephone: FACILITY_INFO.contact.phoneInternational,
+            email: FACILITY_INFO.contact.email,
+            contactType: 'customer service',
+            areaServed: 'IL',
+            availableLanguage: [...SUPPORTED_LANGUAGE_NAMES],
+          },
+        ],
+        knowsAbout: [...TOPICAL_AUTHORITY_TOPICS],
         priceRange: packagePriceRange(),
         currenciesAccepted: 'ILS, USD, EUR',
         paymentAccepted: 'Credit Card, Apple Pay, Google Pay, Bit, Gift Card',
@@ -195,6 +218,12 @@ export function buildSiteStructuredData(
             name: copy.proCatalogName,
             url: siteUrl(baseUrl, localizeInternalHref('/pro', language)),
             itemListElement: PROFESSIONAL_OFFER_PACKAGES.map((pkg) => packageOffer(pkg, baseUrl, language)),
+          },
+          {
+            '@type': 'OfferCatalog',
+            name: copy.corporateCatalogName,
+            url: siteUrl(baseUrl, localizeInternalHref('/workshops', language)),
+            itemListElement: CORPORATE_OFFER_PACKAGES.map((pkg) => packageOffer(pkg, baseUrl, language)),
           },
         ],
       },

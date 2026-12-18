@@ -134,7 +134,7 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
   vouchers: {
     title: 'Regalos de vuelo y tarjetas regalo digitales Boeing 737 MAX | Sim Dream',
     description:
-      `Regala un vuelo en simulador Boeing 737 MAX en Tel Aviv: certificados regalo de vuelo (${F.discovery30Price}–${F.pro120Price}, validez 2 años) o tarjetas regalo digitales (${F.giftCardMin}–${F.giftCardMax}, validez 5 años), entrega inmediata por correo y fecha flexible.`,
+      `Regala un vuelo en simulador Boeing 737 MAX en Tel Aviv: certificados regalo de vuelo (${F.discovery30Price}–${F.grand120Price}, validez 2 años) o tarjetas regalo digitales (${F.giftCardMin}–${F.giftCardMax}, validez 5 años), entrega inmediata por correo y fecha flexible.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'tarjeta regalo simulador de vuelo Israel',

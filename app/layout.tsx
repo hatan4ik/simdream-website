@@ -16,6 +16,8 @@ import { Footer } from '@/components/layout/Footer';
 import { SkipLink } from '@/components/layout/SkipLink';
 import { ConsentManager } from '@/components/consent';
 import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
+import { seoPageKeyForPathname } from '@/lib/seo/page-structured-data';
+import { PageJsonLd } from '@/components/seo/PageJsonLd';
 import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -81,15 +83,18 @@ export default async function RootLayout({
   // canonical domain remains simdream.co.il, but explicit noindex prevents a
   // preview from competing with the production domain before the cutover.
   const noIndexPreview = isWixHostedPreview(requestHeaders.get('host'));
+  const routeSeoPageKey = seoPageKeyForPathname(requestHeaders.get('x-simdream-pathname'));
 
   return (
     <html lang={initialLanguage} dir={languageDirection(initialLanguage)} data-ui="brand" className="scroll-smooth" suppressHydrationWarning>
       <head>
         <meta name="text-scale" content="scale" />
+        <link rel="alternate" type="text/markdown" href="/llms.txt" title="SimDream AI Reference (llms.txt)" />
         {LOCALE_FONT_PRELOADS[initialLanguage].map((href) => (
           <link key={href} rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href={href} />
         ))}
         <StructuredDataJsonLd nonce={nonce} language={initialLanguage} />
+        {routeSeoPageKey && <PageJsonLd pageKey={routeSeoPageKey} language={initialLanguage} nonce={nonce} />}
         {noIndexPreview && (
           <>
             <meta name="robots" content="noindex, nofollow, noarchive" />

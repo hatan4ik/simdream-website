@@ -45,7 +45,6 @@ const PROMO_45 = packageById('pkg-promo-45');
 const CAPTAIN_60 = packageById('pkg-captain-60');
 const ULTIMATE_90 = packageById('pkg-ultimate-90');
 const GRAND_120 = packageById('pkg-grand-120');
-const PRO_120 = packageById('pkg-assessment-prep-120');
 const FOF_60 = packageById('pkg-fear-of-flying-90');
 
 const GIFT_CARD_MIN = Math.min(...GIFT_CARD_DESIGNS.map((d) => d.amountIls));
@@ -66,7 +65,6 @@ export const SEO_REGISTRY_FACTS = {
   ultimate90Price: formatWholeIls(ULTIMATE_90.priceIls),
   grand120Min: GRAND_120.durationMinutes,
   grand120Price: formatWholeIls(GRAND_120.priceIls),
-  pro120Price: formatWholeIls(PRO_120.priceIls),
   fofMin: FOF_60.durationMinutes,
   fofPrice: formatWholeIls(FOF_60.priceIls),
   giftCardMin: formatWholeIls(GIFT_CARD_MIN),

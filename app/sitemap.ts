@@ -4,7 +4,7 @@ import blogSitemapEntries from '@/lib/data/blog-sitemap-entries.json';
 import { BLOG_SEO_LANGS, resolveShortSlug } from '@/lib/data/blog-short-slugs';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
-import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
+import { PUBLIC_SITE_ROUTES, SITE_CONTENT_LAST_MODIFIED, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
 
 interface BlogSitemapEntry {
   slug: string;
@@ -14,7 +14,12 @@ interface BlogSitemapEntry {
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = FACILITY_INFO.primaryDomain;
-  const now = new Date();
+  const blogList = blogSitemapEntries as BlogSitemapEntry[];
+  const latestBlogMs = blogList.reduce(
+    (max, post) => Math.max(max, Date.parse(post.dateModified ?? post.datePublished) || 0),
+    0
+  );
+  const staticLastModified = new Date(Math.max(Date.parse(SITE_CONTENT_LAST_MODIFIED), latestBlogMs));
 
   // The static route list is shared with the generated llms.txt (lib/seo/site-routes.ts).
   // Every public route is published in all 7 supported languages (`he` at root + `x-default`,
@@ -28,14 +33,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
     return LANGUAGE_CODES.map((lang) => ({
       url: siteUrl(baseUrl, localizeInternalHref(route.path, lang)),
-      lastModified: now,
+      lastModified: staticLastModified,
       changeFrequency: route.changeFrequency,
       priority: lang === 'he' ? route.priority : Math.max(0.4, Number((route.priority - 0.05).toFixed(2))),
       alternates: { languages },
     }));
   });
 
-  const blogEntries: MetadataRoute.Sitemap = (blogSitemapEntries as BlogSitemapEntry[]).flatMap((post) => {
+  const blogEntries: MetadataRoute.Sitemap = blogList.flatMap((post) => {
     const shortSlug = resolveShortSlug(post.slug);
     const lastModified = new Date(post.dateModified ?? post.datePublished);
     const heUrl = siteUrl(baseUrl, blogPostPath(shortSlug, 'he'));

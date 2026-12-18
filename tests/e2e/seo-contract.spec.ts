@@ -114,8 +114,23 @@ test.describe('7-language core page SSR metadata, hreflang, OG images & sitemap'
       expect(html).toContain('property="og:image:type" content="image/jpeg"');
       expect(html).toContain('property="og:image:width" content="1200"');
       expect(html).toContain('property="og:image:height" content="630"');
+      expect(html).toContain('rel="alternate" type="text/markdown" href="/llms.txt"');
+      if (c.path !== '/') {
+        expect(html).toContain('"@type":"BreadcrumbList"');
+      }
     });
   }
+
+  test('/ground-school serves Course JSON-LD for PPL, IFR, and CPL tracks', async ({ request }) => {
+    const response = await request.get('/ground-school');
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('data-page-jsonld="groundSchool"');
+    expect(html).toContain('"@type":"Course"');
+    expect(html).toContain('"courseCode":"PAR"');
+    expect(html).toContain('"courseCode":"IRA"');
+    expect(html).toContain('"courseCode":"CAX"');
+  });
 
   test('sitemap.xml publishes localized core pages across all 7 languages', async ({ request }) => {
     const response = await request.get('/sitemap.xml');

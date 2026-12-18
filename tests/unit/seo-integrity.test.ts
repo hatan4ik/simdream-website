@@ -3,9 +3,11 @@ import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { NOT_FOUND_COPY, NotFoundView, notFoundCopyFor } from '@/components/not-found';
 import { FaqPageJsonLd } from '@/components/seo/FaqPageJsonLd';
+import { PageJsonLd } from '@/components/seo/PageJsonLd';
 import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
@@ -28,6 +30,11 @@ import lastKnownRating from '@/lib/reviews/last-known-rating.json';
 import { buildBlogBreadcrumbJsonLd } from '@/lib/seo/blog-structured-data';
 import { buildLlmsTxt, LLMS_TXT_GENERATE_COMMAND, LLMS_TXT_PUBLIC_PATH } from '@/lib/seo/llms-txt';
 import { LOCALIZED_SEO_COPY, OG_IMAGE_BY_PAGE, OG_LOCALE_BY_LANGUAGE } from '@/lib/seo/locales';
+import {
+  buildPageBreadcrumbJsonLd,
+  buildPageGraphStructuredData,
+  seoPageKeyForPathname,
+} from '@/lib/seo/page-structured-data';
 import {
   buildPageAlternates, buildPageMetadata, PAGE_SEO_DEFINITIONS, PAGE_SEO_PATHS, type SeoPageKey,
 } from '@/lib/seo/seo-config';
@@ -123,6 +130,8 @@ describe('site-wide JSON-LD graph', () => {
       email: FACILITY_INFO.contact.email,
       taxID: FACILITY_INFO.companyRegistrationNumber,
       address: expect.objectContaining({ streetAddress: FACILITY_INFO.address.streetEn, postalCode: FACILITY_INFO.address.postalCode }),
+      contactPoint: [expect.objectContaining({ '@type': 'ContactPoint', telephone: FACILITY_INFO.contact.phoneInternational, areaServed: 'IL' })],
+      knowsAbout: expect.arrayContaining(['Boeing 737 MAX Flight Simulation', 'Crew Resource Management (CRM)']),
     });
 
     const tags = website.inLanguage as string[];
@@ -138,6 +147,7 @@ describe('site-wide JSON-LD graph', () => {
     const catalogs = biz.hasOfferCatalog as JsonObject[];
     expect(catalogs[0]!.url).toBe(siteUrl(BASE_URL, localizeInternalHref('/experiences', language)));
     expect(catalogs[1]!.url).toBe(siteUrl(BASE_URL, localizeInternalHref('/pro', language)));
+    expect(catalogs[2]!.url).toBe(siteUrl(BASE_URL, localizeInternalHref('/workshops', language)));
     const expectedBookPrefix = siteUrl(BASE_URL, localizeInternalHref('/book', language));
     for (const offer of nodesOfType(rendered, 'Offer')) {
       expect((offer.url as string).startsWith(`${expectedBookPrefix}?package=`)).toBe(true);
@@ -256,6 +266,10 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
       if (key === 'home') {
         expect(combined, `${language}.home 3DoF`).toMatch(/3dof/i);
         expect(combined, `${language}.home minAge`).not.toMatch(/מגיל 10|ages?\s*10|10\+|от 10|dès 10|من عمر 10|desde 10|ab 10/i);
+      }
+      if (key === 'vouchers') {
+        expect(copy.description, `${language}.vouchers max price`).toContain('₪1,200');
+        expect(copy.description, `${language}.vouchers stale 1590`).not.toContain('1,590');
       }
       if (key !== 'fearOfFlying') expect(combined, `${language}.${key} clinical`).not.toMatch(FORBIDDEN_CLINICAL);
       if (language === 'he') {
@@ -437,6 +451,61 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     const privateRoutes = pageFiles(APP_DIR).map(describePage).map((p) => p.route).filter((r) => !publicPages.some((p) => p.route === r));
     expect(privateRoutes).toEqual(expect.arrayContaining(['/login', '/dashboard', '/wix/members/callback']));
     for (const route of privateRoutes) expect(sitemapPaths, route).not.toContain(route);
+
+    // Deterministic honest lastmod (never fakes new Date() on every request).
+    expect(sitemap().map((e) => e.lastModified)).toEqual(sitemapEntries.map((e) => e.lastModified));
+
+    // AI search & answer crawlers explicitly allowed in robots.txt.
+    const rawRules = robots().rules;
+    const rules = Array.isArray(rawRules) ? rawRules : [rawRules];
+    const aiAgents = rules.flatMap((r) => (Array.isArray(r.userAgent) ? r.userAgent : [r.userAgent]));
+    for (const bot of ['GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Amazonbot', 'Meta-ExternalAgent']) {
+      expect(aiAgents, bot).toContain(bot);
+    }
+  });
+});
+
+describe('route-level BreadcrumbList and Course/Service/Offer JSON-LD', () => {
+  const nonHomeKeys = (Object.keys(PAGE_SEO_PATHS) as SeoPageKey[]).filter(
+    (key): key is Exclude<SeoPageKey, 'home'> => key !== 'home'
+  );
+
+  it('maps indexable non-home paths and ignores home, private, and unlisted paths', () => {
+    expect(seoPageKeyForPathname('/ground-school')).toBe('groundSchool');
+    expect(seoPageKeyForPathname('/gifts/')).toBe('vouchers');
+    for (const ignored of ['/', '/refund', '/r/SDGC-60-TEST1234', '/post/some-slug', '/dashboard', '/login', null]) {
+      expect(seoPageKeyForPathname(ignored), String(ignored)).toBeNull();
+    }
+  });
+
+  it('emits localized BreadcrumbList across all 15 non-home routes and domain entities on key pages', () => {
+    for (const key of nonHomeKeys) {
+      const crumb = buildPageBreadcrumbJsonLd(key, 'en');
+      expect(crumb.itemListElement).toHaveLength(2);
+      expect(crumb.itemListElement[0]).toMatchObject({ position: 1, name: 'Home', item: `${BASE_URL}/en` });
+      expect(crumb.itemListElement[1]).toMatchObject({ position: 2, item: siteUrl(BASE_URL, localizeInternalHref(PAGE_SEO_PATHS[key], 'en')) });
+    }
+
+    const groundSchool = renderJsonLd(React.createElement(PageJsonLd, { pageKey: 'groundSchool', language: 'he', nonce: 'n' }));
+    const courses = nodesOfType(groundSchool, 'Course');
+    expect(courses.map((c) => c.courseCode)).toEqual(['PAR', 'IRA', 'CAX']);
+    expect(courses.map((c) => (c.offers as JsonObject).price)).toEqual(['5400', '4500', '3600']);
+
+    const giftsGraph = buildPageGraphStructuredData('vouchers', 'en');
+    const giftOffers = nodesOfType(giftsGraph, 'Offer');
+    expect(giftOffers.map((o) => o.price)).toEqual(['450', '690', '850', '1200']);
+    const giftCards = nodesOfType(giftsGraph, 'AggregateOffer');
+    expect(giftCards[0]).toMatchObject({ lowPrice: '50', highPrice: '1000', priceCurrency: 'ILS' });
+
+    const subsOffers = nodesOfType(buildPageGraphStructuredData('subscriptions', 'he'), 'Offer');
+    expect(subsOffers).toHaveLength(4);
+
+    const fofOffers = nodesOfType(buildPageGraphStructuredData('fearOfFlying', 'he'), 'Offer');
+    expect(fofOffers.map((o) => o.price)).toEqual(['690', '350']);
+
+    expect(nodesOfType(buildPageGraphStructuredData('workshops', 'en'), 'Offer')[0]?.price).toBe('4500');
+    expect(nodesOfType(buildPageGraphStructuredData('contact', 'he'), 'ContactPage')).toHaveLength(1);
+    expect(nodesOfType(buildPageGraphStructuredData('about', 'he'), 'AboutPage')).toHaveLength(1);
   });
 });
 
