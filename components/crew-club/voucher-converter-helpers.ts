@@ -187,3 +187,32 @@ export function resolveGiftCard409Error(
 ): { message: string } {
   return { message: parsed?.code === 'duplicate-request' ? copy.giftCardError : copy.insufficientBalanceError };
 }
+
+type LoyaltyConversionOutcome =
+  | { kind: 'ok'; data: unknown; parsed: Record<string, unknown> | null }
+  | { kind: 'unauthorized' }
+  | { kind: 'conflict'; parsed: Record<string, unknown> | null }
+  | { kind: 'error' };
+
+export async function postLoyaltyConversion(input: {
+  url: string;
+  actionKey: string;
+  pendingRef: { current: PendingIdempotencyState | null };
+  getAuthHeaders: () => Promise<HeadersInit>;
+  buildPayload: (idempotencyKey: string) => unknown;
+}): Promise<LoyaltyConversionOutcome> {
+  const authHeaders = await input.getAuthHeaders();
+  const pending = acquirePendingIdempotencyKey(input.pendingRef.current, input.actionKey);
+  input.pendingRef.current = pending;
+  const response = await fetch(input.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders },
+    body: JSON.stringify(input.buildPayload(pending.idempotencyKey)),
+  });
+  if (shouldClearPendingIdempotencyKey(response.status)) input.pendingRef.current = null;
+  if (response.status === 401) return { kind: 'unauthorized' };
+  const data: unknown = await response.json().catch(() => null);
+  const parsed = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
+  if (response.status === 409) return { kind: 'conflict', parsed };
+  return response.ok ? { kind: 'ok', data, parsed } : { kind: 'error' };
+}

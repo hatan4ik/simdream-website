@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import { Globe } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { WorldTrioDialog } from './WorldTrioDialog';
-import { WORLD_TRIO_MODAL_COPY } from './world-trio-modal-copy';
+import { WORLD_TRIO_MODAL_COPY_HE, type WorldTrioModalCopy } from './world-trio-modal-he';
 
 interface WorldTrioTriggerProps {
   /** When set, uses the focused Trio label and opens directly on that Trio's 3 airports. */
@@ -15,6 +16,8 @@ interface WorldTrioTriggerProps {
   onOpen?: () => void;
   /** Prevent click from bubbling to a clickable parent card (e.g. `AddonCard`). */
   stopPropagation?: boolean;
+  /** SSR-hydrated modal copy slice when parent already owns the `experiences` namespace. */
+  modalCopy?: WorldTrioModalCopy;
   className?: string;
 }
 
@@ -27,11 +30,13 @@ export function WorldTrioTrigger({
   openGuideInNewTab = false,
   onOpen,
   stopPropagation = false,
+  modalCopy,
   className = '',
 }: WorldTrioTriggerProps) {
   const { language } = useLanguage();
   const [localOpen, setLocalOpen] = useState(false);
-  const copy = WORLD_TRIO_MODAL_COPY[language] || WORLD_TRIO_MODAL_COPY.en;
+  const experiencesCopy = useOptionalNamespaceCopy('experiences', language, !modalCopy && language !== 'he');
+  const copy = modalCopy ?? experiencesCopy?.modal ?? WORLD_TRIO_MODAL_COPY_HE;
   const label = addonId ? copy.inspectTrioRoute : copy.whatIsWorldTrio;
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {

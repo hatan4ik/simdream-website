@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Award, ChevronDown, ChevronRight, Clock, Info, Users } from 'lucide-react';
+import { Award, ChevronRight, Clock, Info, Users } from 'lucide-react';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import type { SimulatorPackage } from '@/types';
@@ -10,6 +10,9 @@ import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-sched
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
 import type { SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency } from '@/lib/utils';
+import { MissionLockedBanner, PackageFlagPill, type MissionLockedSummary } from './MissionLockedBanner';
+
+export type { MissionLockedSummary };
 
 interface PackageOptionItem {
   pkg: SimulatorPackage;
@@ -17,12 +20,6 @@ interface PackageOptionItem {
   isSoldOut: boolean;
   fromPriceIls: number;
   effectiveDurationMinutes?: number;
-}
-
-export interface MissionLockedSummary {
-  title: string;
-  minutes: number;
-  priceIls: number;
 }
 
 interface PackageSelectorStripProps {
@@ -61,33 +58,13 @@ export function PackageSelectorStrip({
 
   if (missionLockedSummary && !showAllLengths) {
     return (
-      <div
-        data-mission-locked-selector
-        className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg flex flex-wrap items-center justify-between gap-3"
-      >
-        <div className="min-w-0 space-y-1">
-          <p className="text-xs font-medium text-sky-400">
-            {copy.missionLockedLabel}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm sm:text-base font-semibold text-white">{missionLockedSummary.title}</span>
-            <bdi
-              dir="ltr"
-              className="text-xs font-mono font-bold text-emerald-400 tabular-nums px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30"
-            >
-              {copy.minutesShort(missionLockedSummary.minutes)} · {formatCurrency(missionLockedSummary.priceIls)}
-            </bdi>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowAllLengths(true)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/70 px-3 text-xs font-semibold text-slate-300 hover:border-sky-400/60 hover:text-white transition-colors touch-manipulation cursor-pointer"
-        >
-          <span>{copy.changeFlightLength}</span>
-          <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
-      </div>
+      <MissionLockedBanner
+        summary={missionLockedSummary}
+        label={copy.missionLockedLabel}
+        minutesText={copy.minutesShort(missionLockedSummary.minutes)}
+        changeLabel={copy.changeFlightLength}
+        onExpand={() => setShowAllLengths(true)}
+      />
     );
   }
 
@@ -147,17 +124,7 @@ export function PackageSelectorStrip({
                 }`}
               >
                 <div className="space-y-1 w-full pe-11">
-                  {identity.flag && (
-                    <span
-                      className={`inline-block text-xs font-medium px-1.5 py-0.5 rounded border ${
-                        isBestValue
-                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                          : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-                      }`}
-                    >
-                      {identity.flag}
-                    </span>
-                  )}
+                  {identity.flag && <PackageFlagPill flag={identity.flag} isBestValue={isBestValue} />}
                   <div className="text-sm font-semibold text-white leading-snug">{identity.name}</div>
                   {identity.hook && (
                     <p className="text-xs text-slate-300 leading-snug">{identity.hook}</p>

@@ -229,6 +229,8 @@ export const BOOKING_SCHEDULER_COPY_HE: BookingSchedulerNamespaceCopy = {
     birthdayPromoPicked: 'כבר בחרתם בחבילת המבצע המוזל, ולכן אי אפשר להוסיף את הנחת יום ההולדת. הוסיפו שדרוג תא טייס כדי לעבור לטיסה מלאה והנחה תחול.',
     birthdayWixNotice: 'לא ניתן להחיל את הנחת יום ההולדת אוטומטית בתשלום הזה. היום והחודש שלך מועברים לצוות שלנו יחד עם ההזמנה.',
     birthdayNotStored: 'מימוש סשן ממסלול טיסות אינו כולל הנחת יום הולדת, ולכן תאריך הלידה נבדק בלבד ואינו נשמר.',
+    giftCertReadyNote: 'שובר הטיסה טעון ויוחל אוטומטית בתשלום (₪0 לטיסה).',
+    giftCertSwitchPrefix: 'עברו לחבילה התואמת:',
   },
   wixSubscription: {
     eyebrow: 'מימוש מסלול טיסה',

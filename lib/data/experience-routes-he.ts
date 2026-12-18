@@ -1,8 +1,10 @@
+import { WORLD_TRIO_MODAL_COPY_HE } from '@/components/experiences/world-trio-modal-he';
 import type { ExperiencesNamespaceCopy } from './experience-routes-meta';
 import { EXPERIENCES_ROUTES_HE_WAVE2 } from './experience-routes-he-wave2';
 
 /** Hebrew-only default SSR slice for `/experiences` and World Trio UI (zero flash on Hebrew SSR). */
 export const EXPERIENCES_COPY_HE: ExperiencesNamespaceCopy = {
+  modal: WORLD_TRIO_MODAL_COPY_HE,
   section: {
     "badge": "טיסות חוויה • מיומן הטיסה של הקברניט",
     "title": "מסלולים, נופים והרפתקאות מסביב לעולם",

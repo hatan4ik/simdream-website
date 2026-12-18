@@ -1,4 +1,4 @@
-import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
+import type { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import type { Language } from '@/lib/i18n/translations';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { isHttpsCheckoutUrl } from '@/lib/wix/cart-v2-shared';

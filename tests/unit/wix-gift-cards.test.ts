@@ -168,7 +168,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
           },
         }],
       },
-      { client: mockClient }
+      { client: mockClient, timeoutMs: 15_000 }
     );
     const addr = { country: 'IL', subdivision: '', postalCode: '' };
     expect(JSON.parse(String((fetchWithAuthMock.mock.calls[0]?.[1] as { body: string }).body))).toEqual({
@@ -198,7 +198,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
           },
         }],
       },
-      { client: customClient }
+      { client: customClient, timeoutMs: 15_000 }
     );
     const customPatchBody = JSON.parse(String((customPatch.mock.calls[0]?.[1] as { body: string }).body));
     expect(customPatchBody.cart.customerInfo.phone).toBe('+972541234567');

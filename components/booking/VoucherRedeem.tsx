@@ -3,9 +3,9 @@
 import { Check, Gift, Tag } from 'lucide-react';
 import type { SimulatorPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
-import type { Language } from '@/lib/i18n/languages';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import type { BookingVoucher } from './hooks';
 
 interface VoucherRedeemProps {
@@ -20,16 +20,6 @@ interface VoucherRedeemProps {
   /** Optional 1-click recovery when a Gift Certificate belongs to a different flight duration. */
   onSwitchPackage?: (pkg: SimulatorPackage) => void;
 }
-
-const GIFT_CERT_UI_COPY: Readonly<Record<Language, { readyNote: string; switchPrefix: string }>> = {
-  he: { readyNote: 'שובר הטיסה טעון ויוחל אוטומטית בתשלום (₪0 לטיסה).', switchPrefix: 'עברו לחבילה התואמת:' },
-  en: { readyNote: 'Gift certificate loaded — applies automatically at checkout (₪0 flight).', switchPrefix: 'Switch to' },
-  ru: { readyNote: 'Сертификат загружен и применится автоматически при оплате (₪0 за полёт).', switchPrefix: 'Перейти на' },
-  fr: { readyNote: 'Certificat cadeau chargé — appliqué automatiquement au paiement (vol à ₪0).', switchPrefix: 'Passer à' },
-  ar: { readyNote: 'شهادة الهدية جاهزة وستُطبَّق تلقائياً عند الدفع (رحلة بـ ₪0).', switchPrefix: 'التبديل إلى' },
-  es: { readyNote: 'Certificado cargado: se aplicará automáticamente al finalizar (vuelo ₪0).', switchPrefix: 'Cambiar a' },
-  de: { readyNote: 'Geschenkzertifikat geladen — wird beim Checkout automatisch angewendet (Flug ₪0).', switchPrefix: 'Wechseln zu' },
-};
 
 const CODE_KIND_BASE =
   'inline-flex items-center justify-center gap-1 min-h-11 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400';
@@ -50,7 +40,8 @@ export function VoucherRedeem({
   inputId,
   onSwitchPackage,
 }: VoucherRedeemProps) {
-  const { t, language, localizedPackages } = useLanguage();
+  const { t, localizedPackages } = useLanguage();
+  const { extras } = useBookingSchedulerCopy();
   const {
     voucherCode,
     setVoucherCode,
@@ -75,7 +66,6 @@ export function VoucherRedeem({
     appliedGiftCardCreditIls,
     canAddAnotherCode,
   } = voucher;
-  const giftCertCopy = GIFT_CERT_UI_COPY[language];
   const mismatchPackage = mismatchPackageId
     ? localizedPackages.find((pkg) => pkg.id === mismatchPackageId)
     : undefined;
@@ -250,7 +240,7 @@ export function VoucherRedeem({
           className="flex items-center gap-1.5 text-xs text-sky-400 font-medium"
         >
           <Gift className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>{giftCertCopy.readyNote}</span>
+          <span>{extras.giftCertReadyNote}</span>
         </p>
       )}
       {voucherSuccess && (
@@ -279,7 +269,7 @@ export function VoucherRedeem({
               }}
             >
               <span>
-                {giftCertCopy.switchPrefix} {mismatchPackage.title} (<bdi dir="ltr">{formatCurrency(0)}</bdi>)
+                {extras.giftCertSwitchPrefix} {mismatchPackage.title} (<bdi dir="ltr">{formatCurrency(0)}</bdi>)
               </span>
             </Button>
           )}

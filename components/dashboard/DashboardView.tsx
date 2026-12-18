@@ -19,7 +19,6 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import { getLocalizedDateFormatter } from '@/lib/i18n/calendar-presentation';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
-import { ON_REQUEST_ROUTE_STATUS_COPY, getOnRequestRouteTitle } from '@/lib/data/on-request-route-index';
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
@@ -114,7 +113,6 @@ export function DashboardView({ initialLanguage, initialVouchersCopy }: Dashboar
     initialVouchersCopy ? (initialLanguage ?? 'he') : 'he',
     initialVouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
   );
-  const routeCopy = ON_REQUEST_ROUTE_STATUS_COPY[language] || ON_REQUEST_ROUTE_STATUS_COPY.en;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<DashboardErrorKey | null>(null);
@@ -240,15 +238,6 @@ export function DashboardView({ initialLanguage, initialVouchersCopy }: Dashboar
           <span className="text-xs font-mono text-sky-400 font-bold" dir="ltr">{booking.bookingReference}</span>
         </div>
         <h3 className="text-base font-bold text-white">{packageTitles.get(booking.packageId) ?? booking.packageTitle}</h3>
-        {(() => {
-          const requestedRouteTitle = getOnRequestRouteTitle(booking.requestedRouteId, language);
-          return requestedRouteTitle ? (
-            <p className="text-xs text-amber-300">
-              {routeCopy.routeRequestSaved}: <span className="font-semibold text-slate-200">{requestedRouteTitle}</span>
-              {' · '}{routeCopy.routeRequestConfirmation}
-            </p>
-          ) : null;
-        })()}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 tabular-nums">
           <span>{formatMissionDate(booking.bookingDate, language)}</span>
           <span className="font-mono" dir="ltr">{booking.startTime}–{booking.endTime} {israelTimeZoneLabel(booking.bookingDate)}</span>
