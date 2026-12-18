@@ -10,13 +10,14 @@ const COMMON_RU_KEYWORDS = [
 
 export const SEO_COPY_RU: LocaleSeoDictionary = {
   home: {
-    title: 'Sim Dream Израиль | Авиасимулятор Boeing 737 MAX в Тель-Авиве',
+    title: 'SimDream Израиль | Пилот на один день — Boeing 737 MAX Тель-Авив',
     description:
-      `Возьмите небо под свой контроль в авиатренажёре Boeing 737 MAX 1:1 с платформой подвижности 3DoF в центре Тель-Авива (${F.streetEn}). Действующий пилот авиакомпании рядом, опыт не нужен, до ${F.maxGuests} гостей в кабине бесплатно.`,
+      `Станьте пилотом на один день в авиатренажёре Boeing 737 MAX 1:1 с платформой подвижности 3DoF в центре Тель-Авива (${F.streetEn}). Командир авиакомпании рядом, запись в тот же день (${F.hoursRange}), опыт не нужен, до ${F.maxGuests} гостей бесплатно.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
+      'пилот на один день Израиль',
+      'лучшая достопримечательность Тель-Авива',
       'подарок полёт на симуляторе Израиль',
-      'что посетить в Тель-Авиве',
       'кабина Boeing 737 MAX Тель-Авив',
     ],
   },
@@ -31,11 +32,12 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'Пакеты полётов, маршруты по миру и цены | Sim Dream Тель-Авив',
+    title: 'Пилот на один день — пакеты авиасимулятора и цены | SimDream Тель-Авив',
     description:
-      `Сравните полёты на Boeing 737 MAX в Тель-Авиве: ${F.discovery30Min} мин (${F.discovery30Price}), дневной ${F.promo45Min} мин (${F.promo45Price}), ${F.captain60Min} мин (${F.captain60Price}), ${F.ultimate90Min} мин (${F.ultimate90Price}), ${F.grand120Min} мин (${F.grand120Price}) и мировые аэропорты.`,
+      `Сравните полёты в авиасимуляторе Boeing 737 MAX в более чем 24,000 аэропортов мира без паспорта: ${F.discovery30Min} мин (${F.discovery30Price}), дневной ${F.promo45Min} мин (${F.promo45Price}), ${F.captain60Min} мин (${F.captain60Price}), ${F.ultimate90Min} мин (${F.ultimate90Price}) и ${F.grand120Min} мин (${F.grand120Price}).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
+      'пилот на один день Тель-Авив',
       'пакеты авиасимулятора Тель-Авив',
       'стоимость полёта на симуляторе',
     ],
@@ -51,13 +53,13 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'Скидки и спецпредложения | День рождения, дневной полёт и сертификаты | Sim Dream',
+    title: 'Выгодные предложения и запись день в день | SimDream Тель-Авив',
     description:
-      `Прозрачные условия Sim Dream Тель-Авив: скидка до ${F.birthdayMaxPercent}% в месяц дня рождения, дневной полёт ${F.promo45Min} мин за ${F.promo45Price}, экономия на абонементах на полёты, подарочные сертификаты и карты.`,
+      `Прозрачные условия SimDream Тель-Авив: дневной полёт на авиасимуляторе ${F.promo45Min} мин за ${F.promo45Price}, скидка до ${F.birthdayMaxPercent}% в месяц дня рождения (${F.birthday60Percent}% на 60 мин), экономия 20–30% на абонементах и мгновенные подарочные карты.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'скидка на день рождения авиасимулятор',
-      'акции Sim Dream Тель-Авив',
+      'акции SimDream Тель-Авив',
     ],
   },
   crewClub: {
@@ -92,19 +94,20 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   pro: {
-    title: 'Профессиональная подготовка пилотов PRO | Sim Dream Тель-Авив',
+    title: 'Подготовка к отбору El Al, Arkia, Israir и Wizz Air | SimDream PRO',
     description:
-      `Целевая подготовка на симуляторе Boeing 737 MAX 1:1 в Тель-Авиве (${F.streetEn}) к тренажёрным тестам авиакомпаний. Сессии 60, 90 и 120 PRO: Raw Data, V1 Cut, ILS и процедуры QRH.`,
+      `Подготовка на Boeing 737 MAX 1:1 (${F.streetEn}, Тель-Авив) к тренажёрным отборам El Al, Arkia, Israir, Wizz Air и европейских авиакомпаний. Сессии 60, 90 и 120 PRO: Raw Data, V1 Cut, ILS и QRH.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
+      'подготовка к отбору El Al Arkia Israir Wizz Air',
       'подготовка пилотов PRO Тель-Авив',
       'ассессмент авиакомпаний Boeing 737',
     ],
   },
   groundSchool: {
-    title: 'Наземная школа FAA — курсы PPL, IFR и CPL | SimDream Тель-Авив',
+    title: 'Наземная школа FAA в Израиле — PPL, IFR и CPL | SimDream Тель-Авив',
     description:
-      'Программы наземной школы FAA в Тель-Авиве, онлайн или гибридно: Private Pilot PPL (8 нед. · 60 ч), Instrument Rating IFR (6 нед. · 50 ч) и Commercial Pilot CPL (4 нед. · 40 ч) с полным силлабусом и онлайн-регистрацией.',
+      `Наземная школа FAA в Тель-Авиве, онлайн или гибридно: PPL (${F.gsPplWeeks} нед. · ${F.gsPplHours} ч · ${F.gsPplPrice}), IFR (${F.gsIfrWeeks} нед. · ${F.gsIfrHours} ч · ${F.gsIfrPrice}) и CPL (${F.gsCplWeeks} нед. · ${F.gsCplHours} ч · ${F.gsCplPrice}) с полным силлабусом и онлайн-регистрацией.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'наземная школа FAA Израиль',
@@ -112,19 +115,20 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   fearOfFlying: {
-    title: 'Занятие по преодолению страха полётов с капитаном | Sim Dream Тель-Авив',
+    title: 'Преодоление страха полётов с капитаном | SimDream Тель-Авив',
     description:
-      `Спокойная индивидуальная сессия ${F.fofMin} мин (${F.fofPrice}) в кабине Boeing 737 MAX 1:1 в Тель-Авиве. Разберите каждый звук и турбулентность в своём темпе. Авиационный коучинг, не медицинская процедура.`,
+      `Спокойная индивидуальная сессия ${F.fofMin} мин (${F.fofPrice}) в кабине Boeing 737 MAX 1:1 в Тель-Авиве. Разберите каждый звук и турбулентность в своём темпе. Авиационный коучинг, не медицинская процедура; опционально с лицензированным CBT-терапевтом (доплата ${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'страх полётов Тель-Авив',
       'аэрофобия авиасимулятор Израиль',
+      'преодоление страха полётов CBT',
     ],
   },
   workshops: {
-    title: 'Корпоративные тренинги CRM и лидерство в кабине | Sim Dream Тель-Авив',
+    title: 'Корпоративные тренинги CRM и лидерство в кабине | SimDream Тель-Авив',
     description:
-      'Командные и управленческие воркшопы Crew Resource Management (CRM) в кабине Boeing 737 MAX 1:1 в Тель-Авиве: коммуникация под давлением, принятие решений и слаженность команды.',
+      'Командные и управленческие воркшопы Crew Resource Management (CRM) в кабине Boeing 737 MAX 1:1 в центре Тель-Авива: коммуникация под давлением, принятие решений и слаженность команды.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'корпоратив в Тель-Авиве',
@@ -132,24 +136,27 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Подарочные сертификаты и карты на полёт Boeing 737 MAX | Sim Dream',
+    title: 'Подарок мужчине, партнёру и семье — авиасимулятор | SimDream',
     description:
-      `Подарите полёт в симуляторе Boeing 737 MAX в Тель-Авиве: подарочные сертификаты на полёт (${F.discovery30Price}–${F.grand120Price}, срок 2 года) или цифровые подарочные карты (${F.giftCardMin}–${F.giftCardMax}, срок 5 лет). Мгновенная доставка на email, дату выбирает получатель.`,
+      `Оригинальный подарок для мужчины, супруга или партнёра и всей семьи — даже в последний момент с мгновенной отправкой на email. Сертификаты на полёт в авиасимуляторе Boeing 737 MAX (${F.discovery30Price}–${F.grand120Price}, срок 2 года) или карты (${F.giftCardMin}–${F.giftCardMax}, срок 5 лет).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
+      'подарок мужчине Тель-Авив',
+      'подарок в последний момент на email',
       'подарочный сертификат авиасимулятор Израиль',
       'подарочная карта авиасимулятор Тель-Авив',
-      'оригинальный подарок Тель-Авив',
     ],
   },
   contact: {
-    title: 'Адрес, парковка, проезд и часы работы — Гершон Шац 36 | Sim Dream',
+    title: 'Авиасимулятор рядом со мной в Тель-Авиве — Гершон Шац 36 | SimDream',
     description:
-      `Sim Dream в центре Тель-Авива (${F.streetEn}): 4 мин пешком от станции трамвая Йехудит и 9 мин от вокзала Ха-Шалом. Часы работы: вс–сб ${F.hoursRange}, парковка, тел. ${F.phoneDisplay}, ${F.email}.`,
+      `SimDream в районе Монтефиоре, центр Тель-Авива (${F.streetEn}): 4 мин пешком от трамвая Йехудит и 9 мин от вокзала Ха-Шалом / Азриэли. Часы: вс–сб ${F.hoursRange}, парковка, тел. ${F.phoneDisplay}, ${F.email}.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
-      'как добраться до Sim Dream Тель-Авив',
+      'авиасимулятор рядом Тель-Авив',
+      'район Монтефиоре Тель-Авив',
       'парковка Гершон Шац 36',
+      'станция трамвая Йехудит Ха-Шалом',
       F.phoneDisplay,
     ],
   },

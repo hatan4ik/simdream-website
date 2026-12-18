@@ -1,15 +1,27 @@
 import type { Metadata } from 'next';
 import { GroundSchoolView } from '@/components/ground-school/GroundSchoolView';
-import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
+import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
+import { buildLocalizedPageMetadata, resolveRequestLanguage } from '@/lib/seo/request-locale';
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildLocalizedPageMetadata('groundSchool');
 }
 
-export default function GroundSchoolPage() {
+export default async function GroundSchoolPage() {
+  const initialLanguage = await resolveRequestLanguage();
+  const [initialCopy, initialConsentCopy, initialSchedulerCopy] = await Promise.all([
+    getServerNamespaceCopy('ground-school', initialLanguage),
+    getServerNamespaceCopy('legal-consent', initialLanguage),
+    getServerNamespaceCopy('booking-scheduler', initialLanguage),
+  ]);
   return (
     <div data-typography="technical">
-      <GroundSchoolView />
+      <GroundSchoolView
+        initialLanguage={initialLanguage}
+        initialCopy={initialCopy}
+        initialConsentCopy={initialConsentCopy}
+        initialOpensInNewTab={initialSchedulerCopy.extras.opensInNewTab}
+      />
     </div>
   );
 }

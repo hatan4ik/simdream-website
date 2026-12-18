@@ -8,16 +8,24 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { OffersNamespaceCopy } from '@/lib/offers/offers-copy';
 import { OFFERS_NAMESPACE_COPY_HE } from '@/lib/offers/offers-he';
 
 interface CrewClubBannerProps {
   language: Language;
+  copy?: OffersNamespaceCopy['crewClubPromo'];
 }
 
 /** Featured Crew Club callout on /offers, sitting cleanly between Birthday and Saluting Our Heroes. */
-export function CrewClubBanner({ language }: CrewClubBannerProps) {
+export function CrewClubBanner({ language, copy: providedCopy }: CrewClubBannerProps) {
   const localHref = useLocalizedInternalHref();
-  const copy = useNamespaceCopyForLanguage('offers', language, 'he', OFFERS_NAMESPACE_COPY_HE).crewClubPromo;
+  const fallbackNamespace = useNamespaceCopyForLanguage(
+    'offers',
+    language,
+    providedCopy ? undefined : 'he',
+    providedCopy ? { ...OFFERS_NAMESPACE_COPY_HE, crewClubPromo: providedCopy } : OFFERS_NAMESPACE_COPY_HE
+  );
+  const copy = providedCopy ?? fallbackNamespace.crewClubPromo;
 
   return (
     <section

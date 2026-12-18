@@ -57,6 +57,7 @@ export function FaqAccordion({
       id={id}
       aria-labelledby={titleId}
       className={sectionClassName}
+      data-faq-section=""
       data-crew-club-faq={dataAttribute === 'crew-club' ? '' : undefined}
     >
       <FaqPageJsonLd url={canonicalUrl} language={language} faqs={faqs} />

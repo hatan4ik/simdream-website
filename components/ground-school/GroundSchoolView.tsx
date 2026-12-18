@@ -3,8 +3,11 @@
 import { useEffect, useState } from 'react';
 import { GROUND_SCHOOL_COPY_HE } from '@/lib/ground-school/copy/he';
 import { resolveGroundSchoolCopy } from '@/lib/ground-school/copy/resolve-track';
+import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { GroundSchoolCourseId } from '@/types';
 import { GroundSchoolCurriculumOverview } from './GroundSchoolCurriculumOverview';
 import { GroundSchoolHero } from './GroundSchoolHero';
@@ -18,14 +21,31 @@ function parseCourseParam(raw: string | null): GroundSchoolCourseId | null {
   return null;
 }
 
+interface GroundSchoolViewProps {
+  initialLanguage?: Language;
+  initialCopy?: GroundSchoolCopy;
+  initialConsentCopy?: ConsentCopy;
+  initialOpensInNewTab?: string;
+}
+
 /**
  * FAA Ground School (PPL / IFR / CPL) page view.
- * Uses the client-hydrated `ground-school` i18n namespace with Hebrew SSR default so
- * the 6 non-Hebrew dictionaries stay outside the Cloudflare Worker bundle.
+ * Uses the SSR-resolved `ground-school` slice when passed from `app/(public)/ground-school/page.tsx`,
+ * falling back to Hebrew when omitted in standalone unit tests so non-Hebrew TS dictionaries stay
+ * outside the Cloudflare Worker bundle.
  */
-export function GroundSchoolView() {
+export function GroundSchoolView({
+  initialLanguage,
+  initialCopy,
+  initialConsentCopy,
+  initialOpensInNewTab,
+}: GroundSchoolViewProps) {
   const { language } = useLanguage();
-  const baseCopy = useNamespaceCopy('ground-school', 'he', GROUND_SCHOOL_COPY_HE);
+  const baseCopy = useNamespaceCopy(
+    'ground-school',
+    initialCopy ? (initialLanguage ?? 'he') : 'he',
+    initialCopy ?? GROUND_SCHOOL_COPY_HE
+  );
   const [courseId, setCourseId] = useState<GroundSchoolCourseId>('ppl');
 
   useEffect(() => {
@@ -51,7 +71,15 @@ export function GroundSchoolView() {
       <GroundSchoolCurriculumOverview copy={copy} />
       <GroundSchoolSyllabusSection copy={copy} courseId={courseId} />
       <GroundSchoolMaterialsSection copy={copy} courseId={courseId} />
-      <GroundSchoolRegistrationSection copy={copy} language={language} courseId={courseId} onSelectCourse={selectCourse} />
+      <GroundSchoolRegistrationSection
+        copy={copy}
+        language={language}
+        courseId={courseId}
+        onSelectCourse={selectCourse}
+        initialLanguage={initialLanguage}
+        initialConsentCopy={initialConsentCopy}
+        initialOpensInNewTab={initialOpensInNewTab}
+      />
     </div>
   );
 }

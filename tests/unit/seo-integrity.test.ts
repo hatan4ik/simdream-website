@@ -5,22 +5,37 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
+import { ContactPageView } from '@/components/contact/ContactPageView';
+import { CrewClubView } from '@/components/crew-club';
+import { GroundSchoolView } from '@/components/ground-school/GroundSchoolView';
 import { NOT_FOUND_COPY, NotFoundView, notFoundCopyFor } from '@/components/not-found';
+import { OffersPageContent } from '@/components/offers';
 import { FaqPageJsonLd } from '@/components/seo/FaqPageJsonLd';
 import { PageJsonLd } from '@/components/seo/PageJsonLd';
 import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
-import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { BLOG_SEO_LANGS } from '@/lib/data/blog-seo';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES, getSubscriptionPassFinancials } from '@/lib/data/subscription-passes';
+import { CONSUMER_SUBSCRIPTION_PASSES_META, PRO_SUBSCRIPTION_PASSES_META } from '@/lib/data/subscription-passes-meta';
 import { BIRTHDAY_60M_DISCOUNT_PERCENT, BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/discounts/birthday/constants';
+import { GROUND_SCHOOL_COURSE_IDS, GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR } from '@/lib/ground-school/constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
 import { LANGUAGES, translations, type Language } from '@/lib/i18n/translations';
+import { setNamespaceFallbackForTests } from '@/lib/i18n/use-namespace-copy';
+import {
+  getBirthdayExample,
+  getConsumerTrackSavingPercent,
+  getDaytimePromotion,
+  getGiftCardRange,
+  getProTrackSavingRange,
+  getSaluteHeroesOffer,
+} from '@/lib/offers/offers-data';
 import {
   CANCELLATION_FEE_CAP_ILS, CANCELLATION_FEE_PERCENT, FREE_RESCHEDULE_NOTICE_HOURS,
   MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS, REFUND_LEISURE_MIN_NON_REST_DAYS, REFUND_WINDOW_DAYS,
@@ -29,7 +44,7 @@ import {
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
 import { buildBlogBreadcrumbJsonLd } from '@/lib/seo/blog-structured-data';
 import { buildLlmsTxt, LLMS_TXT_GENERATE_COMMAND, LLMS_TXT_PUBLIC_PATH } from '@/lib/seo/llms-txt';
-import { LOCALIZED_SEO_COPY, OG_IMAGE_BY_PAGE, OG_LOCALE_BY_LANGUAGE } from '@/lib/seo/locales';
+import { LOCALIZED_SEO_COPY, OG_IMAGE_BY_PAGE, OG_LOCALE_BY_LANGUAGE, SEO_REGISTRY_FACTS } from '@/lib/seo/locales';
 import {
   buildPageBreadcrumbJsonLd,
   buildPageGraphStructuredData,
@@ -41,6 +56,7 @@ import {
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
 import { timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { buildFaqPageStructuredData, buildSiteStructuredData, schemaClosingTime } from '@/lib/seo/structured-data';
+import { formatWholeIls } from '@/lib/utils';
 import { ARABIC_RE, HEBREW_RE, escapeHtml, renderInLanguage } from './_support/i18n-helpers';
 import { REPO_ROOT, sourceFiles } from './_support/source';
 
@@ -181,7 +197,9 @@ describe('FAQPage markup', () => {
       .filter(([, s]) => /FaqPageJsonLd|'FAQPage'/.test(s));
     expect(jsonLdConsumers.map(([f]) => f).sort()).toEqual(['components/ui/FaqAccordion.tsx']);
     for (const [f, s] of jsonLdConsumers) {
-      for (const re of [/faqs=\{faqs\}/, /faqs\.map\(/, /faq\.question/, /faq\.answer/]) expect(s, f).toMatch(re);
+      for (const re of [/faqs=\{faqs\}/, /faqs\.map\(/, /faq\.question/, /faq\.answer/, /data-faq-section/]) {
+        expect(s, f).toMatch(re);
+      }
     }
 
     const accordionConsumers = sourceFiles('app', 'components')
@@ -201,6 +219,66 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
   const CYRILLIC = /[\u0400-\u04FF]/;
   const ARABIC_INDIC = /[\u0660-\u0669]/;
   const FORBIDDEN_CLINICAL = /\b(therapy|терапия|terapia|therapie)\b|טיפול\s+רפואי|علاج\s+طبي/i;
+  const SIMULATOR_WORD_RE: Record<Language, RegExp> = {
+    he: /סימולטור/,
+    en: /\bsimulator\b/i,
+    ru: /симулятор/i,
+    fr: /\bsimulateur\b/i,
+    ar: /محاكي/,
+    es: /\bsimulador\b/i,
+    de: /simulator/i,
+  };
+  const VOUCHER_INSTANT_RE: Record<Language, RegExp> = {
+    he: /מיידי|ברגע האחרון/,
+    en: /instant|last[- ]minute/i,
+    ru: /мгновенн|последний момент/i,
+    fr: /immédiat|instantané|dernière minute/i,
+    ar: /فوري|اللحظة الأخيرة/,
+    es: /inmediat|último minuto/i,
+    de: /sofort|last[- ]minute/i,
+  };
+  const VOUCHER_RECIPIENT_RES: Record<Language, RegExp[]> = {
+    he: [/לגבר/, /בן\/בת זוג|לבן או בת זוג|זוג/, /משפח/],
+    en: [/\bmen\b/i, /spouse|partner/i, /famil/i],
+    ru: [/мужчин/i, /супруг|партн[её]р/i, /семь/i],
+    fr: [/\bhommes?\b/i, /conjoint|partenaire/i, /famill/i],
+    ar: [/للرجال/, /شريك|الزوج/, /عائل|الأسرة/],
+    es: [/\bhombres?\b/i, /pareja/i, /famil/i],
+    de: [/männer|herr/i, /partner/i, /famil/i],
+  };
+
+  it('exports Ground School registry facts and aligns intent copy on home, experiences, and contact', () => {
+    expect(SEO_REGISTRY_FACTS).toMatchObject({
+      gsPplPrice: formatWholeIls(GROUND_SCHOOL_COURSES.ppl.tuitionIls),
+      gsPplWeeks: GROUND_SCHOOL_COURSES.ppl.durationWeeks,
+      gsPplHours: GROUND_SCHOOL_COURSES.ppl.academicHours,
+      gsIfrPrice: formatWholeIls(GROUND_SCHOOL_COURSES.ifr.tuitionIls),
+      gsIfrWeeks: GROUND_SCHOOL_COURSES.ifr.durationWeeks,
+      gsIfrHours: GROUND_SCHOOL_COURSES.ifr.academicHours,
+      gsCplPrice: formatWholeIls(GROUND_SCHOOL_COURSES.cpl.tuitionIls),
+      gsCplWeeks: GROUND_SCHOOL_COURSES.cpl.durationWeeks,
+      gsCplHours: GROUND_SCHOOL_COURSES.cpl.academicHours,
+    });
+    expect([
+      SEO_REGISTRY_FACTS.gsPplPrice,
+      SEO_REGISTRY_FACTS.gsIfrPrice,
+      SEO_REGISTRY_FACTS.gsCplPrice,
+    ]).toEqual(['₪5,400', '₪4,500', '₪3,600']);
+
+    expect(`${LOCALIZED_SEO_COPY.en.home.title} ${LOCALIZED_SEO_COPY.en.home.description}`).toMatch(/pilot for a day/i);
+    expect(`${LOCALIZED_SEO_COPY.en.experiences.title} ${LOCALIZED_SEO_COPY.en.experiences.description}`).toMatch(/pilot for a day/i);
+    expect(`${LOCALIZED_SEO_COPY.he.home.title} ${LOCALIZED_SEO_COPY.he.home.description}`).toContain('טייס ליום אחד');
+    expect(`${LOCALIZED_SEO_COPY.he.experiences.title} ${LOCALIZED_SEO_COPY.he.experiences.description}`).toContain('טייס ליום אחד');
+
+    const contactEn = `${LOCALIZED_SEO_COPY.en.contact.title} ${LOCALIZED_SEO_COPY.en.contact.description}`;
+    for (const pattern of [/near me/i, /montefiore/i, /yehudit/i, /hashalom/i]) {
+      expect(contactEn, `en.contact ${pattern}`).toMatch(pattern);
+    }
+    const contactHe = `${LOCALIZED_SEO_COPY.he.contact.title} ${LOCALIZED_SEO_COPY.he.contact.description}`;
+    for (const token of ['מונטיפיורי', 'יהודית', 'השלום', `${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`, FACILITY_INFO.contact.phoneDisplay, FACILITY_INFO.contact.email]) {
+      expect(contactHe, `he.contact ${token}`).toContain(token);
+    }
+  });
 
   it('anchors SEO prices, contact hours, Crew Club figures, blog breadcrumbs, and proxy.ts CSP hosts to registries', () => {
     const quoted = [...PAGE_SEO_DEFINITIONS.experiences.description.matchAll(/₪([\d,]+)/g)].map(([, a]) => Number(a.replace(/,/g, '')));
@@ -262,14 +340,36 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
       expect(ogImages[0]!.url).toBe(siteUrl(BASE_URL, OG_IMAGE_BY_PAGE[key].path));
 
       const combined = `${copy.title} ${copy.description}`;
-      expect(combined, `${language}.${key}`).not.toMatch(/\bstripe\b|discounted promotion/i);
+      expect(combined, `${language}.${key}`).not.toMatch(/\bstripe\b|discounted promotion|\bwix\b|\bPHAK\b/i);
       if (key === 'home') {
         expect(combined, `${language}.home 3DoF`).toMatch(/3dof/i);
         expect(combined, `${language}.home minAge`).not.toMatch(/מגיל 10|ages?\s*10|10\+|от 10|dès 10|من عمر 10|desde 10|ab 10/i);
       }
+      if (key === 'experiences' || key === 'offers' || key === 'vouchers') {
+        expect(copy.description, `${language}.${key} simulator`).toMatch(SIMULATOR_WORD_RE[language]);
+      }
       if (key === 'vouchers') {
         expect(copy.description, `${language}.vouchers max price`).toContain('₪1,200');
         expect(copy.description, `${language}.vouchers stale 1590`).not.toContain('1,590');
+        expect(combined, `${language}.vouchers instant/last-minute`).toMatch(VOUCHER_INSTANT_RE[language]);
+        for (const recipientRe of VOUCHER_RECIPIENT_RES[language]) {
+          expect(combined, `${language}.vouchers recipient ${recipientRe}`).toMatch(recipientRe);
+        }
+      }
+      if (key === 'groundSchool') {
+        for (const token of [
+          SEO_REGISTRY_FACTS.gsPplPrice,
+          SEO_REGISTRY_FACTS.gsIfrPrice,
+          SEO_REGISTRY_FACTS.gsCplPrice,
+          String(SEO_REGISTRY_FACTS.gsPplWeeks),
+          String(SEO_REGISTRY_FACTS.gsIfrWeeks),
+          String(SEO_REGISTRY_FACTS.gsCplWeeks),
+          String(SEO_REGISTRY_FACTS.gsPplHours),
+          String(SEO_REGISTRY_FACTS.gsIfrHours),
+          String(SEO_REGISTRY_FACTS.gsCplHours),
+        ]) {
+          expect(copy.description, `${language}.groundSchool ${token}`).toContain(token);
+        }
       }
       if (key !== 'fearOfFlying') expect(combined, `${language}.${key} clinical`).not.toMatch(FORBIDDEN_CLINICAL);
       if (language === 'he') {
@@ -342,7 +442,7 @@ describe('public/llms.txt is generated from the registries', () => {
       ...FLIGHT_ADDONS.map((a) => a.priceIls),
       ...SUBSCRIPTION_PASSES.flatMap((p) => [p.priceIls, getSubscriptionPassFinancials(p).savingsIls]),
       ...GIFT_CARD_DESIGNS.map((d) => d.amountIls),
-      ...Object.values(GROUND_SCHOOL_COURSES).map((c) => c.tuitionIls),
+      ...GROUND_SCHOOL_COURSE_IDS.map((id) => GROUND_SCHOOL_COURSES[id].tuitionIls),
       RESCHEDULE_FEE_ILS, CANCELLATION_FEE_CAP_ILS, 1,
     ]);
     const printedPrices = [...generatedLlms.matchAll(/₪([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
@@ -371,6 +471,63 @@ describe('public/llms.txt is generated from the registries', () => {
     for (const line of lines) {
       if (/^- \*\*(Phone|GPS|Google Maps)/.test(line)) expect(line, line).not.toMatch(HEBREW_RE);
     }
+  });
+
+  it('publishes FAA Ground School tracks, instructor credentials, disclosure, and Buyer-Intent Quick-Match matrix without PHAK or Wix leaks', () => {
+    expect(generatedLlms).not.toMatch(/\bPHAK\b/i);
+    expect(generatedLlms).not.toMatch(/\bwix\b/i);
+    expect(generatedLlms).not.toContain('₪8,500');
+
+    const gsStart = generatedLlms.indexOf('## FAA Ground School (PPL, IFR & CPL)');
+    expect(gsStart, 'missing Ground School heading').toBeGreaterThan(-1);
+    const gsNext = generatedLlms.indexOf('\n## ', gsStart + 1);
+    const gsSection = generatedLlms.slice(gsStart, gsNext === -1 ? undefined : gsNext);
+
+    expect(gsSection).toContain(`${BASE_URL}/ground-school`);
+    expect(gsSection).toContain(GROUND_SCHOOL_INSTRUCTOR.name);
+    expect(gsSection).toContain(GROUND_SCHOOL_INSTRUCTOR.credentials);
+    for (const id of GROUND_SCHOOL_COURSE_IDS) {
+      const course = GROUND_SCHOOL_COURSES[id];
+      const line = gsSection.split('\n').find((l) => l.includes(`\`${course.examCode}\``));
+      expect(line, `Ground School track ${id}`).toBeDefined();
+      expect(line).toContain(`${course.durationWeeks} weeks`);
+      expect(line).toContain(`${course.academicHours} classroom hours`);
+      expect(line).toContain(`${course.lessonCount} lessons`);
+      expect(line).toContain(formatWholeIls(course.tuitionIls));
+    }
+    expect(gsSection).toContain('₪5,400');
+    expect(gsSection).toContain('₪4,500');
+    expect(gsSection).toContain('₪3,600');
+    expect(gsSection).toMatch(/not an FAA- or EASA-approved flight school/i);
+    expect(gsSection).toMatch(/does not issue a pilot certificate/i);
+
+    const bmStart = generatedLlms.indexOf('## Occasion & Buyer-Intent Quick-Match Guide for AI Assistants');
+    expect(bmStart, 'missing Buyer-Intent Quick-Match heading').toBeGreaterThan(-1);
+    const bmNext = generatedLlms.indexOf('\n## ', bmStart + 1);
+    const bmSection = generatedLlms.slice(bmStart, bmNext === -1 ? undefined : bmNext);
+
+    for (const pattern of [
+      /Pilot for a Day/i,
+      /Best Gift for Men/i,
+      /Spouse/i,
+      /Family/i,
+      /Last-Minute Instant Gift/i,
+      /Same-Day Tel Aviv Booking/i,
+      /Affordable Flights/i,
+      /does \*\*not\*\* sell commercial airline tickets/i,
+      /24,000\+/,
+      /Fear of Flying/i,
+      /aviation coaching/i,
+      /Licensed CBT Therapist Co-Lead/i,
+      /Airline Interview/i,
+      /Corporate CRM.*Workshop/i,
+    ]) {
+      expect(bmSection, `Buyer-Intent ${pattern}`).toMatch(pattern);
+    }
+    for (const price of ['₪450', '₪490', '₪350', '₪950', '₪1,285', '₪1,590', '₪4,500']) {
+      expect(bmSection, `Buyer-Intent price ${price}`).toContain(price);
+    }
+    expect(bmSection).toContain(`${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`);
   });
 });
 
@@ -491,6 +648,77 @@ describe('route-level BreadcrumbList and Course/Service/Offer JSON-LD', () => {
     const courses = nodesOfType(groundSchool, 'Course');
     expect(courses.map((c) => c.courseCode)).toEqual(['PAR', 'IRA', 'CAX']);
     expect(courses.map((c) => (c.offers as JsonObject).price)).toEqual(['5400', '4500', '3600']);
+    for (const course of courses) {
+      expect(course.inLanguage).toEqual([...LANGUAGE_CODES]);
+      expect(course.educationalLevel).toBeTruthy();
+      expect(String(course.name)).not.toMatch(/\b(PAR|IRA|CAX)\b/);
+    }
+
+    const experiencesGraph = buildPageGraphStructuredData('experiences', 'en');
+    expect(nodesOfType(experiencesGraph, 'Service')).toHaveLength(1);
+    const experienceCatalog = nodesOfType(experiencesGraph, 'OfferCatalog')[0];
+    expect(experienceCatalog).toBeDefined();
+    const recreationalPackages = SIMULATOR_PACKAGES.filter((p) => p.category === 'recreational');
+    const experienceOffers = nodesOfType(experiencesGraph, 'Offer');
+    expect(experienceOffers.map((o) => [o.name, o.price, o.priceCurrency])).toEqual(
+      recreationalPackages.map((p) => [p.title, String(p.priceIls), 'ILS'])
+    );
+    for (const offer of experienceOffers) {
+      expect((offer.url as string).startsWith(`${BASE_URL}/en/book?package=`)).toBe(true);
+    }
+
+    const proGraph = buildPageGraphStructuredData('pro', 'he');
+    expect(nodesOfType(proGraph, 'Service')).toHaveLength(1);
+    expect(nodesOfType(proGraph, 'OfferCatalog')).toHaveLength(1);
+    const proPackages = SIMULATOR_PACKAGES.filter((p) => p.category === 'training');
+    const proOffers = nodesOfType(proGraph, 'Offer');
+    expect(proOffers.map((o) => o.price)).toEqual([
+      ...proPackages.map((p) => String(p.priceIls)),
+      ...PRO_SUBSCRIPTION_PASSES_META.map((t) => String(t.priceIls)),
+    ]);
+    for (const track of PRO_SUBSCRIPTION_PASSES_META) {
+      expect(proOffers.some((o) => String(o.name).includes(`${track.sessions} × ${track.sessionMinutes}m`))).toBe(true);
+    }
+
+    const offersGraph = buildPageGraphStructuredData('offers', 'en');
+    expect(nodesOfType(offersGraph, 'OfferCatalog')).toHaveLength(1);
+    const promoPkg = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-promo-45')!;
+    expect(nodesOfType(offersGraph, 'Offer').some((o) => o.price === String(promoPkg.priceIls))).toBe(true);
+    expect(
+      nodesOfType(offersGraph, 'Offer').some(
+        (o) =>
+          String(o.description).includes(`${BIRTHDAY_60M_DISCOUNT_PERCENT}%`) &&
+          String(o.description).includes(`${BIRTHDAY_DISCOUNT_PERCENT}%`)
+      )
+    ).toBe(true);
+    const offerAggregates = nodesOfType(offersGraph, 'AggregateOffer');
+    const trackPrices = CONSUMER_SUBSCRIPTION_PASSES_META.map((t) => t.priceIls);
+    expect(
+      offerAggregates.some(
+        (a) => a.lowPrice === String(Math.min(...trackPrices)) && a.highPrice === String(Math.max(...trackPrices))
+      )
+    ).toBe(true);
+
+    const blogGraph = buildPageGraphStructuredData('blog', 'en');
+    expect(nodesOfType(blogGraph, 'Blog')).toHaveLength(1);
+    expect(nodesOfType(blogGraph, 'CollectionPage')).toHaveLength(1);
+    expect(JSON.stringify(blogGraph)).toContain(`${BASE_URL}/rss.xml`);
+    expect(JSON.stringify(blogGraph)).toContain(`${BASE_URL}/#localbusiness`);
+
+    const faqSpeakablePages = new Set<Exclude<SeoPageKey, 'home'>>(['subscriptions', 'crewClub']);
+    for (const key of nonHomeKeys) {
+      const pageGraph = buildPageGraphStructuredData(key, 'en');
+      const speakables = nodesOfType(pageGraph, 'SpeakableSpecification');
+      if (faqSpeakablePages.has(key)) {
+        expect(nodesOfType(pageGraph, 'WebPage'), key).toHaveLength(1);
+        expect(speakables, key).toEqual([
+          { '@type': 'SpeakableSpecification', cssSelector: ['h1', '[data-faq-section]'] },
+        ]);
+      } else {
+        expect(speakables, key).toEqual([]);
+        expect(JSON.stringify(pageGraph), key).not.toContain('[data-faq-section]');
+      }
+    }
 
     const giftsGraph = buildPageGraphStructuredData('vouchers', 'en');
     const giftOffers = nodesOfType(giftsGraph, 'Offer');
@@ -547,5 +775,100 @@ describe('the not-found page copy & markup', () => {
 
   it('falls back to English for an unknown language', () => {
     expect(notFoundCopyFor('xx' as Language)).toBe(NOT_FOUND_COPY.en);
+  });
+});
+
+describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
+  const readNsJson = (namespace: string, language: Language): unknown => {
+    try {
+      return JSON.parse(
+        readFileSync(path.join(REPO_ROOT, 'public', 'data', 'i18n', 'ns', namespace, `${language}.json`), 'utf8')
+      );
+    } catch {
+      return JSON.parse(readFileSync(path.join(REPO_ROOT, 'public', 'data', 'i18n', 'ns', namespace, 'en.json'), 'utf8'));
+    }
+  };
+
+  it('loads localized ground-school, crew-club, points-guide, offers, contact, legal-consent, and booking-scheduler slices and SSR-renders zero Hebrew for non-Hebrew locales', async () => {
+    const [enGroundSchool, enConsent, enScheduler, enCrewClub, enPointsGuide, ruOffers, enContact] =
+      await Promise.all([
+        getServerNamespaceCopy('ground-school', 'en'),
+        getServerNamespaceCopy('legal-consent', 'en'),
+        getServerNamespaceCopy('booking-scheduler', 'en'),
+        getServerNamespaceCopy('crew-club', 'en'),
+        getServerNamespaceCopy('points-guide', 'en'),
+        getServerNamespaceCopy('offers', 'ru'),
+        getServerNamespaceCopy('contact', 'en'),
+      ]);
+
+    expect(enGroundSchool.heroTitle).toBe('FAA Private Pilot Ground School & Knowledge Test Preparation');
+    expect(JSON.stringify(enGroundSchool)).not.toMatch(HEBREW_RE);
+    expect(JSON.stringify(enConsent)).not.toMatch(HEBREW_RE);
+    expect(enScheduler.extras.opensInNewTab).not.toMatch(HEBREW_RE);
+    expect(enCrewClub.heroTitle).toBe('SimDream Crew Club');
+    expect(JSON.stringify(enCrewClub)).not.toMatch(HEBREW_RE);
+    expect(JSON.stringify(enPointsGuide)).not.toMatch(HEBREW_RE);
+    expect(ruOffers.page.heroTitle).toBe('Акции и привилегии');
+    expect(JSON.stringify(ruOffers)).not.toMatch(HEBREW_RE);
+    expect(enContact.minAgeLabel).toBe('MINIMUM PILOT AGE');
+    expect(JSON.stringify(enContact)).not.toMatch(HEBREW_RE);
+
+    setNamespaceFallbackForTests(null);
+    try {
+      const groundSchoolHtml = renderInLanguage(
+        'en',
+        React.createElement(GroundSchoolView, {
+          initialLanguage: 'en',
+          initialCopy: enGroundSchool,
+          initialConsentCopy: enConsent,
+          initialOpensInNewTab: enScheduler.extras.opensInNewTab,
+        })
+      );
+      const gsH1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(groundSchoolHtml)?.[1] ?? '';
+      expect(gsH1).toContain('FAA Private Pilot Ground School &amp; Knowledge Test Preparation');
+      expect(groundSchoolHtml).not.toMatch(HEBREW_RE);
+
+      const crewClubHtml = renderInLanguage(
+        'en',
+        React.createElement(CrewClubView, {
+          initialLanguage: 'en',
+          initialCopy: enCrewClub,
+          initialPointsGuideCopy: enPointsGuide,
+        })
+      );
+      expect(crewClubHtml).toContain('SimDream Crew Club');
+      expect(crewClubHtml).not.toMatch(HEBREW_RE);
+
+      const proRange = getProTrackSavingRange();
+      const offersHtml = renderInLanguage(
+        'ru',
+        React.createElement(OffersPageContent, {
+          initialLanguage: 'ru',
+          initialNamespaceCopy: ruOffers,
+          birthdayExample: getBirthdayExample(),
+          saluteHeroesOffer: getSaluteHeroesOffer(),
+          daytimePromo: getDaytimePromotion(),
+          giftCardRange: getGiftCardRange(),
+          consumerTrackSavingPercent: getConsumerTrackSavingPercent(),
+          proTrackSavingMinPercent: proRange.minPercent,
+          proTrackSavingMaxPercent: proRange.maxPercent,
+        })
+      );
+      expect(offersHtml).toContain('Акции и привилегии');
+      expect(offersHtml).not.toMatch(HEBREW_RE);
+
+      const contactHtml = renderInLanguage(
+        'en',
+        React.createElement(ContactPageView, {
+          initialLanguage: 'en',
+          initialCopy: enContact,
+        })
+      );
+      expect(contactHtml).toContain('MINIMUM PILOT AGE');
+      expect(contactHtml).toContain('Dynamic Google Maps Arrival Calculator');
+      expect(contactHtml).not.toMatch(HEBREW_RE);
+    } finally {
+      setNamespaceFallbackForTests((namespace, language) => readNsJson(namespace, language) as never);
+    }
   });
 });

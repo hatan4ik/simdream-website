@@ -1,10 +1,11 @@
-import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import {
   BIRTHDAY_60M_DISCOUNT_PERCENT,
   BIRTHDAY_DISCOUNT_PERCENT,
 } from '@/lib/discounts/birthday/constants';
+import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import { FREE_RESCHEDULE_NOTICE_HOURS } from '@/lib/legal/policy-constants';
 import { formatWholeIls } from '@/lib/utils';
 
@@ -46,6 +47,8 @@ const CAPTAIN_60 = packageById('pkg-captain-60');
 const ULTIMATE_90 = packageById('pkg-ultimate-90');
 const GRAND_120 = packageById('pkg-grand-120');
 const FOF_60 = packageById('pkg-fear-of-flying-90');
+const CBT_THERAPIST_ADDON = FLIGHT_ADDONS.find((candidate) => candidate.id === 'addon-cbt-therapist');
+if (!CBT_THERAPIST_ADDON) throw new Error('Unknown addon addon-cbt-therapist in SEO copy');
 
 const GIFT_CARD_MIN = Math.min(...GIFT_CARD_DESIGNS.map((d) => d.amountIls));
 const GIFT_CARD_MAX = Math.max(...GIFT_CARD_DESIGNS.map((d) => d.amountIls));
@@ -67,6 +70,16 @@ export const SEO_REGISTRY_FACTS = {
   grand120Price: formatWholeIls(GRAND_120.priceIls),
   fofMin: FOF_60.durationMinutes,
   fofPrice: formatWholeIls(FOF_60.priceIls),
+  cbtAddonPrice: formatWholeIls(CBT_THERAPIST_ADDON.priceIls),
+  gsPplPrice: formatWholeIls(GROUND_SCHOOL_COURSES.ppl.tuitionIls),
+  gsPplWeeks: GROUND_SCHOOL_COURSES.ppl.durationWeeks,
+  gsPplHours: GROUND_SCHOOL_COURSES.ppl.academicHours,
+  gsIfrPrice: formatWholeIls(GROUND_SCHOOL_COURSES.ifr.tuitionIls),
+  gsIfrWeeks: GROUND_SCHOOL_COURSES.ifr.durationWeeks,
+  gsIfrHours: GROUND_SCHOOL_COURSES.ifr.academicHours,
+  gsCplPrice: formatWholeIls(GROUND_SCHOOL_COURSES.cpl.tuitionIls),
+  gsCplWeeks: GROUND_SCHOOL_COURSES.cpl.durationWeeks,
+  gsCplHours: GROUND_SCHOOL_COURSES.cpl.academicHours,
   giftCardMin: formatWholeIls(GIFT_CARD_MIN),
   giftCardMax: formatWholeIls(GIFT_CARD_MAX),
   birthday60Percent: BIRTHDAY_60M_DISCOUNT_PERCENT,

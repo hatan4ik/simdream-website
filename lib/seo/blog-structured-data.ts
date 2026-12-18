@@ -6,9 +6,9 @@ import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { blogPostPath, siteUrl } from './site-routes';
 
 /**
- * JSON-LD for `/post/[slug]` and `/post/[lang]/[slug]`: the `BlogPosting` with a
- * `Person` author from the byline registry and a `BreadcrumbList` (Home → Blog → article)
- * localized to the article's language.
+ * JSON-LD for `/post/[slug]` and `/post/[lang]/[slug]`: the `BlogPosting` with an
+ * `Organization` (team collective) or `Person` (named instructor) author from the byline
+ * registry, conditional `SpeakableSpecification`, and a localized `BreadcrumbList`.
  */
 
 export const BLOG_LANGUAGE_LOCALES: Record<BlogSeoLang, string> = {
@@ -64,26 +64,37 @@ function countBlogPostWords(nodes: BlogPost['contentNodes']): number {
   return total;
 }
 
-/** `Person` entity for the post's byline; `sameAs` lists only official Sim Dream profiles. */
+/** `Organization` for team collective bylines, `Person` for named human authors; `sameAs` lists only official Sim Dream profiles. */
 function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId' | 'language'>) {
   const author = getBlogAuthor(post.authorId);
   const isHebrew = resolveLang(post.language) === 'he';
-  return {
-    '@type': 'Person',
+  const organizationRef = {
+    '@type': 'Organization',
+    '@id': `${BASE_URL}/#localbusiness`,
+    name: FACILITY_INFO.legalNameEn,
+    url: BASE_URL,
+  };
+  const shared = {
     '@id': `${author.url}#${author.id}`,
     name: isHebrew ? author.nameHe : author.nameEn,
     alternateName: isHebrew ? author.nameEn : author.nameHe,
-    jobTitle: author.roleEn,
     description: isHebrew ? author.roleHe : author.roleEn,
     url: author.url,
     knowsAbout: [...author.knowsAbout],
     sameAs: [...author.sameAs],
-    worksFor: {
+  };
+  if (author.id === 'simdream-captains') {
+    return {
       '@type': 'Organization',
-      '@id': `${BASE_URL}/#localbusiness`,
-      name: FACILITY_INFO.legalNameEn,
-      url: BASE_URL,
-    },
+      ...shared,
+      parentOrganization: organizationRef,
+    };
+  }
+  return {
+    '@type': 'Person',
+    ...shared,
+    jobTitle: author.roleEn,
+    worksFor: organizationRef,
   };
 }
 
@@ -96,6 +107,13 @@ export function buildBlogPostingJsonLd(post: BlogPost) {
   const inLanguage = BLOG_LANGUAGE_LOCALES[lang];
   const canonicalUrl = blogPostCanonicalUrl(post);
   const wordCount = countBlogPostWords(post.contentNodes);
+  const hasQuickAnswer = Boolean(post.quickAnswer?.trim());
+  const hasFaq = post.faq?.some((item) => item.question.trim() && item.answer.trim()) ?? false;
+  const cssSelector = [
+    'h1',
+    ...(hasQuickAnswer ? ['[data-aeo-summary]'] : []),
+    ...(hasFaq ? ['[data-faq-section]'] : []),
+  ];
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -108,6 +126,10 @@ export function buildBlogPostingJsonLd(post: BlogPost) {
     articleSection: BLOG_CATEGORY_SECTION_EN[post.category],
     ...(wordCount > 0 ? { wordCount } : {}),
     ...(post.seoKeywords?.length ? { keywords: post.seoKeywords.join(', ') } : {}),
+    speakable: {
+      '@type': 'SpeakableSpecification',
+      cssSelector,
+    },
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': canonicalUrl,
