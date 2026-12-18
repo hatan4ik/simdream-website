@@ -39,6 +39,8 @@ import {
   GROUND_SCHOOL_READING_PLANS,
 } from '@/lib/ground-school';
 import { GROUND_SCHOOL_COPY } from '@/lib/ground-school/copy';
+import { PAGE_FAQS_COPY } from '@/lib/seo/page-faqs';
+import { WORKSHOP_TIERS } from '@/lib/workshops/tiers';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import {
   LANGUAGES,
@@ -614,5 +616,109 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
           (!/\.(id|url)$/.test(p) && /\bPHAK\b/i.test(text)),
       ),
     ).toEqual([]);
+  });
+
+  it('audits WORKSHOP_TIERS and 7-locale page-faqs namespace for parity, script purity, digits, hyphenation, clinical framing, and registry facts', () => {
+    const crmPkg = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-corporate-crm')!;
+    expect(WORKSHOP_TIERS.halfDay).toEqual({
+      id: 'half-day',
+      bookable: true,
+      packageId: crmPkg.id,
+      durationMinutes: crmPkg.durationMinutes,
+      durationHours: crmPkg.durationMinutes / 60,
+      maxParticipants: crmPkg.guestSeats,
+      priceIls: crmPkg.priceIls,
+    });
+    expect(WORKSHOP_TIERS.fullDay).toEqual({
+      id: 'full-day',
+      bookable: false,
+      durationMinutes: 480,
+      durationHours: 8,
+      maxParticipants: 12,
+      priceIls: 8500,
+    });
+    expect(SIMULATOR_PACKAGES.some((p) => p.priceIls === WORKSHOP_TIERS.fullDay.priceIls)).toBe(false);
+    expect(COPY_NAMESPACES).toContain('page-faqs');
+
+    const EXPECTED_COUNTS = {
+      experiences: 5,
+      vouchers: 4,
+      fearOfFlying: 4,
+      groundSchool: 4,
+      pro: 4,
+      workshops: 4,
+    } as const;
+    const PAGE_FAQ_KEYS = Object.keys(EXPECTED_COUNTS) as Array<keyof typeof EXPECTED_COUNTS>;
+    const FORBIDDEN_CLINICAL = /\b(therapy|терапия|terapia|therapie)\b|טיפול\s+רפואי|علاج\s+طبي/i;
+    const CBT_CO_LEAD_RE = /CBT|TCC|КПТ/;
+
+    for (const lang of CODES) {
+      const dict = PAGE_FAQS_COPY[lang];
+      expect(shapeOf(dict), `page-faqs.${lang}`).toEqual(shapeOf(PAGE_FAQS_COPY.en));
+      expect(Object.keys(dict).sort()).toEqual([...PAGE_FAQ_KEYS].sort());
+
+      for (const pageKey of PAGE_FAQ_KEYS) {
+        const section = dict[pageKey];
+        expect(section.faqs, `page-faqs.${lang}.${pageKey}`).toHaveLength(EXPECTED_COUNTS[pageKey]);
+        for (const faq of section.faqs) {
+          const words = faq.answer.trim().split(/\s+/).length;
+          expect(words, `page-faqs.${lang}.${pageKey} answer word count (${words})`).toBeGreaterThanOrEqual(20);
+          expect(words, `page-faqs.${lang}.${pageKey} answer word count (${words})`).toBeLessThanOrEqual(95);
+        }
+      }
+
+      const leaves = stringLeaves(dict, `pageFaqs.${lang}`);
+      expect(leaves.filter(([, text]) => text.trim() === '')).toEqual([]);
+      const patterns = [...(BANNED_COPY_PHRASES[lang] ?? []), ...FORBIDDEN_AFFIRMATIVE_CLAIMS];
+      for (const [p, text] of leaves) {
+        for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
+          expect(pattern.test(text), `${p} contains ${name}`).toBe(false);
+        }
+        expect(WIX_WORD.test(text), `${p} exposes Wix`).toBe(false);
+        expect(/\bPHAK\b/i.test(text), `${p} exposes raw PHAK`).toBe(false);
+        expect(/\bSim Dream\b/.test(text), `${p} uses two-word Sim Dream`).toBe(false);
+        expect(/\+₪/.test(text), `${p} uses raw +₪`).toBe(false);
+        for (const re of patterns) {
+          expect(re.test(text), `${p} matched ${re}`).toBe(false);
+        }
+        if (lang === 'ar') expect(EASTERN_ARABIC_DIGITS.test(text), `${p} Eastern Arabic digits`).toBe(false);
+        if (lang === 'he') expect(findUnhyphenatedHebrewPrefixes(text), `${p} unhyphenated Hebrew prefix`).toEqual([]);
+        if (lang === 'de') expect(text.includes('\u00AD'), `${p} soft hyphen`).toBe(false);
+        expect(FORBIDDEN_CLINICAL.test(text), `${p} clinical claim: ${text}`).toBe(false);
+      }
+
+      const expText = JSON.stringify(dict.experiences);
+      for (const token of ['₪450', '₪490', '09:00', '24:00', '10', '2', '36']) {
+        expect(expText, `pageFaqs.${lang}.experiences ${token}`).toContain(token);
+      }
+      expect(expText, `pageFaqs.${lang}.experiences 24000`).toMatch(/24[,. \u00A0\u202F]?000/);
+
+      const voucherText = JSON.stringify(dict.vouchers);
+      for (const token of ['₪50', '₪1,000', '2', '5']) {
+        expect(voucherText, `pageFaqs.${lang}.vouchers ${token}`).toContain(token);
+      }
+      expect(voucherText, `pageFaqs.${lang}.vouchers stale 1590`).not.toContain('1,590');
+
+      const fofText = JSON.stringify(dict.fearOfFlying);
+      for (const token of ['₪690', '₪350', '/rules#fear-of-flying']) {
+        expect(fofText, `pageFaqs.${lang}.fearOfFlying ${token}`).toContain(token);
+      }
+      expect(fofText, `pageFaqs.${lang}.fearOfFlying CBT`).toMatch(CBT_CO_LEAD_RE);
+
+      const gsText = JSON.stringify(dict.groundSchool);
+      for (const token of ['₪5,400', '₪4,500', '₪3,600', '8', '60', '6', '50', '4', '40']) {
+        expect(gsText, `pageFaqs.${lang}.groundSchool ${token}`).toContain(token);
+      }
+
+      const proText = JSON.stringify(dict.pro);
+      for (const token of ['₪950', '₪1,285', '₪1,590', '₪2,565', '₪4,165']) {
+        expect(proText, `pageFaqs.${lang}.pro ${token}`).toContain(token);
+      }
+
+      const wsText = JSON.stringify(dict.workshops);
+      for (const token of ['₪4,500', '₪8,500', '4', '8', '10', '12']) {
+        expect(wsText, `pageFaqs.${lang}.workshops ${token}`).toContain(token);
+      }
+    }
   });
 });

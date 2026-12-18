@@ -36,6 +36,7 @@ import { POINTS_GUIDE_COPY, type PointsGuideCopy } from '@/lib/loyalty/points-gu
 import { OFFERS_COPY, type OffersNamespaceCopy } from '@/lib/offers/offers-copy';
 import { SALUTE_HEROES_COPY } from '@/lib/offers/salute-heroes-copy';
 import { REFUND_COPY, type RefundCopy } from '@/lib/refund/copy';
+import { PAGE_FAQS_COPY, type PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs';
 import type { BookingSchedulerNamespaceCopy } from './booking-scheduler-meta';
 import { BOOKING_SCHEDULER_NAMESPACE_COPY } from './booking-scheduler-namespace';
 import { LANGUAGES, type Language } from './languages';
@@ -72,6 +73,7 @@ export interface NamespaceCopyMap {
   'ground-school': GroundSchoolCopy;
   'legal-consent': LegalConsentCopy;
   'legal-pages': LegalPagesNamespaceCopy;
+  'page-faqs': PageFaqsNamespaceCopy;
 }
 
 export type CopyNamespace = keyof NamespaceCopyMap;
@@ -131,6 +133,7 @@ const NAMESPACE_REGISTRY: {
   'ground-school': GROUND_SCHOOL_COPY,
   'legal-consent': LEGAL_CONSENT_COPY,
   'legal-pages': LEGAL_PAGES_NAMESPACE_COPY,
+  'page-faqs': PAGE_FAQS_COPY,
 };
 
 export const COPY_NAMESPACES = Object.keys(NAMESPACE_REGISTRY) as readonly CopyNamespace[];
