@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.93.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.93.0) — 2026-12-18
+
+#### Features
+
+- **blog:** publish 2 flagship 7-locale articles (Fear of Flying CBT & FAA Ground School) and sync 41-article corpus (#787) (7d49386)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.93.0).
+
 ### [v1.92.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.92.0) — 2026-12-18
 
 #### Features
