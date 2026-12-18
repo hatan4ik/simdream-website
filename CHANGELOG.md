@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.89.0](https://github.com/hatan4ik/simdream-website/compare/v1.88.3...v1.89.0) (2026-12-18)
+
+
+### Features
+
+* **experiences:** add 12 Wave 2 90m World Trios, IFR Easter-Egg charts & 2 native staging add-ons ([#772](https://github.com/hatan4ik/simdream-website/issues/772)) ([df0869d](https://github.com/hatan4ik/simdream-website/commit/df0869d0b9c94c4eb4218af3232d409303eda411))
+
 ## [1.88.3](https://github.com/hatan4ik/simdream-website/compare/v1.88.2...v1.88.3) (2026-12-18)
 
 
