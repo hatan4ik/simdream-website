@@ -7,7 +7,7 @@ Load this reference whenever auditing, drafting, or localizing aviation copy (es
 Treat every locale (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) as original copy written by an active pilot/instructor in that language — never string-by-string from Hebrew or a pivot language.
 
 - **English (`en-US`):** Match official FAA handbooks:
-  - *Pilot's Handbook of Aeronautical Knowledge* (`PHAK`, `FAA-H-8083-25B`)
+  - *Pilot's Handbook of Aeronautical Knowledge* (`PHAK`, `FAA-H-8083-25C`)
   - *Airplane Flying Handbook* (`AFH`, `FAA-H-8083-3C`)
   - *Weight and Balance Handbook* (`FAA-H-8083-1B`)
   - *Instrument Flying Handbook* (`IFH`, `FAA-H-8083-15B`)
@@ -19,7 +19,7 @@ Treat every locale (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) as original copy w
 ## 2. Protected Tokens (Never Modify)
 
 - Code identifiers, JSON/i18n keys, placeholders (`{count}`, `{price}`, `%s`, `${var}`), URLs, and file paths.
-- Regulatory & handbook citations (`14 CFR Part 61`, `14 CFR Part 91`, `FAA-H-8083-25B`, `FAA-H-8083-3C`, `FAA-H-8083-1B`, `FAA-H-8083-15B`, `FAA-H-8083-9B`, `AC 61-65H`, `FAA AIM`).
+- Regulatory & handbook citations (`14 CFR Part 61`, `14 CFR Part 91`, `FAA-H-8083-25C`, `FAA-H-8083-3C`, `FAA-H-8083-1B`, `FAA-H-8083-15B`, `FAA-H-8083-9B`, `AC 61-65H`, `FAA AIM`).
 - Established aviation acronyms (`FAA`, `ICAO`, `E6B`, `VFR`, `IFR`, `IMC`, `ADM`, `SRM`, `METAR`, `TAF`, `NOTAM`, `VOR`, `GPS`, `GL1`–`GL16`) and brand/legal names (`SimDream`, `Sim Dream LTD`).
 
 ## 3. Anti-Calque & Anti-AI-Slop Rules
@@ -52,7 +52,7 @@ Treat every locale (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) as original copy w
 ## 4. Audit Workflow
 
 1. **Detect source-language interference:** Flag any phrase whose syntax, idiom, or noun stack mirrors Hebrew (or another locale in the repo).
-2. **Verify FAA / ICAO aviation terminology:** Check every syllabus bullet, manual title, and exam term against official FAA handbook usage (`PHAK`, `AFH`, `IFH`, `AIH`, `AIM`, `14 CFR`).
+2. **Verify FAA / ICAO aviation terminology:** Check every syllabus bullet, manual title, and exam term against official FAA handbook usage (`FAA-H-8083-25C`, `FAA-H-8083-3C`, `FAA-H-8083-15B`, `FAA-H-8083-9B`, `AIM`, `14 CFR`). Per `#769`, never expose raw `PHAK` / `IFH` / `IPH` / `AFH` acronyms in customer-facing prose across any locale — write out or localize the official handbook titles instead.
 3. **Verify Hebrew orthography & agreement:** Enforce 2017 *ktiv male*, natural register, and clean spacing around mixed RTL/LTR tokens.
 4. **Verify factual parity across all 7 locales:** Confirm registry facts (e.g., for Ground School: course duration, hours, lesson count/codes, tuition, and regulatory disclaimer — always fact-locked against `lib/ground-school/*` and `lib/catalog/*`) match identically in every language without copying sentence structure.
 
