@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.94.0](https://github.com/hatan4ik/simdream-website/compare/v1.93.2...v1.94.0) (2026-12-18)
+
+
+### Features
+
+* **seo:** 7-locale commercial intent SEO, rich PageJsonLd, non-JS SSR parity, and llms.txt upgrade (PR 1/2) ([#792](https://github.com/hatan4ik/simdream-website/issues/792)) ([1b0207f](https://github.com/hatan4ik/simdream-website/commit/1b0207f076be33153cdabbfa76d36f2371004a3e))
+
 ## [1.93.2](https://github.com/hatan4ik/simdream-website/compare/v1.93.1...v1.93.2) (2026-12-18)
 
 
