@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.92.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.92.0) — 2026-12-18
+
+#### Features
+
+- **blog:** add TOC anchors, AEO quick-answer/FAQ, RSS feed, named authors, and 7-locale CTAs (#784) (dc9a158)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.92.0).
+
 ### [v1.91.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.91.0) — 2026-12-18
 
 #### Features

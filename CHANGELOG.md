@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.92.0](https://github.com/hatan4ik/simdream-website/compare/v1.91.0...v1.92.0) (2026-12-18)
+
+
+### Features
+
+* **blog:** add TOC anchors, AEO quick-answer/FAQ, RSS feed, named authors, and 7-locale CTAs ([#784](https://github.com/hatan4ik/simdream-website/issues/784)) ([dc9a158](https://github.com/hatan4ik/simdream-website/commit/dc9a15876493202f75709eaea67a235cc40299b8))
+
 ## [1.91.0](https://github.com/hatan4ik/simdream-website/compare/v1.90.0...v1.91.0) (2026-12-18)
 
 
