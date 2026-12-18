@@ -11,23 +11,32 @@ import { FACILITY_INFO } from '@/lib/config/facility-info';
  * `FACILITY_INFO`; never invent personal profiles.
  */
 
-export type BlogAuthorId = 'simdream-captains';
+export type BlogAuthorId = 'simdream-captains' | 'edan-eisenberg';
 
 interface BlogAuthor {
   id: BlogAuthorId;
   /** Byline as printed on the Hebrew article page. */
   nameHe: string;
-  /** Same byline in English, emitted as `alternateName`. */
+  /** Same byline in English, emitted as `alternateName` (or `name` on non-Hebrew posts). */
   nameEn: string;
   /** Role line under the byline (Hebrew, as printed). */
   roleHe: string;
   /** Role in English, emitted as `jobTitle` alongside the Hebrew text. */
   roleEn: string;
-  /** Public page that describes the author (the customer story page). */
+  /** Public page that describes the author. */
   url: string;
   /** Official profiles for the `Person.sameAs` array. */
   sameAs: readonly string[];
+  /** Subject-matter expertise topics for E-E-A-T `Person.knowsAbout`. */
+  knowsAbout: readonly string[];
 }
+
+const OFFICIAL_SIMDREAM_PROFILES = [
+  FACILITY_INFO.social.instagramUrl,
+  FACILITY_INFO.social.facebookUrl,
+  FACILITY_INFO.social.youtubeUrl,
+  FACILITY_INFO.googleMapsUrl,
+] as const;
 
 export const DEFAULT_BLOG_AUTHOR_ID: BlogAuthorId = 'simdream-captains';
 
@@ -39,11 +48,31 @@ export const BLOG_AUTHORS: Readonly<Record<BlogAuthorId, BlogAuthor>> = {
     roleHe: 'מרכז הדרכה והדמיית טיסה מסחרית, תל אביב',
     roleEn: 'Active airline captains and Boeing 737 simulator instructors, Tel Aviv',
     url: `${FACILITY_INFO.primaryDomain}/about`,
-    sameAs: [
-      FACILITY_INFO.social.instagramUrl,
-      FACILITY_INFO.social.facebookUrl,
-      FACILITY_INFO.social.youtubeUrl,
-      FACILITY_INFO.googleMapsUrl,
+    sameAs: OFFICIAL_SIMDREAM_PROFILES,
+    knowsAbout: [
+      'Boeing 737 MAX',
+      'Commercial Aviation Operations',
+      'Flight Simulation',
+      'Airline Pilot Assessment Preparation',
+      'Fear of Flying Coaching',
+      'Aviation Safety',
+    ],
+  },
+  'edan-eisenberg': {
+    id: 'edan-eisenberg',
+    nameHe: 'עידן א. אייזנברג (CFI / CFII / MEI)',
+    nameEn: 'Edan A. Eisenberg (CFI / CFII / MEI)',
+    roleHe: 'מדריך טיסה ראשי ללימודי קרקע FAA (PPL · IFR · CPL), סים דרים תל אביב',
+    roleEn: 'Chief FAA Ground School Instructor (PPL · IFR · CPL), Sim Dream Tel Aviv',
+    url: `${FACILITY_INFO.primaryDomain}/ground-school`,
+    sameAs: OFFICIAL_SIMDREAM_PROFILES,
+    knowsAbout: [
+      'FAA Private Pilot Ground School (PAR)',
+      'FAA Instrument Rating (IRA)',
+      'FAA Commercial Pilot Ground School (CAX)',
+      '14 CFR Parts 61 and 91',
+      'Aeronautical Decision-Making',
+      'Instrument Flight Procedures',
     ],
   },
 };

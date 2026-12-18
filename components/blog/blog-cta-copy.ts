@@ -44,6 +44,18 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       description: 'קורס ייחודי 1-על-1 בתא הטייס יחד עם קברניט מנוסה: הבנת כל רעש, תנודה ומערכת בטיחות במטוס עד לפירוק החשש.',
       buttonLabel: 'למידע על סדנת פחד טיסה',
     },
+    ground_school: {
+      badge: 'לימודי קרקע FAA',
+      title: 'מתחילים מסלול לרישיון טיס FAA בישראל? בנו בסיס תיאורטי מדויק',
+      description: 'מסלולי PPL (60 שעות), IFR (50 שעות) ו-CPL (40 שעות) בתל אביב, אונליין או משולב עם מדריך טיסה מוסמך (CFI / CFII / MEI) וסילבוס מלא.',
+      buttonLabel: 'לסילבוס ולמסלולי FAA',
+    },
+    workshops: {
+      badge: 'סדנאות CRM לארגונים',
+      title: 'מחפשים סדנת מנהלים וגיבוש צוות בתוך קוקפיט בואינג 737 MAX?',
+      description: 'אימון ניהול משאבי צוות (CRM), קבלת החלטות בלחץ ותקשורת מדויקת להנהלות וצוותים בהובלת קברניטי תעופה פעילים בתל אביב.',
+      buttonLabel: 'לפרטי סדנאות CRM',
+    },
     general_booking: {
       badge: 'חוויית פיקוד מלאה',
       title: 'הגשימו חלום: הטיסו בואינג 737 אמיתי בלב תל אביב',
@@ -75,6 +87,18 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       title: 'Want to board your next flight calm and confident?',
       description: '1-on-1 cockpit coaching with an airline captain: understand every sound, motion, and safety system until the anxiety fades.',
       buttonLabel: 'Learn about the program',
+    },
+    ground_school: {
+      badge: 'FAA Ground School',
+      title: 'Preparing for your FAA Private, Instrument, or Commercial Knowledge Test?',
+      description: 'Live ground instruction in Tel Aviv, online, or hybrid: PPL (60 hrs), IFR (50 hrs), and CPL (40 hrs) led by a certified CFI / CFII / MEI.',
+      buttonLabel: 'View FAA Ground School',
+    },
+    workshops: {
+      badge: 'Corporate Aviation CRM',
+      title: 'Looking for executive team training inside a Boeing 737 MAX cockpit?',
+      description: 'Crew Resource Management (CRM) workshops led by active airline captains in Tel Aviv: decision-making under pressure and clear crew communication.',
+      buttonLabel: 'Explore CRM Workshops',
     },
     general_booking: {
       badge: "Captain's Command",
@@ -108,6 +132,18 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       description: 'Индивидуальный сеанс в кабине с капитаном: разбор каждого звука, турбулентности и систем безопасности самолёта.',
       buttonLabel: 'Подробнее о программе',
     },
+    ground_school: {
+      badge: 'Наземная школа FAA',
+      title: 'Готовитесь к теоретическому экзамену FAA в Израиле?',
+      description: 'Курсы PPL (60 ч), IFR (50 ч) и CPL (40 ч) очно в Тель-Авиве, онлайн или гибридно под руководством сертифицированного инструктора CFI / CFII / MEI.',
+      buttonLabel: 'Смотреть курсы FAA',
+    },
+    workshops: {
+      badge: 'Корпоративные тренинги CRM',
+      title: 'Ищете управленческий тренинг в кабине Boeing 737 MAX?',
+      description: 'Воркшопы Crew Resource Management (CRM) в Тель-Авиве с действующими КВС: принятие решений под давлением и слаженность команды.',
+      buttonLabel: 'Узнать о тренингах CRM',
+    },
     general_booking: {
       badge: 'Полное управление',
       title: 'Осуществите мечту: пилотируйте Boeing 737 в Тель-Авиве',
@@ -139,6 +175,18 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       title: 'Envie d’embarquer sereinement lors de votre prochain vol ?',
       description: 'Accompagnement individuel en cockpit avec un commandant : comprenez chaque bruit, mouvement et système de sécurité.',
       buttonLabel: 'Découvrir le programme',
+    },
+    ground_school: {
+      badge: 'École au sol FAA',
+      title: 'Préparez votre examen théorique FAA (PPL, IFR ou CPL) depuis Israël',
+      description: 'Cours en direct à Tel-Aviv, en ligne ou hybrides : PPL (60 h), IFR (50 h) et CPL (40 h) encadrés par un instructeur certifié CFI / CFII / MEI.',
+      buttonLabel: 'Voir l’école au sol FAA',
+    },
+    workshops: {
+      badge: 'Ateliers CRM Entreprises',
+      title: 'Formez vos équipes dirigeantes dans un cockpit Boeing 737 MAX',
+      description: 'Ateliers Crew Resource Management (CRM) animés par des commandants de ligne à Tel-Aviv : prise de décision sous pression et communication d’équipage.',
+      buttonLabel: 'Découvrir les ateliers CRM',
     },
     general_booking: {
       badge: 'Aux commandes',
@@ -172,6 +220,18 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       description: 'Sesión individual en cabina con un comandante experimentado: comprende cada sonido, vibración y sistema de seguridad.',
       buttonLabel: 'Ver el programa',
     },
+    ground_school: {
+      badge: 'Escuela de tierra FAA',
+      title: '¿Preparas el examen teórico FAA (PPL, IFR o CPL) desde Israel?',
+      description: 'Clases en directo en Tel Aviv, online o en formato híbrido: PPL (60 h), IFR (50 h) y CPL (40 h) con instructor certificado CFI / CFII / MEI.',
+      buttonLabel: 'Ver programas FAA',
+    },
+    workshops: {
+      badge: 'Talleres CRM Corporativos',
+      title: '¿Buscas formación directiva dentro de una cabina Boeing 737 MAX?',
+      description: 'Talleres de Crew Resource Management (CRM) dirigidos por comandantes en activo en Tel Aviv: toma de decisiones bajo presión y comunicación clara.',
+      buttonLabel: 'Explorar talleres CRM',
+    },
     general_booking: {
       badge: 'Mando Completo',
       title: 'Pilota una cabina real de Boeing 737 en Tel Aviv',
@@ -204,6 +264,18 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       description: 'جلسة فردية في قمرة القيادة مع قبطان خبير لفهم كل صوت وحركة ونظام أمان في الطائرة حتى يزول القلق.',
       buttonLabel: 'تعرّف على البرنامج',
     },
+    ground_school: {
+      badge: 'المدرسة الأرضية FAA',
+      title: 'هل تستعد لاختبار FAA النظري (PPL أو IFR أو CPL) من إسرائيل؟',
+      description: 'دورات مباشرة في تل أبيب أو عبر الإنترنت أو بنظام هجين: PPL (60 ساعة) وIFR (50 ساعة) وCPL (40 ساعة) بإشراف مدرب معتمد CFI / CFII / MEI.',
+      buttonLabel: 'استكشف برامج FAA',
+    },
+    workshops: {
+      badge: 'ورش عمل CRM للشركات',
+      title: 'هل تبحث عن تدريب قيادي لفريقك داخل قمرة بوينغ 737 MAX؟',
+      description: 'ورش إدارة موارد الطاقم (CRM) بقيادة قباطنة طيران فعليين في تل أبيب لاتخاذ القرار تحت الضغط وتعزيز التواصل الجماعي.',
+      buttonLabel: 'استكشف ورش CRM',
+    },
     general_booking: {
       badge: 'قيادة كاملة',
       title: 'حقّق الحلم: قُد قمرة بوينغ 737 حقيقية في تل أبيب',
@@ -235,6 +307,18 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       title: 'Möchten Sie Ihren nächsten Flug ruhig und sicher antreten?',
       description: 'Persönliches 1-zu-1-Cockpit-Coaching mit einem erfahrenen Kapitän: jedes Geräusch und jedes Sicherheitssystem verständlich erklärt.',
       buttonLabel: 'Mehr zum Programm',
+    },
+    ground_school: {
+      badge: 'FAA-Bodenschule',
+      title: 'Bereiten Sie sich auf den FAA Knowledge Test (PPL, IFR oder CPL) vor?',
+      description: 'Live-Theorieunterricht in Tel Aviv, online oder hybrid: PPL (60 Std.), IFR (50 Std.) und CPL (40 Std.) mit zertifiziertem CFI / CFII / MEI.',
+      buttonLabel: 'FAA-Kurse ansehen',
+    },
+    workshops: {
+      badge: 'CRM-Workshops für Unternehmen',
+      title: 'Suchen Sie Führungskräftetraining im Boeing-737-MAX-Cockpit?',
+      description: 'Crew-Resource-Management-Workshops (CRM) mit aktiven Linienkapitänen in Tel Aviv für klare Kommunikation und Entscheidungen unter Druck.',
+      buttonLabel: 'CRM-Workshops entdecken',
     },
     general_booking: {
       badge: 'Volles Kommando',

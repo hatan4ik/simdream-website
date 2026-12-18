@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Plane, Award, Gift, Compass, HeartPulse, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Plane, Award, Gift, Compass, HeartPulse, GraduationCap, Users, ArrowLeft, ArrowRight } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 import { buttonClassName } from '@/components/ui/Button';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
@@ -43,6 +43,16 @@ const CTA_META: Record<BlogCtaTarget, CtaMeta> = {
     href: '/fear-of-flying',
     icon: HeartPulse,
     accentColor: 'border-emerald-500/30 text-emerald-400',
+  },
+  ground_school: {
+    href: '/ground-school',
+    icon: GraduationCap,
+    accentColor: 'border-sky-500/30 text-sky-400',
+  },
+  workshops: {
+    href: '/workshops',
+    icon: Users,
+    accentColor: 'border-amber-500/30 text-amber-400',
   },
   general_booking: {
     href: '/book?package=captains-command-60',

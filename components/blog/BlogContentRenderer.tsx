@@ -1,20 +1,42 @@
 import React from 'react';
 import type { BlogContentNode } from '@/lib/data/blog-categories';
 
+interface BlogHeadingAnchor {
+  id: string;
+  text: string;
+}
+
+/** Deterministic anchor IDs for level-2 headings, shared by the SSR Table of Contents and article `<h2>` elements. */
+export function extractBlogHeadings(nodes: readonly BlogContentNode[]): BlogHeadingAnchor[] {
+  const headings: BlogHeadingAnchor[] = [];
+  let sectionIndex = 0;
+  for (const node of nodes) {
+    if (node.type === 'heading' && node.level === 2 && node.text.trim()) {
+      sectionIndex += 1;
+      headings.push({ id: `section-${sectionIndex}`, text: node.text.trim() });
+    }
+  }
+  return headings;
+}
+
 interface BlogContentRendererProps {
   nodes: readonly BlogContentNode[];
 }
 
 export function BlogContentRenderer({ nodes }: BlogContentRendererProps) {
+  let sectionIndex = 0;
+
   return (
     <div className="space-y-6 text-slate-200 leading-relaxed font-sans">
       {nodes.map((node, index) => {
         if (node.type === 'heading') {
           if (node.level === 2) {
+            sectionIndex += 1;
             return (
               <h2
                 key={`h2-${index}`}
-                className="text-xl sm:text-2xl font-bold text-white mt-10 mb-4 pt-4 border-t border-slate-800/80 flex items-center gap-2"
+                id={`section-${sectionIndex}`}
+                className="scroll-mt-24 text-xl sm:text-2xl font-bold text-white mt-10 mb-4 pt-4 border-t border-slate-800/80 flex items-center gap-2"
               >
                 <span className="w-1.5 h-6 rounded-full bg-sky-500 shrink-0 inline-block" />
                 <span>{node.text}</span>

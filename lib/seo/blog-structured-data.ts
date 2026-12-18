@@ -44,15 +44,6 @@ export function blogPostCanonicalUrl(
   return siteUrl(BASE_URL, blogPostPath(post.shortSlug || post.slug, lang));
 }
 
-const AUTHOR_KNOWS_ABOUT = [
-  'Boeing 737 MAX',
-  'Commercial Aviation Operations',
-  'Flight Simulation',
-  'Airline Pilot Assessment Preparation',
-  'Fear of Flying Coaching',
-  'Aviation Safety',
-] as const;
-
 const BLOG_CATEGORY_SECTION_EN: Record<BlogPost['category'], string> = {
   airline_prep: 'Airline Interview & Assessment Preparation',
   cockpit_skills: 'Boeing 737 Cockpit Skills & Procedures',
@@ -74,17 +65,18 @@ function countBlogPostWords(nodes: BlogPost['contentNodes']): number {
 }
 
 /** `Person` entity for the post's byline; `sameAs` lists only official Sim Dream profiles. */
-function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId'>) {
+function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId' | 'language'>) {
   const author = getBlogAuthor(post.authorId);
+  const isHebrew = resolveLang(post.language) === 'he';
   return {
     '@type': 'Person',
     '@id': `${author.url}#${author.id}`,
-    name: author.nameHe,
-    alternateName: author.nameEn,
+    name: isHebrew ? author.nameHe : author.nameEn,
+    alternateName: isHebrew ? author.nameEn : author.nameHe,
     jobTitle: author.roleEn,
-    description: author.roleHe,
+    description: isHebrew ? author.roleHe : author.roleEn,
     url: author.url,
-    knowsAbout: [...AUTHOR_KNOWS_ABOUT],
+    knowsAbout: [...author.knowsAbout],
     sameAs: [...author.sameAs],
     worksFor: {
       '@type': 'Organization',
@@ -131,6 +123,26 @@ export function buildBlogPostingJsonLd(post: BlogPost) {
         url: `${BASE_URL}/brand/simdream-logo.png`,
       },
     },
+  };
+}
+
+/** `FAQPage` JSON-LD emitted strictly beside a visible FAQ block on the article page. */
+export function buildBlogFaqJsonLd(post: Pick<BlogPost, 'faq' | 'language'>) {
+  const items = post.faq?.filter((item) => item.question.trim() && item.answer.trim()) ?? [];
+  if (items.length === 0) return null;
+  const lang = resolveLang(post.language);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    inLanguage: BLOG_LANGUAGE_LOCALES[lang],
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.question.trim(),
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer.trim(),
+      },
+    })),
   };
 }
 
