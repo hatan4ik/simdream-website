@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.93.2](https://github.com/hatan4ik/simdream-website/compare/v1.93.1...v1.93.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **checkout:** unify language, coupon URL, member name, birthDate, and Cart V2 prefill inheritance ([#791](https://github.com/hatan4ik/simdream-website/issues/791)) ([42af009](https://github.com/hatan4ik/simdream-website/commit/42af0097b77ebe9d8414cff5f7780f013b91badf))
+
 ## [1.93.1](https://github.com/hatan4ik/simdream-website/compare/v1.93.0...v1.93.1) (2026-12-18)
 
 
