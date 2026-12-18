@@ -122,7 +122,7 @@ export function GroundSchoolInquiryCard({ copy, courseId = 'ppl' }: GroundSchool
           <p className="mt-3 max-w-md leading-7 text-slate-300">{copy.formSuccessDescription}</p>
         </div>
       ) : (
-        <form onSubmit={submit} className="min-w-0 space-y-4" aria-describedby={`${fieldId}-privacy`}>
+        <form onSubmit={submit} className="min-w-0 space-y-4" aria-labelledby="ground-school-request" aria-describedby={`${fieldId}-privacy`}>
           <GroundSchoolStudentFields fieldId={fieldId} copy={copy} values={form} onChange={updateStudent} />
 
           <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-focus`}>
@@ -169,7 +169,7 @@ export function GroundSchoolInquiryCard({ copy, courseId = 'ppl' }: GroundSchool
             </p>
           )}
 
-          <Button type="submit" variant="secondary" size="lg" isLoading={isSubmitting} className="w-full" disabled={!form.consent}>
+          <Button type="submit" variant="secondary" size="lg" isLoading={isSubmitting} className="w-full">
             <Send className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
             {isSubmitting ? copy.formSubmitting : copy.formSubmit}
           </Button>

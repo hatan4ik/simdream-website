@@ -138,6 +138,36 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoadingLanguage, setIsLoadingLanguage] = useState(false);
+  const urlHydratedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get('category');
+    if (cat && BLOG_CATEGORIES.some((entry) => entry.id === cat)) {
+      setSelectedCategory(cat as BlogCategory);
+    }
+    const q = params.get('q');
+    if (q) setSearchQuery(q);
+    urlHydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!urlHydratedRef.current || typeof window === 'undefined') return;
+    const syncUrl = () => {
+      const url = new URL(window.location.href);
+      if (selectedCategory === 'all') url.searchParams.delete('category');
+      else url.searchParams.set('category', selectedCategory);
+      const q = searchQuery.trim();
+      if (!q) url.searchParams.delete('q');
+      else url.searchParams.set('q', q);
+      const next = `${url.pathname}${url.search}${url.hash}`;
+      const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (next !== current) window.history.replaceState(window.history.state, '', next);
+    };
+    const timer = window.setTimeout(syncUrl, searchQuery ? 250 : 0);
+    return () => window.clearTimeout(timer);
+  }, [selectedCategory, searchQuery]);
 
   const lang = language || initialLanguage || 'he';
   const isRTL = lang === 'he' || lang === 'ar';
@@ -250,6 +280,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
           >
             <button
               type="button"
+              aria-pressed={selectedCategory === 'all'}
               onClick={() => setSelectedCategory('all')}
               className={`snap-start px-4 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 ${
                 selectedCategory === 'all'
@@ -267,6 +298,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
                 <button
                   key={cat.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`snap-start px-3.5 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 ${
                     active

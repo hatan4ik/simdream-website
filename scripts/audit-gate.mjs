@@ -24,7 +24,10 @@ const BLOCKING = new Set(['high', 'critical']);
 export function mergeAuditReports(targets) {
   const vulnerabilities = {};
   for (const { label, report } of targets) {
-    for (const [name, vulnerability] of Object.entries(report.vulnerabilities ?? {})) {
+    if (!report || typeof report !== 'object' || report.error || !report.vulnerabilities || typeof report.vulnerabilities !== 'object') {
+      throw new Error(`npm audit (${label}) failed: ${report?.error?.summary || report?.message || 'missing vulnerabilities object'}`);
+    }
+    for (const [name, vulnerability] of Object.entries(report.vulnerabilities)) {
       const via = (vulnerability.via ?? []).map((entry) =>
         typeof entry === 'object' && entry.url
           ? { ...entry, name: label === 'root' ? entry.name : `${label}:${entry.name}` }

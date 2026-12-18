@@ -77,7 +77,8 @@ export function DispatchInquiryForm() {
                 value={formData.email}
                 onChange={(e) => updateFormData('email', e.target.value)}
                 placeholder={t.contact.formEmailPlaceholder}
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
+                dir="ltr"
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
               />
             </div>
 

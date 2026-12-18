@@ -221,7 +221,10 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
                       data-button-variant="primary"
                       className={buttonClassName('primary', 'md', 'w-full min-h-[44px]')}
                     >
-                      <span className="tabular-nums">{copy.bookTrioCta(trioOffer.totalMinutes, formatCurrency(trioOffer.totalIls))}</span>
+                      <span className="tabular-nums">
+                        {copy.bookTrioCta(trioOffer.totalMinutes, formatCurrency(trioOffer.totalIls))}
+                        <span className="sr-only"> — {text.title}</span>
+                      </span>
                       <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
                     </Link>
                   ) : (
@@ -231,7 +234,10 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
                       data-button-variant="outline"
                       className={buttonClassName('outline', 'md', 'w-full min-h-[44px]')}
                     >
-                      <span>{copy.requestRouteCta}</span>
+                      <span>
+                        {copy.requestRouteCta}
+                        <span className="sr-only"> — {text.title}</span>
+                      </span>
                       <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
                     </Link>
                   )}
@@ -284,14 +290,20 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
                       data-button-variant="primary"
                       className={buttonClassName('primary', 'md', 'w-full min-h-[44px]')}
                     >
-                      <span>{t.experiences.bookThisFlight}</span>
+                      <span>
+                        {t.experiences.bookThisFlight}
+                        <span className="sr-only"> — {text.title}</span>
+                      </span>
                       <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
                     </Link>
                     <Link
                       href={localHref(adventureInquiryHref(adventure.id))}
                       className="text-xs text-slate-400 hover:text-amber-300 text-center block underline"
                     >
-                      <span>{copy.askCaptainCta}</span>
+                      <span>
+                        {copy.askCaptainCta}
+                        <span className="sr-only"> — {text.title}</span>
+                      </span>
                     </Link>
                   </div>
                 </Card>

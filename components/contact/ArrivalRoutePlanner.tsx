@@ -80,13 +80,14 @@ export function ArrivalRoutePlanner() {
           <span className="block text-xs text-slate-400 font-semibold">
             {c.choosePreset}
           </span>
-          <div className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label={c.choosePreset} className="flex flex-wrap gap-1.5">
             {ROUTE_ORIGIN_PRESETS.map((preset) => {
               const isSelected = selectedPresetId === preset.id && !hasCustomOrigin;
               return (
                 <button
                   key={preset.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => {
                     setSelectedPresetId(preset.id);
                     setCustomOrigin('');
@@ -120,7 +121,7 @@ export function ArrivalRoutePlanner() {
         </div>
 
         {/* Travel Mode Switcher */}
-        <div className="grid grid-cols-3 gap-2">
+        <div role="group" aria-label={t.contact.directionsTitle} className="grid grid-cols-3 gap-2">
           {(
             [
               {
@@ -146,6 +147,7 @@ export function ArrivalRoutePlanner() {
               <button
                 key={mode.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setTravelMode(mode.id)}
                 className={`p-2.5 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-colors ${
                   active

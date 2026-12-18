@@ -45,6 +45,15 @@ export function ExperiencesView({
     setSelectedCategory(resolvedUrlCategory);
   }, [resolvedUrlCategory]);
 
+  const selectCategory = (next: string) => {
+    setSelectedCategory(next);
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (next === 'all') url.searchParams.delete('category');
+    else url.searchParams.set('category', next);
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  };
+
   const categories = [
     { id: 'all', label: t.experiences.all },
     { id: 'recreational', label: t.experiences.recreational },
@@ -98,7 +107,7 @@ export function ExperiencesView({
             key={cat.id}
             type="button"
             aria-pressed={selectedCategory === cat.id}
-            onClick={() => setSelectedCategory(cat.id)}
+            onClick={() => selectCategory(cat.id)}
             className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors min-h-[44px] touch-manipulation cursor-pointer ${
               selectedCategory === cat.id
                 ? 'bg-sky-700 text-white'
@@ -194,7 +203,10 @@ export function ExperiencesView({
                     'w-full justify-between min-h-[44px]'
                   )}
                 >
-                  <span>{t.experiences.bookThisFlight}</span>
+                  <span>
+                    {t.experiences.bookThisFlight}
+                    <span className="sr-only"> — {pkg.title}</span>
+                  </span>
                   <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
                 </Link>
               </div>

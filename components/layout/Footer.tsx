@@ -90,7 +90,7 @@ export function Footer() {
             <div className="pt-2 flex items-center gap-2 flex-wrap">
               <UiThemeSwitcher variant="compact" />
               <CockpitToneSwitcher variant="compact" />
-              <LanguageSelector />
+              <LanguageSelector placement="up" />
             </div>
           </div>
 

@@ -34,7 +34,7 @@ export function UserMenu({ menu }: { menu: NavbarUserMenu }) {
             {memberName}
           </span>
         )}
-        <span className="sr-only">{user ? memberName : t.nav.pilotLogin}</span>
+        <span className={user ? 'sr-only lg:hidden' : 'sr-only'}>{user ? memberName : t.nav.pilotLogin}</span>
       </button>
 
       {menu.open && (

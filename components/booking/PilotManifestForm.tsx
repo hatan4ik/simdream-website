@@ -157,7 +157,7 @@ export function PilotManifestForm({
   return (
     <div className="lg:col-span-7 space-y-6">
       <div className="space-y-1 border-b border-slate-800 pb-4">
-        <h1 className="text-2xl font-bold text-white">{t.booking.step4Title}</h1>
+        <h1 tabIndex={-1} className="text-2xl font-bold text-white focus:outline-none">{t.booking.step4Title}</h1>
         <p className="text-xs text-slate-400">{t.booking.step4Subtitle}</p>
       </div>
 

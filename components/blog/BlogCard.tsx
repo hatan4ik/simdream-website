@@ -123,7 +123,7 @@ export function BlogCard({ post, featured = false, useIconSprite = false }: Blog
             </div>
 
             <h2 className="text-2xl sm:text-3xl font-bold text-white group-hover:text-sky-400 transition-colors leading-tight mb-3">
-              <Link href={postUrl} className="focus:outline-none focus:underline">
+              <Link href={postUrl} className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:underline">
                 {post.title}
               </Link>
             </h2>

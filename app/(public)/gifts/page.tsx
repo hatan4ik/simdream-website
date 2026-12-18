@@ -370,7 +370,7 @@ export default function GiftVouchersPage() {
             onClose={() => setInfoPackage(null)}
             onSelect={(pkg) => handleSelectCertificateTier(giftCertificateAmount(pkg))}
             overlayClassName="bg-slate-950/80 backdrop-blur-md items-center justify-center p-4 px-safe-area-4 pb-safe-area-4 animate-in fade-in"
-            panelClassName="relative max-w-2xl w-full rounded-2xl border border-sky-500/40 bg-slate-900 shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto text-start"
+            panelClassName="relative max-w-2xl w-full rounded-2xl border border-sky-500/40 bg-slate-900 shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90dvh] overflow-y-auto overscroll-contain text-start"
             selectButtonClassName="w-full sm:w-auto"
           />
         )}

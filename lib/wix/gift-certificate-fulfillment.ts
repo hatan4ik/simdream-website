@@ -130,12 +130,13 @@ export async function fulfillGiftCertificateOrderPaid(
       const deterministicId = `giftcert_${event.orderId}_${lineIdx}_${unitIdx}`;
       const existing = existingById.get(deterministicId);
       if (existing) {
+        const existingStatus = String(existing.data.status ?? '').toUpperCase();
         const existingCode = String(existing.data.code ?? '').trim();
         const existingNotes = String(existing.data.notes ?? '');
         const existingCouponId = parseLedgerNoteTag(existingNotes, 'couponId') ?? '';
         const existingExpiresAt = parseLedgerNoteTag(existingNotes, 'expiresAt') ?? '';
         let emailDelivered = false;
-        if (existingCode && parseLedgerNoteTag(existingNotes, 'emailSent') !== '1') {
+        if (existingStatus === 'ISSUED' && existingCode && parseLedgerNoteTag(existingNotes, 'emailSent') !== '1') {
           const emailResult = await dispatchBoardingPass(existingCode, packageId, pkg, existingExpiresAt);
           emailDelivered = isDirectToRecipient ? emailResult.recipientDelivered : emailResult.senderDelivered;
           if (emailDelivered) {
@@ -146,7 +147,7 @@ export async function fulfillGiftCertificateOrderPaid(
               instrumentKind: 'GIFT_CERTIFICATE',
               status: 'ISSUED',
               orderId: event.orderId,
-              notes: `${existingNotes}${existingNotes ? ';' : ''}emailSent:1`,
+              notes: 'emailSent:1',
             });
           }
         }
@@ -257,7 +258,7 @@ export async function revokeGiftCertificateOrderReversed(
       status: 'REVERSED',
       orderId: event.orderId,
       reversedAt: now.toISOString(),
-      notes: `${notes}${notes ? ';' : ''}revokedByOrderReversal`,
+      notes: 'revokedByOrderReversal',
     });
     if (!saved) {
       throw new WixUpstreamError('Failed to persist Gift Certificate reversal in ledger.', 503);

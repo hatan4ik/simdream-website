@@ -183,7 +183,7 @@ export function GroundSchoolCheckoutCard({
         </p>
       </div>
 
-      <form onSubmit={submitCheckout} className="min-w-0 space-y-4">
+      <form onSubmit={submitCheckout} className="min-w-0 space-y-4" aria-labelledby="ground-school-checkout">
         <GroundSchoolStudentFields fieldId={fieldId} copy={copy} values={form} onChange={update} />
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">

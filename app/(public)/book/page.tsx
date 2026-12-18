@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
@@ -49,6 +49,16 @@ function BookContent() {
   const schedule = useBookingSchedule({ selectedPackage: selection.selectedPackage, requiredMissionMinutes: selection.requiredMissionMinutes, selectedAddonIds: selection.selectedAddons });
   const { selectedDate, selectedSlot } = schedule;
   const { currentStep, setCurrentStep } = useBookingStep(isNoiseFreeBooking);
+  const stepContainerRef = useRef<HTMLDivElement>(null);
+  const prevStepRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!schedule.browserIsraelToday || bookingViewMode !== 'wizard') return;
+    if (prevStepRef.current !== null && prevStepRef.current !== currentStep) {
+      stepContainerRef.current?.querySelector<HTMLHeadingElement>('h1')?.focus({ preventScroll: false });
+    }
+    prevStepRef.current = currentStep;
+  }, [currentStep, bookingViewMode, schedule.browserIsraelToday]);
 
   const manifestInput = { activePackage, selectedSlot, selectedAddons, scopedAddons: selection.scopedAddons };
   const { basePriceIls, subtotalIls, upgradePromo } = useBookingManifest(manifestInput, 0);
@@ -192,6 +202,7 @@ function BookContent() {
         <>
           <BookingStepper isNoiseFreeBooking={skipAddonsStep} currentStep={currentStep} onSelectStep={setCurrentStep} />
 
+          <div ref={stepContainerRef}>
           {currentStep === STEP_DATE_SLOT && (
             <DateSlotStep
               schedule={schedule}
@@ -253,6 +264,7 @@ function BookContent() {
               onBack={() => setCurrentStep(stepBeforePilot(skipAddonsStep))}
             />
           )}
+          </div>
         </>
       )}
     </div>

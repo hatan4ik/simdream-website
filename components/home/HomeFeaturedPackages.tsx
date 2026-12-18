@@ -118,7 +118,10 @@ export function HomeFeaturedPackages() {
                     data-ui-control="button"
                     data-button-variant={isFlagship ? 'primary' : 'outline'}
                   >
-                    <span>{t.experiences.bookThisFlight}</span>
+                    <span>
+                      {t.experiences.bookThisFlight}
+                      <span className="sr-only"> — {pkg.title}</span>
+                    </span>
                     <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
                   </Link>
                 </div>

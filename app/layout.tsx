@@ -7,6 +7,7 @@ import { AuthProvider } from '@/lib/auth/auth-context';
 import { LanguageProvider } from '@/lib/i18n/language-context';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
 import { DEFAULT_LANGUAGE, languageDirection } from '@/lib/i18n/language-preference';
+import type { Language } from '@/lib/i18n/languages';
 import { languagePreferenceBootstrap } from '@/lib/i18n/language-bootstrap';
 import { isSecondaryWixLanguage } from '@/lib/i18n/locale-routing';
 import { LiveMetarBar } from '@/components/layout/LiveMetarBar';
@@ -45,6 +46,16 @@ export const viewport: Viewport = {
   colorScheme: 'light',
 };
 
+const LOCALE_FONT_PRELOADS: Readonly<Record<Language, readonly string[]>> = {
+  he: ['/fonts/heebo-var-hebrew.woff2', '/fonts/rubik-var-hebrew.woff2'],
+  ar: ['/fonts/rubik-var-arabic.woff2'],
+  ru: ['/fonts/rubik-var-cyrillic.woff2'],
+  en: ['/fonts/heebo-var-latin.woff2', '/fonts/rubik-var-latin.woff2'],
+  fr: ['/fonts/heebo-var-latin.woff2', '/fonts/rubik-var-latin.woff2'],
+  es: ['/fonts/heebo-var-latin.woff2', '/fonts/rubik-var-latin.woff2'],
+  de: ['/fonts/heebo-var-latin.woff2', '/fonts/rubik-var-latin.woff2'],
+};
+
 function isWixHostedPreview(host: string | null): boolean {
   return Boolean(host && host.split(':', 1)[0].toLowerCase().endsWith('.wix-site-host.com'));
 }
@@ -75,6 +86,9 @@ export default async function RootLayout({
     <html lang={initialLanguage} dir={languageDirection(initialLanguage)} data-ui="brand" className="scroll-smooth" suppressHydrationWarning>
       <head>
         <meta name="text-scale" content="scale" />
+        {LOCALE_FONT_PRELOADS[initialLanguage].map((href) => (
+          <link key={href} rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href={href} />
+        ))}
         <StructuredDataJsonLd nonce={nonce} language={initialLanguage} />
         {noIndexPreview && (
           <>
