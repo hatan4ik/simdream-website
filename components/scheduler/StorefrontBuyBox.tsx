@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { ShoppingCart, X } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import { CheckoutSubmit } from '@/components/booking/CheckoutSubmit';
+import { ManifestLineItems } from '@/components/booking/ManifestLineItems';
 import { PilotManifestForm } from '@/components/booking/PilotManifestForm';
 import { PromoBanner } from '@/components/booking/PromoBanner';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
@@ -156,88 +157,41 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
         </div>
 
         {/* INTERACTIVE ITEMIZED CART BREAKDOWN */}
-        <div className="space-y-2 pt-1 border-t border-slate-800 text-xs">
-          <div className="text-xs text-slate-400 font-medium">
-            {expressCopy.selectedManifest(1 + manifest.selectedAddonItems.length)}
-          </div>
-
-          <div className="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-            <div className="min-w-0">
-              <div className="font-semibold text-white leading-snug break-words">{effectiveIdentity.name}</div>
-              <div className="text-xs font-mono tabular-nums text-sky-400">
-                <bdi dir="ltr">{stepCopy.minutesShort(effectiveMinutes)}</bdi>
-              </div>
-            </div>
-            <bdi dir="ltr" className="font-mono font-semibold tabular-nums text-white shrink-0">
-              {formatCurrency(
-                manifest.upgradePromo?.isPromoActive
-                  ? manifest.upgradePromo.effectiveTierPriceIls
-                  : basePriceIls
-              )}
-            </bdi>
-          </div>
-
-          {manifest.selectedAddonItems.map((item) => {
-            const isBundled = Boolean(
+        <ManifestLineItems
+          compact
+          heading={expressCopy.selectedManifest(1 + manifest.selectedAddonItems.length)}
+          missionTitle={effectiveIdentity.name}
+          tierDurationLabel={stepCopy.minutesShort(effectiveMinutes)}
+          tierPriceIls={
+            manifest.upgradePromo?.isPromoActive
+              ? manifest.upgradePromo.effectiveTierPriceIls
+              : basePriceIls
+          }
+          items={manifest.selectedAddonItems.map((item) => ({
+            id: item.addon.id,
+            name: item.addon.name,
+            durationMinutes: item.durationMinutes,
+            priceIls: item.priceIls,
+            isBundled: Boolean(
               manifest.upgradePromo?.isPromoActive &&
                 manifest.upgradePromo.bundledMissionAddonIds.includes(item.addon.id)
-            );
-            const bundledMinutes = manifest.upgradePromo?.effectiveDurationMinutes ?? totalDurationMinutes;
-            return (
-              <div
-                key={item.addon.id}
-                className="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-sky-950/20 border border-sky-500/30"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-slate-200 leading-snug break-words">+ {item.addon.name}</div>
-                  <div className="text-xs text-sky-300">
-                    {isBundled
-                      ? stepCopy.includedInTier(bundledMinutes)
-                      : item.durationMinutes > 0
-                        ? expressCopy.addonFlightTime(item.durationMinutes)
-                        : expressCopy.sessionUpgrade}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {isBundled ? (
-                    <span className="flex items-center gap-1.5 font-mono tabular-nums">
-                      <bdi dir="ltr" className="line-through text-slate-400 text-xs">
-                        {formatCurrency(item.priceIls)}
-                      </bdi>
-                      <span className="font-bold text-emerald-400">{promoCopy.includedInPromo}</span>
-                    </span>
-                  ) : (
-                    <bdi dir="ltr" className="font-mono font-semibold tabular-nums text-emerald-400">
-                      +{formatCurrency(item.priceIls)}
-                    </bdi>
-                  )}
-                  <button
-                    type="button"
-                    data-remove-addon={item.addon.id}
-                    onClick={() => onToggleAddon(item.addon.id)}
-                    aria-label={expressCopy.removeAddonAria(item.addon.name)}
-                    className="min-h-8 min-w-8 inline-flex items-center justify-center rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
-                  >
-                    <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-
-          {voucherDiscount > 0 && (
-            <div className="flex justify-between gap-2 text-emerald-400 font-semibold pt-1">
-              <span>
-                {voucher?.appliedCodeLabel ?? t.booking.voucherDiscount} (
-                <bdi dir="ltr">{voucher?.appliedCodeDisplay || voucherCode}</bdi>)
-              </span>
-              <bdi dir="ltr" className="font-mono tabular-nums shrink-0">
-                -{formatCurrency(voucherDiscount)}
-              </bdi>
-            </div>
+            ),
+          }))}
+          bundledBadgeLabel={stepCopy.includedInTier(
+            manifest.upgradePromo?.effectiveDurationMinutes ?? totalDurationMinutes
           )}
-          {extraDiscountLines}
-        </div>
+          includedInPromoLabel={promoCopy.includedInPromo}
+          formatAddonDuration={expressCopy.addonFlightTime}
+          sessionUpgradeLabel={expressCopy.sessionUpgrade}
+          onRemoveAddon={onToggleAddon}
+          formatRemoveAddonAria={expressCopy.removeAddonAria}
+          discount={{
+            amountIls: voucherDiscount,
+            label: voucher?.appliedCodeLabel ?? t.booking.voucherDiscount,
+            code: voucher?.appliedCodeDisplay || voucherCode,
+          }}
+          extraDiscountLines={extraDiscountLines}
+        />
 
         {/* EXPRESS PILOT DETAILS FORM (SHARED WITH WIZARD) */}
         <PilotManifestForm

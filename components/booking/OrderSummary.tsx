@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { X } from 'lucide-react';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation } from '@/types';
 import { Badge } from '@/components/ui/Badge';
 import { formatBookingTemplate } from '@/lib/booking/client';
@@ -9,6 +8,7 @@ import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { ManifestLineItems, type ManifestLineItemEntry } from './ManifestLineItems';
 import { PromoBanner } from './PromoBanner';
 
 interface OrderSummaryProps {
@@ -114,89 +114,33 @@ export function OrderSummary({
         </div>
       </div>
 
-      <div className="space-y-2.5 pt-4 border-t border-slate-800 text-xs">
-        <div className="flex items-center justify-between gap-2 text-slate-200">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="truncate font-semibold">{missionTitle}</span>
-            <bdi
-              dir="ltr"
-              className="text-xs font-mono tabular-nums text-sky-400 px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/20 shrink-0"
-            >
-              {tierDisplayDuration} {t.booking.minutesShort}
-            </bdi>
-          </div>
-          <span className="font-mono font-semibold tabular-nums shrink-0">{formatCurrency(tierDisplayPrice)}</span>
-        </div>
-
-        {selectedAddonIds.map((addonId) => {
+      <ManifestLineItems
+        missionTitle={missionTitle}
+        tierDurationLabel={`${tierDisplayDuration} ${t.booking.minutesShort}`}
+        tierPriceIls={tierDisplayPrice}
+        items={selectedAddonIds.flatMap((addonId): ManifestLineItemEntry[] => {
           const addon = addons.find((a) => a.id === addonId);
-          if (!addon) return null;
-          const addonMin = addon.durationMinutes || 0;
-          const isBundled = Boolean(isPromoActive && upgradePromo?.bundledMissionAddonIds.includes(addonId));
-          return (
-            <div key={addonId} className="flex items-start justify-between gap-2 text-slate-300">
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                <span className="leading-snug">+ {addon.name}</span>
-                {isBundled ? (
-                  <span className="text-[10px] font-mono font-bold text-emerald-300 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 shrink-0">
-                    {stepCopy.includedInTier(tierDisplayDuration)}
-                  </span>
-                ) : addonMin > 0 ? (
-                  <span className="text-xs font-mono font-semibold tabular-nums text-sky-300 px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 shrink-0">
-                    +{addonMin} {t.booking.minutesShort}
-                  </span>
-                ) : null}
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {isBundled ? (
-                  <>
-                    <span className="font-mono tabular-nums line-through text-slate-400 text-xs">
-                      {formatCurrency(addon.priceIls)}
-                    </span>
-                    <span className="font-mono text-emerald-400 font-semibold">
-                      {promoCopy.includedInPromo}
-                    </span>
-                  </>
-                ) : (
-                  <span className="font-mono tabular-nums text-emerald-400 font-semibold">
-                    {formatCurrency(addon.priceIls)}
-                  </span>
-                )}
-                {onRemoveAddon && (
-                  <button
-                    type="button"
-                    onClick={() => onRemoveAddon(addonId)}
-                    aria-label={formatBookingTemplate(t.booking.removeAddonAria, { name: addon.name })}
-                    className="inline-flex min-h-6 min-w-6 items-center justify-center p-1.5 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                  >
-                    <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
-          );
+          if (!addon) return [];
+          return [
+            {
+              id: addon.id,
+              name: addon.name,
+              durationMinutes: addon.durationMinutes || 0,
+              priceIls: addon.priceIls,
+              isBundled: Boolean(isPromoActive && upgradePromo?.bundledMissionAddonIds.includes(addonId)),
+            },
+          ];
         })}
-
-        {onOpenAddons && (
-          <button
-            type="button"
-            data-open-optional-addons
-            onClick={onOpenAddons}
-            className="w-full text-start text-[11px] font-semibold text-sky-400 hover:text-sky-300 underline-offset-2 hover:underline pt-1 cursor-pointer"
-          >
-            {stepCopy.addMoreUpgradesCta}
-          </button>
-        )}
-
-        {discount.amountIls > 0 && (
-          <div className="flex justify-between text-emerald-400 font-semibold">
-            <span>{discount.label} ({discount.code})</span>
-            <span className="font-mono tabular-nums">-{formatCurrency(discount.amountIls)}</span>
-          </div>
-        )}
-
-        {extraDiscountLines}
-
+        bundledBadgeLabel={stepCopy.includedInTier(tierDisplayDuration)}
+        includedInPromoLabel={promoCopy.includedInPromo}
+        formatAddonDuration={(minutes) => `+${minutes} ${t.booking.minutesShort}`}
+        onRemoveAddon={onRemoveAddon}
+        formatRemoveAddonAria={(name) => formatBookingTemplate(t.booking.removeAddonAria, { name })}
+        onOpenAddons={onOpenAddons}
+        addMoreUpgradesCta={stepCopy.addMoreUpgradesCta}
+        discount={discount}
+        extraDiscountLines={extraDiscountLines}
+      >
         {redeem}
 
         <div className="pt-3 border-t border-slate-800/80 space-y-2">
@@ -222,7 +166,7 @@ export function OrderSummary({
             </div>
           </div>
         </div>
-      </div>
+      </ManifestLineItems>
 
       {children}
     </div>

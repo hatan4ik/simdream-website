@@ -18,6 +18,10 @@ export interface CheckoutExtrasCopy {
   birthdayWixNotice: string;
   /** A flight-track redemption: no offer, and the date is not stored anywhere. */
   birthdayNotStored: string;
+  /** Helper note shown in `VoucherRedeem` when a single-use Flight Gift Certificate is loaded. */
+  giftCertReadyNote: string;
+  /** Prefix for the 1-click package-switch CTA when a Gift Certificate belongs to another flight tier. */
+  giftCertSwitchPrefix: string;
 }
 
 export const CHECKOUT_EXTRAS_COPY: Record<SupportedLanguage, CheckoutExtrasCopy> = {
@@ -29,6 +33,8 @@ export const CHECKOUT_EXTRAS_COPY: Record<SupportedLanguage, CheckoutExtrasCopy>
       'The birthday discount cannot be applied automatically in this checkout. Your day and month are passed to our team with the order.',
     birthdayNotStored:
       'A flight-track session carries no birthday discount, so this date of birth is only checked and is not stored.',
+    giftCertReadyNote: 'Gift certificate loaded — applies automatically at checkout (₪0 flight).',
+    giftCertSwitchPrefix: 'Switch to',
   },
   he: {
     opensInNewTab: 'נפתח בלשונית חדשה',
@@ -38,6 +44,8 @@ export const CHECKOUT_EXTRAS_COPY: Record<SupportedLanguage, CheckoutExtrasCopy>
       'לא ניתן להחיל את הנחת יום ההולדת אוטומטית בתשלום הזה. היום והחודש שלכם מועברים לצוות שלנו יחד עם ההזמנה.',
     birthdayNotStored:
       'מימוש סשן ממסלול טיסות אינו כולל הנחת יום הולדת, ולכן תאריך הלידה נבדק בלבד ואינו נשמר.',
+    giftCertReadyNote: 'שובר הטיסה טעון ויוחל אוטומטית בתשלום (₪0 לטיסה).',
+    giftCertSwitchPrefix: 'עברו לחבילה התואמת:',
   },
   ru: {
     opensInNewTab: 'открывается в новой вкладке',
@@ -47,6 +55,8 @@ export const CHECKOUT_EXTRAS_COPY: Record<SupportedLanguage, CheckoutExtrasCopy>
       'Скидка ко дню рождения не может быть применена автоматически при этой оплате. День и месяц передаются нашей команде вместе с заказом.',
     birthdayNotStored:
       'Занятие из абонемента на полёты не даёт скидки ко дню рождения, поэтому дата рождения только проверяется и не сохраняется.',
+    giftCertReadyNote: 'Сертификат загружен и применится автоматически при оплате (₪0 за полёт).',
+    giftCertSwitchPrefix: 'Перейти на',
   },
   fr: {
     opensInNewTab: 's’ouvre dans un nouvel onglet',
@@ -56,6 +66,8 @@ export const CHECKOUT_EXTRAS_COPY: Record<SupportedLanguage, CheckoutExtrasCopy>
       'La remise anniversaire ne peut pas être appliquée automatiquement dans ce paiement. Votre jour et votre mois sont transmis à notre équipe avec la commande.',
     birthdayNotStored:
       'Une séance d’un forfait de vols ne donne pas droit à la remise anniversaire : la date de naissance est seulement vérifiée et n’est pas conservée.',
+    giftCertReadyNote: 'Certificat cadeau chargé — appliqué automatiquement au paiement (vol à ₪0).',
+    giftCertSwitchPrefix: 'Passer à',
   },
   ar: {
     opensInNewTab: 'يفتح في علامة تبويب جديدة',
@@ -65,6 +77,8 @@ export const CHECKOUT_EXTRAS_COPY: Record<SupportedLanguage, CheckoutExtrasCopy>
       'لا يمكن تطبيق خصم عيد الميلاد تلقائيًا في عملية الدفع هذه. يُرسَل يوم ميلادك وشهره إلى فريقنا مع الطلب.',
     birthdayNotStored:
       'جلسة من باقة الرحلات لا تتضمن خصم عيد الميلاد، لذلك يُتحقق من تاريخ الميلاد فقط ولا يُحفظ.',
+    giftCertReadyNote: 'شهادة الهدية جاهزة وستُطبَّق تلقائياً عند الدفع (رحلة بـ ₪0).',
+    giftCertSwitchPrefix: 'التبديل إلى',
   },
   es: {
     opensInNewTab: 'se abre en una pestaña nueva',
@@ -74,6 +88,8 @@ export const CHECKOUT_EXTRAS_COPY: Record<SupportedLanguage, CheckoutExtrasCopy>
       'El descuento de cumpleaños no se puede aplicar automáticamente en este pago. Tu día y mes se envían a nuestro equipo junto con el pedido.',
     birthdayNotStored:
       'Una sesión de un programa de vuelos no incluye descuento de cumpleaños, por lo que la fecha de nacimiento solo se comprueba y no se guarda.',
+    giftCertReadyNote: 'Certificado cargado: se aplicará automáticamente al finalizar (vuelo ₪0).',
+    giftCertSwitchPrefix: 'Cambiar a',
   },
   de: {
     opensInNewTab: 'öffnet in einem neuen Tab',
@@ -83,6 +99,8 @@ export const CHECKOUT_EXTRAS_COPY: Record<SupportedLanguage, CheckoutExtrasCopy>
       'Der Geburtstagsrabatt kann in diesem Checkout nicht automatisch angewendet werden. Ihr Tag und Monat werden zusammen mit der Bestellung an unser Team übermittelt.',
     birthdayNotStored:
       'Eine Session aus einem Flugprogramm beinhaltet keinen Geburtstagsrabatt; das Geburtsdatum wird daher nur geprüft und nicht gespeichert.',
+    giftCertReadyNote: 'Geschenkzertifikat geladen — wird beim Checkout automatisch angewendet (Flug ₪0).',
+    giftCertSwitchPrefix: 'Wechseln zu',
   },
 };
 

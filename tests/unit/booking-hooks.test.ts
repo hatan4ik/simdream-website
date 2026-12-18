@@ -14,7 +14,6 @@ import { useWixCheckoutDraft } from '@/components/booking/hooks/use-wix-checkout
 import { BlogConversionCta } from '@/components/blog/BlogConversionCta';
 import { formatCrewDate } from '@/components/crew-club/format-crew-date';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
-import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
 import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-express-copy';
 import { AuthProvider } from '@/lib/auth/auth-context';
 import { getUpgradePromoCopy, WixDraftPrepareError } from '@/lib/booking/client';
@@ -268,10 +267,11 @@ describe('Booking UI component invariants (AddonCard, StorefrontAddonCard, Route
     expect(addonHtml).not.toContain('180');
 
     const storefrontHtml = renderToStaticMarkup(
-      React.createElement(StorefrontAddonCard, {
+      React.createElement(AddonCard, {
+        variant: 'storefront',
         addon: COLD_DARK, icon: null, isWorldBundle: false, hasSelectedAddons: false, preview,
         isBundledInActivePromo: false, maxAvailableMinutes: 180, selectedStartTime: '10:00',
-        promoCopy: getUpgradePromoCopy('en'), onToggle: vi.fn(),
+        expressCopy: STOREFRONT_EXPRESS_COPY.en, promoCopy: getUpgradePromoCopy('en'), onToggle: vi.fn(),
       })
     );
     expect(storefrontHtml).toContain('No open 90m slots today');
@@ -395,7 +395,8 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       maxSlotMinutes: 180, durationAvailability: { 60: { availableCount: 3 }, 90: { availableCount: 2 } },
     });
     const heCardHtml = renderToStaticMarkup(
-      React.createElement(StorefrontAddonCard, {
+      React.createElement(AddonCard, {
+        variant: 'storefront',
         addon: COLD_DARK, icon: null, isWorldBundle: false, hasSelectedAddons: false, preview,
         isBundledInActivePromo: false, maxAvailableMinutes: 180, selectedStartTime: '10:00',
         expressCopy: STOREFRONT_EXPRESS_COPY.he, promoCopy: getUpgradePromoCopy('he'), onToggle: vi.fn(),

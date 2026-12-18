@@ -187,7 +187,11 @@ export function ExperiencesView({
                       </li>
                     ))}
                   </ul>
-                  {packageHasWorldTrio(pkg) && <WorldTrioTrigger />}
+                  {packageHasWorldTrio(pkg) && (
+                    <WorldTrioTrigger
+                      modalCopy={initialLanguage === language ? initialExperiencesCopy?.modal : undefined}
+                    />
+                  )}
                 </div>
               </div>
 

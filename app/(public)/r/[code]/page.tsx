@@ -124,72 +124,19 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
   },
 };
 
-export default async function GiftCertificateRedeemPage({
-  params,
+function RedeemStatusCard({
+  language,
+  copy,
+  title,
+  body,
+  scannedCode,
 }: {
-  params: Promise<{ code: string }>;
+  language: Language;
+  copy: RedeemStatusCopy;
+  title: string;
+  body: string;
+  scannedCode?: string;
 }) {
-  const { code: rawCode } = await params;
-  const language = await resolveRequestLanguage();
-  const requestHeaders = await headers();
-  const rateLimit = await checkRateLimitScope({ headers: requestHeaders }, 'wix-voucher-verify-ip');
-  const copy = REDEEM_STATUS_COPY[language];
-
-  if (!rateLimit.allowed) {
-    return (
-      <div className="min-h-[70dvh] bg-slate-950 py-16 px-4 sm:px-6 flex items-center justify-center">
-        <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 text-center space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-mono font-semibold text-amber-400">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{copy.badge}</span>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            {copy.throttledTitle}
-          </h1>
-
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            {copy.throttledBody}
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href={localizeInternalHref('/book', language)}
-              data-ui-control="button"
-              data-button-variant="primary"
-              className={buttonClassName('primary', 'md')}
-            >
-              {copy.bookCta}
-            </Link>
-            <Link
-              href={localizeInternalHref('/contact', language)}
-              data-ui-control="button"
-              data-button-variant="secondary"
-              className={buttonClassName('secondary', 'md')}
-            >
-              {copy.contactCta}
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const decoded = (() => {
-    try {
-      return decodeURIComponent(rawCode);
-    } catch {
-      return rawCode;
-    }
-  })();
-
-  const resolution = await resolveGiftCertificateRedeemRedirect(decoded, language);
-  if (resolution.action === 'redirect') {
-    redirect(resolution.href);
-  }
-
-  const isInactive = resolution.action === 'inactive';
-
   return (
     <div className="min-h-[70dvh] bg-slate-950 py-16 px-4 sm:px-6 flex items-center justify-center">
       <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 text-center space-y-5">
@@ -198,22 +145,18 @@ export default async function GiftCertificateRedeemPage({
           <span>{copy.badge}</span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-          {isInactive ? copy.inactiveTitle : copy.invalidTitle}
-        </h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">{title}</h1>
 
-        {isInactive && (
+        {scannedCode && (
           <div className="rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3">
             <div className="text-xs font-mono text-slate-400 mb-1">{copy.codeLabel}</div>
             <div className="font-mono text-base font-bold text-white tracking-wider">
-              <bdi dir="ltr">{resolution.code}</bdi>
+              <bdi dir="ltr">{scannedCode}</bdi>
             </div>
           </div>
         )}
 
-        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-          {isInactive ? copy.inactiveBody : copy.invalidBody}
-        </p>
+        <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{body}</p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
@@ -235,5 +178,53 @@ export default async function GiftCertificateRedeemPage({
         </div>
       </div>
     </div>
+  );
+}
+
+export default async function GiftCertificateRedeemPage({
+  params,
+}: {
+  params: Promise<{ code: string }>;
+}) {
+  const { code: rawCode } = await params;
+  const language = await resolveRequestLanguage();
+  const requestHeaders = await headers();
+  const rateLimit = await checkRateLimitScope({ headers: requestHeaders }, 'wix-voucher-verify-ip');
+  const copy = REDEEM_STATUS_COPY[language];
+
+  if (!rateLimit.allowed) {
+    return (
+      <RedeemStatusCard
+        language={language}
+        copy={copy}
+        title={copy.throttledTitle}
+        body={copy.throttledBody}
+      />
+    );
+  }
+
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(rawCode);
+    } catch {
+      return rawCode;
+    }
+  })();
+
+  const resolution = await resolveGiftCertificateRedeemRedirect(decoded, language);
+  if (resolution.action === 'redirect') {
+    redirect(resolution.href);
+  }
+
+  const isInactive = resolution.action === 'inactive';
+
+  return (
+    <RedeemStatusCard
+      language={language}
+      copy={copy}
+      title={isInactive ? copy.inactiveTitle : copy.invalidTitle}
+      body={isInactive ? copy.inactiveBody : copy.invalidBody}
+      scannedCode={isInactive ? resolution.code : undefined}
+    />
   );
 }

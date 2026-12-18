@@ -1,58 +1,101 @@
 'use client';
 
+import type { ReactNode } from 'react';
+import { Check, Plus } from 'lucide-react';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
-import {
-  AddonPromoCallout,
-  resolveAddonCardPromoState,
-} from '@/components/booking/AddonPromoCallout';
+import { AddonPromoCallout, resolveAddonCardPromoState } from '@/components/booking/AddonPromoCallout';
+import type { StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
 import type { FlightAddon } from '@/types';
 import type { AddonUpgradePreview } from '@/lib/scheduler/mission-upgrade-promo';
-import { formatBookingTemplate } from '@/lib/booking/client';
+import { formatBookingTemplate, type UpgradePromoCopy } from '@/lib/booking/client';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 
-interface AddonCardProps {
-  /** Unique prefix for the card's element ids (the page's `useId()`). */
+interface WizardAddonCardProps {
+  variant?: 'wizard';
   formId: string;
   addon: FlightAddon;
   isChecked: boolean;
-  /** Adding it would overflow the selected departure's continuous window. */
   exceedsSlotWindow: boolean;
-  /** The slot window has room, but the upgraded duration tier has no open start times today. */
   tierSoldOutToday?: boolean;
-  /** True when 2 mission add-ons are already selected and this is an unselected 3rd mission add-on. */
   maxUpgradesReached?: boolean;
-  /** Promotional tier upgrade preview computed by `previewAddonUpgrade`. */
   upgradePreview?: AddonUpgradePreview;
-  /** True when an active promotional tier bump-up bundles this checked mission add-on. */
   isBundledInActivePromo?: boolean;
   maxSlotMinutes: number;
-  /** Start time of the selected departure, for the "does not fit" message. */
   startTime: string;
   onToggle: () => void;
   onInspectTrio?: () => void;
 }
 
-/** One cockpit upgrade: its name, price and minutes, promotional upgrade callout, and checkbox. */
-export function AddonCard({
-  formId,
+interface StorefrontAddonCardProps {
+  variant: 'storefront';
+  addon: FlightAddon;
+  icon: ReactNode;
+  isWorldBundle: boolean;
+  hasSelectedAddons: boolean;
+  preview: AddonUpgradePreview;
+  isBundledInActivePromo: boolean;
+  maxAvailableMinutes: number;
+  selectedStartTime?: string;
+  expressCopy: StorefrontExpressCopy;
+  promoCopy: UpgradePromoCopy;
+  onToggle: () => void;
+  onInspectTrio?: () => void;
+}
+
+type AddonCardProps = WizardAddonCardProps | StorefrontAddonCardProps;
+
+function AddonCardView({
+  mode,
   addon,
   isChecked,
+  isMissionModule,
   exceedsSlotWindow,
-  tierSoldOutToday = false,
-  maxUpgradesReached = false,
+  tierSoldOutToday,
+  maxUpgradesReached,
   upgradePreview,
-  isBundledInActivePromo = false,
+  isBundledInActivePromo,
   maxSlotMinutes,
-  startTime,
+  promoCopy,
   onToggle,
   onInspectTrio,
-}: AddonCardProps) {
-  const { t } = useLanguage();
-  const { upgradePromo: promoCopy, express: expressCopy, calendar: calendarCopy } = useBookingSchedulerCopy();
+  showTrioTrigger,
+  formId,
+  wizardLabels,
+  storefront,
+}: {
+  mode: 'wizard' | 'storefront';
+  addon: FlightAddon;
+  isChecked: boolean;
+  isMissionModule: boolean;
+  exceedsSlotWindow: boolean;
+  tierSoldOutToday: boolean;
+  maxUpgradesReached: boolean;
+  upgradePreview?: AddonUpgradePreview;
+  isBundledInActivePromo: boolean;
+  maxSlotMinutes: number;
+  promoCopy: UpgradePromoCopy;
+  onToggle: () => void;
+  onInspectTrio?: () => void;
+  showTrioTrigger: boolean;
+  formId?: string;
+  wizardLabels?: {
+    minutesShort: string;
+    noSlotsText: string;
+    doesNotFitText: string;
+    addedText: string;
+    clickToAddText: string;
+  };
+  storefront?: {
+    icon: ReactNode;
+    isWorldBundle: boolean;
+    hasSelectedAddons: boolean;
+    selectedStartTime?: string;
+    expressCopy: StorefrontExpressCopy;
+  };
+}) {
   const addonMin = addon.durationMinutes || 0;
-  const isMissionModule = addonMin > 0;
   const { isTierSoldOutToday, isDisabled, showPromoCallout, promo } = resolveAddonCardPromoState({
     isChecked,
     isMissionModule,
@@ -62,11 +105,20 @@ export function AddonCard({
     maxSlotMinutes,
     upgradePreview,
   });
+  const isStorefront = mode === 'storefront' && Boolean(storefront);
+  const rounded = isStorefront ? 'rounded' : 'rounded-md';
 
-  return (
-    <div
-      onClick={() => !isDisabled && onToggle()}
-      className={`scroll-mb-56 p-5 rounded-xl border transition-colors flex flex-col justify-between ${
+  const cardClass = isStorefront
+    ? `p-4 sm:p-5 rounded-xl border transition-colors flex flex-col justify-between ${
+        isDisabled
+          ? 'border-slate-800/50 bg-slate-950/40'
+          : isChecked
+          ? 'border-sky-400 bg-sky-500/10 ring-1 ring-sky-400/40'
+          : storefront!.hasSelectedAddons
+          ? 'border-slate-800/80 bg-slate-950/60 hover:border-slate-700'
+          : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'
+      }`
+    : `scroll-mb-56 p-5 rounded-xl border transition-colors flex flex-col justify-between ${
         isDisabled
           ? 'border-slate-800/50 bg-slate-950/40 cursor-not-allowed'
           : isChecked
@@ -74,76 +126,202 @@ export function AddonCard({
           : isMissionModule
           ? 'border-sky-500/30 bg-slate-900/80 hover:border-sky-400/60 cursor-pointer'
           : 'border-slate-800 bg-slate-900/60 hover:border-slate-700 cursor-pointer'
-      }`}
+      }`;
+
+  const badges = (
+    <div className="flex items-center gap-1.5 shrink-0">
+      {addonMin > 0 && (
+        <span className={`text-xs font-mono font-semibold tabular-nums text-sky-300 px-2 py-0.5 ${rounded} bg-sky-500/15 border border-sky-500/30`}>
+          {isStorefront ? (
+            <bdi dir="ltr">{storefront!.expressCopy.plusMinutesLong(addonMin)}</bdi>
+          ) : (
+            `+${addonMin} ${wizardLabels!.minutesShort}`
+          )}
+        </span>
+      )}
+      {isChecked && isBundledInActivePromo ? (
+        <span className={`text-xs font-mono font-semibold text-emerald-400 px-2 py-0.5 ${rounded} bg-emerald-500/15 border border-emerald-500/30`}>
+          {promoCopy.includedInPromo}
+        </span>
+      ) : (
+        <span className={`text-sm font-mono font-bold tabular-nums text-emerald-400 px-2 py-0.5 ${rounded} bg-emerald-500/10 border border-emerald-500/20`}>
+          <bdi dir="ltr">+{formatCurrency(addon.priceIls)}</bdi>
+        </span>
+      )}
+    </div>
+  );
+
+  const statusText = maxUpgradesReached ? (
+    <span className={isStorefront ? 'text-xs font-mono text-amber-300 leading-snug' : 'text-amber-300 text-[11px] leading-snug'}>
+      {promoCopy.maxUpgradesReached}
+    </span>
+  ) : isTierSoldOutToday ? (
+    <span className={isStorefront ? 'text-xs font-mono text-amber-400' : 'text-amber-400 text-[11px]'}>
+      {isStorefront
+        ? storefront!.expressCopy.noOpenDurationSlotsToday(upgradePreview!.effectiveDurationAfterAdd)
+        : wizardLabels!.noSlotsText}
+    </span>
+  ) : exceedsSlotWindow ? (
+    <span className={isStorefront ? 'text-xs font-mono text-amber-400' : 'text-amber-400 text-[11px]'}>
+      {isStorefront
+        ? storefront!.expressCopy.exceedsSlotWindow(maxSlotMinutes, storefront!.selectedStartTime)
+        : wizardLabels!.doesNotFitText}
+    </span>
+  ) : isStorefront ? (
+    <span className="text-xs font-mono text-slate-400">
+      {addonMin > 0 ? storefront!.expressCopy.extendsFlightBy(addonMin) : storefront!.expressCopy.includedDuringSession}
+    </span>
+  ) : (
+    <span className={isChecked ? 'text-sky-400 font-bold' : 'text-slate-400'}>
+      {isChecked ? wizardLabels!.addedText : wizardLabels!.clickToAddText}
+    </span>
+  );
+
+  return (
+    <div
+      data-addon-card={isStorefront ? addon.id : undefined}
+      data-addon-selected={isStorefront ? (isChecked ? 'true' : 'false') : undefined}
+      data-addon-deemphasized={isStorefront ? (!isChecked && storefront!.hasSelectedAddons ? 'true' : 'false') : undefined}
+      onClick={isStorefront ? undefined : () => !isDisabled && onToggle()}
+      className={cardClass}
     >
       <div className="space-y-2.5">
-        <div className="flex items-start justify-between gap-3">
-          <span id={`${formId}-addon-${addon.id}-name`} className="text-base font-semibold text-white leading-snug">
-            {addon.name}
-          </span>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {addonMin > 0 && (
-              <span className="text-xs font-mono font-semibold tabular-nums text-sky-300 px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30">
-                +{addonMin} {t.booking.minutesShort}
-              </span>
-            )}
-            {isChecked && isBundledInActivePromo ? (
-              <span className="text-xs font-mono font-semibold text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30">
-                {promoCopy.includedInPromo}
-              </span>
-            ) : (
-              <span className="text-sm font-mono font-bold tabular-nums text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20">
-                <bdi dir="ltr">+{formatCurrency(addon.priceIls)}</bdi>
-              </span>
-            )}
+        {isStorefront ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                {storefront!.icon}
+                <span className="text-xs font-medium text-slate-400">
+                  {storefront!.isWorldBundle
+                    ? storefront!.expressCopy.worldTrioRoute
+                    : addonMin > 0
+                    ? storefront!.expressCopy.cockpitModule
+                    : storefront!.expressCopy.guestExtra}
+                </span>
+              </div>
+              {badges}
+            </div>
+            <h3 className="text-sm sm:text-base font-semibold text-white leading-snug">{addon.name}</h3>
+          </>
+        ) : (
+          <div className="flex items-start justify-between gap-3">
+            <span id={`${formId}-addon-${addon.id}-name`} className="text-base font-semibold text-white leading-snug">
+              {addon.name}
+            </span>
+            {badges}
           </div>
-        </div>
+        )}
         <p className="text-xs text-slate-300 leading-relaxed">{addon.description}</p>
-        {onInspectTrio && (
-          <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} stopPropagation />
+        {showTrioTrigger && onInspectTrio && (
+          <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} stopPropagation={!isStorefront} />
         )}
         {showPromoCallout && promo && (
           <AddonPromoCallout addonId={addon.id} promo={promo} promoCopy={promoCopy} />
         )}
       </div>
 
-      <div className="pt-4 mt-2 border-t border-slate-800/70 flex items-center justify-between gap-2 text-xs font-mono">
-        {maxUpgradesReached ? (
-          <span className="text-amber-300 text-[11px] leading-snug">
-            {promoCopy.maxUpgradesReached}
-          </span>
-        ) : isTierSoldOutToday ? (
-          <span className="text-amber-400 text-[11px]">
-            {upgradePreview?.effectiveDurationAfterAdd
-              ? expressCopy.noOpenDurationSlotsToday(upgradePreview.effectiveDurationAfterAdd)
-              : calendarCopy.noSlotsToday}
-          </span>
-        ) : exceedsSlotWindow ? (
-          <span className="text-amber-400 text-[11px]">
-            {formatBookingTemplate(t.booking.addonDoesNotFit, {
-              minutes: addonMin,
-              maxMinutes: maxSlotMinutes,
-              startTime,
-            })}
-          </span>
+      <div className={isStorefront ? 'pt-4 mt-3 border-t border-slate-800/80 flex items-center justify-between gap-3' : 'pt-4 mt-2 border-t border-slate-800/70 flex items-center justify-between gap-2 text-xs font-mono'}>
+        {statusText}
+        {isStorefront ? (
+          <button
+            type="button"
+            disabled={isDisabled}
+            onClick={onToggle}
+            aria-pressed={isChecked}
+            className={`min-h-11 px-3.5 py-2 rounded-lg font-mono text-xs font-semibold transition-colors shrink-0 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              isDisabled
+                ? 'bg-slate-900 text-slate-400 opacity-60 cursor-not-allowed'
+                : isChecked
+                ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 cursor-pointer'
+                : 'bg-sky-500 text-slate-950 hover:bg-sky-400 cursor-pointer'
+            }`}
+          >
+            {isChecked ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
+            <span>{isChecked ? storefront!.expressCopy.addedToFlight : storefront!.expressCopy.addToFlight}</span>
+          </button>
         ) : (
-          <span className={isChecked ? 'text-sky-400 font-bold' : 'text-slate-400'}>
-            {isChecked
-              ? `${t.booking.addedToFlight}${addonMin > 0 ? ` (+${addonMin} ${t.booking.minutesShort})` : ''}`
-              : t.booking.clickToAdd}
-          </span>
+          <input
+            id={`${formId}-addon-${addon.id}`}
+            type="checkbox"
+            aria-labelledby={`${formId}-addon-${addon.id}-name`}
+            checked={isChecked}
+            disabled={isDisabled}
+            onChange={() => !isDisabled && onToggle()}
+            onClick={(event) => event.stopPropagation()}
+            className="scroll-mb-56 relative z-10 size-5 shrink-0 cursor-pointer accent-sky-500 rounded border-slate-700 text-sky-500 focus:ring-sky-400 disabled:opacity-40"
+          />
         )}
-        <input
-          id={`${formId}-addon-${addon.id}`}
-          type="checkbox"
-          aria-labelledby={`${formId}-addon-${addon.id}-name`}
-          checked={isChecked}
-          disabled={isDisabled}
-          onChange={() => !isDisabled && onToggle()}
-          onClick={(event) => event.stopPropagation()}
-          className="scroll-mb-56 relative z-10 size-5 shrink-0 cursor-pointer accent-sky-500 rounded border-slate-700 text-sky-500 focus:ring-sky-400 disabled:opacity-40"
-        />
       </div>
     </div>
   );
+}
+
+function WizardAddonCard(props: WizardAddonCardProps) {
+  const { t } = useLanguage();
+  const { upgradePromo: promoCopy, express: expressCopy, calendar: calendarCopy } = useBookingSchedulerCopy();
+  const addonMin = props.addon.durationMinutes || 0;
+  return (
+    <AddonCardView
+      mode="wizard"
+      addon={props.addon}
+      isChecked={props.isChecked}
+      isMissionModule={addonMin > 0}
+      exceedsSlotWindow={props.exceedsSlotWindow}
+      tierSoldOutToday={props.tierSoldOutToday ?? false}
+      maxUpgradesReached={props.maxUpgradesReached ?? false}
+      upgradePreview={props.upgradePreview}
+      isBundledInActivePromo={props.isBundledInActivePromo ?? false}
+      maxSlotMinutes={props.maxSlotMinutes}
+      promoCopy={promoCopy}
+      onToggle={props.onToggle}
+      onInspectTrio={props.onInspectTrio}
+      showTrioTrigger={Boolean(props.onInspectTrio)}
+      formId={props.formId}
+      wizardLabels={{
+        minutesShort: t.booking.minutesShort,
+        noSlotsText: props.upgradePreview?.effectiveDurationAfterAdd
+          ? expressCopy.noOpenDurationSlotsToday(props.upgradePreview.effectiveDurationAfterAdd)
+          : calendarCopy.noSlotsToday,
+        doesNotFitText: formatBookingTemplate(t.booking.addonDoesNotFit, {
+          minutes: addonMin,
+          maxMinutes: props.maxSlotMinutes,
+          startTime: props.startTime,
+        }),
+        addedText: `${t.booking.addedToFlight}${addonMin > 0 ? ` (+${addonMin} ${t.booking.minutesShort})` : ''}`,
+        clickToAddText: t.booking.clickToAdd,
+      }}
+    />
+  );
+}
+
+/** Unified cockpit upgrade card supporting both Wizard checkbox (`variant="wizard"`) and Express Shop toggle (`variant="storefront"`). */
+export function AddonCard(props: AddonCardProps) {
+  if (props.variant === 'storefront') {
+    return (
+      <AddonCardView
+        mode="storefront"
+        addon={props.addon}
+        isChecked={props.preview.isChecked}
+        isMissionModule={props.preview.isMission}
+        exceedsSlotWindow={!props.preview.fitsSlot}
+        tierSoldOutToday={false}
+        maxUpgradesReached={props.preview.wouldExceedCap}
+        upgradePreview={props.preview}
+        isBundledInActivePromo={props.isBundledInActivePromo}
+        maxSlotMinutes={props.maxAvailableMinutes}
+        promoCopy={props.promoCopy}
+        onToggle={props.onToggle}
+        onInspectTrio={props.onInspectTrio}
+        showTrioTrigger={props.isWorldBundle && Boolean(props.onInspectTrio)}
+        storefront={{
+          icon: props.icon,
+          isWorldBundle: props.isWorldBundle,
+          hasSelectedAddons: props.hasSelectedAddons,
+          selectedStartTime: props.selectedStartTime,
+          expressCopy: props.expressCopy,
+        }}
+      />
+    );
+  }
+  return <WizardAddonCard {...props} />;
 }

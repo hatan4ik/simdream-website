@@ -16,7 +16,7 @@ import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
 import { formatCurrency } from '@/lib/utils';
-import { WORLD_TRIO_MODAL_COPY } from './world-trio-modal-copy';
+import { WORLD_TRIO_MODAL_COPY_HE } from './world-trio-modal-he';
 import {
   RouteAirportList,
   RouteDifficultyMeter,
@@ -52,7 +52,7 @@ export function WorldTrioDialogBody({
     () => (experiencesCopy ? hydrateExperienceRoutesCopy(experiencesCopy.section) : null),
     [experiencesCopy]
   );
-  const modalCopy = WORLD_TRIO_MODAL_COPY[language] || WORLD_TRIO_MODAL_COPY.en;
+  const modalCopy = experiencesCopy?.modal ?? (language === 'he' ? WORLD_TRIO_MODAL_COPY_HE : null);
   const focusedRoute = useMemo(
     () => (focusedAddonId ? WORLD_ROUTES_META.find((route) => route.addonId === focusedAddonId) : undefined),
     [focusedAddonId]
@@ -87,13 +87,13 @@ export function WorldTrioDialogBody({
               <span>
                 {routesCopy
                   ? (focusedRoute ? routesCopy.regions[focusedRoute.region] : routesCopy.badge)
-                  : modalCopy.whatIsWorldTrio}
+                  : (modalCopy?.whatIsWorldTrio ?? 'World Trio')}
               </span>
             </div>
             <h3 id="world-trio-modal-title" className="text-lg sm:text-2xl font-bold text-white leading-snug">
               {routesCopy
                 ? (focusedText ? focusedText.title : routesCopy.title)
-                : modalCopy.whatIsWorldTrio}
+                : (modalCopy?.whatIsWorldTrio ?? 'World Trio')}
             </h3>
             {routesCopy ? (
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -107,7 +107,7 @@ export function WorldTrioDialogBody({
           <button
             type="button"
             onClick={requestClose}
-            aria-label={modalCopy.closeDialogLabel}
+            aria-label={modalCopy?.closeDialogLabel ?? 'Close'}
             className="h-10 w-10 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -116,7 +116,7 @@ export function WorldTrioDialogBody({
 
         {/* Scrollable Content */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 py-5 space-y-5">
-          {!experiencesCopy || !routesCopy ? (
+          {!experiencesCopy || !routesCopy || !modalCopy ? (
             <div className="space-y-4" aria-busy="true" data-world-trio-loading>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
@@ -232,43 +232,45 @@ export function WorldTrioDialogBody({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 border-t border-slate-800 px-5 sm:px-6 py-3.5 shrink-0">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={requestClose}
-            className="w-full sm:w-auto text-slate-400 hover:text-white"
-          >
-            {modalCopy.closeBtn}
-          </Button>
-          {openGuideInNewTab ? (
-            <a
-              href={guideHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-ui-control="button"
-              data-button-variant="secondary"
-              className={buttonClassName('secondary', 'sm', 'w-full sm:w-auto')}
-            >
-              <span>
-                {modalCopy.openFullGuide}
-                <span className="sr-only"> {modalCopy.opensInNewTab}</span>
-              </span>
-              <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            </a>
-          ) : (
-            <Link
-              href={guideHref}
+        {modalCopy && (
+          <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 border-t border-slate-800 px-5 sm:px-6 py-3.5 shrink-0">
+            <Button
+              type="button"
+              variant="ghost"
               onClick={requestClose}
-              data-ui-control="button"
-              data-button-variant="secondary"
-              className={buttonClassName('secondary', 'sm', 'w-full sm:w-auto')}
+              className="w-full sm:w-auto text-slate-400 hover:text-white"
             >
-              <span>{modalCopy.openFullGuide}</span>
-              <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </Link>
-          )}
-        </div>
+              {modalCopy.closeBtn}
+            </Button>
+            {openGuideInNewTab ? (
+              <a
+                href={guideHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-ui-control="button"
+                data-button-variant="secondary"
+                className={buttonClassName('secondary', 'sm', 'w-full sm:w-auto')}
+              >
+                <span>
+                  {modalCopy.openFullGuide}
+                  <span className="sr-only"> {modalCopy.opensInNewTab}</span>
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            ) : (
+              <Link
+                href={guideHref}
+                onClick={requestClose}
+                data-ui-control="button"
+                data-button-variant="secondary"
+                className={buttonClassName('secondary', 'sm', 'w-full sm:w-auto')}
+              >
+                <span>{modalCopy.openFullGuide}</span>
+                <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+        )}
       </div>
     </dialog>
   );

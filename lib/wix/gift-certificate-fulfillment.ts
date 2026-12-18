@@ -207,7 +207,7 @@ export async function fulfillGiftCertificateOrderPaid(
       const emailResult = await dispatchBoardingPass(minted.code, packageId, pkg, minted.expiresAtIso);
       const boardingPassDelivered = isDirectToRecipient ? emailResult.recipientDelivered : emailResult.senderDelivered;
       if (boardingPassDelivered) {
-        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes};emailSent:1` });
+        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: 'emailSent:1' });
       }
 
       issued.push({

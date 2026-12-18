@@ -75,6 +75,7 @@ vi.mock('@/lib/i18n/language-context', async (importOriginal) => {
 });
 
 import BookLayout from '@/app/(public)/book/layout';
+import { ManifestLineItems } from '@/components/booking/ManifestLineItems';
 import { OrderSummary } from '@/components/booking/OrderSummary';
 import { ServerIsraelTodayProvider, useServerIsraelToday } from '@/components/booking/ServerIsraelToday';
 import { useBookingSchedule, type BookingSchedule } from '@/components/booking/hooks/use-booking-schedule';
@@ -389,11 +390,25 @@ describe('OrderSummary add-on remove button', () => {
     const onRemoveAddon = vi.fn();
     const props = summaryProps(onRemoveAddon);
     expect(renderToStaticMarkup(React.createElement(OrderSummary, props))).toContain('aria-label="Remove Cold &amp; Dark Startup"');
-    const removeButton = findEl(OrderSummary(props), (el) => el.type === 'button' && el.props?.['aria-label'] === 'Remove Cold & Dark Startup');
+    const lineItemsEl = findEl(OrderSummary(props), (el) => el.type === ManifestLineItems);
+    expect(lineItemsEl).not.toBeNull();
+    const removeButton = findEl(
+      ManifestLineItems(lineItemsEl!.props as unknown as Parameters<typeof ManifestLineItems>[0]),
+      (el) => el.type === 'button' && el.props?.['aria-label'] === 'Remove Cold & Dark Startup'
+    );
     expect(removeButton).not.toBeNull();
     (removeButton!.props!.onClick as (() => void) | undefined)?.();
     expect(onRemoveAddon).toHaveBeenCalledTimes(1);
     expect(onRemoveAddon).toHaveBeenCalledWith('addon-cold-dark');
+
+    const discountHtml = renderToStaticMarkup(
+      React.createElement(OrderSummary, {
+        ...props,
+        discount: { amountIls: 100, label: 'Promo', code: 'SD-FLY100' },
+        totalIls: 740,
+      })
+    );
+    expect(discountHtml).toContain('<bdi dir="ltr">SD-FLY100</bdi>');
   });
 });
 
