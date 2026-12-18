@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.93.1](https://github.com/hatan4ik/simdream-website/compare/v1.93.0...v1.93.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **booking:** preserve applied promo coupons across Wix cart draft resets ([#789](https://github.com/hatan4ik/simdream-website/issues/789)) ([955bfb0](https://github.com/hatan4ik/simdream-website/commit/955bfb090cd646ab4ee91b3e67aa62c44a2359fa))
+
 ## [1.93.0](https://github.com/hatan4ik/simdream-website/compare/v1.92.0...v1.93.0) (2026-12-18)
 
 
