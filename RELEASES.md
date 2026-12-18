@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.94.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.94.0) — 2026-12-18
+
+#### Features
+
+- **seo:** 7-locale commercial intent SEO, rich PageJsonLd, non-JS SSR parity, and llms.txt upgrade (PR 1/2) (#792) (1b0207f)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.94.0).
+
 ### [v1.93.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.93.2) — 2026-12-18
 
 #### Bug Fixes
