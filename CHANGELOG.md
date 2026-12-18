@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.93.0](https://github.com/hatan4ik/simdream-website/compare/v1.92.0...v1.93.0) (2026-12-18)
+
+
+### Features
+
+* **blog:** publish 2 flagship 7-locale articles (Fear of Flying CBT & FAA Ground School) and sync 41-article corpus ([#787](https://github.com/hatan4ik/simdream-website/issues/787)) ([7d49386](https://github.com/hatan4ik/simdream-website/commit/7d49386bb507a08937aa56d3d138062b288fe9c6))
+
 ## [1.92.0](https://github.com/hatan4ik/simdream-website/compare/v1.91.0...v1.92.0) (2026-12-18)
 
 
