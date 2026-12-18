@@ -1,27 +1,8 @@
 import type { LocalizedRecord } from '@/lib/i18n/languages';
-
-interface WorldTrioModalCopy {
-  whatIsWorldTrio: string;
-  inspectTrioRoute: string;
-  browseAllTrios: string;
-  openFullGuide: string;
-  closeDialogLabel: string;
-  closeBtn: string;
-  airportsHeading: string;
-  opensInNewTab: string;
-}
+import { WORLD_TRIO_MODAL_COPY_HE, type WorldTrioModalCopy } from './world-trio-modal-he';
 
 export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
-  he: {
-    whatIsWorldTrio: 'מהי שלישיית עולם (Trio)?',
-    inspectTrioRoute: 'ל-3 השדות והמלצת הקברניט',
-    browseAllTrios: 'לכל שלישיות העולם',
-    openFullGuide: 'למדריך המלא בעמוד החוויות',
-    closeDialogLabel: 'סגירת חלון שלישיות העולם',
-    closeBtn: 'סגור',
-    airportsHeading: '3 שדות התעופה בשלישייה הזו',
-    opensInNewTab: '(נפתח בלשונית חדשה)',
-  },
+  he: WORLD_TRIO_MODAL_COPY_HE,
   en: {
     whatIsWorldTrio: 'What’s a World Trio?',
     inspectTrioRoute: 'See 3 airports & captain’s note',

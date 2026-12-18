@@ -74,6 +74,7 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
 
     const [createBody] = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { appId: string; catalogItemId: string }; quantity: number }> }>(/\/ecom\/v2\/carts$/, 'POST');
     expect(createBody.catalogItems).toEqual([{ catalogReference: { appId: WIX_STORES_APP_ID, catalogItemId: WIX_GROUND_SCHOOL_PRODUCT_ID }, quantity: 1 }]);
+    expect(router.callsFor(/\/ecom\/v2\/carts$/, 'POST')[0]?.signal).toBeInstanceOf(AbortSignal);
     expect(wixGroundSchoolProductId()).toBe(WIX_GROUND_SCHOOL_PRODUCT_ID);
 
     const [patchBody] = router.bodiesFor<{ cart: { note: string; customerInfo?: Record<string, string> } }>(/\/ecom\/v2\/carts\/cart-gs-1$/, 'PATCH');
@@ -188,6 +189,14 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
     mockCartRouter('cart-bad-url', undefined, response);
     await expect(createGroundSchoolWixCheckout(checkoutInput())).rejects.toThrow('Wix did not return a secure Ground School checkout URL.');
   });
+
+  it('throws cartCreateErrorMessage when Cart V2 returns no cart.id', async () => {
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-id');
+    createWixMockRouter({ routes: [{ match: /\/ecom\/v2\/carts$/, method: 'POST', handle: { cart: {} } }] });
+    await expect(createGroundSchoolWixCheckout(checkoutInput())).rejects.toThrow(
+      'Wix did not create a Ground School checkout cart.'
+    );
+  });
 });
 
 describe('submitGroundSchoolWixInquiry', () => {
@@ -225,8 +234,9 @@ describe('submitGroundSchoolWixInquiry', () => {
       contactId: 'contact-vis-1',
       labeled: false,
     });
-    // Visitor-only mode never attempts Managed App CRM contact labeling.
+    // Visitor-only mode never attempts Managed App CRM contact labeling, and enforces a timeout on Forms V4.
     expect(router.callsFor('/contacts/v4/')).toHaveLength(0);
+    expect(router.callsFor('/form-submission-service/v4/submissions', 'POST')[0]?.signal).toBeInstanceOf(AbortSignal);
 
     const [payload] = router.bodiesFor<{ submission: { formId: string; submissions: Record<string, string> } }>(
       '/form-submission-service/v4/submissions',
@@ -297,6 +307,9 @@ describe('submitGroundSchoolWixInquiry', () => {
       contactId: 'contact-1',
       labeled: true,
     });
+    expect(router.callsFor(/\/form-submission-service\/v4\/submissions$/, 'POST')[0]?.signal).toBeInstanceOf(
+      AbortSignal
+    );
     expect(router.callsFor(/\/contacts\/v4\/labels$/, 'POST')).toHaveLength(1);
     expect(router.callsFor(/\/contacts\/v4\/labels$/, 'POST')[0]?.signal).toBeInstanceOf(AbortSignal);
     expect(router.bodiesFor(/\/contacts\/v4\/labels$/, 'POST')[0]).toEqual({
@@ -309,6 +322,9 @@ describe('submitGroundSchoolWixInquiry', () => {
     // 2nd call reuses cached label key (still only 1 POST /contacts/v4/labels)
     const second = await submitGroundSchoolWixInquiry(inquiryInput());
     expect(second.labeled).toBe(true);
+    expect(router.callsFor(/\/form-submission-service\/v4\/submissions$/, 'POST')[0]?.signal).toBeInstanceOf(
+      AbortSignal
+    );
     expect(router.callsFor(/\/contacts\/v4\/labels$/, 'POST')).toHaveLength(1);
     expect(router.callsFor(/\/contacts\/v4\/contacts\/contact-1\/labels$/, 'POST')).toHaveLength(2);
 
@@ -337,6 +353,29 @@ describe('submitGroundSchoolWixInquiry', () => {
     resetManagedWixAppAuthForTests();
     labelCreateMode = 'ok';
     expect((await submitGroundSchoolWixInquiry(inquiryInput())).labeled).toBe(true);
+  });
+
+  it('degrades cleanly on Managed App HTTP error, timeout throw, and non-JSON 200 body', async () => {
+    stubManagedWixEnv();
+    let mode: 'http502' | 'timeout' | 'badjson' = 'http502';
+    createWixMockRouter({
+      routes: [
+        {
+          match: /\/form-submission-service\/v4\/submissions$/,
+          method: 'POST',
+          handle: () => {
+            if (mode === 'http502') return new Response('bad gateway', { status: 502 });
+            if (mode === 'badjson') return new Response('not-json', { status: 200 });
+            throw new DOMException('timed out', 'TimeoutError');
+          },
+        },
+      ],
+    });
+    expect(await submitGroundSchoolWixInquiry(inquiryInput())).toEqual({ attempted: true, ok: false });
+    mode = 'timeout';
+    expect(await submitGroundSchoolWixInquiry(inquiryInput())).toEqual({ attempted: true, ok: false });
+    mode = 'badjson';
+    expect(await submitGroundSchoolWixInquiry(inquiryInput())).toEqual({ attempted: true, ok: true, labeled: false });
   });
 });
 

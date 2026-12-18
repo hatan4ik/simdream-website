@@ -21,10 +21,10 @@ import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { clearUnauthorizedWixSession, getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import {
-  acquirePendingIdempotencyKey, buildGiftCardConvertPayload, buildVoucherConverterOptions,
+  buildGiftCardConvertPayload, buildVoucherConverterOptions,
   formatPointsLabel, isValidEmail, parseCouponConvertResult,
-  parseGiftCardConvertResult, resolveCoupon409Error, resolveGiftCard409Error,
-  shouldClearPendingIdempotencyKey, type CreatedGiftCardResult, type CreatedVoucherResult,
+  parseGiftCardConvertResult, postLoyaltyConversion, resolveCoupon409Error, resolveGiftCard409Error,
+  type CreatedGiftCardResult, type CreatedVoucherResult,
   type PendingIdempotencyState, type VoucherScope,
 } from './voucher-converter-helpers';
 
@@ -110,23 +110,19 @@ export function MemberVoucherConverter({
     setConvertError(null);
     resetCopied();
     try {
-      const authHeaders = await getAuthHeaders();
-      const pending = acquirePendingIdempotencyKey(pendingCouponKeyRef.current, optionKey);
-      pendingCouponKeyRef.current = pending;
-      const response = await fetch('/api/loyalty/convert-coupon', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ amountIls: spec.amountIls, scope, idempotencyKey: pending.idempotencyKey }),
+      const outcome = await postLoyaltyConversion({
+        url: '/api/loyalty/convert-coupon',
+        actionKey: optionKey,
+        pendingRef: pendingCouponKeyRef,
+        getAuthHeaders,
+        buildPayload: (idempotencyKey) => ({ amountIls: spec.amountIls, scope, idempotencyKey }),
       });
-      if (shouldClearPendingIdempotencyKey(response.status)) pendingCouponKeyRef.current = null;
-      if (response.status === 401) { handleUnauthorized(); return setConvertError(copy.convertError); }
-      const data: unknown = await response.json().catch(() => null);
-      const parsed = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
-      if (response.status === 409) {
-        if (parsed?.code === 'tier-mismatch') onRefreshAccount?.();
-        return setConvertError(resolveCoupon409Error(parsed, copy));
+      if (outcome.kind === 'unauthorized') { handleUnauthorized(); return setConvertError(copy.convertError); }
+      if (outcome.kind === 'conflict') {
+        if (outcome.parsed?.code === 'tier-mismatch') onRefreshAccount?.();
+        return setConvertError(resolveCoupon409Error(outcome.parsed, copy));
       }
-      const result = response.ok ? parseCouponConvertResult(parsed, spec.amountIls, scope) : null;
+      const result = outcome.kind === 'ok' ? parseCouponConvertResult(outcome.parsed, spec.amountIls, scope) : null;
       if (!result) return setConvertError(copy.convertError);
       setConvertedVoucher(result.voucher);
       onBalanceUpdated(result.remainingBalanceIls);
@@ -156,27 +152,21 @@ export function MemberVoucherConverter({
     setGiftCardError(null);
     resetCopied();
     try {
-      const authHeaders = await getAuthHeaders();
-      const pending = acquirePendingIdempotencyKey(pendingGiftCardKeyRef.current, 'gift-card');
-      pendingGiftCardKeyRef.current = pending;
-      const payload = buildGiftCardConvertPayload({
-        friendName: trimmedName, friendEmail: trimmedEmail, personalMessage, idempotencyKey: pending.idempotencyKey,
+      const outcome = await postLoyaltyConversion({
+        url: '/api/loyalty/convert-gift-card',
+        actionKey: 'gift-card',
+        pendingRef: pendingGiftCardKeyRef,
+        getAuthHeaders,
+        buildPayload: (idempotencyKey) =>
+          buildGiftCardConvertPayload({ friendName: trimmedName, friendEmail: trimmedEmail, personalMessage, idempotencyKey }),
       });
-      const response = await fetch('/api/loyalty/convert-gift-card', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify(payload),
-      });
-      if (shouldClearPendingIdempotencyKey(response.status)) pendingGiftCardKeyRef.current = null;
-      if (response.status === 401) { handleUnauthorized(); return setGiftCardError(vCopy.giftCardError); }
-      const data: unknown = await response.json().catch(() => null);
-      const parsed = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
-      if (response.status === 409) {
+      if (outcome.kind === 'unauthorized') { handleUnauthorized(); return setGiftCardError(vCopy.giftCardError); }
+      if (outcome.kind === 'conflict') {
         return setGiftCardError(
-          resolveGiftCard409Error(parsed, { insufficientBalanceError: copy.insufficientBalanceError, giftCardError: vCopy.giftCardError }).message
+          resolveGiftCard409Error(outcome.parsed, { insufficientBalanceError: copy.insufficientBalanceError, giftCardError: vCopy.giftCardError }).message
         );
       }
-      const converted = response.ok ? parseGiftCardConvertResult(data, { friendName: trimmedName, friendEmail: trimmedEmail }) : null;
+      const converted = outcome.kind === 'ok' ? parseGiftCardConvertResult(outcome.data, { friendName: trimmedName, friendEmail: trimmedEmail }) : null;
       if (!converted) return setGiftCardError(vCopy.giftCardError);
       setCreatedGiftCard(converted.result);
       setGiftCardOpen(false);

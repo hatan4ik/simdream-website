@@ -64,7 +64,7 @@ export async function createWixCartHostedCheckout(
   const cartResponse = await wixPost<WixCartCreateResponse>(
     WIX_CART_V2_URL,
     wixCreateCartBody(options.catalogItems),
-    { client }
+    { client, timeoutMs: 15_000 }
   );
 
   const cartId = cartResponse.cart?.id;

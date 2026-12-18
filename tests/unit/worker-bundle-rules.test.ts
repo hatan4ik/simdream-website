@@ -169,6 +169,7 @@ const SEVEN_LOCALE_CLIENT_HYDRATED_SOURCES = new RegExp(
     'components/home/home-readouts-copy\\.ts', 'lib/ground-school/copy/index\\.ts',
     'lib/legal/index\\.ts', 'lib/legal/consent-copy\\.ts',
     'lib/legal/page-copy\\.ts', 'lib/legal/rules-headings\\.ts',
+    'lib/data/subscription-thank-you-copy\\.ts', 'components/experiences/world-trio-modal-copy\\.ts',
   ].join('|') + ')$'
 );
 

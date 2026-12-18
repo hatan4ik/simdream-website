@@ -1,3 +1,4 @@
+import { WORLD_TRIO_MODAL_COPY } from '@/components/experiences/world-trio-modal-copy';
 import { LANGUAGES, type Language } from '@/lib/i18n/languages';
 import { ADVENTURES, WORLD_ROUTES } from './experience-routes';
 import type { AdventureCopy, ExperiencesNamespaceCopy, WorldRouteCopy } from './experience-routes-meta';
@@ -16,6 +17,7 @@ function buildLocaleExperiencesCopy(language: Language): ExperiencesNamespaceCop
     section: EXPERIENCE_ROUTES_SECTION_TEMPLATES[language] ?? EXPERIENCE_ROUTES_SECTION_TEMPLATES.en,
     routes,
     adventures,
+    modal: WORLD_TRIO_MODAL_COPY[language] ?? WORLD_TRIO_MODAL_COPY.en,
   };
 }
 

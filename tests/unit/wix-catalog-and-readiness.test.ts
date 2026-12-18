@@ -283,16 +283,19 @@ describe('Wix Pricing Plans schema, resolution & redemption mapping', () => {
         callbacks: { postFlowUrl: 'https://simdream.co.il/fr/subscriptions#flight-foundations-5x60', thankYouPageUrl: 'https://simdream.co.il/fr/subscriptions/thank-you' },
         preferences: { additionalQueryParameters: { lang: 'fr' } },
       },
-      { client: mockClient }
+      { client: mockClient, timeoutMs: 15_000 }
     );
 
-    await expect(createPlanCheckoutUrl({ planId: 'plan-1', baseUrl: 'https://simdream.co.il', passId: 'flight-foundations-5x60' })).rejects.toThrow('secure checkout URL');
+    await expect(createPlanCheckoutUrl({ planId: 'plan-1', baseUrl: 'https://simdream.co.il' })).rejects.toThrow('secure checkout URL');
 
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('ALLOW_IN_MEMORY_STORE', 'false');
     vi.stubEnv('NEXT_DIST_DIR', '.next');
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
-    wixPostSpy.mockReset().mockResolvedValueOnce({ plans: [{ id: 'p1', name: '5x60' }] }).mockResolvedValueOnce({ plans: [{ id: 'p2', name: '3x60' }] });
+    wixPostSpy.mockReset()
+      .mockResolvedValueOnce({ plans: [{ id: 'p1', name: '5x60' }] })
+      .mockResolvedValueOnce({ plans: [{ id: 'p2', name: '3x60' }] })
+      .mockRejectedValueOnce(new Error('timeout'));
 
     expect((await listWixPlans())[0]?.id).toBe('p1');
     expect((await listWixPlans())[0]?.id).toBe('p1');
@@ -300,6 +303,9 @@ describe('Wix Pricing Plans schema, resolution & redemption mapping', () => {
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'other-client-id');
     expect((await listWixPlans())[0]?.id).toBe('p2');
     expect(wixPostSpy).toHaveBeenCalledTimes(2);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'failing-client-id');
+    expect(await listWixPlans()).toEqual([]);
   });
 
   it.each([

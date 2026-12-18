@@ -23,6 +23,7 @@ import { STOREFRONT_ADDON_COPY, STOREFRONT_CALENDAR_COPY } from '@/components/sc
 import { PRESET_LOCALIZATIONS, getPresetLabel, getPresetSteps } from '@/lib/contact/preset-localizations';
 import { ADVENTURES, EXPERIENCE_ROUTES_COPY, WORLD_ROUTES } from '@/lib/data/experience-routes';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
+import { getCheckoutExtrasCopy } from '@/lib/booking/client/extras-copy';
 import { SUBSCRIPTION_PASSES, SUBSCRIPTION_SECTION_COPY } from '@/lib/data/subscription-passes';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
 import { COPY_NAMESPACES, resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
@@ -444,7 +445,9 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       [SUBSCRIPTION_PAGE_COPY.es.heroTitle, SUBSCRIPTION_PAGE_COPY.en.heroTitle],
       [EXPERIENCE_ROUTES_COPY.es.title, EXPERIENCE_ROUTES_COPY.en.title],
       [WIX_SUBSCRIPTION_BOOKING_COPY.es.title, WIX_SUBSCRIPTION_BOOKING_COPY.en.title],
+      [getCheckoutExtrasCopy('es').giftCertReadyNote, getCheckoutExtrasCopy('en').giftCertReadyNote],
     ];
+    expect(getCheckoutExtrasCopy('xx').giftCertSwitchPrefix).toBe(getCheckoutExtrasCopy('en').giftCertSwitchPrefix);
     for (const [esVal, enVal] of esPairs) expect(esVal).not.toBe(enVal);
     for (const pass of SUBSCRIPTION_PASSES) {
       expect(pass.copy.es.title).not.toBe(pass.copy.en.title);

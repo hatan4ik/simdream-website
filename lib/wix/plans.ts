@@ -179,7 +179,7 @@ export async function createPlanCheckoutUrl(options: PlanCheckoutOptions): Promi
         additionalQueryParameters: { lang: language },
       },
     },
-    { client }
+    { client, timeoutMs: 15_000 }
   );
 
   const fullUrl = session?.redirectSession?.fullUrl;

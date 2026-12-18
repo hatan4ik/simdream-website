@@ -9,7 +9,7 @@ import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { WORLD_TRIO_ADDON_IDS } from '@/lib/data/experience-routes-meta';
 import { NoiseFreeAddonsBanner } from '@/components/scheduler/FearOfFlyingCbtToggle';
-import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
+import { AddonCard } from '@/components/booking/AddonCard';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
 import type { StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
@@ -354,7 +354,8 @@ export function StorefrontAddonsSection({
             );
 
             return (
-              <StorefrontAddonCard
+              <AddonCard
+                variant="storefront"
                 key={addon.id}
                 addon={addon}
                 icon={getAddonIcon(addon)}

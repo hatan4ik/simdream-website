@@ -84,20 +84,29 @@ export interface WixRedirectSessionResponse {
 const MEMBER_READ_TIMEOUT_MS = 10_000;
 const REDIRECT_SESSION_TIMEOUT_MS = 15_000;
 
+async function fetchMemberJson<T>(
+  client: WixAuthTransport,
+  url: string,
+  { method, body, timeoutMs }: { method: 'GET' | 'POST'; body?: unknown; timeoutMs: number }
+): Promise<T> {
+  const response = await client.fetchWithAuth(url, {
+    method,
+    ...(body !== undefined ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new WixRestHttpError(response.status, url, text);
+  }
+  return (await response.json()) as T;
+}
+
 /** Reads the authenticated member's FULL profile (`GET /members/v1/members/my?fieldSet=FULL`). */
 export async function getWixCurrentMember(
   client: WixAuthTransport,
   timeoutMs = MEMBER_READ_TIMEOUT_MS
 ): Promise<WixMemberRecordResponse> {
-  const response = await client.fetchWithAuth(WIX_MEMBER_MY_URL, {
-    method: 'GET',
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!response.ok) {
-    const body = await response.text().catch(() => '');
-    throw new WixRestHttpError(response.status, WIX_MEMBER_MY_URL, body);
-  }
-  return (await response.json()) as WixMemberRecordResponse;
+  return fetchMemberJson<WixMemberRecordResponse>(client, WIX_MEMBER_MY_URL, { method: 'GET', timeoutMs });
 }
 
 /** Lists up to `limit` pricing-plan orders for the currently authenticated member. */
@@ -107,15 +116,7 @@ export async function listWixMemberOrders(
   timeoutMs = MEMBER_READ_TIMEOUT_MS
 ): Promise<WixMemberPlanOrdersResponse> {
   const url = `${WIX_MEMBER_ORDERS_URL}?limit=${encodeURIComponent(String(limit))}`;
-  const response = await client.fetchWithAuth(url, {
-    method: 'GET',
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!response.ok) {
-    const body = await response.text().catch(() => '');
-    throw new WixRestHttpError(response.status, url, body);
-  }
-  return (await response.json()) as WixMemberPlanOrdersResponse;
+  return fetchMemberJson<WixMemberPlanOrdersResponse>(client, url, { method: 'GET', timeoutMs });
 }
 
 /** Creates a Wix-hosted redirect session over REST (`POST /_api/redirects-api/v1/redirect-session`). */
@@ -124,15 +125,9 @@ export async function createWixRedirectSession(
   request: WixRedirectSessionRequest,
   timeoutMs = REDIRECT_SESSION_TIMEOUT_MS
 ): Promise<WixRedirectSessionResponse> {
-  const response = await client.fetchWithAuth(WIX_REDIRECT_SESSION_URL, {
+  return fetchMemberJson<WixRedirectSessionResponse>(client, WIX_REDIRECT_SESSION_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
-    signal: AbortSignal.timeout(timeoutMs),
+    body: request,
+    timeoutMs,
   });
-  if (!response.ok) {
-    const body = await response.text().catch(() => '');
-    throw new WixRestHttpError(response.status, WIX_REDIRECT_SESSION_URL, body);
-  }
-  return (await response.json()) as WixRedirectSessionResponse;
 }

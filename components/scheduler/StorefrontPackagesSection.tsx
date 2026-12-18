@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Layers, Users } from 'lucide-react';
+import { Check, ChevronRight, Layers, Users } from 'lucide-react';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import type { SchedulerViewModel } from '@/components/scheduler/hooks';
-import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
+import { MissionLockedBanner, PackageFlagPill, type MissionLockedSummary } from '@/components/scheduler/MissionLockedBanner';
 import type { StorefrontCalendarCopy } from '@/components/scheduler/storefront-copy';
 import type { SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
@@ -49,32 +49,16 @@ export function StorefrontPackagesSection({
 
   if (missionLockedSummary && !showAllLengths) {
     return (
-      <section
-        ref={packagesSectionRef}
-        data-mission-locked-selector
+      <MissionLockedBanner
+        as="section"
+        sectionRef={packagesSectionRef}
+        summary={missionLockedSummary}
+        label={stepCopy.missionLockedLabel}
+        minutesText={stepCopy.minutesShort(missionLockedSummary.minutes)}
+        changeLabel={stepCopy.changeFlightLength}
+        onExpand={() => setShowAllLengths(true)}
         className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
-      >
-        <div className="min-w-0 space-y-1">
-          <p className="text-xs font-medium text-sky-400">{stepCopy.missionLockedLabel}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm sm:text-base font-semibold text-white">{missionLockedSummary.title}</span>
-            <bdi
-              dir="ltr"
-              className="text-xs font-mono font-bold text-emerald-400 tabular-nums px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30"
-            >
-              {stepCopy.minutesShort(missionLockedSummary.minutes)} · {formatCurrency(missionLockedSummary.priceIls)}
-            </bdi>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowAllLengths(true)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/70 px-3 text-xs font-semibold text-slate-300 hover:border-sky-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation cursor-pointer"
-        >
-          <span>{stepCopy.changeFlightLength}</span>
-          <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
-      </section>
+      />
     );
   }
 
@@ -141,15 +125,11 @@ export function StorefrontPackagesSection({
                 <div className="space-y-2.5 w-full">
                   <div className="space-y-1.5">
                     {identity.flag && (
-                      <span
-                        className={`inline-block text-xs font-mono font-semibold px-2 py-0.5 rounded border ${
-                          isBestValue
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                            : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-                        }`}
-                      >
-                        {identity.flag}
-                      </span>
+                      <PackageFlagPill
+                        flag={identity.flag}
+                        isBestValue={isBestValue}
+                        className="text-xs font-mono font-semibold px-2 py-0.5"
+                      />
                     )}
                     <div className="font-bold text-base text-white leading-snug">{identity.name}</div>
                   </div>

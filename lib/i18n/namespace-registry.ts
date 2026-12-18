@@ -20,6 +20,8 @@ import { RULES_HEADINGS } from '@/lib/legal/rules-headings';
 import { EXPERIENCES_NAMESPACE_COPY } from '@/lib/data/experience-routes-namespace';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
 import { SUBSCRIPTION_PAGE_COPY, type SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
+import { SUBSCRIPTION_THANK_YOU_COPY } from '@/lib/data/subscription-thank-you-copy';
+import type { SubscriptionThankYouCopy } from '@/lib/data/subscription-thank-you-he';
 import { SUBSCRIPTION_PASSES_NAMESPACE_COPY } from '@/lib/data/subscription-passes-namespace';
 import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
 import { CREW_CLUB_COPY, type CrewClubCopy } from '@/lib/loyalty/crew-club-copy';
@@ -50,7 +52,7 @@ import { LANGUAGES, type Language } from './languages';
 export interface NamespaceCopyMap {
   consent: ConsentCopy;
   pro: ProCopy;
-  subscriptions: SubscriptionPageCopy;
+  subscriptions: SubscriptionPageCopy & { thankYou?: SubscriptionThankYouCopy };
   'subscription-passes': SubscriptionPassesNamespaceCopy;
   about: AboutCopy;
   'fear-of-flying': FearCopy;
@@ -99,12 +101,17 @@ const LEGAL_PAGES_NAMESPACE_COPY = buildPerLanguage<LegalPagesNamespaceCopy>((la
   rulesHeadings: RULES_HEADINGS[lang],
 }));
 
+const SUBSCRIPTIONS_NAMESPACE_COPY = buildPerLanguage<SubscriptionPageCopy & { thankYou: SubscriptionThankYouCopy }>((lang) => ({
+  ...SUBSCRIPTION_PAGE_COPY[lang],
+  thankYou: SUBSCRIPTION_THANK_YOU_COPY[lang],
+}));
+
 const NAMESPACE_REGISTRY: {
   [K in CopyNamespace]: Readonly<Record<Language, NamespaceCopyMap[K]>>;
 } = {
   consent: CONSENT_COPY,
   pro: PRO_COPY,
-  subscriptions: SUBSCRIPTION_PAGE_COPY,
+  subscriptions: SUBSCRIPTIONS_NAMESPACE_COPY,
   'subscription-passes': SUBSCRIPTION_PASSES_NAMESPACE_COPY,
   about: ABOUT_COPY,
   'fear-of-flying': FEAR_COPY,

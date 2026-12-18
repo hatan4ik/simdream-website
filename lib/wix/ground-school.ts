@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { buildWixConsentNote } from '@/lib/booking/client/wix-consent-note';
 import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
 import type { GroundSchoolCourseId } from '@/types';
-import { cancelResponseBody } from '@/lib/http/timeouts';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import type { GroundSchoolCheckoutCommand } from '@/lib/validation';
 import { createWixCartHostedCheckout } from './cart-v2-server';
 import { wixCatalogLineItem } from './cart-v2-shared';
@@ -51,9 +51,12 @@ interface GroundSchoolWixInquiryResult {
   labeled?: boolean;
 }
 
-async function attachGroundSchoolLabel(contactId: string): Promise<boolean> {
-  const labelKey = await findOrCreateWixContactLabelKey(WIX_GROUND_SCHOOL_CONTACT_LABEL);
-  return labelKey ? attachWixContactLabel(contactId, labelKey) : false;
+async function attachGroundSchoolLabel(
+  contactId: string,
+  timeoutMs: number = UPSTREAM_READ_TIMEOUT_MS
+): Promise<boolean> {
+  const labelKey = await findOrCreateWixContactLabelKey(WIX_GROUND_SCHOOL_CONTACT_LABEL, timeoutMs);
+  return labelKey ? attachWixContactLabel(contactId, labelKey, timeoutMs) : false;
 }
 
 function buildSubmissionPayload(input: GroundSchoolWixInquiryInput) {
@@ -105,6 +108,7 @@ export async function submitGroundSchoolWixInquiry(
         method: 'POST',
         body: payload,
         readOnly: false,
+        timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
       });
       if (!response.ok) {
         await cancelResponseBody(response);
@@ -113,13 +117,17 @@ export async function submitGroundSchoolWixInquiry(
       rawResponse = await response.json().catch(() => null);
     } else {
       const client = createWixClient();
-      rawResponse = await wixPost<unknown>(WIX_FORM_SUBMISSIONS_URL, payload, { client });
+      rawResponse = await wixPost<unknown>(WIX_FORM_SUBMISSIONS_URL, payload, {
+        client,
+        timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
+      });
     }
 
     const parsed = formSubmissionResponseSchema.safeParse(rawResponse);
     const submissionId = parsed.success ? parsed.data.submission?.id : undefined;
     const contactId = parsed.success ? parsed.data.submission?.contactId : undefined;
-    const labeled = hasManagedCreds && contactId ? await attachGroundSchoolLabel(contactId) : false;
+    const labeled =
+      hasManagedCreds && contactId ? await attachGroundSchoolLabel(contactId, UPSTREAM_READ_TIMEOUT_MS) : false;
 
     return {
       attempted: true,

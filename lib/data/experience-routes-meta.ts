@@ -1,4 +1,5 @@
 import type { AddonIconName, SimulatorPackage } from '@/types';
+import type { WorldTrioModalCopy } from '@/components/experiences/world-trio-modal-he';
 
 export type RouteRegion = 'israel' | 'europe' | 'americas' | 'asia_pacific' | 'africa_middle_east' | 'extreme';
 
@@ -152,6 +153,7 @@ export interface ExperiencesNamespaceCopy {
   section: ExperienceRoutesSectionTemplates;
   routes: Record<string, WorldRouteCopy>;
   adventures: Record<string, AdventureCopy>;
+  modal: WorldTrioModalCopy;
 }
 
 /** A custom World Trio needs the full Captain's Command session, not a short discovery flight. */

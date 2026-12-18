@@ -47,12 +47,6 @@ import { ADVENTURES_META, WORLD_ROUTES_META } from '@/lib/data/experience-routes
 import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
 import { EXPERIENCES_NAMESPACE_COPY } from '@/lib/data/experience-routes-namespace';
 import {
-  MINIMUM_ROUTE_REQUEST_MINUTES as INDEX_MIN_MINUTES,
-  ON_REQUEST_ROUTE_INDEX,
-  ON_REQUEST_ROUTE_STATUS_COPY,
-  getOnRequestRouteTitle,
-} from '@/lib/data/on-request-route-index';
-import {
   ALL_LANGUAGES as CODES,
   ARABIC_RE as ARABIC,
   FORBIDDEN_SCRIPTS,
@@ -216,34 +210,13 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
   it('resolves only non-priced World Trios as captain-confirmed requests', () => {
     const requestable = WORLD_ROUTES.filter((route) => !route.addonId);
     expect(MINIMUM_ROUTE_REQUEST_MINUTES).toBe(60);
-    expect(INDEX_MIN_MINUTES).toBe(MINIMUM_ROUTE_REQUEST_MINUTES);
     expect(requestable).not.toHaveLength(0);
-    expect(ON_REQUEST_ROUTE_INDEX).toEqual(
-      requestable.map((route) => ({ id: route.id, enTitle: route.copy.en.title }))
-    );
     for (const route of requestable) {
       expect(findOnRequestWorldRoute(route.id)).toBe(route);
     }
     for (const route of WORLD_ROUTES.filter((route) => route.addonId)) {
       expect(findOnRequestWorldRoute(route.id)).toBeUndefined();
     }
-  });
-
-  it('keeps slim on-request-route-index titles and status copy in exact parity with full experience-routes across all 7 languages', () => {
-    for (const code of CODES) {
-      const fullCopy = EXPERIENCE_ROUTES_COPY[code] ?? EXPERIENCE_ROUTES_COPY.en;
-      expect(ON_REQUEST_ROUTE_STATUS_COPY[code]).toEqual({
-        routeRequestSaved: fullCopy.routeRequestSaved,
-        routeRequestConfirmation: fullCopy.routeRequestConfirmation,
-      });
-      for (const summary of ON_REQUEST_ROUTE_INDEX) {
-        const fullRoute = WORLD_ROUTES.find((r) => r.id === summary.id)!;
-        const expectedTitle = (fullRoute.copy[code] ?? fullRoute.copy.en).title;
-        expect(getOnRequestRouteTitle(summary.id, code)).toBe(expectedTitle);
-      }
-    }
-    expect(getOnRequestRouteTitle(undefined, 'he')).toBeUndefined();
-    expect(getOnRequestRouteTitle('unknown-route', 'en')).toBeUndefined();
   });
 
   it('keeps slim experience-routes-meta and Hebrew SSR copy in exact parity with full experience-routes', () => {
