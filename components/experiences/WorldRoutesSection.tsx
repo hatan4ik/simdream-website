@@ -40,7 +40,11 @@ const ICONS: Record<AddonIconName, LucideIcon> = {
 };
 
 const addonFor = (route: WorldRouteMeta) => (route.addonId ? FLIGHT_ADDONS.find((a) => a.id === route.addonId) : undefined);
-const requestHref = (route: WorldRouteMeta) => `/book?${new URLSearchParams({ package: 'captains-command-60', route: route.id }).toString()}`;
+const requestHref = (route: WorldRouteMeta) =>
+  `/book?${new URLSearchParams({
+    package: route.minimumSessionMinutes === 90 ? 'ultimate-aviator-90' : 'captains-command-60',
+    route: route.id,
+  }).toString()}`;
 const ADVENTURE_PACKAGE_SLUGS: Record<AdventureMeta['minimumSessionMinutes'], string> = { 45: 'daytime-promo-45', 60: 'captains-command-60', 90: 'ultimate-aviator-90' };
 const adventureBookHref = (adventure: AdventureMeta) =>
   `/book?${new URLSearchParams({ package: ADVENTURE_PACKAGE_SLUGS[adventure.minimumSessionMinutes], adventure: adventure.id }).toString()}`;
@@ -161,7 +165,9 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
                       {copy.bookableBadge(trioOffer.totalMinutes)} • <span dir="ltr" className="tabular-nums">{formatCurrency(trioOffer.totalIls)}</span>
                     </Badge>
                   ) : (
-                    <Badge variant="slate" className="shrink-0">{copy.onRequestBadge}</Badge>
+                    <Badge variant="slate" className="shrink-0">
+                      {route.minimumSessionMinutes === 90 ? copy.onRequest90Badge : copy.onRequestBadge}
+                    </Badge>
                   )}
                 </div>
 
@@ -235,7 +241,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
                       className={buttonClassName('outline', 'md', 'w-full min-h-[44px]')}
                     >
                       <span>
-                        {copy.requestRouteCta}
+                        {route.minimumSessionMinutes === 90 ? copy.requestRoute90Cta : copy.requestRouteCta}
                         <span className="sr-only"> — {text.title}</span>
                       </span>
                       <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />

@@ -91,11 +91,19 @@ const AIRPORT_NAMES: Record<string, string[]> = {
   LGRP: ['Rhodes'],
   LGSR: ['Santorini'],
   LCPH: ['Paphos'],
+  BIIS: ['Ísafjörður', 'Isafjordur'],
+  EFRO: ['Rovaniemi'],
+  PAFA: ['Fairbanks'],
+  KATL: ['Atlanta'],
+  KPSM: ['Portsmouth'],
+  KMCI: ['Kansas City'],
 };
 
 const icaoCodes = (text: string) => [...text.matchAll(/\(([A-Z]{4})\)/g)].map((match) => match[1]);
 const mentions = (copy: string, icao: string) =>
-  (AIRPORT_NAMES[icao] ?? []).some((name) => new RegExp(`\\b${name.replace('.', '\\.')}\\b`, 'i').test(copy));
+  (AIRPORT_NAMES[icao] ?? []).some((name) =>
+    new RegExp(`(?<!\\p{L})${name.replace('.', '\\.')}(?!\\p{L})`, 'iu').test(copy)
+  );
 const addonById = (id: string) => FLIGHT_ADDONS.find((addon) => addon.id === id);
 
 describe('package catalog', () => {

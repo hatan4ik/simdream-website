@@ -21,6 +21,9 @@ import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
 import { LANGUAGES, type Language, type LocalizedRecord } from '@/lib/i18n/translations';
 import { EXPANSION_ROUTES_WEST } from '@/lib/data/experience-routes-expansion-west';
 import { EXPANSION_ROUTES_EAST } from '@/lib/data/experience-routes-expansion-east';
+import { WAVE2_ROUTES_AURORA_WONDERS } from '@/lib/data/experience-routes-wave2-aurora-wonders';
+import { WAVE2_ROUTES_SKYLINES_STORIES } from '@/lib/data/experience-routes-wave2-skylines-stories';
+import { WAVE2_ROUTES_IFR_CHARTS } from '@/lib/data/experience-routes-wave2-ifr-charts';
 import { EXPANSION_ADVENTURES } from '@/lib/data/experience-adventures-expansion';
 import {
   MINIMUM_ROUTE_REQUEST_MINUTES,
@@ -1448,6 +1451,9 @@ export const WORLD_ROUTES: WorldRoute[] = [
   },
   ...EXPANSION_ROUTES_WEST,
   ...EXPANSION_ROUTES_EAST,
+  ...WAVE2_ROUTES_AURORA_WONDERS,
+  ...WAVE2_ROUTES_SKYLINES_STORIES,
+  ...WAVE2_ROUTES_IFR_CHARTS,
 ];
 
 export const ADVENTURES: Adventure[] = [

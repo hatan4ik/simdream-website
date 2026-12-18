@@ -389,4 +389,16 @@ describe('World Trio explainer modal and triggers', () => {
     expect(focusedHtml).toContain('data-world-trio-trigger="addon-extreme-airports"');
     expect(focusedHtml).toContain(WORLD_TRIO_MODAL_COPY.en.inspectTrioRoute.replace('&', '&amp;'));
   });
+
+  it('wires 90-minute on-request Wave 2 trios to ultimate-aviator-90 and renders their 90m badges', async () => {
+    const html = await renderExperiencesSsr('en');
+    expect(html).toContain('data-world-route="route-isafjordur-aurora"');
+    expect(html).toContain('data-world-route="route-ifr-easter-eggs"');
+    expect(html).toContain('data-world-route="route-new-seven-wonders"');
+    expect(html).toContain('data-world-route="route-ifr-torture-test"');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-new-seven-wonders');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-ifr-torture-test');
+    expect(html).toContain(EXPERIENCE_ROUTES_COPY.en.onRequest90Badge);
+    expect(html).toContain(EXPERIENCE_ROUTES_COPY.en.requestRoute90Cta);
+  });
 });

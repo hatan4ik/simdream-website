@@ -213,7 +213,9 @@ export function WorldTrioDialogBody({
                             {routesCopy.bookableBadge(offer.totalMinutes)}
                           </Badge>
                         ) : (
-                          <Badge variant="slate">{routesCopy.onRequestBadge}</Badge>
+                          <Badge variant="slate">
+                            {route.minimumSessionMinutes === 90 ? routesCopy.onRequest90Badge : routesCopy.onRequestBadge}
+                          </Badge>
                         )}
                       </div>
                       <div className="space-y-1">

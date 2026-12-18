@@ -50,6 +50,8 @@ export const WIX_NATIVE_ADDON_ENTRIES: Readonly<Record<string, WixNativeAddOnEnt
   'addon-east-asia-insiders': { id: 'd6ecd884-ee38-4354-ac4b-1893f5de487e', group: 'guests', durationBased: true },
   'addon-red-sea-rift': { id: 'e46805be-b353-4b96-9d61-bd7d4aa9a550', group: 'guests', durationBased: true },
   'addon-aegean-meltemi': { id: 'e6cdfede-f17c-4bd1-8159-cc024885419f', group: 'guests', durationBased: true },
+  'addon-isafjordur-aurora': { id: 'a988756f-ad41-4f9e-ba4b-2ec48104560b', group: 'guests', durationBased: true },
+  'addon-ifr-easter-eggs': { id: '47364577-94d5-4901-8a17-be996c0f5347', group: 'guests', durationBased: true },
   'addon-extra-seat': { id: 'fc135398-ed27-49e0-9505-3b7efa7f2502', group: 'guests', durationBased: false },
   'addon-cbt-therapist': { id: '7f8391cd-bc98-400d-8862-032ec13f9fdb', group: 'clinical', durationBased: false },
 };
