@@ -1,5 +1,6 @@
 import { get } from 'node:http';
 import { expect, PUBLIC_ROUTES, test } from '../support/e2e';
+import { internalDetailsIn } from '../support/http';
 
 /** GET with the request target sent byte-for-byte, without URL normalization or redirect following. */
 function rawGet(baseURL: string, path: string): Promise<{ status: number; location: string | null }> {
@@ -10,19 +11,6 @@ function rawGet(baseURL: string, path: string): Promise<{ status: number; locati
       resolve({ status: response.statusCode ?? 0, location: response.headers.location ?? null });
     }).on('error', reject);
   });
-}
-
-/** Stack frames, source locations and dependency paths that must never reach a visitor. */
-const INTERNAL_DETAILS = [
-  /(?:\n|\\n)\s+at\s+(?:async\s+)?[\w$.<>[\]]+\s/,
-  /\bat\s+(?:async\s+)?[\w$.<>[\]]+\s+\([^()]*:\d+:\d+\)/,
-  /\.(?:ts|tsx):\d+/,
-  /node_modules/,
-  /"stack"\s*:/,
-];
-
-function internalDetailsIn(text: string): string[] {
-  return INTERNAL_DETAILS.filter((pattern) => pattern.test(text)).map(String);
 }
 
 test.describe('error responses', () => {
@@ -62,17 +50,17 @@ test.describe('error responses', () => {
     },
   ];
 
-  for (const { label, send, status } of API_ERRORS) {
-    test(`${label} returns a JSON error (${status}) without internals`, async ({ request }) => {
+  test('malformed and schema-invalid API requests return JSON 400 errors without internals', async ({ request }) => {
+    for (const { label, send, status } of API_ERRORS) {
       const response = await send(request);
       const text = await response.text();
 
-      expect(response.status()).toBe(status);
-      expect(response.headers()['content-type']).toContain('application/json');
-      expect(JSON.parse(text)).toMatchObject({ error: expect.any(String) });
-      expect(internalDetailsIn(text)).toEqual([]);
-    });
-  }
+      expect(response.status(), label).toBe(status);
+      expect(response.headers()['content-type'], label).toContain('application/json');
+      expect(JSON.parse(text), label).toMatchObject({ error: expect.any(String) });
+      expect(internalDetailsIn(text), label).toEqual([]);
+    }
+  });
 });
 
 test.describe('files that must never be served', () => {
@@ -93,15 +81,15 @@ test.describe('files that must never be served', () => {
     '/_next/static/%2e%2e/%2e%2e/package.json',
   ];
 
-  for (const path of SENSITIVE_PATHS) {
-    test(`does not serve ${path}`, async ({ request }) => {
+  test('never serves dotfiles, config, source, or traversal paths (404)', async ({ request }) => {
+    for (const path of SENSITIVE_PATHS) {
       const response = await request.get(path, { maxRedirects: 0 });
       const body = await response.text();
 
-      expect(response.status()).toBe(404);
-      expect(body).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|STRIPE_SECRET_KEY|"dependencies"|ref: refs\/|CREATE TABLE|\[core\]/);
-    });
-  }
+      expect(response.status(), path).toBe(404);
+      expect(body, path).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|STRIPE_SECRET_KEY|"dependencies"|ref: refs\/|CREATE TABLE|\[core\]/);
+    }
+  });
 });
 
 test.describe('disabled image optimizer (/_next/image)', () => {
@@ -114,17 +102,17 @@ test.describe('disabled image optimizer (/_next/image)', () => {
     'file:///etc/passwd',
   ];
 
-  for (const source of REMOTE_SOURCES) {
-    test(`does not expose a remote-fetching optimizer for ${source}`, async ({ request }) => {
+  test('does not expose a remote-fetching optimizer for any external or metadata URL', async ({ request }) => {
+    for (const source of REMOTE_SOURCES) {
       const response = await request.get(`/_next/image?url=${encodeURIComponent(source)}&w=64&q=75`);
 
       // Wix OpenNext does not ship Next's image-optimizer worker. The frontend
       // intentionally emits direct static asset URLs, so this endpoint must not
       // exist at all (and therefore cannot become an SSRF fetch proxy).
-      expect(response.status()).toBe(404);
-      expect(response.headers()['content-type'] ?? '').not.toMatch(/^image\//);
-    });
-  }
+      expect(response.status(), source).toBe(404);
+      expect(response.headers()['content-type'] ?? '', source).not.toMatch(/^image\//);
+    }
+  });
 });
 
 test.describe('robots.txt', () => {
@@ -188,43 +176,39 @@ test.describe('cookies', () => {
     expect(setCookies).toEqual([]);
   });
 
-  test('a browsing session through the public site leaves no cookies, so none can lack HttpOnly/Secure/SameSite', async ({ page, context }) => {
-    for (const path of ['/', '/book', '/gifts', '/login']) {
+  test('a public browsing session and saved language preference remain cookie-free', async ({ page, context }) => {
+    for (const path of ['/', '/book', '/login', '/gifts']) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(200);
     }
-
     expect(await context.cookies()).toEqual([]);
-  });
 
-  test('a saved language preference remains browser-local and never creates a cookie', async ({ page, context }) => {
-    await page.goto('/gifts');
+    // Staying on /gifts, verify a saved language preference stays browser-local and never creates a cookie.
     await page.evaluate(() => localStorage.setItem('simdream_lang', 'ar'));
     await page.reload();
-
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
     expect(await context.cookies()).toEqual([]);
   });
 });
 
 test.describe('redirects', () => {
-  for (const { alias, destination } of [
-    { alias: '/simulator', destination: '/pro' },
-    { alias: '/training', destination: '/pro' },
-    { alias: '/aerophobia', destination: '/fear-of-flying' },
-  ]) {
-    test(`${alias} redirects permanently to ${destination} on the same origin, even with a hostile forwarded host`, async ({ request, baseURL }) => {
+  test('legacy aliases redirect permanently on the same origin even with a hostile forwarded host', async ({ request, baseURL }) => {
+    for (const { alias, destination } of [
+      { alias: '/simulator', destination: '/pro' },
+      { alias: '/training', destination: '/pro' },
+      { alias: '/aerophobia', destination: '/fear-of-flying' },
+    ]) {
       const response = await request.get(alias, {
         maxRedirects: 0,
         headers: { 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'https' },
       });
       const location = response.headers()['location'] ?? '';
 
-      expect(response.status()).toBe(308);
-      expect(new URL(location, baseURL).origin).toBe(new URL(baseURL ?? '').origin);
-      expect(new URL(location, baseURL).pathname).toBe(destination);
-    });
-  }
+      expect(response.status(), alias).toBe(308);
+      expect(new URL(location, baseURL).origin, alias).toBe(new URL(baseURL ?? '').origin);
+      expect(new URL(location, baseURL).pathname, alias).toBe(destination);
+    }
+  });
 
   // Protocol-relative and backslash paths are classic open-redirect vectors: each must either stay a
   // same-origin path redirect or simply not exist. Sent verbatim, since WHATWG URL parsing (fetch,
@@ -239,14 +223,14 @@ test.describe('redirects', () => {
     { path: '/%5Cevil.example', status: 404, location: null },
   ];
 
-  for (const { path, status, location } of OFFSITE_LOOKING_PATHS) {
-    test(`never redirects ${path} to another site`, async ({ baseURL }) => {
+  test('never redirects protocol-relative or backslash paths to another site', async ({ baseURL }) => {
+    for (const { path, status, location } of OFFSITE_LOOKING_PATHS) {
       const response = await rawGet(baseURL ?? '', path);
 
-      expect(response.status).toBe(status);
-      expect(response.location).toBe(location);
-    });
-  }
+      expect(response.status, path).toBe(status);
+      expect(response.location, path).toBe(location);
+    }
+  });
 });
 
 // Absorbed from access-control.spec.ts

@@ -107,79 +107,41 @@ describe('birthdayDateBounds (the date control min and max)', () => {
 });
 
 describe('evaluateBirthdayField', () => {
-  it('is empty and required before a date is entered', () => {
-    expect(evaluateBirthdayField(field({ value: '' }))).toMatchObject({ status: 'empty', error: 'required', applied: false, discountIls: 0, birthday: null });
-  });
-
-  it('previews the discount with the same engine as the server', () => {
-    expect(evaluateBirthdayField(field())).toMatchObject({
-      status: 'valid',
-      applied: true,
-      discountIls: 69,
-      reason: 'same_month',
-      birthday: { month: 11, day: 25 },
-    });
-  });
-
-  it('reports the engine error for a bad date', () => {
-    expect(evaluateBirthdayField(field({ value: '2020-01-01' }))).toMatchObject({ status: 'invalid', error: 'pilot_too_young', discountIls: 0 });
-  });
-
-  it('applies nothing on the Wix-hosted checkout or a subscription redemption, whatever the date', () => {
-    expect(evaluateBirthdayField(field({ mode: 'wix' }))).toMatchObject({ status: 'valid', applied: false, discountIls: 0, blockedBy: 'checkout_path' });
-    expect(evaluateBirthdayField(field({ mode: 'wix-pricing' }))).toMatchObject({ status: 'valid', applied: true, discountIls: 69 });
-    expect(evaluateBirthdayField(field({ mode: 'subscription' }))).toMatchObject({ applied: false, discountIls: 0, blockedBy: 'subscription_redemption' });
-  });
-
-  it('follows the flight date: the same birthday earns nothing on another month', () => {
-    expect(evaluateBirthdayField(field({ flightDate: '2027-02-10' }))).toMatchObject({ applied: false, reason: 'none' });
-  });
-
-  it('applies nothing to the Discounted Promotion or PRO training', () => {
-    expect(evaluateBirthdayField(field({ packageId: 'pkg-promo-45', subtotalIls: 490 }))).toMatchObject({ applied: false, blockedBy: 'discounted_promotion' });
-    expect(evaluateBirthdayField(field({ packageId: 'pkg-pro-90', subtotalIls: 1285 }))).toMatchObject({ applied: false, blockedBy: 'category_excluded' });
-  });
-
-  it('prices both wix-pricing and local birthday preview on subtotalIls (including add-ons)', () => {
-    expect(evaluateBirthdayField(field({ mode: 'wix-pricing', subtotalIls: 890 }))).toMatchObject({
-      applied: true,
-      discountIls: 89,
-    });
-    expect(evaluateBirthdayField(field({ mode: 'local', subtotalIls: 890 }))).toMatchObject({
-      applied: true,
-      discountIls: 89,
-    });
+  it.each<[string, Partial<BirthdayFieldInputs>, Record<string, unknown>]>([
+    ['empty date is required', { value: '' }, { status: 'empty', error: 'required', applied: false, discountIls: 0, birthday: null }],
+    ['eligible local date previews server discount', {}, { status: 'valid', applied: true, discountIls: 69, reason: 'same_month', birthday: { month: 11, day: 25 } }],
+    ['bad date reports engine error', { value: '2020-01-01' }, { status: 'invalid', error: 'pilot_too_young', discountIls: 0 }],
+    ['Wix-hosted checkout blocks auto-discount', { mode: 'wix' }, { status: 'valid', applied: false, discountIls: 0, blockedBy: 'checkout_path' }],
+    ['Wix pricing provider applies discount', { mode: 'wix-pricing' }, { status: 'valid', applied: true, discountIls: 69 }],
+    ['subscription redemption blocks discount', { mode: 'subscription' }, { applied: false, discountIls: 0, blockedBy: 'subscription_redemption' }],
+    ['another flight month earns nothing', { flightDate: '2027-02-10' }, { applied: false, reason: 'none' }],
+    ['discounted promotion excludes birthday offer', { packageId: 'pkg-promo-45', subtotalIls: 490 }, { applied: false, blockedBy: 'discounted_promotion' }],
+    ['PRO training excludes birthday offer', { packageId: 'pkg-pro-90', subtotalIls: 1285 }, { applied: false, blockedBy: 'category_excluded' }],
+    ['wix-pricing prices on subtotalIls with add-ons', { mode: 'wix-pricing', subtotalIls: 890 }, { applied: true, discountIls: 89 }],
+    ['local prices on subtotalIls with add-ons', { mode: 'local', subtotalIls: 890 }, { applied: true, discountIls: 89 }],
+    ['upgraded 90m tier earns birthday discount', { packageId: 'pkg-ultimate-90', subtotalIls: 850 }, { applied: true, promoPicked: false }],
+    ['upgraded 120m tier earns 15% birthday discount', { packageId: 'pkg-grand-120', subtotalIls: 1200 }, { applied: true, discountIls: 180, promoPicked: false }],
+  ])('%s', (_label, overrides, expected) => {
+    expect(evaluateBirthdayField(field(overrides))).toMatchObject(expected);
   });
 });
 
 describe('birthdayStatusKind', () => {
-  it('shows the banner only where the discount applies', () => {
-    expect(birthdayStatusKind(evaluateBirthdayField(field()))).toBe('banner');
-  });
-  it('explains a date that earns nothing and a package that cannot carry the offer', () => {
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ value: '1990-06-15' })))).toBe('not_eligible');
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ packageId: 'pkg-pro-90', subtotalIls: 1285 })))).toBe('not_applicable');
-  });
-  it('highlights the bare Discounted Promotion whatever the date, mode or birth date entered', () => {
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ packageId: 'pkg-promo-45', subtotalIls: 490 })))).toBe('promo_picked');
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ packageId: 'pkg-promo-45', value: '' })))).toBe('promo_picked');
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ packageId: 'pkg-promo-45', mode: 'wix' })))).toBe('promo_picked');
-  });
-  it('treats a promo upgraded by add-ons as the tier it became: 90 and 120 earn the birthday discount', () => {
-    expect(evaluateBirthdayField(field({ packageId: 'pkg-ultimate-90', subtotalIls: 850 }))).toMatchObject({ applied: true, promoPicked: false });
-    expect(evaluateBirthdayField(field({ packageId: 'pkg-grand-120', subtotalIls: 1200 }))).toMatchObject({ applied: true, discountIls: 180, promoPicked: false });
-  });
-  it('always carries the honest notice on the Wix-hosted checkout, with or without a date', () => {
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ mode: 'wix' })))).toBe('wix_notice');
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ mode: 'wix', value: '' })))).toBe('wix_notice');
-  });
-  it('uses the normal congratulations banner when the configured Wix provider can enforce the offer', () => {
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ mode: 'wix-pricing' })))).toBe('banner');
-  });
-  it('shows nothing before a valid date, and nothing for a subscription (the hint says it)', () => {
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ value: '' })))).toBe('none');
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ value: '2020-01-01' })))).toBe('none');
-    expect(birthdayStatusKind(evaluateBirthdayField(field({ mode: 'subscription' })))).toBe('none');
+  it.each<[string, Partial<BirthdayFieldInputs>, ReturnType<typeof birthdayStatusKind>]>([
+    ['eligible local date shows banner', {}, 'banner'],
+    ['eligible wix-pricing date shows banner', { mode: 'wix-pricing' }, 'banner'],
+    ['ineligible date shows not_eligible', { value: '1990-06-15' }, 'not_eligible'],
+    ['PRO package shows not_applicable', { packageId: 'pkg-pro-90', subtotalIls: 1285 }, 'not_applicable'],
+    ['promo with valid date shows promo_picked', { packageId: 'pkg-promo-45', subtotalIls: 490 }, 'promo_picked'],
+    ['promo with empty date shows promo_picked', { packageId: 'pkg-promo-45', value: '' }, 'promo_picked'],
+    ['promo in wix mode shows promo_picked', { packageId: 'pkg-promo-45', mode: 'wix' }, 'promo_picked'],
+    ['wix checkout with date shows wix_notice', { mode: 'wix' }, 'wix_notice'],
+    ['wix checkout without date shows wix_notice', { mode: 'wix', value: '' }, 'wix_notice'],
+    ['empty date shows none', { value: '' }, 'none'],
+    ['invalid date shows none', { value: '2020-01-01' }, 'none'],
+    ['subscription redemption shows none', { mode: 'subscription' }, 'none'],
+  ])('%s', (_label, overrides, expected) => {
+    expect(birthdayStatusKind(evaluateBirthdayField(field(overrides)))).toBe(expected);
   });
 });
 

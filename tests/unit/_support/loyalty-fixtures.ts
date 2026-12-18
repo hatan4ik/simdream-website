@@ -50,7 +50,7 @@ export function makePricingProviderEnv(
 }
 
 export async function mkLoyaltyClaim(opts: {
-  holdId: string;
+  holdId?: string;
   discountIls?: number;
   packageId?: string;
   serviceId?: string;
@@ -67,7 +67,7 @@ export async function mkLoyaltyClaim(opts: {
     serviceId: opts.serviceId ?? LOYALTY_CAPTAIN_60_SERVICE_ID,
     flightDate: opts.flightDate ?? '2026-11-20',
     discountIls: opts.discountIls ?? 150,
-    holdId: opts.holdId,
+    ...(opts.holdId ? { holdId: opts.holdId } : {}),
     ...(opts.upgradeId ? { upgradeId: opts.upgradeId } : {}),
     identityKeys: opts.identityKeys ?? ['e:pilot@example.com'],
     secret: opts.secret ?? LOYALTY_DEFAULT_CLAIM_SECRET,

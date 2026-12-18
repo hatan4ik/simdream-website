@@ -35,7 +35,9 @@ test.describe('contact page', () => {
     });
   });
 
-  test('hydrates cleanly without React errors (E2E-12) and submits a Dispatch inquiry only after the API accepts it', async ({ page }) => {
+  test('hydrates cleanly (E2E-12), keeps the form open on 503 delivery failure, and confirms submission once Dispatch accepts (202)', async ({
+    page,
+  }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
@@ -44,8 +46,19 @@ test.describe('contact page', () => {
       }
     });
     await page.clock.setFixedTime(new Date('2026-11-02T14:07:00+02:00'));
+
+    let attempts = 0;
     await page.route('**/api/contact', async (route) => {
       expect(route.request().method()).toBe('POST');
+      attempts += 1;
+      if (attempts === 1) {
+        await route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Unable to deliver your message right now. Please try again later.' }),
+        });
+        return;
+      }
       await route.fulfill({
         status: 202,
         contentType: 'application/json',
@@ -62,6 +75,17 @@ test.describe('contact page', () => {
     await page.getByTestId('contact-email').fill('dana@probe.test');
     await page.getByTestId('contact-phone').fill('+972501112233');
     await page.getByTestId('contact-message').fill('Please help us plan a 90-minute flight experience.');
+
+    // Attempt 1 (503): match the form's own failure copy, never a bare getByRole('alert'), because Next's
+    // permanent 1x1 route announcer also carries role="alert".
+    await page.getByTestId('contact-submit').click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: translations.en.contact.formDeliveryError })
+    ).toBeVisible();
+    await expect(page.getByTestId('contact-message')).toHaveValue('Please help us plan a 90-minute flight experience.');
+    await expect(page.locator('[role="status"]')).toHaveCount(0);
+
+    // Attempt 2 (202): retry submits the preserved payload and confirms receipt.
     const contactRequest = page.waitForRequest(
       (request) => request.url().endsWith('/api/contact') && request.method() === 'POST'
     );
@@ -76,53 +100,26 @@ test.describe('contact page', () => {
       message: 'Please help us plan a 90-minute flight experience.',
     });
   });
-
-  test('keeps the inquiry form open when Dispatch cannot accept it', async ({ page }) => {
-    await page.route('**/api/contact', async (route) => {
-      await route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Unable to deliver your message right now. Please try again later.' }),
-      });
-    });
-
-    await page.goto('/contact');
-    await page.getByTestId('contact-name').fill('Dana Probe');
-    await page.getByTestId('contact-email').fill('dana@probe.test');
-    await page.getByTestId('contact-message').fill('Please help us plan a 90-minute flight experience.');
-    await page.getByTestId('contact-submit').click();
-
-    // Match the form's own failure copy, never a bare getByRole('alert'): Next's route announcer is a
-    // permanent, empty role="alert" that is 1 x 1 px (visible to Playwright). Unfiltered, the assertion
-    // passes on the announcer alone when it polls before the error renders, and is a strict-mode
-    // violation once the error is there.
-    await expect(
-      page.getByRole('alert').filter({ hasText: translations.en.contact.formDeliveryError })
-    ).toBeVisible();
-    await expect(page.getByTestId('contact-message')).toHaveValue('Please help us plan a 90-minute flight experience.');
-    await expect(page.locator('[role="status"]')).toHaveCount(0);
-  });
 });
 
 test.describe('corporate workshop inquiry', () => {
-  test('blocks submission while the required lead fields are empty', async ({ page, workshops }) => {
+  test('blocks empty required fields before submitting a complete lead and confirming receipt (E2E-1)', async ({
+    page,
+    workshops,
+  }, testInfo) => {
     const inquiryRequests = recordRequests(page, '/api/workshops');
     await workshops.goto();
 
     await workshops.submit().click();
-
     expect(await validityOf(workshops.company())).toMatchObject({ valueMissing: true });
     expect(await validityOf(workshops.contact())).toMatchObject({ valueMissing: true });
     expect(await validityOf(workshops.email())).toMatchObject({ valueMissing: true });
     expect(await validityOf(workshops.phone())).toMatchObject({ valueMissing: true });
     await page.evaluate(() => fetch('/api/packages').then((response) => response.status));
     expect(inquiryRequests).toHaveLength(0);
-  });
 
-  test('submits a complete lead and confirms receipt (E2E-1)', async ({ page, workshops }, testInfo) => {
     const tag = uniqueTag(testInfo.project.name);
     const email = `crm.${tag}@example.com`;
-    await workshops.goto();
     await workshops.fill({
       company: `QA Journey Airline ${tag}`,
       contact: 'Sarah Levi, VP HR',

@@ -1,13 +1,11 @@
 import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { FearOfFlyingView } from '@/components/fear-of-flying';
 import { FEAR_COPY } from '@/components/fear-of-flying/fear-copy';
 import { STOREFRONT_ADDON_COPY } from '@/components/scheduler/storefront-copy';
 import { resolveAddonToggle } from '@/lib/booking/client/addon-selection';
-import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { LanguageProvider } from '@/lib/i18n/language-context';
 import { getLocalizedAddons, type Language } from '@/lib/i18n/translations';
 import {
   CBT_THERAPIST_ADDON_ID,
@@ -34,27 +32,11 @@ import {
   FORBIDDEN_SCRIPTS,
   UNHYPHENATED_HEBREW_PREFIX_RE,
   WIX_WORD_RE,
+  renderInLanguage,
+  shapeOf,
   stringLeaves,
 } from './_support/i18n-helpers';
-
-const pkgById = (id: string) => {
-  const found = SIMULATOR_PACKAGES.find((p) => p.id === id);
-  if (!found) throw new Error(`Missing package ${id}`);
-  return found;
-};
-
-type Shape = string | Shape[] | { [key: string]: Shape };
-function shapeOf(value: unknown): Shape {
-  if (Array.isArray(value)) return value.map(shapeOf);
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([k, v]) => [k, shapeOf(v)])
-    );
-  }
-  return typeof value;
-}
+import { pkgById } from './_support/scheduler';
 
 describe('Fear of Flying — Licensed CBT Therapist add-on catalog, Wix mapping & strict isolation', () => {
   const fofPkg = pkgById('pkg-fear-of-flying-90');
@@ -306,12 +288,7 @@ describe('Fear of Flying — 7-locale CBT & Exposure copy parity and SSR renderi
     'renders FearOfFlyingView SSR with 3 pillars, 5 exposure levels, CBT toggle, BYOT, 3-session track, and Chapter 9 link in %s',
     (lang) => {
       const copy = FEAR_COPY[lang];
-      const html = renderToStaticMarkup(
-        React.createElement(LanguageProvider, {
-          initialLanguage: lang,
-          children: React.createElement(FearOfFlyingView, { initialLanguage: lang, initialCopy: copy }),
-        })
-      );
+      const html = renderInLanguage(lang, React.createElement(FearOfFlyingView, { initialLanguage: lang, initialCopy: copy }));
       expect(html).toContain('data-testid="fof-cbt-toggle"');
       expect(html).toContain('data-testid="fof-session-total"');
       expect(html).toContain('data-testid="fof-book-cta"');

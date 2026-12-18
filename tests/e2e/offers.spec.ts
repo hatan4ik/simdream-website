@@ -12,7 +12,7 @@ import {
   getGiftCardRange,
   getProTrackSavingRange,
 } from '@/lib/offers/offers-data';
-import { LANGUAGES, RTL_LANGUAGES, preferLanguage } from '../support/e2e';
+import { LANGUAGES, directionOf, preferLanguage } from '../support/e2e';
 import { expect, test } from './fixtures';
 import { follow, waitUntilInteractive, waitUntilPageHydrated } from './pages/hydration';
 
@@ -31,14 +31,15 @@ test.describe('Offers & Benefits page', () => {
 
       await expect(page).toHaveURL('/offers');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(OFFERS_COPY[language].heroTitle);
-      await expect(page.locator('html')).toHaveAttribute('dir', RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr');
+      await expect(page.locator('html')).toHaveAttribute('dir', directionOf(language));
     }
   });
 
-  test('anchors #birthday, derives every offer card from registries, and evaluates eligible/ineligible/invalid birthday dates without storing PII', async ({
+  test('anchors #birthday, stays silent when live checkout enforces the discount, derives every offer card from registries, and evaluates eligible/ineligible/invalid birthday dates without storing PII', async ({
     page,
   }) => {
     await preferLanguage(page, 'en');
+    await page.route('**/api/offers/capabilities', (route) => route.fulfill({ json: { birthdayDiscountEnforceable: true } }));
     await page.goto('/offers#birthday');
 
     const section = page.locator('#birthday');
@@ -61,6 +62,7 @@ test.describe('Offers & Benefits page', () => {
 
     // Pure calendar edge math is property-tested in tests/unit/birthday-discount.test.ts; verify real UI wiring here.
     await waitUntilInteractive(page.locator('[data-birthday-input="birth"]'));
+    await expect(page.locator('[data-offers-birthday-unavailable]')).toHaveCount(0);
     await expect(page.locator('[data-birthday-input="flight"]')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
     await expect(page.locator('[data-birthday-result]')).toContainText(OFFERS_COPY.en.calcPrompt);
 
@@ -100,20 +102,10 @@ test.describe('Offers & Benefits page', () => {
     await expect(page.locator('[data-birthday-prices]')).toHaveCount(0);
   });
 
-  test.describe('checkout capability', () => {
-    test('stays silent while the live checkout can apply the discount', async ({ page }) => {
-      await preferLanguage(page, 'en');
-      await page.route('**/api/offers/capabilities', (route) => route.fulfill({ json: { birthdayDiscountEnforceable: true } }));
-      await page.goto('/offers');
-      await expect(page.locator('#birthday')).toBeVisible();
-      await expect(page.locator('[data-offers-birthday-unavailable]')).toHaveCount(0);
-    });
-
-    test('never promises a discount the live checkout cannot apply', async ({ page }) => {
-      await preferLanguage(page, 'en');
-      await page.route('**/api/offers/capabilities', (route) => route.fulfill({ json: { birthdayDiscountEnforceable: false } }));
-      await page.goto('/offers');
-      await expect(page.locator('[data-offers-birthday-unavailable]')).toContainText(OFFERS_COPY.en.birthdayUnavailable);
-    });
+  test('never promises a birthday discount the live checkout cannot apply', async ({ page }) => {
+    await preferLanguage(page, 'en');
+    await page.route('**/api/offers/capabilities', (route) => route.fulfill({ json: { birthdayDiscountEnforceable: false } }));
+    await page.goto('/offers');
+    await expect(page.locator('[data-offers-birthday-unavailable]')).toContainText(OFFERS_COPY.en.birthdayUnavailable);
   });
 });

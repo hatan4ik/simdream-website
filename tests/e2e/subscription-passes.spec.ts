@@ -38,7 +38,9 @@ test.describe('flight subscriptions', () => {
 });
 
 test.describe('PRO tracks live on /pro only', () => {
-  test('shows the two Airline Interview Prep tracks with registry-derived savings and none of them on /subscriptions', async ({ page }) => {
+  test('shows the two Airline Interview Prep tracks with registry-derived savings, posts same-origin checkout without 403, and omits them from /subscriptions', async ({
+    page,
+  }) => {
     await preferLanguage(page, 'en');
     await page.goto('/pro');
 
@@ -51,16 +53,6 @@ test.describe('PRO tracks live on /pro only', () => {
       await expect(card.locator('[data-pro-track-savings]')).toContainText(`(${financials.savingsPercent}%)`);
       await expect(card.getByRole('button', { name: 'Start this PRO track' })).toBeVisible();
     }
-
-    await page.goto('/subscriptions');
-    for (const track of PRO_SUBSCRIPTION_PASSES) {
-      await expect(page.locator(`[data-subscription-pass="${track.id}"]`)).toHaveCount(0);
-    }
-  });
-
-  test('submits a same-origin POST to /api/subscriptions/checkout without 403 when clicking Start this PRO track', async ({ page }) => {
-    await preferLanguage(page, 'en');
-    await page.goto('/pro');
 
     // Execute the real server route to verify same-origin POST handling, capture the
     // real response, and keep the browser on-origin so offline E2E never navigates away.
@@ -85,6 +77,11 @@ test.describe('PRO tracks live on /pro only', () => {
       body: { planId: 'pro-interview-3x90' },
     });
     expect(captured[0]?.body.checkoutUrl).toBeTruthy();
+
+    await page.goto('/subscriptions');
+    for (const track of PRO_SUBSCRIPTION_PASSES) {
+      await expect(page.locator(`[data-subscription-pass="${track.id}"]`)).toHaveCount(0);
+    }
   });
 });
 

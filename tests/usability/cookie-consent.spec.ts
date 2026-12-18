@@ -3,7 +3,7 @@ import { CONSENT_COPY } from '../../components/consent/consent-copy';
 import { CONSENT_LINK_LABEL } from '../../components/consent/link-label';
 import { CONSENT_STORAGE_KEY } from '../../lib/consent/config';
 import { NO_SEEDED_CONSENT } from '../support/consent';
-import { expect, preferLanguage, RTL_LANGUAGES, test } from '../support/e2e';
+import { directionOf, expect, preferLanguage, test } from '../support/e2e';
 import { afterNextPaint, focusIsInDialogOrBrowserUi, gotoSettled, isolateFromThirdParties } from './support/page';
 
 /**
@@ -199,7 +199,7 @@ test.describe('languages', () => {
         (await mode(page)) === 'choice' ? CONSENT_COPY[language].choiceBody : CONSENT_COPY[language].noticeBody
       );
       const direction = await banner(page).evaluate((element) => getComputedStyle(element).direction);
-      expect(direction).toBe(RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr');
+      expect(direction).toBe(directionOf(language));
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
       await page.evaluate(() => window.dispatchEvent(new Event('simdream:consent-open')));

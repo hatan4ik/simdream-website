@@ -1,6 +1,6 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { translations } from '@/lib/i18n/translations';
-import { expect, LANGUAGES, preferLanguage, PUBLIC_ROUTES, RTL_LANGUAGES, test, type Language } from '../support/e2e';
+import { directionOf, expect, LANGUAGES, preferLanguage, PUBLIC_ROUTES, RTL_LANGUAGES, test, type Language } from '../support/e2e';
 import { findBookableDate, openStorefrontOn } from './support/booking';
 import { ARABIC_LETTERS, BROKEN_TEXT_PATTERNS, HEBREW_LETTERS, inspectTelemetryDirection } from './support/i18n';
 import { expectLanguageRendered, gotoSettled, isolateFromThirdParties, showPaidBoardingPass } from './support/page';
@@ -38,10 +38,6 @@ const CROSS_SCRIPT_GUARD: Partial<Record<Language, { foreign: string; letters: R
   he: { foreign: 'Arabic', letters: ARABIC_LETTERS, allowed: [] },
   ar: { foreign: 'Hebrew', letters: HEBREW_LETTERS, allowed: HEBREW_LEGAL_MARKS },
 };
-
-function directionOf(language: Language): 'rtl' | 'ltr' {
-  return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
-}
 
 async function assertVisibleTextAndScriptPurity(page: import('@playwright/test').Page, language: Language, route: string) {
   await expectLanguageRendered(page, language);

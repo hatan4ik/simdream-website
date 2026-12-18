@@ -110,6 +110,12 @@ function mockGiftCardClient(
   return { wixPostSpy, fetchWithAuthMock, mockClient, createClientSpy };
 }
 
+const stubCertEnv = () => stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+function stubSendgrid(configured: boolean) {
+  vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(configured);
+  return vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+}
+
 function makeCertEvent(overrides: Partial<Parameters<typeof makeOrderEvent>[0]> = {}) {
   return makeOrderEvent({
     orderId: 'order-cert-1001',
@@ -463,15 +469,14 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
   });
 
   it('mints 100%-off package-scoped coupons, ignores forged buyerNote pkg, stays idempotent on retry, and revokes on ORDER_REVERSED', async () => {
-    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+    stubCertEnv();
     let couponSeq = 0;
     const wix = createWixMockRouter({
       inMemoryCms: true,
       couponsCreate: () => ({ id: `wix-coupon-uuid-${++couponSeq}` }),
       routes: [{ match: /\/stores\/v2\/coupons\/wix-coupon-uuid-/, method: 'PATCH', handle: {} }],
     });
-    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
-    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+    const mailSpy = stubSendgrid(true);
 
     const paidEvent = makeCertEvent({
       buyerNote: encodeGiftCertificateOrderNote({
@@ -566,15 +571,14 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(await listMemberGiftCertificates({ contactId: 'c-1', email: 'buyer@example.com' })).toEqual([]);
     expect(unconfWix.calls).toHaveLength(0);
 
-    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+    stubCertEnv();
     const nonCertWix = createWixMockRouter({ inMemoryCms: true });
     expect(await fulfillGiftCertificateOrderPaid(makeCertEvent({ lineItems: [{ serviceId: WIX_SERVICE_IDS['pkg-captain-60']!, quantity: 1, priceIls: 690 }] }), CERT_NOW)).toEqual([]);
     expect(await fulfillGiftCertificateOrderPaid(makeCertEvent({ lineItems: [] }), CERT_NOW)).toEqual([]);
     expect(nonCertWix.callsFor('/wix-data/')).toHaveLength(0);
 
     // 2. Multi-qty (quantity: 2) + partial failure on unit 1 -> retry skips unit 0 and mints only unit 1
-    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
-    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+    const mailSpy = stubSendgrid(true);
     let postAttempt = 0;
     const partialWix = createWixMockRouter({
       inMemoryCms: true,
@@ -601,7 +605,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(mailSpy).toHaveBeenCalledTimes(2); // unit 0 NOT re-emailed
 
     // 3. Multi-line order (30m + 120m) & clamping quantity: 15 -> 10
-    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(false);
+    stubSendgrid(false);
     let multiSeq = 0;
     const multiWix = createWixMockRouter({ inMemoryCms: true, couponsCreate: () => ({ id: `cpn-m-${++multiSeq}` }) });
     const multiLine = await fulfillGiftCertificateOrderPaid(makeCertEvent({
@@ -626,8 +630,8 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
   });
 
   it('derives deterministic HMAC codes, recovers 409/400 duplicates, enforces 50-char name cap, and throws on non-duplicate/502/CMS/ledger errors', async () => {
-    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
-    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(false);
+    stubCertEnv();
+    stubSendgrid(false);
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     // Same (orderId, lineIdx, unitIdx) produces identical deterministic SDGC-* code across isolated retries
@@ -648,8 +652,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(seenDetCodes[0]).toBe(seenDetCodes[1]);
 
     // 409 duplicate recovers existing couponId via /stores/v2/coupons/query; recipient fail -> retry stamps emailSent:1 -> 3rd skips SendGrid
-    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
-    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockRejectedValueOnce(new Error('SendGrid 503')).mockResolvedValue(undefined);
+    const mailSpy = stubSendgrid(true).mockRejectedValueOnce(new Error('SendGrid 503')).mockResolvedValue(undefined);
     let mintedCode = '';
     const recWix = createWixMockRouter({
       inMemoryCms: true,
@@ -706,7 +709,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     // Cross-order duplicate collision (with random-fallback code when no HMAC secret is set) retries next suffix and succeeds on attempt 2
     vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
     const credsSpy = vi.spyOn(managedAuth, 'getManagedWixAppCredentials').mockReturnValue({ clientId: 'c', clientSecret: '', instanceId: 'i' });
-    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(false);
+    stubSendgrid(false);
     let postCount = 0;
     const seenCollisionCodes: string[] = [];
     createWixMockRouter({
@@ -721,7 +724,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect((await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-coll-1' }), CERT_NOW))[0]).toMatchObject({ couponId: 'cpn-after-collision' });
     expect(postCount).toBe(2);
     credsSpy.mockRestore();
-    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+    stubCertEnv();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     // Error paths: non-duplicate 400 (0 query calls), 500, 200 missing couponId -> 502, 409 not-found -> 503, 4 collisions -> 409, strict CMS failure -> 503, failed ledger save -> 503
@@ -743,15 +746,14 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
   });
 
   it('handles email print mode (blank or case-insensitive same sender), hidePrice=false, HTML XSS escaping, unconfigured SendGrid, and malformed expiry retry', async () => {
-    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(false);
+    stubSendgrid(false);
     expect(await sendGiftCertificateBoardingPassEmails({
       code: 'SDGC-60-ABCD2345', packageId: 'pkg-captain-60', packageTitle: "Captain's Command 60",
       durationMinutes: 60, amountIls: 690, hidePrice: false, expiresAtIso: '2028-12-17T00:00:00Z',
       recipientName: 'Avi', recipientEmail: 'avi@example.com', senderName: 'Dan', senderEmail: 'dan@example.com', orderId: 'o1',
     })).toEqual({ recipientDelivered: false, senderDelivered: false });
 
-    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
-    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+    const mailSpy = stubSendgrid(true);
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     // Print mode: blank recipientEmail OR recipientEmail matching senderEmail case-insensitively sends 1 email only
@@ -1026,10 +1028,9 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
 
   it('aligns Israel +2y leap-year expiry end-of-day across coupons & emails, uses SimDream branding, and rate-limits /r/[code]', async () => {
     // 1. Leap-year 2026-04-20 -> 2028-04-20 end-of-day Israel (+03:00 = 20:59:59Z) & 00:00-02:59 Israel window
-    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_SECRET: HMAC_SECRET });
+    stubCertEnv();
     const wix = createWixMockRouter({ inMemoryCms: true, couponsCreate: () => ({ id: 'cpn-leap-1' }) });
-    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
-    const mailSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
+    const mailSpy = stubSendgrid(true);
 
     const leapMorning = new Date('2026-04-20T10:00:00Z'); // 13:00 IDT
     await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-leap-1' }), leapMorning);

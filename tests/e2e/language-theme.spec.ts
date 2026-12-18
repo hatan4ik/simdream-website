@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { BlogPost } from '@/lib/data/blog-categories';
 import { blogPostPath } from '@/lib/seo/site-routes';
-import { LANGUAGES, RTL_LANGUAGES, expectThemeApplied, preferLanguage, type Language } from '../support/e2e';
+import { LANGUAGES, directionOf, expectThemeApplied, preferLanguage, type Language } from '../support/e2e';
 import { expect, test } from './fixtures';
 import { follow } from './pages/hydration';
 
@@ -20,7 +20,6 @@ const COPY: Record<Language, { vouchersTitle: string; hero: string }> = {
   de: { vouchersTitle: 'Verschenken Sie das ultimative Flugerlebnis', hero: 'Steuern Sie die' },
 };
 
-const directionOf = (language: Language) => (RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr');
 const localePath = (language: Language, pathname: string) =>
   language === 'he' ? pathname : pathname === '/' ? `/${language}` : `/${language}${pathname}`;
 

@@ -6,6 +6,10 @@ export type UiTheme = 'cockpit' | 'brand' | 'studio';
 export const LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 export const RTL_LANGUAGES: readonly Language[] = ['he', 'ar'];
 
+export function directionOf(language: Language): 'rtl' | 'ltr' {
+  return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
+}
+
 /** Public routes every quality suite should visit. Redirecting aliases are excluded. */
 export const PUBLIC_ROUTES = [
   '/',

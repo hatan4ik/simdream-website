@@ -57,18 +57,10 @@ import {
   HEBREW_RE as HEBREW,
   UNHYPHENATED_HEBREW_PREFIX_RE,
   WIX_WORD_RE as WIX_WORD,
+  shapeOf,
   stringLeaves,
 } from './_support/i18n-helpers';
 import { REPO_ROOT, literalTexts, location, parseSource, sourceFiles, walk } from './_support/source';
-
-type Shape = string | Shape[] | { [key: string]: Shape };
-function shapeOf(value: unknown): Shape {
-  if (Array.isArray(value)) return value.map(shapeOf);
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, shapeOf(v)]));
-  }
-  return typeof value;
-}
 
 const allCopy = (lang: Language): Array<[string, string]> => [
   ...stringLeaves(translations[lang], 'translations'),
