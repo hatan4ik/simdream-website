@@ -117,10 +117,10 @@ describe('blog-seo.json registry & short canonical URLs', () => {
     }
   });
 
-  it('covers all 39 posts across all 7 languages with unique ASCII shortSlugs', async () => {
+  it('covers all 41 posts across all 7 languages with unique ASCII shortSlugs', async () => {
     const entries = Object.entries(SHORT_SLUG_BY_TID);
     expect(entries).toHaveLength(getAllBlogPosts().length);
-    expect(entries).toHaveLength(39);
+    expect(entries).toHaveLength(41);
 
     const seenSlugs = new Set<string>();
     for (const [tid, shortSlug] of entries) {
@@ -347,7 +347,8 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     const enBread = buildBlogBreadcrumbJsonLd(enPost);
     expect(enBread.inLanguage).toBe('en-US');
     expect(enBread.itemListElement.slice(0, 2).map((i) => i.name)).toEqual([BLOG_BREADCRUMB_LABELS.en.home, BLOG_BREADCRUMB_LABELS.en.blog]);
-    expect(buildBlogFaqJsonLd(samplePost)).toBeNull();
+    expect(buildBlogFaqJsonLd({ ...samplePost, faq: undefined })).toBeNull();
+    expect(buildBlogFaqJsonLd(samplePost)).toMatchObject({ '@type': 'FAQPage', inLanguage: 'he-IL' });
     const faqLd = buildBlogFaqJsonLd({
       language: 'en',
       faq: [{ question: 'How long is PPL Ground School?', answer: '8 weeks and 60 classroom hours.' }],
@@ -411,7 +412,7 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
 
   it('escapes hostile script-closing payloads via serializeJsonLd on BlogPostPageView', async () => {
     const BREAKOUT = '</script><script>alert(1)</script>';
-    const hostile: BlogPost = { ...samplePost, title: `Title ${BREAKOUT}`, seoDescription: `Description ${BREAKOUT}` };
+    const hostile: BlogPost = { ...samplePost, faq: undefined, title: `Title ${BREAKOUT}`, seoDescription: `Description ${BREAKOUT}` };
     const markup = await renderWithLang(React.createElement(BlogPostPageView, { post: hostile }), 'he');
     const payloads = [...markup.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
 

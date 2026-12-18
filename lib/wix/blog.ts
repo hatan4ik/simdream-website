@@ -317,7 +317,7 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
           readingTimeMinutes: p.minutesToRead || localFallback?.readingTimeMinutes || 5,
           category: groupMeta?.category || localFallback?.category || 'aviation_knowledge',
           ctaTarget: groupMeta?.ctaTarget || localFallback?.ctaTarget || 'general_booking',
-          authorId: localFallback?.authorId,
+          authorId: groupMeta?.authorId || localFallback?.authorId,
           contentNodes: contentNodes.length > 0 ? contentNodes : (localFallback?.contentNodes || []),
           language: lang, translationId: p.translationId || matchedTid, siblingSlugs: extractSiblingSlugs(groupMeta),
           ...(seo.seoTitle ? { seoTitle: seo.seoTitle } : {}),

@@ -24,10 +24,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Wix Headless Blog System & 39-Article Content Engine', () => {
-  it('loads all 39 aviation articles with complete metadata, resolves Hebrew/encoded/translated slugs, and provides related posts', async () => {
+describe('Wix Headless Blog System & 41-Article Content Engine', () => {
+  it('loads all 41 aviation articles with complete metadata, resolves Hebrew/encoded/translated slugs, and provides related posts', async () => {
     const posts = getAllBlogPosts();
-    expect(posts).toHaveLength(39);
+    expect(posts).toHaveLength(41);
     for (const post of posts) {
       expect(post.id).toBeDefined();
       expect(post.slug).toBeTruthy();
@@ -49,7 +49,7 @@ describe('Wix Headless Blog System & 39-Article Content Engine', () => {
     expect(related.some((p) => p.id === posts[0]!.id)).toBe(false);
 
     // Local/test fallback mode + translated slug group
-    expect(await listWixBlogPosts()).toHaveLength(39);
+    expect(await listWixBlogPosts()).toHaveLength(41);
     expect((await resolveBlogPost(HE_SLUG))?.category).toBe('airline_prep');
     expect(await resolveBlogPost('non-existent-slug-xyz')).toBeUndefined();
     const translated = await resolveBlogPost(EN_SLUG);
@@ -68,7 +68,7 @@ describe('Wix Headless Blog System & 39-Article Content Engine', () => {
     const { BLOG_CTA_COPY, BLOG_CTA_WHATSAPP_LABELS } = await import('@/components/blog/blog-cta-copy');
     for (const lang of ALL_LOCALES) {
       expect(BLOG_CTA_WHATSAPP_LABELS[lang].length).toBeGreaterThan(5);
-      for (const target of ['pro', 'experiences', 'vouchers', 'fear_of_flying', 'general_booking'] as const) {
+      for (const target of ['pro', 'experiences', 'vouchers', 'fear_of_flying', 'ground_school', 'workshops', 'general_booking'] as const) {
         expect(BLOG_CTA_COPY[lang][target].title.length).toBeGreaterThan(5);
         expect(BLOG_CTA_COPY[lang][target].buttonLabel.length).toBeGreaterThan(3);
       }
@@ -121,7 +121,7 @@ describe('Wix Headless Blog System & 39-Article Content Engine', () => {
     expect(heResolved?.title).not.toBe('English response that must not replace Hebrew');
 
     const heList = await listWixBlogPosts({ language: 'he' });
-    expect(heList).toHaveLength(39);
+    expect(heList).toHaveLength(41);
     expect(heList.every((p) => p.language === 'he')).toBe(true);
 
     // Errors fall back cleanly

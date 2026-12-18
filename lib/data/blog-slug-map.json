@@ -1171,6 +1171,62 @@
     "meinungen-über-die-erfahrung-eines-piloten-auf-dem-sitz-eines-echten-kapitäns": {
       "translationId": "78a4cb75-66ac-403a-b579-ef55b5eb3ff1",
       "language": "de"
+    },
+    "fear-of-flying-cbt-exposure-737-he": {
+      "translationId": "705485f1-a3f4-4e9a-a03e-6c24f25f91a9",
+      "language": "he"
+    },
+    "fear-of-flying-cbt-exposure-737-en": {
+      "translationId": "705485f1-a3f4-4e9a-a03e-6c24f25f91a9",
+      "language": "en"
+    },
+    "fear-of-flying-cbt-exposure-737-ru": {
+      "translationId": "705485f1-a3f4-4e9a-a03e-6c24f25f91a9",
+      "language": "ru"
+    },
+    "fear-of-flying-cbt-exposure-737-fr": {
+      "translationId": "705485f1-a3f4-4e9a-a03e-6c24f25f91a9",
+      "language": "fr"
+    },
+    "fear-of-flying-cbt-exposure-737-es": {
+      "translationId": "705485f1-a3f4-4e9a-a03e-6c24f25f91a9",
+      "language": "es"
+    },
+    "fear-of-flying-cbt-exposure-737-ar": {
+      "translationId": "705485f1-a3f4-4e9a-a03e-6c24f25f91a9",
+      "language": "ar"
+    },
+    "fear-of-flying-cbt-exposure-737-de": {
+      "translationId": "705485f1-a3f4-4e9a-a03e-6c24f25f91a9",
+      "language": "de"
+    },
+    "faa-private-pilot-ground-school-israel-he": {
+      "translationId": "e06eda77-c72d-4e5f-aea0-baf6e0bc6b44",
+      "language": "he"
+    },
+    "faa-private-pilot-ground-school-israel-en": {
+      "translationId": "e06eda77-c72d-4e5f-aea0-baf6e0bc6b44",
+      "language": "en"
+    },
+    "faa-private-pilot-ground-school-israel-ru": {
+      "translationId": "e06eda77-c72d-4e5f-aea0-baf6e0bc6b44",
+      "language": "ru"
+    },
+    "faa-private-pilot-ground-school-israel-fr": {
+      "translationId": "e06eda77-c72d-4e5f-aea0-baf6e0bc6b44",
+      "language": "fr"
+    },
+    "faa-private-pilot-ground-school-israel-es": {
+      "translationId": "e06eda77-c72d-4e5f-aea0-baf6e0bc6b44",
+      "language": "es"
+    },
+    "faa-private-pilot-ground-school-israel-ar": {
+      "translationId": "e06eda77-c72d-4e5f-aea0-baf6e0bc6b44",
+      "language": "ar"
+    },
+    "faa-private-pilot-ground-school-israel-de": {
+      "translationId": "e06eda77-c72d-4e5f-aea0-baf6e0bc6b44",
+      "language": "de"
     }
   },
   "byTranslationId": {
@@ -1680,6 +1736,33 @@
       "en": "real-pilot-experience-in-the-captains-seat-in-depth-cockpit-review",
       "ru": "отзыв-о-полете-в-кресле-командира-boeing-737-взгляд-из-кабины",
       "de": "meinungen-über-die-erfahrung-eines-piloten-auf-dem-sitz-eines-echten-kapitäns"
+    },
+    "705485f1-a3f4-4e9a-a03e-6c24f25f91a9": {
+      "localSlug": "fear-of-flying-cbt-exposure-737-he",
+      "category": "fear_of_flying",
+      "coverImage": "https://static.wixstatic.com/media/35f77f_d89df14b88f345679540fb0852c563dd~mv2.png",
+      "ctaTarget": "fear_of_flying",
+      "he": "fear-of-flying-cbt-exposure-737-he",
+      "en": "fear-of-flying-cbt-exposure-737-en",
+      "ru": "fear-of-flying-cbt-exposure-737-ru",
+      "fr": "fear-of-flying-cbt-exposure-737-fr",
+      "es": "fear-of-flying-cbt-exposure-737-es",
+      "ar": "fear-of-flying-cbt-exposure-737-ar",
+      "de": "fear-of-flying-cbt-exposure-737-de"
+    },
+    "e06eda77-c72d-4e5f-aea0-baf6e0bc6b44": {
+      "localSlug": "faa-private-pilot-ground-school-israel-he",
+      "category": "airline_prep",
+      "coverImage": "https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp",
+      "ctaTarget": "ground_school",
+      "authorId": "edan-eisenberg",
+      "he": "faa-private-pilot-ground-school-israel-he",
+      "en": "faa-private-pilot-ground-school-israel-en",
+      "ru": "faa-private-pilot-ground-school-israel-ru",
+      "fr": "faa-private-pilot-ground-school-israel-fr",
+      "es": "faa-private-pilot-ground-school-israel-es",
+      "ar": "faa-private-pilot-ground-school-israel-ar",
+      "de": "faa-private-pilot-ground-school-israel-de"
     }
   }
 }

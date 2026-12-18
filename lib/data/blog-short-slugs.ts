@@ -45,6 +45,8 @@ export const SHORT_SLUG_BY_TID: Readonly<Record<string, string>> = {
   '5a956667-426a-468f-80cd-cd82e0664300': 'kai-tak-runway-13-approach-737',
   '2d627bd5-4b25-4c4a-819a-6007a76eb28e': 'choose-boeing-737-flight-package',
   '5c30eac5-7f62-465a-bf33-17c64484f4bc': 'airline-pilot-interview-tips',
+  '705485f1-a3f4-4e9a-a03e-6c24f25f91a9': 'fear-of-flying-cbt-exposure-737',
+  'e06eda77-c72d-4e5f-aea0-baf6e0bc6b44': 'faa-private-pilot-ground-school-israel',
 };
 
 const SHORT_SLUG_BY_HE_SLUG: Readonly<Record<string, string>> = {
@@ -87,6 +89,8 @@ const SHORT_SLUG_BY_HE_SLUG: Readonly<Record<string, string>> = {
   'מדריך-גישת-קאי-טאק-נחיתת-737-על-מסלול-13-simdream': 'kai-tak-runway-13-approach-737',
   'איך-לבחור-חוויית-בואינג-737-שמתאימה-לכם': 'choose-boeing-737-flight-package',
   'איך-מתכוננים-לראיון-טייס-בצורה-חכמה': 'airline-pilot-interview-tips',
+  'fear-of-flying-cbt-exposure-737-he': 'fear-of-flying-cbt-exposure-737',
+  'faa-private-pilot-ground-school-israel-he': 'faa-private-pilot-ground-school-israel',
 };
 
 export const TID_BY_SHORT_SLUG: Readonly<Record<string, string>> = Object.fromEntries(
