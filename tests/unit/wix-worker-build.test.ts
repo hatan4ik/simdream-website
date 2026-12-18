@@ -16,29 +16,30 @@ import { REPO_ROOT } from './_support/source';
 // ---------------------------------------------------------------------------
 
 describe('restoreUtf8Literals (Wix worker UTF-8 output)', () => {
-  it('turns \\uXXXX escapes of Hebrew, Arabic and Cyrillic text back into the characters', () => {
-    const escaped = String.raw`const t={he:"\u05e9\u05dc\u05d5\u05dd",ar:"\u0645\u0631\u062d\u0628\u0627",ru:"\u043f\u0440\u0438\u0432\u0435\u0442"};`;
-    expect(restoreUtf8Literals(escaped)).toBe('const t={he:"שלום",ar:"مرحبا",ru:"привет"};');
-  });
-
-  it('is a no-op for ASCII-only source', () => {
-    const source = 'export default { fetch(request) { return new Response("ok"); } };';
-    expect(restoreUtf8Literals(source)).toBe(source);
-  });
-
-  it('leaves an escaped backslash followed by u alone, because that is literal text', () => {
-    const source = String.raw`const literal="\\u05d0"; const pattern=/\\u05d0/;`;
-    expect(restoreUtf8Literals(source)).toBe(source);
-  });
-
-  it('restores an escape after an even run of backslashes plus one real escape', () => {
-    // `\\א` is a literal backslash followed by the character alef.
-    expect(restoreUtf8Literals(String.raw`"\\\u05d0"`)).toBe(String.raw`"\\א"`);
-  });
-
-  it('keeps surrogate pairs, control characters and line separators escaped', () => {
-    const source = String.raw`"\ud83d\ude80 \u0000 \u001b \u2028 \u2029 \ufeff \u007f \u0085"`;
-    expect(restoreUtf8Literals(source)).toBe(source);
+  it.each([
+    [
+      'restores Hebrew, Arabic and Cyrillic \\uXXXX escapes',
+      String.raw`const t={he:"\u05e9\u05dc\u05d5\u05dd",ar:"\u0645\u0631\u062d\u0628\u0627",ru:"\u043f\u0440\u0438\u0432\u0435\u0442"};`,
+      'const t={he:"שלום",ar:"مرحبا",ru:"привет"};',
+    ],
+    [
+      'is a no-op for ASCII-only source',
+      'export default { fetch(request) { return new Response("ok"); } };',
+      'export default { fetch(request) { return new Response("ok"); } };',
+    ],
+    [
+      'leaves an escaped backslash followed by u untouched',
+      String.raw`const literal="\\u05d0"; const pattern=/\\u05d0/;`,
+      String.raw`const literal="\\u05d0"; const pattern=/\\u05d0/;`,
+    ],
+    ['restores an escape after an even run of backslashes', String.raw`"\\\u05d0"`, String.raw`"\\א"`],
+    [
+      'keeps surrogate pairs, control characters and line separators escaped',
+      String.raw`"\ud83d\ude80 \u0000 \u001b \u2028 \u2029 \ufeff \u007f \u0085"`,
+      String.raw`"\ud83d\ude80 \u0000 \u001b \u2028 \u2029 \ufeff \u007f \u0085"`,
+    ],
+  ])('%s', (_label, input, expected) => {
+    expect(restoreUtf8Literals(input)).toBe(expected);
   });
 
   it('keeps regular expressions equivalent', () => {
@@ -71,33 +72,23 @@ describe('restoreUtf8Literals (Wix worker UTF-8 output)', () => {
 // was undefined and every request that carried a Cookie header answered HTTP 500
 // ("Cannot read properties of undefined (reading 'parse')").
 describe('findBrokenCookieImports (Wix worker bundle guard)', () => {
-  it('accepts the node-mode import that v1.31.1 shipped', () => {
-    expect(findBrokenCookieImports('var import_cookie = __toESM(require_dist(), 1);')).toEqual([]);
-  });
-
-  it('accepts the same import after minification', () => {
-    expect(findBrokenCookieImports('var import_cookie=__toESM(require_dist(),1),x=2;')).toEqual([]);
-  });
-
-  it('rejects the import without the flag (the v1.31.2 bundle)', () => {
-    expect(findBrokenCookieImports('var import_cookie = __toESM(require_dist());')).toHaveLength(1);
-  });
-
-  it('rejects the minified form without the flag, whatever the wrapper is called', () => {
-    expect(findBrokenCookieImports('var import_cookie=__toESM(require_dist2());')).toHaveLength(1);
-  });
-
-  it('reports every occurrence and ignores unrelated imports', () => {
-    const source = [
-      'var import_cookie = __toESM(require_dist());',
-      'var import_other = __toESM(require_other());',
-      'var import_cookie2 = __toESM(require_dist());',
-    ].join('\n');
-    expect(findBrokenCookieImports(source)).toHaveLength(2);
-  });
-
-  it('is a no-op for a bundle that does not import cookie', () => {
-    expect(findBrokenCookieImports('export default { fetch() { return new Response("ok"); } };')).toEqual([]);
+  it.each([
+    ['accepts the v1.31.1 node-mode import', 'var import_cookie = __toESM(require_dist(), 1);', 0],
+    ['accepts the minified node-mode import', 'var import_cookie=__toESM(require_dist(),1),x=2;', 0],
+    ['rejects the import without the flag', 'var import_cookie = __toESM(require_dist());', 1],
+    ['rejects the minified import without the flag', 'var import_cookie=__toESM(require_dist2());', 1],
+    [
+      'reports every occurrence and ignores unrelated imports',
+      [
+        'var import_cookie = __toESM(require_dist());',
+        'var import_other = __toESM(require_other());',
+        'var import_cookie2 = __toESM(require_dist());',
+      ].join('\n'),
+      2,
+    ],
+    ['is a no-op for a bundle without cookie', 'export default { fetch() { return new Response("ok"); } };', 0],
+  ])('%s', (_label, source, count) => {
+    expect(findBrokenCookieImports(source)).toHaveLength(count);
   });
 });
 

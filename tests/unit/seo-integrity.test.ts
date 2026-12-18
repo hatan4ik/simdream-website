@@ -17,7 +17,6 @@ import { BLOG_SEO_LANGS } from '@/lib/data/blog-seo';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES, getSubscriptionPassFinancials } from '@/lib/data/subscription-passes';
 import { BIRTHDAY_60M_DISCOUNT_PERCENT, BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/discounts/birthday/constants';
-import { LanguageProvider } from '@/lib/i18n/language-context';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { LANGUAGES, translations, type Language } from '@/lib/i18n/translations';
@@ -39,8 +38,9 @@ import {
   buildPageAlternates, buildPageMetadata, PAGE_SEO_DEFINITIONS, PAGE_SEO_PATHS, type SeoPageKey,
 } from '@/lib/seo/seo-config';
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
+import { timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { buildFaqPageStructuredData, buildSiteStructuredData, schemaClosingTime } from '@/lib/seo/structured-data';
-import { ARABIC_RE, HEBREW_RE, escapeHtml } from './_support/i18n-helpers';
+import { ARABIC_RE, HEBREW_RE, escapeHtml, renderInLanguage } from './_support/i18n-helpers';
 import { REPO_ROOT, sourceFiles } from './_support/source';
 
 type JsonObject = Record<string, unknown>;
@@ -63,7 +63,6 @@ function* objects(value: unknown): Generator<JsonObject> {
 
 const typesOf = (node: JsonObject) => (Array.isArray(node['@type']) ? (node['@type'] as string[]) : [node['@type'] as string]);
 const nodesOfType = (graph: unknown, type: string) => [...objects(graph)].filter((node) => typesOf(node).includes(type));
-const toMinutes = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
 const siteGraph = renderJsonLd(React.createElement(StructuredDataJsonLd, { nonce: 'test-nonce' }));
 const graphNodes = siteGraph['@graph'] as JsonObject[];
@@ -115,8 +114,8 @@ describe('site-wide JSON-LD graph', () => {
     const [spec] = localBusiness.openingHoursSpecification as JsonObject[];
     expect(localBusiness.openingHoursSpecification).toHaveLength(1);
     expect(spec.dayOfWeek).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
-    expect(toMinutes(spec.opens as string)).toBe(FACILITY_INFO.hours.daily.openMin);
-    const closeMin = toMinutes(spec.closes as string);
+    expect(timeToMinutes(spec.opens as string)).toBe(FACILITY_INFO.hours.daily.openMin);
+    const closeMin = timeToMinutes(spec.closes as string);
     expect(FACILITY_INFO.hours.daily.closeMin === 1440 ? closeMin + 1 : closeMin).toBe(FACILITY_INFO.hours.daily.closeMin);
     expect([schemaClosingTime('24:00'), schemaClosingTime('22:30')]).toEqual(['23:59', '22:30']);
 
@@ -530,7 +529,7 @@ describe('the not-found page copy & markup', () => {
     if (language === 'he') expect(joined).toMatch(HEBREW_RE);
     if (language === 'ar') expect(joined).toMatch(ARABIC_RE);
 
-    const html = renderToStaticMarkup(React.createElement(LanguageProvider, { initialLanguage: language, children: React.createElement(NotFoundView) }));
+    const html = renderInLanguage(language, React.createElement(NotFoundView));
     expect(textOfTag(html, 'h1')).toEqual([escapeHtml(copy.title)]);
     expect(html).toContain(escapeHtml(copy.intro));
     expect(html).toMatch(/<p[^>]*dir="ltr"[^>]*>404<\/p>/);

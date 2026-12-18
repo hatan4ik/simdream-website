@@ -48,3 +48,22 @@ export function basicAuth(user: string, password: string): string {
 export function bearer(token: string): Record<string, string> {
   return { authorization: `Bearer ${token}` };
 }
+
+/**
+ * Signatures of server internals that must never reach a client: stack frames,
+ * source locations, dependency paths, raw exception class names and parser errors.
+ */
+const INTERNAL_DETAIL_PATTERNS: readonly RegExp[] = [
+  /(?:\n|\\n)\s+at\s+(?:async\s+)?[\w$.<>[\]]+\s/,
+  /\bat\s+(?:async\s+)?[\w$.<>[\]]+\s+\([^()]*:\d+:\d+\)/,
+  /\.(?:ts|tsx|js|mjs|cjs):\d+/,
+  /node_modules/,
+  /"stack"\s*:/,
+  /\b(?:TypeError|ReferenceError|SyntaxError|RangeError|PersistenceError)\b/,
+  /Unexpected (?:token|end of JSON)/,
+];
+
+/** Returns every internal-detail pattern found in a response body. */
+export function internalDetailsIn(text: string): string[] {
+  return INTERNAL_DETAIL_PATTERNS.filter((pattern) => pattern.test(text)).map(String);
+}

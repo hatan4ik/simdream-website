@@ -91,29 +91,6 @@ test.describe('primary navigation', () => {
     }
   });
 
-  test('opens Ground School from the Professional Training desktop menu', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Desktop flyout is replaced by the touch drawer on phone projects.');
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto('/');
-
-    await activate(page.getByRole('button', { name: 'Professional Training' }));
-    const menu = page.getByRole('menu', { name: 'Professional Training' });
-    const groundSchool = menu.getByRole('menuitem', { name: 'Ground School', exact: true });
-    await expect(groundSchool).toBeVisible();
-    await expect(groundSchool).toHaveAttribute('href', '/ground-school');
-
-    // The menu itself proves this client navigation surface is interactive. The
-    // Link is still a valid HTML anchor before Next attaches its client handler,
-    // so require the visitor-visible route transition rather than React's
-    // private hydration marker on the anchor.
-    const arrived = page.waitForURL('/ground-school');
-    await groundSchool.click();
-    await arrived;
-
-    await expect(page).toHaveURL('/ground-school');
-    await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Knowledge Test Preparation' })).toBeVisible();
-  });
-
   // The footer is not rendered below `md` (components/layout/Footer.tsx, `hidden md:block`): on a phone
   // its links live in the menu, which tests/e2e/mobile.spec.ts covers. CI runs the phone projects on
   // that file only; these skips keep the whole folder green on a phone project too.
@@ -129,16 +106,32 @@ test.describe('primary navigation', () => {
     { link: 'Fear of Flying Overcoming Course', slug: 'fear-of-flying-course', duration: 60 },
   ] as const;
 
-  test('reaches all footer destinations and links all 5 footer packages to /book?package=<slug>', async ({
+  test('opens Ground School from the desktop menu, reaches all footer destinations, and links all 5 footer packages to /book?package=<slug>', async ({
     page,
     chrome,
     isMobile,
   }) => {
     test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/');
     for (const { link, slug } of FOOTER_PACKAGES) {
       await expect(chrome.footerLink(link)).toHaveAttribute('href', `/book?package=${slug}`);
     }
+
+    // Desktop flyout: Professional Training -> Ground School.
+    await activate(page.getByRole('button', { name: 'Professional Training' }));
+    const menu = page.getByRole('menu', { name: 'Professional Training' });
+    const groundSchool = menu.getByRole('menuitem', { name: 'Ground School', exact: true });
+    await expect(groundSchool).toBeVisible();
+    await expect(groundSchool).toHaveAttribute('href', '/ground-school');
+    const arrived = page.waitForURL('/ground-school');
+    await groundSchool.click();
+    await arrived;
+    await expect(page).toHaveURL('/ground-school');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Knowledge Test Preparation' })
+    ).toBeVisible();
+
     for (const target of FOOTER_NAV) {
       await follow(chrome.footerLink(target.link), target.path);
       await expect(page).toHaveURL(target.path);

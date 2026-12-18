@@ -1,5 +1,6 @@
 import fc from 'fast-check';
-import type { Booking, BookingStatus } from '@/types';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import type { Booking, BookingStatus, FlightAddon, SimulatorPackage } from '@/types';
 import {
   canTileIntervalZeroWaste,
   generateKantorovichSlots,
@@ -161,4 +162,16 @@ export const WIX_CAPACITY_TEST_DATE = '2026-12-27';
 
 export function wixTimeSlot(start: string, end: string, date = WIX_CAPACITY_TEST_DATE) {
   return { localStartDate: `${date}T${start}:00`, localEndDate: `${date}T${end}:00`, bookable: true };
+}
+
+export function pkgById(id: string): SimulatorPackage {
+  const found = SIMULATOR_PACKAGES.find((pkg) => pkg.id === id);
+  if (!found) throw new Error(`Missing package ${id}`);
+  return found;
+}
+
+export function addonById(id: string): FlightAddon {
+  const found = FLIGHT_ADDONS.find((addon) => addon.id === id);
+  if (!found) throw new Error(`Missing addon ${id}`);
+  return found;
 }

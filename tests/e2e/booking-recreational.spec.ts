@@ -74,6 +74,13 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await expect(page.getByText(displayDatePattern(date)).first()).toBeVisible();
     await expect(wizard.submit()).toHaveText(ilsPattern(total));
 
+    // Offline voucher verification is refused without discounting the order.
+    await wizard.promoInput().fill('SD-VOUCH-ZZZZZZZZZZZZZZZZZZ');
+    await activate(wizard.promoApply());
+    await expect(page.getByText(WIX_REQUIRED_MESSAGE, { exact: true })).toBeVisible();
+    await expect(page.getByText('discount applied', { exact: false })).toHaveCount(0);
+    await expect(wizard.submit()).toHaveText(ilsPattern(total));
+
     // Missing fields are blocked in the browser.
     await wizard.submit().click();
     expect(await validityOf(wizard.pilotName())).toMatchObject({ valueMissing: true, valid: false });
@@ -87,7 +94,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await wizard.pilotEmail().fill(PILOT.email);
     await wizard.submit().click();
 
-    await expect(booking.alert(WIX_REQUIRED_MESSAGE)).toBeVisible();
+    await expect(booking.alert(WIX_REQUIRED_MESSAGE).and(page.locator('[aria-live="assertive"]'))).toBeVisible();
     await expect(wizard.submit()).toBeEnabled();
     await expect(wizard.submit()).toHaveText(ilsPattern(total));
 
@@ -123,24 +130,6 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await expect(page.locator('[data-slot-adjustment-banner="true"]')).toHaveCount(0);
     await expect(wizard.actionBar()).toContainText(`60 min • ${slot.startTime}–${addMinutes(slot.startTime, 60)}`);
     await expect(wizard.actionBar()).toContainText(ilsPattern(basePrice));
-  });
-
-  test('refuses voucher verification offline without discounting the order', async ({
-    page,
-    booking,
-    schedule,
-  }) => {
-    const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
-    const basePrice = slot.dynamicPriceIls || CAPTAIN_60_PRICE;
-    const wizard = await booking.openWizardAtStep(3, { date, slotTime: slot.startTime });
-    const code = wizard.promoInput();
-    const apply = wizard.promoApply();
-
-    await code.fill('SD-VOUCH-ZZZZZZZZZZZZZZZZZZ');
-    await activate(apply);
-    await expect(page.getByText(WIX_REQUIRED_MESSAGE, { exact: true })).toBeVisible();
-    await expect(page.getByText('discount applied', { exact: false })).toHaveCount(0);
-    await expect(wizard.submit()).toHaveText(ilsPattern(basePrice));
   });
 });
 

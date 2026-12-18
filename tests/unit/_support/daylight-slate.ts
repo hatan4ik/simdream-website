@@ -8,8 +8,6 @@
  * is re-coloured to dark ink. That is how the phone menu panel (`bg-slate-950/98`) became unreadable.
  */
 
-export type SlateFillKind = 'bg' | 'from' | 'via' | 'to';
-
 /**
  * A slate fill as written in source: optional variants (`hover:`, `md:`, `focus-visible:` ...),
  * the utility kind, the shade, and an optional integer opacity. Arbitrary opacities such as
@@ -36,7 +34,7 @@ export function tintedDaylightClasses(text: string): string[] {
 }
 
 /** Shade of a slate fill class: `hover:bg-slate-900/40` -> `900`. */
-export function slateShade(className: string): string {
+function slateShade(className: string): string {
   const match = /-slate-(\d{2,3})/.exec(className);
   if (!match) throw new Error(`Not a slate fill class: ${className}`);
   return match[1]!;

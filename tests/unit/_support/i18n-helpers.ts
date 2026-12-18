@@ -61,3 +61,18 @@ export function renderInLanguage(language: Language, element: React.ReactElement
     React.createElement(LanguageProvider, { initialLanguage: language, children: element })
   );
 }
+
+type Shape = string | Shape[] | { [key: string]: Shape };
+
+/** Structural key/type tree of a localized copy object for cross-locale parity checks. */
+export function shapeOf(value: unknown): Shape {
+  if (Array.isArray(value)) return value.map(shapeOf);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => [k, shapeOf(v)])
+    );
+  }
+  return typeof value;
+}

@@ -13,11 +13,15 @@ const ORDER: VoucherOrder = {
 };
 
 test.describe('gift vouchers', () => {
-  test('starts with empty sample preview, updates live on personalisation, and blocks missing/invalid fields before checkout', async ({ page, vouchers }) => {
+  test('starts with empty sample preview, updates live, validates required fields/consent, accepts omitted recipient email (E2E-2), and preserves order details on 503', async ({
+    page,
+    vouchers,
+  }) => {
     const checkoutRequests = recordRequests(page, '/api/checkout');
     await vouchers.goto();
     await expect(vouchers.recipientName()).toHaveValue('');
     await expect(vouchers.senderName()).toHaveValue('');
+    await expect(vouchers.consentCheckbox()).not.toBeChecked();
     const sample = page.locator('[data-voucher-preview-sample]').first();
     await expect(sample).toBeVisible();
     await expect(sample).toContainText(/sample/i);
@@ -41,15 +45,10 @@ test.describe('gift vouchers', () => {
 
     await page.evaluate(() => fetch('/api/packages').then((response) => response.status));
     expect(checkoutRequests).toHaveLength(0);
-  });
 
-  test('requires explicit consent, accepts omitted optional recipient email (E2E-2), explains online payment is unavailable, and keeps order details', async ({
-    page,
-    vouchers,
-  }) => {
-    const checkoutRequests = recordRequests(page, '/api/checkout');
-    await vouchers.goto();
-    await expect(vouchers.consentCheckbox()).not.toBeChecked();
+    // Switch back to the default 60-Min package and verify consent gating + 503 resilience.
+    await vouchers.tier(/60-Min Captain's Command/).click();
+    await expect(vouchers.submit()).toHaveText(ilsPattern(690));
 
     await vouchers.fill({ ...ORDER, recipientEmail: '' }, { acceptConsent: false });
     await vouchers.submit().click();
@@ -95,9 +94,10 @@ test.describe('gift vouchers', () => {
     await expect(vouchers.senderEmail()).toHaveValue(ORDER.senderEmail);
   });
 
-  test('switches between Certificate and Gift Card modes, syncs all 7 swatches/chips, and restores Certificate UI', async ({
+  test('verifies horizontal certificate layout, (i) mission dialog, Gift Card mode with 7 swatches, Aurora ₪300 checkout, and restoring Certificate UI', async ({
     page,
     vouchers,
+    isMobile,
   }) => {
     await vouchers.goto();
     const valueTitle = page.getByRole('heading', { level: 2, name: '1. Choose Your Gift Certificate Value' });
@@ -105,15 +105,16 @@ test.describe('gift vouchers', () => {
     await expect(valueTitle).toBeVisible();
     await expect(certificateDetails).toBeVisible();
 
-    // Certificate mode remains a package purchase: every service name is paired with its package price.
+    // Certificate mode remains a package purchase: every service name is paired with its package price and (i) trigger.
     await expect(page.getByText('SIM DREAM FLIGHT GIFT CERTIFICATE')).toBeVisible();
-    for (const { service, amount } of [
-      { service: /30-Min Discovery Flight/, amount: 450 },
-      { service: /60-Min Captain's Command/, amount: 690 },
-      { service: /90-Min Captains’ Challenge/, amount: 850 },
-      { service: /120-Min Grand Captain's Odyssey/, amount: 1200 },
+    for (const { pkgId, service, amount } of [
+      { pkgId: 'pkg-discovery-30', service: /30-Min Discovery Flight/, amount: 450 },
+      { pkgId: 'pkg-captain-60', service: /60-Min Captain's Command/, amount: 690 },
+      { pkgId: 'pkg-ultimate-90', service: /90-Min Captains’ Challenge/, amount: 850 },
+      { pkgId: 'pkg-grand-120', service: /120-Min Grand Captain's Odyssey/, amount: 1200 },
     ]) {
       await expect(vouchers.tier(service)).toContainText(ilsPattern(amount));
+      await expect(page.locator(`[data-package-info="${pkgId}"]`)).toBeVisible();
     }
     await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(690));
     await expect(page.locator('[data-voucher-preview]')).toContainText('SDGC-60-PREVIEW');
@@ -122,11 +123,39 @@ test.describe('gift vouchers', () => {
     await expect(validityDate).not.toContainText(/from issue/i);
     await expect(validityDate).toContainText(/\b20\d{2}\b/);
 
-    // Switch to Gift Card mode: swaps headings, hides package picker, defaults to ₪100 (Ivory).
+    // Preview sits directly beneath Step 1 packages, and on desktop the boarding pass renders horizontally.
+    const packagesBox = await page.locator('[data-voucher-section="value"]').boundingBox();
+    const previewBox = await page.locator('[data-voucher-preview]').boundingBox();
+    const passBox = await page.locator('[data-boarding-pass-certificate]').boundingBox();
+    expect(packagesBox && previewBox && passBox).toBeTruthy();
+    expect(previewBox!.y).toBeGreaterThanOrEqual(packagesBox!.y + packagesBox!.height - 4);
+    if (!isMobile) {
+      expect(passBox!.width).toBeGreaterThan(passBox!.height * 1.4);
+      const stubCockpit = page.locator('[data-redeem-stub-cockpit] img');
+      await expect(stubCockpit).toBeVisible();
+      await expect(stubCockpit).toHaveAttribute('src', '/media/cockpit/alpine-approach.webp');
+    }
+
+    // Clicking (i) on 120-min opens the full mission blueprint dialog and lets the buyer select that flight.
+    await page.locator('[data-package-info="pkg-grand-120"]').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(/Grand Captain's Odyssey/i);
+    await expect(dialog).toContainText(ilsPattern(1200));
+
+    await dialog.getByRole('button', { name: ilsPattern(1200) }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(1200));
+    await expect(page.locator('[data-voucher-preview]')).toContainText('SDGC-120-PREVIEW');
+    await expect(vouchers.submit()).toHaveText(ilsPattern(1200));
+
+    // Switch to Gift Card mode: swaps headings, hides package picker, defaults to ₪100 (Ivory), no custom amount.
     await vouchers.formatCard().click();
     await expect(valueTitle).toHaveCount(0);
     await expect(certificateDetails).toHaveCount(0);
     await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toHaveCount(0);
+    await expect(page.locator('#voucher-custom-amount')).toHaveCount(0);
+    await expect(page.locator('input[type="number"]')).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 2, name: 'Quick-Select Gift Card Balance' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toBeVisible();
     await expect(page.getByText('SIM DREAM FLIGHT DECK GIFT CARD')).toBeVisible();
@@ -169,31 +198,13 @@ test.describe('gift vouchers', () => {
     await expect(page.locator('[data-gift-card-popular]')).toHaveCount(1);
     await expect(presets.getByRole('button', { name: ilsPattern(200) }).locator('[data-gift-card-popular]')).toHaveText('Popular');
 
-    // Back to Certificate mode: package picker and headings return untouched.
-    await vouchers.formatFlight().click();
-    await expect(valueTitle).toBeVisible();
-    await expect(certificateDetails).toBeVisible();
-    await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toHaveCount(0);
-  });
-
-  test('uses the selected Apple-style card colour & preset balance (no custom amount) in the preview and checkout request', async ({ page, vouchers }) => {
-    await vouchers.goto();
-    await vouchers.fill(ORDER);
-    await vouchers.formatCard().click();
-
-    // No typed-amount control exists in either format.
-    await expect(page.locator('#voucher-custom-amount')).toHaveCount(0);
-    await expect(page.locator('input[type="number"]')).toHaveCount(0);
-
-    const colour = page.getByRole('radio', { name: 'Choose card colour: Aurora' });
-    await colour.click();
-    await expect(colour).toHaveAttribute('aria-checked', 'true');
+    // Submit the selected Aurora (₪300) Apple-style gift card and confirm the checkout payload omits packageId.
     const preview = page.locator('[data-gift-card-design-preview="aurora"]');
     await expect(preview).toBeVisible();
     await expect(preview).toHaveAttribute('src', /aurora\.webp/);
     await expect(vouchers.submit()).toHaveText(ilsPattern(300));
 
+    await vouchers.fill(ORDER);
     const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await vouchers.submit().click();
     const body = (await checkoutResponse).request().postDataJSON();
@@ -204,6 +215,14 @@ test.describe('gift vouchers', () => {
       ...ORDER,
     });
     expect(body).not.toHaveProperty('packageId');
+    await expect(vouchers.submit()).toBeEnabled();
+
+    // Back to Certificate mode: package picker and headings return untouched.
+    await vouchers.formatFlight().click();
+    await expect(valueTitle).toBeVisible();
+    await expect(certificateDetails).toBeVisible();
+    await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toHaveCount(0);
   });
 
   test('switches all 7 boarding pass certificate palettes without altering package price and toggles Hide Price cleanly', async ({
@@ -255,44 +274,5 @@ test.describe('gift vouchers', () => {
       certificateDesignId: 'dusk',
       hidePrice: true,
     });
-  });
-
-  test('places the horizontal boarding pass under the flight packages and opens the (i) flight description dialog', async ({
-    page,
-    vouchers,
-    isMobile,
-  }) => {
-    await vouchers.goto();
-
-    // Every certificate flight package exposes its (i) mission info trigger.
-    for (const pkgId of ['pkg-discovery-30', 'pkg-captain-60', 'pkg-ultimate-90', 'pkg-grand-120'] as const) {
-      await expect(page.locator(`[data-package-info="${pkgId}"]`)).toBeVisible();
-    }
-
-    // Preview sits directly beneath Step 1 packages, and on desktop the boarding pass renders horizontally.
-    const packagesBox = await page.locator('[data-voucher-section="value"]').boundingBox();
-    const previewBox = await page.locator('[data-voucher-preview]').boundingBox();
-    const passBox = await page.locator('[data-boarding-pass-certificate]').boundingBox();
-    expect(packagesBox && previewBox && passBox).toBeTruthy();
-    expect(previewBox!.y).toBeGreaterThanOrEqual(packagesBox!.y + packagesBox!.height - 4);
-    if (!isMobile) {
-      expect(passBox!.width).toBeGreaterThan(passBox!.height * 1.4);
-      const stubCockpit = page.locator('[data-redeem-stub-cockpit] img');
-      await expect(stubCockpit).toBeVisible();
-      await expect(stubCockpit).toHaveAttribute('src', '/media/cockpit/alpine-approach.webp');
-    }
-
-    // Clicking (i) on 120-min opens the full mission blueprint dialog and lets the buyer select that flight.
-    await page.locator('[data-package-info="pkg-grand-120"]').click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText(/Grand Captain's Odyssey/i);
-    await expect(dialog).toContainText(ilsPattern(1200));
-
-    await dialog.getByRole('button', { name: ilsPattern(1200) }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(1200));
-    await expect(page.locator('[data-voucher-preview]')).toContainText('SDGC-120-PREVIEW');
-    await expect(vouchers.submit()).toHaveText(ilsPattern(1200));
   });
 });

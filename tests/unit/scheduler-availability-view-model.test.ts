@@ -11,6 +11,7 @@ import {
 } from '@/lib/scheduler/availability-view-model';
 import { packageFromPriceIls } from '@/lib/scheduler/mission-calculator';
 import type { FlightSlot, SimulatorPackage } from '@/types';
+import { pkgById } from './_support/scheduler';
 
 /**
  * The availability view-model both booking interfaces render (AGENTS.md section 4, rules 1-4):
@@ -18,18 +19,12 @@ import type { FlightSlot, SimulatorPackage } from '@/types';
  * only durations that still have open departures, and list open slots only.
  */
 
-const byId = (id: string): SimulatorPackage => {
-  const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === id);
-  if (!pkg) throw new Error(`missing seed package ${id}`);
-  return pkg;
-};
-
-const DISCOVERY_30 = byId('pkg-discovery-30');
-const PROMO_45 = byId('pkg-promo-45');
-const CAPTAIN_60 = byId('pkg-captain-60');
-const ULTIMATE_90 = byId('pkg-ultimate-90');
-const PRO_60 = byId('pkg-pro-60');
-const CORPORATE = byId('pkg-corporate-crm');
+const DISCOVERY_30 = pkgById('pkg-discovery-30');
+const PROMO_45 = pkgById('pkg-promo-45');
+const CAPTAIN_60 = pkgById('pkg-captain-60');
+const ULTIMATE_90 = pkgById('pkg-ultimate-90');
+const PRO_60 = pkgById('pkg-pro-60');
+const CORPORATE = pkgById('pkg-corporate-crm');
 const RECREATIONAL = [DISCOVERY_30, PROMO_45, CAPTAIN_60, ULTIMATE_90];
 
 function slot(startTime: string, available = true): FlightSlot {
@@ -93,14 +88,26 @@ describe('open slots only (AGENTS.md section 4 rule 3)', () => {
   });
 });
 
+type ListPackageOptionsInput = Parameters<typeof listPackageOptions>[0];
+
+function listOpts(overrides: Partial<ListPackageOptionsInput> = {}) {
+  return listPackageOptions({
+    packages: RECREATIONAL,
+    selectedPackage: CAPTAIN_60,
+    durationAvailability: SATURDAY,
+    selectedOpenSlotCount: 0,
+    layout: 'per-package',
+    ...overrides,
+  });
+}
+
 describe('listPackageOptions: one card per package (storefront)', () => {
   const options = (selected: SimulatorPackage, availability: DurationAvailability | undefined, selectedOpenSlotCount = 0) =>
-    listPackageOptions({
+    listOpts({
       packages: [...RECREATIONAL, CORPORATE],
       selectedPackage: selected,
       durationAvailability: availability,
       selectedOpenSlotCount,
-      layout: 'per-package',
     });
 
   it('keeps every bookable package in catalogue order and never lists the corporate offsite', () => {
@@ -139,13 +146,7 @@ describe('listPackageOptions: one card per package (storefront)', () => {
   });
 
   it('selects by package id, so another package of the same duration is not the selection', () => {
-    const list = listPackageOptions({
-      packages: [CAPTAIN_60, PRO_60],
-      selectedPackage: PRO_60,
-      durationAvailability: SATURDAY,
-      selectedOpenSlotCount: 4,
-      layout: 'per-package',
-    });
+    const list = listOpts({ packages: [CAPTAIN_60, PRO_60], selectedPackage: PRO_60, selectedOpenSlotCount: 4 });
     expect(list.map((o) => [o.pkg.id, o.isSelected])).toEqual([
       [CAPTAIN_60.id, false],
       [PRO_60.id, true],
@@ -155,10 +156,8 @@ describe('listPackageOptions: one card per package (storefront)', () => {
 
 describe('listPackageOptions: one option per duration (guided wizard)', () => {
   it('lists each duration once, shortest first, without the corporate offsite', () => {
-    const list = listPackageOptions({
+    const list = listOpts({
       packages: [ULTIMATE_90, CORPORATE, CAPTAIN_60, DISCOVERY_30, PROMO_45],
-      selectedPackage: CAPTAIN_60,
-      durationAvailability: SATURDAY,
       selectedOpenSlotCount: 4,
       layout: 'per-duration',
     });
@@ -166,32 +165,23 @@ describe('listPackageOptions: one option per duration (guided wizard)', () => {
   });
 
   it('represents a shared duration by the selected package, otherwise by the first one listed', () => {
-    const selectedLater = listPackageOptions({
+    const selectedLater = listOpts({
       packages: [CAPTAIN_60, PRO_60],
       selectedPackage: PRO_60,
-      durationAvailability: SATURDAY,
       selectedOpenSlotCount: 4,
       layout: 'per-duration',
     });
     expect(selectedLater.map((o) => o.pkg.id)).toEqual([PRO_60.id]);
-    const selectedElsewhere = listPackageOptions({
+    const selectedElsewhere = listOpts({
       packages: [CAPTAIN_60, PRO_60, PROMO_45],
       selectedPackage: PROMO_45,
-      durationAvailability: SATURDAY,
-      selectedOpenSlotCount: 0,
       layout: 'per-duration',
     });
     expect(selectedElsewhere.map((o) => o.pkg.id)).toEqual([PROMO_45.id, CAPTAIN_60.id]);
   });
 
   it('selects by duration and keeps a sold-out selected duration visible (rules 1 and 2)', () => {
-    const list = listPackageOptions({
-      packages: RECREATIONAL,
-      selectedPackage: PROMO_45,
-      durationAvailability: SATURDAY,
-      selectedOpenSlotCount: 0,
-      layout: 'per-duration',
-    });
+    const list = listOpts({ selectedPackage: PROMO_45, layout: 'per-duration' });
     expect(list.map((o) => [o.pkg.durationMinutes, o.isSelected, o.isSoldOut])).toEqual([
       [30, false, false],
       [45, true, true],
@@ -202,73 +192,46 @@ describe('listPackageOptions: one option per duration (guided wizard)', () => {
 });
 
 describe('zero-slot recovery (AGENTS.md section 4 rule 3)', () => {
-  it('offers only other options that still have open departures that day, in listed order', () => {
-    const list = listPackageOptions({
-      packages: RECREATIONAL,
-      selectedPackage: PROMO_45,
-      durationAvailability: SATURDAY,
-      selectedOpenSlotCount: 0,
-      layout: 'per-package',
-    });
-    expect(zeroSlotAlternatives(list).map((o) => o.pkg.id)).toEqual([DISCOVERY_30.id, CAPTAIN_60.id]);
+  it.each([
+    {
+      label: 'offers only other open options in listed order with their "from" prices',
+      overrides: { selectedPackage: PROMO_45, layout: 'per-package' as const },
+      expectedIds: [DISCOVERY_30.id, CAPTAIN_60.id],
+      expectedPrices: [packageFromPriceIls(DISCOVERY_30, 520), packageFromPriceIls(CAPTAIN_60, 790)],
+    },
+    {
+      label: 'never offers the selection itself even when its duration has open departures',
+      overrides: { selectedPackage: CAPTAIN_60, layout: 'per-duration' as const },
+      expectedIds: [DISCOVERY_30.id],
+      expectedPrices: [packageFromPriceIls(DISCOVERY_30, 520)],
+    },
+    {
+      label: 'offers nothing while the day has not been reported',
+      overrides: { selectedPackage: PROMO_45, durationAvailability: undefined, layout: 'per-package' as const },
+      expectedIds: [],
+      expectedPrices: [],
+    },
+  ])('zeroSlotAlternatives $label', ({ overrides, expectedIds, expectedPrices }) => {
+    const alts = zeroSlotAlternatives(listOpts(overrides));
+    expect(alts.map((o) => o.pkg.id)).toEqual(expectedIds);
+    expect(alts.map((o) => o.fromPriceIls)).toEqual(expectedPrices);
   });
 
-  it('never offers the selection itself, even when its duration reports open departures', () => {
-    const list = listPackageOptions({
-      packages: RECREATIONAL,
-      selectedPackage: CAPTAIN_60,
-      durationAvailability: SATURDAY,
-      selectedOpenSlotCount: 0,
-      layout: 'per-duration',
-    });
-    expect(zeroSlotAlternatives(list).map((o) => o.pkg.durationMinutes)).toEqual([30]);
-  });
-
-  it('offers nothing while the day has not been reported', () => {
-    const list = listPackageOptions({
-      packages: RECREATIONAL,
-      selectedPackage: PROMO_45,
-      durationAvailability: undefined,
-      selectedOpenSlotCount: 0,
-      layout: 'per-package',
-    });
-    expect(zeroSlotAlternatives(list)).toEqual([]);
-  });
-
-  it('carries the "from" price each alternative button shows', () => {
-    const list = listPackageOptions({
-      packages: RECREATIONAL,
-      selectedPackage: PROMO_45,
-      durationAvailability: SATURDAY,
-      selectedOpenSlotCount: 0,
-      layout: 'per-package',
-    });
-    expect(zeroSlotAlternatives(list).map((o) => o.fromPriceIls)).toEqual([
-      packageFromPriceIls(DISCOVERY_30, 520),
-      packageFromPriceIls(CAPTAIN_60, 790),
-    ]);
-  });
-
-  it('"Check Next Day" moves one calendar day, across month and year ends', () => {
-    expect(nextDayRecovery('2026-11-21', '2026-11-15')).toEqual({ date: '2026-11-22', beyondHorizon: false });
-    expect(nextDayRecovery('2026-11-30', '2026-11-15').date).toBe('2026-12-01');
-    expect(nextDayRecovery('2026-12-31', '2026-11-15').date).toBe('2027-01-01');
-  });
-
-  it('"Check Next Day" is unavailable from the last bookable day (one-year horizon)', () => {
-    expect(nextDayRecovery('2027-11-14', '2026-11-15')).toEqual({ date: '2027-11-15', beyondHorizon: false });
-    expect(nextDayRecovery('2027-11-15', '2026-11-15')).toEqual({ date: '2027-11-16', beyondHorizon: true });
-  });
-
-  it('never blocks "Check Next Day" before the Israel date is known', () => {
-    expect(nextDayRecovery('2027-11-15', '')).toEqual({ date: '2027-11-16', beyondHorizon: false });
+  it.each([
+    ['moves one day inside the horizon', '2026-11-21', '2026-11-15', { date: '2026-11-22', beyondHorizon: false }],
+    ['rolls across month end', '2026-11-30', '2026-11-15', { date: '2026-12-01', beyondHorizon: false }],
+    ['rolls across year end', '2026-12-31', '2026-11-15', { date: '2027-01-01', beyondHorizon: false }],
+    ['allows stepping onto the final bookable day', '2027-11-14', '2026-11-15', { date: '2027-11-15', beyondHorizon: false }],
+    ['blocks stepping past the one-year horizon', '2027-11-15', '2026-11-15', { date: '2027-11-16', beyondHorizon: true }],
+    ['never blocks before Israel today is known', '2027-11-15', '', { date: '2027-11-16', beyondHorizon: false }],
+  ] as const)('nextDayRecovery %s', (_label, selectedDate, today, expected) => {
+    expect(nextDayRecovery(selectedDate, today)).toEqual(expected);
   });
 
   it('computes effective upgraded duration/price with duration add-ons and recovers cleanly via direct or clear-addons fallback', () => {
     const recPackages = SIMULATOR_PACKAGES.filter((p) => p.category === 'recreational');
-    const options = listPackageOptions({
+    const options = listOpts({
       packages: recPackages,
-      selectedPackage: CAPTAIN_60,
       durationAvailability: {
         30: { availableCount: 5, minPriceIls: 350 },
         45: { availableCount: 4, minPriceIls: 499 },
@@ -276,7 +239,6 @@ describe('zero-slot recovery (AGENTS.md section 4 rule 3)', () => {
         90: { availableCount: 0, minPriceIls: 0 },
         120: { availableCount: 0, minPriceIls: 0 },
       },
-      selectedOpenSlotCount: 0,
       layout: 'per-duration',
       selectedAddonIds: ['addon-extreme-airports'],
       addons: FLIGHT_ADDONS,
@@ -294,9 +256,8 @@ describe('zero-slot recovery (AGENTS.md section 4 rule 3)', () => {
     const directAlts = zeroSlotAlternatives(options);
     expect(directAlts.some((a) => a.pkg.id === 'pkg-discovery-30' && !a.requiresClearingDurationAddons)).toBe(true);
 
-    const allUpgradedSoldOut = listPackageOptions({
+    const allUpgradedSoldOut = listOpts({
       packages: recPackages,
-      selectedPackage: CAPTAIN_60,
       durationAvailability: {
         30: { availableCount: 2, minPriceIls: 350 },
         45: { availableCount: 3, minPriceIls: 499 },
@@ -304,7 +265,6 @@ describe('zero-slot recovery (AGENTS.md section 4 rule 3)', () => {
         90: { availableCount: 0, minPriceIls: 0 },
         120: { availableCount: 0, minPriceIls: 0 },
       },
-      selectedOpenSlotCount: 0,
       layout: 'per-duration',
       selectedAddonIds: ['addon-extreme-airports'],
       addons: FLIGHT_ADDONS,
@@ -314,12 +274,10 @@ describe('zero-slot recovery (AGENTS.md section 4 rule 3)', () => {
     expect(fallbackAlts.every((a) => a.requiresClearingDurationAddons === true)).toBe(true);
     expect(fallbackAlts.map((a) => a.effectiveDurationMinutes)).toEqual([30, 45]);
 
-    const extraSeatOnly = listPackageOptions({
+    const extraSeatOnly = listOpts({
       packages: recPackages,
-      selectedPackage: CAPTAIN_60,
       durationAvailability: undefined,
       selectedOpenSlotCount: 3,
-      layout: 'per-package',
       selectedAddonIds: ['addon-extra-seat'],
       addons: FLIGHT_ADDONS,
     });

@@ -1,24 +1,23 @@
 import { expect } from 'vitest';
 import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
-import { bearer } from '../support/http';
+import { bearer, internalDetailsIn } from '../support/http';
 
 export const BOOKING_DATE = '2026-11-01';
-export const HOSTILE_ORIGIN = 'https://evil.example';
 export const PRODUCTION_ORIGIN = 'https://www.simdream.co.il';
 
-export const MEMBER_A: VerifiedMemberIdentity = {
+const MEMBER_A: VerifiedMemberIdentity = {
   id: 'member-a',
   email: 'member.a@members.test',
   emailVerified: true,
   fullName: 'Member A',
 };
-export const MEMBER_B: VerifiedMemberIdentity = {
+const MEMBER_B: VerifiedMemberIdentity = {
   id: 'member-b',
   email: 'member.b@members.test',
   emailVerified: true,
   fullName: 'Member B',
 };
-export const UNVERIFIED_MEMBER: VerifiedMemberIdentity = {
+const UNVERIFIED_MEMBER: VerifiedMemberIdentity = {
   id: 'member-unverified',
   email: 'member.unverified@members.test',
   emailVerified: false,
@@ -54,26 +53,7 @@ export const IDENTITY_HEADERS: Record<Identity, Record<string, string>> = {
 
 export const IDENTITIES = Object.keys(IDENTITY_HEADERS) as Identity[];
 
-/**
- * Signatures of server internals that must never reach a client: stack frames,
- * source locations, dependency paths, raw exception class names and parser errors.
- */
-const INTERNAL_DETAIL_PATTERNS: readonly RegExp[] = [
-  /(?:\n|\\n)\s+at\s+(?:async\s+)?[\w$.<>[\]]+\s/,
-  /\bat\s+(?:async\s+)?[\w$.<>[\]]+\s+\([^()]*:\d+:\d+\)/,
-  /\.(?:ts|tsx|js|mjs|cjs):\d+/,
-  /node_modules/,
-  /"stack"\s*:/,
-  /\b(?:TypeError|ReferenceError|SyntaxError|RangeError|PersistenceError)\b/,
-  /Unexpected (?:token|end of JSON)/,
-];
-
-/** Returns every internal-detail pattern found in a response body. */
-export function internalDetailsIn(text: string): string[] {
-  return INTERNAL_DETAIL_PATTERNS.filter((pattern) => pattern.test(text)).map(String);
-}
-
-export interface RawResponse {
+interface RawResponse {
   status: number;
   headers: Headers;
   text: string;
@@ -115,7 +95,7 @@ export function expectNoPrototypePollution(): void {
  * fast-check settings. A fixed default seed keeps runs reproducible in CI;
  * FC_SEED=<n> replays a reported failure or explores a different input set.
  */
-export const PROPERTY_SEED = Number.parseInt(process.env.FC_SEED ?? '', 10) || 20_261_101;
+const PROPERTY_SEED = Number.parseInt(process.env.FC_SEED ?? '', 10) || 20_261_101;
 
 export function propertyOptions(numRuns: number): { seed: number; numRuns: number } {
   return { seed: PROPERTY_SEED, numRuns };

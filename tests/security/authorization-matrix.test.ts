@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadApp, validConsentBody, voucherCheckoutBody, type TestApp } from '../support/app';
-import { apiRequest, bearer } from '../support/http';
+import { apiRequest, bearer, internalDetailsIn } from '../support/http';
 import {
   BOOKING_DATE,
   IDENTITIES,
@@ -8,7 +8,6 @@ import {
   MEMBER_TOKENS,
   MEMBERS,
   PRODUCTION_ORIGIN,
-  internalDetailsIn,
   readRaw,
   type Identity,
 } from './security-helpers';

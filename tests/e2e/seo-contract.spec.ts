@@ -26,11 +26,14 @@ async function readJsonLd(page: import('@playwright/test').Page): Promise<JsonLd
 }
 
 test.describe('blog article structured data', () => {
-  test('BlogPosting names a Person author and omits an invented dateModified', async ({ page }) => {
+  test('BlogPosting names a Person author without invented dateModified and BreadcrumbList follows Home → Blog → article in Hebrew', async ({
+    page,
+  }) => {
     await page.goto(blogPostPath(post.slug));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(post.title);
 
-    const posting = (await readJsonLd(page)).find((entry) => entry['@type'] === 'BlogPosting');
+    const jsonLd = await readJsonLd(page);
+    const posting = jsonLd.find((entry) => entry['@type'] === 'BlogPosting');
     expect(posting).toBeDefined();
     expect(posting!.datePublished).toBe(post.datePublished);
     if (post.dateModified) expect(posting!.dateModified).toBe(post.dateModified);
@@ -42,11 +45,8 @@ test.describe('blog article structured data', () => {
     expect(person.sameAs).toEqual([...author.sameAs]);
     // The visible byline and the schema come from the same registry entry.
     await expect(page.getByText(author.nameHe, { exact: true })).toBeVisible();
-  });
 
-  test('BreadcrumbList follows Home → Blog → article in Hebrew', async ({ page }) => {
-    await page.goto(blogPostPath(post.slug));
-    const breadcrumb = (await readJsonLd(page)).find((entry) => entry['@type'] === 'BreadcrumbList');
+    const breadcrumb = jsonLd.find((entry) => entry['@type'] === 'BreadcrumbList');
     expect(breadcrumb).toBeDefined();
     const items = breadcrumb!.itemListElement as Array<{ position: number; name: string; item: string }>;
     expect(items.map((item) => item.position)).toEqual([1, 2, 3]);

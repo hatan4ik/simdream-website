@@ -1,9 +1,12 @@
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { OffPeakUpgradeId } from '@/lib/loyalty/loyalty-rules';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
-import { issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
+import {
+  mkBirthdayClaim as mkBaseBirthdayClaim,
+  mkLoyaltyClaim as mkBaseLoyaltyClaim,
+} from './loyalty-fixtures';
 
 export const TEST_SECRET = 'simdream-cli-handler-test-secret-0123456789abcdef';
 export const CLAIM_FIELD_ID = 'field-simdream-claim';
@@ -48,6 +51,8 @@ export const mkPeer = (
   },
 });
 
+const cliIdentityKeys = () => birthdayClaimIdentityKeys(PILOT_CONTACT, TEST_SECRET);
+
 export async function mkBirthdayClaim(input: {
   packageId: string;
   serviceId: string;
@@ -56,18 +61,13 @@ export async function mkBirthdayClaim(input: {
   now?: Date;
   ttlSeconds?: number;
 }) {
-  const identityKeys = await birthdayClaimIdentityKeys(PILOT_CONTACT, TEST_SECRET);
-  return issuePromotionClaim({
-    promoKind: 'birthday',
-    packageId: input.packageId,
-    serviceId: input.serviceId,
+  return mkBaseBirthdayClaim({
+    ...input,
     flightDate: input.flightDate ?? '2026-12-27',
-    birthdayMonth: 12,
-    birthdayDay: 25,
-    discountPercent: input.discountPercent,
-    ...(input.now ? { now: input.now } : {}),
-    ...(input.ttlSeconds ? { ttlSeconds: input.ttlSeconds } : {}),
-    identityKeys,
+    month: 12,
+    day: 25,
+    now: input.now ?? new Date(),
+    identityKeys: await cliIdentityKeys(),
     secret: TEST_SECRET,
   });
 }
@@ -82,18 +82,12 @@ export async function mkLoyaltyClaim(input: {
   now?: Date;
   ttlSeconds?: number;
 }) {
-  const identityKeys = await birthdayClaimIdentityKeys(PILOT_CONTACT, TEST_SECRET);
-  return issuePromotionClaim({
-    promoKind: 'loyalty',
-    packageId: input.packageId,
-    serviceId: input.serviceId,
+  return mkBaseLoyaltyClaim({
+    ...input,
     flightDate: input.flightDate ?? '2026-12-27',
-    discountIls: input.discountIls,
-    ...(input.holdId ? { holdId: input.holdId } : {}),
-    ...(input.upgradeId ? { upgradeId: input.upgradeId } : {}),
-    ...(input.now ? { now: input.now } : {}),
-    ...(input.ttlSeconds ? { ttlSeconds: input.ttlSeconds } : {}),
-    identityKeys,
+    now: input.now ?? new Date(),
+    ttlSeconds: input.ttlSeconds ?? 900,
+    identityKeys: await cliIdentityKeys(),
     secret: TEST_SECRET,
   });
 }
