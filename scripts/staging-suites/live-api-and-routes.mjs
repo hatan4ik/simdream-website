@@ -6,7 +6,7 @@
  * to stay under Wix staging's HTTP 429 rate limit.
  */
 
-import { addDaysYmd, israelTodayYmd } from './shared.mjs';
+import { addDaysYmd, isProductionOrigin, israelTodayYmd } from './shared.mjs';
 
 export const BLOG_SSR_MAX_BYTES = 260_000;
 
@@ -55,26 +55,29 @@ function cspConnectSrcAllows(csp, origin) {
     });
 }
 
-/** Checks app-owned baseline security & preview headers on live Wix staging. */
+/** Checks app-owned baseline security & host-aware robots headers on live Wix staging or production. */
 export async function checkSecurityHeaders(base, context, helpers) {
   await helpers.sleep(helpers.pauseMs);
   const response = await helpers.requestGet(context, `${base}/`, { headers: { Cookie: helpers.cookieHeader } });
   const headers = response.headers();
   const csp = headers['content-security-policy'] ?? '';
+  const isProd = isProductionOrigin(base);
+  const robotsTag = headers['x-robots-tag'] ?? '';
+  const robotsOk = isProd ? !/noindex/i.test(robotsTag) : /noindex/i.test(robotsTag);
   // Note: Wix's outer hosting proxy injects `x-powered-by: Express`; assert app-owned headers here.
   const ok =
     response.status() === 200 &&
     headers['x-content-type-options'] === 'nosniff' &&
     headers['x-frame-options'] === 'DENY' &&
-    /noindex/i.test(headers['x-robots-tag'] ?? '') &&
+    robotsOk &&
     /max-age=\d+/i.test(headers['strict-transport-security'] ?? '') &&
     csp.includes("frame-ancestors 'none'") &&
     cspConnectSrcAllows(csp, 'https://www.wixapis.com');
   helpers.record(
     'headers',
-    'CSP, nosniff, DENY, noindex, HSTS',
+    isProd ? 'CSP, nosniff, DENY, indexable (no noindex), HSTS' : 'CSP, nosniff, DENY, noindex, HSTS',
     ok,
-    `HTTP ${response.status()}, release=${headers['x-simdream-release'] ?? '(unset)'}`
+    `HTTP ${response.status()}, x-robots-tag=${robotsTag || '(none)'}, release=${headers['x-simdream-release'] ?? '(unset)'}`
   );
 }
 
