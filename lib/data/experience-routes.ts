@@ -18,7 +18,8 @@
  * rendered in LTR.
  */
 import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
-import { LANGUAGES, type Language, type LocalizedRecord } from '@/lib/i18n/translations';
+import { LANGUAGES, type Language } from '@/lib/i18n/languages';
+import type { LocalizedRecord } from '@/lib/i18n/translations';
 import { EXPANSION_ROUTES_WEST } from '@/lib/data/experience-routes-expansion-west';
 import { EXPANSION_ROUTES_EAST } from '@/lib/data/experience-routes-expansion-east';
 import { WAVE2_ROUTES_AURORA_WONDERS } from '@/lib/data/experience-routes-wave2-aurora-wonders';
@@ -168,7 +169,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         pilotNote:
           'This is my daily office. Heathrow’s 27L over the Thames, the parallel runways at Charles de Gaulle, and Schiphol’s Polderbaan four metres below sea level. You will fly real ILS approaches exactly as the airlines do.',
         airports: [
-          { name: 'London Heathrow', sight: 'ILS over the Thames with Windsor Castle and Wembley off the wing' },
+          { name: 'London Heathrow', sight: 'ILS RWY 27L over the Thames past Canary Wharf and Central London' },
           { name: 'Paris Charles de Gaulle', sight: 'Parallel-runway operations with the Eiffel Tower on the horizon' },
           { name: 'Amsterdam Schiphol', sight: 'The Polderbaan: a runway four metres below sea level' },
         ],
@@ -181,7 +182,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         pilotNote:
           'Это мой рабочий кабинет. Полоса 27L в Хитроу над Темзой, параллельные полосы Шарля-де-Голля и Полдербаан в Схипхоле на четыре метра ниже уровня моря. Вы выполните настоящие заходы по ILS точно так же, как авиакомпании.',
         airports: [
-          { name: 'Лондон Хитроу', sight: 'Заход по ILS над Темзой: Виндзорский замок и «Уэмбли» под крылом' },
+          { name: 'Лондон Хитроу', sight: 'Заход по ILS на ВПП 27L над Темзой мимо Канэри-Уорф и центра Лондона' },
           { name: 'Париж Шарль-де-Голль', sight: 'Работа с параллельными полосами с Эйфелевой башней на горизонте' },
           { name: 'Амстердам Схипхол', sight: 'Полдербаан — полоса на четыре метра ниже уровня моря' },
         ],
@@ -193,7 +194,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         pilotNote:
           'C’est mon bureau quotidien. La 27L de Heathrow au-dessus de la Tamise, les pistes parallèles de Roissy et la Polderbaan de Schiphol, quatre mètres sous le niveau de la mer. Vous volerez de vraies approches ILS, exactement comme les compagnies.',
         airports: [
-          { name: 'Londres Heathrow', sight: 'ILS au-dessus de la Tamise, château de Windsor et Wembley sous l’aile' },
+          { name: 'Londres Heathrow', sight: 'ILS piste 27L au-dessus de la Tamise, de Canary Wharf et du centre de Londres' },
           { name: 'Paris Charles-de-Gaulle', sight: 'Pistes parallèles avec la tour Eiffel à l’horizon' },
           { name: 'Amsterdam Schiphol', sight: 'La Polderbaan : une piste quatre mètres sous le niveau de la mer' },
         ],
@@ -205,7 +206,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         pilotNote:
           'هذا مكتبي اليومي. المدرج 27L في هيثرو فوق نهر التايمز، والمدرجات المتوازية في شارل دو غول، ومدرج بولدربان في سخيبول على عمق أربعة أمتار تحت سطح البحر. ستنفّذ مقاربات ILS حقيقية كما تفعل شركات الطيران تماماً.',
         airports: [
-          { name: 'لندن هيثرو', sight: 'مقاربة ILS فوق التايمز مع قلعة وندسور وملعب ويمبلي بجوار الجناح' },
+          { name: 'لندن هيثرو', sight: 'مقاربة ILS للمدرج 27L فوق التايمز بمحاذاة كناري وارف ووسط لندن' },
           { name: 'باريس شارل دو غول', sight: 'عمليات المدرجات المتوازية وبرج إيفل في الأفق' },
           { name: 'أمستردام سخيبول', sight: 'بولدربان: مدرج على عمق أربعة أمتار تحت سطح البحر' },
         ],
@@ -217,7 +218,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         pilotNote:
           'Esta es mi oficina diaria. La pista 27L de Heathrow sobre el Támesis, las pistas paralelas de Charles de Gaulle y la Polderbaan de Schiphol, cuatro metros bajo el nivel del mar. Volarás aproximaciones ILS reales tal como lo hacen las aerolíneas.',
         airports: [
-          { name: 'Londres Heathrow', sight: 'ILS sobre el Támesis con el Castillo de Windsor y Wembley junto al ala' },
+          { name: 'Londres Heathrow', sight: 'ILS pista 27L sobre el Támesis pasando Canary Wharf y el centro de Londres' },
           { name: 'París Charles de Gaulle', sight: 'Operaciones en pistas paralelas con la Torre Eiffel en el horizonte' },
           { name: 'Ámsterdam Schiphol', sight: 'La Polderbaan: una pista situada cuatro metros bajo el nivel del mar' },
         ],
@@ -229,7 +230,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         pilotNote:
           'Das ist mein tägliches Büro. Heathrows 27L über der Themse, die Parallelbahnen von Charles de Gaulle und Schiphols Polderbaan vier Meter unter dem Meeresspiegel. Sie fliegen echte ILS-Anflüge genau wie die Airlines.',
         airports: [
-          { name: 'London Heathrow', sight: 'ILS über der Themse mit Windsor Castle und Wembley unter der Tragfläche' },
+          { name: 'London Heathrow', sight: 'ILS auf Bahn 27L über der Themse vorbei an Canary Wharf und der Londoner Innenstadt' },
           { name: 'Paris Charles de Gaulle', sight: 'Parallelbahnbetrieb mit dem Eiffelturm am Horizont' },
           { name: 'Amsterdam Schiphol', sight: 'Die Polderbaan: eine Landebahn vier Meter unter dem Meeresspiegel' },
         ],
@@ -251,26 +252,26 @@ export const WORLD_ROUTES: WorldRoute[] = [
     copy: {
       en: {
         title: 'Mediterranean Islands & Riviera',
-        tagline: 'Sun-drenched coastal approaches an hour and a half from Tel Aviv.',
+        tagline: 'Sun-drenched coastal approaches across the Mediterranean and the Riviera.',
         pilotNote:
-          'Summer charter flying at its best. Corfu’s runway starts at the water, Skiathos has sunbathers under the threshold, and the Riviera Visual into Nice curves past Monaco. Pure visual flying, feet on the rudder.',
+          'Summer charter flying at its best. Corfu’s runway starts at the water, Skiathos has sunbathers under the threshold, and the Riviera Visual (RWY 04L/R) into Nice curves around Cap d’Antibes. Pure visual flying, feet on the rudder.',
         airports: [
           { name: 'Corfu', sight: 'Over the Vlacherna monastery causeway onto a runway bordered by water' },
           { name: 'Skiathos', sight: 'Europe’s St. Maarten: plane-spotters on the beach under the threshold' },
-          { name: 'Nice Côte d’Azur', sight: 'The Riviera Visual: a curving approach past Monaco and Cap d’Antibes' },
+          { name: 'Nice Côte d’Azur', sight: 'The Riviera Visual (RWY 04L/R): a curving coastal turn around Cap d’Antibes' },
         ],
         bestFor: ['Couples', 'Summer-holiday lovers', 'Visual-flying fans'],
       },
       he: EXPERIENCES_COPY_HE.routes["route-med-islands"],
       ru: {
         title: 'Острова Средиземноморья и Ривьера',
-        tagline: 'Солнечные прибрежные заходы в полутора часах полёта от Тель-Авива.',
+        tagline: 'Солнечные прибрежные заходы Средиземноморья и Лазурного Берега.',
         pilotNote:
-          'Летние чартеры в лучшем виде. Полоса на Корфу начинается у воды, в Скиатосе отдыхающие лежат прямо под торцом, а визуальный заход в Ниццу огибает Монако. Чистый визуальный полёт, ноги на педалях.',
+          'Летние чартеры в лучшем виде. Полоса на Корфу начинается у воды, в Скиатосе отдыхающие лежат прямо под торцом, а визуальный заход в Ниццу (RWY 04L/R) огибает мыс Антиб. Чистый визуальный полёт, ноги на педалях.',
         airports: [
           { name: 'Корфу', sight: 'Над дамбой монастыря Влахерна на полосу, окружённую водой' },
           { name: 'Скиатос', sight: 'Европейский Сен-Мартен: споттеры на пляже под торцом полосы' },
-          { name: 'Ницца Лазурный Берег', sight: 'Riviera Visual — дугообразный заход мимо Монако и мыса Антиб' },
+          { name: 'Ницца Лазурный Берег', sight: 'Riviera Visual (RWY 04L/R) — дугообразный прибрежный заход вокруг мыса Антиб' },
         ],
         bestFor: ['Пары', 'Любители летнего отдыха', 'Поклонники визуальных полётов'],
       },

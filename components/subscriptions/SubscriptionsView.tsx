@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, MessageSquare } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import { SubscriptionHeroAndReasons } from '@/components/subscriptions/SubscriptionHeroAndReasons';
 import { SubscriptionPassCard } from '@/components/subscriptions/SubscriptionPassCard';
 import { SubscriptionRoadmapAndComparison } from '@/components/subscriptions/SubscriptionRoadmapAndComparison';
@@ -19,6 +20,7 @@ import {
   type SubscriptionPassesNamespaceCopy,
 } from '@/lib/data/subscription-passes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -28,17 +30,19 @@ interface SubscriptionsViewProps {
   initialLanguage?: Language;
   initialCopy?: SubscriptionPageCopy;
   initialPassesCopy?: SubscriptionPassesNamespaceCopy;
+  initialConsentCopy?: ConsentCopy;
 }
 
 export function SubscriptionsView({
   initialLanguage,
   initialCopy,
   initialPassesCopy,
+  initialConsentCopy,
 }: SubscriptionsViewProps = {}) {
   const { language, isRTL, localizedAddons } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const [selectedFilter, setSelectedFilter] = useState<'all' | '5' | '10'>('all');
-  const { pendingPassId, buySubscription } = useSubscriptionCheckout();
+  const { pendingPassId, buySubscription, consent } = useSubscriptionCheckout();
 
   const pageCopy = useNamespaceCopy('subscriptions', initialLanguage, initialCopy);
   const passesNamespaceCopy = useNamespaceCopy('subscription-passes', initialLanguage, initialPassesCopy);
@@ -124,6 +128,11 @@ export function SubscriptionsView({
               {pageCopy.filter10}
             </button>
           </div>
+        </div>
+
+        {/* Mandatory unchecked Terms/Cancellation/Privacy consent before Track checkout */}
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
+          <ConsentBlock consent={consent} initialLanguage={initialLanguage} initialCopy={initialConsentCopy} />
         </div>
 
         {/* Cards */}

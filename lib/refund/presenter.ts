@@ -6,7 +6,7 @@ import { REFUND_POLICY, type RefundBlocker, type RefundEvaluation, type RefundOu
 
 const localeFor = (language: Language) =>
   language === 'ar'
-    ? `${CALENDAR_LOCALES.ar}-u-ca-gregory-nu-latn`
+    ? `${CALENDAR_LOCALES.ar.split('-u-')[0]}-u-ca-gregory-nu-latn`
     : CALENDAR_LOCALES[language] || CALENDAR_LOCALES.en;
 
 const sessionDateFormatters = new Map<Language, Intl.DateTimeFormat>();

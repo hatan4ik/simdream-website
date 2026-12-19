@@ -59,7 +59,17 @@ export function HomeHeroSpotlight({
   );
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [failedImages, setFailedImages] = useState<ReadonlySet<string>>(() => new Set());
+  const [mountedIndices, setMountedIndices] = useState<ReadonlySet<number>>(() => new Set([initialIndex]));
   const [progressActive, setProgressActive] = useState(false);
+
+  useEffect(() => {
+    setMountedIndices((prev) => {
+      if (prev.has(state.activeIndex)) return prev;
+      const next = new Set(prev);
+      next.add(state.activeIndex);
+      return next;
+    });
+  }, [state.activeIndex]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.matchMedia) {
@@ -134,6 +144,9 @@ export function HomeHeroSpotlight({
       <div className="relative aspect-video w-full overflow-hidden bg-slate-950">
         {slides.map((slide, index) => {
           const isActive = index === state.activeIndex;
+          if (!isActive && !mountedIndices.has(index)) {
+            return null;
+          }
           const approved = isApprovedMediaUrl(slide.imageSrc);
           const failed = !approved || failedImages.has(slide.imageSrc);
           const visibilityClass = isActive

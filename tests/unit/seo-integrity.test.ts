@@ -128,9 +128,15 @@ describe('site-wide JSON-LD graph', () => {
     const offers = nodesOfType(siteGraph, 'Offer');
     expect(offers.length).toBeGreaterThan(0);
     for (const offer of offers) {
-      const slug = new URL(offer.url as string).searchParams.get('package');
-      const pkg = packageBySlug.get(slug ?? '');
-      expect(pkg, `Offer ${offer.name} -> ${slug}`).toBeDefined();
+      const url = new URL(offer.url as string);
+      const slug = url.searchParams.get('package');
+      const pkg = slug
+        ? packageBySlug.get(slug)
+        : SIMULATOR_PACKAGES.find((candidate) => candidate.category === 'corporate' && candidate.title === offer.name);
+      expect(pkg, `Offer ${offer.name} -> ${offer.url}`).toBeDefined();
+      if (pkg!.category === 'corporate') {
+        expect(url.pathname).toMatch(/\/workshops$/);
+      }
       expect([offer.price, offer.priceCurrency, offer.name]).toEqual([String(pkg!.priceIls), 'ILS', pkg!.title]);
     }
     const proPackages = SIMULATOR_PACKAGES.filter((pkg) => pkg.category === 'training');
@@ -179,8 +185,11 @@ describe('site-wide JSON-LD graph', () => {
     expect(catalogs[1]!.url).toBe(siteUrl(BASE_URL, localizeInternalHref('/pro', language)));
     expect(catalogs[2]!.url).toBe(siteUrl(BASE_URL, localizeInternalHref('/workshops', language)));
     const expectedBookPrefix = siteUrl(BASE_URL, localizeInternalHref('/book', language));
+    const expectedWorkshopsUrl = siteUrl(BASE_URL, localizeInternalHref('/workshops', language));
     for (const offer of nodesOfType(rendered, 'Offer')) {
-      expect((offer.url as string).startsWith(`${expectedBookPrefix}?package=`)).toBe(true);
+      const url = offer.url as string;
+      const isCorporate = url === expectedWorkshopsUrl;
+      expect(isCorporate || url.startsWith(`${expectedBookPrefix}?package=`)).toBe(true);
     }
     expect(nodesOfType(rendered, 'FAQPage')).toEqual([]);
     for (const node of objects(rendered)) {

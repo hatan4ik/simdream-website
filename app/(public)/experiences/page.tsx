@@ -11,17 +11,20 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ExperiencesPage() {
   const initialLanguage = await resolveRequestLanguage();
-  const [initialExperiencesCopy, initialSubscriptionPassesCopy, initialPageFaqs, relatedGuides] = await Promise.all([
-    getServerNamespaceCopy('experiences', initialLanguage),
-    getServerNamespaceCopy('subscription-passes', initialLanguage),
-    getServerNamespaceCopy('page-faqs', initialLanguage),
-    getRelatedGuidesForPage('experiences', initialLanguage),
-  ]);
+  const [initialExperiencesCopy, initialSubscriptionPassesCopy, initialConsentCopy, initialPageFaqs, relatedGuides] =
+    await Promise.all([
+      getServerNamespaceCopy('experiences', initialLanguage),
+      getServerNamespaceCopy('subscription-passes', initialLanguage),
+      getServerNamespaceCopy('legal-consent', initialLanguage),
+      getServerNamespaceCopy('page-faqs', initialLanguage),
+      getRelatedGuidesForPage('experiences', initialLanguage),
+    ]);
   return (
     <ExperiencesView
       initialLanguage={initialLanguage}
       initialExperiencesCopy={initialExperiencesCopy}
       initialSubscriptionPassesCopy={initialSubscriptionPassesCopy}
+      initialConsentCopy={initialConsentCopy}
       initialPageFaqs={initialPageFaqs}
       relatedGuides={relatedGuides}
     />

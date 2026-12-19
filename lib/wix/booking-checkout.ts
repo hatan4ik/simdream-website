@@ -3,8 +3,10 @@ import 'server-only';
 import { z } from 'zod';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { computeRequiredMissionMinutes } from '@/lib/booking/client/slot-selection';
-import { is45MinutePromoDay } from '@/lib/scheduler/kantorovich-engine';
-import { isAddonAllowedForPackage } from '@/lib/scheduler/mission-calculator';
+import { is45MinutePromoDay, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
+import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
+import { CBT_THERAPIST_ADDON_ID, isAddonAllowedForPackage } from '@/lib/scheduler/mission-calculator';
+import { isWithin45MinutePromoWindow } from '@/lib/scheduler/promo-45-window';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
 import { getWixCapacityPreservingSlots } from './availability-adapter';
@@ -125,7 +127,10 @@ export async function resolveWixBookingCheckout(
   if (!pkg || pkg.category === 'corporate') {
     throw new WixBookingUnavailableError('Select an active consumer or training flight package.');
   }
-  if (input.packageId === 'pkg-promo-45' && !is45MinutePromoDay(input.bookingDate)) {
+  if (
+    input.packageId === 'pkg-promo-45' &&
+    (!is45MinutePromoDay(input.bookingDate) || !isWithin45MinutePromoWindow(timeToMinutes(input.startTime)))
+  ) {
     throw new WixBookingUnavailableError('The requested Wix booking slot is no longer available.');
   }
   const durationMinutes = packageDuration(input.packageId);
@@ -135,6 +140,14 @@ export async function resolveWixBookingCheckout(
   }
   if (addonIds.some((id) => !isAddonAllowedForPackage(id, pkg))) {
     throw new WixBookingUnavailableError('Mission add-ons are not available for this package.');
+  }
+  if (
+    addonIds.includes(CBT_THERAPIST_ADDON_ID) &&
+    !isWithinCbtTherapistWindow(input.bookingDate, input.startTime)
+  ) {
+    throw new WixBookingUnavailableError(
+      'Licensed CBT Therapist co-lead requires Sun–Thu 10:00–20:00 and at least 72 hours advance notice.'
+    );
   }
   if (countSelectedMissionAddons(addonIds, FLIGHT_ADDONS) > MAX_MISSION_ADDONS) {
     throw new WixBookingUnavailableError(`At most ${MAX_MISSION_ADDONS} mission upgrades may be selected.`);

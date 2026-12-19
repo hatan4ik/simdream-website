@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Clock, ExternalLink } from 'lucide-react';
+import { ArrowRight, Clock } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import { Badge } from '@/components/ui/Badge';
@@ -16,6 +16,7 @@ import {
   type SubscriptionPassesNamespaceCopy,
 } from '@/lib/data/subscription-passes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -29,25 +30,11 @@ import type { ProCopy } from './pro-copy';
 import { ProHeroAndPrepSection } from './ProHeroAndPrepSection';
 import { ProTracksAndBridgeSection } from './ProTracksAndBridgeSection';
 
-const SIMDREAM_SERVICE_URLS: Record<string, string> = {
-  'airline-prep-60-pro':
-    'https://www.simdream.co.il/service-page/airline-interview-prep-60-pro?referral=service_list_widget',
-  'airline-prep-90-pro':
-    'https://www.simdream.co.il/service-page/airline-interview-prep-90-pro?referral=service_list_widget',
-  'airline-assessment-prep':
-    'https://www.simdream.co.il/service-page/airline-interview-prep-120-pro?referral=service_list_widget',
-  'pkg-pro-60':
-    'https://www.simdream.co.il/service-page/airline-interview-prep-60-pro?referral=service_list_widget',
-  'pkg-pro-90':
-    'https://www.simdream.co.il/service-page/airline-interview-prep-90-pro?referral=service_list_widget',
-  'pkg-assessment-prep-120':
-    'https://www.simdream.co.il/service-page/airline-interview-prep-120-pro?referral=service_list_widget',
-};
-
 interface ProSessionsViewProps {
   initialLanguage?: Language;
   initialCopy?: ProCopy;
   initialPassesCopy?: SubscriptionPassesNamespaceCopy;
+  initialConsentCopy?: ConsentCopy;
   initialPageFaqs?: PageFaqsNamespaceCopy;
   relatedGuides?: readonly RelatedGuideCard[];
 }
@@ -56,6 +43,7 @@ export function ProSessionsView({
   initialLanguage,
   initialCopy,
   initialPassesCopy,
+  initialConsentCopy,
   initialPageFaqs,
   relatedGuides,
 }: ProSessionsViewProps = {}) {
@@ -73,7 +61,7 @@ export function ProSessionsView({
     FACILITY_INFO.primaryDomain,
     localizeInternalHref(PAGE_SEO_PATHS.pro, language)
   );
-  const { pendingPassId, buySubscription } = useSubscriptionCheckout();
+  const { pendingPassId, buySubscription, consent } = useSubscriptionCheckout();
 
   /** PRO prices come from the package registry, never from the copy (AGENTS.md §6.3, §8). */
   const priceForSlug = (slug: string): string => {
@@ -165,6 +153,8 @@ export function ProSessionsView({
                     href={localHref(`/book?package=${pkg.slug}`)}
                     data-ui-control="button"
                     data-button-variant={isRecommended ? 'primary' : 'secondary'}
+                    data-cta-placement="pro-session-card"
+                    data-cta-id={`pro-book-${pkg.slug}`}
                     className={buttonClassName(
                       isRecommended ? 'primary' : 'secondary',
                       'md',
@@ -174,24 +164,6 @@ export function ProSessionsView({
                     <span>{copy.bookBtn.replace('{title}', pkg.title).replace('{price}', price)}</span>
                     <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
                   </Link>
-
-                  <div className="text-center pt-1">
-                    <a
-                      href={
-                        SIMDREAM_SERVICE_URLS[pkg.slug] ||
-                        'https://www.simdream.co.il/booking'
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-300 transition-colors"
-                    >
-                      <span>
-                        {copy.officialServicePage}
-                        <span className="sr-only"> — {pkg.title}</span>
-                      </span>
-                      <ExternalLink className="w-3.5 h-3.5 text-amber-400/80" aria-hidden="true" />
-                    </a>
-                  </div>
                 </div>
               </div>
             );
@@ -209,6 +181,9 @@ export function ProSessionsView({
         localHref={localHref}
         proTracks={proTracks}
         pendingPassId={pendingPassId}
+        consent={consent}
+        initialLanguage={initialLanguage}
+        initialConsentCopy={initialConsentCopy}
         onBuyTrack={buySubscription}
       />
 

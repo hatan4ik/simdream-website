@@ -323,7 +323,8 @@ describe('HomeHeroSpotlight SSR markup, touch targets, Bidi isolation & localize
       expect(slide1).toContain('aria-live="off"');
       expect(slide1).toContain('01 / 08');
       expect(slide1.match(/loading="eager"/g)).toHaveLength(1);
-      expect(slide1.match(/loading="lazy"/g)).toHaveLength(7);
+      // Unvisited slides stay unmounted on initial SSR so hidden opacity-0 images never contend with Slide 0 LCP.
+      expect(slide1.match(/loading="lazy"/g) ?? []).toHaveLength(0);
       expect(slide1).toContain('<bdi dir="ltr">BRAVO15</bdi>');
       expect(slide1).toContain('<bdi dir="ltr">10%–15%</bdi>');
       expect(slide1).toContain('aria-current="true"');

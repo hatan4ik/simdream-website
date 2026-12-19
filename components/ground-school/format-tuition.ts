@@ -10,7 +10,7 @@ export function formatGroundSchoolIls(language: Language, amountIls: number): st
   let formatter = tuitionFormatters.get(language);
   if (!formatter) {
     const baseLocale = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
-    const locale = language === 'ar' ? `${baseLocale}-u-nu-latn` : baseLocale;
+    const locale = language === 'ar' && !baseLocale.includes('-u-') ? `${baseLocale}-u-nu-latn` : baseLocale;
     formatter = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'ILS',

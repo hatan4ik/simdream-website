@@ -284,7 +284,7 @@ export const WAVE2_ROUTES_IFR_CHARTS: WorldRoute[] = [
         airports: [
           { name: 'Eagle County / Vail, Colorado', sight: 'LDA/DME RWY 25: 3° offset localizer, 3.80° slope at 6,547 ft MSL, and cold-temp corrections below -19°C' },
           { name: 'Chambéry-Savoie, France', sight: 'Special-qualification 4.46° steep ILS RWY 18 down a tight Alpine valley over Lac du Bourget' },
-          { name: 'Hollywood Burbank, California', sight: 'ILS Z / LOC Z RWY 08 onto a short 2,099 m strip beneath the Verdugo Hills with steep missed climb' },
+          { name: 'Hollywood Burbank, California', sight: 'ILS Z / LOC Z RWY 08 onto a short 1,768 m (5,802 ft) strip beneath the Verdugo Hills with steep missed climb' },
         ],
         bestFor: ['Instrument-rated pilots', 'Flight-sim veterans', 'Authentic airline checkride'],
       },
@@ -297,7 +297,7 @@ export const WAVE2_ROUTES_IFR_CHARTS: WorldRoute[] = [
         airports: [
           { name: 'Игл Каунти / Вейл, Колорадо', sight: 'LDA/DME RWY 25: смещение 3°, глиссада 3,80° на высоте 6547 футов и поправки на мороз ниже -19°C' },
           { name: 'Шамбери-Савойя, Франция', sight: 'Спецдопуск ILS RWY 18 с крутой глиссадой 4,46° в узкой альпийской долине над озером Бурже' },
-          { name: 'Голливуд Бербанк, Калифорния', sight: 'ILS Z / LOC Z RWY 08 на короткую полосу 2099 м у холмов с крутым градиентом ухода на второй круг' },
+          { name: 'Голливуд Бербанк, Калифорния', sight: 'ILS Z / LOC Z RWY 08 на короткую полосу 1768 м у холмов с крутым градиентом ухода на второй круг' },
         ],
         bestFor: ['Пилоты с рейтингом IFR', 'Опытные симмеры', 'Атмосфера настоящего чекрайда'],
       },
@@ -309,7 +309,7 @@ export const WAVE2_ROUTES_IFR_CHARTS: WorldRoute[] = [
         airports: [
           { name: 'Eagle County / Vail, Colorado', sight: 'LDA/DME RWY 25 : axe décalé de 3°, pente 3,80° à 6 547 ft et corrections grand froid sous -19°C' },
           { name: 'Chambéry-Savoie, France', sight: 'ILS RWY 18 à qualification spéciale, pente raide de 4,46° dans la vallée alpine du lac du Bourget' },
-          { name: 'Hollywood Burbank, Californie', sight: 'ILS Z / LOC Z RWY 08 sur piste courte de 2 099 m au pied des collines avec fort gradient de remise' },
+          { name: 'Hollywood Burbank, Californie', sight: 'ILS Z / LOC Z RWY 08 sur piste courte de 1 768 m au pied des collines avec fort gradient de remise' },
         ],
         bestFor: ['Pilotes qualifiés IFR', 'Vétérans du simulateur', 'Véritable contrôle compagnie'],
       },
@@ -321,7 +321,7 @@ export const WAVE2_ROUTES_IFR_CHARTS: WorldRoute[] = [
         airports: [
           { name: 'إيغل كاونتي / فيل، كولورادو', sight: 'مقاربة LDA/DME RWY 25: انحراف 3° وزاوية 3.80° على ارتفاع 6,547 قدماً وتصحيحات البرد دون \u2066-19°C\u2069' },
           { name: 'شامبيري سافوا، فرنسا', sight: 'مقاربة ILS RWY 18 بتأهيل خاص بزاوية حادة 4.46° داخل وادي الألب فوق بحيرة بورجيه' },
-          { name: 'هوليوود بربانك، كاليفورنيا', sight: 'مقاربة ILS Z / LOC Z RWY 08 نحو مدرج قصير بطول 2,099 متراً وتصعيد حاد عند الإلغاء' },
+          { name: 'هوليوود بربانك، كاليفورنيا', sight: 'مقاربة ILS Z / LOC Z RWY 08 نحو مدرج قصير بطول 1,768 متراً وتصعيد حاد عند الإلغاء' },
         ],
         bestFor: ['طيارو الطيران الآلي IFR', 'خبراء المحاكاة', 'تجربة اختبار خطوط جوية حقيقية'],
       },
@@ -333,7 +333,7 @@ export const WAVE2_ROUTES_IFR_CHARTS: WorldRoute[] = [
         airports: [
           { name: 'Eagle County / Vail, Colorado', sight: 'LDA/DME RWY 25: desplazamiento de 3°, senda de 3,80° a 6.547 pies y correcciones bajo -19°C' },
           { name: 'Chambéry-Savoie, Francia', sight: 'ILS RWY 18 con cualificación especial y senda de 4,46° en estrecho valle alpino sobre el lago Bourget' },
-          { name: 'Hollywood Burbank, California', sight: 'ILS Z / LOC Z RWY 08 a pista corta de 2.099 m bajo colinas con exigente gradiente de frustrada' },
+          { name: 'Hollywood Burbank, California', sight: 'ILS Z / LOC Z RWY 08 a pista corta de 1.768 m bajo colinas con exigente gradiente de frustrada' },
         ],
         bestFor: ['Pilotos con habilitación IFR', 'Veteranos de simulador', 'Auténtico chequeo de aerolínea'],
       },
@@ -345,7 +345,7 @@ export const WAVE2_ROUTES_IFR_CHARTS: WorldRoute[] = [
         airports: [
           { name: 'Eagle County / Vail, Colorado', sight: 'LDA/DME RWY 25: 3° Versatz, 3,80°-Gleitpfad auf 6.547 ft und Kältekorrektur unter -19°C' },
           { name: 'Chambéry-Savoie, Frankreich', sight: 'Sonderqualifikation ILS RWY 18 mit steilen 4,46° im engen Alpental über dem Lac du Bourget' },
-          { name: 'Hollywood Burbank, Kalifornien', sight: 'ILS Z / LOC Z RWY 08 auf 2.099 m Kurzbahn unter den Verdugo Hills mit steilem Fehlanflug' },
+          { name: 'Hollywood Burbank, Kalifornien', sight: 'ILS Z / LOC Z RWY 08 auf 1.768 m Kurzbahn unter den Verdugo Hills mit steilem Fehlanflug' },
         ],
         bestFor: ['IFR-Piloten', 'Sim-Veteranen', 'Echter Airline-Checkride'],
       },

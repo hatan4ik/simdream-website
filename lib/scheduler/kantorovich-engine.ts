@@ -51,7 +51,7 @@ interface DayOperatingConfig {
 
 export function getDayOperatingConfig(dateString: string): DayOperatingConfig {
   const [year, month, day] = dateString.split('-').map(Number);
-  const dayOfWeek = new Date(year, (month || 1) - 1, day || 1).getDay();
+  const dayOfWeek = new Date(Date.UTC(year, (month || 1) - 1, day || 1)).getUTCDay();
   const { open, close, openMin, closeMin } = FACILITY_INFO.hours.daily;
 
   // Every day mirrors Wix's configured business and Nathanel staff availability.

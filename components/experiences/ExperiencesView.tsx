@@ -13,6 +13,7 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { fillTemplate, formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -33,6 +34,7 @@ interface ExperiencesViewProps {
   initialLanguage?: Language;
   initialExperiencesCopy?: ExperiencesNamespaceCopy;
   initialSubscriptionPassesCopy?: SubscriptionPassesNamespaceCopy;
+  initialConsentCopy?: ConsentCopy;
   initialPageFaqs?: PageFaqsNamespaceCopy;
   relatedGuides?: readonly RelatedGuideCard[];
 }
@@ -41,6 +43,7 @@ export function ExperiencesView({
   initialLanguage,
   initialExperiencesCopy,
   initialSubscriptionPassesCopy,
+  initialConsentCopy,
   initialPageFaqs,
   relatedGuides,
 }: ExperiencesViewProps = {}) {
@@ -63,7 +66,7 @@ export function ExperiencesView({
       ? categoryParam
       : 'all';
   const [selectedCategory, setSelectedCategory] = useState<string>(resolvedUrlCategory);
-  const { pendingPassId, buySubscription } = useSubscriptionCheckout();
+  const { pendingPassId, buySubscription, consent } = useSubscriptionCheckout();
 
   useEffect(() => {
     setSelectedCategory(resolvedUrlCategory);
@@ -257,11 +260,13 @@ export function ExperiencesView({
           language={language}
           initialLanguage={initialLanguage}
           initialPassesCopy={initialSubscriptionPassesCopy}
+          initialConsentCopy={initialConsentCopy}
           isRTL={isRTL}
           minutesTimeLabel={t.experiences.minutesTime}
           localizedAddons={localizedAddons}
           localHref={localHref}
           pendingPassId={pendingPassId}
+          consent={consent}
           onBuySubscription={buySubscription}
         />
       )}

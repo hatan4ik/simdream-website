@@ -86,7 +86,13 @@ function packageOffer(
     price: String(pkg.priceIls),
     priceCurrency: 'ILS',
     availability: 'https://schema.org/InStock',
-    url: siteUrl(baseUrl, localizeInternalHref(`/book?package=${pkg.slug}`, language)),
+    url: siteUrl(
+      baseUrl,
+      localizeInternalHref(
+        pkg.category === 'corporate' ? '/workshops' : `/book?package=${pkg.slug}`,
+        language
+      )
+    ),
   };
 }
 

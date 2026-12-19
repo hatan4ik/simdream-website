@@ -10,6 +10,16 @@ const GIFT_COUPON_VIOLATION_DESCRIPTION =
   'לא ניתן להחיל קוד קופון על רכישת שובר טיסה או כרטיס מתנה. יש להסיר את הקופון כדי להמשיך. / Promo coupons cannot be applied to Gift Cards or Flight Gift Certificates. Remove the coupon code to continue.';
 const DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION =
   'לא ניתן להשתמש באותו מימוש נקודות טיסה ליותר מהזמנה אחת בעגלה. יש להסיר את ההזמנה הכפולה או לבצע מימוש נפרד. / The same Flight Points redemption cannot be applied to multiple bookings in one cart. Remove the duplicate booking or create a separate redemption.';
+const BRAVO15_SCOPE_VIOLATION_DESCRIPTION =
+  'קוד BRAVO15 תקף אך ורק לחבילת אתגר הקברניטים (90 דקות). / Code BRAVO15 is valid exclusively for the 90-minute Captains’ Challenge package.';
+const PRO_COUPON_VIOLATION_DESCRIPTION =
+  'לא ניתן להחיל קוד קופון חווייתי על אימוני PRO או סדנאות חברה. / Recreational promo coupons cannot be applied to PRO pilot training or Corporate CRM sessions.';
+const PRO_OR_CORPORATE_PACKAGE_IDS: ReadonlySet<string> = new Set([
+  'pkg-pro-60',
+  'pkg-pro-90',
+  'pkg-assessment-prep-120',
+  'pkg-corporate-crm',
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -17,6 +27,39 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function nonEmptyString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+function collectCouponCodesFromArray(appliedDiscounts: unknown, out: Set<string>): void {
+  if (!Array.isArray(appliedDiscounts)) return;
+  for (const discount of appliedDiscounts) {
+    if (!isRecord(discount) || !isRecord(discount.coupon)) continue;
+    const code = nonEmptyString(discount.coupon.code);
+    if (code) out.add(code.toUpperCase());
+  }
+}
+
+function extractAppliedCouponCodes(validationInfo: unknown): string[] {
+  if (!isRecord(validationInfo)) return [];
+  const codes = new Set<string>();
+  collectCouponCodesFromArray(validationInfo.appliedDiscounts, codes);
+  if (isRecord(validationInfo.coupon)) {
+    const code = nonEmptyString(validationInfo.coupon.code);
+    if (code) codes.add(code.toUpperCase());
+  } else if (typeof validationInfo.coupon === 'string' && validationInfo.coupon.trim()) {
+    codes.add(validationInfo.coupon.trim().toUpperCase());
+  }
+  if (Array.isArray(validationInfo.coupons)) {
+    for (const entry of validationInfo.coupons) {
+      if (typeof entry === 'string' && entry.trim()) codes.add(entry.trim().toUpperCase());
+      else if (isRecord(entry) && nonEmptyString(entry.code)) codes.add(nonEmptyString(entry.code)!.toUpperCase());
+    }
+  }
+  if (Array.isArray(validationInfo.lineItems)) {
+    for (const item of validationInfo.lineItems) {
+      if (isRecord(item)) collectCouponCodesFromArray(item.appliedDiscounts, codes);
+    }
+  }
+  return [...codes];
 }
 
 function hasCouponObject(value: unknown): boolean {
@@ -218,6 +261,9 @@ validations.provideHandlers({
     }
 
     const uniqueBookingIds = [...new Set(bookingEntries.map((entry) => entry.bookingId))];
+    const appliedCouponCodes = needsCouponBookingCheck ? extractAppliedCouponCodes(validationInfo) : [];
+    const hasBravo15Coupon = appliedCouponCodes.includes('BRAVO15');
+    const hasNonGiftPromoCode = appliedCouponCodes.some((code) => !/^SDGC-/i.test(code));
     try {
       const elevatedQuery = auth.elevate(extendedBookings.queryExtendedBookings);
       const foundBookingIds = new Set<string>();
@@ -243,6 +289,12 @@ validations.provideHandlers({
             const spec = serviceId ? servicePricingFor(serviceId) : undefined;
             if (spec?.packageId === 'pkg-promo-45') {
               return blockingViolation(lineItemId);
+            }
+            if (hasBravo15Coupon && spec && spec.packageId !== 'pkg-ultimate-90') {
+              return blockingViolation(lineItemId, BRAVO15_SCOPE_VIOLATION_DESCRIPTION);
+            }
+            if (hasNonGiftPromoCode && spec && PRO_OR_CORPORATE_PACKAGE_IDS.has(spec.packageId)) {
+              return blockingViolation(lineItemId, PRO_COUPON_VIOLATION_DESCRIPTION);
             }
             if (token && (await hasBlockingClaimToken(token, claimSecret))) {
               return blockingViolation(lineItemId);

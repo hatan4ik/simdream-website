@@ -1,10 +1,10 @@
 import type { FearCopy } from '../fear-copy-types';
 
 export const FEAR_COPY_EN: FearCopy = {
-  badge: 'FEAR OF FLYING • CBT & GRADUATED EXPOSURE',
+  badge: 'FEAR OF FLYING • GRADUATED EXPOSURE & OPTIONAL CBT',
   title: 'Understand the aircraft. Take back the controls.',
   subtitle:
-    'A calm, private session in our real 1:1 Boeing 737 MAX cockpit combining airline captain aviation facts, Cognitive Behavioral Therapy (CBT) grounding tools, and graduated 3DoF simulator exposure at your own pace. Nothing moves without your consent.',
+    'A calm, private session in our real 1:1 Boeing 737 MAX cockpit: captain-led aviation coaching and graduated 3DoF simulator exposure (non-medical), with the option to add our Licensed CBT Therapist Co-Lead (+₪350) or bring your own therapist free. Nothing moves without your consent.',
   ctaBook: 'Book the session',
   ctaHow: 'How exposure works',
   reassurance: [
