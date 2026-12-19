@@ -445,7 +445,7 @@ describe('GET /api/packages', () => {
         expect(packages.map((pkg) => [pkg.durationMinutes, pkg.priceIls])).toEqual([
           [60, 950],
           [90, 1285],
-          [120, 1590],
+          [120, 1710],
         ]);
       }
     }

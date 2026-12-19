@@ -6,6 +6,8 @@ import { ArrowRight, Award, CheckCircle2, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { formatSavePercentPitch } from '@/lib/catalog/discount-pitch';
+import type { Language } from '@/lib/i18n/languages';
 import type { SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
 import type {
   SubscriptionPassCopy,
@@ -29,6 +31,7 @@ interface SubscriptionPassCardProps {
   sourcePass: SubscriptionPassMeta;
   pageCopy: SubscriptionPageCopy;
   sectionCopy: SubscriptionSectionCopy;
+  language: Language;
   isRTL: boolean;
   isPending: boolean;
   onBuy: (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => void;
@@ -40,6 +43,7 @@ export function SubscriptionPassCard({
   sourcePass,
   pageCopy,
   sectionCopy,
+  language,
   isRTL,
   isPending,
   onBuy,
@@ -65,6 +69,11 @@ export function SubscriptionPassCard({
             <Badge variant={pass.sessions === 10 ? 'sky' : 'slate'}>
               <bdi dir="ltr" className="tabular-nums">{pass.sessions} × {pass.sessionMinutes}</bdi> {pageCopy.minutesLabel}
             </Badge>
+            {pass.financials.savingsPercent > 0 && (
+              <Badge variant="emerald" className="tabular-nums font-semibold" data-track-discount-pitch>
+                {formatSavePercentPitch(language, pass.financials.savingsPercent)}
+              </Badge>
+            )}
             {isRecommended && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
                 <Award className="w-3 h-3" />

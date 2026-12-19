@@ -592,7 +592,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
     packageId: 'pkg-pro-90',
     sessions: 3,
     sessionMinutes: 90,
-    priceIls: 2565,
+    priceIls: 3635,
     validityMonths: 12,
     trainingAddonIds: [],
     copy: {
@@ -687,7 +687,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
     packageId: 'pkg-pro-60',
     sessions: 5,
     sessionMinutes: 60,
-    priceIls: 4165,
+    priceIls: 4040,
     validityMonths: 12,
     trainingAddonIds: [],
     copy: {

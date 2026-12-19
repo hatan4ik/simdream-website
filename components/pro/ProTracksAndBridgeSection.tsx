@@ -7,6 +7,7 @@ import type { BookingConsent } from '@/components/booking/hooks';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { formatSavePercentPitch } from '@/lib/catalog/discount-pitch';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
 import type { SubscriptionPassCopy, SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
@@ -21,10 +22,12 @@ interface ResolvedProTrack {
     savingsIls: number;
     savingsPercent: number;
   };
+  baseDiscountPercent: number;
 }
 
 interface ProTracksAndBridgeSectionProps {
   copy: ProCopy;
+  language: Language;
   isRTL: boolean;
   localHref: (path: string) => string;
   proTracks: ResolvedProTrack[];
@@ -37,6 +40,7 @@ interface ProTracksAndBridgeSectionProps {
 
 export function ProTracksAndBridgeSection({
   copy,
+  language,
   isRTL,
   localHref,
   proTracks,
@@ -94,7 +98,7 @@ export function ProTracksAndBridgeSection({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {proTracks.map(({ sourcePass: track, localizedCopy, financials }) => (
+          {proTracks.map(({ sourcePass: track, localizedCopy, financials, baseDiscountPercent }) => (
             <Card
               key={track.id}
               borderAccent="amber"
@@ -106,6 +110,15 @@ export function ProTracksAndBridgeSection({
                   <Badge variant="amber">
                     <span dir="ltr">{track.sessions} × {track.sessionMinutes}</span> PRO
                   </Badge>
+                  {baseDiscountPercent > 0 && (
+                    <Badge
+                      variant="emerald"
+                      className="tabular-nums font-semibold"
+                      data-pro-track-discount-pitch
+                    >
+                      {formatSavePercentPitch(language, baseDiscountPercent)}
+                    </Badge>
+                  )}
                 </div>
                 <h3 className="text-xl sm:text-2xl font-bold text-white">{localizedCopy.title}</h3>
                 <p className="text-sm leading-relaxed text-slate-300">{localizedCopy.summary}</p>
