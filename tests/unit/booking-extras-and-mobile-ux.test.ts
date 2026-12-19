@@ -1,5 +1,21 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildFlightBookingIcs,
+  CALENDAR_ACTION_COPY,
+  downloadFlightBookingIcs,
+  israelWallTimeToUtcDate,
+  readPendingFlightCalendar,
+  savePendingFlightCalendar,
+} from '@/lib/booking/calendar-ics';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { whenConsented } from '@/lib/consent/gate';
+import { createConsentStore } from '@/lib/consent/store';
+import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
+import { israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';
+import { getDayOperatingConfig } from '@/lib/scheduler/kantorovich-engine';
 import { BookingViewSwitcher } from '@/components/booking/BookingViewSwitcher';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import type { BookingConsent } from '@/components/booking/hooks';
@@ -373,5 +389,95 @@ describe('GiftDesignSwatchGroup shared 7-swatch WCAG contrast picker', () => {
     expect(certHtml).toContain('role="radiogroup"');
     expect(certHtml).toContain('data-certificate-design="ivory"');
     expect(certHtml).toContain(`color:${ivory.boardingPass.swatchCheckInk}`);
+  });
+});
+
+describe('CBT window, Israel TZ/weekday, consent gate, .ics invite & Tier 1 UI guards', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('enforces CBT therapist window, Israel TZ/weekday helpers, and analytics consent gating', () => {
+    const now = new Date('2026-12-20T08:00:00Z');
+    for (const [d, t, ok] of [['2026-12-24', '14:00', true], ['2026-12-21', '14:00', false], ['2026-12-25', '14:00', false], ['2026-12-26', '14:00', false], ['2026-12-24', '09:00', false], ['2026-12-24', '21:00', false]] as const) {
+      expect(isWithinCbtTherapistWindow(d, t, now), `${d} ${t}`).toBe(ok);
+    }
+    expect([getDayOperatingConfig('2026-12-20').dayOfWeek, getDayOperatingConfig('2026-12-26').isSaturday]).toEqual([0, true]);
+    expect([israelTimeZoneLabel('2026-07-15'), israelTimeZoneLabel('2026-12-15'), israelTimeZoneLabel('bad-date'), israelTimeZoneLabel(new Date(Number.NaN))]).toEqual(['IDT', 'IST', 'IST', 'IST']);
+    expect(['IST', 'IDT']).toContain(israelTimeZoneLabel());
+
+    const deniedStore = createConsentStore({ storage: null, categoriesInUse: ['necessary'] });
+    const allowedStore = createConsentStore({ storage: null, categoriesInUse: ['necessary', 'analytics'] });
+    allowedStore.acceptAll();
+    let ran = false;
+    expect(whenConsented('analytics', () => { ran = true; }, deniedStore)).toBe(false);
+    expect(ran).toBe(false);
+    expect(whenConsented('analytics', () => { ran = true; }, allowedStore)).toBe(true);
+    expect(ran).toBe(true);
+  });
+
+  it('builds RFC 5545 .ics invites (IST/IDT, validation, non-ASCII fallback) and handles browser download + sessionStorage', () => {
+    expect(israelWallTimeToUtcDate('2026-12-20', '14:00')?.toISOString()).toBe('2026-12-20T12:00:00.000Z');
+    expect(israelWallTimeToUtcDate('2026-07-15', '14:00')?.toISOString()).toBe('2026-07-15T11:00:00.000Z');
+    expect([israelWallTimeToUtcDate('2026-02-31', '10:00'), israelWallTimeToUtcDate('2026-12-20', '25:00'), buildFlightBookingIcs({ date: 'invalid', startTime: '10:00', durationMinutes: 60 })]).toEqual([null, null, null]);
+
+    const ics = buildFlightBookingIcs({ date: '2026-12-20', startTime: '18:30', durationMinutes: 90, title: 'Captains’ Challenge, 90 min; Tel Aviv', bookingReference: 'SD-737-1042' }, new Date('2026-12-19T12:00:00Z'));
+    for (const token of ['BEGIN:VCALENDAR\r\n', 'DTSTART:20261220T163000Z\r\n', 'DTEND:20261220T180000Z\r\n', 'SUMMARY:SimDream 737 MAX — Captains’ Challenge\\, 90 min\\; Tel Aviv\r\n', 'UID:SD-737-1042@simdream.co.il\r\n', 'TRIGGER:-PT30M\r\n', FACILITY_INFO.contact.phoneDisplay, 'END:VCALENDAR\r\n']) {
+      expect(ics).toContain(token);
+    }
+    const fallbackIcs = buildFlightBookingIcs({ date: '2026-12-20', startTime: '10:00', durationMinutes: 0, bookingReference: 'טיסה' });
+    expect(fallbackIcs).toContain('SUMMARY:SimDream Boeing 737 MAX (60 min)\r\n');
+    expect(fallbackIcs).toContain('UID:2026-12-20-1000@simdream.co.il\r\n');
+
+    for (const lang of ALL_LANGUAGES) {
+      expect(CALENDAR_ACTION_COPY[lang].addToCalendar).toContain('.ics');
+      expect(CALENDAR_ACTION_COPY[lang].rescheduleOrCancel.length).toBeGreaterThan(4);
+    }
+
+    // SSR no-window guard, then mocked browser download + sessionStorage roundtrip & error resilience.
+    expect([downloadFlightBookingIcs({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 }), readPendingFlightCalendar()]).toEqual([false, null]);
+    expect(() => savePendingFlightCalendar({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 })).not.toThrow();
+
+    vi.useFakeTimers();
+    const store = new Map<string, string>();
+    const createObjectURL = vi.fn(() => 'blob:simdream-ics');
+    const revokeObjectURL = vi.fn();
+    const click = vi.fn();
+    const link = { href: '', download: '', click };
+    vi.stubGlobal('window', { sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } } });
+    vi.stubGlobal('document', { createElement: () => link, body: { appendChild: vi.fn(), removeChild: vi.fn() } });
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+
+    expect(downloadFlightBookingIcs({ date: 'bad', startTime: '14:00', durationMinutes: 60 })).toBe(false);
+    expect(downloadFlightBookingIcs({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60, bookingReference: 'SD-737-42' })).toBe(true);
+    expect(link.download).toBe('simdream-flight-SD-737-42.ics');
+    expect(downloadFlightBookingIcs({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 })).toBe(true);
+    expect(link.download).toBe('simdream-flight-2026-12-20.ics');
+    expect(click).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(1000);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:simdream-ics');
+
+    expect(readPendingFlightCalendar()).toBeNull();
+    savePendingFlightCalendar({ date: '2026-12-20', startTime: '14:00', durationMinutes: 90, title: 'Captain 90' });
+    expect(readPendingFlightCalendar()).toEqual({ date: '2026-12-20', startTime: '14:00', durationMinutes: 90, title: 'Captain 90' });
+    savePendingFlightCalendar({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 });
+    expect(readPendingFlightCalendar()).toEqual({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60, title: undefined });
+    for (const bad of [JSON.stringify({ date: 'bad', startTime: '14:00', durationMinutes: 60 }), '{not-json']) {
+      store.set('simdream:pending-flight-calendar', bad);
+      expect(readPendingFlightCalendar()).toBeNull();
+    }
+    vi.stubGlobal('window', { sessionStorage: { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } } });
+    expect(() => savePendingFlightCalendar({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 })).not.toThrow();
+    expect(readPendingFlightCalendar()).toBeNull();
+  });
+
+  it('keeps all 5 recreational tiers on home, ₪200 gift-card default, and 44px switcher targets', () => {
+    const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), 'utf8');
+    expect(read('components/home/HomeFeaturedPackages.tsx')).toContain("const featuredPackages = localizedPackages.filter((pkg) => pkg.category === 'recreational');");
+    expect(read('components/vouchers/use-voucher-checkout.ts')).toContain('const DEFAULT_GIFT_CARD_AMOUNT = 200;');
+    const switcher = read('components/booking/BookingViewSwitcher.tsx');
+    expect(switcher).not.toContain('min-h-[40px]');
+    expect(switcher.match(/min-h-\[44px\]/g)?.length).toBe(2);
   });
 });

@@ -43,11 +43,27 @@ test.describe('mobile affordances', () => {
     expect(after?.y ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
     await page.evaluate(() => window.scrollTo(0, 0));
 
+    // Narrow 320px phone check: navigation sheet stays reachable, named (E2E-9), and dismissible via Escape.
+    const originalViewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 568 });
+    const toggle = chrome.menuToggle();
+    await expect(chrome.navbar.getByRole('button', { name: /menu/i })).toBeVisible();
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toBeInViewport();
+    await toggle.tap();
+    const drawer = chrome.navbar.locator('[data-mobile-navigation]');
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toHaveCSS('position', 'absolute');
+    await expect(drawer.getByRole('link', { name: 'Gifts & Gift Cards', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(drawer).toBeHidden();
+    await page.setViewportSize(originalViewport);
+
     const vouchersLink = chrome.navbar.getByRole('link', { name: 'Gifts & Gift Cards', exact: true });
     await expect(vouchersLink).toBeHidden();
 
     await chrome.openMenu('tap');
-    const drawer = chrome.navbar.locator('[data-mobile-navigation]');
     await expect(drawer).toBeVisible();
     await expect(drawer).toBeInViewport();
     await expect(drawer).toHaveCSS('overflow-y', 'auto');
@@ -69,26 +85,6 @@ test.describe('mobile affordances', () => {
     await follow(chrome.navbar.getByRole('link', { name: 'Ground School', exact: true }), '/ground-school', 'tap');
     await expect(page).toHaveURL('/ground-school');
     await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Knowledge Test Preparation' })).toBeVisible();
-  });
-
-  test('keeps the navigation sheet reachable, named (E2E-9), and dismissible on a narrow phone', async ({ page, chrome }) => {
-    await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto('/');
-
-    const toggle = chrome.menuToggle();
-    await expect(chrome.navbar.getByRole('button', { name: /menu/i })).toBeVisible();
-    await expect(toggle).toBeVisible();
-    await expect(toggle).toBeInViewport();
-    await toggle.tap();
-
-    const drawer = chrome.navbar.locator('[data-mobile-navigation]');
-    await expect(drawer).toBeVisible();
-    await expect(drawer).toHaveCSS('position', 'absolute');
-    await expect(drawer.getByRole('link', { name: 'Gifts & Gift Cards', exact: true })).toBeVisible();
-
-    await page.keyboard.press('Escape');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(drawer).toBeHidden();
   });
 
   test('keeps Express Shop hidden, exposes per-card inclusions dialogs, pins the wizard action bar, and selects a far date by touch', async ({
@@ -213,15 +209,17 @@ test.describe('real phone layout', () => {
     test.skip(!isMobile, 'Phone widths only.');
   });
 
-  test('fits the header on the phone screen (E2E-15) and home/booking within 320px with 44px controls (UX-31)', async ({
+  test('fits the header (E2E-15), 320px home/booking with 44px controls (UX-31), and guided wizard action bar (E2E-16)', async ({
     page,
     chrome,
+    booking,
   }) => {
+    const originalViewport = page.viewportSize()!;
     const reviewsFirst = page.waitForResponse((response) => response.url().includes('/api/reviews'));
     await page.goto('/');
     await expect(chrome.homeLink()).toBeVisible();
     await reviewsFirst;
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(originalViewport.width);
     await expect(chrome.menuToggle()).toBeInViewport();
 
     // iPhone SE width. The /book buy box once overflowed it by 3px (a fieldset's min-content floor).
@@ -245,19 +243,14 @@ test.describe('real phone layout', () => {
       const box = await control.boundingBox();
       expect(box?.height ?? 0, 'control height').toBeGreaterThanOrEqual(44);
     }
-  });
 
-  test('fits the guided wizard within the screen with its Continue button visible (E2E-16)', async ({
-    page,
-    booking,
-  }) => {
-    await booking.goto();
+    // Guided wizard action bar fits the phone screen with its Continue button visible (E2E-16).
+    await page.setViewportSize(originalViewport);
     await expect(page.getByTestId('booking-mode-guided')).toBeHidden();
     const bar = booking.wizard.actionBar();
     await expect(bar).toBeVisible();
-
     const barWidth = await bar.evaluate((element) => element.getBoundingClientRect().width);
-    expect(barWidth).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+    expect(barWidth).toBeLessThanOrEqual(originalViewport.width);
     await expect(booking.wizard.continueToAddons()).toBeInViewport();
   });
 });

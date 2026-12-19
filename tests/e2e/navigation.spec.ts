@@ -112,8 +112,14 @@ test.describe('primary navigation', () => {
     isMobile,
   }) => {
     test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.setViewportSize({ width: 820, height: 1180 });
     await page.goto('/');
+    await waitUntilPageHydrated(page);
+    await expect(
+      chrome.navbar.getByRole('link', { name: 'Location & Contact' }).or(chrome.navbar.getByRole('button', { name: /menu/i }))
+    ).toBeVisible();
+
+    await page.setViewportSize({ width: 1440, height: 1000 });
     for (const { link, slug } of FOOTER_PACKAGES) {
       await expect(chrome.footerLink(link)).toHaveAttribute('href', `/book?package=${slug}`);
     }
@@ -147,52 +153,31 @@ test.describe('primary navigation', () => {
     }
   });
 
-  test('reaches member sign-in from the guest checkout banner', async ({ page, booking }) => {
-    await booking.goto();
-    await follow(page.getByRole('link', { name: 'Sign in to save bookings' }), '/login');
-
-    await expect(page).toHaveURL('/login');
-    await expect(page.getByRole('heading', { level: 1, name: 'Member Flight Deck Login' })).toBeVisible();
-  });
-
-  test('keeps primary navigation reachable at tablet width (E2E-11)', async ({ page, chrome, isMobile }) => {
-    test.skip(isMobile, 'Viewport override targets desktop engines.');
-    // iPad Air portrait: wider than the drawer breakpoint, narrower than the inline links.
-    await page.setViewportSize({ width: 820, height: 1180 });
-    await page.goto('/');
-    await waitUntilPageHydrated(page);
-
-    const contactLink = chrome.navbar.getByRole('link', { name: 'Location & Contact' });
-    const menuButton = chrome.navbar.getByRole('button', { name: /menu/i });
-    await expect(contactLink.or(menuButton)).toBeVisible();
-  });
 });
 
 test.describe('legacy routes', () => {
-  test('permanently redirects all legacy aliases with HTTP 301/308', async ({ request }, testInfo) => {
-    test.skip(testInfo.project.name !== 'chromium', 'Engine-agnostic HTTP 301/308 sweep runs on Chromium.');
+  test('permanently redirects all legacy aliases with HTTP 301/308 and never serializes fabricated booking dates', async ({
+    request,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Engine-agnostic HTTP checks run on Chromium.');
     for (const { alias, destination } of LEGACY_ALIASES) {
       const response = await request.get(alias, { maxRedirects: 0 });
       expect([301, 308], `${alias} permanent redirect status`).toContain(response.status());
       expect(new URL(response.headers()['location'] ?? '', 'http://app.invalid').pathname, alias).toBe(destination);
     }
+    const bookRes = await request.get('/book');
+    expect(bookRes.status()).toBe(200);
+    expect(await bookRes.text()).not.toContain('2099');
   });
 
   test('follows a legacy redirect in the browser (/vouchers -> /gifts)', async ({ page }) => {
     await page.goto('/vouchers');
     await expect(page).toHaveURL('/gifts');
   });
-
-  test('never serializes a fabricated booking date into the initial document', async ({ request }, testInfo) => {
-    test.skip(testInfo.project.name !== 'chromium', 'Engine-agnostic HTTP SSR check runs on Chromium.');
-    const response = await request.get('/book');
-    expect(response.status()).toBe(200);
-    expect(await response.text()).not.toContain('2099');
-  });
 });
 
 test.describe('unknown routes', () => {
-  test('render a localized English 404 page with proper title, site navigation, and internal ways back', async ({ page, chrome }) => {
+  test('render localized 404 pages with proper title, site navigation, and prefixed ways back', async ({ page, chrome }, testInfo) => {
     const response = await page.goto('/en/flight-plan-that-does-not-exist');
 
     expect(response?.status()).toBe(404);
@@ -208,26 +193,24 @@ test.describe('unknown routes', () => {
 
     await follow(notFound.getByRole('link', { name: 'Book a Flight' }), '/en/book');
     await follow(chrome.homeLink(), '/en');
-  });
 
-  test('answer in the language of the URL and keep its prefix on every way back', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'chromium', 'Non-English 404 locale prefix check runs on Chromium.');
-    const response = await page.goto('/ru/flight-plan-that-does-not-exist');
-
-    expect(response?.status()).toBe(404);
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-    await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND_COPY.ru.title })).toBeVisible();
-    await expect(page).toHaveTitle(`${NOT_FOUND_COPY.ru.title} | SimDream`);
-
-    const notFound = page.locator('[data-not-found]');
-    await expect(notFound.getByRole('link', { name: NOT_FOUND_COPY.ru.home })).toHaveAttribute('href', '/ru');
-    await expect(notFound.getByRole('link', { name: translations.ru.nav.bookFlight })).toHaveAttribute('href', '/ru/book');
-    await expect(notFound.getByRole('link', { name: translations.ru.nav.contact })).toHaveAttribute('href', '/ru/contact');
+    if (testInfo.project.name === 'chromium') {
+      const ruRes = await page.goto('/ru/flight-plan-that-does-not-exist');
+      expect(ruRes?.status()).toBe(404);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+      await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND_COPY.ru.title })).toBeVisible();
+      await expect(page).toHaveTitle(`${NOT_FOUND_COPY.ru.title} | SimDream`);
+      await expect(notFound.getByRole('link', { name: NOT_FOUND_COPY.ru.home })).toHaveAttribute('href', '/ru');
+      await expect(notFound.getByRole('link', { name: translations.ru.nav.bookFlight })).toHaveAttribute('href', '/ru/book');
+      await expect(notFound.getByRole('link', { name: translations.ru.nav.contact })).toHaveAttribute('href', '/ru/contact');
+    }
   });
 });
 
 test.describe('member area for an anonymous visitor', () => {
-  test('dashboard asks the visitor to sign in, login offers single Wix Member sign-in, and links to guest checkout', async ({ page }) => {
+  test('dashboard asks the visitor to sign in, login offers single Wix Member sign-in, and links round-trip with guest checkout', async ({
+    page,
+  }) => {
     const response = await page.goto('/dashboard');
     expect(response?.status()).toBe(200);
 
@@ -255,6 +238,9 @@ test.describe('member area for an anonymous visitor', () => {
 
     await follow(page.getByRole('link', { name: 'Continue as a guest' }), '/book');
     await expect(page).toHaveURL('/book');
+    await follow(page.getByRole('link', { name: 'Sign in to save bookings' }), '/login');
+    await expect(page).toHaveURL('/login');
+    await expect(page.getByRole('heading', { level: 1, name: 'Member Flight Deck Login' })).toBeVisible();
   });
 });
 

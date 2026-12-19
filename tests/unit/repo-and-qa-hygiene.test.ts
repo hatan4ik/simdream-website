@@ -2,10 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { assertHttpsWixUrl } from '@/scripts/record-wix-release';
 import { syncAgentConfigs } from '@/scripts/sync-agent-configs';
 import { AUDIT_TARGETS, evaluateAudit, mergeAuditReports } from '../../scripts/audit-gate.mjs';
 import { expected, violations, hm, qaDates, israelMinutes, toDate, toHm } from '../../scripts/booking-qa/oracle.mjs';
+import { checkSecurityHeaders } from '../../scripts/staging-suites/live-api-and-routes.mjs';
+import { STAGING_ORIGIN, assertStagingUrl, isProductionOrigin, resolveStagingBaseUrl } from '../../scripts/staging-suites/shared.mjs';
 import { REPO_ROOT } from './_support/source';
 
 // ---------------------------------------------------------------------------
@@ -260,5 +263,87 @@ describe('booking QA testbed hygiene', () => {
     const text = readFileSync(path.join(BOOKING_QA_DIR, f), 'utf8');
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
     expect(text).not.toMatch(/\b[A-Z0-9]{16}\b/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Release ledger, staging host guards & cutover workflow contracts
+// ---------------------------------------------------------------------------
+
+describe('release origin guards, security headers & cutover workflows', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('validates HTTPS Wix/SimDream release origins and rejects malformed or foreign URLs', () => {
+    for (const [input, out] of [
+      [STAGING_ORIGIN, STAGING_ORIGIN],
+      ['https://abc123-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/', 'https://abc123-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com'],
+      ['https://simdream.co.il', 'https://simdream.co.il'],
+      ['https://www.simdream.co.il/', 'https://www.simdream.co.il'],
+      ['https://WWW.SIMDREAM.CO.IL', 'https://www.simdream.co.il'],
+    ] as const) expect(assertHttpsWixUrl(input)).toBe(out);
+    for (const bad of ['http://simdream.co.il', 'http://www.simdream.co.il', 'https://simdream.co.il/book', 'https://simdream.co.il/?x=1', 'https://simdream.co.il/#top', 'https://simdream.co.il:8443', 'https://user@simdream.co.il', 'https://evil-simdream.co.il', 'https://simdream.co.il.evil.com', 'https://wix-site-host.com', 'https://.wix-site-host.com', 'https://example.com']) {
+      expect(() => assertHttpsWixUrl(bad), bad).toThrow();
+    }
+  });
+
+  it('enforces staging/production host locks and host-aware checkSecurityHeaders', async () => {
+    for (const [url, isProd] of [['https://simdream.co.il', true], ['https://www.simdream.co.il/', true], ['https://WWW.SIMDREAM.CO.IL/en/book', true], ['http://simdream.co.il', false], [STAGING_ORIGIN, false], ['https://staging.simdream.co.il', false], ['not-a-url', false], ['', false]] as const) {
+      expect(isProductionOrigin(url), url).toBe(isProd);
+    }
+    vi.stubEnv('ALLOW_PROD_VERIFY', '');
+    expect([assertStagingUrl(), assertStagingUrl(STAGING_ORIGIN)]).toEqual([STAGING_ORIGIN, STAGING_ORIGIN]);
+    expect(() => assertStagingUrl('https://simdream.co.il')).toThrow(/ALLOW_PROD_VERIFY=1/);
+    vi.stubEnv('ALLOW_PROD_VERIFY', 'true');
+    expect(() => assertStagingUrl('https://simdream.co.il')).toThrow(/ALLOW_PROD_VERIFY=1/);
+    vi.stubEnv('ALLOW_PROD_VERIFY', '1');
+    expect([assertStagingUrl('https://simdream.co.il'), assertStagingUrl('https://www.simdream.co.il/')]).toEqual(['https://simdream.co.il', 'https://www.simdream.co.il']);
+    for (const bad of ['http://simdream.co.il', 'https://example.com', 'https://other-site.wix-site-host.com']) expect(() => assertStagingUrl(bad)).toThrow(/only the staging site/);
+
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => { throw new Error('process.exit'); }) as never);
+    expect(resolveStagingBaseUrl(STAGING_ORIGIN)).toBe(STAGING_ORIGIN);
+    expect(() => resolveStagingBaseUrl('https://www.simdream.co.il')).toThrow('process.exit');
+    expect(exitSpy).toHaveBeenCalledWith(2);
+    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('Refusing to run against production'));
+
+    const BASE = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'strict-transport-security': 'max-age=63072000; includeSubDomains', 'content-security-policy': "default-src 'self'; frame-ancestors 'none'; connect-src 'self' https://www.wixapis.com", 'x-simdream-release': 'v1.97.0' };
+    const runHdr = async (origin: string, headers: Record<string, string>) => {
+      const recorded: Array<{ group: string; name: string; ok: boolean; detail: string }> = [];
+      await checkSecurityHeaders(origin, {}, { cookieHeader: 'simdream_smoke=1', pauseMs: 0, sleep: async () => undefined, requestGet: async () => ({ status: () => 200, headers: () => headers }), record: (group: string, name: string, ok: boolean, detail: string) => recorded.push({ group, name, ok, detail }) });
+      return recorded[0];
+    };
+    expect(await runHdr(STAGING_ORIGIN, { ...BASE, 'x-robots-tag': 'noindex, nofollow' })).toMatchObject({ ok: true });
+    expect(await runHdr(STAGING_ORIGIN, BASE)).toMatchObject({ ok: false });
+    for (const prod of ['https://simdream.co.il', 'https://www.simdream.co.il']) {
+      expect(await runHdr(prod, BASE)).toMatchObject({ ok: true });
+      expect(await runHdr(prod, { ...BASE, 'x-robots-tag': 'noindex, nofollow' })).toMatchObject({ ok: false });
+    }
+  });
+
+  it('verifies cutover workflows, wix-deploy-smoke.sh syntax, and .env.example invariants', () => {
+    const releaseWf = readFileSync(path.join(REPO_ROOT, '.github/workflows/wix-release.yml'), 'utf8');
+    const pattern = releaseWf.match(/grep -Eo '([^']+)'/)![1]!;
+    for (const [sample, out] of [[`Published at ${STAGING_ORIGIN}`, STAGING_ORIGIN], ['Published at https://simdream.co.il/', 'https://simdream.co.il'], ['Published at https://www.simdream.co.il/en', 'https://www.simdream.co.il']] as const) {
+      const r = spawnSync('grep', ['-Eo', pattern], { input: `${sample}\n`, encoding: 'utf8' });
+      expect([r.status, r.stdout.trim()]).toEqual([0, out]);
+    }
+    expect(releaseWf).toContain('site_url: ${{ steps.wix.outputs.url }}');
+    expect(releaseWf).toContain('STAGING_BASE_URL: ${{ needs.publish.outputs.site_url }}');
+    expect(releaseWf).toContain('ALLOW_PROD_VERIFY:');
+    expect(readFileSync(path.join(REPO_ROOT, '.github/workflows/loyalty-maintenance.yml'), 'utf8')).toContain(`vars.WIX_LOYALTY_SITE_URL || '${STAGING_ORIGIN}'`);
+
+    const smokePath = path.join(REPO_ROOT, 'scripts/wix-deploy-smoke.sh');
+    expect(spawnSync('bash', ['-n', smokePath], { encoding: 'utf8' }).status).toBe(0);
+    const smoke = readFileSync(smokePath, 'utf8');
+    expect(smoke).toContain('/api/offers/capabilities');
+    expect(smoke).toContain('birthdayDiscountEnforceable');
+
+    const envEx = readFileSync(path.join(REPO_ROOT, '.env.example'), 'utf8');
+    expect(envEx).toMatch(/^SIMDREAM_SITE_ORIGIN=$/m);
+    expect(envEx).toContain('/api/wix/loyalty/reconcile-holds');
+    expect(envEx).toContain('/api/loyalty/account');
   });
 });

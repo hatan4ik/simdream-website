@@ -8,9 +8,9 @@ import {
   findBookableDate,
   openStorefrontOn,
   openStorefrontView,
-  openWizardStep,
   PAYMENTS_UNAVAILABLE_MESSAGE,
   storefrontVoucher,
+  wizardToggle,
 } from './support/booking';
 import { HONEYPOT_FIELD } from '../../lib/security/honeypot';
 import { measureHorizontalOverflow } from './support/geometry';
@@ -65,18 +65,18 @@ test.describe('form control labelling', () => {
     }
   });
 
-  test('storefront captain manifest (/book): every control has a programmatic label and non-empty accessible name', async ({
+  test('booking storefront & guided wizard steps 2 and 3 (/book): every control has a programmatic label and non-empty accessible name', async ({
     page,
   }) => {
     await gotoSettled(page, '/book');
     await openStorefrontView(page);
     await assertFormControlsLabelled(page, 'storefront (/book)');
-  });
 
-  test('guided wizard step 2 and step 3 (/book): every control has a programmatic label and non-empty accessible name', async ({
-    page,
-  }) => {
-    await openWizardStep(page, 2);
+    // Switch in-place to the guided wizard on the same loaded page (saves a second cold /book load).
+    await wizardToggle(page).click();
+    await expect(page.locator('[data-slots-state]')).toHaveAttribute('data-slots-state', 'ready');
+    await page.getByRole('button', { name: 'Continue to Cockpit Upgrades' }).click();
+    await expect(page.getByRole('heading', { name: 'Cockpit Upgrades & Route Add-Ons' })).toBeVisible();
     await assertFormControlsLabelled(page, 'wizard step 2 (/book)');
 
     await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
@@ -162,49 +162,26 @@ test.describe('validation and error feedback', () => {
     }
   });
 
-  test('announces a failed workshop inquiry to screen readers', async ({ page }) => {
-    // The server path is covered by the integration suite; here only the client's error UI matters.
-    await page.route(
-      (url) => url.pathname === '/api/workshops',
-      (route) =>
-        route.request().method() === 'POST'
-          ? route.fulfill({ status: 503, json: { error: 'Unable to submit your inquiry right now.' } })
-          : route.fallback()
-    );
-    const workshops = new WorkshopsPage(page);
-    await gotoSettled(page, '/workshops');
-    await workshops.fill({
-      company: 'QA Flight Ops',
-      contact: 'Noa Tester',
-      email: 'noa.tester@example.com',
-      phone: '054-555-0103',
-    });
-    await workshops.submit().click();
-    // The banner shows the server's explanation rather than a generic failure (UX-9).
-    const message = page.getByText('Unable to submit your inquiry right now.');
-    await expect(message).toBeVisible();
-
-    expect(await isAnnounced(message)).toBe(true);
-  });
-});
-
-test.describe('workshop inquiry honeypot', () => {
-  const TRAP = '[data-honeypot] input';
-
-  test('is unreachable and silent for a person, and the form posts it empty', async ({ page }) => {
+  test('announces a failed workshop inquiry to screen readers, keeps honeypot unreachable/silent, and posts it empty', async ({
+    page,
+  }) => {
+    const TRAP = '[data-honeypot] input';
+    let shouldFail = true;
     let posted: Record<string, unknown> | undefined;
     await page.route(
       (url) => url.pathname === '/api/workshops',
       (route) => {
         if (route.request().method() !== 'POST') return route.fallback();
+        if (shouldFail) return route.fulfill({ status: 503, json: { error: 'Unable to submit your inquiry right now.' } });
         posted = route.request().postDataJSON() as Record<string, unknown>;
         return route.fulfill({ status: 201, json: { id: '00000000-0000-4000-8000-000000000000', status: 'new' } });
       }
     );
+    const workshops = new WorkshopsPage(page);
     await gotoSettled(page, '/workshops');
-    const trap = page.locator(TRAP);
 
-    // Out of the tab order and out of the accessibility tree, so neither keyboard nor screen reader meets it.
+    // 1. Honeypot is out of the tab order, out of the accessibility tree, clipped to 1px, and positioned after notes.
+    const trap = page.locator(TRAP);
     await expect(page.locator('[data-honeypot]')).toHaveCount(1);
     await expect(trap).toHaveAttribute('name', HONEYPOT_FIELD);
     await expect(trap).toHaveAttribute('tabindex', '-1');
@@ -213,8 +190,6 @@ test.describe('workshop inquiry honeypot', () => {
     await expect(trap).toHaveAttribute('data-form-type', 'other');
     expect(await trap.evaluate((field) => field.closest('[aria-hidden="true"]') !== null)).toBe(true);
     await expect(page.getByRole('textbox', { name: /leave this field empty/i })).toHaveCount(0);
-    // Hidden by clipping a 1px box (no negative or huge offsets, which would stick out of the viewport), and still rendered:
-    // not display:none, visibility:hidden or type=hidden, which bots skip.
     const wrapper = page.locator('[data-honeypot]');
     const box = await wrapper.boundingBox();
     if (!box) throw new Error('The honeypot has no layout box to measure.');
@@ -226,8 +201,6 @@ test.describe('workshop inquiry honeypot', () => {
     });
     expect(style).toEqual({ position: 'absolute', clipPath: 'inset(50%)', display: 'block', visibility: 'visible' });
     await expect(trap).not.toHaveAttribute('type', 'hidden');
-
-    // At the end of the form, after the free-text notes and before the submit button, never beside a field of a recognisable type.
     const order = await page.evaluate((selector) => {
       const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       const notes = document.querySelector('textarea');
@@ -238,15 +211,16 @@ test.describe('workshop inquiry honeypot', () => {
     }, TRAP);
     expect(order).toEqual({ afterNotes: true, beforeSubmit: true });
 
-    const workshops = new WorkshopsPage(page);
-    await workshops.fill({
-      company: 'QA Flight Ops',
-      contact: 'Noa Tester',
-      email: 'noa.tester@example.com',
-      phone: '054-555-0104',
-    });
+    // 2. Failed POST announces the server's explanation (UX-9).
+    await workshops.fill({ company: 'QA Flight Ops', contact: 'Noa Tester', email: 'noa.tester@example.com', phone: '054-555-0103' });
     await workshops.submit().click();
+    const message = page.getByText('Unable to submit your inquiry right now.');
+    await expect(message).toBeVisible();
+    expect(await isAnnounced(message)).toBe(true);
 
+    // 3. Successful retry posts the empty honeypot field.
+    shouldFail = false;
+    await workshops.submit().click();
     await expect(page.getByText(translations.en.workshops.inquirySuccessTitle)).toBeVisible();
     expect(posted).toMatchObject({ companyName: 'QA Flight Ops', [HONEYPOT_FIELD]: '' });
   });
