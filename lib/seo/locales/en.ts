@@ -1,6 +1,7 @@
 import { SEO_REGISTRY_FACTS as F, type LocaleSeoDictionary } from './types';
 
 const COMMON_EN_KEYWORDS = [
+  'SimDream',
   'Sim Dream',
   'Sim Dream Israel',
   'simdream.co.il',
@@ -25,9 +26,9 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   book: {
-    title: 'Book Your Boeing 737 MAX Flight Simulator Session | Sim Dream Tel Aviv',
+    title: 'Book Your Boeing 737 MAX Flight Simulator Session | SimDream Tel Aviv',
     description:
-      `Instant online booking at Sim Dream Tel Aviv (${F.streetEn}). Choose ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min}, or ${F.grand120Min}-minute flights, add iconic airport routes, and get instant confirmation.`,
+      `Instant online booking at SimDream Tel Aviv (${F.streetEn}). Choose ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min}, or ${F.grand120Min}-minute flights, add iconic airport routes, and get instant confirmation.`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'book flight simulator Tel Aviv',
@@ -50,9 +51,9 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'Boeing 737 Flight Tracks (5 & 10 Sessions) | Sim Dream Tel Aviv',
+    title: 'Boeing 737 Flight Tracks (5 & 10 Sessions) | SimDream Tel Aviv',
     description:
-      'Build Boeing 737 MAX cockpit confidence across 5 or 10 captain-led flights at Sim Dream Tel Aviv. Pay once, book at your own pace, and save 20–30% compared with single flights.',
+      'Build Boeing 737 MAX cockpit confidence across 5 or 10 captain-led flights at SimDream Tel Aviv. Pay once, book at your own pace, and save 20–30% compared with single flights.',
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'flight subscriptions Israel',
@@ -85,7 +86,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   blog: {
-    title: 'Flight Deck Journal | Boeing 737 & Aviation Guides | Sim Dream Israel',
+    title: 'Flight Deck Journal | Boeing 737 & Aviation Guides | SimDream Israel',
     description:
       'Articles and cockpit guides from active airline captains: airline assessment prep, crosswind landings, Boeing 737 MAX systems, easing flight anxiety, and aviation gift ideas.',
     keywords: [
@@ -96,7 +97,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   about: {
-    title: 'About Sim Dream & How Your Boeing 737 MAX Flight Works | Tel Aviv',
+    title: 'About SimDream & How Your Boeing 737 MAX Flight Works | Tel Aviv',
     description:
       `See how a 1:1 Boeing 737 MAX simulator flight works at ${F.streetEn}, Tel Aviv: meet your airline captain, choose from 24,000+ airports, fly from the Captain’s seat, and bring up to ${F.maxGuests} free cockpit guests.`,
     keywords: [
@@ -183,7 +184,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   rules: {
-    title: 'Facility Rules, Terms & Conditions | Sim Dream LTD',
+    title: 'Facility Rules, Terms & Conditions | SimDream',
     description:
       `Official terms for ${F.legalNameEn} (Reg. No. ${F.regNumber}) at ${F.streetEn}, Tel Aviv: booking age (${F.bookingAge}+), pilot age (${F.minAge}+, ${F.adultRange} with adult), ${F.arriveEarlyMin}-minute arrival rule, ${F.freeRescheduleHours}h free reschedule, and refund policy.`,
     keywords: [
@@ -193,7 +194,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   privacy: {
-    title: 'Privacy & Cookie Policy | Sim Dream LTD',
+    title: 'Privacy & Cookie Policy | SimDream',
     description:
       `Official Privacy Policy and Cookie Disclosure for ${F.legalNameEn} (Reg. No. ${F.regNumber}). How we protect your booking information, payment security, and privacy rights under Israeli law.`,
     keywords: [

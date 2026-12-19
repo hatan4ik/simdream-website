@@ -3,8 +3,11 @@ import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import manifest from '@/app/manifest';
 import robots from '@/app/robots';
+import { GET as getRssFeed } from '@/app/rss.xml/route';
 import sitemap from '@/app/sitemap';
+import { BLOG_ARTICLE_UI_LABELS } from '@/components/blog/blog-article-ui';
 import { ContactPageView } from '@/components/contact/ContactPageView';
 import { CrewClubView } from '@/components/crew-club';
 import { GroundSchoolView } from '@/components/ground-school/GroundSchoolView';
@@ -19,6 +22,7 @@ import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { BLOG_AUTHORS } from '@/lib/data/blog-authors';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { BLOG_SEO_LANGS, resolveShortSlug } from '@/lib/data/blog-seo';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
@@ -47,7 +51,7 @@ import {
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
 import { buildBlogBreadcrumbJsonLd } from '@/lib/seo/blog-structured-data';
 import { buildLlmsTxt, LLMS_TXT_GENERATE_COMMAND, LLMS_TXT_PUBLIC_PATH } from '@/lib/seo/llms-txt';
-import { LOCALIZED_SEO_COPY, OG_IMAGE_BY_PAGE, OG_LOCALE_BY_LANGUAGE, SEO_REGISTRY_FACTS } from '@/lib/seo/locales';
+import { LOCALIZED_SEO_COPY, OG_IMAGE_BY_PAGE, OG_LOCALE_BY_LANGUAGE, SEO_REGISTRY_FACTS, SITE_NAME_BY_LANGUAGE } from '@/lib/seo/locales';
 import {
   buildPageBreadcrumbJsonLd,
   buildPageGraphStructuredData,
@@ -1029,5 +1033,72 @@ describe('RelatedGuidesSection topic-cluster internal links', () => {
 
     expect(renderToStaticMarkup(React.createElement(RelatedGuidesSection, { guides: [], language: 'en' }))).toBe('');
     expect(renderToStaticMarkup(React.createElement(RelatedGuidesSection, { language: 'en' }))).toBe('');
+  });
+});
+
+describe('brand spelling consistency guard (SimDream / סימדרים)', () => {
+  // Forbids spaced brand spellings in visible SERP/metadata/UI strings while allowing the
+  // exact registered Israeli corporate entity name (`Simulation Systems (Israel) Sim Dream LTD`).
+  const SPACED_EN_BRAND_RE = /(?<!Simulation Systems \(Israel\) )Sim Dream(?! LTD)/;
+  const SPACED_HE_BRAND_RE = /סים[\s-]דרים/;
+
+  function assertUnifiedBrand(value: string, label: string) {
+    expect(value, `${label} must use SimDream (not spaced Sim Dream)`).not.toMatch(SPACED_EN_BRAND_RE);
+    expect(value, `${label} must use סימדרים (not spaced סים דרים)`).not.toMatch(SPACED_HE_BRAND_RE);
+  }
+
+  it('enforces SimDream / סימדרים across all 7-locale SEO titles, descriptions, site names, OG alt text, JSON-LD, blog authors, manifest, layout, and RSS', async () => {
+    for (const lang of LANGUAGE_CODES) {
+      assertUnifiedBrand(SITE_NAME_BY_LANGUAGE[lang], `SITE_NAME_BY_LANGUAGE[${lang}]`);
+      assertUnifiedBrand(BLOG_ARTICLE_UI_LABELS[lang].serviceHubTitle, `BLOG_ARTICLE_UI_LABELS[${lang}].serviceHubTitle`);
+
+      for (const [pageKey, entry] of Object.entries(LOCALIZED_SEO_COPY[lang])) {
+        assertUnifiedBrand(entry.title, `SEO[${lang}].${pageKey}.title`);
+        assertUnifiedBrand(entry.description, `SEO[${lang}].${pageKey}.description`);
+      }
+
+      const siteGraph = buildSiteStructuredData(lang);
+      const graphNodes = siteGraph['@graph'] as Array<Record<string, unknown>>;
+      const localBusiness = graphNodes.find((n) =>
+        Array.isArray(n['@type']) ? n['@type'].includes('LocalBusiness') : n['@type'] === 'LocalBusiness'
+      )!;
+      const webSite = graphNodes.find((n) => n['@type'] === 'WebSite')!;
+      assertUnifiedBrand(String(localBusiness.name), `LocalBusiness.name (${lang})`);
+      assertUnifiedBrand(String(webSite.name), `WebSite.name (${lang})`);
+
+      // Spaced search aliases stay in alternateName so users searching with a space still match Knowledge Graph
+      const altNames = localBusiness.alternateName as string[];
+      expect(altNames).toContain('Sim Dream');
+      expect(altNames).toContain('סים דרים');
+
+      for (const pageKey of Object.keys(PAGE_SEO_PATHS) as SeoPageKey[]) {
+        if (pageKey === 'home') continue;
+        const pageGraph = buildPageGraphStructuredData(pageKey, lang);
+        assertUnifiedBrand(JSON.stringify(pageGraph), `PageGraph[${lang}].${pageKey}`);
+      }
+    }
+
+    for (const [pageKey, spec] of Object.entries(OG_IMAGE_BY_PAGE)) {
+      for (const [lang, alt] of Object.entries(spec.alt)) {
+        assertUnifiedBrand(alt, `OG_IMAGE_BY_PAGE.${pageKey}.alt[${lang}]`);
+      }
+    }
+
+    for (const author of Object.values(BLOG_AUTHORS)) {
+      assertUnifiedBrand(author.nameHe, `BLOG_AUTHORS[${author.id}].nameHe`);
+      assertUnifiedBrand(author.nameEn, `BLOG_AUTHORS[${author.id}].nameEn`);
+      assertUnifiedBrand(author.roleHe, `BLOG_AUTHORS[${author.id}].roleHe`);
+      assertUnifiedBrand(author.roleEn, `BLOG_AUTHORS[${author.id}].roleEn`);
+    }
+
+    const webManifest = manifest();
+    assertUnifiedBrand(String(webManifest.name), 'manifest.name');
+    assertUnifiedBrand(String(webManifest.short_name), 'manifest.short_name');
+
+    const layoutSource = readFileSync(path.join(REPO_ROOT, 'app/layout.tsx'), 'utf8');
+    expect(layoutSource).toContain("title: 'SimDream'");
+
+    const rssXml = await (await getRssFeed()).text();
+    assertUnifiedBrand(rssXml.split('<item>')[0]!, 'rss.xml channel header');
   });
 });
