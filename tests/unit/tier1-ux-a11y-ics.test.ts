@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildFlightBookingIcs,
   CALENDAR_ACTION_COPY,
+  downloadFlightBookingIcs,
   israelWallTimeToUtcDate,
+  readPendingFlightCalendar,
+  savePendingFlightCalendar,
 } from '@/lib/booking/calendar-ics';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
@@ -96,6 +99,75 @@ describe('Tier 1 — RFC 5545 .ics flight calendar invite generator', () => {
     expect(ics).toContain('TRIGGER:-PT30M\r\n');
     expect(ics).toContain(FACILITY_INFO.contact.phoneDisplay);
     expect(ics).toContain('END:VCALENDAR\r\n');
+
+    // Defaults duration to 60m and omits title/ref cleanly when absent.
+    const fallbackIcs = buildFlightBookingIcs({ date: '2026-12-20', startTime: '10:00', durationMinutes: 0 });
+    expect(fallbackIcs).toContain('SUMMARY:SimDream Boeing 737 MAX (60 min)\r\n');
+    expect(fallbackIcs).toContain('UID:2026-12-20-1000@simdream.co.il\r\n');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('handles browser .ics download and sessionStorage save/read across valid, invalid, and restricted states', () => {
+    // SSR / Node environment without window or document fails cleanly.
+    expect(downloadFlightBookingIcs({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 })).toBe(false);
+    expect(readPendingFlightCalendar()).toBeNull();
+    expect(() => savePendingFlightCalendar({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 })).not.toThrow();
+
+    vi.useFakeTimers();
+    const store = new Map<string, string>();
+    const createObjectURL = vi.fn(() => 'blob:simdream-ics');
+    const revokeObjectURL = vi.fn();
+    const click = vi.fn();
+    const link = { href: '', download: '', click };
+    const appendChild = vi.fn();
+    const removeChild = vi.fn();
+
+    vi.stubGlobal('window', {
+      sessionStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => { store.set(k, v); },
+      },
+    });
+    vi.stubGlobal('document', {
+      createElement: () => link,
+      body: { appendChild, removeChild },
+    });
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+
+    // Invalid date returns false even in browser.
+    expect(downloadFlightBookingIcs({ date: 'bad', startTime: '14:00', durationMinutes: 60 })).toBe(false);
+    // Valid download with and without booking reference.
+    expect(downloadFlightBookingIcs({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60, bookingReference: 'SD-737-42' })).toBe(true);
+    expect(link.download).toBe('simdream-flight-SD-737-42.ics');
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(downloadFlightBookingIcs({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 })).toBe(true);
+    expect(link.download).toBe('simdream-flight-2026-12-20.ics');
+    vi.advanceTimersByTime(1000);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:simdream-ics');
+
+    // sessionStorage save & read roundtrip (with and without title), plus invalid payload & throwing storage.
+    expect(readPendingFlightCalendar()).toBeNull();
+    savePendingFlightCalendar({ date: '2026-12-20', startTime: '14:00', durationMinutes: 90, title: 'Captain 90' });
+    expect(readPendingFlightCalendar()).toEqual({ date: '2026-12-20', startTime: '14:00', durationMinutes: 90, title: 'Captain 90' });
+    savePendingFlightCalendar({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 });
+    expect(readPendingFlightCalendar()).toEqual({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60, title: undefined });
+    store.set('simdream:pending-flight-calendar', JSON.stringify({ date: 'bad', startTime: '14:00', durationMinutes: 60 }));
+    expect(readPendingFlightCalendar()).toBeNull();
+    store.set('simdream:pending-flight-calendar', '{not-json');
+    expect(readPendingFlightCalendar()).toBeNull();
+
+    vi.stubGlobal('window', {
+      sessionStorage: {
+        getItem: () => { throw new Error('blocked'); },
+        setItem: () => { throw new Error('blocked'); },
+      },
+    });
+    expect(() => savePendingFlightCalendar({ date: '2026-12-20', startTime: '14:00', durationMinutes: 60 })).not.toThrow();
+    expect(readPendingFlightCalendar()).toBeNull();
   });
 
   it('provides script-pure calendar & reschedule labels for all 7 locales', () => {
