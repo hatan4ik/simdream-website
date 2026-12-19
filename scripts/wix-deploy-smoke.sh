@@ -26,7 +26,8 @@ curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --
 article_tmp="$(mktemp)"
 slots_tmp="$(mktemp)"
 sub_tmp="$(mktemp)"
-trap 'rm -f "$article_tmp" "$slots_tmp" "$sub_tmp"' EXIT
+cap_tmp="$(mktemp)"
+trap 'rm -f "$article_tmp" "$slots_tmp" "$sub_tmp" "$cap_tmp"' EXIT
 
 curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error \
   -H 'Cookie: simdream_smoke=1' "${SITE_URL}/post/en/does-autopilot-land-alone" > "$article_tmp"
@@ -58,6 +59,30 @@ curl --fail --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error 
   -d '{"planId":"pro-interview-3x90","language":"en"}' "${SITE_URL}/api/subscriptions/checkout" > "$sub_tmp"
 grep -q '"wixConnected":true' "$sub_tmp" || {
   echo 'Live same-origin POST /api/subscriptions/checkout failed to resolve Wix plan.' >&2
+  exit 1
+}
+
+# 6. Offers capability discovery endpoint (catches misconfigured pricing/loyalty flags on deploy/rollback).
+cap_status="$(curl --fail --location --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error \
+  -o "$cap_tmp" -w '%{http_code}' "${SITE_URL}/api/offers/capabilities")"
+test "$cap_status" -eq 200 || {
+  echo "Live GET /api/offers/capabilities returned HTTP ${cap_status} (expected 200)." >&2
+  exit 1
+}
+node -e '
+  const fs = require("node:fs");
+  const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    typeof data.birthdayDiscountEnforceable !== "boolean" ||
+    typeof data.wixBirthdayPricingProviderEnabled !== "boolean" ||
+    typeof data.wixLoyaltyEnabled !== "boolean"
+  ) {
+    process.exit(1);
+  }
+' "$cap_tmp" || {
+  echo 'Live GET /api/offers/capabilities returned invalid capability JSON.' >&2
   exit 1
 }
 

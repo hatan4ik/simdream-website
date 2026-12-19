@@ -11,10 +11,23 @@ function requireOption(value: string | undefined, name: string): string {
   return value;
 }
 
-function assertHttpsWixUrl(value: string): string {
+export function assertHttpsWixUrl(value: string): string {
   const url = new URL(value);
-  if (url.protocol !== 'https:' || !url.hostname.endsWith('.wix-site-host.com') || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('Wix site URL must be an HTTPS wix-site-host.com origin.');
+  const allowedHost =
+    (url.hostname.endsWith('.wix-site-host.com') && !url.hostname.startsWith('.')) ||
+    url.hostname === 'simdream.co.il' ||
+    url.hostname === 'www.simdream.co.il';
+  if (
+    url.protocol !== 'https:' ||
+    !allowedHost ||
+    url.port ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error('Wix site URL must be an HTTPS wix-site-host.com or simdream.co.il origin.');
   }
   return url.toString().replace(/\/$/, '');
 }

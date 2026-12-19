@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 5
     env:
-      WIX_STAGING_URL: https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com
+      WIX_LOYALTY_SITE_URL: ${{ vars.WIX_LOYALTY_SITE_URL || 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com' }}
     steps:
       - name: Verify WIX_LOYALTY_CRON_SECRET is configured
         id: check_secret
@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           status="$(curl -sS -o /tmp/settle.json -w '%{http_code}' \
-            -X POST "${WIX_STAGING_URL}/api/wix/loyalty/referrals/settle" \
+            -X POST "${WIX_LOYALTY_SITE_URL%/}/api/wix/loyalty/referrals/settle" \
             -H "Authorization: Bearer ${WIX_LOYALTY_CRON_SECRET}" \
             -H "Content-Type: application/json" \
             -d '{}')"
@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           status="$(curl -sS -o /tmp/health.json -w '%{http_code}' \
-            "${WIX_STAGING_URL}/api/wix/loyalty/health" \
+            "${WIX_LOYALTY_SITE_URL%/}/api/wix/loyalty/health" \
             -H "Authorization: Bearer ${WIX_LOYALTY_CRON_SECRET}")"
           echo "### Wix Loyalty Backend Health" >> "$GITHUB_STEP_SUMMARY"
           echo "- HTTP status: \`${status}\`" >> "$GITHUB_STEP_SUMMARY"
