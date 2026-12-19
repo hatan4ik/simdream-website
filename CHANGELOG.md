@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.96.1](https://github.com/hatan4ik/simdream-website/compare/v1.96.0...v1.96.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **seo,booking:** preserve blog AEO fields, zero-Hebrew SSR parity, cold-start guide reads, mounted coupon sync, and SimDream brand guard ([#802](https://github.com/hatan4ik/simdream-website/issues/802)) ([066f19b](https://github.com/hatan4ik/simdream-website/commit/066f19b5c3db264f4ec41fc915390be6076b5d82))
+* Wave 18 money, data-loss, scale, privacy & dashboard speed fixes ([#804](https://github.com/hatan4ik/simdream-website/issues/804)) ([d615cb5](https://github.com/hatan4ik/simdream-website/commit/d615cb5141a67efd305b6686e6c5a1ad90e8aaff))
+
 ## [1.96.0](https://github.com/hatan4ik/simdream-website/compare/v1.95.1...v1.96.0) (2026-12-19)
 
 
