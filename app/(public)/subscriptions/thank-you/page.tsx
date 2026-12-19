@@ -3,7 +3,7 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, Calendar, ArrowRight, Award, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Calendar, ArrowRight, Award, Loader2, ShieldCheck } from 'lucide-react';
 import { buttonClassName } from '@/components/ui/Button';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { SUBSCRIPTION_THANK_YOU_COPY_HE } from '@/lib/data/subscription-thank-you-he';
@@ -113,8 +113,8 @@ export default function SubscriptionThankYouPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-20 text-center text-slate-400 text-sm">
-          Loading confirmation...
+        <div role="status" aria-busy="true" className="flex items-center justify-center py-20">
+          <Loader2 className="h-7 w-7 animate-spin text-sky-400" aria-hidden="true" />
         </div>
       }
     >

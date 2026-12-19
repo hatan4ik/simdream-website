@@ -34,7 +34,10 @@ const CASES: Case[] = [
   { name: 'no path locale: the routed language beats the saved one', pathname: '/blog', saved: 'en', routed: 'ru', initial: 'he', expected: 'ru' },
   { name: 'no path locale and nothing routed: the saved language beats the server one', pathname: '/blog', saved: 'fr', initial: 'he', expected: 'fr' },
   { name: 'nothing saved: the server-provided language is used', pathname: '/pro', saved: null, initial: 'de', expected: 'de' },
-  { name: 'a nested /post/<lang>/ segment is not a path locale', pathname: '/post/en/slug', saved: 'ru', initial: 'he', expected: 'ru' },
+  { name: 'a canonical /post/<lang>/ segment resolves its locale on mount (en over saved ru)', pathname: '/post/en/slug', saved: 'ru', initial: 'he', expected: 'en' },
+  { name: 'a canonical /post/ar/ segment resolves Arabic on mount', pathname: '/post/ar/slug', saved: 'en', initial: 'he', expected: 'ar' },
+  { name: 'a canonical uppercase /post/EN/ segment resolves case-insensitively', pathname: '/post/EN/slug', saved: 'fr', initial: 'he', expected: 'en' },
+  { name: 'a Hebrew /post/<slug> path without locale falls through to saved language', pathname: '/post/aircraft-systems-guide', saved: 'ru', initial: 'he', expected: 'ru' },
   { name: 'an unsupported path prefix is ignored', pathname: '/pt/blog', saved: 'es', initial: 'he', expected: 'es' },
   { name: 'a missing pathname falls through to the saved language', pathname: null, saved: 'ar', initial: 'he', expected: 'ar' },
   // Pinned as it behaves today: an unsupported saved value still outranks the server language, then

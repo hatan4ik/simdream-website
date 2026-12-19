@@ -3,7 +3,7 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, MapPin } from 'lucide-react';
+import { CheckCircle2, Loader2, MapPin } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 import { GuestCrewClubPrompt } from '@/components/booking/GuestCrewClubPrompt';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -94,7 +94,13 @@ function BookingSuccessContent() {
 
 export default function BookingSuccessPage() {
   return (
-    <Suspense fallback={<div className="py-24 text-center text-slate-400 font-mono text-sm">Loading confirmation…</div>}>
+    <Suspense
+      fallback={
+        <div role="status" aria-busy="true" className="flex items-center justify-center py-24">
+          <Loader2 className="h-7 w-7 animate-spin text-sky-400" aria-hidden="true" />
+        </div>
+      }
+    >
       <BookingSuccessContent />
     </Suspense>
   );

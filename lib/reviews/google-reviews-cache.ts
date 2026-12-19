@@ -2,7 +2,7 @@ import 'server-only';
 
 import { createTtlCache, type TtlCache } from '@/lib/cache/ttl-cache';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { AVAILABILITY_TOTAL_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
   configuredBusinessProfileConfig,
   fetchBusinessProfileReviewsPage,
@@ -66,6 +66,8 @@ const LIVE_ERROR_RETRY_BACKOFF_MS = 5 * 60_000;
 const LIVE_INFLIGHT_COOLDOWN_MS = 15_000;
 /** Skip at most 3 consecutive star-only GBP pages when assembling one logical page of written reviews. */
 const MAX_EMPTY_GBP_SKIPS = 3;
+/** Advance at most 2 uncached GBP pages per request so deep `?page=N` cold starts never stall a Worker. */
+const MAX_UNCACHED_GBP_PAGES_PER_REQUEST = 2;
 
 interface RawGbpPage {
   written: WrittenGoogleReview[];
@@ -143,15 +145,19 @@ async function fetchNextNonEmptyGbpPage(
   startToken: string | null,
   nowMs: number,
   deadlineMs: number
-): Promise<{ overallRating: number; totalReviewsCount: number; page: RawGbpPage }> {
+): Promise<{ overallRating: number; totalReviewsCount: number; page: RawGbpPage } | null> {
   let token = startToken;
   let overallRating = 0;
   let totalReviewsCount = 0;
   for (let skip = 0; skip <= MAX_EMPTY_GBP_SKIPS; skip += 1) {
-    if (Date.now() > deadlineMs) {
-      throw new GoogleReviewsSourceError('Google Business Profile pagination exceeded time budget.');
-    }
-    const fetched = await fetchBusinessProfileReviewsPage({ config, pageToken: token, now: new Date(nowMs) });
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs <= 0) return null;
+    const fetched = await fetchBusinessProfileReviewsPage({
+      config,
+      pageToken: token,
+      now: new Date(nowMs),
+      timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, Math.max(1, remainingMs)),
+    });
     if (fetched.overallRating > 0) overallRating = fetched.overallRating;
     if (fetched.totalReviewsCount > 0) totalReviewsCount = fetched.totalReviewsCount;
     token = fetched.nextPageToken;
@@ -171,8 +177,7 @@ async function ensureGbpPage(
   // Keep advancing an active GBP window across a 06:00/17:00 rollover until page=1 opens the new window.
   const reuseWindow = Boolean(gbpWindow && (gbpWindow.windowId === windowId || targetPage > 1));
   if (reuseWindow && gbpWindow) {
-    if (targetPage <= gbpWindow.rawPages.length || gbpWindow.exhausted) return gbpWindow;
-    if (gbpRetryAfterMs > nowMs) return gbpWindow;
+    if (targetPage <= gbpWindow.rawPages.length || gbpWindow.exhausted || gbpRetryAfterMs > nowMs) return gbpWindow;
   } else if (gbpRetryAfterMs > nowMs) {
     return gbpWindow;
   }
@@ -194,33 +199,34 @@ async function ensureGbpPage(
       };
 
   try {
-    // Walk pages sequentially up to targetPage so a cold Cloudflare isolate can fulfill ?page=2+.
+    // Walk at most MAX_UNCACHED_GBP_PAGES_PER_REQUEST uncached pages per request so a cold
+    // Cloudflare isolate stays within budget and never locks out the window for 5m on partial progress.
     const boundedTarget = Math.min(targetPage, MAX_REVIEWS_PAGES);
+    let fetchedThisRequest = 0;
     while (working.rawPages.length < boundedTarget && !working.exhausted) {
+      if (fetchedThisRequest >= MAX_UNCACHED_GBP_PAGES_PER_REQUEST) break;
       const nextIndex = working.rawPages.length;
       const prevToken = nextIndex === 0 ? null : working.rawPages[nextIndex - 1]?.nextPageToken ?? null;
       if (nextIndex > 0 && !prevToken) {
         working.exhausted = true;
         break;
       }
-      if (Date.now() > deadlineMs) {
+      const result = await fetchNextNonEmptyGbpPage(config, prevToken, nowMs, deadlineMs);
+      if (!result) {
+        if (working.rawPages.length > 0) break;
         throw new GoogleReviewsSourceError('Google Business Profile pagination exceeded time budget.');
       }
-      const { overallRating, totalReviewsCount, page } = await fetchNextNonEmptyGbpPage(config, prevToken, nowMs, deadlineMs);
-      if (overallRating > 0) working.overallRating = overallRating;
-      if (totalReviewsCount > 0) working.totalReviewsCount = totalReviewsCount;
-      working.rawPages[nextIndex] = page;
-      if (!page.nextPageToken || working.rawPages.length >= MAX_REVIEWS_PAGES) {
-        working.exhausted = true;
-      }
+      if (result.overallRating > 0) working.overallRating = result.overallRating;
+      if (result.totalReviewsCount > 0) working.totalReviewsCount = result.totalReviewsCount;
+      working.rawPages[nextIndex] = result.page;
+      fetchedThisRequest += 1;
+      if (!result.page.nextPageToken || working.rawPages.length >= MAX_REVIEWS_PAGES) working.exhausted = true;
     }
     gbpWindow = working;
     gbpRetryAfterMs = 0;
     return gbpWindow;
   } catch (error: unknown) {
-    if (working.rawPages.length > 0) {
-      gbpWindow = working;
-    }
+    if (working.rawPages.length > 0) gbpWindow = working;
     gbpRetryAfterMs = nowMs + LIVE_ERROR_RETRY_BACKOFF_MS;
     console.warn('Google Business Profile reviews read failed; serving previous window if any', errorDetail(error));
     return working.rawPages.length > 0 ? working : gbpWindow;
@@ -260,7 +266,16 @@ async function resolveGbpSnapshot(
 
   const rawPage = state.rawPages[page - 1];
   if (!rawPage) {
-    return emptyGbpSnapshot(state.fetchedAt, state.windowId, language, state.totalReviewsCount);
+    const canAdvance =
+      !state.exhausted &&
+      gbpRetryAfterMs <= nowMs &&
+      state.rawPages.length > 0 &&
+      state.rawPages.length < MAX_REVIEWS_PAGES &&
+      Boolean(state.rawPages[state.rawPages.length - 1]?.nextPageToken);
+    return {
+      ...emptyGbpSnapshot(state.fetchedAt, state.windowId, language, state.totalReviewsCount),
+      ...(canAdvance ? { overallRating: state.overallRating, hasMore: true, nextPage: state.rawPages.length + 1 } : {}),
+    };
   }
   const hasMore = page < MAX_REVIEWS_PAGES && (page < state.rawPages.length || rawPage.nextPageToken !== null);
   const nextPage = hasMore ? page + 1 : null;
@@ -366,17 +381,9 @@ export async function getCachedGoogleReviews(
   if (live) return toPlacesSnapshot(live, language, safePage);
 
   if (!gbpConfig && !configuredPlacesKey()) {
-    return unavailableSnapshot(
-      now,
-      language,
-      'GOOGLE_PLACES_API_KEY is not configured; no review data is served.'
-    );
+    return unavailableSnapshot(now, language, 'GOOGLE_PLACES_API_KEY is not configured; no review data is served.');
   }
-  return unavailableSnapshot(
-    now,
-    language,
-    'Google refused the reviews read for this window; no review data is served until the next window.'
-  );
+  return unavailableSnapshot(now, language, 'Google refused the reviews read for this window; no review data is served until the next window.');
 }
 
 /** Test seam. Clears the in-process reviews window and GBP OAuth caches between unit tests. */

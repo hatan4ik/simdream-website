@@ -190,6 +190,23 @@ describe('blog-seo.json registry & short canonical URLs', () => {
     expect(enMeta.robots).toEqual({ index: false, follow: true });
     expect(enMeta.alternates?.canonical).toBe('https://www.simdream.co.il/post/aircraft-systems-guide');
     expect(enMeta.title).toBe((await getLocalizedBlogSeo('aircraft-systems-guide', 'en'))?.metaTitle);
+
+    // Arabic blog post metadata uses Latin/English author name (zero Hebrew script leakage) (#5)
+    const arPost = makeBlogPost({
+      id: 'post-ar-meta',
+      slug: 'aircraft-systems-guide',
+      shortSlug: 'aircraft-systems-guide',
+      canonicalPath: '/post/ar/aircraft-systems-guide',
+      language: 'ar',
+      hasTranslatedBody: true,
+      title: 'دليل أنظمة الطائرة بوينغ 737 MAX',
+      excerpt: 'شرح عملي لقمرة القيادة من طياري SimDream.',
+    });
+    const arMeta = await buildBlogPostMetadata(arPost);
+    const arAuthors = Array.isArray(arMeta.authors) ? arMeta.authors : arMeta.authors ? [arMeta.authors] : [];
+    expect(arAuthors).toHaveLength(1);
+    expect(arAuthors[0]?.name).toBe(getBlogAuthor(arPost.authorId).nameEn);
+    expect(String(arAuthors[0]?.name)).not.toMatch(HEBREW_RE);
   });
 
   it('prefers Wix seoData.tags when live Wix Blog returns SEO tags', async () => {
@@ -612,6 +629,33 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
     expect(arHtml).toContain('2026');
     expect(arHtml).toContain('12');
     expect(arHtml).not.toMatch(EASTERN_ARABIC_DIGITS_RE);
+    // Safari WebKit IntlText span wrapper inside <time> on regular and featured BlogCard (#6)
+    expect(arHtml).toMatch(/<time dateTime="2026-11-12"><span>[^<]+<\/span><\/time>/);
+    const featuredCardHtml = renderToStaticMarkup(
+      React.createElement(BlogCard, {
+        featured: true,
+        post: makeBlogPost({ id: 'post-en-feat', datePublished: '2026-11-12', language: 'en' }),
+      })
+    );
+    expect(featuredCardHtml).toMatch(/<time dateTime="2026-11-12"><span>[^<]+<\/span><\/time>/);
+
+    // Arabic BlogPostPageView formats visible <time> with Western Latin digits inside IntlText (#5)
+    const arArticleHtml = renderInLanguage(
+      'ar',
+      React.createElement(BlogPostPageView, {
+        post: makeBlogPost({
+          id: 'post-ar-view',
+          title: 'أسرار هبوط بوينغ 737 MAX',
+          excerpt: 'شرح عملي من طياري SimDream.',
+          canonicalPath: '/post/ar/737-crosswind',
+          datePublished: '2026-11-12',
+          language: 'ar',
+        }),
+        corpus: [],
+      })
+    );
+    expect(arArticleHtml).toMatch(/<time dateTime="2026-11-12"><span>[^<]*2026[^<]*<\/span><\/time>/);
+    expect(arArticleHtml).not.toMatch(EASTERN_ARABIC_DIGITS_RE);
 
     hookHarness.active = true;
     mockState.languageOverride = { language: 'en', languageResolved: true };

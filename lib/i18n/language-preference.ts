@@ -26,12 +26,13 @@ export function languageDirection(language: Language): 'ltr' | 'rtl' {
 }
 
 const PATH_LOCALE_RE = /^\/(he|en|ru|fr|ar|es|de)(?:\/|$)/;
+const BLOG_POST_LOCALE_RE = /^\/post\/(en|ru|fr|ar|es|de)(?:\/|$)/i;
 
-/** Extracts a leading Wix Multilingual locale segment (`/en/...`) when present. */
+/** Extracts a leading locale segment (`/en/...`) or localized blog post segment (`/post/en/...`) when present. */
 export function extractPathLocale(pathname: string | null | undefined): Language | null {
   if (!pathname) return null;
-  const match = PATH_LOCALE_RE.exec(pathname);
-  const candidate = match?.[1];
+  const match = PATH_LOCALE_RE.exec(pathname) ?? BLOG_POST_LOCALE_RE.exec(pathname);
+  const candidate = match?.[1]?.toLowerCase();
   return isSupportedLanguage(candidate) ? candidate : null;
 }
 

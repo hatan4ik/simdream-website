@@ -84,8 +84,31 @@ describe('same-origin, CSRF & edge proxy guards', () => {
     const pass2 = await proxy(new NextRequest('https://simdream.co.il/', { headers: { [REQUEST_LANGUAGE_HEADER]: pass1Locale!, 'x-simdream-locale-mark': pass1Mark! } }));
     expect(pass2.headers.get(`x-middleware-request-${REQUEST_LANGUAGE_HEADER}`)).toBe('en');
 
-    expect((await proxy(new NextRequest('https://headless-preview.wix-site-host.com/en/book', { headers: { host: 'headless-preview.wix-site-host.com' } }))).headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
-    expect((await proxy(new NextRequest('https://simdream.co.il/book', { headers: { host: 'simdream.co.il' } }))).headers.get('x-robots-tag')).toBeNull();
+    const previewRes = await proxy(new NextRequest('https://headless-preview.wix-site-host.com/en/book', { headers: { host: 'headless-preview.wix-site-host.com' } }));
+    expect(previewRes.headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
+    expect(previewRes.headers.get('x-simdream-release')).toMatch(/^v\d+\.\d+\.\d+/);
+    const prodBookRes = await proxy(new NextRequest('https://simdream.co.il/book', { headers: { host: 'simdream.co.il' } }));
+    expect(prodBookRes.headers.get('x-robots-tag')).toBeNull();
+    expect(prodBookRes.headers.get('x-simdream-release')).toMatch(/^v\d+\.\d+\.\d+/);
+
+    // /post/<lang>/* sets x-simdream-locale + internal mark without rewriting the canonical URL (#4)
+    for (const [postUrl, expectedLang] of [
+      ['https://simdream.co.il/post/en/aircraft-systems-guide', 'en'],
+      ['https://simdream.co.il/post/ar/aircraft-systems-guide', 'ar'],
+      ['https://simdream.co.il/post/EN/aircraft-systems-guide', 'en'],
+    ] as const) {
+      const postRes = await proxy(new NextRequest(postUrl, { headers: { host: 'simdream.co.il' } }));
+      expect(postRes.headers.get(`x-middleware-request-${REQUEST_LANGUAGE_HEADER}`), postUrl).toBe(expectedLang);
+      expect(postRes.headers.get('x-middleware-request-x-simdream-locale-mark'), postUrl).toBeTruthy();
+      expect(postRes.headers.get('x-middleware-rewrite'), postUrl).toBeNull();
+    }
+    const hePostRes = await proxy(new NextRequest('https://simdream.co.il/post/aircraft-systems-guide', { headers: { host: 'simdream.co.il' } }));
+    expect(hePostRes.headers.get(`x-middleware-request-${REQUEST_LANGUAGE_HEADER}`)).toBeNull();
+    expect(hePostRes.headers.get('x-middleware-rewrite')).toBeNull();
+
+    // Lazy locale-mark initialization (zero module-scope crypto.randomUUID() for Cloudflare workerd) (#9)
+    const proxySource = readFileSync(path.join(REPO_ROOT, 'proxy.ts'), 'utf8');
+    expect(proxySource).not.toMatch(/^const\s+PROXY_INSTANCE_LOCALE_MARK\s*=\s*crypto\.randomUUID\(\)/m);
 
     for (const redeemUrl of ['https://simdream.co.il/r/SDGC-60-TEST1234', 'https://simdream.co.il/en/r/SDGC-60-TEST1234']) {
       const redeemRes = await proxy(new NextRequest(redeemUrl, { headers: { host: 'simdream.co.il' } }));

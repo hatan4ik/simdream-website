@@ -103,7 +103,7 @@ export function VoucherLivePreview({
                     {t.vouchers.officialGiftCard}
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono" dir="ltr">
-                    SIM DREAM TEL AVIV • 737 MAX
+                    SIMDREAM TEL AVIV • 737 MAX
                   </div>
                 </div>
               </div>

@@ -30,7 +30,7 @@ const LEGAL_LINES = { en: legalLineLatin, ru: legalLineRu, fr: legalLineFr, ar: 
 export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
   en: {
     badge: 'OFFICIAL FACILITY RULES & TERMS OF USE',
-    title: 'Facility Rules, Terms & Conditions — Sim Dream Israel',
+    title: 'Facility Rules, Terms & Conditions — SimDream Israel',
     legalLine: LEGAL_LINES.en,
     address: `Facility Address: ${address.streetEn}, ${address.cityEn} | Official Domains: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Version',
@@ -54,8 +54,8 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
   },
   he: RULES_PAGE_COPY_HE,
   ru: {
-    badge: 'ОФИЦИАЛЬНЫЙ РЕГЛАМЕНТ И ПРАВИЛА • SIM DREAM ISRAEL',
-    title: 'Правила и условия посещения — Sim Dream Israel',
+    badge: 'ОФИЦИАЛЬНЫЙ РЕГЛАМЕНТ И ПРАВИЛА • SIMDREAM ISRAEL',
+    title: 'Правила и условия посещения — SimDream Israel',
     legalLine: LEGAL_LINES.ru,
     address: `Адрес: ${address.streetEn}, Тель-Авив | Официальные сайты: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Версия',
@@ -78,8 +78,8 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     privacyLink: 'Политика конфиденциальности →',
   },
   fr: {
-    badge: 'RÈGLEMENT OFFICIEL DU CENTRE • SIM DREAM ISRAEL',
-    title: 'Règlement Intérieur et Conditions Générales — Sim Dream Israel',
+    badge: 'RÈGLEMENT OFFICIEL DU CENTRE • SIMDREAM ISRAEL',
+    title: 'Règlement Intérieur et Conditions Générales — SimDream Israel',
     legalLine: LEGAL_LINES.fr,
     address: `Adresse : ${address.streetEn}, Tel Aviv | Domaines officiels : www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Version',
@@ -102,7 +102,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     privacyLink: 'Politique de Confidentialité →',
   },
   ar: {
-    badge: 'اللائحة الرسمية وشروط الاستخدام • SIM DREAM ISRAEL',
+    badge: 'اللائحة الرسمية وشروط الاستخدام • SIMDREAM ISRAEL',
     title: 'شروط الاستخدام واللوائح الرسمية — سيم دريم إسرائيل',
     legalLine: LEGAL_LINES.ar,
     address: `العنوان: ${address.streetEn}، تل أبيب | المواقع الرسمية: www.simdream.co.il, gift.simdream.co.il`,
@@ -126,8 +126,8 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     privacyLink: 'سياسة الخصوصية ←',
   },
   es: {
-    badge: 'NORMAS OFICIALES Y CONDICIONES DE USO • SIM DREAM ISRAEL',
-    title: 'Normas del centro y condiciones de uso — Sim Dream Israel',
+    badge: 'NORMAS OFICIALES Y CONDICIONES DE USO • SIMDREAM ISRAEL',
+    title: 'Normas del centro y condiciones de uso — SimDream Israel',
     legalLine: LEGAL_LINES.es,
     address: `Dirección del centro: ${address.streetEn}, ${address.cityEn} | Dominios oficiales: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Versión',
@@ -148,8 +148,8 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     privacyLink: 'Ver política de privacidad →',
   },
   de: {
-    badge: 'OFFIZIELLE NUTZUNGSBEDINGUNGEN & REGELN • SIM DREAM ISRAEL',
-    title: 'Hausordnung & Nutzungsbedingungen — Sim Dream Israel',
+    badge: 'OFFIZIELLE NUTZUNGSBEDINGUNGEN & REGELN • SIMDREAM ISRAEL',
+    title: 'Hausordnung & Nutzungsbedingungen — SimDream Israel',
     legalLine: LEGAL_LINES.de,
     address: `Adresse des Zentrums: ${address.streetEn}, ${address.cityEn} | Offizielle Domains: www.simdream.co.il, gift.simdream.co.il`,
     versionLabel: 'Version',
@@ -174,7 +174,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
 export const PRIVACY_PAGE_COPY: Record<LegalLanguage, PrivacyPageCopy> = {
   en: {
     badge: 'OFFICIAL PRIVACY & COOKIE POLICY',
-    title: 'Privacy & Cookie Policy — Sim Dream Israel',
+    title: 'Privacy & Cookie Policy — SimDream Israel',
     legalLine: LEGAL_LINES.en,
     address: `Address: ${address.streetEn}, ${address.cityEn} | Privacy Contact: ${contact.email}`,
     versionLabel: 'Version',
@@ -185,8 +185,8 @@ export const PRIVACY_PAGE_COPY: Record<LegalLanguage, PrivacyPageCopy> = {
   },
   he: PRIVACY_PAGE_COPY_HE,
   ru: {
-    badge: 'ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ И COOKIE • SIM DREAM ISRAEL',
-    title: 'Политика конфиденциальности и защита данных — Sim Dream Israel',
+    badge: 'ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ И COOKIE • SIMDREAM ISRAEL',
+    title: 'Политика конфиденциальности и защита данных — SimDream Israel',
     legalLine: LEGAL_LINES.ru,
     address: `Адрес: ${address.streetEn}, Тель-Авив | Контакт по данным: ${contact.email}`,
     versionLabel: 'Версия',
@@ -196,8 +196,8 @@ export const PRIVACY_PAGE_COPY: Record<LegalLanguage, PrivacyPageCopy> = {
     rulesLink: 'Регламент и правила посещения →',
   },
   fr: {
-    badge: 'POLITIQUE DE CONFIDENTIALITÉ & COOKIES • SIM DREAM ISRAEL',
-    title: 'Protection des Données et Confidentialité — Sim Dream Israel',
+    badge: 'POLITIQUE DE CONFIDENTIALITÉ & COOKIES • SIMDREAM ISRAEL',
+    title: 'Protection des Données et Confidentialité — SimDream Israel',
     legalLine: LEGAL_LINES.fr,
     address: `Adresse : ${address.streetEn}, Tel Aviv | Contact : ${contact.email}`,
     versionLabel: 'Version',
@@ -207,7 +207,7 @@ export const PRIVACY_PAGE_COPY: Record<LegalLanguage, PrivacyPageCopy> = {
     rulesLink: 'Consulter le règlement intérieur →',
   },
   ar: {
-    badge: 'سياسة الخصوصية وملفات تعريف الارتباط • SIM DREAM ISRAEL',
+    badge: 'سياسة الخصوصية وملفات تعريف الارتباط • SIMDREAM ISRAEL',
     title: 'سياسة الخصوصية وأمان البيانات — سيم دريم إسرائيل',
     legalLine: LEGAL_LINES.ar,
     address: `العنوان: ${address.streetEn}، تل أبيب | بريد الخصوصية: ${contact.email}`,
@@ -218,8 +218,8 @@ export const PRIVACY_PAGE_COPY: Record<LegalLanguage, PrivacyPageCopy> = {
     rulesLink: 'عرض اللائحة الرسمية وشروط الاستخدام ←',
   },
   es: {
-    badge: 'POLÍTICA OFICIAL DE PRIVACIDAD Y COOKIES • SIM DREAM ISRAEL',
-    title: 'Política de privacidad y cookies — Sim Dream Israel',
+    badge: 'POLÍTICA OFICIAL DE PRIVACIDAD Y COOKIES • SIMDREAM ISRAEL',
+    title: 'Política de privacidad y cookies — SimDream Israel',
     legalLine: LEGAL_LINES.es,
     address: `Dirección: ${address.streetEn}, ${address.cityEn} | Privacidad: ${contact.email}`,
     versionLabel: 'Versión',
@@ -229,8 +229,8 @@ export const PRIVACY_PAGE_COPY: Record<LegalLanguage, PrivacyPageCopy> = {
     rulesLink: 'Ver normas y condiciones del centro →',
   },
   de: {
-    badge: 'OFFIZIELLE DATENSCHUTZ- & COOKIE-RICHTLINIE • SIM DREAM ISRAEL',
-    title: 'Datenschutz- & Cookie-Richtlinie — Sim Dream Israel',
+    badge: 'OFFIZIELLE DATENSCHUTZ- & COOKIE-RICHTLINIE • SIMDREAM ISRAEL',
+    title: 'Datenschutz- & Cookie-Richtlinie — SimDream Israel',
     legalLine: LEGAL_LINES.de,
     address: `Adresse: ${address.streetEn}, ${address.cityEn} | Datenschutz: ${contact.email}`,
     versionLabel: 'Version',

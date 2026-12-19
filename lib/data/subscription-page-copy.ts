@@ -104,7 +104,7 @@ export interface SubscriptionPageCopy {
 
 export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
   en: {
-    eyebrow: "SIM DREAM CAPTAIN'S CLUB · FLIGHT TRACKS",
+    eyebrow: "SIMDREAM CAPTAIN'S CLUB · FLIGHT TRACKS",
     heroTitle: 'By Your Fifth Flight, You Fly the 737 Yourself.',
     heroSubtitle:
       'One flight is a memory. A track of five or ten captain-led flights turns it into a skill: you program the FMC, fly the pattern by hand and land in a crosswind, with an airline captain beside you every time. Pay once, fly at your own pace, and save up to ₪2,550 against single flights.',
@@ -259,12 +259,12 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaTitle: 'Your First Flight Can Be This Week.',
     bottomCtaSubtitle:
       'Choose the track that matches your reason, or talk to our Chief Flight Instructor about a custom one.',
-    bottomCtaBadge: 'SIM DREAM PILOT PROGRESSION',
+    bottomCtaBadge: 'SIMDREAM PILOT PROGRESSION',
     bottomCtaButton: 'Choose my track',
     whatsappDispatchButton: 'WhatsApp Dispatch',
     bottomContactConcierge: 'Have questions? Call or WhatsApp Captain Dispatch directly',
     memberPanel: {
-      eyebrow: 'SIM DREAM MEMBERS',
+      eyebrow: 'SIMDREAM MEMBERS',
       title: 'Your flight track deck',
       signedOut: 'Sign in or create a member account before buying a flight track or booking one of its flights.',
       signedIn: 'Your active SimDream flight tracks are shown below. Membership is required to buy a track and to book its flights.',
@@ -281,7 +281,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
   },
 
   he: {
-    eyebrow: 'מועדון הקברניטים של סים דרים · מסלולי טיסה',
+    eyebrow: 'מועדון הקברניטים של סימדרים · מסלולי טיסה',
     heroTitle: 'בטיסה החמישית אתם כבר מטיסים את ה-737 בעצמכם.',
     heroSubtitle:
       'טיסה אחת היא זיכרון. מסלול של חמש או עשר טיסות בהנחיית קברניט הופך אותו למיומנות: אתם מתכנתים את ה-FMC, מטיסים את ההקפה ביד ונוחתים ברוח צד, כשקברניט חברת תעופה לצידכם בכל טיסה. משלמים פעם אחת, טסים בקצב שלכם וחוסכים עד 2,550 ₪ ביחס לטיסות בודדות.',
@@ -435,7 +435,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaTitle: 'הטיסה הראשונה שלכם יכולה להיות כבר השבוע.',
     bottomCtaSubtitle:
       'בחרו את המסלול שמתאים לסיבה שלכם, או דברו עם המדריך הראשי על מסלול מותאם אישית.',
-    bottomCtaBadge: 'מסלול התקדמות לטייסי Sim Dream',
+    bottomCtaBadge: 'מסלול התקדמות לטייסי SimDream',
     bottomCtaButton: 'לבחירת המסלול שלי',
     whatsappDispatchButton: 'וואטסאפ למחלקת המבצעים',
     bottomContactConcierge: 'יש שאלות? חייגו או שלחו הודעת וואטסאפ ישירות לדיספצ׳ר',
@@ -443,7 +443,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
   },
 
   ru: {
-    eyebrow: 'КЛУБ КАПИТАНОВ SIM DREAM · ЛЁТНЫЕ ПРОГРАММЫ',
+    eyebrow: 'КЛУБ КАПИТАНОВ SIMDREAM · ЛЁТНЫЕ ПРОГРАММЫ',
     heroTitle: 'К пятому полёту вы ведёте 737 сами.',
     heroSubtitle:
       'Один полёт — впечатление. Программа из пяти или десяти полётов с капитаном превращает его в навык: вы программируете FMC, летите круг вручную и садитесь при боковом ветре, а рядом каждый раз капитан авиакомпании. Платите один раз, летаете в своём ритме и экономите до 2550 ₪ по сравнению с разовыми полётами.',
@@ -597,12 +597,12 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaTitle: 'Ваш первый полёт может быть уже на этой неделе.',
     bottomCtaSubtitle:
       'Выберите программу под вашу причину или обсудите индивидуальную с шеф-пилотом.',
-    bottomCtaBadge: 'Путь развития пилота Sim Dream',
+    bottomCtaBadge: 'Путь развития пилота SimDream',
     bottomCtaButton: 'Выбрать мою программу',
     whatsappDispatchButton: 'WhatsApp диспетчерской',
     bottomContactConcierge: 'Вопросы? Позвоните или напишите в WhatsApp диспетчеру',
     memberPanel: {
-      eyebrow: 'УЧАСТНИКИ SIM DREAM',
+      eyebrow: 'УЧАСТНИКИ SIMDREAM',
       title: 'Ваш кабинет лётной программы',
       signedOut: 'Войдите или создайте аккаунт участника перед покупкой лётной программы или бронированием её полётов.',
       signedIn: 'Ниже показаны ваши активные лётные программы SimDream. Учётная запись нужна для покупки программы и бронирования её полётов.',
@@ -619,7 +619,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
   },
 
   fr: {
-    eyebrow: 'CLUB DES COMMANDANTS SIM DREAM · PARCOURS DE VOL',
+    eyebrow: 'CLUB DES COMMANDANTS SIMDREAM · PARCOURS DE VOL',
     heroTitle: 'Au cinquième vol, vous pilotez le 737 vous-même.',
     heroSubtitle:
       'Un vol est un souvenir. Un parcours de cinq ou dix vols avec commandant en fait une compétence : vous programmez le FMC, volez le tour de piste à la main et vous posez par vent de travers, un commandant de ligne à vos côtés à chaque fois. Payez une fois, volez à votre rythme et économisez jusqu’à 2 550 ₪ par rapport aux vols à l’unité.',
@@ -773,12 +773,12 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaTitle: 'Votre premier vol peut avoir lieu cette semaine.',
     bottomCtaSubtitle:
       'Choisissez le parcours qui correspond à votre raison, ou parlez-en avec notre chef-pilote pour un parcours sur mesure.',
-    bottomCtaBadge: 'Parcours pilote Sim Dream',
+    bottomCtaBadge: 'Parcours pilote SimDream',
     bottomCtaButton: 'Choisir mon parcours',
     whatsappDispatchButton: 'Dispatch WhatsApp',
     bottomContactConcierge: 'Une question ? Contactez le Dispatch par téléphone ou WhatsApp',
     memberPanel: {
-      eyebrow: 'MEMBRES SIM DREAM',
+      eyebrow: 'MEMBRES SIMDREAM',
       title: 'Votre espace parcours de vol',
       signedOut: 'Connectez-vous ou créez un compte membre avant d’acheter un parcours de vol ou de réserver l’un de ses vols.',
       signedIn: 'Vos parcours de vol SimDream actifs sont affichés ci-dessous. Un compte membre est requis pour acheter un parcours et réserver ses vols.',
@@ -948,12 +948,12 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     ],
     bottomCtaTitle: 'رحلتكم الأولى يمكن أن تكون هذا الأسبوع.',
     bottomCtaSubtitle: 'اختاروا المسار الذي يناسب سببكم، أو تحدثوا مع كبير المدربين عن مسار مخصص.',
-    bottomCtaBadge: 'مسار تطور طيار Sim Dream',
+    bottomCtaBadge: 'مسار تطور طيار SimDream',
     bottomCtaButton: 'اختيار مساري',
     whatsappDispatchButton: 'واتساب العمليات',
     bottomContactConcierge: 'هل لديكم استفسار؟ اتصلوا أو تواصلوا عبر واتساب مباشرة مع العمليات',
     memberPanel: {
-      eyebrow: 'أعضاء SIM DREAM',
+      eyebrow: 'أعضاء SIMDREAM',
       title: 'لوحة مسار الطيران الخاصة بكم',
       signedOut: 'سجّلوا الدخول أو أنشئوا حساب عضو قبل شراء مسار طيران أو حجز إحدى رحلاته.',
       signedIn: 'تظهر مسارات طيران SimDream النشطة أدناه. العضوية مطلوبة لشراء المسار وحجز رحلاته.',
@@ -969,7 +969,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     },
   },
   es: {
-    eyebrow: 'SIM DREAM CAPTAIN’S CLUB · PROGRAMAS DE VUELO',
+    eyebrow: 'SIMDREAM CAPTAIN’S CLUB · PROGRAMAS DE VUELO',
     heroTitle: 'En tu quinto vuelo, ya pilotas el 737 por ti mismo.',
     heroSubtitle:
       'Un vuelo es un recuerdo. Un programa de cinco o diez vuelos guiados por un comandante lo convierte en una destreza real: programas el FMC, vuelas el circuito a mano y aterrizas con viento cruzado, siempre con un comandante de aerolínea a tu lado. Pagas una sola vez, vuelas a tu ritmo y ahorras hasta ₪2,550 frente a vuelos sueltos.',
@@ -1124,12 +1124,12 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaTitle: 'Tu primer vuelo puede ser esta misma semana.',
     bottomCtaSubtitle:
       'Elige el programa que encaja contigo o habla con nuestro Jefe de Instructores para diseñar uno a medida.',
-    bottomCtaBadge: 'PROGRESIÓN DE PILOTO SIM DREAM',
+    bottomCtaBadge: 'PROGRESIÓN DE PILOTO SIMDREAM',
     bottomCtaButton: 'Elegir mi programa',
     whatsappDispatchButton: 'WhatsApp de Despacho',
     bottomContactConcierge: '¿Tienes dudas? Llama o escribe por WhatsApp directamente a Despacho',
     memberPanel: {
-      eyebrow: 'MIEMBROS DE SIM DREAM',
+      eyebrow: 'MIEMBROS DE SIMDREAM',
       title: 'Tu panel de programas de vuelo',
       signedOut: 'Inicia sesión o crea una cuenta de miembro antes de comprar un programa de vuelo o reservar uno de sus vuelos.',
       signedIn: 'A continuación se muestran tus programas de vuelo activos en SimDream. Se requiere membresía para comprar un programa y reservar sus vuelos.',
@@ -1145,7 +1145,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     },
   },
   de: {
-    eyebrow: 'SIM DREAM CAPTAIN’S CLUB · FLUGPROGRAMME',
+    eyebrow: 'SIMDREAM CAPTAIN’S CLUB · FLUGPROGRAMME',
     heroTitle: 'Bei Ihrem fünften Flug fliegen Sie die 737 selbst.',
     heroSubtitle:
       'Ein einzelner Flug ist eine Erinnerung. Ein Programm aus fünf oder zehn Flügen mit einem Flugkapitän macht daraus echtes Können: Sie programmieren das FMC, fliegen die Platzrunde von Hand und landen bei Seitenwind – jedes Mal mit einem Verkehrspiloten an Ihrer Seite. Einmal zahlen, im eigenen Tempo fliegen und bis zu ₪2.550 gegenüber Einzelflügen sparen.',
@@ -1299,12 +1299,12 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     ],
     bottomCtaTitle: 'Ihr erster Flug kann schon diese Woche stattfinden.',
     bottomCtaSubtitle: 'Wählen Sie das Programm, das zu Ihrem Ziel passt, oder sprechen Sie mit unserem Cheffluglehrer über einen individuellen Plan.',
-    bottomCtaBadge: 'Sim Dream Piloten-Entwicklungspfad',
+    bottomCtaBadge: 'SimDream Piloten-Entwicklungspfad',
     bottomCtaButton: 'Mein Programm wählen',
     whatsappDispatchButton: 'WhatsApp-Disposition',
     bottomContactConcierge: 'Fragen? Direkt per Telefon oder WhatsApp mit der Disposition sprechen',
     memberPanel: {
-      eyebrow: 'SIM DREAM MITGLIEDER',
+      eyebrow: 'SIMDREAM MITGLIEDER',
       title: 'Ihre Flugprogramm-Übersicht',
       signedOut: 'Melden Sie sich an oder erstellen Sie ein Mitgliedskonto, bevor Sie ein Flugprogramm kaufen oder einen der enthaltenen Flüge buchen.',
       signedIn: 'Ihre aktiven SimDream-Flugprogramme werden unten angezeigt. Für den Kauf eines Programms und die Buchung der enthaltenen Flüge ist eine Mitgliedschaft erforderlich.',

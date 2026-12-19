@@ -194,7 +194,7 @@ test.describe('unknown routes', () => {
     const response = await page.goto('/en/flight-plan-that-does-not-exist');
 
     expect(response?.status()).toBe(404);
-    await expect(page).toHaveTitle(`${NOT_FOUND_COPY.en.title} | Sim Dream`);
+    await expect(page).toHaveTitle(`${NOT_FOUND_COPY.en.title} | SimDream`);
     await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND_COPY.en.title })).toBeVisible();
     await expect(page.getByText(NOT_FOUND_COPY.en.intro)).toBeVisible();
     await expect(chrome.bookCta()).toBeVisible();
@@ -215,7 +215,7 @@ test.describe('unknown routes', () => {
     expect(response?.status()).toBe(404);
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
     await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND_COPY.ru.title })).toBeVisible();
-    await expect(page).toHaveTitle(`${NOT_FOUND_COPY.ru.title} | Sim Dream`);
+    await expect(page).toHaveTitle(`${NOT_FOUND_COPY.ru.title} | SimDream`);
 
     const notFound = page.locator('[data-not-found]');
     await expect(notFound.getByRole('link', { name: NOT_FOUND_COPY.ru.home })).toHaveAttribute('href', '/ru');

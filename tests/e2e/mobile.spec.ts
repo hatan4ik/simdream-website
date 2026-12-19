@@ -30,7 +30,7 @@ test.describe('mobile affordances', () => {
     await expect(utility.getByRole('link', { name: 'YouTube', exact: true })).toBeVisible();
     // On phones WhatsApp sits beside Book in the navbar (between the logo and the menu), which keeps
     // the top bar free for the reviews, the social icons and the language selector.
-    const whatsapp = chrome.navbar.getByRole('link', { name: 'Contact Sim Dream on WhatsApp: +972 55 507 1307' });
+    const whatsapp = chrome.navbar.getByRole('link', { name: 'Contact SimDream on WhatsApp: +972 55 507 1307' });
     await expect(whatsapp).toBeVisible();
     await expect(whatsapp).toHaveAttribute('href', 'https://wa.me/972555071307');
     await expect(whatsapp.locator('[data-whatsapp-native-icon]')).toBeVisible();

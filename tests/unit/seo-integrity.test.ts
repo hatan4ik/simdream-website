@@ -12,6 +12,7 @@ import { BLOG_CTA_COPY, BLOG_CTA_WHATSAPP_LABELS } from '@/components/blog/blog-
 import { ContactPageView } from '@/components/contact/ContactPageView';
 import { CrewClubView } from '@/components/crew-club';
 import { GroundSchoolView } from '@/components/ground-school/GroundSchoolView';
+import { HomePageView } from '@/components/home';
 import { GiftVouchersView } from '@/components/vouchers/GiftVouchersView';
 import { WorkshopsView } from '@/components/workshops/WorkshopsView';
 import { NOT_FOUND_COPY, NotFoundView, notFoundCopyFor } from '@/components/not-found';
@@ -636,6 +637,28 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     expect(privateRoutes).toEqual(expect.arrayContaining(['/login', '/dashboard', '/wix/members/callback']));
     for (const route of privateRoutes) expect(sitemapPaths, route).not.toContain(route);
 
+    // Private/noindex route metadata isolation & no homepage canonical inheritance (#7)
+    expect(describePage(path.join(APP_DIR, 'dashboard', 'page.tsx')).noindex).toBe(true);
+    expect(describePage(path.join(APP_DIR, 'wix', 'members', 'callback', 'page.tsx')).noindex).toBe(true);
+    const rootLayoutSource = readFileSync(path.join(APP_DIR, 'layout.tsx'), 'utf8');
+    expect(rootLayoutSource).not.toContain('buildLocalizedPageMetadata');
+    const homePageSource = readFileSync(path.join(APP_DIR, 'page.tsx'), 'utf8');
+    expect(homePageSource).toContain("buildLocalizedPageMetadata('home')");
+    for (const noindexFile of [
+      'app/dashboard/page.tsx',
+      'app/wix/members/callback/layout.tsx',
+      'app/(public)/book/success/layout.tsx',
+      'app/(public)/refund/layout.tsx',
+      'app/(auth)/login/layout.tsx',
+      'app/(public)/subscriptions/thank-you/layout.tsx',
+      'app/(public)/r/[code]/page.tsx',
+    ]) {
+      const src = readFileSync(path.join(REPO_ROOT, noindexFile), 'utf8');
+      expect(src, noindexFile).toMatch(/alternates:\s*\{\s*canonical:\s*null\s*\}/);
+      expect(src, noindexFile).not.toMatch(/\bSim\s+Dream\b/i);
+    }
+    expect(readFileSync(path.join(APP_DIR, 'not-found.tsx'), 'utf8')).toContain('| SimDream');
+
     // Deterministic honest lastmod (never fakes new Date() on every request).
     expect(sitemap().map((e) => e.lastModified)).toEqual(sitemapEntries.map((e) => e.lastModified));
 
@@ -977,6 +1000,29 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
       expect(contactHtml).toContain('MINIMUM PILOT AGE');
       expect(contactHtml).toContain('Dynamic Google Maps Arrival Calculator');
       expect(contactHtml).not.toMatch(HEBREW_RE);
+
+      // home-readouts & legal-pages SSR parity (#16)
+      const [enHeroSpotlight, enHomeReadouts, enExperiences, enLegalPages] = await Promise.all([
+        getServerNamespaceCopy('hero-spotlight', 'en'),
+        getServerNamespaceCopy('home-readouts', 'en'),
+        getServerNamespaceCopy('experiences', 'en'),
+        getServerNamespaceCopy('legal-pages', 'en'),
+      ]);
+      expect(JSON.stringify(enHomeReadouts)).not.toMatch(HEBREW_RE);
+      expect(JSON.stringify(enLegalPages)).not.toMatch(HEBREW_RE);
+      const homeHtml = renderInLanguage(
+        'en',
+        React.createElement(HomePageView, {
+          initialLanguage: 'en',
+          initialHeroSpotlightCopy: enHeroSpotlight,
+          initialHomeReadoutsCopy: enHomeReadouts,
+          initialWorldTrioModalCopy: enExperiences.modal,
+        })
+      );
+      expect(homeHtml).toContain(escapeHtml(enHomeReadouts.crewClubPromo.cta));
+      expect(homeHtml).toContain(escapeHtml(enHomeReadouts.readouts.timeline.phaseLabel));
+      expect(homeHtml).toContain(escapeHtml(enExperiences.modal.whatIsWorldTrio));
+      expect(homeHtml).not.toMatch(HEBREW_RE);
     } finally {
       setNamespaceFallbackForTests((namespace, language) => readNsJson(namespace, language) as never);
     }
@@ -1136,5 +1182,17 @@ describe('brand spelling consistency guard (SimDream / סימדרים)', () => {
 
     const rssXml = await (await getRssFeed()).text();
     assertUnifiedBrand(rssXml.split('<item>')[0]!, 'rss.xml channel header');
+
+    // Guard every generated i18n bundle & namespace JSON against spaced brand regressions (#16)
+    const i18nJsonFiles = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        return entry.isDirectory() ? i18nJsonFiles(full) : entry.name.endsWith('.json') ? [full] : [];
+      });
+    for (const file of i18nJsonFiles(path.join(REPO_ROOT, 'public', 'data', 'i18n'))) {
+      const rel = path.relative(REPO_ROOT, file);
+      const raw = readFileSync(file, 'utf8');
+      assertUnifiedBrand(raw, rel);
+    }
   });
 });

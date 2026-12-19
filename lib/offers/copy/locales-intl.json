@@ -1,8 +1,8 @@
 {
   "en": {
-    "heroEyebrow": "Sim Dream Tel Aviv • Flight Deck Privileges",
+    "heroEyebrow": "SimDream Tel Aviv • Flight Deck Privileges",
     "heroTitle": "Offers & Benefits",
-    "heroLead": "Every current Sim Dream benefit, in plain words: what you save, when it applies, and how each offer works.",
+    "heroLead": "Every current SimDream benefit, in plain words: what you save, when it applies, and how each offer works.",
     "jumpBirthday": "Birthday offer",
     "jumpMore": "More offers",
     "jumpTerms": "Fine print",
@@ -63,7 +63,7 @@
       "The date of birth is the Pilot in Command’s, the person who will fly. Entry to the simulator is from age {minAge}, and the pilot must have reached it by the flight date.",
       "The offer follows the flight date, not the booking date. Only flights inside your birthday window qualify, whenever you book them.",
       "The discount applies to the booking total, the flight and its add-ons. An offer does not hold a date: book early to choose your slot.",
-      "Sim Dream may change or end an offer at its discretion, as set out in the Terms. The calculator on this page runs in your browser: nothing you enter is stored or sent."
+      "SimDream may change or end an offer at its discretion, as set out in the Terms. The calculator on this page runs in your browser: nothing you enter is stored or sent."
     ],
     "termsLink": "Read the Terms",
     "ctaTitle": "Ready to take the Captain’s seat?",
@@ -71,9 +71,9 @@
     "ctaButton": "Book a flight"
   },
   "ru": {
-    "heroEyebrow": "Sim Dream Тель-Авив • Привилегии кабины",
+    "heroEyebrow": "SimDream Тель-Авив • Привилегии кабины",
     "heroTitle": "Акции и привилегии",
-    "heroLead": "Все актуальные предложения Sim Dream простыми словами: сколько вы экономите, когда действует каждое предложение и как оно работает.",
+    "heroLead": "Все актуальные предложения SimDream простыми словами: сколько вы экономите, когда действует каждое предложение и как оно работает.",
     "jumpBirthday": "Ко дню рождения",
     "jumpMore": "Другие предложения",
     "jumpTerms": "Условия",
@@ -134,7 +134,7 @@
       "Дата рождения — это дата командира воздушного судна, того, кто будет пилотировать. Вход в симулятор разрешен с {minAge} лет, и к дате полета пилоту должно исполниться столько лет.",
       "Предложение определяется датой полета, а не датой бронирования. Подходят только полеты внутри вашего окна дня рождения, когда бы вы их ни забронировали.",
       "Скидка действует на сумму бронирования: полет и дополнения. Предложение не удерживает дату: бронируйте заранее, чтобы выбрать удобное время.",
-      "Sim Dream может изменить или отменить предложение по своему усмотрению, как указано в правилах. Калькулятор на этой странице работает в вашем браузере: введенные данные не сохраняются и не отправляются."
+      "SimDream может изменить или отменить предложение по своему усмотрению, как указано в правилах. Калькулятор на этой странице работает в вашем браузере: введенные данные не сохраняются и не отправляются."
     ],
     "termsLink": "Читать правила",
     "ctaTitle": "Готовы занять кресло командира?",
@@ -142,9 +142,9 @@
     "ctaButton": "Забронировать полет"
   },
   "fr": {
-    "heroEyebrow": "Sim Dream Tel Aviv • Privilèges du cockpit",
+    "heroEyebrow": "SimDream Tel Aviv • Privilèges du cockpit",
     "heroTitle": "Offres et avantages",
-    "heroLead": "Tous les avantages Sim Dream en clair : combien vous économisez, quand chaque offre s’applique et comment elle fonctionne.",
+    "heroLead": "Tous les avantages SimDream en clair : combien vous économisez, quand chaque offre s’applique et comment elle fonctionne.",
     "jumpBirthday": "Offre anniversaire",
     "jumpMore": "Autres offres",
     "jumpTerms": "Conditions",
@@ -205,7 +205,7 @@
       "La date de naissance est celle du commandant de bord, la personne qui pilotera. L’accès au simulateur est possible dès {minAge} ans, âge à atteindre au plus tard à la date du vol.",
       "L’offre dépend de la date du vol, pas de la date de réservation. Seuls les vols situés dans votre fenêtre d’anniversaire sont éligibles, quel que soit le moment de la réservation.",
       "La remise s’applique au total de la réservation, vol et options compris. Une offre ne bloque pas de date : réservez tôt pour choisir votre créneau.",
-      "Sim Dream peut modifier ou mettre fin à une offre à sa discrétion, comme indiqué dans le règlement. Le calculateur de cette page fonctionne dans votre navigateur : rien de ce que vous saisissez n’est conservé ni envoyé."
+      "SimDream peut modifier ou mettre fin à une offre à sa discrétion, comme indiqué dans le règlement. Le calculateur de cette page fonctionne dans votre navigateur : rien de ce que vous saisissez n’est conservé ni envoyé."
     ],
     "termsLink": "Lire le règlement",
     "ctaTitle": "Prêt à prendre place côté commandant ?",
@@ -213,9 +213,9 @@
     "ctaButton": "Réserver un vol"
   },
   "ar": {
-    "heroEyebrow": "Sim Dream تل أبيب • مزايا قمرة القيادة",
+    "heroEyebrow": "SimDream تل أبيب • مزايا قمرة القيادة",
     "heroTitle": "العروض والمزايا",
-    "heroLead": "جميع مزايا Sim Dream الحالية بوضوح: قيمة التوفير، وموعد سريان كل عرض، وآلية الاستفادة منه.",
+    "heroLead": "جميع مزايا SimDream الحالية بوضوح: قيمة التوفير، وموعد سريان كل عرض، وآلية الاستفادة منه.",
     "jumpBirthday": "عرض عيد الميلاد",
     "jumpMore": "عروض أخرى",
     "jumpTerms": "الشروط",
@@ -276,7 +276,7 @@
       "تاريخ الميلاد هو تاريخ ميلاد قائد الطائرة، أي الشخص الذي سيقود الرحلة. الدخول إلى جهاز المحاكاة من عمر {minAge} سنوات، ويجب أن يبلغ الطيار هذا العمر بحلول تاريخ الرحلة.",
       "يعتمد العرض على تاريخ الرحلة لا على تاريخ الحجز. تنطبق فقط الرحلات الواقعة ضمن فترة عيد ميلادك، مهما كان وقت حجزها.",
       "ينطبق الخصم على إجمالي الحجز، أي الرحلة وإضافاتها. لا يحجز العرض موعدًا: احجز مبكرًا لتختار الوقت المناسب.",
-      "يجوز لـ Sim Dream تعديل أي عرض أو إنهاؤه وفق تقديرها، كما هو مبين في الشروط والأحكام. تعمل الحاسبة في هذه الصفحة داخل متصفحك: لا يُحفظ ولا يُرسل أي شيء تدخله."
+      "يجوز لـ SimDream تعديل أي عرض أو إنهاؤه وفق تقديرها، كما هو مبين في الشروط والأحكام. تعمل الحاسبة في هذه الصفحة داخل متصفحك: لا يُحفظ ولا يُرسل أي شيء تدخله."
     ],
     "termsLink": "اقرأ الشروط والأحكام",
     "ctaTitle": "هل أنت مستعد لمقعد القبطان؟",
@@ -284,9 +284,9 @@
     "ctaButton": "احجز رحلة"
   },
   "es": {
-    "heroEyebrow": "Sim Dream Tel Aviv • Ventajas de cabina",
+    "heroEyebrow": "SimDream Tel Aviv • Ventajas de cabina",
     "heroTitle": "Ofertas y ventajas",
-    "heroLead": "Todas las ventajas vigentes de Sim Dream, en palabras claras: cuánto ahorras, cuándo se aplica cada oferta y cómo funciona.",
+    "heroLead": "Todas las ventajas vigentes de SimDream, en palabras claras: cuánto ahorras, cuándo se aplica cada oferta y cómo funciona.",
     "jumpBirthday": "Oferta de cumpleaños",
     "jumpMore": "Más ofertas",
     "jumpTerms": "Condiciones",
@@ -347,7 +347,7 @@
       "La fecha de nacimiento es la del piloto al mando, la persona que volará. El acceso al simulador es a partir de {minAge} años, edad que el piloto debe tener en la fecha del vuelo.",
       "La oferta depende de la fecha del vuelo, no de la fecha de reserva. Solo aplican los vuelos dentro de tu ventana de cumpleaños, sea cual sea el momento en que reserves.",
       "El descuento se aplica al total de la reserva, vuelo y extras. Una oferta no reserva fecha: reserva con antelación para elegir tu horario.",
-      "Sim Dream puede modificar o terminar una oferta a su criterio, según indican los términos. La calculadora de esta página funciona en tu navegador: nada de lo que introduces se guarda ni se envía."
+      "SimDream puede modificar o terminar una oferta a su criterio, según indican los términos. La calculadora de esta página funciona en tu navegador: nada de lo que introduces se guarda ni se envía."
     ],
     "termsLink": "Leer los términos",
     "ctaTitle": "¿Listo para sentarte en el asiento del comandante?",
@@ -355,9 +355,9 @@
     "ctaButton": "Reservar un vuelo"
   },
   "de": {
-    "heroEyebrow": "Sim Dream Tel Aviv • Cockpit-Vorteile",
+    "heroEyebrow": "SimDream Tel Aviv • Cockpit-Vorteile",
     "heroTitle": "Angebote & Vorteile",
-    "heroLead": "Alle aktuellen Sim Dream-Vorteile klar erklärt: wie viel Sie sparen, wann jedes Angebot gilt und wie es funktioniert.",
+    "heroLead": "Alle aktuellen SimDream-Vorteile klar erklärt: wie viel Sie sparen, wann jedes Angebot gilt und wie es funktioniert.",
     "jumpBirthday": "Geburtstagsangebot",
     "jumpMore": "Weitere Angebote",
     "jumpTerms": "Bedingungen",
@@ -418,7 +418,7 @@
       "Maßgeblich ist das Geburtsdatum des Pilot in Command, also der Person, die fliegt. Zutritt zum Simulator ab {minAge} Jahren – dieses Alter muss am Flugtag erreicht sein.",
       "Das Angebot richtet sich nach dem Flugdatum, nicht nach dem Buchungsdatum. Nur Flüge innerhalb Ihres Geburtstagsfensters sind berechtigt, unabhängig vom Buchungstag.",
       "Der Rabatt gilt auf die Buchungssumme aus Flug und Extras. Ein Angebot reserviert keinen Termin: Buchen Sie frühzeitig Ihr Wunschfenster.",
-      "Sim Dream kann ein Angebot nach eigenem Ermessen gemäß den Nutzungsbedingungen ändern oder beenden. Der Rechner auf dieser Seite läuft lokal in Ihrem Browser."
+      "SimDream kann ein Angebot nach eigenem Ermessen gemäß den Nutzungsbedingungen ändern oder beenden. Der Rechner auf dieser Seite läuft lokal in Ihrem Browser."
     ],
     "termsLink": "Nutzungsbedingungen lesen",
     "ctaTitle": "Bereit für den Kapitänssitz?",

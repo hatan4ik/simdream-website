@@ -46,7 +46,7 @@ describe('extractPathLocale & BlogIndexView hero localization', () => {
   it.each<[string | null | undefined, Language | null]>([
     ['/en/blog', 'en'], ['/ru/blog', 'ru'], ['/he', 'he'], ['/fr/', 'fr'],
     ['/ar/pro', 'ar'], ['/es/experiences', 'es'], ['/de/blog', 'de'],
-    ['/blog', null], ['/post/en/slug', null], ['/english/blog', null],
+    ['/blog', null], ['/post/en/slug', 'en'], ['/post/ar/slug', 'ar'], ['/post/hebrew-slug', null], ['/english/blog', null],
     ['/pt/blog', null], ['', null], [null, null], [undefined, null],
   ])('extractPathLocale(%j) -> %j', (input, expected) => {
     expect(extractPathLocale(input)).toBe(expected);

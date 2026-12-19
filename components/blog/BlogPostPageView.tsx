@@ -12,16 +12,17 @@ import { getBlogAuthor } from '@/lib/data/blog-authors';
 import { BLOG_SEO_LANGS, isBlogSeoLang, resolveShortSlug } from '@/lib/data/blog-short-slugs';
 import {
   BLOG_BREADCRUMB_LABELS,
-  BLOG_LANGUAGE_LOCALES,
   buildBlogBreadcrumbJsonLd,
   buildBlogFaqJsonLd,
   buildBlogPostingJsonLd,
 } from '@/lib/seo/blog-structured-data';
 import { blogPostPath } from '@/lib/seo/site-routes';
 import { serializeJsonLd } from '@/lib/seo/structured-data';
+import { getLocalizedDateFormatter } from '@/lib/i18n/calendar-presentation';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { isSupportedLanguage } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { IntlText } from '@/components/ui/IntlText';
 import { BLOG_ARTICLE_UI_LABELS, getServiceHubLinksForCategory } from './blog-article-ui';
 import type { BlogCtaNamespaceCopy } from './blog-cta-he';
 import { BlogContentRenderer, extractBlogHeadings } from './BlogContentRenderer';
@@ -85,11 +86,8 @@ export function BlogPostPageView({ post, corpus, initialCtaCopy }: BlogPostPageV
     BLOG_CATEGORIES.find((c) => c.id === post.category) ?? BLOG_CATEGORIES[0]!;
   const categoryLabel = getBlogCategoryLabel(post.category, lang);
 
-  const locale = BLOG_LANGUAGE_LOCALES[seoLang];
-  const formattedDate = new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
+  const formattedDate = getLocalizedDateFormatter(lang, {
     month: 'long',
-    year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(post.datePublished));
 
@@ -180,7 +178,9 @@ export function BlogPostPageView({ post, corpus, initialCtaCopy }: BlogPostPageV
               <span className="text-slate-600">•</span>
               <span className="flex items-center gap-1.5 text-xs text-slate-400">
                 <Calendar className="w-3.5 h-3.5" />
-                <time dateTime={post.datePublished}>{formattedDate}</time>
+                <time dateTime={post.datePublished}>
+                  <IntlText>{formattedDate}</IntlText>
+                </time>
               </span>
             </div>
 
