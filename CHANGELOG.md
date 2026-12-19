@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.99.1](https://github.com/hatan4ik/simdream-website/compare/v1.99.0...v1.99.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **legal:** include full corporate entity & reg. 516651031 in privacy policy/rules (v2026-12-19.1) and record Staging 09:00-24:00 hours sync ([#822](https://github.com/hatan4ik/simdream-website/issues/822)) ([1e1b0e9](https://github.com/hatan4ik/simdream-website/commit/1e1b0e9001afa39947ff5691a655508155e8f9a0))
+
 ## [1.99.0](https://github.com/hatan4ik/simdream-website/compare/v1.98.0...v1.99.0) (2026-12-19)
 
 

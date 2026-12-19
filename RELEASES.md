@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.99.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.99.1) — 2026-12-19
+
+#### Bug Fixes
+
+- **legal:** include full corporate entity & reg. 516651031 in privacy policy/rules (v2026-12-19.1) and record Staging 09:00-24:00 hours sync (#822) (1e1b0e9)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.99.1).
+
 ### [v1.99.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.99.0) — 2026-12-19
 
 #### Features
