@@ -16,8 +16,16 @@ const nextConfig = {
     // hydrateRoot() never runs and all buttons remain unclickable.
     reactDebugChannel: false,
   },
-  // Do not advertise the framework (X-Powered-By: Next.js).
+  // Do not advertise the framework (X-Powered-By: Next.js) or ship browser source maps.
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
+  // Strip verbose console.log/debug/info calls from production bundles while preserving error/warn telemetry.
+  compiler: {
+    removeConsole:
+      process.env.NODE_ENV === 'production'
+        ? { exclude: ['error', 'warn'] }
+        : false,
+  },
   // Deduplicate zod into a single server copy in the OpenNext / Wix Worker bundle.
   serverExternalPackages: ['zod'],
   // Lets a test build go to a separate folder (NEXT_DIST_DIR) without disturbing .next.
