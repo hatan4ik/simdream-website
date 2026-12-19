@@ -13,7 +13,7 @@ const PRIVACY_ES: PrivacyBody = {
       title: 'Aspectos generales',
       clauses: [
         {
-          text: 'Sim Dream («la Empresa» o «nosotros») respeta la privacidad de los usuarios del sitio Simdream.co.il. Esta política se redacta conforme a la ley israelí de protección de la privacidad (5741-1981) y a su enmienda n.º 13. Su objetivo es explicar con transparencia qué información se recopila, cómo la usamos y cuáles son tus derechos.',
+          text: `${FACILITY_INFO.legalNameEn}, reg. n.º ${FACILITY_INFO.companyRegistrationNumber} («la Empresa» o «nosotros»), operadora de SimDream Israel, respeta la privacidad de los usuarios del sitio Simdream.co.il. Esta política se redacta conforme a la ley israelí de protección de la privacidad (5741-1981) y a su enmienda n.º 13. Su objetivo es explicar con transparencia qué información se recopila, cómo la usamos y cuáles son tus derechos.`,
         },
       ],
     },

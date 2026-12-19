@@ -79,7 +79,7 @@ Probes that never submit: `addons.mjs <date> <Sun-Tue date>` (are time-adding ad
 - **Coupon on a birthday price (active on SimDream-Staging via `SimDream Birthday Pricing v5.4.0`, `wix-apps/sim-dream-birthday-pricing/`, released 2026-12-19):** Plan-safe `extensions.ecomValidations` (`birthday-coupon-validation`, `validateInCart: true`) blocks Birthday/Loyalty/Gift Card/Flight Gift Certificate (`#747`) + promo coupon stacking, duplicate multi-booking loyalty `holdId` reuse (`#804`), `BRAVO15` on non-90m packages, and recreational promo coupons on PRO/Corporate sessions (with `pkg-assessment-prep-120 = ₪1,710` SPI parity), while keeping Pricing Plan benefits and Gift Cards as tender allowed. Ready for confirmation in the next QA round.
 - **Add-on minutes aligned on SimDream-Staging (fixed 2026-12-11):** Cold & Dark (`20 → 30` min, rev `2`) and Crosswind/IFR (`15 → 30` min, rev `2`) now match `lib/catalog/flight-catalog.ts` (`+30` min).
 - **Coupon under its minimum shows the wrong message (N6).**
-- **Published hours (09:00–24:00) differ from the Wix service hours that are sold.**
+- **Published hours (09:00–24:00) aligned on SimDream-Staging (fixed 2026-12-19):** Business default schedule and `SimDream Flight Operations` schedule updated via Calendar Events V3 to `09:00–24:00` Sun–Sat (`14/14` MASTER `WORKING_HOURS` events), matching `Nathanel S` and `FACILITY_INFO`.
 - **Subscriptions are blocked.** Wix asks for a member sign-in before any payment field appears.
 - **Flight Adventure order not completed.** The text reaches the cart note, but no order was placed to check the stored note.
 - **Human-check page.** It appeared on about 5 of 18 checkout loads; it is the main brake on a round.
