@@ -5,7 +5,11 @@ import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-s
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 import * as sendgrid from '@/lib/sendgrid';
-import type { GroundSchoolCheckoutCommand } from '@/lib/validation';
+import {
+  type GroundSchoolCheckoutCommand,
+  groundSchoolCheckoutSchema,
+  groundSchoolInquirySchema,
+} from '@/lib/validation';
 import { CheckoutError, createWixCartHostedCheckout } from '@/lib/wix/cart-v2-server';
 import { wixCatalogLineItem } from '@/lib/wix/cart-v2-shared';
 import {
@@ -113,6 +117,66 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
     expect(allCreateBodies[3]?.catalogItems[0]?.catalogReference.catalogItemId).toBe(WIX_GROUND_SCHOOL_PRODUCT_IDS.cpl);
     expect(allCreateBodies[4]?.catalogItems[0]?.catalogReference.catalogItemId).toBe('custom-ifr-product-id');
     expect(allCreateBodies[5]?.catalogItems[0]?.catalogReference.catalogItemId).toBe('custom-cpl-product-id');
+  });
+
+  it('wires FAA Private Pilot Oral Exam Prep (ppl-oral) checkout, env override, inquiry pathway tag, and Zod schemas', async () => {
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-id');
+    const router = mockCartRouter('cart-gs-oral', undefined, { checkoutUrl: 'https://checkout.wix.com/gs-oral' });
+
+    const oralDefaultProductId = wixGroundSchoolProductId('ppl-oral');
+    expect(oralDefaultProductId).toBe(WIX_GROUND_SCHOOL_PRODUCT_IDS['ppl-oral']);
+
+    expect(await createGroundSchoolWixCheckout(checkoutInput({ courseId: 'ppl-oral', pathway: 'faa', modality: 'in_person' }))).toEqual({
+      kind: 'wix',
+      url: 'https://checkout.wix.com/gs-oral?lang=he',
+      cartId: 'cart-gs-oral',
+      amountIls: 3_000,
+    });
+
+    const [createBody] = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { appId: string; catalogItemId: string }; quantity: number }> }>(
+      /\/ecom\/v2\/carts$/,
+      'POST'
+    );
+    expect(createBody.catalogItems).toEqual([
+      { catalogReference: { appId: WIX_STORES_APP_ID, catalogItemId: oralDefaultProductId }, quantity: 1 },
+    ]);
+
+    const [patchBody] = router.bodiesFor<{ cart: { note?: string } }>(/\/ecom\/v2\/carts\/cart-gs-oral$/, 'PATCH');
+    expect(patchBody.cart.note).toContain('course=ppl-oral/FAA-S-ACS-6C');
+    expect(patchBody.cart.note).toContain('6h / 3x2h');
+    expect(patchBody.cart.note).toContain('pathway=faa');
+    expect(patchBody.cart.note).toContain('modality=in_person');
+
+    vi.stubEnv('WIX_GROUND_SCHOOL_PPL_ORAL_PRODUCT_ID', 'custom-ppl-oral-product-id');
+    expect(wixGroundSchoolProductId('ppl-oral')).toBe('custom-ppl-oral-product-id');
+    await createGroundSchoolWixCheckout(checkoutInput({ courseId: 'ppl-oral' }));
+    const createBodies = router.bodiesFor<{ catalogItems: Array<{ catalogReference: { catalogItemId: string } }> }>(
+      /\/ecom\/v2\/carts$/,
+      'POST'
+    );
+    expect(createBodies[1]?.catalogItems[0]?.catalogReference.catalogItemId).toBe('custom-ppl-oral-product-id');
+
+    const inquiryRouter = createWixMockRouter({
+      routes: [
+        {
+          match: /\/form-submission-service\/v4\/submissions$/,
+          method: 'POST',
+          handle: { submission: { id: 'sub-oral-1', contactId: 'contact-oral-1' } },
+        },
+      ],
+    });
+    const inquiryRes = await submitGroundSchoolWixInquiry(inquiryInput({ courseId: 'ppl-oral', pathway: 'faa' }));
+    expect(inquiryRes).toMatchObject({ attempted: true, ok: true });
+    const [inquiryPayload] = inquiryRouter.bodiesFor<{ submission: { submissions: { pathway: string } } }>(
+      '/form-submission-service/v4/submissions',
+      'POST'
+    );
+    expect(inquiryPayload.submission.submissions.pathway).toBe('faa:PPL-ORAL (FAA-S-ACS-6C)');
+
+    expect(groundSchoolCheckoutSchema.safeParse(checkoutInput({ courseId: 'ppl-oral' })).success).toBe(true);
+    expect(groundSchoolCheckoutSchema.safeParse({ ...checkoutInput(), courseId: 'invalid-track' }).success).toBe(false);
+    expect(groundSchoolInquirySchema.safeParse({ ...inquiryInput({ courseId: 'ppl-oral' }), consent: true }).success).toBe(true);
+    expect(groundSchoolInquirySchema.safeParse({ ...inquiryInput(), courseId: 'invalid-track', consent: true }).success).toBe(false);
   });
 
   it('routes POST /api/ground-school/checkout and /inquiries for IFR/CPL and rejects invalid courseId (atpl) with 400', async () => {

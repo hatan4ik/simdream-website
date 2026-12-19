@@ -1,4 +1,4 @@
-import type { GroundSchoolCourseId } from '@/types';
+import type { GroundSchoolCourseId, GroundSchoolOfferingId } from '@/types';
 import type { GroundSchoolReferenceTier } from './materials';
 
 /**
@@ -20,6 +20,17 @@ interface GroundSchoolCourseMeta {
 }
 
 export const GROUND_SCHOOL_COURSE_IDS: readonly GroundSchoolCourseId[] = ['ppl', 'ifr', 'cpl'];
+export const GROUND_SCHOOL_OFFERING_IDS: readonly GroundSchoolOfferingId[] = ['ppl', 'ifr', 'cpl', 'ppl-oral'];
+
+export const GROUND_SCHOOL_ORAL_PREP = {
+  id: 'ppl-oral',
+  acsCode: 'FAA-S-ACS-6C',
+  sessionCount: 3,
+  hoursPerSession: 2,
+  totalHours: 6,
+  hourlyRateIls: 500,
+  tuitionIls: 3_000,
+} as const;
 
 export const GROUND_SCHOOL_COURSES: Readonly<Record<GroundSchoolCourseId, GroundSchoolCourseMeta>> = {
   ppl: {
@@ -50,6 +61,10 @@ export const GROUND_SCHOOL_COURSES: Readonly<Record<GroundSchoolCourseId, Ground
     tuitionIls: 3_600,
   },
 };
+
+export function getGroundSchoolOfferingTuitionIls(offeringId: GroundSchoolOfferingId): number {
+  return offeringId === 'ppl-oral' ? GROUND_SCHOOL_ORAL_PREP.tuitionIls : GROUND_SCHOOL_COURSES[offeringId].tuitionIls;
+}
 
 export const GROUND_SCHOOL_TUITION_ILS = GROUND_SCHOOL_COURSES.ppl.tuitionIls;
 export const GROUND_SCHOOL_DURATION_WEEKS = GROUND_SCHOOL_COURSES.ppl.durationWeeks;

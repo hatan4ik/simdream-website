@@ -36,14 +36,14 @@ The command performs no write: it does not publish a service or plan, create a c
 
 ## 3. Configuration ownership
 
-Copy the names below into the appropriate deployment environment only. Values are intentionally not stored in the repository; see [`.env.example`](../../.env.example) (**52 vars**, authoritative inventory) for the complete list and comments.
+Copy the names below into the appropriate deployment environment only. Values are intentionally not stored in the repository; see [`.env.example`](../../.env.example) (**53 vars**, authoritative inventory) for the complete list and comments.
 
 | Variable or setting | Owner | Purpose |
 | --- | --- | --- |
 | `NEXT_PUBLIC_WIX_CLIENT_ID` | Headless client configuration / frontend environment | Public Wix OAuth client identifier for anonymous visitor calls. |
 | `WIX_SITE_ID` | Frontend environment | Informational identifier for the dedicated **SimDream-Staging** Headless site (`317b0c6d-6608-499a-bb3c-b1c37650e460`). |
 | `WIX_SERVICE_ID_GRAND_120` (and optional `NEXT_PUBLIC_WIX_SERVICE_ID_GRAND_120`) | Trusted server / frontend environment | Optional override for the 120m `pkg-grand-120` Wix Bookings service UUID (already mapped for SimDream-Staging in `lib/wix/catalog.ts`). |
-| `WIX_GROUND_SCHOOL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_IFR_PRODUCT_ID`, `WIX_GROUND_SCHOOL_CPL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_FORM_ID` | Trusted server environment | Optional overrides for the Ground School PPL/IFR/CPL Wix Stores course product UUIDs (Cart V2 checkout, `#753`) and Wix Form Submissions V4 form ID (CRM inquiries; defaults map to SimDream-Staging in `lib/wix/catalog.ts`). |
+| `WIX_GROUND_SCHOOL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_IFR_PRODUCT_ID`, `WIX_GROUND_SCHOOL_CPL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_PPL_ORAL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_FORM_ID` | Trusted server environment | Optional overrides for the Ground School PPL/IFR/CPL and FAA PPL Oral Exam Prep (`ppl-oral`, 6h · ₪3,000) Wix Stores product UUIDs (Cart V2 checkout, `#753`) and Wix Form Submissions V4 form ID (CRM inquiries; defaults map to SimDream-Staging in `lib/wix/catalog.ts`). |
 | `WIX_PLAN_ID_FOUNDATIONS_5X60` | Trusted server environment | Immutable Wix plan ID for Flight Foundations. |
 | `WIX_PLAN_ID_ADVANCED_5X90` | Trusted server environment | Immutable Wix plan ID for Advanced Captain. |
 | `WIX_PLAN_ID_ATPL_10X60` | Trusted server environment | Immutable Wix plan ID for ATPL Concepts. |

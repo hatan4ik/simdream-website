@@ -1,6 +1,7 @@
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { SubscriptionPassId } from '@/lib/data/subscription-passes';
-import type { GroundSchoolCourseId } from '@/types';
+import { GROUND_SCHOOL_OFFERING_IDS } from '@/lib/ground-school/constants';
+import type { GroundSchoolOfferingId } from '@/types';
 
 /**
  * SimDream package id → Wix Bookings service id on the dedicated
@@ -223,21 +224,23 @@ export function giftCertificatePackageIdForWixProduct(productId: string): string
  * Overridable via server environment variables for production cutover.
  */
 export const WIX_GROUND_SCHOOL_PRODUCT_ID = 'a71327ea-74db-4e7d-951c-f8576768e80a'; // gitleaks:allow public Wix Stores product UUID
-export const WIX_GROUND_SCHOOL_PRODUCT_IDS: Readonly<Record<GroundSchoolCourseId, string>> = {
+export const WIX_GROUND_SCHOOL_PRODUCT_IDS: Readonly<Record<GroundSchoolOfferingId, string>> = {
   ppl: WIX_GROUND_SCHOOL_PRODUCT_ID,
   ifr: '1177cfd8-74e1-4a69-9285-e1cb33de91df', // gitleaks:allow public Wix Stores product UUID
   cpl: '09f4d364-d59c-498b-b2e2-4257f4dfd7d3', // gitleaks:allow public Wix Stores product UUID
+  'ppl-oral': 'e3aa3f63-9d15-449d-bce1-93528450f12f', // gitleaks:allow public Wix Stores product UUID
 };
 export const WIX_GROUND_SCHOOL_FORM_ID = 'c1b13c13-6b3f-4c55-81a2-7801c0d44b11';
 export const WIX_GROUND_SCHOOL_CONTACT_LABEL = 'Ground School';
 
-const GROUND_SCHOOL_PRODUCT_ENV_KEYS: Readonly<Record<GroundSchoolCourseId, string>> = {
+const GROUND_SCHOOL_PRODUCT_ENV_KEYS: Readonly<Record<GroundSchoolOfferingId, string>> = {
   ppl: 'WIX_GROUND_SCHOOL_PRODUCT_ID',
   ifr: 'WIX_GROUND_SCHOOL_IFR_PRODUCT_ID',
   cpl: 'WIX_GROUND_SCHOOL_CPL_PRODUCT_ID',
+  'ppl-oral': 'WIX_GROUND_SCHOOL_PPL_ORAL_PRODUCT_ID',
 };
 
-export function wixGroundSchoolProductId(courseId: GroundSchoolCourseId = 'ppl'): string {
+export function wixGroundSchoolProductId(courseId: GroundSchoolOfferingId = 'ppl'): string {
   const envKey = GROUND_SCHOOL_PRODUCT_ENV_KEYS[courseId];
   return process.env[envKey]?.trim() || WIX_GROUND_SCHOOL_PRODUCT_IDS[courseId];
 }
@@ -245,7 +248,7 @@ export function wixGroundSchoolProductId(courseId: GroundSchoolCourseId = 'ppl')
 export function isWixGroundSchoolProductId(id: string | undefined | null): boolean {
   const trimmed = id?.trim();
   if (!trimmed) return false;
-  return (['ppl', 'ifr', 'cpl'] as const).some((c) => wixGroundSchoolProductId(c) === trimmed);
+  return GROUND_SCHOOL_OFFERING_IDS.some((c) => wixGroundSchoolProductId(c) === trimmed);
 }
 
 export function wixGroundSchoolFormId(): string {

@@ -2,8 +2,12 @@ import 'server-only';
 
 import { z } from 'zod';
 import { buildWixConsentNote } from '@/lib/booking/client/wix-consent-note';
-import { GROUND_SCHOOL_COURSES } from '@/lib/ground-school/constants';
-import type { GroundSchoolCourseId } from '@/types';
+import {
+  GROUND_SCHOOL_COURSES,
+  GROUND_SCHOOL_ORAL_PREP,
+  getGroundSchoolOfferingTuitionIls,
+} from '@/lib/ground-school/constants';
+import type { GroundSchoolOfferingId } from '@/types';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import type { GroundSchoolCheckoutCommand } from '@/lib/validation';
 import { createWixCartHostedCheckout } from './cart-v2-server';
@@ -34,7 +38,7 @@ const formSubmissionResponseSchema = z
   .loose();
 
 interface GroundSchoolWixInquiryInput {
-  courseId?: GroundSchoolCourseId;
+  courseId?: GroundSchoolOfferingId;
   fullName: string;
   email: string;
   phone: string;
@@ -64,7 +68,11 @@ function buildSubmissionPayload(input: GroundSchoolWixInquiryInput) {
     firstName: 'SimDream',
   };
   const phone = normalizeWixPhone(input.phone) ?? input.phone.trim();
-  const courseTag = input.courseId ? `${input.courseId.toUpperCase()} (${GROUND_SCHOOL_COURSES[input.courseId].examCode})` : null;
+  const courseTag = input.courseId
+    ? input.courseId === 'ppl-oral'
+      ? `PPL-ORAL (${GROUND_SCHOOL_ORAL_PREP.acsCode})`
+      : `${input.courseId.toUpperCase()} (${GROUND_SCHOOL_COURSES[input.courseId].examCode})`
+    : null;
   const submissions: Record<string, string> = {
     first_name: name.firstName,
     email: input.email.trim(),
@@ -156,19 +164,23 @@ interface GroundSchoolCheckoutResult {
 export async function createGroundSchoolWixCheckout(
   input: GroundSchoolCheckoutCommand
 ): Promise<GroundSchoolCheckoutResult> {
-  const course = GROUND_SCHOOL_COURSES[input.courseId ?? 'ppl'];
+  const offeringId: GroundSchoolOfferingId = input.courseId ?? 'ppl';
   const consentNote = buildWixConsentNote({
     language: input.consent.language,
     confirmedAtIso: input.consent.acceptedAt,
     birthday: null,
   });
-  const cartNote = `${consentNote} | Ground School (${course.durationWeeks}w/${course.academicHours}h) | course=${course.id}/${course.examCode} | pathway=${input.pathway} | modality=${input.modality}`.slice(
+  const offeringMeta =
+    offeringId === 'ppl-oral'
+      ? `Ground School Oral Prep (${GROUND_SCHOOL_ORAL_PREP.totalHours}h / ${GROUND_SCHOOL_ORAL_PREP.sessionCount}x${GROUND_SCHOOL_ORAL_PREP.hoursPerSession}h) | course=${GROUND_SCHOOL_ORAL_PREP.id}/${GROUND_SCHOOL_ORAL_PREP.acsCode}`
+      : `Ground School (${GROUND_SCHOOL_COURSES[offeringId].durationWeeks}w/${GROUND_SCHOOL_COURSES[offeringId].academicHours}h) | course=${offeringId}/${GROUND_SCHOOL_COURSES[offeringId].examCode}`;
+  const cartNote = `${consentNote} | ${offeringMeta} | pathway=${input.pathway} | modality=${input.modality}`.slice(
     0,
     1_000
   );
 
   const { cartId, url } = await createWixCartHostedCheckout({
-    catalogItems: [wixCatalogLineItem(WIX_STORES_APP_ID, wixGroundSchoolProductId(course.id))],
+    catalogItems: [wixCatalogLineItem(WIX_STORES_APP_ID, wixGroundSchoolProductId(offeringId))],
     customer: {
       fullName: input.fullName,
       email: input.email,
@@ -188,6 +200,6 @@ export async function createGroundSchoolWixCheckout(
     kind: 'wix',
     url,
     cartId,
-    amountIls: course.tuitionIls,
+    amountIls: getGroundSchoolOfferingTuitionIls(offeringId),
   };
 }

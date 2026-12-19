@@ -218,6 +218,7 @@ export interface CorporateInquiry {
 
 /** A request for cohort details; it is intentionally not a paid enrollment. */
 export type GroundSchoolCourseId = 'ppl' | 'ifr' | 'cpl';
+export type GroundSchoolOfferingId = GroundSchoolCourseId | 'ppl-oral';
 export type GroundSchoolPathway = 'faa' | 'easa' | 'exploring';
 export type GroundSchoolModality = 'online' | 'in_person' | 'hybrid';
 export type GroundSchoolInquiryStatus = 'new' | 'contacted' | 'enrolled' | 'closed';

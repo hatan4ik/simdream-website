@@ -498,10 +498,11 @@ describe('Wix order lookup adapter, SSR ReviewStep & 7-locale copy hygiene', () 
       isWixGroundSchoolProductId(wixGroundSchoolProductId('ppl')),
       isWixGroundSchoolProductId(wixGroundSchoolProductId('ifr')),
       isWixGroundSchoolProductId(wixGroundSchoolProductId('cpl')),
+      isWixGroundSchoolProductId(wixGroundSchoolProductId('ppl-oral')),
       isWixGroundSchoolProductId(''),
       isWixGroundSchoolProductId(undefined),
       isWixGroundSchoolProductId('unrelated-product-id'),
-    ]).toEqual([true, true, true, false, false, false]);
+    ]).toEqual([true, true, true, true, false, false, false]);
 
     vi.spyOn(managedAppAuth, 'getManagedWixAppCredentials').mockReturnValue(null);
     expect(await wixOrderLookup.lookupWixOrderForRefund('#10042', '2026-12-01', 'buyer@example.com')).toEqual({ status: 'unavailable' });
@@ -531,7 +532,7 @@ describe('Wix order lookup adapter, SSR ReviewStep & 7-locale copy hygiene', () 
     expect((await lookupWithOrder({ number: '10100', balanceSummary: { paid: { amount: '1200' }, refunded: { amount: '0' } }, lineItems: [{ catalogReference: { catalogItemId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-grand-120'] } }] })).result).toMatchObject({ status: 'matched', paidIls: 1200, detectedProductKind: 'voucher' });
     expect((await lookupWithOrder({ number: '10108', balanceSummary: { paid: { amount: '850' }, refunded: { amount: '0' } }, lineItems: [{ productName: { original: 'SimDream Flight Gift Certificate (90m)' } }] })).result).toMatchObject({ status: 'matched', paidIls: 850, detectedProductKind: 'voucher' });
     expect((await lookupWithOrder({ number: '10101', balanceSummary: undefined, priceSummary: { total: { amount: 2565 } }, lineItems: [{ subscriptionInfo: { cycle: '12m' } }] })).result).toMatchObject({ status: 'matched', paidIls: 2565, detectedProductKind: 'subscription' });
-    for (const [orderNum, courseId, amount] of [['10102', 'ppl', 5400], ['10109', 'ifr', 4500], ['10110', 'cpl', 3600]] as const) {
+    for (const [orderNum, courseId, amount] of [['10102', 'ppl', 5400], ['10109', 'ifr', 4500], ['10110', 'cpl', 3600], ['10111', 'ppl-oral', 3000]] as const) {
       expect((await lookupWithOrder({ number: orderNum, balanceSummary: { paid: { amount: String(amount) }, refunded: { amount: '0' } }, lineItems: [{ catalogReference: { catalogItemId: wixGroundSchoolProductId(courseId) } }] })).result).toMatchObject({ status: 'matched', paidIls: amount, detectedProductKind: 'pro_flight' });
     }
 

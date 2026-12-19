@@ -7,13 +7,16 @@
  * `useNamespaceCopy` + `GROUND_SCHOOL_COPY_HE` so the 6 non-Hebrew locales stay out
  * of `.wix-worker/worker.js`.
  */
-export type { GroundSchoolCourseId, GroundSchoolModality, GroundSchoolPathway } from '@/types';
+export type { GroundSchoolCourseId, GroundSchoolModality, GroundSchoolOfferingId, GroundSchoolPathway } from '@/types';
 export {
   GROUND_SCHOOL_ACADEMIC_HOURS,
   GROUND_SCHOOL_COURSES,
   GROUND_SCHOOL_DURATION_WEEKS,
   GROUND_SCHOOL_INSTRUCTOR,
+  GROUND_SCHOOL_OFFERING_IDS,
+  GROUND_SCHOOL_ORAL_PREP,
   GROUND_SCHOOL_TUITION_ILS,
+  getGroundSchoolOfferingTuitionIls,
 } from '@/lib/ground-school/constants';
 export {
   GROUND_SCHOOL_CURRICULA,
