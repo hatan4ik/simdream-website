@@ -2,9 +2,9 @@
 // explore: stops at the first hosted page and reports. pay: contact + gift card only; nothing is entered unless it is the owner's contact or a gift card.
 import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
-const BASE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { STAGING_ORIGIN as BASE } from './oracle.mjs';
 const [passId, mode = 'explore', giftFile] = process.argv.slice(2);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CONTACT = JSON.parse(readFileSync('/secrets/contact.json', 'utf8'));
 const GIFT = giftFile && existsSync(`/secrets/${giftFile}`) ? readFileSync(`/secrets/${giftFile}`, 'utf8').trim() : null;
 const mask = (t) => { let o = t; for (const v of [GIFT, CONTACT.email, CONTACT.phone, CONTACT.name]) if (v) o = o.split(v).join('***'); return o; };

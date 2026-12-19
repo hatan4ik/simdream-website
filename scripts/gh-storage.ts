@@ -14,6 +14,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import {
   artifactFamily,
@@ -28,7 +29,6 @@ import {
 const API = 'https://api.github.com';
 const PAGE = 100;
 const MAX_PAGES = 100;
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const gh = (args: string[]) => execFileSync('gh', args, { encoding: 'utf8' }).trim();
 
 class GitHub {

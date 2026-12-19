@@ -39,7 +39,6 @@ export {
 export {
   describeEvaluation,
   formatInstantInIsrael,
-  formatRefundIls,
   formatSessionDate,
   type PanelTone,
 } from './presenter';

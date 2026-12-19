@@ -1,5 +1,6 @@
 // Independent oracle written from the stated business rules. Does NOT import app code.
 import { readFileSync } from 'node:fs';
+export const STAGING_ORIGIN = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
 export const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 export const hm = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
 export function toHm(v) {

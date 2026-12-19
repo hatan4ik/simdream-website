@@ -2,6 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { sha256Hex } from '@/lib/security/web-crypto';
 import {
   WELCOME_JUMPSEAT_MIN_ORDER_ILS, WINGMAN_ANNUAL_CAP, WINGMAN_FRIEND_PROMO_ILS,
   WINGMAN_REFERRAL_MIN_DURATION_MINUTES, WINGMAN_REFERRER_GIFTCARD_ILS, WINGMAN_SETTLEMENT_DELAY_HOURS,
@@ -30,7 +31,7 @@ import {
   buildReferralPhoneQueryCandidates, canonicalizeReferralEmail, canonicalPhoneDigits,
   createWixWingmanCoupon, extractReferrerContactId, fetchWixReferralContact,
   isIneligibleReferralOrderStatus, meetsWingmanMinFlightDuration, phoneDigitVariants, resolveReferralOrderBookings,
-  resolveReferralOrderCompletionMs, searchUsedWingmanPaidOrders, sha256Hex12, type ParsedWixContact, type ResolvedReferralBooking,
+  resolveReferralOrderCompletionMs, searchUsedWingmanPaidOrders, type ParsedWixContact, type ResolvedReferralBooking,
 } from './loyalty-referral-wix';
 import { buyerMatchesReferrerContact, hasBuyerPriorConfirmedBooking } from './loyalty-referral-settlement-guard';
 import { recordWingmanClaimTraceability, recordWingmanPayoutTraceability } from './promo-traceability-orders';
@@ -207,9 +208,9 @@ export async function claimWingmanFriendCoupon(input: {
   } catch { throw new WingmanReferralError('upstream', 503, 'Could not verify pilot flight history.'); }
   if (hasPriorBooking) throw new WingmanReferralError('existing-customer', 409);
 
-  const emailTag = await sha256Hex12(canonicalFriendEmail);
+  const emailTag = await sha256Hex(canonicalFriendEmail, 12);
   const canonicalPhone = canonicalPhoneDigits(input.friendPhone);
-  const phoneTag = canonicalPhone ? await sha256Hex12(canonicalPhone) : '';
+  const phoneTag = canonicalPhone ? await sha256Hex(canonicalPhone, 12) : '';
   const legacyCode = `WINGMAN-${emailTag.slice(0, 8).toUpperCase()}`;
   const hmacSecret = input.secret?.trim() || getWixLoyaltyReferralSecret() || getManagedWixAppCredentials()?.clientSecret;
   const code = hmacSecret ? await deriveWingmanCouponCode(canonicalFriendEmail, hmacSecret) : legacyCode;

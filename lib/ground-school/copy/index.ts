@@ -1,4 +1,4 @@
-import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
+import type { LocalizedRecord } from '@/lib/i18n/translations';
 import { GROUND_SCHOOL_COPY_AR } from './ar';
 import { GROUND_SCHOOL_COPY_DE } from './de';
 import { GROUND_SCHOOL_COPY_EN } from './en';
@@ -19,7 +19,3 @@ export const GROUND_SCHOOL_COPY: LocalizedRecord<GroundSchoolCopy> = {
   es: GROUND_SCHOOL_COPY_ES,
   de: GROUND_SCHOOL_COPY_DE,
 };
-
-export function groundSchoolCopy(language: Language): GroundSchoolCopy {
-  return GROUND_SCHOOL_COPY[language] ?? GROUND_SCHOOL_COPY.en;
-}

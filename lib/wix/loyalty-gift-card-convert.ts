@@ -11,8 +11,8 @@ import {
   sendWixGiftCardEmail,
 } from './gift-cards-v1';
 import { adjustWixLoyaltyPoints, ensureWixLoyaltyAccountRevision, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, WixLoyaltyUpstreamError } from './loyalty';
+import { sha256Hex } from '@/lib/security/web-crypto';
 import { WixLoyaltyInsufficientBalanceError } from './loyalty-coupon-convert';
-import { sha256Hex12 } from './loyalty-referral-wix';
 import { WixUpstreamError } from './managed-app-auth';
 import { maskGiftCardCode, upsertPromoLedgerEntry } from './promo-traceability-ledger';
 import { parseNonNegativeIls } from './schemas';
@@ -59,7 +59,7 @@ export interface MemberGiftCardRecord {
 const onGiftCardConversionError = (status: number, message: string) => new WixGiftCardConversionError(message, status);
 
 async function giftCardIdempotencyTag(reqKey: string): Promise<string> {
-  return `[gc-conv:${await sha256Hex12(reqKey)}]`;
+  return `[gc-conv:${await sha256Hex(reqKey, 12)}]`;
 }
 
 /** Atomically converts 2,200 Flight Points into a never-expiring ₪200 Wix Friend Gift Card (unlimited conversions). */

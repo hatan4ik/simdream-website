@@ -1,7 +1,8 @@
 // Read-only: asks the site's own "check balance" drawer on /gifts about each gift card. Codes never printed.
 import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
-const SITE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { STAGING_ORIGIN as SITE } from './oracle.mjs';
 const rd = (f) => (existsSync(f) ? readFileSync(f, 'utf8').trim() : null);
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 const cards = [
@@ -37,7 +38,7 @@ for (const [label, code] of cards) {
     out.push({ label, result: 'failed: ' + String(e.message).split(code).join('***').slice(0, 160), title: await page.title().catch(() => '?') });
   }
   await ctx.close();
-  await new Promise((r) => setTimeout(r, 25000));
+  await sleep(25000);
 }
 await browser.close();
 mkdirSync('/out/raw', { recursive: true });

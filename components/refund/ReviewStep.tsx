@@ -2,11 +2,11 @@ import React from 'react';
 import Link from 'next/link';
 import {
   REFUND_POLICY,
-  formatRefundIls,
   formatSessionDate,
   hasSessionFields,
   type RefundCopy,
 } from '@/lib/refund';
+import { formatIls } from '@/lib/utils';
 import { HoneypotField } from '@/components/ui/HoneypotField';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import type { Language } from '@/lib/i18n/translations';
@@ -89,7 +89,7 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
               formatDurationOptionNodes(
                 copy.order.subscription.durationOption,
                 values.subscriptionMinutes,
-                formatRefundIls(subRateIls)
+                formatIls(subRateIls)
               )
             ) : (
               <bdi dir="ltr">{values.subscriptionMinutes}</bdi>
@@ -107,7 +107,7 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
         {netRefund !== undefined && (
           <Row label={copy.review.summary.estimatedRefund}>
             <bdi dir="ltr" className="font-mono font-semibold">
-              {formatRefundIls(netRefund)}
+              {formatIls(netRefund)}
             </bdi>
           </Row>
         )}

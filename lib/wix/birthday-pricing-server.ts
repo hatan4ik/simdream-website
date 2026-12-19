@@ -128,15 +128,9 @@ export interface WixPricingProviderBooking {
   contactDetails?: WixPricingContactDetails;
 }
 
-export type WixPricingIdentityVerifier = (
-  contactDetails: WixPricingContactDetails,
-  identityKeys: readonly string[]
-) => boolean | Promise<boolean>;
-
 export interface WixPricingCalculationOptions {
   config?: WixBirthdayPricingProviderConfig | null;
   now?: Date;
-  verifyIdentity?: WixPricingIdentityVerifier;
 }
 
 /** Every refusal; the route answers each with the same 400, so Wix cannot price the booking. */
@@ -310,9 +304,7 @@ export async function calculateWixBookingPrice(
   const contactDetails = booking.contactDetails;
   const matched =
     identityKeys && identityKeys.length > 0 && contactDetails
-      ? options.verifyIdentity
-        ? await options.verifyIdentity(contactDetails, identityKeys)
-        : await contactMatchesIdentityKeys(contactDetails, identityKeys, config.claimSecret)
+      ? await contactMatchesIdentityKeys(contactDetails, identityKeys, config.claimSecret)
       : false;
   if (!matched) return standardPriceDecision(basePriceIls, claim.promoKind);
 

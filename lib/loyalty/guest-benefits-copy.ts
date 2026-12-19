@@ -1,4 +1,4 @@
-import type { LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
+import type { LocalizedRecord } from '@/lib/i18n/languages';
 
 export type GuestLoyaltyBenefitKind = 'points' | 'vouchers' | 'rank_perks';
 
@@ -14,8 +14,6 @@ export interface GuestBenefitsCopy {
   signingInLabel: string;
   existingCustomerSignInCta: string;
 }
-
-const BENEFIT_KIND_ORDER: readonly GuestLoyaltyBenefitKind[] = ['points', 'vouchers', 'rank_perks'];
 
 export const GUEST_BENEFITS_COPY: LocalizedRecord<GuestBenefitsCopy> = {
   en: {
@@ -124,19 +122,3 @@ export const GUEST_BENEFITS_COPY: LocalizedRecord<GuestBenefitsCopy> = {
     existingCustomerSignInCta: 'Bei Ihrem Crew-Club-Konto anmelden',
   },
 };
-
-export function getGuestBenefitsCopy(language: SupportedLanguage): GuestBenefitsCopy {
-  return GUEST_BENEFITS_COPY[language] ?? GUEST_BENEFITS_COPY.en;
-}
-
-export function formatGuestBenefitKinds(
-  benefitKinds: readonly GuestLoyaltyBenefitKind[],
-  copy: GuestBenefitsCopy
-): string {
-  const unique = BENEFIT_KIND_ORDER.filter((kind) => benefitKinds.includes(kind));
-  const labels = unique.map((kind) => copy.kinds[kind]);
-  if (labels.length === 0) return '';
-  if (labels.length === 1) return labels[0];
-  if (labels.length === 2) return `${labels[0]}${copy.listLastSeparator}${labels[1]}`;
-  return `${labels.slice(0, -1).join(copy.listSeparator)}${copy.listLastSeparator}${labels[labels.length - 1]}`;
-}

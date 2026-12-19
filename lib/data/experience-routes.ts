@@ -1727,8 +1727,3 @@ export const ADVENTURES: Adventure[] = [
 export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = Object.fromEntries(
   LANGUAGES.map(({ code }) => [code, hydrateExperienceRoutesCopy(EXPERIENCE_ROUTES_SECTION_TEMPLATES[code])])
 ) as LocalizedRecord<ExperienceRoutesCopy>;
-
-/** Only non-priced World Trios can be requested for captain confirmation at checkout. */
-export function findOnRequestWorldRoute(id: string | undefined): WorldRoute | undefined {
-  return WORLD_ROUTES.find((route) => route.id === id && !route.addonId);
-}

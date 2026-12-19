@@ -6,7 +6,8 @@ import { STOREFRONT_ADDON_COPY } from '@/components/scheduler/storefront-copy';
 import { resolveAddonToggle } from '@/lib/booking/client/addon-selection';
 import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { getLocalizedAddons, type Language } from '@/lib/i18n/translations';
+import type { Language } from '@/lib/i18n/translations';
+import { getLocalizedAddons } from './_support/i18n-helpers';
 import {
   CBT_THERAPIST_ADDON_ID,
   calculateMissionManifest,

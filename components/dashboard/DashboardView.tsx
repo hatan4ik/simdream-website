@@ -19,7 +19,7 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import { getLocalizedDateFormatter } from '@/lib/i18n/calendar-presentation';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
-import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
+import { DASHBOARD_VOUCHERS_COPY_HE } from '@/lib/loyalty/dashboard-vouchers-he';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import {
@@ -98,21 +98,12 @@ function bookingStatusVariant(booking: Booking): 'sky' | 'amber' | 'emerald' | '
   return 'sky';
 }
 
-interface DashboardViewProps {
-  initialLanguage?: Language;
-  initialVouchersCopy?: DashboardVouchersCopy;
-}
-
-export function DashboardView({ initialLanguage, initialVouchersCopy }: DashboardViewProps = {}) {
+export function DashboardView() {
   const { user, isLoading: authLoading } = useAuth();
   const { t, language, localizedPackages } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = t.member.dashboard;
-  const listCopy = useNamespaceCopy(
-    'dashboard-vouchers',
-    initialVouchersCopy ? (initialLanguage ?? 'he') : 'he',
-    initialVouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
-  );
+  const listCopy = useNamespaceCopy('dashboard-vouchers', 'he', DASHBOARD_VOUCHERS_COPY_HE);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<DashboardErrorKey | null>(null);

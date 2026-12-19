@@ -41,9 +41,7 @@ import {
   calculateFlightCreditsEarn,
   calculateMaxRedeemableIls,
   calculatePlanOrderCreditsEarn,
-  getCrewClubCopy,
   getCrewClubNavLabel,
-  getCrewClubPromoCopy,
   isUpgradeEligibleForSelection,
   isWithinCurrencyWindow,
   parseWixTierRankName,
@@ -51,8 +49,8 @@ import {
   resolveCrewRank,
   resolveWixPointsTierRank,
 } from '@/lib/loyalty';
-import { DASHBOARD_VOUCHERS_COPY, getDashboardVouchersCopy, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
-import { POINTS_GUIDE_COPY, getPointsGuideCopy, type PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import { DASHBOARD_VOUCHERS_COPY, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { POINTS_GUIDE_COPY, type PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import {
   ALL_LANGUAGES as LOCALES,
   ARABIC_RE as ARABIC_SCRIPT,
@@ -269,10 +267,10 @@ describe('Crew Club 7-locale copy parity, RTL hygiene & fact-lock', () => {
     const enGuideKeys = Object.keys(enGuide).sort() as Array<keyof PointsGuideCopy>;
 
     for (const lang of LOCALES) {
-      const page = getCrewClubCopy(lang);
-      const promo = getCrewClubPromoCopy(lang);
-      const vouchers = getDashboardVouchersCopy(lang);
-      const guide = getPointsGuideCopy(lang);
+      const page = CREW_CLUB_COPY[lang];
+      const promo = CREW_CLUB_PROMO_COPY[lang];
+      const vouchers = DASHBOARD_VOUCHERS_COPY[lang];
+      const guide = POINTS_GUIDE_COPY[lang];
       expect(getCrewClubNavLabel(lang).trim().length).toBeGreaterThan(0);
       expect(page.earnExamples).toHaveLength(4);
       expect(page.ranks.map((r) => r.id)).toEqual(CREW_RANKS.map((r) => r.id));
@@ -302,7 +300,6 @@ describe('Crew Club 7-locale copy parity, RTL hygiene & fact-lock', () => {
       ];
       expect(allLeaves.filter(([, text]) => text.trim() === '')).toEqual([]);
     }
-    expect(getPointsGuideCopy('xx' as Language)).toBe(POINTS_GUIDE_COPY.en);
   });
 
   it.each(LOCALES)('keeps %s copy free of foreign scripts, forbidden claims, and anti-slop errors', (lang) => {

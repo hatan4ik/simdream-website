@@ -14,23 +14,26 @@ import type { NamespaceCopyMap } from './namespace-registry';
  * registries out of this module removes ~490 KiB of copy from `.wix-worker/worker.js`
  * while preserving genuine 7-locale SSR first paint.
  */
-type ServerCopyNamespace =
-  | 'pro'
-  | 'subscriptions'
-  | 'subscription-passes'
-  | 'about'
-  | 'fear-of-flying'
-  | 'experiences'
-  | 'hero-spotlight'
-  | 'ground-school'
-  | 'crew-club'
-  | 'points-guide'
-  | 'offers'
-  | 'contact'
-  | 'legal-consent'
-  | 'booking-scheduler'
-  | 'page-faqs'
-  | 'blog-cta';
+export const SSR_COPY_NAMESPACES = [
+  'pro',
+  'subscriptions',
+  'subscription-passes',
+  'about',
+  'fear-of-flying',
+  'experiences',
+  'hero-spotlight',
+  'ground-school',
+  'crew-club',
+  'points-guide',
+  'offers',
+  'contact',
+  'legal-consent',
+  'booking-scheduler',
+  'page-faqs',
+  'blog-cta',
+] as const;
+
+type ServerCopyNamespace = (typeof SSR_COPY_NAMESPACES)[number];
 
 // Capture the repo-relative static namespace root once at module load.
 const PUBLIC_NAMESPACE_DIR = path.join(process.cwd(), 'public', 'data', 'i18n', 'ns');

@@ -12,7 +12,8 @@ import {
 } from '@/lib/customer/customer-draft';
 import { hydrateBookingSchedulerCopy } from '@/lib/i18n/booking-scheduler-meta';
 import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
-import { getLocalizedPackages, translations } from '@/lib/i18n/translations';
+import { translations } from '@/lib/i18n/translations';
+import { getLocalizedPackages } from './_support/i18n-helpers';
 import { buildBalanceBookNowPath } from '@/components/vouchers/VoucherBalanceCheckDrawer';
 import { BirthdayCalculator } from '@/components/offers/BirthdayCalculator';
 import { OFFERS_COPY } from '@/lib/offers/offers-copy';

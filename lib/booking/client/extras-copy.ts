@@ -103,7 +103,3 @@ export const CHECKOUT_EXTRAS_COPY: Record<SupportedLanguage, CheckoutExtrasCopy>
     giftCertSwitchPrefix: 'Wechseln zu',
   },
 };
-
-export function getCheckoutExtrasCopy(language: string): CheckoutExtrasCopy {
-  return CHECKOUT_EXTRAS_COPY[language as SupportedLanguage] ?? CHECKOUT_EXTRAS_COPY.en;
-}

@@ -10,8 +10,9 @@
  * host it ever requests is the staging site (the same rule as the staging runners).
  */
 import { execFileSync } from 'node:child_process';
+import { STAGING_ORIGIN } from './staging-suites/shared.mjs';
 
-export const STAGING_URL = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+export const STAGING_URL = STAGING_ORIGIN;
 const ARTICLE_PATH = '/post/en/does-autopilot-land-alone';
 
 /** Counts check runs and status contexts from the `statusCheckRollup` of `gh pr list --json`. */

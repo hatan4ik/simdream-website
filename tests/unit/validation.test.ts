@@ -265,7 +265,7 @@ describe('validationError', () => {
 // ---------------------------------------------------------------------------
 
 describe('formatDate, extractErrorMessage, formatCurrency & cn', () => {
-  it('formats YYYY-MM-DD and full timestamps without timezone drift, formats ILS/USD, and merges Tailwind classes', () => {
+  it('formats YYYY-MM-DD and full timestamps without timezone drift, formats ILS, and merges Tailwind classes', () => {
     expect(formatDate('2026-11-01')).toBe('Sun, 1 Nov 2026');
     expect(formatDate('2026-11-07')).toBe('Sat, 7 Nov 2026');
     expect(formatDate('2026-11-06T12:00:00')).toBe('Fri, 6 Nov 2026');
@@ -281,8 +281,6 @@ describe('formatDate, extractErrorMessage, formatCurrency & cn', () => {
     expect(fractional).toContain('586.50');
     expect(fractional).not.toContain('ILS');
 
-    expect(formatCurrency(70, 'USD')).toBe('$70');
-    expect(formatCurrency(70.5, 'USD')).toBe('$70.50');
     expect(cn('px-2 text-sm', false, undefined, 'px-4')).toBe('text-sm px-4');
   });
 

@@ -5,6 +5,7 @@ import type { SimulatorPackage } from '@/types';
 import { useBookingConsent } from '@/components/booking/hooks';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { formatCurrency } from '@/lib/utils';
+import { useBfcacheReset } from '@/lib/ui/use-bfcache-reset';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import {
@@ -181,15 +182,10 @@ export function useVoucherCheckout() {
 
   const inFlightRef = useRef(false);
 
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
-      inFlightRef.current = false;
-      setIsSubmitting(false);
-    };
-    window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
-  }, []);
+  useBfcacheReset(() => {
+    inFlightRef.current = false;
+    setIsSubmitting(false);
+  });
 
   const handlePurchase = async (e: React.FormEvent) => {
     e.preventDefault();

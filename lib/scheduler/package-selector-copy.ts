@@ -1,5 +1,4 @@
 import type { Language } from '@/lib/i18n/translations';
-import { sanitizePackageTitle } from './mission-calculator';
 
 export interface PackageSelectorIdentity {
   name: string;
@@ -134,17 +133,6 @@ export const PACKAGE_IDENTITIES: Record<Language, Record<KnownPackageId, Package
     'pkg-corporate-crm': { name: 'Corporate CRM-Workshop', hook: 'Führung & Teamwork im Airline-Cockpit' },
   },
 };
-
-export function getPackageIdentity(
-  packageId: string,
-  language: Language,
-  fallbackTitle?: string
-): PackageSelectorIdentity {
-  const localeMap = PACKAGE_IDENTITIES[language] ?? PACKAGE_IDENTITIES.en;
-  const hit = localeMap[packageId as KnownPackageId] ?? PACKAGE_IDENTITIES.en[packageId as KnownPackageId];
-  if (hit) return hit;
-  return { name: fallbackTitle ? sanitizePackageTitle(fallbackTitle) : packageId, hook: '' };
-}
 
 function formatRuSlots(n: number): string {
   const mod10 = n % 10;

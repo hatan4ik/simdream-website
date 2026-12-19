@@ -98,19 +98,8 @@ function matchLivePlan(
   );
 }
 
-/**
- * Pure, read-only reconciliation planner that compares the live Wix backend
- * state against `WIX_BACKEND_BLUEPRINT`.
- *
- * It never performs a network write. When all services, plans, gift card
- * variants, and the shared simulator resource pool are aligned, it sets
- * `alreadyFullyProvisioned: true` so the safety gate refuses accidental
- * re-provisioning.
- */
-export function planWixBackendProvisioning(
-  liveState: WixBackendLiveState
-): WixBackendProvisionPlan {
-  const catalogMismatches = reconcileCatalog([...liveState.services]);
+function planBookingsServices(liveServices: readonly WixService[]): WixProvisionPlanItem[] {
+  const catalogMismatches = reconcileCatalog([...liveServices]);
   const mismatchesByPackage = new Map<string, string[]>();
   for (const mismatch of catalogMismatches) {
     const list = mismatchesByPackage.get(mismatch.packageId) ?? [];
@@ -118,62 +107,59 @@ export function planWixBackendProvisioning(
     mismatchesByPackage.set(mismatch.packageId, list);
   }
 
-  const servicesById = new Map(liveState.services.map((svc) => [svc.id, svc]));
-  const servicesByName = new Map(liveState.services.map((svc) => [svc.name, svc]));
+  const servicesById = new Map(liveServices.map((svc) => [svc.id, svc]));
+  const servicesByName = new Map(liveServices.map((svc) => [svc.name, svc]));
 
-  const serviceItems: WixProvisionPlanItem[] = WIX_BACKEND_BLUEPRINT.bookingsServices.map(
-    (spec) => {
-      const byId = servicesById.get(spec.expectedServiceId);
-      const byName = servicesByName.get(spec.title);
-      const matched = byId ?? byName;
+  return WIX_BACKEND_BLUEPRINT.bookingsServices.map((spec) => {
+    const matched = servicesById.get(spec.expectedServiceId) ?? servicesByName.get(spec.title);
+    if (!matched) {
+      return {
+        domain: 'bookings_service',
+        localId: spec.packageId,
+        title: spec.title,
+        expectedWixId: spec.expectedServiceId,
+        matchedWixId: null,
+        action: 'create',
+        driftFields: ['missing'],
+        reason: `No Wix Bookings service found for ${spec.packageId} (${spec.title}).`,
+      };
+    }
 
-      if (!matched) {
-        return {
-          domain: 'bookings_service',
-          localId: spec.packageId,
-          title: spec.title,
-          expectedWixId: spec.expectedServiceId,
-          matchedWixId: null,
-          action: 'create',
-          driftFields: ['missing'],
-          reason: `No Wix Bookings service found for ${spec.packageId} (${spec.title}).`,
-        };
-      }
-
-      const packageDrifts = mismatchesByPackage.get(spec.packageId) ?? [];
-      const nonMissingDrifts = packageDrifts.filter((entry) => !entry.startsWith('missing'));
-      if (spec.expectedServiceId && matched.id !== spec.expectedServiceId) {
-        nonMissingDrifts.push(`serviceId (expected ${spec.expectedServiceId}, got ${matched.id})`);
-      }
-
-      if (nonMissingDrifts.length > 0) {
-        return {
-          domain: 'bookings_service',
-          localId: spec.packageId,
-          title: spec.title,
-          expectedWixId: spec.expectedServiceId,
-          matchedWixId: matched.id,
-          action: 'update',
-          driftFields: nonMissingDrifts,
-          reason: `Service ${matched.id} drifted: ${nonMissingDrifts.join('; ')}.`,
-        };
-      }
-
+    const nonMissingDrifts = (mismatchesByPackage.get(spec.packageId) ?? []).filter(
+      (entry) => !entry.startsWith('missing')
+    );
+    if (spec.expectedServiceId && matched.id !== spec.expectedServiceId) {
+      nonMissingDrifts.push(`serviceId (expected ${spec.expectedServiceId}, got ${matched.id})`);
+    }
+    if (nonMissingDrifts.length > 0) {
       return {
         domain: 'bookings_service',
         localId: spec.packageId,
         title: spec.title,
         expectedWixId: spec.expectedServiceId,
         matchedWixId: matched.id,
-        action: 'in_sync',
-        driftFields: [],
-        reason: `Aligned with Wix service ${matched.id} (${spec.durationMinutes}m / ₪${spec.priceIls}).`,
+        action: 'update',
+        driftFields: nonMissingDrifts,
+        reason: `Service ${matched.id} drifted: ${nonMissingDrifts.join('; ')}.`,
       };
     }
-  );
 
-  const planItems: WixProvisionPlanItem[] = WIX_BACKEND_BLUEPRINT.pricingPlans.map((spec) => {
-    const matched = matchLivePlan(spec, liveState.plans);
+    return {
+      domain: 'bookings_service',
+      localId: spec.packageId,
+      title: spec.title,
+      expectedWixId: spec.expectedServiceId,
+      matchedWixId: matched.id,
+      action: 'in_sync',
+      driftFields: [],
+      reason: `Aligned with Wix service ${matched.id} (${spec.durationMinutes}m / ₪${spec.priceIls}).`,
+    };
+  });
+}
+
+function planPricingPlans(livePlans: readonly WixPlan[]): WixProvisionPlanItem[] {
+  return WIX_BACKEND_BLUEPRINT.pricingPlans.map((spec) => {
+    const matched = matchLivePlan(spec, livePlans);
     const matchedId = matched?._id ?? matched?.id ?? null;
 
     if (!matched || !matchedId) {
@@ -190,8 +176,7 @@ export function planWixBackendProvisioning(
     }
 
     const driftFields: string[] = [];
-    const liveAmount =
-      matched.pricingVariants?.[0]?.pricingStrategies?.[0]?.flatRate?.amount;
+    const liveAmount = matched.pricingVariants?.[0]?.pricingStrategies?.[0]?.flatRate?.amount;
     const liveNumeric = liveAmount ? Number(liveAmount) : NaN;
     if (liveAmount && (!Number.isFinite(liveNumeric) || liveNumeric !== spec.priceIls)) {
       driftFields.push(`price (expected ${spec.priceIls}, got ${liveAmount})`);
@@ -224,72 +209,58 @@ export function planWixBackendProvisioning(
       reason: `Aligned with Wix Pricing Plan ${matchedId} (₪${spec.priceIls}).`,
     };
   });
+}
 
-  const giftCardMismatches = reconcileGiftCardProduct(liveState.giftCardProducts);
+function planGiftCardVariants(
+  liveGiftCardProducts: readonly WixGiftCardProduct[]
+): { items: WixProvisionPlanItem[]; giftCardProductPresent: boolean } {
+  const giftCardMismatches = reconcileGiftCardProduct(liveGiftCardProducts);
   const giftCardProduct =
-    liveState.giftCardProducts.find((prod) => prod.id === WIX_GIFT_CARD_PRODUCT_ID) ??
-    liveState.giftCardProducts[0];
-  const giftCardProductPresent = Boolean(giftCardProduct);
+    liveGiftCardProducts.find((prod) => prod.id === WIX_GIFT_CARD_PRODUCT_ID) ?? liveGiftCardProducts[0];
 
-  const requiredGiftCardVariants: Array<{
-    key: string;
-    localId: string;
-    title: string;
-    amountIls: number;
-    expectedWixId: string | null;
-  }> = WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants.map((spec) => ({
-    key: spec.designId,
-    localId: `gift-card-${spec.designId}-${spec.amountIls}`,
-    title: `Gift Card ${spec.designId} (₪${spec.amountIls})`,
-    amountIls: spec.amountIls,
-    expectedWixId: spec.wixVariantId,
-  }));
-
-  const giftCardItems: WixProvisionPlanItem[] = requiredGiftCardVariants.map((spec) => {
+  const items: WixProvisionPlanItem[] = WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants.map((spec) => {
+    const localId = `gift-card-${spec.designId}-${spec.amountIls}`;
+    const title = `Gift Card ${spec.designId} (₪${spec.amountIls})`;
     const mismatches = giftCardMismatches.filter(
-      (m) => m.designId === spec.key || m.field === 'product_missing'
+      (m) => m.designId === spec.designId || m.field === 'product_missing'
     );
     const liveVariant =
-      (spec.expectedWixId
-        ? giftCardProduct?.presetVariants.find((v) => v.id === spec.expectedWixId)
+      (spec.wixVariantId
+        ? giftCardProduct?.presetVariants.find((v) => v.id === spec.wixVariantId)
         : undefined) ??
-      giftCardProduct?.presetVariants.find(
-        (v) => Number(v.price.amount) === spec.amountIls
-      );
+      giftCardProduct?.presetVariants.find((v) => Number(v.price.amount) === spec.amountIls);
 
     if (!giftCardProduct || !liveVariant) {
       return {
         domain: 'gift_card_variant',
-        localId: spec.localId,
-        title: spec.title,
-        expectedWixId: spec.expectedWixId,
+        localId,
+        title,
+        expectedWixId: spec.wixVariantId,
         matchedWixId: null,
         action: 'create',
         driftFields: mismatches.map((m) => m.field),
-        reason: `Missing preset variant for ${spec.key} (₪${spec.amountIls}).`,
+        reason: `Missing preset variant for ${spec.designId} (₪${spec.amountIls}).`,
       };
     }
 
     if (mismatches.length > 0) {
       return {
         domain: 'gift_card_variant',
-        localId: spec.localId,
-        title: spec.title,
-        expectedWixId: spec.expectedWixId,
+        localId,
+        title,
+        expectedWixId: spec.wixVariantId,
         matchedWixId: liveVariant.id,
         action: 'update',
-        driftFields: mismatches.map(
-          (m) => `${m.field} (expected ${m.expected}, got ${m.actual})`
-        ),
-        reason: `Variant ${liveVariant.id} drifted for ${spec.key} (₪${spec.amountIls}).`,
+        driftFields: mismatches.map((m) => `${m.field} (expected ${m.expected}, got ${m.actual})`),
+        reason: `Variant ${liveVariant.id} drifted for ${spec.designId} (₪${spec.amountIls}).`,
       };
     }
 
     return {
       domain: 'gift_card_variant',
-      localId: spec.localId,
-      title: spec.title,
-      expectedWixId: spec.expectedWixId,
+      localId,
+      title,
+      expectedWixId: spec.wixVariantId,
       matchedWixId: liveVariant.id,
       action: 'in_sync',
       driftFields: [],
@@ -297,63 +268,76 @@ export function planWixBackendProvisioning(
     };
   });
 
-  const matchedServiceIds = serviceItems.map((item) => item.matchedWixId).filter((id): id is string => Boolean(id));
+  return { items, giftCardProductPresent: Boolean(giftCardProduct) };
+}
+
+function planPromoTraceability(
+  promoTraceability: WixPromoTraceabilityLiveState | undefined
+): WixProvisionPlanItem[] {
+  if (!promoTraceability) return [];
+  const existingNames = new Set(
+    promoTraceability.existingContactFieldDisplayNames.map((n) => n.trim()).filter(Boolean)
+  );
+  const ledgerExists = promoTraceability.ledgerCollectionExists;
+  return [
+    {
+      domain: 'promo_traceability',
+      localId: PROMO_LEDGER_COLLECTION_ID,
+      title: `CMS Collection ${PROMO_LEDGER_COLLECTION_ID}`,
+      expectedWixId: PROMO_LEDGER_COLLECTION_ID,
+      matchedWixId: ledgerExists ? PROMO_LEDGER_COLLECTION_ID : null,
+      action: ledgerExists ? 'in_sync' : 'create',
+      driftFields: ledgerExists ? [] : ['missing'],
+      reason: ledgerExists
+        ? `Admin-only CMS collection ${PROMO_LEDGER_COLLECTION_ID} exists.`
+        : `Missing admin-only CMS collection ${PROMO_LEDGER_COLLECTION_ID}.`,
+    },
+    ...PROMO_CONTACT_EXTENDED_FIELD_NAME_LIST.map((displayName): WixProvisionPlanItem => {
+      const exists = existingNames.has(displayName);
+      return {
+        domain: 'promo_traceability',
+        localId: displayName,
+        title: `Contact Field "${displayName}"`,
+        expectedWixId: displayName,
+        matchedWixId: exists ? displayName : null,
+        action: exists ? 'in_sync' : 'create',
+        driftFields: exists ? [] : ['missing'],
+        reason: exists
+          ? `Contact extended field "${displayName}" exists.`
+          : `Missing Contact extended field "${displayName}".`,
+      };
+    }),
+  ];
+}
+
+/**
+ * Pure, read-only reconciliation planner that compares the live Wix backend
+ * state against `WIX_BACKEND_BLUEPRINT`.
+ *
+ * It never performs a network write. When all services, plans, gift card
+ * variants, and the shared simulator resource pool are aligned, it sets
+ * `alreadyFullyProvisioned: true` so the safety gate refuses accidental
+ * re-provisioning.
+ */
+export function planWixBackendProvisioning(liveState: WixBackendLiveState): WixBackendProvisionPlan {
+  const serviceItems = planBookingsServices(liveState.services);
+  const planItems = planPricingPlans(liveState.plans);
+  const { items: giftCardItems, giftCardProductPresent } = planGiftCardVariants(liveState.giftCardProducts);
+  const promoTraceabilityItems = planPromoTraceability(liveState.promoTraceability);
+
+  const matchedServiceIds = serviceItems
+    .map((item) => item.matchedWixId)
+    .filter((id): id is string => Boolean(id));
   const sharedCapacityResourceTypeIds =
-    matchedServiceIds.length > 0
-      ? sharedWixResourceTypeIds(liveState.services, matchedServiceIds)
-      : [];
+    matchedServiceIds.length > 0 ? sharedWixResourceTypeIds(liveState.services, matchedServiceIds) : [];
   const sharedCapacityResourceAligned =
     matchedServiceIds.length === WIX_BACKEND_BLUEPRINT.bookingsServices.length &&
     sharedCapacityResourceTypeIds.length > 0;
-
-  const promoTraceabilityItems: WixProvisionPlanItem[] = liveState.promoTraceability
-    ? (() => {
-        const existingNames = new Set(
-          liveState.promoTraceability.existingContactFieldDisplayNames.map((n) => n.trim()).filter(Boolean)
-        );
-        const ledgerExists = liveState.promoTraceability.ledgerCollectionExists;
-        return [
-          {
-            domain: 'promo_traceability',
-            localId: PROMO_LEDGER_COLLECTION_ID,
-            title: `CMS Collection ${PROMO_LEDGER_COLLECTION_ID}`,
-            expectedWixId: PROMO_LEDGER_COLLECTION_ID,
-            matchedWixId: ledgerExists ? PROMO_LEDGER_COLLECTION_ID : null,
-            action: ledgerExists ? 'in_sync' : 'create',
-            driftFields: ledgerExists ? [] : ['missing'],
-            reason: ledgerExists
-              ? `Admin-only CMS collection ${PROMO_LEDGER_COLLECTION_ID} exists.`
-              : `Missing admin-only CMS collection ${PROMO_LEDGER_COLLECTION_ID}.`,
-          },
-          ...PROMO_CONTACT_EXTENDED_FIELD_NAME_LIST.map((displayName): WixProvisionPlanItem => {
-            const exists = existingNames.has(displayName);
-            return {
-              domain: 'promo_traceability',
-              localId: displayName,
-              title: `Contact Field "${displayName}"`,
-              expectedWixId: displayName,
-              matchedWixId: exists ? displayName : null,
-              action: exists ? 'in_sync' : 'create',
-              driftFields: exists ? [] : ['missing'],
-              reason: exists
-                ? `Contact extended field "${displayName}" exists.`
-                : `Missing Contact extended field "${displayName}".`,
-            };
-          }),
-        ];
-      })()
-    : [];
 
   const allItems = [...serviceItems, ...planItems, ...giftCardItems, ...promoTraceabilityItems];
   const inSyncCount = allItems.filter((item) => item.action === 'in_sync').length;
   const createCount = allItems.filter((item) => item.action === 'create').length;
   const updateCount = allItems.filter((item) => item.action === 'update').length;
-
-  const alreadyFullyProvisioned =
-    createCount === 0 &&
-    updateCount === 0 &&
-    sharedCapacityResourceAligned &&
-    giftCardProductPresent;
 
   return {
     services: serviceItems,
@@ -363,11 +347,8 @@ export function planWixBackendProvisioning(
     sharedCapacityResourceTypeIds,
     sharedCapacityResourceAligned,
     giftCardProductPresent,
-    alreadyFullyProvisioned,
-    summary: {
-      inSyncCount,
-      createCount,
-      updateCount,
-    },
+    alreadyFullyProvisioned:
+      createCount === 0 && updateCount === 0 && sharedCapacityResourceAligned && giftCardProductPresent,
+    summary: { inSyncCount, createCount, updateCount },
   };
 }

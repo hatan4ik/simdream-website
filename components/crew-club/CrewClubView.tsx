@@ -14,7 +14,7 @@ import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { CREW_CLUB_COPY_HE } from '@/lib/loyalty/copy/he';
 import type { CrewClubCopy } from '@/lib/loyalty/copy/types';
-import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
+import { DASHBOARD_VOUCHERS_COPY_HE } from '@/lib/loyalty/dashboard-vouchers-he';
 import { POINTS_GUIDE_COPY_HE, type PointsGuideCopy } from '@/lib/loyalty/points-guide-he';
 import { siteUrl } from '@/lib/seo/site-routes';
 import { CrewClubEarnBurnSection, CrewClubWingmanSection } from './CrewClubEarnBurnSection';
@@ -26,14 +26,12 @@ interface CrewClubViewProps {
   initialLanguage?: Language;
   initialCopy?: CrewClubCopy;
   initialPointsGuideCopy?: PointsGuideCopy;
-  initialDashboardVouchersCopy?: DashboardVouchersCopy;
 }
 
 export function CrewClubView({
   initialLanguage,
   initialCopy,
   initialPointsGuideCopy,
-  initialDashboardVouchersCopy,
 }: CrewClubViewProps) {
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -47,11 +45,7 @@ export function CrewClubView({
     initialPointsGuideCopy ? (initialLanguage ?? 'he') : 'he',
     initialPointsGuideCopy ?? POINTS_GUIDE_COPY_HE
   );
-  const vouchersCopy = useNamespaceCopy(
-    'dashboard-vouchers',
-    initialDashboardVouchersCopy ? (initialLanguage ?? 'he') : 'he',
-    initialDashboardVouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
-  );
+  const vouchersCopy = useNamespaceCopy('dashboard-vouchers', 'he', DASHBOARD_VOUCHERS_COPY_HE);
 
   const canonicalUrl = siteUrl(FACILITY_INFO.primaryDomain, localizeInternalHref('/crew-club', language));
 

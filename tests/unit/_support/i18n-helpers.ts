@@ -1,7 +1,13 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LanguageProvider } from '@/lib/i18n/language-context';
-import type { Language } from '@/lib/i18n/translations';
+import { localizeAddonsWithBundle, localizePackagesWithBundle } from '@/lib/i18n/locale-bundle';
+import {
+  MISSION_ADDONS_TRANSLATIONS,
+  PROMO_45_TRANSLATIONS,
+  translations,
+  type Language,
+} from '@/lib/i18n/translations';
 
 export const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
@@ -75,4 +81,18 @@ export function shapeOf(value: unknown): Shape {
     );
   }
   return typeof value;
+}
+
+const bundleFor = (lang: Language) => ({
+  t: translations[lang] || translations.en,
+  promo45: PROMO_45_TRANSLATIONS[lang] || PROMO_45_TRANSLATIONS.en,
+  missionAddons: MISSION_ADDONS_TRANSLATIONS[lang] || MISSION_ADDONS_TRANSLATIONS.en,
+});
+
+export function getLocalizedPackages(lang: Language) {
+  return localizePackagesWithBundle(bundleFor(lang));
+}
+
+export function getLocalizedAddons(lang: Language) {
+  return localizeAddonsWithBundle(bundleFor(lang));
 }

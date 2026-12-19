@@ -58,7 +58,7 @@ export interface HeroSpotlightNamespaceCopy {
   readonly alts: Readonly<Record<HeroSpotlightSlideId, string>>;
 }
 
-export interface HeroSpotlightReviewsInput {
+interface HeroSpotlightReviewsInput {
   readonly overallRating: number;
   readonly totalReviewsCount: number;
   readonly directReviewsUrl: string;
@@ -80,7 +80,7 @@ interface HeroSpotlightSlide {
   readonly cta: string;
 }
 
-export interface HeroSpotlightCopy {
+interface HeroSpotlightCopy {
   readonly controls: HeroSpotlightControlsCopy;
   readonly slides: readonly HeroSpotlightSlide[];
 }

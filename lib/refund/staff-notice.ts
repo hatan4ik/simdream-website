@@ -2,8 +2,8 @@ import 'server-only';
 
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { escapeHtml } from '@/lib/sendgrid-transport';
+import { formatIls } from '@/lib/utils';
 import { REFUND_POLICY } from './policy';
-import { formatRefundIls } from './presenter';
 import type { StoredRefundRequest } from './service';
 
 const row = (label: string, value: string) =>
@@ -15,15 +15,15 @@ function formatAmountRow(request: StoredRefundRequest): string {
   const source = request.verification === 'wix_verified' ? 'verified from order' : 'customer-entered, verify against invoice';
   const prior =
     amounts.alreadyRefundedIls !== undefined && amounts.alreadyRefundedIls > 0
-      ? `, already refunded ${formatRefundIls(amounts.alreadyRefundedIls)}`
+      ? `, already refunded ${formatIls(amounts.alreadyRefundedIls)}`
       : '';
   if (amounts.estimatedNetRefundIls !== undefined && amounts.cancellationFeeIls !== undefined) {
-    return `${formatRefundIls(request.paidIls)} (${source}${prior}) — fee ${formatRefundIls(amounts.cancellationFeeIls)}, est. refund ${formatRefundIls(amounts.estimatedNetRefundIls)}`;
+    return `${formatIls(request.paidIls)} (${source}${prior}) — fee ${formatIls(amounts.cancellationFeeIls)}, est. refund ${formatIls(amounts.estimatedNetRefundIls)}`;
   }
   if (amounts.subscription) {
-    return `${formatRefundIls(request.paidIls)} (${source}${prior}) — used sessions value ${formatRefundIls(amounts.subscription.usedValueIls)}, est. pro-rata refund ${formatRefundIls(amounts.subscription.refundIls)}`;
+    return `${formatIls(request.paidIls)} (${source}${prior}) — used sessions value ${formatIls(amounts.subscription.usedValueIls)}, est. pro-rata refund ${formatIls(amounts.subscription.refundIls)}`;
   }
-  return `${formatRefundIls(request.paidIls)} (${source}${prior})`;
+  return `${formatIls(request.paidIls)} (${source}${prior})`;
 }
 
 /** Renders the operations-inbox triage HTML email for one refund submission (all fields escaped). */

@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, MissionUpgradePromo } from '@/types';
-import { getCheckoutExtrasCopy } from '@/lib/booking/client/extras-copy';
+import { CHECKOUT_EXTRAS_COPY } from '@/lib/booking/client/extras-copy';
+import {
+  computeDraftTotalDeduction,
+  formatCouponAppliedMessage,
+  formatGiftCardAppliedMessage,
+  resolveAppliedCodeSummary,
+  resolveCouponNotEligibleResult,
+  resolveEffectiveCodeKind,
+  resolveVoucherVerifyError,
+} from '@/lib/booking/client/voucher-routing';
 import { resolveWixBookingTarget } from '@/lib/booking/client/wix-checkout-draft';
 import { WIX_CART_NOTE_MAX_LENGTH } from '@/lib/booking/client/wix-consent-note';
 import {
@@ -8,6 +17,7 @@ import {
   STEP_ADDONS,
   STEP_DATE_SLOT,
   STEP_PILOT,
+  WixBirthdayClaimContactError,
   WixDraftPrepareError,
   appendWixMissionSummaryToNote,
   buildSlotsApiUrl,
@@ -302,9 +312,9 @@ describe('checkout mode, draft keying, mission notes & blockers', () => {
     expect(findBookingBlocker({ ...ready, ...overrides })).toEqual(expected);
   });
 
-  it('returns localized checkout extras copy with English fallback and surfaces 409 as WixDraftPrepareError', async () => {
-    expect(getCheckoutExtrasCopy('he').opensInNewTab).toBeTruthy();
-    expect(getCheckoutExtrasCopy('zz')).toEqual(getCheckoutExtrasCopy('en'));
+  it('ships localized checkout extras copy and surfaces 409 as WixDraftPrepareError', async () => {
+    expect(CHECKOUT_EXTRAS_COPY.he.opensInNewTab).toBeTruthy();
+    expect(CHECKOUT_EXTRAS_COPY.en.opensInNewTab).toBeTruthy();
 
     const fetchMock = vi.fn().mockResolvedValue({
       ok: false,
@@ -329,6 +339,71 @@ describe('checkout mode, draft keying, mission notes & blockers', () => {
         body: JSON.stringify({ packageId: 'pkg-ultimate-90', bookingDate: '2026-12-22', startTime: '12:30' }),
       })
     );
+  });
+
+  it('routes SDGC gift certificates, formats applied summaries, and maps voucher verification errors', () => {
+    expect(resolveEffectiveCodeKind('SDGC-60-ABCD1234', 'gift-card')).toBe('coupon');
+    expect(resolveEffectiveCodeKind('PROMO10', 'gift-card')).toBe('gift-card');
+
+    expect(resolveCouponNotEligibleResult('SDGC-90-ABCD1234', 'pkg-captain-60', 'Not eligible')).toEqual({
+      mismatchPackageId: 'pkg-ultimate-90',
+      errorMessage: 'Not eligible (90m)',
+    });
+    expect(resolveCouponNotEligibleResult('SDGC-60-ABCD1234', 'pkg-captain-60', 'Not eligible')).toEqual({
+      mismatchPackageId: null,
+      errorMessage: 'Not eligible (60m)',
+    });
+    expect(resolveCouponNotEligibleResult('BRAVO15', 'pkg-captain-60', 'Not eligible')).toEqual({
+      mismatchPackageId: null,
+      errorMessage: 'Not eligible',
+    });
+
+    expect(computeDraftTotalDeduction({ couponDiscountIls: 100, giftCardCreditIls: 50 })).toBe(150);
+    expect(computeDraftTotalDeduction(null, 20, 30)).toBe(50);
+    expect(computeDraftTotalDeduction(undefined)).toBe(0);
+
+    const copy = {
+      wixCouponApplied: 'Saved {amount}, total {total}',
+      wixGiftCardApplied: 'Credit {amount}, total {total}',
+      wixGiftCardNeedsPilotDetails: 'GC needs pilot',
+      wixGiftCardVerifyFailed: 'GC failed',
+      wixCouponNeedsPilotDetails: 'Coupon needs pilot',
+      wixCouponVerifyFailed: 'Coupon failed',
+      voucherDiscount: 'Voucher',
+      wixGiftCardCredit: 'Gift Card',
+    };
+    expect(formatCouponAppliedMessage(copy, 100, 590, 15)).toContain('15%');
+    expect(formatCouponAppliedMessage(copy, 100, 590)).not.toContain('%');
+    expect(formatGiftCardAppliedMessage(copy, 200, 490)).toContain('200');
+
+    expect(resolveVoucherVerifyError(new WixDraftPrepareError('Slot gone', 409), 'coupon', copy)).toBe('Slot gone');
+    expect(resolveVoucherVerifyError(new WixBirthdayClaimContactError(), 'gift-card', copy)).toBe('GC needs pilot');
+    expect(resolveVoucherVerifyError(new Error('boom'), 'gift-card', copy)).toBe('GC failed');
+    expect(resolveVoucherVerifyError(new WixBirthdayClaimContactError(), 'coupon', copy)).toBe('Coupon needs pilot');
+    expect(resolveVoucherVerifyError(new Error('boom'), 'coupon', copy)).toBe('Coupon failed');
+
+    const baseDraft = {
+      inputKey: 'k', bookingId: 'b', cartId: 'c', checkoutId: 'ch', totalIls: 690,
+      couponId: 'cid', couponCode: 'BRAVO15', giftCardId: 'gid', giftCardObfuscatedCode: '****-1234',
+    };
+    expect(resolveAppliedCodeSummary(baseDraft, '', copy)).toMatchObject({
+      isCouponApplied: true,
+      isNativeGiftCardApplied: true,
+      appliedCodeDisplay: 'BRAVO15 + ****-1234',
+      appliedCodeLabel: 'Voucher + Gift Card',
+    });
+    expect(resolveAppliedCodeSummary({ ...baseDraft, couponId: undefined, couponCode: undefined }, '', copy)).toMatchObject({
+      isCouponApplied: false,
+      isNativeGiftCardApplied: true,
+      appliedCodeDisplay: '****-1234',
+      appliedCodeLabel: 'Gift Card',
+    });
+    expect(resolveAppliedCodeSummary(null, 'TYPED', copy)).toMatchObject({
+      isCouponApplied: false,
+      isNativeGiftCardApplied: false,
+      appliedCodeDisplay: 'TYPED',
+      appliedCodeLabel: 'Voucher',
+    });
   });
 
   afterEach(() => {

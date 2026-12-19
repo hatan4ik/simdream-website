@@ -41,7 +41,6 @@ import {
   ROUTE_REGIONS,
   WORLD_ROUTES,
   countRouteAirports,
-  findOnRequestWorldRoute,
 } from '@/lib/data/experience-routes';
 import { ADVENTURES_META, WORLD_ROUTES_META } from '@/lib/data/experience-routes-meta';
 import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
@@ -207,16 +206,12 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
     expect(copy.onRequestHint).toContain('90');
   });
 
-  it('resolves only non-priced World Trios as captain-confirmed requests', () => {
+  it('distinguishes bookable priced World Trios from captain-confirmed on-request routes', () => {
     const requestable = WORLD_ROUTES.filter((route) => !route.addonId);
+    const priced = WORLD_ROUTES.filter((route) => route.addonId);
     expect(MINIMUM_ROUTE_REQUEST_MINUTES).toBe(60);
     expect(requestable).not.toHaveLength(0);
-    for (const route of requestable) {
-      expect(findOnRequestWorldRoute(route.id)).toBe(route);
-    }
-    for (const route of WORLD_ROUTES.filter((route) => route.addonId)) {
-      expect(findOnRequestWorldRoute(route.id)).toBeUndefined();
-    }
+    expect(priced).not.toHaveLength(0);
   });
 
   it('keeps slim experience-routes-meta and Hebrew SSR copy in exact parity with full experience-routes', () => {

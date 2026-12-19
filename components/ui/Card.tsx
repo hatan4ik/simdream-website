@@ -3,13 +3,11 @@ import { cn } from '@/lib/utils';
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   borderAccent?: 'sky' | 'amber' | 'emerald' | 'orange' | 'none';
-  interactive?: boolean;
 }
 
 export function Card({
   className,
   borderAccent = 'none',
-  interactive = false,
   children,
   ...props
 }: CardProps) {
@@ -27,7 +25,6 @@ export function Card({
       className={cn(
         'rounded-xl border bg-slate-900/60 p-6 text-slate-100 transition-[background-color,border-color,box-shadow,transform] duration-200',
         accents[borderAccent],
-        interactive && 'sd-card-lift',
         className
       )}
       {...props}

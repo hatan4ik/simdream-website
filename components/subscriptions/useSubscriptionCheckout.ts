@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { isHttpsCheckoutUrl } from '@/lib/wix/cart-v2-shared';
 import {
   hasStoredWixMemberSession,
@@ -9,6 +9,7 @@ import {
 import { subscriptionPassMetaReturnPath, type SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { useBfcacheReset } from '@/lib/ui/use-bfcache-reset';
 
 /**
  * Starts the single-payment checkout of a flight track (consumer tracks on `/subscriptions`
@@ -22,15 +23,10 @@ export function useSubscriptionCheckout() {
   const inFlightRef = useRef(false);
   const { language } = useLanguage();
 
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
-      inFlightRef.current = false;
-      setPendingPassId(null);
-    };
-    window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
-  }, []);
+  useBfcacheReset(() => {
+    inFlightRef.current = false;
+    setPendingPassId(null);
+  });
 
   const buySubscription = async (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => {
     if (inFlightRef.current) return;
