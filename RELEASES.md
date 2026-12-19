@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.95.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.95.1) — 2026-12-19
+
+#### Bug Fixes
+
+- **seo:** unify brand spelling to SimDream / סימדרים across all 7 locales with permanent regression guard (#796) (e6a10c5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.95.1).
+
 ### [v1.95.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.95.0) — 2026-12-19
 
 #### Features

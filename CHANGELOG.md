@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.95.1](https://github.com/hatan4ik/simdream-website/compare/v1.95.0...v1.95.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **seo:** unify brand spelling to SimDream / סימדרים across all 7 locales with permanent regression guard ([#796](https://github.com/hatan4ik/simdream-website/issues/796)) ([e6a10c5](https://github.com/hatan4ik/simdream-website/commit/e6a10c54fb34d1c708c16903d8019d75e09e56e0))
+
 ## [1.95.0](https://github.com/hatan4ik/simdream-website/compare/v1.94.0...v1.95.0) (2026-12-19)
 
 
