@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.99.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.99.0) — 2026-12-19
+
+#### Features
+
+- **subscriptions:** move track consent into native pre-checkout modal and add consumer-vs-PRO scope guard (#820) (97d9a74)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.99.0).
+
 ### [v1.98.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.98.0) — 2026-12-19
 
 #### Features
