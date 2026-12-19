@@ -227,7 +227,7 @@ export const germanTranslations = {
       ],
     },
     'pkg-pro-60': {
-      title: 'Airline Interview Prep 60 PRO',
+      title: 'Airline-Assessment-Vorbereitung 60 PRO',
       badge: 'PRO 60 Min. • ₪950',
       shortDesc:
         'Professionelles 60-Minuten-Sicht- und IFR-Instrumententraining sowie Vorbereitung auf Airline-Simulator-Screenings.',
@@ -243,7 +243,7 @@ export const germanTranslations = {
       ],
     },
     'pkg-pro-90': {
-      title: 'Airline Interview Prep 90 PRO',
+      title: 'Airline-Assessment-Vorbereitung 90 PRO',
       badge: 'PRO 90 Min. • Beliebtestes PRO',
       shortDesc:
         'Erweiterte 90-Minuten-PRO-Vorbereitung auf Airline-Checkrides mit Raw Data, SID/STAR-Programmierung und V1-Engine-Out-Profilen.',
@@ -259,7 +259,7 @@ export const germanTranslations = {
       ],
     },
     'pkg-assessment-prep-120': {
-      title: 'Airline Interview Prep 120 PRO',
+      title: 'Airline-Assessment-Vorbereitung 120 PRO',
       badge: 'PRO 120 Min. • Voller 2-Std.-Block',
       shortDesc:
         'Umfassende 120-Minuten-(2-Stunden-)Masterclass für Berufspiloten, Kadetten und Zweimann-MCC-/Airline-Assessment-Kandidaten.',
@@ -271,7 +271,7 @@ export const germanTranslations = {
         'Standard-Airline-Assessment-Profile (Raw Data, SE ILS, RNP-AR, Go-Around)',
         'Vollständiges Briefing & tiefgehendes Debriefing',
         'Motorisierter Schubhebelquadrant & gekoppelte Steuerorgane',
-        'Exakte B737-MAX-Flugdynamik auf Level-D-Niveau',
+        'Hochpräzise Boeing-737-MAX-Flugdynamik- und Systemsimulation auf 3DoF-Bewegungsplattform (nicht zertifiziertes Trainingsgerät)',
         'Strukturiertes Instruktor-Feedback und Auswertung',
       ],
     },
@@ -451,7 +451,7 @@ export const germanTranslations = {
     formatsSubtitle: 'Maßgeschneidert für Führungsteams von 6 bis 12 Personen',
     mod1Badge: 'HALBTAGS-INTENSIV',
     mod1Title: 'Cockpit-Entscheidungslabor',
-    mod1Meta: 'Dauer: 4 Stunden • Bis zu 8 Teilnehmer',
+    mod1Meta: 'Dauer: 4 Stunden • Bis zu 10 Teilnehmer',
     mod1Points: [
       'Interaktives Briefing zu CRM- & Cockpit-Kommunikationsmodellen',
       'Simulierter Linienflug mit unerwartetem Triebwerksausfall und Ausweichlandung',

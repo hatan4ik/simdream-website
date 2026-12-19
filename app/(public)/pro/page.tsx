@@ -11,9 +11,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ProPage() {
   const initialLanguage = await resolveRequestLanguage();
-  const [initialCopy, initialPassesCopy, initialPageFaqs, relatedGuides] = await Promise.all([
+  const [initialCopy, initialPassesCopy, initialConsentCopy, initialPageFaqs, relatedGuides] = await Promise.all([
     getServerNamespaceCopy('pro', initialLanguage),
     getServerNamespaceCopy('subscription-passes', initialLanguage),
+    getServerNamespaceCopy('legal-consent', initialLanguage),
     getServerNamespaceCopy('page-faqs', initialLanguage),
     getRelatedGuidesForPage('pro', initialLanguage),
   ]);
@@ -23,6 +24,7 @@ export default async function ProPage() {
         initialLanguage={initialLanguage}
         initialCopy={initialCopy}
         initialPassesCopy={initialPassesCopy}
+        initialConsentCopy={initialConsentCopy}
         initialPageFaqs={initialPageFaqs}
         relatedGuides={relatedGuides}
       />

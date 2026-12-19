@@ -4,7 +4,8 @@ import { isProduction } from '@/lib/config/server-env';
 import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { closeDepartedSlots, generateKantorovichSlots } from '@/lib/scheduler/kantorovich-engine';
-import { isAddonAllowedForPackage } from '@/lib/scheduler/mission-calculator';
+import { CBT_THERAPIST_ADDON_ID, isAddonAllowedForPackage } from '@/lib/scheduler/mission-calculator';
+import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
 import {
@@ -71,16 +72,21 @@ async function getWixAdaptedResponse(
       ? { selectedAvailabilityAddOnIds: availabilityAddOnIds, useCache: true }
       : { useCache: true };
 
+  const requiresCbtWindow = addonIds.includes(CBT_THERAPIST_ADDON_ID);
+  const filterCbtSlots = <T extends { startTime: string }>(entries: T[]): T[] =>
+    requiresCbtWindow ? entries.filter((slot) => isWithinCbtTherapistWindow(date, slot.startTime)) : entries;
+
   if (!includeEfficiency) {
-    const slots = await getWixCapacityPreservingSlots(date, packageId, queryOptions);
+    const slots = filterCbtSlots(await getWixCapacityPreservingSlots(date, packageId, queryOptions));
     return NextResponse.json(slots, { headers: WIX_SLOTS_CACHE_HEADERS });
   }
 
-  const { slots, durationAvailability } = await getWixCapacityPreservingSlotsWithSummary(
+  const { slots: rawSlots, durationAvailability } = await getWixCapacityPreservingSlotsWithSummary(
     date,
     packageId,
     queryOptions
   );
+  const slots = filterCbtSlots(rawSlots);
 
   // Only key add-on availability under an explicitly requested upgraded duration (never overwrite baseDurationMinutes).
   const summaryByDuration =

@@ -79,12 +79,29 @@ export interface LiveFacilityStatus {
  * in Israel Standard/Daylight Time (Asia/Jerusalem) against the official schedule:
  * - Sun–Sat: 09:00 – 24:00
  */
+function israelZoneAbbr(now: Date): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Jerusalem',
+      timeZoneName: 'short',
+    }).formatToParts(now);
+    const tz = parts.find((part) => part.type === 'timeZoneName')?.value;
+    if (tz === 'IST' || tz === 'IDT') return tz;
+    if (tz === 'GMT+3' || tz === 'UTC+3') return 'IDT';
+    if (tz === 'GMT+2' || tz === 'UTC+2') return 'IST';
+  } catch {
+    // Fallback to Israel standard label below.
+  }
+  return 'IST';
+}
+
 export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatus {
   try {
     const currentMin = israelMinutesNow(now);
     const hour = Math.floor(currentMin / 60);
     const minute = currentMin % 60;
     const israelTimeFormatted = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    const zoneAbbr = israelZoneAbbr(now);
 
     const { open: openLabel, close: closeLabel, openMin, closeMin } = FACILITY_INFO.hours.daily;
 
@@ -103,27 +120,21 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
         israelTimeFormatted,
         currentDayRange,
         statusHeadlineEn: `OPEN NOW • Today ${currentDayRange}`,
-        statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} IST (Closes in ${remTextEn})`,
+        statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} ${zoneAbbr} (Closes in ${remTextEn})`,
         statusHeadlineHe: `פתוח כעת • היום ${currentDayRange}`,
         statusSublineHe: `שעון תל אביב: ${israelTimeFormatted} (נסגר בעוד ${remTextHe})`,
       };
     }
 
-    // Determine next opening window
-    let nextOpenEn = `Today at ${openLabel}`;
-    let nextOpenHe = `היום ב-${openLabel}`;
-
-    if (currentMin >= closeMin) {
-      nextOpenEn = `Tomorrow at ${openLabel}`;
-      nextOpenHe = `מחר ב-${openLabel}`;
-    }
+    const nextOpenEn = `Today at ${openLabel}`;
+    const nextOpenHe = `היום ב-${openLabel}`;
 
     return {
       isOpen: false,
       israelTimeFormatted,
       currentDayRange,
       statusHeadlineEn: `CURRENTLY CLOSED • Opens ${nextOpenEn}`,
-      statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} IST • Advance Booking Open 24/7`,
+      statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} ${zoneAbbr} • Advance Booking Open 24/7`,
       statusHeadlineHe: `סגור כעת • נפתח ${nextOpenHe}`,
       statusSublineHe: `שעון תל אביב: ${israelTimeFormatted} • הזמנה אונליין פתוחה 24/7`,
     };

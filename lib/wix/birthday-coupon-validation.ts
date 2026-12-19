@@ -22,6 +22,15 @@ const GIFT_COUPON_STACKING_VIOLATION_DESCRIPTION =
   'Promo coupons cannot be applied to Gift Cards or Flight Gift Certificates. Remove the coupon code to continue.';
 const DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION =
   'The same Flight Points redemption cannot be applied to multiple bookings in one cart. Remove the duplicate booking or create a separate redemption.';
+const BRAVO15_SCOPE_VIOLATION_DESCRIPTION =
+  'קוד BRAVO15 תקף אך ורק לחבילת אתגר הקברניטים (90 דקות). / Code BRAVO15 is valid exclusively for the 90-minute Captains’ Challenge package.';
+const PRO_COUPON_VIOLATION_DESCRIPTION =
+  'לא ניתן להחיל קוד קופון חווייתי על אימוני PRO או סדנאות חברה. / Recreational promo coupons cannot be applied to PRO pilot training or Corporate CRM sessions.';
+const PRO_OR_CORPORATE_SERVICE_IDS: ReadonlySet<string> = new Set(
+  (['pkg-pro-60', 'pkg-pro-90', 'pkg-assessment-prep-120', 'pkg-corporate-crm'] as const)
+    .map((id) => wixServiceIdFor(id))
+    .filter((id): id is string => Boolean(id))
+);
 const GIFT_INSTRUMENT_PRODUCT_IDS: ReadonlySet<string> = new Set([
   WIX_GIFT_CARD_PRODUCT_ID,
   ...Object.values(WIX_GIFT_CERTIFICATE_PRODUCT_IDS),
@@ -41,6 +50,42 @@ interface WixEcomValidationViolation {
 
 interface WixEcomValidationResponse {
   violations: WixEcomValidationViolation[];
+}
+
+function collectCouponCodesFromDiscountArray(appliedDiscounts: unknown, out: Set<string>): void {
+  if (!Array.isArray(appliedDiscounts)) return;
+  for (const discount of appliedDiscounts) {
+    if (!isRecord(discount)) continue;
+    if (isRecord(discount.coupon)) {
+      const code = nonEmptyString(discount.coupon.code);
+      if (code) out.add(code.toUpperCase());
+    }
+  }
+}
+
+function extractAppliedCouponCodes(request: WixEcomValidationRequest): string[] {
+  const codes = new Set<string>();
+  for (const container of validationContainers(request)) {
+    collectCouponCodesFromDiscountArray(container.appliedDiscounts, codes);
+    if (isRecord(container.coupon)) {
+      const code = nonEmptyString(container.coupon.code);
+      if (code) codes.add(code.toUpperCase());
+    } else if (typeof container.coupon === 'string' && container.coupon.trim()) {
+      codes.add(container.coupon.trim().toUpperCase());
+    }
+    if (Array.isArray(container.coupons)) {
+      for (const entry of container.coupons) {
+        if (typeof entry === 'string' && entry.trim()) codes.add(entry.trim().toUpperCase());
+        else if (isRecord(entry) && nonEmptyString(entry.code)) codes.add(nonEmptyString(entry.code)!.toUpperCase());
+      }
+    }
+    if (Array.isArray(container.lineItems)) {
+      for (const item of container.lineItems) {
+        if (isRecord(item)) collectCouponCodesFromDiscountArray(item.appliedDiscounts, codes);
+      }
+    }
+  }
+  return [...codes];
 }
 
 function hasCouponObject(value: unknown): boolean {
@@ -276,6 +321,10 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
     const foundBookingIds = new Set<string>();
     const bookingTokenById = new Map<string, string>();
     const promo45ServiceId = wixServiceIdFor('pkg-promo-45');
+    const ultimate90ServiceId = wixServiceIdFor('pkg-ultimate-90');
+    const appliedCouponCodes = needsCouponBookingCheck ? extractAppliedCouponCodes(request) : [];
+    const hasBravo15Coupon = appliedCouponCodes.includes('BRAVO15');
+    const hasNonGiftPromoCode = appliedCouponCodes.some((code) => !/^SDGC-/i.test(code));
     for (let i = 0; i < uniqueBookingIds.length; i += 100) {
       const { extendedBookings } = await queryWixExtendedBookings(
         { 'booking.id': { $in: uniqueBookingIds.slice(i, i + 100) } },
@@ -296,6 +345,12 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
               : undefined;
           if (promo45ServiceId && slotServiceId === promo45ServiceId) {
             return blockingViolationResponse();
+          }
+          if (hasBravo15Coupon && ultimate90ServiceId && slotServiceId && slotServiceId !== ultimate90ServiceId) {
+            return blockingViolationResponse(BRAVO15_SCOPE_VIOLATION_DESCRIPTION);
+          }
+          if (hasNonGiftPromoCode && slotServiceId && PRO_OR_CORPORATE_SERVICE_IDS.has(slotServiceId)) {
+            return blockingViolationResponse(PRO_COUPON_VIOLATION_DESCRIPTION);
           }
           if (token) {
             if (config.claimSecret) {

@@ -140,7 +140,7 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
               rel="noopener noreferrer"
               className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-mono font-bold transition-colors"
             >
-              <span>Waze Navigation</span>
+              <span>Waze</span>
               <Navigation aria-hidden="true" className="w-3.5 h-3.5 text-sky-400" />
             </a>
           </div>
@@ -207,7 +207,7 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
                 <Phone aria-hidden="true" className="w-5 h-5" />
               </div>
               <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold">
-                DIRECT DISPATCH
+                {t.contact.dispatchTitle}
               </span>
             </div>
 
@@ -262,7 +262,7 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
             <div className="flex items-center justify-between px-1 text-xs font-mono text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin aria-hidden="true" className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                <span>Gershon Shatz St 36, Tel Aviv-Yafo</span>
+                <span>{t.contact.addressLine1}</span>
               </span>
               <a
                 href={FACILITY_INFO.googleMapsUrl}
@@ -270,12 +270,12 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
                 rel="noopener noreferrer"
                 className="text-sky-400 hover:underline"
               >
-                Open Full Map ↗
+                Google Maps ↗
               </a>
             </div>
             <iframe
-              title="SimDream Boeing 737 MAX Flight Simulator Location — Gershon Shatz St 36, Tel Aviv-Yafo"
-              src={FACILITY_INFO.googleEmbedUrl}
+              title={`${t.contact.addressTitle} — ${t.contact.addressLine1}`}
+              src={FACILITY_INFO.googleEmbedUrl.replace('&hl=en&', `&hl=${encodeURIComponent(language)}&`)}
               className="w-full h-64 rounded-xl border border-slate-800"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

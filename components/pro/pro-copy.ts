@@ -163,8 +163,8 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     techSpecsLocationDesc: `Located at ${FACILITY_INFO.address.streetEn} (near Yehudit Light Rail & HaShalom Train Station). Direct contact: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'LOOKING FOR EXPERIENCES OR B2B WORKSHOPS?',
     b2cBridgeTitle: 'Discover Recreational Flight Packages or Book Corporate CRM Workshops',
-    b2cBtn: 'Flight Experiences (B2C)',
-    b2bBtn: 'Corporate CRM Workshops (B2B)',
+    b2cBtn: 'Flight Experiences & Gifts',
+    b2bBtn: 'Corporate CRM Workshops',
     proTracksBadge: 'MULTI-SESSION AIRLINE INTERVIEW PREP',
     proTracksTitle: 'Rehearse More Than Once Before the Real Assessment',
     proTracksDesc:
@@ -178,13 +178,13 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksRedirecting: 'Redirecting to payment...',
     proTracksDispatch: 'Questions? Consult Dispatch',
     proTracksDisclosure:
-      'PRO track coaching is practical simulator preparation. It does not grant logged flight hours, a licence, a type rating or assessment credit.',
+      'PRO track coaching is practical simulator preparation on a non-certified 3DoF device. It does not grant logged flight hours, a licence, a type rating, assessment credit, or an airline-employment guarantee.',
   },
   he: {
     heroBadge: 'הדרכה מקצועית לטייסים • הכנה למבדקי חברות תעופה (60 / 90 / 120 דקות)',
     heroTitle: 'הדרכה מקצועית לטייסים והכנה למבדקי סימולטור בחברות תעופה',
     heroSubtitle:
-      'מיועד לטייסים בעלי רישיון (PPL / CPL / ATPL), בוגרי קורסי טיס ומועמדים למיוני קבלה בחברות תעופה (אל על, ישראייר, ארקיע, Wizz Air וחברות אירופאיות). אימונים מותאמים אישית בטיסה חזותית וטיסת מכשירים בתא טייס בואינג 737 MAX בקנה מידה 1:1 ברחוב גרשון שץ 36 תל אביב.',
+      'מיועד לטייסים בעלי רישיון (PPL / CPL / ATPL), בוגרי קורסי טיס ומועמדים למיוני קבלה בחברות תעופה (אל על, ישראייר, ארקיע, Ryanair, Wizz Air וחברות אירופאיות). אימונים מותאמים אישית בטיסה חזותית וטיסת מכשירים בתא טייס בואינג 737 MAX בקנה מידה 1:1 ברחוב גרשון שץ 36 תל אביב.',
     heroCtaPrimary: 'הזמנת אימון מבדק (90 PRO)',
     heroCtaSecondary: 'למה צריך הכנה למבדק? ↓',
     trustFMC: 'תא טייס בואינג 737 MAX בקנה מידה 1:1',
@@ -236,7 +236,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     interviewPackages: [
       {
         duration: '60 דקות',
-        title: 'Airline Interview Prep 60 PRO',
+        title: 'הכנה למיוני חברות תעופה 60 PRO',
         slug: 'airline-prep-60-pro',
         bestFor:
           'למיקוד בנושא או שניים לפני ראיון או מבדק סימולטור (Raw Data, פניות חדות, גישה ספציפית).',
@@ -244,7 +244,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       },
       {
         duration: '90 דקות',
-        title: 'Airline Interview Prep 90 PRO',
+        title: 'הכנה למיוני חברות תעופה 90 PRO',
         slug: 'airline-prep-90-pro',
         bestFor:
           'למועמדים שרוצים חזרה מלאה ומאוזנת לפני מבדק (הסטנדרט המומלץ ביותר למיונים).',
@@ -252,7 +252,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       },
       {
         duration: '120 דקות',
-        title: 'Airline Interview Prep 120 PRO',
+        title: 'הכנה למיוני חברות תעופה 120 PRO',
         slug: 'airline-assessment-prep',
         bestFor:
           'לתרגול מעמיק, עבודה בצוות PF/PM, חזרה על תקלות וזמן לעיבוד נקודות לשיפור.',
@@ -260,7 +260,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       },
     ],
     interviewNote:
-      'ההכנה היא אימון מעשי מותאם אישית למטרותיכם. האימון מועבר על גבי סימולטור בואינג 737 MAX ברחוב גרשון שץ 36 תל אביב עם אפשרות לצוות שני או מדריך אישי.',
+      'ההכנה היא אימון מעשי בסימולטור לא מוסמך (3DoF) ברחוב גרשון שץ 36 תל אביב עם אפשרות לצוות שני או מדריך אישי. האימון אינו מקנה שעות טיסה רשמיות, רישיון, הגדר סוג או הבטחת קבלה לחברת תעופה.',
     techSpecsSummary:
       'אודות מרכז הסימולטור ומפרט טכני של תא הטייס בואינג 737 MAX (לחצו לצפייה)',
     techSpecsVisualsTitle: 'תצוגה פנורמית ומבנה',
@@ -273,8 +273,8 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     techSpecsLocationDesc: `מרכז SimDream ממוקם ברחוב ${FACILITY_INFO.address.streetHe} (סמוך לתחנת הרכבת הקלה יהודית ותחנת רכבת השלום). טלפון לתיאום: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'מחפשים חבילות טיסה חווייתיות או סדנאות לחברות?',
     b2cBridgeTitle: 'גלו את חבילות הטיסה לקהל הרחב או הזמינו סדנת CRM לצוותי הנהלה',
-    b2cBtn: 'חבילות טיסה ומתנה (B2C)',
-    b2bBtn: 'סדנאות CRM לחברות (B2B)',
+    b2cBtn: 'חבילות טיסה ומתנה',
+    b2bBtn: 'סדנאות CRM לחברות',
     proTracksBadge: 'הכנה למיוני חברות תעופה · מסלולי PRO',
     proTracksTitle: 'מתאמנים יותר מפעם אחת לפני המבדק האמיתי',
     proTracksDesc:
@@ -288,7 +288,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksRedirecting: 'מעביר לתשלום...',
     proTracksDispatch: 'שאלות? פנו למבצעים',
     proTracksDisclosure:
-      'אימוני מסלולי PRO הם הכנה מעשית בסימולטור. הם אינם מקנים שעות טיסה רשמיות, רישיון, הגדר סוג או זיכוי למבדק.',
+      'אימוני מסלולי PRO הם הכנה מעשית בסימולטור לא מוסמך (3DoF). הם אינם מקנים שעות טיסה רשמיות, רישיון, הגדר סוג, זיכוי למבדק או הבטחת העסקה בחברת תעופה.',
   },
   ru: {
     heroBadge: 'ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА • СКРИНИНГ В АВИАКОМПАНИИ (60 / 90 / 120 МИН)',

@@ -70,7 +70,7 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
           </div>
           <h2 className="text-xl font-bold text-white">{t.workshops.pillar3Title}</h2>
           <p className="text-slate-400 text-sm leading-relaxed">
-            {t.workshops.description}
+            {t.workshops.pillar3Desc}
           </p>
         </Card>
 

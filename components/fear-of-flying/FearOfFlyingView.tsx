@@ -260,6 +260,19 @@ export function FearOfFlyingView({
               </div>
             </label>
 
+            <p
+              data-testid="fof-booking-scope"
+              className="text-xs text-slate-300 leading-relaxed rounded-lg border border-slate-800 bg-slate-950/60 p-3"
+            >
+              {copy.honesty}{' '}
+              <Link
+                href={rulesHref}
+                className="font-semibold text-sky-400 hover:text-sky-300 underline underline-offset-2"
+              >
+                {copy.honestyRulesLink}
+              </Link>
+            </p>
+
             <Link
               href={activeBookHref}
               data-testid="fof-book-cta"

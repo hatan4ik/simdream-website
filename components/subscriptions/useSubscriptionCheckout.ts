@@ -1,6 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
+import type { BookingConsent } from '@/components/booking/hooks';
+import { trackFunnelEvent } from '@/lib/analytics/track';
 import { isHttpsCheckoutUrl } from '@/lib/wix/cart-v2-shared';
 import {
   hasStoredWixMemberSession,
@@ -9,6 +11,9 @@ import {
 import { subscriptionPassMetaReturnPath, type SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { CONSENT_COPY_HE } from '@/lib/legal/consent-copy-he';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { useBfcacheReset } from '@/lib/ui/use-bfcache-reset';
 
 /**
@@ -20,8 +25,43 @@ import { useBfcacheReset } from '@/lib/ui/use-bfcache-reset';
  */
 export function useSubscriptionCheckout() {
   const [pendingPassId, setPendingPassId] = useState<string | null>(null);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const consentCheckedRef = useRef(false);
+  const [consentError, setConsentError] = useState('');
+  const consentId = `${useId()}-consent-rules`;
   const inFlightRef = useRef(false);
   const { language } = useLanguage();
+  const consentCopy = useNamespaceCopy('legal-consent', 'he', CONSENT_COPY_HE);
+
+  const setRules = useCallback((accepted: boolean) => {
+    consentCheckedRef.current = accepted;
+    setConsentChecked(accepted);
+    if (accepted) setConsentError('');
+  }, []);
+
+  const validateConsent = useCallback(
+    (moveFocus: boolean): string | null => {
+      if (consentCheckedRef.current) {
+        setConsentError('');
+        return null;
+      }
+      const message = consentCopy.rules.error;
+      setConsentError(message);
+      if (moveFocus && typeof document !== 'undefined') {
+        document.getElementById(consentId)?.focus();
+      }
+      return message;
+    },
+    [consentCopy.rules.error, consentId]
+  );
+
+  const consent: BookingConsent = {
+    id: consentId,
+    checked: consentChecked,
+    error: consentError,
+    setRules,
+    validate: validateConsent,
+  };
 
   useBfcacheReset(() => {
     inFlightRef.current = false;
@@ -29,9 +69,15 @@ export function useSubscriptionCheckout() {
   });
 
   const buySubscription = async (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => {
+    if (validateConsent(true)) return;
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     const passId = pass.id;
+    trackFunnelEvent('track_checkout_started', {
+      planId: passId,
+      audience: pass.audience,
+      locale: language,
+    });
     setPendingPassId(passId);
     let clearRejected: ((err: unknown) => boolean) | null = null;
     let notifySessionChanged: (() => void) | null = null;
@@ -58,7 +104,14 @@ export function useSubscriptionCheckout() {
       const res = await fetch('/api/subscriptions/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: passId, wixMemberCheckout: isMember, language }),
+        body: JSON.stringify({
+          planId: passId,
+          wixMemberCheckout: isMember,
+          language,
+          consentAccepted: true,
+          legalDocumentVersion: LEGAL_DOCUMENT_VERSION,
+          consentVersion: CONSENT_VERSION,
+        }),
       });
       if (!res.ok) throw new Error('Checkout API failed');
       const data = (await res.json().catch(() => ({}))) as {
@@ -92,7 +145,14 @@ export function useSubscriptionCheckout() {
             const retryRes = await fetch('/api/subscriptions/checkout', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ planId: passId, wixMemberCheckout: false, language }),
+              body: JSON.stringify({
+                planId: passId,
+                wixMemberCheckout: false,
+                language,
+                consentAccepted: true,
+                legalDocumentVersion: LEGAL_DOCUMENT_VERSION,
+                consentVersion: CONSENT_VERSION,
+              }),
             });
             if (retryRes.ok) {
               const retryData = (await retryRes.json().catch(() => ({}))) as { checkoutUrl?: string };
@@ -117,5 +177,5 @@ export function useSubscriptionCheckout() {
     }
   };
 
-  return { pendingPassId, buySubscription };
+  return { pendingPassId, buySubscription, consent };
 }

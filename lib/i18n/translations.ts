@@ -270,7 +270,7 @@ const baseTranslations = {
           'Standard airline assessment profiles (Raw Data, SE ILS, RNP-AR, Go-around)',
           'Full briefing & in-depth debriefing report',
           'Motorized autothrottle quadrant & dual-linked flight controls',
-          'Exact B737 MAX flight dynamics matching Level-D sim',
+          'High-fidelity Boeing 737 MAX aerodynamic & systems simulation on a 3DoF motion platform (non-certified training device)',
           'Structured instructor feedback and debrief',
         ],
       },
@@ -429,7 +429,7 @@ const baseTranslations = {
       formatsSubtitle: 'Tailored for leadership teams of 6 to 12 participants',
       mod1Badge: 'HALF-DAY INTENSIVE',
       mod1Title: 'Flight Deck Decision Lab',
-      mod1Meta: 'Duration: 4 Hours • Up to 8 participants',
+      mod1Meta: 'Duration: 4 Hours • Up to 10 participants',
       mod1Points: [
         'Interactive classroom briefing on CRM & Cockpit Communication models',
         'Simulated airliner flight with unexpected engine loss and airport diversion',
@@ -992,8 +992,8 @@ const baseTranslations = {
         ],
       },
       'pkg-pro-60': {
-        title: 'Airline Interview Prep 60 PRO',
-        badge: 'PRO 60m • ₪950',
+        title: 'הכנה למיוני חברות תעופה 60 PRO',
+        badge: 'PRO 60 דק׳ • ₪950',
         shortDesc: 'אימון מקצועי של 60 דקות (ראייה ומכשירים IFR/ILS) והכנה למבדקי סימולטור בחברות תעופה.',
         description: 'מיועד לטייסים בעלי רישיון (PPL/CPL/ATPL), חניכי קורס טיס ומועמדים לחברות תעופה. התמקדות בהטסת Raw Data (ללא Flight Director), גישות ILS ו-RNAV, מעגלי המתנה ונהלי SOP. המדריך יכול לשמש כ-PM או לפנות מושב לטייס שני/מדריך אישי.',
         features: [
@@ -1006,8 +1006,8 @@ const baseTranslations = {
         ],
       },
       'pkg-pro-90': {
-        title: 'Airline Interview Prep 90 PRO',
-        badge: 'PRO 90m • הפופולרי לטייסים',
+        title: 'הכנה למיוני חברות תעופה 90 PRO',
+        badge: 'PRO 90 דק׳ • הפופולרי לטייסים',
         shortDesc: 'אימון PRO מורחב של 90 דקות המדמה מבדק הערכה מלא לחברות תעופה (Raw Data, SID/STAR ותקלת מנוע ב-V1).',
         description: 'חבילת ה-PRO המבוקשת ביותר (90 דקות). מדמה פרופילי מיון של חברות תעופה בישראל ובאירופה (אל על, ישראייר, ארקיע, Wizz Air, Ryanair). כוללת הכנת FMS/CDU, יציאת SID, עבודת אוויר Raw Data, אובדן מנוע ב-V1, גישת ILS במנוע בודד, הליכה סביב (Go-Around) וניהול בד״ח חירום QRH.',
         features: [
@@ -1020,8 +1020,8 @@ const baseTranslations = {
         ],
       },
       'pkg-assessment-prep-120': {
-        title: 'Airline Interview Prep 120 PRO',
-        badge: 'PRO 120m • בלוק שעתיים מלא',
+        title: 'הכנה למיוני חברות תעופה 120 PRO',
+        badge: 'PRO 120 דק׳ • שעתיים מלאות',
         shortDesc: 'בלוק אימון מקצועי מקיף של 120 דקות (שעתיים) לטייסים מסחריים, צוערים וצוותי MCC המתכוננים למיוני קבלה.',
         description: 'הכנה יסודית ומדויקת של שעתיים למבדקי סימולטור בחברות תעופה (אל על, ארקיע, ישראייר וחברות אירופאיות). האימון מועבר על ידי קברניט פעיל בחברת תעופה ומתמקד בהטסה ידנית ללא Flight Director (Raw Data), פניות חדות, הזדקרויות, תפעול מנוע בודד, גישות מכשירים לא-מדויקות ו-RNP-AR, עבודת צוות ותקשורת קוקפיט.',
         features: [
@@ -1030,7 +1030,7 @@ const baseTranslations = {
           'פרופילי מבחן תקניים (Raw data, SE ILS, RNP-AR, Go-around)',
           'תדריך יסודי ודוח תחקיר מפורט בסיום האימון',
           'מצערת מנועים ממונעת ועמודי הגה מקושרים בקנה מידה 1:1',
-          'דינמיקת טיסה מדויקת התואמת סימולטור Level-D',
+          'הדמיית דינמיקה ומערכות בואינג 737 MAX ברמת נאמנות גבוהה על פלטפורמת תנועה 3DoF (מכשיר אימון לא מוסמך)',
           'משוב ותחקיר מובנה מהמדריך',
         ],
       },
@@ -1038,7 +1038,7 @@ const baseTranslations = {
         title: 'סדנת התגברות על חרדת טיסה',
         badge: 'ליווי אישי רגוע · 60 דק׳',
         shortDesc: 'מפגש רגוע ומעצים בהנחיית קברניט מנוסה להבנת כל רעש, כיס אוויר ומערכות הבטיחות במטוס.',
-        description: 'שחרור מחרדה באמצעות ידע, שליטה והבנה עמוקה. בסביבה מכילה ובקצב שלכם, קברניט מסחרי יסביר לכם מה עומד מאחורי כל צליל, תנועת מדפים ותחושת רעידה בטיסה. תראו כיצד מכ״ם מזג האוויר מאתר ועוקף סופות, תרגישו כיסי אוויר מבוקרים עם הסבר מדעי, ותוכלו אפילו להחזיק בהגאים כדי להיווכח ביציבותו העצומה של המטוס.',
+        description: 'שחרור מחרדה באמצעות ידע, שליטה והבנה עמוקה. מפגש פרטי של 60 דקות הכולל 15 דקות שיחה רגועה ו-45 דקות בתא הטייס בקצב שלכם, שבו קברניט מסחרי מסביר כל צליל, תנועת מדפים ומערכת בטיחות. ניתן להישאר בטיסה חלקה לחלוטין או לתרגל כיסי אוויר קלים אך ורק לפי בחירתכם המפורשת, ואף להחזיק בהגאים כדי להיווכח ביציבותו של המטוס.',
         features: [
           'מפגש פרטי של אחד-על-אחד עם קברניט מסחרי סבלני',
           'הסברים ברורים על טורבולנציה, רעשים ואווירודינמיקה',
@@ -1189,7 +1189,7 @@ const baseTranslations = {
       formatsSubtitle: 'מותאם אישית לצוותי הנהלה ומובילים (6 עד 12 משתתפים)',
       mod1Badge: 'סדנת חצי יום ממוקדת',
       mod1Title: 'מעבדת החלטות בתא הטייס',
-      mod1Meta: 'משך: 4 שעות • עד 8 משתתפים',
+      mod1Meta: 'משך: 4 שעות • עד 10 משתתפים',
       mod1Points: [
         'תדריך כיתתי אינטראקטיבי על מודלי תקשורת CRM בעולם התעופה',
         'התנסות מעשית בטיסה עם אובדן מנוע בלתי צפוי והפניית חירום',
@@ -1752,7 +1752,7 @@ const baseTranslations = {
         ],
       },
       'pkg-pro-60': {
-        title: 'Airline Interview Prep 60 PRO',
+        title: 'Подготовка к отбору в авиакомпанию 60 PRO',
         badge: 'PRO 60м • ₪950',
         shortDesc: 'Профессиональная 60-минутная тренировка по приборам IFR и подготовка к отбору в авиакомпании.',
         description: 'Для коммерческих пилотов (CPL/ATPL) и курсантов. Пилотирование по приборам без директоров (Raw Data, без Flight Director), точные заходы ILS и схемы вылета/прилёта SID/STAR. Инструктор в роли PM или второй пилот из вашего экипажа.',
@@ -1766,7 +1766,7 @@ const baseTranslations = {
         ],
       },
       'pkg-pro-90': {
-        title: 'Airline Interview Prep 90 PRO',
+        title: 'Подготовка к отбору в авиакомпанию 90 PRO',
         badge: 'PRO 90м • Хит среди пилотов',
         shortDesc: 'Расширенная 90-минутная сессия подготовки к скринингам: программирование FMC, Raw Data и отказ двигателя на V1.',
         description: 'Полная имитация отборочных тестов в авиакомпании (El Al, Israir, Arkia, Wizz Air, Ryanair). Полный расчёт и инициализация FMS/CDU, отказ двигателя на скорости принятия решения V1, однодвигательный заход ILS, уход на второй круг и дисциплина по аварийным картам QRH.',
@@ -1780,7 +1780,7 @@ const baseTranslations = {
         ],
       },
       'pkg-assessment-prep-120': {
-        title: 'Airline Interview Prep 120 PRO',
+        title: 'Подготовка к отбору в авиакомпанию 120 PRO',
         badge: 'PRO 120м • Полный блок 2 часа',
         shortDesc: 'Комплексный 120-минутный мастер-класс для коммерческих пилотов, курсантов и экипажей MCC.',
         description: 'Строгая программа подготовки к скринингам в El Al, Arkia, Israir, Ryanair, Wizz Air и европейские авиакомпании. Проводится действующим командиром авиалиний по стандартам EASA/FAA: пилотирование по приборам без директоров (Raw Data), крутые виражи, сваливание, отказ двигателя на взлёте, заходы RNP-AR и ILS на одном двигателе, взаимодействие в экипаже (CRM).',
@@ -1790,7 +1790,7 @@ const baseTranslations = {
           'Стандартные профили авиакомпаний (Raw Data, SE ILS, Go-Around)',
           'Подробный предполётный брифинг и разбор ошибок (дебрифинг)',
           'Моторизованный сектор газа (РУД) и связанные штурвалы 1:1',
-          'Динамика полёта B737 MAX, соответствующая симуляторам Level-D',
+          'Высокоточное моделирование аэродинамики и систем B737 MAX на подвижной платформе 3DoF (несертифицированный тренажёр)',
           'Структурированная обратная связь и разбор с инструктором',
         ],
       },
@@ -1949,7 +1949,7 @@ const baseTranslations = {
       formatsSubtitle: 'Индивидуально для команд руководителей от 6 до 12 человек',
       mod1Badge: 'ИНТЕНСИВ НА ПОЛДНЯ',
       mod1Title: 'Лаборатория решений в кабине экипажа',
-      mod1Meta: 'Длительность: 4 часа • До 8 участников',
+      mod1Meta: 'Длительность: 4 часа • До 10 участников',
       mod1Points: [
         'Интерактивный теоретический блок по авиационным моделям коммуникации CRM',
         'Практический полёт с неожиданным отказом двигателя и экстренным уходом на запасной аэродром',
@@ -2513,7 +2513,7 @@ const baseTranslations = {
         ],
       },
       'pkg-pro-60': {
-        title: 'Airline Interview Prep 60 PRO',
+        title: 'Préparation sélection compagnie 60 PRO',
         badge: 'PRO 60m • ₪950',
         shortDesc: 'Entraînement professionnel de 60 minutes aux instruments IFR et préparation aux sélections de compagnies aériennes.',
         description: 'Conçu pour les pilotes professionnels (CPL/ATPL) et les élèves en formation. Travail en pilotage manuel Raw Data (Flight Director coupé), approches de précision ILS/RNAV et gestion des procédures standards. L’instructeur peut agir comme PM ou laisser la place à votre binôme.',
@@ -2527,7 +2527,7 @@ const baseTranslations = {
         ],
       },
       'pkg-pro-90': {
-        title: 'Airline Interview Prep 90 PRO',
+        title: 'Préparation sélection compagnie 90 PRO',
         badge: 'PRO 90m • Formule Phare',
         shortDesc: 'Entraînement approfondi de 90 minutes aux checkrides de recrutement : programmation FMC, Raw Data et panne moteur à V1.',
         description: 'Reproduit fidèlement les profils de sélection des compagnies aériennes (El Al, Israir, Arkia, Wizz Air, Ryanair). Inclut l’initialisation complète du FMS/CDU, départ SID, maniabilité Raw Data, panne moteur à V1 (V1 Cut), approche ILS monomoteur, remise de gaz et discipline des checklists d’urgence QRH.',
@@ -2541,7 +2541,7 @@ const baseTranslations = {
         ],
       },
       'pkg-assessment-prep-120': {
-        title: 'Airline Interview Prep 120 PRO',
+        title: 'Préparation sélection compagnie 120 PRO',
         badge: 'PRO 120m • Bloc 2 Heures',
         shortDesc: 'Masterclass complet de 120 minutes pour pilotes professionnels, cadets et équipages MCC préparant les épreuves de sélection.',
         description: 'Préparation rigoureuse aux tests de sélection simulateur pour El Al, Arkia, Israir, Ryanair, Wizz Air et les compagnies européennes. Dispensée par un commandant de bord en activité selon les profils d’évaluation EASA / FAA : pilotage manuel brut (Raw Data sans directeur de vol), virages engagés, décrochages, panne moteur au décollage, approches RNP-AR et ILS monomoteur, travail en équipage (MCC/CRM).',
@@ -2551,7 +2551,7 @@ const baseTranslations = {
           'Profils d’évaluation conformes aux sélections (Raw data, SE ILS, Go-around)',
           'Briefing préalable complet et rapport de débriefing détaillé',
           'Quadrant motorisé et commandes de vol couplées 1:1',
-          'Modèle de vol B737 MAX fidèle aux simulateurs Level-D',
+          'Simulation aérodynamique et systèmes Boeing 737 MAX haute fidélité sur plateforme 3DoF (dispositif non certifié)',
           'Retour structuré et débriefing avec l’instructeur',
         ],
       },
@@ -2710,7 +2710,7 @@ const baseTranslations = {
       formatsSubtitle: 'Conçus sur mesure pour équipes dirigeantes de 6 à 12 personnes',
       mod1Badge: 'DEMI-JOURNÉE INTENSIVE',
       mod1Title: 'Laboratoire de Décision en Cockpit',
-      mod1Meta: 'Durée : 4 heures • Jusqu’à 8 participants',
+      mod1Meta: 'Durée : 4 heures • Jusqu’à 10 participants',
       mod1Points: [
         'Briefing interactif en salle sur les protocoles de communication CRM et modèles d’aviation',
         'Vol en simulateur avec panne moteur inopinée et déroutement d’urgence',
@@ -3273,7 +3273,7 @@ const baseTranslations = {
         ],
       },
       'pkg-pro-60': {
-        title: 'Airline Interview Prep 60 PRO',
+        title: 'الإعداد لمقابلات شركات الطيران 60 PRO',
         badge: 'PRO 60 دقيقة • 950 ₪',
         shortDesc: 'تدريب احترافي متقدم لمدة 60 دقيقة على الطيران الآلي IFR والتحضير لاختبارات الخطوط الجوية.',
         description: 'مخصص للطيارين المرخصين (CPL/ATPL) وطلاب الطيران المتقدمين. يشمل الطيران اليدوي بدون موجه (Raw Data / Flight Director OFF)، اقترابات ILS الدقيقة وإجراءات المغادرة والوصول. يمكن للمدرب العمل كضابط أول (PM) أو إتاحة المقعد لزميلك في الطاقم.',
@@ -3287,7 +3287,7 @@ const baseTranslations = {
         ],
       },
       'pkg-pro-90': {
-        title: 'Airline Interview Prep 90 PRO',
+        title: 'الإعداد لمقابلات شركات الطيران 90 PRO',
         badge: 'PRO 90 دقيقة • الباقة الأكثر طلباً',
         shortDesc: 'تدريب شامل ومكثف لاختبارات التقييم: برمجة FMS، الطيران اليدوي بدون مساعدات، وحالات عطل المحرك عند سرعة V1.',
         description: 'محاكاة كاملة ودقيقة لاختبارات فحص الطيارين في شركات الطيران الكبرى (إل عال، ويز إير، رايان إير وغيرها). تشمل تهيئة كمبيوتر الرحلة FMS/CDU، إجراءات المغادرة SID، طيران يدوي Raw Data، عطل محرك عند V1، اقتراب ILS بمحرك واحد، الهبوط والإلغاء وإدارة قوائم الطوارئ QRH.',
@@ -3301,7 +3301,7 @@ const baseTranslations = {
         ],
       },
       'pkg-assessment-prep-120': {
-        title: 'Airline Interview Prep 120 PRO',
+        title: 'الإعداد لمقابلات شركات الطيران 120 PRO',
         badge: 'PRO 120 دقيقة • جلسة ساعتين كاملة',
         shortDesc: 'تدريب مكثف لمدة 120 دقيقة (ساعتين) للطيارين التجاريين وخريجي الطيران للاستعداد لاختبارات أجهزة المحاكاة.',
         description: 'إعداد دقيق ومكثف لاختبارات التقييم في طيران إل عال، أركيا، يسرائير، رايان إير، ويز إير وكبرى الشركات العالمية. يقدم التدريب كابتن طيران تجاري عامل وفق معايير EASA / FAA: الطيران اليدوي بدون موجه طيران (Raw Data)، الانعطافات الحادة، استعادة توازن الطائرة عند الانهيار، تشغيل المحرك الواحد، اقترابات RNP-AR، ونظام العمل الجماعي وتنسيق الطاقم.',
@@ -3311,7 +3311,7 @@ const baseTranslations = {
           'تطبيق البروفايلات المعيارية للشركات (Raw Data, SE ILS, Go-Around)',
           'جلسة تمهيدية كاملة وتقرير تحليلي مفصل بعد انتهاء الرحلة',
           'منصة أذرع دفع محركات آلية ومقاود مقترنة بمقياس 1:1',
-          'ديناميكيات طيران دقيقة تطابق أجهزة المحاكاة من الفئة Level-D',
+          'محاكاة عالية الدقة لديناميكيات وأنظمة بوينغ 737 MAX على منصة حركة 3DoF (جهاز تدريب غير معتمد رسمياً)',
           'ملاحظات منظمة وجلسة تقييم مع المدرب',
         ],
       },
@@ -3470,7 +3470,7 @@ const baseTranslations = {
       formatsSubtitle: 'مصممة خصيصاً للفرق القيادية المكونة من 6 إلى 12 مشاركاً',
       mod1Badge: 'مكثفة لنصف يوم',
       mod1Title: 'مختبر اتخاذ القرارات في قمرة القيادة',
-      mod1Meta: 'المدة: 4 ساعات • حتى 8 مشاركين',
+      mod1Meta: 'المدة: 4 ساعات • حتى 10 مشاركين',
       mod1Points: [
         'محاضرة تفاعلية حول نماذج تواصل CRM المتبعة في قمرات القيادة المدنية',
         'محاكاة طيران عملية مع عطل مفاجئ في المحرك وتحويل مسار الرحلة اضطرارياً',
@@ -4061,7 +4061,7 @@ const spanishTranslations = {
         'Perfiles estándar de evaluación de aerolínea (Raw Data, SE ILS, RNP-AR, Go-Around)',
         'Briefing completo e informe detallado de debriefing',
         'Palancas de empuje motorizadas y mandos de vuelo acoplados 1:1',
-        'Dinámica de vuelo B737 MAX fiel a simuladores Level-D',
+        'Simulación aerodinámica y de sistemas Boeing 737 MAX de alta fidelidad en plataforma 3DoF (dispositivo no certificado)',
         'Retroalimentación estructurada y debriefing con el instructor',
       ],
     },
@@ -4346,7 +4346,7 @@ const spanishTranslations = {
     formatsSubtitle: 'Diseñados para equipos directivos de 6 a 12 participantes',
     mod1Badge: 'INTENSIVO DE MEDIA JORNADA',
     mod1Title: 'Laboratorio de decisiones en cabina',
-    mod1Meta: 'Duración: 4 horas • Hasta 8 participantes',
+    mod1Meta: 'Duración: 4 horas • Hasta 10 participantes',
     mod1Points: [
       'Briefing interactivo sobre modelos CRM y comunicación en cabina',
       'Vuelo comercial simulado con fallo inesperado de motor y desvío de aeropuerto',

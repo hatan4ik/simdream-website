@@ -44,7 +44,9 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
   // Enforce minMissionMinutes synchronously so 90m on-request routes / adventures never fire an
   // extraneous shorter-duration /api/slots request before the guard effect corrects the package.
   const matchedInitialPackage =
-    localizedPackages.find((p) => p.slug === defaultPackageSlug || p.id === defaultPackageSlug) ||
+    localizedPackages.find(
+      (p) => p.category !== 'corporate' && (p.slug === defaultPackageSlug || p.id === defaultPackageSlug)
+    ) ||
     localizedPackages[2] ||
     localizedPackages[0];
   const initialIsNoiseFree =
@@ -65,7 +67,9 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     lastAppliedPackageSlugRef.current = requestedPackageSlug;
     if (requestedPackageSlug) {
       const pkgSlug = resolvePackageSlug(requestedPackageSlug);
-      const matched = localizedPackages.find((p) => p.slug === pkgSlug || p.id === requestedPackageSlug);
+      const matched = localizedPackages.find(
+        (p) => p.category !== 'corporate' && (p.slug === pkgSlug || p.id === requestedPackageSlug)
+      );
       if (matched) {
         setSelectedPackage(matched);
       }

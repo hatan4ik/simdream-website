@@ -16,6 +16,7 @@ import { HoneypotField } from '@/components/ui/HoneypotField';
 import { CorporateGoal } from '@/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
+import { israelToday } from '@/lib/scheduler/israel-clock';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 
 /** Corporate Aviation CRM Workshop inquiry form rendered on `/workshops`. */
@@ -28,7 +29,7 @@ export function WorkshopInquiryForm() {
     contactName: '',
     email: '',
     phone: '',
-    teamSize: '8',
+    teamSize: '10',
     targetDate: '',
     primaryGoal: 'high_stress_decision_making' as CorporateGoal,
     message: '',
@@ -222,7 +223,7 @@ export function WorkshopInquiryForm() {
                 className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
               >
                 <option value="6">{t.workshops.teamSizeOptions[0]}</option>
-                <option value="8">{t.workshops.teamSizeOptions[1]}</option>
+                <option value="10">{t.workshops.teamSizeOptions[1]}</option>
                 <option value="12">{t.workshops.teamSizeOptions[2]}</option>
                 <option value="20">{t.workshops.teamSizeOptions[3]}</option>
               </select>
@@ -237,6 +238,7 @@ export function WorkshopInquiryForm() {
                 <input
                   id={`${fieldId}-target-date`}
                   type="date"
+                  min={israelToday()}
                   value={formData.targetDate}
                   onChange={(e) => setFormData({ ...formData, targetDate: e.target.value })}
                   className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"

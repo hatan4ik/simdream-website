@@ -2,9 +2,13 @@
 
 import Link from 'next/link';
 import { ArrowRight, Award, CheckCircle2, ChevronDown, Loader2, TrendingUp } from 'lucide-react';
+import { ConsentBlock } from '@/components/booking/ConsentBlock';
+import type { BookingConsent } from '@/components/booking/hooks';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
+import type { Language } from '@/lib/i18n/languages';
 import type { SubscriptionPassCopy, SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
 import { formatCurrency } from '@/lib/utils';
 import type { ProCopy } from './pro-copy';
@@ -25,6 +29,9 @@ interface ProTracksAndBridgeSectionProps {
   localHref: (path: string) => string;
   proTracks: ResolvedProTrack[];
   pendingPassId: string | null;
+  consent: BookingConsent;
+  initialLanguage?: Language;
+  initialConsentCopy?: ConsentCopy;
   onBuyTrack: (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => void;
 }
 
@@ -34,6 +41,9 @@ export function ProTracksAndBridgeSection({
   localHref,
   proTracks,
   pendingPassId,
+  consent,
+  initialLanguage,
+  initialConsentCopy,
   onBuyTrack,
 }: ProTracksAndBridgeSectionProps) {
   return (
@@ -77,6 +87,10 @@ export function ProTracksAndBridgeSection({
           <Badge variant="amber">{copy.proTracksBadge}</Badge>
           <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">{copy.proTracksTitle}</h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{copy.proTracksDesc}</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
+          <ConsentBlock consent={consent} initialLanguage={initialLanguage} initialCopy={initialConsentCopy} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

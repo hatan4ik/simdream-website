@@ -3,6 +3,7 @@ import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getApplicationOrigin } from '@/lib/config/server-env';
 import { findSubscriptionPassMeta, type SubscriptionPassId } from '@/lib/data/subscription-passes-meta';
 import { readJsonBody, readTextBody } from '@/lib/http/read-json-body';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { createPlanCheckoutUrl, resolveWixPlanId } from '@/lib/wix/plans';
 import { throttleRequest } from '@/lib/security/throttle';
@@ -50,6 +51,7 @@ async function handleCheckout(req: NextRequest) {
   let wixMemberCheckout = false;
   let language: Language = PRIMARY_WIX_LANGUAGE;
   let hasExplicitLanguage = false;
+  let consentRejected = false;
 
   const setLanguageIfSupported = (raw: unknown) => {
     if (typeof raw === 'string' && isSupportedLanguage(raw)) {
@@ -73,6 +75,13 @@ async function handleCheckout(req: NextRequest) {
       planId = String(body.planId || body.passId || '');
       wixMemberCheckout = body.wixMemberCheckout === true;
       setLanguageIfSupported(body.language ?? body.lang);
+      if (
+        body.consentAccepted === false ||
+        (body.legalDocumentVersion !== undefined && body.legalDocumentVersion !== LEGAL_DOCUMENT_VERSION) ||
+        (body.consentVersion !== undefined && body.consentVersion !== CONSENT_VERSION)
+      ) {
+        consentRejected = true;
+      }
     } else if (contentType.includes('application/x-www-form-urlencoded')) {
       const read = await readTextBody(req, { maxBytes: SUBSCRIPTION_CHECKOUT_MAX_BODY_BYTES });
       if (!read.ok && read.response.status !== 400) return read.response;
@@ -96,6 +105,13 @@ async function handleCheckout(req: NextRequest) {
   }
 
   planId = planId.trim();
+
+  if (consentRejected) {
+    return NextResponse.json(
+      { error: 'Please accept the current Terms, Cancellation Policy, and Privacy Policy before continuing.' },
+      { status: 400, headers: PRIVATE_NO_STORE }
+    );
+  }
 
   const pass = findSubscriptionPassMeta(planId as SubscriptionPassId);
   if (!pass) {

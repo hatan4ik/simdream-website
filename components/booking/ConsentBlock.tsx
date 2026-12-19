@@ -51,6 +51,16 @@ function ConsentRulesLabel({ copy, newTabHint }: { copy: ConsentCopy['rules']; n
  * the Chapter 4 cancellation & refund policy, and the privacy policy. Starts unchecked.
  * Copy hydrates on demand via the `legal-consent` JSON namespace (Hebrew inline default).
  */
+const OPENS_IN_NEW_TAB_FALLBACK: Record<Language, string> = {
+  he: 'נפתח בלשונית חדשה',
+  en: 'opens in a new tab',
+  ru: 'откроется в новой вкладке',
+  fr: 's’ouvre dans un nouvel onglet',
+  ar: 'يفتح في علامة تبويب جديدة',
+  es: 'se abre en una nueva pestaña',
+  de: 'öffnet in einem neuen Tab',
+};
+
 export function ConsentBlock({ consent, initialLanguage, initialCopy, initialOpensInNewTab }: ConsentBlockProps) {
   const { language } = useLanguage();
   const copy = useNamespaceCopy(
@@ -59,10 +69,13 @@ export function ConsentBlock({ consent, initialLanguage, initialCopy, initialOpe
     initialCopy ?? CONSENT_COPY_HE
   );
   const schedulerCopy = useBookingSchedulerCopy();
+  const activeLanguage = initialLanguage && initialLanguage === language ? initialLanguage : language;
   const opensInNewTab =
     initialOpensInNewTab && (!initialLanguage || initialLanguage === language)
       ? initialOpensInNewTab
-      : schedulerCopy.extras.opensInNewTab;
+      : activeLanguage !== 'he'
+        ? OPENS_IN_NEW_TAB_FALLBACK[activeLanguage]
+        : schedulerCopy.extras.opensInNewTab;
 
   return (
     <fieldset data-consent-block className="min-w-0 space-y-3 border-0 p-0">

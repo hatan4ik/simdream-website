@@ -14,7 +14,7 @@ const BASE_LOCALES = {
 
 export const CALENDAR_LOCALES: LocalizedRecord<string> = {
   ...BASE_LOCALES,
-  ar: 'ar-IL',
+  ar: 'ar-IL-u-nu-latn',
 };
 
 /** 7-locale BCP 47 tags for dates, numbers, and plurals (`ar` enforces Western Latin digits). */

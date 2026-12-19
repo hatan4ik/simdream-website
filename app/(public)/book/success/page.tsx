@@ -3,7 +3,7 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, Loader2, MapPin } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Loader2, MapPin, MessageCircle, Navigation, Phone } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 import { GuestCrewClubPrompt } from '@/components/booking/GuestCrewClubPrompt';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -14,14 +14,25 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/translations';
 
 const ARRIVE_EARLY_MINUTES = FACILITY_INFO.requirements.arriveEarlyMinutes;
+const LATE_THRESHOLD_MINUTES = FACILITY_INFO.requirements.lateThresholdMinutes;
 const ARRIVAL_NOTICE: Record<Language, string> = {
-  he: `גרשון שץ 36, תל אביב-יפו. נא להגיע ${ARRIVE_EARLY_MINUTES} דקות לפני שעת ההמראה.`,
-  en: `Gershon Shatz St 36, Tel Aviv-Yafo. Please arrive ${ARRIVE_EARLY_MINUTES} minutes before departure.`,
-  ru: `ул. Гершон Шац 36, Тель-Авив-Яффо. Пожалуйста, приходите за ${ARRIVE_EARLY_MINUTES} минут до вылета.`,
-  fr: `36 rue Gershon Shatz, Tel-Aviv-Jaffa. Merci d'arriver ${ARRIVE_EARLY_MINUTES} minutes avant le départ.`,
-  es: `Calle Gershon Shatz 36, Tel Aviv-Yafo. Llega ${ARRIVE_EARLY_MINUTES} minutos antes de la salida.`,
-  ar: `شارع غرشون شاتس 36، تل أبيب-يافا. يُرجى الوصول قبل ${ARRIVE_EARLY_MINUTES} دقائق من موعد الإقلاع.`,
-  de: `Gershon Shatz St 36, Tel Aviv-Jaffa. Bitte erscheinen Sie ${ARRIVE_EARLY_MINUTES} Minuten vor Abflug.`,
+  he: `גרשון ש"ץ 36, תל אביב-יפו. נא להגיע ${ARRIVE_EARLY_MINUTES} דקות לפני שעת ההמראה (איחור מעל ${LATE_THRESHOLD_MINUTES} דקות עלול לקצר את משך הטיסה ללא החזר).`,
+  en: `Gershon Shatz St 36, Tel Aviv-Yafo. Please arrive ${ARRIVE_EARLY_MINUTES} minutes before departure (arriving more than ${LATE_THRESHOLD_MINUTES} minutes late may shorten flight time without refund).`,
+  ru: `ул. Гершон Шац 36, Тель-Авив-Яффо. Пожалуйста, приходите за ${ARRIVE_EARLY_MINUTES} минут до вылета (опоздание более чем на ${LATE_THRESHOLD_MINUTES} минут может сократить время полёта без возврата).`,
+  fr: `36 rue Gershon Shatz, Tel-Aviv-Jaffa. Merci d'arriver ${ARRIVE_EARLY_MINUTES} minutes avant le départ (un retard de plus de ${LATE_THRESHOLD_MINUTES} minutes peut réduire la durée du vol sans remboursement).`,
+  es: `Calle Gershon Shatz 36, Tel Aviv-Yafo. Llega ${ARRIVE_EARLY_MINUTES} minutos antes de la salida (llegar más de ${LATE_THRESHOLD_MINUTES} minutos tarde puede acortar el vuelo sin reembolso).`,
+  ar: `شارع غرشون شاتس 36، تل أبيب-يافا. يُرجى الوصول قبل ${ARRIVE_EARLY_MINUTES} دقائق من موعد الإقلاع (التأخير لأكثر من ${LATE_THRESHOLD_MINUTES} دقائق قد يقلّص مدة الرحلة دون استرداد).`,
+  de: `Gershon Shatz St 36, Tel Aviv-Jaffa. Bitte erscheinen Sie ${ARRIVE_EARLY_MINUTES} Minuten vor Abflug (bei mehr als ${LATE_THRESHOLD_MINUTES} Minuten Verspätung kann die Flugzeit ohne Erstattung verkürzt werden).`,
+};
+
+const VERIFICATION_NOTE: Record<Language, string> = {
+  he: 'אישור התשלום והמועד הרשמי נשלח למייל שלכם ומופיע באזור האישי (״הטיסות שלי״). עמוד חזרה זה אינו מהווה אישור תשלום כשלעצמו.',
+  en: 'Official payment and slot confirmation is sent by email and displayed in My Bookings. This return page alone does not constitute proof of payment.',
+  ru: 'Официальное подтверждение оплаты и времени отправляется на email и отображается в «Моих полётах». Сама по себе эта страница возврата не подтверждает оплату.',
+  fr: 'La confirmation officielle du paiement et du créneau est envoyée par e-mail et visible dans « Mes vols ». Cette page de retour seule ne constitue pas une preuve de paiement.',
+  es: 'La confirmación oficial del pago y del horario se envía por correo electrónico y figura en «Mis vuelos». Esta página de retorno por sí sola no constituye comprobante de pago.',
+  ar: 'يُرسل التأكيد الرسمي للدفع والموعد عبر البريد الإلكتروني ويظهر في «رحلاتي». هذه الصفحة وحدها لا تُعد إثباتاً للدفع.',
+  de: 'Die offizielle Zahlungs- und Terminbestätigung wird per E-Mail versendet und erscheint unter „Meine Flüge“. Diese Rückkehrseite allein gilt nicht als Zahlungsnachweis.',
 };
 
 function BookingSuccessContent() {
@@ -62,9 +73,53 @@ function BookingSuccessContent() {
           )}
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-300">
-          <MapPin className="w-4 h-4 text-sky-400 shrink-0" />
-          <span>{ARRIVAL_NOTICE[language] ?? ARRIVAL_NOTICE.en}</span>
+        <div className="space-y-4">
+          <div className="flex items-start gap-2 text-xs text-slate-300">
+            <MapPin className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{ARRIVAL_NOTICE[language] ?? ARRIVAL_NOTICE.en}</span>
+          </div>
+
+          <p data-testid="booking-success-verification-note" className="text-xs text-slate-400 leading-relaxed">
+            {VERIFICATION_NOTE[language] ?? VERIFICATION_NOTE.en}
+          </p>
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <a
+              href={FACILITY_INFO.wazeNavigationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-mono font-semibold transition-colors"
+            >
+              <Navigation aria-hidden="true" className="w-3.5 h-3.5 text-sky-400" />
+              <span>Waze</span>
+            </a>
+            <a
+              href={FACILITY_INFO.googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-mono font-semibold transition-colors"
+            >
+              <span>Google Maps</span>
+              <ExternalLink aria-hidden="true" className="w-3.5 h-3.5" />
+            </a>
+            <a
+              href={FACILITY_INFO.contact.phoneHref}
+              dir="ltr"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-mono font-semibold transition-colors"
+            >
+              <Phone aria-hidden="true" className="w-3.5 h-3.5 text-sky-400" />
+              <span>{FACILITY_INFO.contact.phoneDisplay}</span>
+            </a>
+            <a
+              href={FACILITY_INFO.contact.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-mono font-semibold transition-colors"
+            >
+              <MessageCircle aria-hidden="true" className="w-3.5 h-3.5" />
+              <span>WhatsApp</span>
+            </a>
+          </div>
         </div>
       </div>
 

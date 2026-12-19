@@ -3,10 +3,13 @@
 import React from 'react';
 import Link from 'next/link';
 import { Award, CheckCircle2, ArrowRight, Loader2 } from 'lucide-react';
+import { ConsentBlock } from '@/components/booking/ConsentBlock';
+import type { BookingConsent } from '@/components/booking/hooks';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { formatCurrency } from '@/lib/utils';
+import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
 import type { FlightAddon } from '@/types';
 import {
@@ -21,11 +24,13 @@ interface ExperiencesSubscriptionsSectionProps {
   language: Language;
   initialLanguage?: Language;
   initialPassesCopy?: SubscriptionPassesNamespaceCopy;
+  initialConsentCopy?: ConsentCopy;
   isRTL: boolean;
   minutesTimeLabel: string;
   localizedAddons: readonly FlightAddon[];
   localHref: (href: string) => string;
   pendingPassId: string | null;
+  consent: BookingConsent;
   onBuySubscription: (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => void;
 }
 
@@ -33,11 +38,13 @@ export function ExperiencesSubscriptionsSection({
   language,
   initialLanguage,
   initialPassesCopy,
+  initialConsentCopy,
   isRTL,
   minutesTimeLabel,
   localizedAddons,
   localHref,
   pendingPassId,
+  consent,
   onBuySubscription,
 }: ExperiencesSubscriptionsSectionProps) {
   const passesNamespaceCopy = useNamespaceCopyForLanguage(
@@ -64,6 +71,10 @@ export function ExperiencesSubscriptionsSection({
         <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
           {subscriptionCopy.subtitle}
         </p>
+      </div>
+
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
+        <ConsentBlock consent={consent} initialLanguage={initialLanguage} initialCopy={initialConsentCopy} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

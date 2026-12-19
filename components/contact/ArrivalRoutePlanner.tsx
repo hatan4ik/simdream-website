@@ -58,6 +58,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
   }, [customOrigin, hasCustomOrigin, activePreset, travelMode]);
 
   const activeDistanceKm = activePreset.distanceKm;
+  const isWalkingLongDistance = travelMode === 'walking' && activeDistanceKm > 2;
   const activeEtaMinutes =
     travelMode === 'walking'
       ? activePreset.walkingMinutes ?? Math.round(activePreset.distanceKm * 12)
@@ -178,19 +179,19 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5 font-mono text-xs">
             <span className="text-slate-400">
               {c.destinationLabel}{' '}
-              <strong className="text-white">Gershon Shatz 36, Tel Aviv</strong>
+              <strong className="text-white">{t.contact.addressLine1}</strong>
             </span>
             {!hasCustomOrigin && (
-              <div className="flex items-center gap-3 tabular-nums">
-                <span className="text-sky-400 font-bold">~{activeDistanceKm} km</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
+              <div className="flex items-center gap-3 tabular-nums" dir="ltr">
+                <bdi dir="ltr" className="text-sky-400 font-bold">~{activeDistanceKm} km</bdi>
+                <bdi dir="ltr" className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
                   ~{activeEtaMinutes} min
-                </span>
+                </bdi>
               </div>
             )}
           </div>
 
-          {!hasCustomOrigin && (
+          {!hasCustomOrigin && !isWalkingLongDistance && (
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
               {getPresetSteps(activePreset, language, travelMode)}
             </p>

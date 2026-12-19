@@ -302,26 +302,34 @@ describe('useSubscriptionCheckout auth retry discipline', () => {
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    let buy!: ReturnType<typeof useSubscriptionCheckout>['buySubscription'];
-    function Probe() { buy = useSubscriptionCheckout().buySubscription; return null; }
+    let hook!: ReturnType<typeof useSubscriptionCheckout>;
+    function Probe() { hook = useSubscriptionCheckout(); return null; }
     renderInEn(React.createElement(Probe));
-    return { fakeWindow, notifySpy, fetchMock, buy };
+    return { fakeWindow, notifySpy, fetchMock, hook };
   }
 
+  it('blocks checkout when mandatory consent is unchecked', async () => {
+    const { fetchMock, hook } = setupSubscriptionTest(200);
+    await hook.buySubscription({ id: 'flight-foundations-5x60', audience: 'consumer' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('never downgrades a signed-in member to anonymous checkout on a transient 500 error', async () => {
-    const { fakeWindow, notifySpy, fetchMock, buy } = setupSubscriptionTest(500);
-    await buy({ id: 'flight-foundations-5x60', audience: 'consumer' });
+    const { fakeWindow, notifySpy, fetchMock, hook } = setupSubscriptionTest(500);
+    hook.consent.setRules(true);
+    await hook.buySubscription({ id: 'flight-foundations-5x60', audience: 'consumer' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(notifySpy).not.toHaveBeenCalled();
     expect(fakeWindow.location.href).toContain('/contact?subject=subscription&plan=flight-foundations-5x60');
   });
 
   it('clears session, notifies auth state, and retries anonymous hosted checkout on 401', async () => {
-    const { fakeWindow, notifySpy, fetchMock, buy } = setupSubscriptionTest(
+    const { fakeWindow, notifySpy, fetchMock, hook } = setupSubscriptionTest(
       401,
       Response.json({ checkoutUrl: 'https://pay.wix.test/plan-hosted' })
     );
-    await buy({ id: 'flight-foundations-5x60', audience: 'consumer' });
+    hook.consent.setRules(true);
+    await hook.buySubscription({ id: 'flight-foundations-5x60', audience: 'consumer' });
     expect(notifySpy).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ wixMemberCheckout: false });
