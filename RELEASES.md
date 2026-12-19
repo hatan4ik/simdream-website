@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.97.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.1) — 2026-12-19
+
+#### Bug Fixes
+
+- **checkout:** harden birthday opt-out, cart rollback, gift cert fulfillment, and Crew Club referrals (#812) (964bc4a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.1).
+
 ### [v1.97.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.0) — 2026-12-19
 
 #### Features

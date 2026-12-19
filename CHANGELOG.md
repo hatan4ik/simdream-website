@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.97.1](https://github.com/hatan4ik/simdream-website/compare/v1.97.0...v1.97.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **checkout:** harden birthday opt-out, cart rollback, gift cert fulfillment, and Crew Club referrals ([#812](https://github.com/hatan4ik/simdream-website/issues/812)) ([964bc4a](https://github.com/hatan4ik/simdream-website/commit/964bc4aa292a8d10afda3aa3346a6534f90b648f))
+
 ## [1.97.0](https://github.com/hatan4ik/simdream-website/compare/v1.96.1...v1.97.0) (2026-12-19)
 
 
