@@ -23,6 +23,7 @@ import {
   GROUND_SCHOOL_COURSE_IDS,
   GROUND_SCHOOL_COURSES,
   GROUND_SCHOOL_INSTRUCTOR,
+  GROUND_SCHOOL_ORAL_PREP,
 } from '@/lib/ground-school/constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import type { Language } from '@/lib/i18n/languages';
@@ -99,49 +100,71 @@ const GROUND_SCHOOL_COURSE_META: Record<
   },
 };
 
+function buildCourseListItem(
+  position: number,
+  course: { id: string; name: string; description: string; courseCode: string; educationalLevel: string; hours: number; courseMode: string[]; tuitionIls: number; offerUrl: string },
+) {
+  return {
+    '@type': 'ListItem',
+    position,
+    item: {
+      '@type': 'Course',
+      '@id': course.id,
+      name: course.name,
+      description: course.description,
+      courseCode: course.courseCode,
+      educationalLevel: course.educationalLevel,
+      inLanguage: ALL_LANGUAGE_CODES,
+      timeRequired: `PT${course.hours}H`,
+      provider: LOCAL_BUSINESS_REF,
+      hasCourseInstance: {
+        '@type': 'CourseInstance',
+        courseMode: course.courseMode,
+        courseWorkload: `PT${course.hours}H`,
+        instructor: { '@type': 'Person', name: GROUND_SCHOOL_INSTRUCTOR.name, jobTitle: GROUND_SCHOOL_INSTRUCTOR.credentials },
+      },
+      offers: { '@type': 'Offer', price: String(course.tuitionIls), priceCurrency: 'ILS', availability: 'https://schema.org/InStock', url: course.offerUrl },
+    },
+  };
+}
+
 export function buildGroundSchoolCoursesNode(language: Language, baseUrl: string) {
   const coursePageUrl = siteUrl(baseUrl, localizeInternalHref('/ground-school', language));
+  const oral = GROUND_SCHOOL_ORAL_PREP;
+  const items = [
+    ...GROUND_SCHOOL_COURSE_IDS.map((courseId, index) => {
+      const meta = GROUND_SCHOOL_COURSES[courseId];
+      const copy = GROUND_SCHOOL_COURSE_META[courseId];
+      return buildCourseListItem(index + 1, {
+        id: `${coursePageUrl}#course-${courseId}`,
+        name: copy.name,
+        description: copy.describe(meta.durationWeeks, meta.academicHours),
+        courseCode: meta.examCode,
+        educationalLevel: copy.educationalLevel,
+        hours: meta.academicHours,
+        courseMode: ['onsite', 'online', 'blended'],
+        tuitionIls: meta.tuitionIls,
+        offerUrl: coursePageUrl,
+      });
+    }),
+    buildCourseListItem(GROUND_SCHOOL_COURSE_IDS.length + 1, {
+      id: `${coursePageUrl}#course-${oral.id}`,
+      name: 'FAA Private Pilot Oral Exam Preparation (1-on-1)',
+      description: `${oral.totalHours}-hour (${oral.sessionCount} × ${oral.hoursPerSession}-hour) 1-on-1 FAA Private Pilot checkride oral exam coaching mapped to ${oral.acsCode}, live online or in Tel Aviv.`,
+      courseCode: oral.acsCode,
+      educationalLevel: 'Private Pilot',
+      hours: oral.totalHours,
+      courseMode: ['onsite', 'online'],
+      tuitionIls: oral.tuitionIls,
+      offerUrl: `${coursePageUrl}#oral-exam-prep`,
+    }),
+  ];
   return {
     '@type': 'ItemList',
     '@id': `${coursePageUrl}#courses`,
-    name: 'SimDream FAA Ground School Courses (PPL, IFR, CPL)',
+    name: 'SimDream FAA Ground School Courses (PPL, IFR, CPL & Private Pilot Oral Exam Prep)',
     inLanguage: ALL_LANGUAGE_CODES,
-    itemListElement: GROUND_SCHOOL_COURSE_IDS.map((courseId, index) => {
-      const meta = GROUND_SCHOOL_COURSES[courseId];
-      const copy = GROUND_SCHOOL_COURSE_META[courseId];
-      return {
-        '@type': 'ListItem',
-        position: index + 1,
-        item: {
-          '@type': 'Course',
-          '@id': `${coursePageUrl}#course-${courseId}`,
-          name: copy.name,
-          description: copy.describe(meta.durationWeeks, meta.academicHours),
-          courseCode: meta.examCode,
-          educationalLevel: copy.educationalLevel,
-          inLanguage: ALL_LANGUAGE_CODES,
-          timeRequired: `PT${meta.academicHours}H`,
-          provider: LOCAL_BUSINESS_REF,
-          hasCourseInstance: {
-            '@type': 'CourseInstance',
-            courseMode: ['onsite', 'online', 'blended'],
-            courseWorkload: `PT${meta.academicHours}H`,
-            instructor: {
-              '@type': 'Person',
-              name: GROUND_SCHOOL_INSTRUCTOR.name,
-              jobTitle: GROUND_SCHOOL_INSTRUCTOR.credentials,
-            },
-          },
-          offers: {
-            '@type': 'Offer',
-            price: String(meta.tuitionIls),
-            priceCurrency: 'ILS',
-            availability: 'https://schema.org/InStock',
-            url: coursePageUrl,
-          },
-        },
-      };
-    }),
+    itemListElement: items,
   };
 }
 

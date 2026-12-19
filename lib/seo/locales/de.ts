@@ -112,6 +112,8 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
       ...COMMON_DE_KEYWORDS,
       'FAA Ground School Israel',
       'FAA PPL IFR CPL Theoriekurs Tel Aviv',
+      'Vorbereitung mündliche Prüfung FAA Private Pilot',
+      'FAA PPL Checkride Probeprüfung Israel',
     ],
   },
   fearOfFlying: {

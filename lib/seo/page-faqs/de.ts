@@ -112,6 +112,11 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
         answer:
           `Nein. SimDream Ground School bietet ausschließlich unabhängigen Theorieunterricht zur Prüfungsvorbereitung. Es handelt sich nicht um eine von FAA oder EASA zugelassene Flugschule; es werden keine Lizenzen, Berechtigungen oder offiziellen Gutschriften erteilt und kein Bestehen externer Prüfungen garantiert.`,
       },
+      {
+        question: 'Bieten Sie eine 1:1-Vorbereitung auf die mündliche FAA-PPL-Prüfung an?',
+        answer:
+          `Ja. Unser ${F.gsPplOralHours}-stündiges Einzelpaket (${F.gsPplOralSessions} Sitzungen à ${F.gsPplOralSessionHours} Stunden, live online oder in Tel Aviv) kostet ${F.gsPplOralPrice} (${F.gsPplOralHourlyRate}/Stunde inkl. MwSt.) nach dem offiziellen Standard ${F.gsPplOralAcsCode} mit ${F.gsInstructorName} (${F.gsInstructorCredentials}). Behandelt werden Luftrecht, Lufttüchtigkeit, Wetter, Überlandflug, Flugzeugsysteme sowie eine mündliche Probeprüfung. Die offizielle praktische Prüfung nimmt ausschließlich ein unabhängiger FAA-Prüfer (DPE) ab.`,
+      },
     ],
   },
   pro: {

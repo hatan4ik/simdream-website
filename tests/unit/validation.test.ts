@@ -308,11 +308,38 @@ describe('BidiText', () => {
     ['ترقية 60m→90m بسعر ₪690→₪850 مع خصم BRAVO15', ['60m→90m', '₪690→₪850', 'BRAVO15']],
     ['דירוג 4.9 ★ בקוד הטבה BRAVO15 באתר SimDream', ['4.9 ★', 'BRAVO15', 'SimDream']],
     ['تقييم 4.9 ★ على Google خلال ساعات 09:00–24:00 يومياً 24/7', ['4.9 ★', 'Google', '09:00–24:00', '24/7']],
+    [
+      'דרישות הכשירות (14 CFR Part 61) וציוד לא תקין (14 CFR 91.213) לפי (FAA-S-ACS-6C)',
+      ['14 CFR Part 61', '14 CFR 91.213', 'FAA-S-ACS-6C'],
+    ],
+    [
+      'مراجعة مؤهلات الطيار (14 CFR Part 61) ومسار المعدات (14 CFR 91.213) وفق (FAA-S-ACS-6C)',
+      ['14 CFR Part 61', '14 CFR 91.213', 'FAA-S-ACS-6C'],
+    ],
+    [
+      'אגרת מבחן חוזר בסך $700–$1,200, בחבילה של 3 × 2 שעות (גם 3×2) או $700 למפגש',
+      ['$700–$1,200', '3 × 2', '3×2', '$700'],
+    ],
+    [
+      'قد يكلّف $700–$1,200 رسوم إعادة اختبار ضمن باقة 3 × 2 س وفق معيار FAA-H-8083-25C',
+      ['$700–$1,200', '3 × 2', 'FAA-H-8083-25C'],
+    ],
   ])('isolates LTR tokens in %j', (text, tokens) => {
     const html = renderToStaticMarkup(React.createElement(BidiText, { text }));
     for (const token of tokens) {
       expect(html).toContain(`<bdi dir="ltr">${token}</bdi>`);
     }
+  });
+
+  it('keeps FAA citations, USD ranges, spaced multipliers, and ACS codes unbroken without partial splits', () => {
+    const he = renderToStaticMarkup(
+      React.createElement(BidiText, {
+        text: 'תקנות (14 CFR Part 61), ציוד (14 CFR 91.213), אגרה $700–$1,200, מפגשים 3 × 2 ותקן (FAA-S-ACS-6C)',
+      }),
+    );
+    expect(he).toBe(
+      '<span>תקנות (<bdi dir="ltr">14 CFR Part 61</bdi>), ציוד (<bdi dir="ltr">14 CFR 91.213</bdi>), אגרה <bdi dir="ltr">$700–$1,200</bdi>, מפגשים <bdi dir="ltr">3 × 2</bdi> ותקן (<bdi dir="ltr">FAA-S-ACS-6C</bdi>)</span>',
+    );
   });
 });
 

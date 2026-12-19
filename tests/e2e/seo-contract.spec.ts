@@ -121,7 +121,7 @@ test.describe('7-language core page SSR metadata, hreflang, OG images & sitemap'
     });
   }
 
-  test('/ground-school serves Course JSON-LD for PPL, IFR, and CPL tracks', async ({ request }) => {
+  test('/ground-school serves Course JSON-LD for PPL, IFR, CPL, and Private Oral Exam Prep tracks', async ({ request }) => {
     const response = await request.get('/ground-school');
     expect(response.status()).toBe(200);
     const html = await response.text();
@@ -130,6 +130,8 @@ test.describe('7-language core page SSR metadata, hreflang, OG images & sitemap'
     expect(html).toContain('"courseCode":"PAR"');
     expect(html).toContain('"courseCode":"IRA"');
     expect(html).toContain('"courseCode":"CAX"');
+    expect(html).toContain('"courseCode":"FAA-S-ACS-6C"');
+    expect(html).toContain('"price":"3000"');
   });
 
   test('sitemap.xml publishes localized core pages across all 7 languages', async ({ request }) => {
@@ -182,13 +184,25 @@ test.describe('revenue page AEO FAQs, SpeakableSpecification, Related Guides & E
     });
   }
 
-  test('/en/ground-school serves English H1 and English AEO FAQs in initial non-JS SSR HTML', async ({ request }) => {
+  test('/en/ground-school serves English H1, Oral Exam Prep, and English AEO FAQs in initial non-JS SSR HTML', async ({ request }) => {
     const response = await request.get('/en/ground-school');
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain('FAA Private Pilot Ground School &amp; Knowledge Test Preparation');
+    expect(html).toContain('id="oral-exam-prep"');
+    expect(html).toContain('FAA Private Pilot Oral Exam Preparation');
+    expect(html).toContain('FAA-S-ACS-6C');
     expect(html).toContain('data-faq-section');
     expect(html).toContain('"@type":"FAQPage"');
     expect(html).toContain('data-related-guides');
+  });
+
+  test('/ground-school?course=ppl-oral renders #oral-exam-prep and pre-selects the ₪3,000 Private Oral Prep checkout pill', async ({
+    page,
+  }) => {
+    await page.goto('/ground-school?course=ppl-oral');
+    await expect(page.locator('#oral-exam-prep')).toBeVisible();
+    await expect(page.locator('[data-testid="ground-school-checkout-ppl-oral"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#register-checkout')).toContainText('3,000');
   });
 });

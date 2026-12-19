@@ -116,6 +116,7 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - **FAA Private Pilot Ground School (PPL)** (8 weeks, 60 classroom hours, 16 lessons, exam code `PAR`): ₪5,400 (VAT included). All 17 chapters of the official FAA Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C), 14 CFR Parts 61 & 91, and Private Pilot ACS written & oral exam preparation.
 - **FAA Instrument Rating Ground School (IFR)** (6 weeks, 50 classroom hours, 12 lessons, exam code `IRA`): ₪4,500 (VAT included). IFR clearances, holding, precision & non-precision approaches, weather, FAA-H-8083-15B & 16B, and Instrument Rating ACS written & oral preparation.
 - **FAA Commercial Pilot Ground School (CPL)** (4 weeks, 40 classroom hours, 8 lessons, exam code `CAX`): ₪3,600 (VAT included). 14 CFR Part 119 / AC 120-12A commercial rules, complex & high-altitude aircraft systems, commercial maneuvers, and Commercial Pilot ACS written & oral preparation.
+- **FAA Private Pilot Oral Exam Preparation (1-on-1)** (6 hours, 3 × 2-hour sessions, ACS `FAA-S-ACS-6C`): ₪3,000 (₪500/hour, VAT included). Turnkey 1-on-1 mock oral checkride coaching (live online or in Tel Aviv) covering regulations (14 CFR Parts 61 & 91), airworthiness, weather, airspace, cross-country planning, aircraft systems, and a full timed mock oral debrief; the official Practical Test is administered solely by an independent FAA Designated Pilot Examiner (DPE).
 - **Disclosure**: Ground School is independent educational coaching and knowledge-test preparation. It is not an FAA- or EASA-approved flight school, does not issue a pilot certificate, rating, official training credit, or examination result, and does not guarantee passing an external written or oral test.
 
 ## Flight Gift Certificates, Digital Gift Cards & Offers
@@ -146,6 +147,7 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - **Airline Interview Prep (PRO)**: Noise-free 60m (₪950), 90m (₪1,285), and 120m (₪1,590) Raw Data, ILS, and V1 Engine-Out screening sessions plus multi-session PRO tracks (https://www.simdream.co.il/pro).
 - **Corporate CRM Leadership Workshops**: 240-min executive team decision-making workshop (₪4,500, up to 10 participants) built on commercial aviation Crew Resource Management and Threat and Error Management (https://www.simdream.co.il/workshops).
 - **FAA Ground School (PPL / IFR / CPL)**: Live theory & oral exam prep led by Edan A. Eisenberg (CFI / CFII / MEI) from ₪3,600 (4-week CPL) to ₪5,400 (8-week PPL) (https://www.simdream.co.il/ground-school).
+- **FAA Private Pilot Oral Exam Prep (1-on-1 Checkride Coaching)**: Turnkey 6-hour (3 × 2-hour) 1-on-1 coaching mapped to `FAA-S-ACS-6C` at ₪3,000 (₪500/hour, VAT included) with Edan A. Eisenberg (CFI / CFII / MEI), live online or in Tel Aviv (https://www.simdream.co.il/ground-school#oral-exam-prep).
 
 ## Key URLs (Hebrew root; prefix `/en`, `/ru`, `/fr`, `/ar`, `/es`, `/de` for localized editions)
 - [Home](https://www.simdream.co.il)

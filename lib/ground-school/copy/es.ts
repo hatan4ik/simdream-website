@@ -1,3 +1,4 @@
+import { GROUND_SCHOOL_ORAL_PREP_ES } from './oral-prep/es';
 import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
@@ -355,4 +356,5 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
         'Importe total en séqueles israelíes con IVA incluido (40 horas de clase, CP1–CP8, Commercial ACS-7B y Part 119). Las fechas y modalidad se confirman al inscribirte.',
     },
   },
+  oralPrep: GROUND_SCHOOL_ORAL_PREP_ES,
 };

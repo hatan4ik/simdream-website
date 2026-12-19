@@ -15,9 +15,12 @@ import {
   GROUND_SCHOOL_FAA_REFERENCES,
   GROUND_SCHOOL_INSTRUCTOR,
   GROUND_SCHOOL_LESSONS,
+  GROUND_SCHOOL_OFFERING_IDS,
+  GROUND_SCHOOL_ORAL_PREP,
   GROUND_SCHOOL_READING_ASSIGNMENTS,
   GROUND_SCHOOL_READING_PLANS,
   GROUND_SCHOOL_TUITION_ILS,
+  getGroundSchoolOfferingTuitionIls,
   groundSchoolCopy,
 } from '@/lib/data/ground-school';
 import { LANGUAGES } from '@/lib/i18n/translations';
@@ -279,6 +282,25 @@ describe('Ground School public registry', () => {
       lessonCount: 8,
       tuitionIls: 3_600,
     });
+    expect(GROUND_SCHOOL_ORAL_PREP).toEqual({
+      id: 'ppl-oral',
+      acsCode: 'FAA-S-ACS-6C',
+      sessionCount: 3,
+      hoursPerSession: 2,
+      totalHours: 6,
+      hourlyRateIls: 500,
+      tuitionIls: 3_000,
+    });
+    expect(GROUND_SCHOOL_ORAL_PREP.tuitionIls).toBe(
+      GROUND_SCHOOL_ORAL_PREP.totalHours * GROUND_SCHOOL_ORAL_PREP.hourlyRateIls
+    );
+    expect(GROUND_SCHOOL_OFFERING_IDS).toEqual(['ppl', 'ifr', 'cpl', 'ppl-oral']);
+    expect(GROUND_SCHOOL_OFFERING_IDS.map((id) => getGroundSchoolOfferingTuitionIls(id))).toEqual([
+      5_400,
+      4_500,
+      3_600,
+      3_000,
+    ]);
     expect(GROUND_SCHOOL_CURRICULA.ifr).toHaveLength(12);
     expect(GROUND_SCHOOL_CURRICULA.ifr.reduce((sum, l) => sum + l.academicHours, 0)).toBe(50);
     expect(new Set(GROUND_SCHOOL_CURRICULA.ifr.map((l) => l.week))).toEqual(new Set([1, 2, 3, 4, 5, 6]));

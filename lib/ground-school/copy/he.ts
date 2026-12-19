@@ -1,3 +1,4 @@
+import { GROUND_SCHOOL_ORAL_PREP_HE } from './oral-prep/he';
 import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_HE: GroundSchoolCopy = {
@@ -355,4 +356,5 @@ export const GROUND_SCHOOL_COPY_HE: GroundSchoolCopy = {
         'המחיר הכולל מוצג בשקלים חדשים כולל מע״מ (40 שעות כיתה, CP1–CP8, לפי תקני ה-FAA לטיס מסחרי). מועדי המחזור ופורמט ההשתתפות מאושרים לאחר ההרשמה.',
     },
   },
+  oralPrep: GROUND_SCHOOL_ORAL_PREP_HE,
 };

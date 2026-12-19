@@ -17,17 +17,27 @@ import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
 import type { RelatedGuideCard } from '@/lib/seo/related-guides';
 import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
 import { siteUrl } from '@/lib/seo/site-routes';
-import type { GroundSchoolCourseId } from '@/types';
+import type { GroundSchoolCourseId, GroundSchoolOfferingId } from '@/types';
 import { GroundSchoolCurriculumOverview } from './GroundSchoolCurriculumOverview';
 import { GroundSchoolHero } from './GroundSchoolHero';
 import { GroundSchoolMaterialsSection } from './GroundSchoolMaterialsSection';
+import { GroundSchoolOralPrepSection } from './GroundSchoolOralPrepSection';
 import { GroundSchoolRegistrationSection } from './GroundSchoolRegistrationSection';
 import { GroundSchoolSyllabusSection } from './GroundSchoolSyllabusSection';
 import { GroundSchoolWhyUsSection } from './GroundSchoolWhyUsSection';
 
-function parseCourseParam(raw: string | null): GroundSchoolCourseId | null {
-  if (raw === 'ppl' || raw === 'ifr' || raw === 'cpl') return raw;
+function parseOfferingParam(raw: string | null): GroundSchoolOfferingId | null {
+  if (raw === 'ppl' || raw === 'ifr' || raw === 'cpl' || raw === 'ppl-oral') return raw;
   return null;
+}
+
+function scrollToSection(sectionId: 'register-checkout' | 'enrollment') {
+  if (typeof document === 'undefined') return;
+  const target = document.getElementById(sectionId);
+  if (!target) return;
+  const prefersReducedMotion =
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
 }
 
 interface GroundSchoolViewProps {
@@ -70,19 +80,43 @@ export function GroundSchoolView({
     localizeInternalHref(PAGE_SEO_PATHS.groundSchool, language)
   );
   const [courseId, setCourseId] = useState<GroundSchoolCourseId>('ppl');
+  const [checkoutOfferingId, setCheckoutOfferingId] = useState<GroundSchoolOfferingId>('ppl');
 
   useEffect(() => {
-    const requested = parseCourseParam(new URLSearchParams(window.location.search).get('course')?.toLowerCase() ?? null);
-    if (requested) setCourseId(requested);
+    const requested = parseOfferingParam(new URLSearchParams(window.location.search).get('course')?.toLowerCase() ?? null);
+    if (!requested) return;
+    setCheckoutOfferingId(requested);
+    if (requested !== 'ppl-oral') setCourseId(requested);
   }, []);
 
-  const selectCourse = (next: GroundSchoolCourseId) => {
-    setCourseId(next);
+  const syncCourseQueryParam = (next: GroundSchoolOfferingId) => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     if (next === 'ppl') url.searchParams.delete('course');
     else url.searchParams.set('course', next);
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  };
+
+  const selectCourse = (next: GroundSchoolCourseId) => {
+    setCourseId(next);
+    setCheckoutOfferingId(next);
+    syncCourseQueryParam(next);
+  };
+
+  const selectCheckoutOffering = (next: GroundSchoolOfferingId) => {
+    setCheckoutOfferingId(next);
+    if (next !== 'ppl-oral') setCourseId(next);
+    syncCourseQueryParam(next);
+  };
+
+  const handleSelectOralCheckout = () => {
+    selectCheckoutOffering('ppl-oral');
+    scrollToSection('register-checkout');
+  };
+
+  const handleSelectOralInquiry = () => {
+    selectCheckoutOffering('ppl-oral');
+    scrollToSection('enrollment');
   };
 
   const copy = resolveGroundSchoolCopy(baseCopy, courseId);
@@ -94,11 +128,17 @@ export function GroundSchoolView({
       <GroundSchoolCurriculumOverview copy={copy} />
       <GroundSchoolSyllabusSection copy={copy} courseId={courseId} />
       <GroundSchoolMaterialsSection copy={copy} courseId={courseId} />
+      <GroundSchoolOralPrepSection
+        copy={copy.oralPrep}
+        language={language}
+        onSelectCheckout={handleSelectOralCheckout}
+        onSelectInquiry={handleSelectOralInquiry}
+      />
       <GroundSchoolRegistrationSection
         copy={copy}
         language={language}
-        courseId={courseId}
-        onSelectCourse={selectCourse}
+        courseId={checkoutOfferingId}
+        onSelectCourse={selectCheckoutOffering}
         initialLanguage={initialLanguage}
         initialConsentCopy={initialConsentCopy}
         initialOpensInNewTab={initialOpensInNewTab}

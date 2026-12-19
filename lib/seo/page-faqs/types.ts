@@ -5,7 +5,7 @@ import {
   PRO_SUBSCRIPTION_PASSES_META,
   getSubscriptionPassMetaFinancials,
 } from '@/lib/data/subscription-passes-meta';
-import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_ORAL_PREP } from '@/lib/ground-school/constants';
 import {
   MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS,
   SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS,
@@ -89,6 +89,12 @@ export const PAGE_FAQ_FACTS = {
   gsPplLessons: GROUND_SCHOOL_COURSES.ppl.lessonCount,
   gsIfrLessons: GROUND_SCHOOL_COURSES.ifr.lessonCount,
   gsCplLessons: GROUND_SCHOOL_COURSES.cpl.lessonCount,
+  gsPplOralPrice: formatWholeIls(GROUND_SCHOOL_ORAL_PREP.tuitionIls),
+  gsPplOralHourlyRate: formatWholeIls(GROUND_SCHOOL_ORAL_PREP.hourlyRateIls),
+  gsPplOralHours: GROUND_SCHOOL_ORAL_PREP.totalHours,
+  gsPplOralSessions: GROUND_SCHOOL_ORAL_PREP.sessionCount,
+  gsPplOralSessionHours: GROUND_SCHOOL_ORAL_PREP.hoursPerSession,
+  gsPplOralAcsCode: GROUND_SCHOOL_ORAL_PREP.acsCode,
   gsInstructorName: GROUND_SCHOOL_INSTRUCTOR.name,
   gsInstructorCredentials: GROUND_SCHOOL_INSTRUCTOR.credentials,
 } as const;

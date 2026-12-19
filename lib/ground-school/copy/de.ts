@@ -1,3 +1,4 @@
+import { GROUND_SCHOOL_ORAL_PREP_DE } from './oral-prep/de';
 import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
@@ -355,4 +356,5 @@ export const GROUND_SCHOOL_COPY_DE: GroundSchoolCopy = {
         'Gesamtpreis in Israelischen Schekel inkl. MwSt. (40 Unterrichtsstunden, CP1–CP8, Commercial ACS-7B & Part 119). Termine und Format werden nach Anmeldung bestätigt.',
     },
   },
+  oralPrep: GROUND_SCHOOL_ORAL_PREP_DE,
 };

@@ -112,6 +112,8 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
       ...COMMON_ES_KEYWORDS,
       'escuela en tierra FAA Israel',
       'examen FAA PPL IFR CPL Tel Aviv',
+      'preparación examen oral FAA Private Pilot',
+      'simulacro oral FAA PPL Israel',
     ],
   },
   fearOfFlying: {

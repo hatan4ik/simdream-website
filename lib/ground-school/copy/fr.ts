@@ -1,3 +1,4 @@
+import { GROUND_SCHOOL_ORAL_PREP_FR } from './oral-prep/fr';
 import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
@@ -355,4 +356,5 @@ export const GROUND_SCHOOL_COPY_FR: GroundSchoolCopy = {
         'Montant total en shekels israéliens, TVA incluse (40 heures en classe, CP1–CP8, Commercial ACS-7B & Part 119). Les dates et le format sont confirmés après inscription.',
     },
   },
+  oralPrep: GROUND_SCHOOL_ORAL_PREP_FR,
 };

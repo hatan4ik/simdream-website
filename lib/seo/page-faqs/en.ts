@@ -112,6 +112,11 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
         answer:
           `No. SimDream Ground School provides independent educational coaching and written-and-oral test preparation only. It is not an FAA- or EASA-approved flight school, does not issue pilot certificates, ratings, official training credit, or exam results, and does not guarantee passing an external knowledge test or practical checkride.`,
       },
+      {
+        question: 'Do you offer 1-on-1 FAA Private Pilot Oral Exam Preparation before the checkride?',
+        answer:
+          `Yes. Our turnkey ${F.gsPplOralHours}-hour package (${F.gsPplOralSessions} × ${F.gsPplOralSessionHours}-hour 1-on-1 sessions, live online or in Tel Aviv) costs ${F.gsPplOralPrice} (${F.gsPplOralHourlyRate}/hour, VAT included) and follows ${F.gsPplOralAcsCode} with ${F.gsInstructorName} (${F.gsInstructorCredentials}). It covers regulations, airworthiness, weather, airspace, cross-country planning, aircraft systems, and a full mock oral debrief. The official Practical Test is administered solely by an independent FAA Designated Pilot Examiner (DPE).`,
+      },
     ],
   },
   pro: {

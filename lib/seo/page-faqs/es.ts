@@ -112,6 +112,11 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
         answer:
           `No. SimDream Ground School ofrece formación educativa independiente de preparación para exámenes escritos y orales. No es una escuela aprobada por FAA o EASA, no expide licencias, habilitaciones ni créditos oficiales de formación y no garantiza aprobar evaluaciones externas.`,
       },
+      {
+        question: '¿Ofrecen preparación individual para el examen oral FAA Private Pilot?',
+        answer:
+          `Sí. Nuestro paquete individual 1 a 1 de ${F.gsPplOralHours} horas (${F.gsPplOralSessions} sesiones de ${F.gsPplOralSessionHours} horas, en línea o en Tel Aviv) cuesta ${F.gsPplOralPrice} (${F.gsPplOralHourlyRate}/hora, IVA incluido) según la norma oficial ${F.gsPplOralAcsCode} con ${F.gsInstructorName} (${F.gsInstructorCredentials}). Abarca normativa, aeronavegabilidad, meteorología, navegación, sistemas del avión y un simulacro oral completo. El examen práctico oficial lo realiza exclusivamente un examinador designado independiente de la FAA (DPE).`,
+      },
     ],
   },
   pro: {

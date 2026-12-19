@@ -33,6 +33,7 @@ import {
   GROUND_SCHOOL_COURSE_IDS,
   GROUND_SCHOOL_COURSES,
   GROUND_SCHOOL_INSTRUCTOR,
+  GROUND_SCHOOL_ORAL_PREP,
 } from '@/lib/ground-school/constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
@@ -46,7 +47,7 @@ import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from './site-routes';
  * answer engines read (https://llmstxt.org). Every fact comes from a registry:
  *
  *   - facility, hours, contact, rules and transit: `FACILITY_INFO`, `ROUTE_ORIGIN_PRESETS`
- *   - prices and durations: `SIMULATOR_PACKAGES`, `FLIGHT_ADDONS`, `SUBSCRIPTION_PASSES`, `GIFT_CARD_DESIGNS`, `GROUND_SCHOOL_COURSES`, `GROUND_SCHOOL_INSTRUCTOR`
+ *   - prices and durations: `SIMULATOR_PACKAGES`, `FLIGHT_ADDONS`, `SUBSCRIPTION_PASSES`, `GIFT_CARD_DESIGNS`, `GROUND_SCHOOL_COURSES`, `GROUND_SCHOOL_ORAL_PREP`, `GROUND_SCHOOL_INSTRUCTOR`
  *   - birthday discount & reschedule/refund terms: `birthday/constants.ts`, `policy-constants.ts`
  *   - pages: `PUBLIC_SITE_ROUTES` (shared with the sitemap) and the blog corpus
  *   - Google rating and review count: `lib/reviews/last-known-rating.json`, printed as a
@@ -117,6 +118,15 @@ function groundSchoolLine(courseId: (typeof GROUND_SCHOOL_COURSE_IDS)[number]): 
   return (
     `- **${copy.title}** (${course.durationWeeks} weeks, ${course.academicHours} classroom hours, ` +
     `${course.lessonCount} lessons, exam code \`${course.examCode}\`): ${formatWholeIls(course.tuitionIls)} (VAT included). ${copy.summary}`
+  );
+}
+
+function groundSchoolOralPrepLine(): string {
+  const { acsCode, totalHours, sessionCount, hoursPerSession, hourlyRateIls, tuitionIls } = GROUND_SCHOOL_ORAL_PREP;
+  return (
+    `- **FAA Private Pilot Oral Exam Preparation (1-on-1)** (${totalHours} hours, ${sessionCount} × ${hoursPerSession}-hour sessions, ` +
+    `ACS \`${acsCode}\`): ${formatWholeIls(tuitionIls)} (${formatWholeIls(hourlyRateIls)}/hour, VAT included). ` +
+    'Turnkey 1-on-1 mock oral checkride coaching (live online or in Tel Aviv) covering regulations (14 CFR Parts 61 & 91), airworthiness, weather, airspace, cross-country planning, aircraft systems, and a full timed mock oral debrief; the official Practical Test is administered solely by an independent FAA Designated Pilot Examiner (DPE).'
   );
 }
 
@@ -246,6 +256,7 @@ export function buildLlmsTxt(): string {
     `- **Program Overview** (${siteUrl(base, '/ground-school')}): Live FAA theory and written/oral Knowledge Test preparation taught in Tel Aviv classroom, live online, or hybrid formats without relocating abroad.`,
     `- **Lead Instructor**: ${GROUND_SCHOOL_INSTRUCTOR.name} (${GROUND_SCHOOL_INSTRUCTOR.credentials}).`,
     ...GROUND_SCHOOL_COURSE_IDS.map(groundSchoolLine),
+    groundSchoolOralPrepLine(),
     '- **Disclosure**: Ground School is independent educational coaching and knowledge-test preparation. It is not an FAA- or EASA-approved flight school, does not issue a pilot certificate, rating, official training credit, or examination result, and does not guarantee passing an external written or oral test.',
     '',
     '## Flight Gift Certificates, Digital Gift Cards & Offers',
@@ -276,6 +287,7 @@ export function buildLlmsTxt(): string {
     `- **Airline Interview Prep (PRO)**: Noise-free ${pro60.durationMinutes}m (${formatWholeIls(pro60.priceIls)}), ${pro90.durationMinutes}m (${formatWholeIls(pro90.priceIls)}), and ${pro120.durationMinutes}m (${formatWholeIls(pro120.priceIls)}) Raw Data, ILS, and V1 Engine-Out screening sessions plus multi-session PRO tracks (${siteUrl(base, '/pro')}).`,
     `- **Corporate CRM Leadership Workshops**: ${crm.durationMinutes}-min executive team decision-making workshop (${formatWholeIls(crm.priceIls)}, up to ${crm.guestSeats} participants) built on commercial aviation Crew Resource Management and Threat and Error Management (${siteUrl(base, '/workshops')}).`,
     `- **FAA Ground School (PPL / IFR / CPL)**: Live theory & oral exam prep led by ${GROUND_SCHOOL_INSTRUCTOR.name} (${GROUND_SCHOOL_INSTRUCTOR.credentials}) from ${formatWholeIls(GROUND_SCHOOL_COURSES.cpl.tuitionIls)} (${GROUND_SCHOOL_COURSES.cpl.durationWeeks}-week CPL) to ${formatWholeIls(GROUND_SCHOOL_COURSES.ppl.tuitionIls)} (${GROUND_SCHOOL_COURSES.ppl.durationWeeks}-week PPL) (${siteUrl(base, '/ground-school')}).`,
+    `- **FAA Private Pilot Oral Exam Prep (1-on-1 Checkride Coaching)**: Turnkey ${GROUND_SCHOOL_ORAL_PREP.totalHours}-hour (${GROUND_SCHOOL_ORAL_PREP.sessionCount} × ${GROUND_SCHOOL_ORAL_PREP.hoursPerSession}-hour) 1-on-1 coaching mapped to \`${GROUND_SCHOOL_ORAL_PREP.acsCode}\` at ${formatWholeIls(GROUND_SCHOOL_ORAL_PREP.tuitionIls)} (${formatWholeIls(GROUND_SCHOOL_ORAL_PREP.hourlyRateIls)}/hour, VAT included) with ${GROUND_SCHOOL_INSTRUCTOR.name} (${GROUND_SCHOOL_INSTRUCTOR.credentials}), live online or in Tel Aviv (${siteUrl(base, '/ground-school')}#oral-exam-prep).`,
     '',
     '## Key URLs (Hebrew root; prefix `/en`, `/ru`, `/fr`, `/ar`, `/es`, `/de` for localized editions)',
     ...PUBLIC_SITE_ROUTES.map((route) => `- [${route.labelEn}](${siteUrl(base, route.path)})`),
