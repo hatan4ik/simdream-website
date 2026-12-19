@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
+import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { GROUND_SCHOOL_COPY_HE } from '@/lib/ground-school/copy/he';
 import { resolveGroundSchoolCopy } from '@/lib/ground-school/copy/resolve-track';
@@ -13,6 +14,7 @@ import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
+import type { RelatedGuideCard } from '@/lib/seo/related-guides';
 import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
 import { siteUrl } from '@/lib/seo/site-routes';
 import type { GroundSchoolCourseId } from '@/types';
@@ -34,6 +36,7 @@ interface GroundSchoolViewProps {
   initialConsentCopy?: ConsentCopy;
   initialOpensInNewTab?: string;
   initialPageFaqs?: PageFaqsNamespaceCopy;
+  relatedGuides?: readonly RelatedGuideCard[];
 }
 
 /**
@@ -48,6 +51,7 @@ export function GroundSchoolView({
   initialConsentCopy,
   initialOpensInNewTab,
   initialPageFaqs,
+  relatedGuides,
 }: GroundSchoolViewProps) {
   const { language } = useLanguage();
   const baseCopy = useNamespaceCopy(
@@ -112,6 +116,7 @@ export function GroundSchoolView({
         useBidiText
         sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
+      <RelatedGuidesSection guides={relatedGuides} language={language} />
     </div>
   );
 }

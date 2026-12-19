@@ -12,11 +12,13 @@ import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
+import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { FEAR_OF_FLYING_MEDIA, pickLocalizedMediaText } from '@/lib/media/cockpit-media';
 import { CBT_THERAPIST_ADDON_ID } from '@/lib/scheduler/mission-calculator';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
+import type { RelatedGuideCard } from '@/lib/seo/related-guides';
 import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
 import { siteUrl } from '@/lib/seo/site-routes';
 import { formatIls } from '@/lib/utils';
@@ -31,12 +33,14 @@ interface FearOfFlyingViewProps {
   initialLanguage?: Language;
   initialCopy?: FearCopy;
   initialPageFaqs?: PageFaqsNamespaceCopy;
+  relatedGuides?: readonly RelatedGuideCard[];
 }
 
 export function FearOfFlyingView({
   initialLanguage,
   initialCopy,
   initialPageFaqs,
+  relatedGuides,
 }: FearOfFlyingViewProps) {
   const { language, isRTL, localizedPackages, localizedAddons } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -310,6 +314,8 @@ export function FearOfFlyingView({
         useBidiText
         sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
+
+      <RelatedGuidesSection guides={relatedGuides} language={language} />
 
       {/* 8. FINAL CTA */}
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">

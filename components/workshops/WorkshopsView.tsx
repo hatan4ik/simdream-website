@@ -5,6 +5,7 @@ import { Users, Shield, Compass, CheckCircle2 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
+import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { WorkshopInquiryForm } from '@/components/workshops/WorkshopInquiryForm';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -13,6 +14,7 @@ import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
+import type { RelatedGuideCard } from '@/lib/seo/related-guides';
 import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
 import { siteUrl } from '@/lib/seo/site-routes';
 import { formatWholeIls } from '@/lib/utils';
@@ -21,9 +23,10 @@ import { WORKSHOP_TIERS } from '@/lib/workshops/tiers';
 interface WorkshopsViewProps {
   initialLanguage?: Language;
   initialPageFaqs?: PageFaqsNamespaceCopy;
+  relatedGuides?: readonly RelatedGuideCard[];
 }
 
-export function WorkshopsView({ initialLanguage, initialPageFaqs }: WorkshopsViewProps) {
+export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides }: WorkshopsViewProps) {
   const { t, language } = useLanguage();
   const pageFaqs = useNamespaceCopy(
     'page-faqs',
@@ -152,6 +155,8 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs }: WorkshopsVie
         useBidiText
         sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
+
+      <RelatedGuidesSection guides={relatedGuides} language={language} />
     </div>
   );
 }

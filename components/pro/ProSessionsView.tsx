@@ -7,6 +7,7 @@ import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscript
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
+import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import {
@@ -20,6 +21,7 @@ import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
+import type { RelatedGuideCard } from '@/lib/seo/related-guides';
 import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
 import { siteUrl } from '@/lib/seo/site-routes';
 import { formatCurrency } from '@/lib/utils';
@@ -47,6 +49,7 @@ interface ProSessionsViewProps {
   initialCopy?: ProCopy;
   initialPassesCopy?: SubscriptionPassesNamespaceCopy;
   initialPageFaqs?: PageFaqsNamespaceCopy;
+  relatedGuides?: readonly RelatedGuideCard[];
 }
 
 export function ProSessionsView({
@@ -54,6 +57,7 @@ export function ProSessionsView({
   initialCopy,
   initialPassesCopy,
   initialPageFaqs,
+  relatedGuides,
 }: ProSessionsViewProps = {}) {
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -221,6 +225,8 @@ export function ProSessionsView({
         useBidiText
         sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
+
+      <RelatedGuidesSection guides={relatedGuides} language={language} />
     </div>
   );
 }

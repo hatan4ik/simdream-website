@@ -14,6 +14,7 @@ import { VoucherReturnBanner } from '@/components/vouchers/VoucherReturnBanner';
 import { useVoucherCheckout } from '@/components/vouchers/use-voucher-checkout';
 import { Button } from '@/components/ui/Button';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
+import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { giftCertificateAmount } from '@/lib/catalog/gift-voucher-packages';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -23,15 +24,17 @@ import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
+import type { RelatedGuideCard } from '@/lib/seo/related-guides';
 import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
 import { siteUrl } from '@/lib/seo/site-routes';
 
 interface GiftVouchersViewProps {
   initialLanguage?: Language;
   initialPageFaqs?: PageFaqsNamespaceCopy;
+  relatedGuides?: readonly RelatedGuideCard[];
 }
 
-export function GiftVouchersView({ initialLanguage, initialPageFaqs }: GiftVouchersViewProps) {
+export function GiftVouchersView({ initialLanguage, initialPageFaqs, relatedGuides }: GiftVouchersViewProps) {
   const { language } = useLanguage();
   const pageFaqs = useNamespaceCopy(
     'page-faqs',
@@ -373,6 +376,7 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs }: GiftVouch
           useBidiText
           sectionClassName="mt-16 scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
         />
+        <RelatedGuidesSection guides={relatedGuides} language={language} className="mt-16" />
 
         {/* Mission Blueprint / What's Included Dialog triggered by each flight package's (i) button */}
         {infoPackage && (
