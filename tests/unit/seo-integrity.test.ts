@@ -29,7 +29,7 @@ import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES, getSubscriptionPassFinancials } from '@/lib/data/subscription-passes';
 import { CONSUMER_SUBSCRIPTION_PASSES_META, PRO_SUBSCRIPTION_PASSES_META } from '@/lib/data/subscription-passes-meta';
 import { BIRTHDAY_60M_DISCOUNT_PERCENT, BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/discounts/birthday/constants';
-import { GROUND_SCHOOL_COURSE_IDS, GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_COURSE_IDS, GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_ORAL_PREP } from '@/lib/ground-school/constants';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
@@ -57,6 +57,7 @@ import {
   buildPageGraphStructuredData,
   seoPageKeyForPathname,
 } from '@/lib/seo/page-structured-data';
+import { buildGroundSchoolCoursesNode } from '@/lib/seo/page-structured-data-nodes';
 import type { PageFaqKey } from '@/lib/seo/page-faqs/types';
 import { getRelatedGuidesForPage } from '@/lib/seo/related-guides';
 import {
@@ -459,6 +460,8 @@ describe('public/llms.txt is generated from the registries', () => {
       ...SUBSCRIPTION_PASSES.flatMap((p) => [p.priceIls, getSubscriptionPassFinancials(p).savingsIls]),
       ...GIFT_CARD_DESIGNS.map((d) => d.amountIls),
       ...GROUND_SCHOOL_COURSE_IDS.map((id) => GROUND_SCHOOL_COURSES[id].tuitionIls),
+      GROUND_SCHOOL_ORAL_PREP.tuitionIls,
+      GROUND_SCHOOL_ORAL_PREP.hourlyRateIls,
       RESCHEDULE_FEE_ILS, CANCELLATION_FEE_CAP_ILS, 1,
     ]);
     const printedPrices = [...generatedLlms.matchAll(/₪([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
@@ -514,6 +517,10 @@ describe('public/llms.txt is generated from the registries', () => {
     expect(gsSection).toContain('₪5,400');
     expect(gsSection).toContain('₪4,500');
     expect(gsSection).toContain('₪3,600');
+    expect(gsSection).toContain('FAA Private Pilot Oral Exam Preparation');
+    expect(gsSection).toContain('FAA-S-ACS-6C');
+    expect(gsSection).toContain('₪3,000');
+    expect(gsSection).toContain('₪500/hour');
     expect(gsSection).toMatch(/not an FAA- or EASA-approved flight school/i);
     expect(gsSection).toMatch(/does not issue a pilot certificate/i);
 
@@ -537,10 +544,11 @@ describe('public/llms.txt is generated from the registries', () => {
       /Licensed CBT Therapist Co-Lead/i,
       /Airline Interview/i,
       /Corporate CRM.*Workshop/i,
+      /Oral Exam Prep/i,
     ]) {
       expect(bmSection, `Buyer-Intent ${pattern}`).toMatch(pattern);
     }
-    for (const price of ['₪450', '₪490', '₪350', '₪950', '₪1,285', '₪1,590', '₪4,500']) {
+    for (const price of ['₪450', '₪490', '₪350', '₪950', '₪1,285', '₪1,590', '₪3,000', '₪4,500']) {
       expect(bmSection, `Buyer-Intent price ${price}`).toContain(price);
     }
     expect(bmSection).toContain(`${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`);
@@ -662,13 +670,28 @@ describe('route-level BreadcrumbList and Course/Service/Offer JSON-LD', () => {
 
     const groundSchool = renderJsonLd(React.createElement(PageJsonLd, { pageKey: 'groundSchool', language: 'he', nonce: 'n' }));
     const courses = nodesOfType(groundSchool, 'Course');
-    expect(courses.map((c) => c.courseCode)).toEqual(['PAR', 'IRA', 'CAX']);
-    expect(courses.map((c) => (c.offers as JsonObject).price)).toEqual(['5400', '4500', '3600']);
+    expect(courses.map((c) => c.courseCode)).toEqual(['PAR', 'IRA', 'CAX', GROUND_SCHOOL_ORAL_PREP.acsCode]);
+    expect(courses.map((c) => (c.offers as JsonObject).price)).toEqual([
+      '5400',
+      '4500',
+      '3600',
+      String(GROUND_SCHOOL_ORAL_PREP.tuitionIls),
+    ]);
     for (const course of courses) {
       expect(course.inLanguage).toEqual([...LANGUAGE_CODES]);
       expect(course.educationalLevel).toBeTruthy();
       expect(String(course.name)).not.toMatch(/\b(PAR|IRA|CAX)\b/);
     }
+    const enCoursesNode = buildGroundSchoolCoursesNode('en', BASE_URL);
+    const enCourses = nodesOfType(enCoursesNode, 'Course');
+    expect(enCourses).toHaveLength(4);
+    const oralCourse = enCourses.find((c) => c['@id'] === `${BASE_URL}/en/ground-school#course-ppl-oral`);
+    expect(oralCourse).toBeDefined();
+    expect(oralCourse).toMatchObject({
+      '@type': 'Course',
+      courseCode: 'FAA-S-ACS-6C',
+      offers: expect.objectContaining({ price: '3000', priceCurrency: 'ILS' }),
+    });
 
     const experiencesGraph = buildPageGraphStructuredData('experiences', 'en');
     expect(nodesOfType(experiencesGraph, 'Service')).toHaveLength(1);

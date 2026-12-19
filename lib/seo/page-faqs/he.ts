@@ -112,6 +112,11 @@ export const PAGE_FAQS_COPY_HE: PageFaqsNamespaceCopy = {
         answer:
           `לא. לימודי הקרקע של סים דרים הם הדרכה לימודית עצמאית להכנה למבחני הידע והבחינה בעל פה בלבד. המרכז אינו בית ספר מאושר על ידי FAA או EASA, אינו מנפיק רישיונות, הגדרים או נקודות זיכוי רשמיות, ואינו מבטיח מעבר בחינה חיצונית.`,
       },
+      {
+        question: 'האם יש הכנה אישית למבחן בעל-פה לרישיון טיס פרטי של ה-FAA?',
+        answer:
+          `כן. חבילת ההכנה האישית 1 על 1 כוללת ${F.gsPplOralHours} שעות (${F.gsPplOralSessions} מפגשים של ${F.gsPplOralSessionHours} שעות, אונליין או בתל אביב) במחיר ${F.gsPplOralPrice} (${F.gsPplOralHourlyRate} לשעה, כולל מע״מ) לפי תקן ההסמכה הרשמי (${F.gsPplOralAcsCode}) עם ${F.gsInstructorName} (${F.gsInstructorCredentials}). התוכנית מתרגלת תקנות, כשירות אווירית, מזג אוויר, ניווט, מערכות מטוס ומבחן דמה מלא. המבחן המעשי הרשמי של ה-FAA מבוצע אך ורק בידי בוחן עצמאי מוסמך (DPE).`,
+      },
     ],
   },
   pro: {

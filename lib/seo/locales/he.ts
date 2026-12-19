@@ -127,6 +127,8 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
       'קורס תיאוריה לטיס פרטי תל אביב',
       'לימודי קרקע IFR ו-CPL ישראל',
       'הכנה לבחינת FAA Private Pilot',
+      'הכנה למבחן בעל-פה FAA טיס פרטי',
+      'מבחן בעל-פה רישיון טיס פרטי ישראל',
     ],
   },
   fearOfFlying: {

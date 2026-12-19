@@ -112,6 +112,8 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
       ...COMMON_FR_KEYWORDS,
       'école au sol FAA Israël',
       'préparation examen FAA PPL IFR CPL',
+      'préparation examen oral FAA Private Pilot',
+      'oral blanc FAA PPL Israël',
     ],
   },
   fearOfFlying: {

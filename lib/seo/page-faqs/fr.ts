@@ -112,6 +112,11 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
         answer:
           `Non. L’école au sol SimDream propose un accompagnement pédagogique indépendant de préparation aux examens. Ce n’est pas une école agréée FAA ou EASA : elle ne délivre ni licence, ni qualification, ni crédit officiel de formation, et ne garantit pas la réussite aux épreuves externes.`,
       },
+      {
+        question: 'Proposez-vous une préparation individuelle à l’examen oral FAA Private Pilot ?',
+        answer:
+          `Oui. Notre forfait individuel 1-sur-1 de ${F.gsPplOralHours} heures (${F.gsPplOralSessions} séances de ${F.gsPplOralSessionHours} heures, en ligne ou à Tel-Aviv) coûte ${F.gsPplOralPrice} (${F.gsPplOralHourlyRate}/heure, TVA incluse) selon la norme officielle ${F.gsPplOralAcsCode} avec ${F.gsInstructorName} (${F.gsInstructorCredentials}). Il couvre réglementation, navigabilité, météo, navigation, systèmes avion et oral blanc chronométré. L’examen pratique officiel est conduit uniquement par un examinateur agréé indépendant de la FAA (DPE).`,
+      },
     ],
   },
   pro: {

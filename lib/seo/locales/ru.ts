@@ -113,6 +113,8 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
       ...COMMON_RU_KEYWORDS,
       'наземная школа FAA Израиль',
       'теория FAA PPL IFR CPL Тель-Авив',
+      'подготовка к устному экзамену FAA Private Pilot',
+      'пробный устный экзамен FAA PPL Израиль',
     ],
   },
   fearOfFlying: {

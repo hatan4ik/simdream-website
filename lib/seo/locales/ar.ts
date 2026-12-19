@@ -114,6 +114,8 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
       ...COMMON_AR_KEYWORDS,
       'المدرسة الأرضية FAA إسرائيل',
       'تحضير اختبارات FAA PPL IFR CPL',
+      'تحضير الاختبار الشفوي FAA طيار خاص',
+      'اختبار شفوي تجريبي FAA PPL إسرائيل',
     ],
   },
   fearOfFlying: {

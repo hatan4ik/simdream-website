@@ -698,7 +698,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       experiences: 5,
       vouchers: 4,
       fearOfFlying: 4,
-      groundSchool: 4,
+      groundSchool: 5,
       pro: 4,
       workshops: 4,
     } as const;
@@ -775,7 +775,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(fofText, `pageFaqs.${lang}.fearOfFlying CBT`).toMatch(CBT_CO_LEAD_RE);
 
       const gsText = JSON.stringify(dict.groundSchool);
-      for (const token of ['₪5,400', '₪4,500', '₪3,600', '8', '60', '6', '50', '4', '40']) {
+      for (const token of ['₪5,400', '₪4,500', '₪3,600', '₪3,000', '₪500', GROUND_SCHOOL_ORAL_PREP.acsCode, '8', '60', '6', '50', '4', '40', '3']) {
         expect(gsText, `pageFaqs.${lang}.groundSchool ${token}`).toContain(token);
       }
 

@@ -129,6 +129,8 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
       'FAA private pilot ground school Tel Aviv',
       'FAA IFR CPL ground school Israel',
       'FAA Knowledge Test preparation Israel',
+      'FAA private pilot oral exam preparation Israel',
+      'FAA PPL checkride mock oral coaching',
     ],
   },
   fearOfFlying: {
