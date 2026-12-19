@@ -77,6 +77,9 @@ test.describe('PRO tracks live on /pro only', () => {
       body: { planId: 'pro-interview-3x90' },
     });
     expect(captured[0]?.body.checkoutUrl).toBeTruthy();
+    // Non-HTTPS `#pro-tracks` is safely rejected by `isHttpsCheckoutUrl` and falls back to Contact;
+    // wait for that navigation to finish before navigating to `/subscriptions` so Playwright never races.
+    await page.waitForURL(/\/en\/contact\?subject=subscription&plan=pro-interview-3x90/);
 
     await page.goto('/subscriptions');
     for (const track of PRO_SUBSCRIPTION_PASSES) {
