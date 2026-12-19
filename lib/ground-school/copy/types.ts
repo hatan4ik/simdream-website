@@ -8,6 +8,28 @@ interface GroundSchoolCourseTabCopy {
   tabSummary: string;
 }
 
+export interface GroundSchoolOralPrepCopy {
+  badge: string;
+  title: string;
+  subtitle: string;
+  priceCardLabel: string;
+  hourlyRateNote: string;
+  sessionsMeta: string;
+  deliveryMeta: string;
+  primaryCta: string;
+  inquiryCta: string;
+  sessionsTitle: string;
+  sessions: Array<{ sessionTag: string; title: string; description: string }>;
+  whyUsTitle: string;
+  benefits: Array<{ title: string; description: string }>;
+  checkoutOptionLabel: string;
+  checkoutTitle: string;
+  checkoutSubtitle: string;
+  tuitionLabel: string;
+  tuitionDetail: string;
+  disclosureNote: string;
+}
+
 interface GroundSchoolTrackOverrides {
   heroBadge: string;
   heroTitle: string;
@@ -125,4 +147,5 @@ export interface GroundSchoolCopy {
   disclosureTitle: string;
   disclosure: string;
   advancedTracks: Record<'ifr' | 'cpl', GroundSchoolTrackOverrides>;
+  oralPrep: GroundSchoolOralPrepCopy;
 }

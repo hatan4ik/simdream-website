@@ -1,3 +1,4 @@
+import { GROUND_SCHOOL_ORAL_PREP_AR } from './oral-prep/ar';
 import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_AR: GroundSchoolCopy = {
@@ -355,4 +356,5 @@ export const GROUND_SCHOOL_COPY_AR: GroundSchoolCopy = {
         'إجمالي الرسوم بالشيكل الإسرائيلي شامل الضريبة (40 ساعة صفية، CP1–CP8، وفق Commercial ACS-7B وPart 119). تُؤكد المواعيد والصيغة بعد التسجيل.',
     },
   },
+  oralPrep: GROUND_SCHOOL_ORAL_PREP_AR,
 };

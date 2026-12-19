@@ -1,3 +1,4 @@
+import { GROUND_SCHOOL_ORAL_PREP_EN } from './oral-prep/en';
 import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
@@ -355,4 +356,5 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
         'Total tuition shown in Israeli shekels, VAT included (40 classroom hours, CP1–CP8, covering Commercial ACS-7B & Part 119). Cohort dates and format are confirmed upon registration.',
     },
   },
+  oralPrep: GROUND_SCHOOL_ORAL_PREP_EN,
 };

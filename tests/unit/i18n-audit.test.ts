@@ -35,6 +35,7 @@ import {
   GROUND_SCHOOL_CURRICULA,
   GROUND_SCHOOL_FAA_REFERENCES,
   GROUND_SCHOOL_LESSONS,
+  GROUND_SCHOOL_ORAL_PREP,
   GROUND_SCHOOL_READING_ASSIGNMENTS,
   GROUND_SCHOOL_READING_PLANS,
 } from '@/lib/ground-school';
@@ -616,6 +617,59 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
           (!/\.(id|url)$/.test(p) && /\bPHAK\b/i.test(text)),
       ),
     ).toEqual([]);
+  });
+
+  it('audits Ground School 7-locale oralPrep copy for structure, registry facts, script purity, Hebrew hyphenation, and zero jargon or guarantee leaks', () => {
+    const GUARANTEE_RE = /\bguarante(?:e|ed|es|ing)\b|מבטיח|הבטחת|מובטח|гарант|garanti|تضمن|مضمون/i;
+    const BARE_ACS_RE = /(?<!FAA-S-)\bACS\b(?!-6C)/;
+    const BARE_PHAK_RE = /\bPHAK\b/i;
+
+    for (const lang of CODES) {
+      const oralPrep = GROUND_SCHOOL_COPY[lang].oralPrep;
+      expect(oralPrep, `oralPrep.${lang}`).toBeDefined();
+      expect(shapeOf(oralPrep), `oralPrep.${lang}.shape`).toEqual(shapeOf(GROUND_SCHOOL_COPY.en.oralPrep));
+      expect(oralPrep.sessions, `oralPrep.${lang}.sessions`).toHaveLength(GROUND_SCHOOL_ORAL_PREP.sessionCount);
+      expect(oralPrep.benefits, `oralPrep.${lang}.benefits`).toHaveLength(5);
+
+      const leaves = stringLeaves(oralPrep, `groundSchool.${lang}.oralPrep`);
+      expect(leaves.filter(([, text]) => text.trim() === '')).toEqual([]);
+
+      const patterns = [...(BANNED_COPY_PHRASES[lang] ?? []), ...FORBIDDEN_AFFIRMATIVE_CLAIMS];
+      for (const [p, text] of leaves) {
+        for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
+          expect(pattern.test(text), `${p} contains ${name}`).toBe(false);
+        }
+        expect(WIX_WORD.test(text), `${p} exposes Wix`).toBe(false);
+        expect(BARE_PHAK_RE.test(text), `${p} exposes raw PHAK`).toBe(false);
+        expect(GUARANTEE_RE.test(text), `${p} contains pass-guarantee claim`).toBe(false);
+        expect(/\bSim Dream\b/.test(text), `${p} uses two-word Sim Dream`).toBe(false);
+        if (lang !== 'en') {
+          expect(BARE_ACS_RE.test(text), `${p} exposes bare ACS acronym without localized explanation`).toBe(false);
+        }
+        for (const re of patterns) {
+          expect(re.test(text), `${p} matched ${re}`).toBe(false);
+        }
+        if (lang === 'ar') {
+          expect(EASTERN_ARABIC_DIGITS.test(text), `${p} Eastern Arabic digits`).toBe(false);
+          expect(HEBREW.test(text), `${p} contains Hebrew`).toBe(false);
+        }
+        if (lang === 'he') {
+          expect(ARABIC.test(text), `${p} contains Arabic`).toBe(false);
+          expect(findUnhyphenatedHebrewPrefixes(text), `${p} unhyphenated Hebrew prefix`).toEqual([]);
+        }
+        if (lang === 'de') {
+          expect(text.includes('\u00AD'), `${p} soft hyphen`).toBe(false);
+        }
+      }
+
+      expect(oralPrep.hourlyRateNote, `oralPrep.${lang}.hourlyRateNote`).toContain(String(GROUND_SCHOOL_ORAL_PREP.hourlyRateIls));
+      expect(oralPrep.sessionsMeta, `oralPrep.${lang}.sessionsMeta`).toContain(String(GROUND_SCHOOL_ORAL_PREP.totalHours));
+      expect(oralPrep.sessionsMeta, `oralPrep.${lang}.sessionsMeta`).toContain(String(GROUND_SCHOOL_ORAL_PREP.sessionCount));
+      expect(oralPrep.sessionsMeta, `oralPrep.${lang}.sessionsMeta`).toContain(String(GROUND_SCHOOL_ORAL_PREP.hoursPerSession));
+      expect(oralPrep.tuitionDetail, `oralPrep.${lang}.tuitionDetail`).toContain(String(GROUND_SCHOOL_ORAL_PREP.totalHours));
+      expect(oralPrep.tuitionDetail, `oralPrep.${lang}.tuitionDetail`).toContain(String(GROUND_SCHOOL_ORAL_PREP.hourlyRateIls));
+      expect(JSON.stringify(oralPrep), `oralPrep.${lang}.acsCode`).toContain(GROUND_SCHOOL_ORAL_PREP.acsCode);
+    }
   });
 
   it('audits WORKSHOP_TIERS and 7-locale page-faqs namespace for parity, script purity, digits, hyphenation, clinical framing, and registry facts', () => {

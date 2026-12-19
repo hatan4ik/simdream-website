@@ -1,3 +1,4 @@
+import { GROUND_SCHOOL_ORAL_PREP_RU } from './oral-prep/ru';
 import type { GroundSchoolCopy } from './types';
 
 export const GROUND_SCHOOL_COPY_RU: GroundSchoolCopy = {
@@ -355,4 +356,5 @@ export const GROUND_SCHOOL_COPY_RU: GroundSchoolCopy = {
         'Итоговая цена в израильских шекелях с НДС (40 часов в классе, CP1–CP8, по стандартам FAA для коммерческого пилота). Даты потока и формат подтверждаются после регистрации.',
     },
   },
+  oralPrep: GROUND_SCHOOL_ORAL_PREP_RU,
 };
