@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.100.0](https://github.com/hatan4ik/simdream-website/compare/v1.99.1...v1.100.0) (2026-12-19)
+
+
+### Features
+
+* **ux,a11y:** ship Tier 1 audit conversion, /accessibility, ICS invites & mobile polish ([#824](https://github.com/hatan4ik/simdream-website/issues/824)) ([1862d73](https://github.com/hatan4ik/simdream-website/commit/1862d73bcfbc349a713ee53f9d93c334a862bd35))
+
 ## [1.99.1](https://github.com/hatan4ik/simdream-website/compare/v1.99.0...v1.99.1) (2026-12-19)
 
 
