@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.97.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.2) — 2026-12-19
+
+#### Bug Fixes
+
+- **frontend,seo,edge:** harden SSR locales, metadata isolation, GBP reviews, Safari hydration & SimDream brand (#811) (5180273)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.2).
+
 ### [v1.97.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.1) — 2026-12-19
 
 #### Bug Fixes

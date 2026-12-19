@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.97.2](https://github.com/hatan4ik/simdream-website/compare/v1.97.1...v1.97.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **frontend,seo,edge:** harden SSR locales, metadata isolation, GBP reviews, Safari hydration & SimDream brand ([#811](https://github.com/hatan4ik/simdream-website/issues/811)) ([5180273](https://github.com/hatan4ik/simdream-website/commit/5180273a89938dd8e903261f84cdf1f36ccf2e81))
+
 ## [1.97.1](https://github.com/hatan4ik/simdream-website/compare/v1.97.0...v1.97.1) (2026-12-19)
 
 
