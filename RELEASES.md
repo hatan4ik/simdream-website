@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.98.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.98.0) — 2026-12-19
+
+#### Features
+
+- **pricing:** align PRO yield ladder to PRO-60 base rate and display % discount sale pitch badges (#818) (fe4f538)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.98.0).
+
 ### [v1.97.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.3) — 2026-12-19
 
 #### Bug Fixes
