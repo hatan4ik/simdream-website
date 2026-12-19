@@ -124,6 +124,28 @@ describe.skipIf(!CLIENT_BUNDLE && !REQUIRE_CLIENT_BUNDLE)('client bundle (.next-
   });
 });
 
+describe('next.config.mjs production hardening', () => {
+  it('explicitly disables browser source maps, hides X-Powered-By, and strips non-error/warn console calls in production', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+    try {
+      const configUrl = new URL(`../../next.config.mjs?prod-check=${Date.now()}`, import.meta.url).href;
+      const mod = (await import(configUrl)) as {
+        default: {
+          poweredByHeader?: boolean;
+          productionBrowserSourceMaps?: boolean;
+          compiler?: { removeConsole?: boolean | { exclude?: string[] } };
+        };
+      };
+      expect(mod.default.poweredByHeader).toBe(false);
+      expect(mod.default.productionBrowserSourceMaps).toBe(false);
+      expect(mod.default.compiler?.removeConsole).toEqual({ exclude: ['error', 'warn'] });
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = previousNodeEnv;
+    }
+  });
+});
+
 describe('repository contents', () => {
   // Tracked files plus untracked files that are not ignored: everything a commit could include.
   const candidates = git('ls-files', '--cached', '--others', '--exclude-standard', '-z')
