@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.96.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.96.0) — 2026-12-19
+
+#### Features
+
+- **ground-school:** add FAA Private Pilot Oral Exam Preparation (6h · ₪500/hr · ₪3,000) (#800) (08f6f4e)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.96.0).
+
 ### [v1.95.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.95.1) — 2026-12-19
 
 #### Bug Fixes
