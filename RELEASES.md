@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.100.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.100.0) — 2026-12-19
+
+#### Features
+
+- **ux,a11y:** ship Tier 1 audit conversion, /accessibility, ICS invites & mobile polish (#824) (1862d73)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.100.0).
+
 ### [v1.99.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.99.1) — 2026-12-19
 
 #### Bug Fixes
