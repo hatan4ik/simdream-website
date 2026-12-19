@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.95.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.95.0) — 2026-12-19
+
+#### Features
+
+- **seo:** visible 7-locale AEO FAQs, SpeakableSpecification, and Related Guides clusters (PR 2/2) (#795) (6ae92a5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.95.0).
+
 ### [v1.94.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.94.0) — 2026-12-18
 
 #### Features

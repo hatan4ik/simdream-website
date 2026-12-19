@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.95.0](https://github.com/hatan4ik/simdream-website/compare/v1.94.0...v1.95.0) (2026-12-19)
+
+
+### Features
+
+* **seo:** visible 7-locale AEO FAQs, SpeakableSpecification, and Related Guides clusters (PR 2/2) ([#795](https://github.com/hatan4ik/simdream-website/issues/795)) ([6ae92a5](https://github.com/hatan4ik/simdream-website/commit/6ae92a59806ad7755a2c08e5b0f6855e5d730b90))
+
 ## [1.94.0](https://github.com/hatan4ik/simdream-website/compare/v1.93.2...v1.94.0) (2026-12-18)
 
 
