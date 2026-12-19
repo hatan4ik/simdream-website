@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
+import { getRelatedGuidesForPage } from '@/lib/seo/related-guides';
 import { buildLocalizedPageMetadata, resolveRequestLanguage } from '@/lib/seo/request-locale';
 import { ProSessionsView } from '@/components/pro/ProSessionsView';
 
@@ -10,9 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ProPage() {
   const initialLanguage = await resolveRequestLanguage();
-  const [initialCopy, initialPassesCopy] = await Promise.all([
+  const [initialCopy, initialPassesCopy, initialPageFaqs, relatedGuides] = await Promise.all([
     getServerNamespaceCopy('pro', initialLanguage),
     getServerNamespaceCopy('subscription-passes', initialLanguage),
+    getServerNamespaceCopy('page-faqs', initialLanguage),
+    getRelatedGuidesForPage('pro', initialLanguage),
   ]);
   return (
     <div data-typography="technical">
@@ -20,6 +23,8 @@ export default async function ProPage() {
         initialLanguage={initialLanguage}
         initialCopy={initialCopy}
         initialPassesCopy={initialPassesCopy}
+        initialPageFaqs={initialPageFaqs}
+        relatedGuides={relatedGuides}
       />
     </div>
   );

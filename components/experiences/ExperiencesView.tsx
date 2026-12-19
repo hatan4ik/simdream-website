@@ -7,12 +7,22 @@ import { Clock, Users, Award, CheckCircle2, Gift, ArrowRight } from 'lucide-reac
 import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { FaqAccordion } from '@/components/ui/FaqAccordion';
+import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { fillTemplate, formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
 import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
+import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
+import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
+import type { RelatedGuideCard } from '@/lib/seo/related-guides';
+import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
+import { siteUrl } from '@/lib/seo/site-routes';
 import { WorldRoutesSection } from '@/components/experiences/WorldRoutesSection';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
@@ -23,15 +33,29 @@ interface ExperiencesViewProps {
   initialLanguage?: Language;
   initialExperiencesCopy?: ExperiencesNamespaceCopy;
   initialSubscriptionPassesCopy?: SubscriptionPassesNamespaceCopy;
+  initialPageFaqs?: PageFaqsNamespaceCopy;
+  relatedGuides?: readonly RelatedGuideCard[];
 }
 
 export function ExperiencesView({
   initialLanguage,
   initialExperiencesCopy,
   initialSubscriptionPassesCopy,
+  initialPageFaqs,
+  relatedGuides,
 }: ExperiencesViewProps = {}) {
   const { t, language, isRTL, localizedPackages, localizedAddons } = useLanguage();
   const localHref = useLocalizedInternalHref();
+  const pageFaqs = useNamespaceCopy(
+    'page-faqs',
+    initialPageFaqs ? (initialLanguage ?? 'he') : 'he',
+    initialPageFaqs ?? PAGE_FAQS_COPY_HE
+  );
+  const faqSection = pageFaqs.experiences;
+  const canonicalUrl = siteUrl(
+    FACILITY_INFO.primaryDomain,
+    localizeInternalHref(PAGE_SEO_PATHS.experiences, language)
+  );
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get('category');
   const resolvedUrlCategory =
@@ -291,7 +315,24 @@ export function ExperiencesView({
         </div>
       </div>
 
-      {/* 5. Gift Voucher Teaser Banner */}
+      {/* 5. Visible FAQ Accordion + Synced FAQPage JSON-LD */}
+      <FaqAccordion
+        groupName="experiences-faq"
+        id="faq"
+        titleId="experiences-faq-title"
+        eyebrow={faqSection.eyebrow}
+        title={faqSection.title}
+        subtitle={faqSection.subtitle}
+        faqs={faqSection.faqs}
+        canonicalUrl={canonicalUrl}
+        language={language}
+        useBidiText
+        sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
+      />
+
+      <RelatedGuidesSection guides={relatedGuides} language={language} />
+
+      {/* 6. Gift Voucher Teaser Banner */}
       <div className="rounded-2xl border border-sky-500/25 bg-slate-900/80 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
         <div className="space-y-2 text-center md:text-start">
           <div className="inline-flex items-center gap-2 text-xs font-mono text-sky-400 font-semibold">
