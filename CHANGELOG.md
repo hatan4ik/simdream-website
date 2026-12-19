@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.97.3](https://github.com/hatan4ik/simdream-website/compare/v1.97.2...v1.97.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **audit:** close Wave 19 17-role P0/P1 truth, consent, CBT scheduling, promo SPI & i18n findings ([#815](https://github.com/hatan4ik/simdream-website/issues/815)) ([861b56a](https://github.com/hatan4ik/simdream-website/commit/861b56a07909899e562059dce92226056f2c1853))
+
 ## [1.97.2](https://github.com/hatan4ik/simdream-website/compare/v1.97.1...v1.97.2) (2026-12-19)
 
 
