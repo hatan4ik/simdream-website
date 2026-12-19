@@ -64,6 +64,10 @@ import { BlogIndexView } from '@/components/blog/BlogIndexView';
 import { BlogPostPageView } from '@/components/blog/BlogPostPageView';
 import { LanguageProvider } from '@/lib/i18n/language-context';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
+import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
+import { setNamespaceFallbackForTests } from '@/lib/i18n/use-namespace-copy';
+import * as blogPostsModule from '@/lib/data/blog-posts';
+import { getRelatedGuidesForPage } from '@/lib/seo/related-guides';
 import { resolveBlogPost } from '@/lib/wix/blog';
 
 const CYRILLIC_RE = /[\u0400-\u04FF]/;
@@ -616,5 +620,44 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
     expect(viewHtml).toContain('Featured Cockpit Dispatch');
     expect(viewHtml.match(/href="\/post\/en\/737-crosswind"/g)?.length).toBeGreaterThanOrEqual(1);
     expect(viewHtml.match(/class="sd-bc-t"/g)).toHaveLength(1);
+  });
+
+  it('SSRs English BlogPostPageView with initialCtaCopy containing zero Hebrew and resolves related guides without loading blog-posts.json', async () => {
+    const enCtaCopy = await getServerNamespaceCopy('blog-cta', 'en');
+    setNamespaceFallbackForTests(null);
+    try {
+      const postHtml = await renderWithLang(
+        React.createElement(BlogPostPageView, {
+          post: ENGLISH_POSTS[0]!,
+          corpus: ENGLISH_POSTS,
+          initialCtaCopy: enCtaCopy,
+        }),
+        'en',
+        true
+      );
+      const articleHtml = /<article[\s\S]*<\/article>/.exec(postHtml)?.[0] ?? '';
+      expect(articleHtml).toBeTruthy();
+      expect(articleHtml).toContain(enCtaCopy.targets[ENGLISH_POSTS[0]!.ctaTarget].buttonLabel);
+      expect(articleHtml).toContain(enCtaCopy.whatsappLabel);
+      expect(articleHtml).not.toMatch(HEBREW_RE);
+    } finally {
+      setNamespaceFallbackForTests((namespace, language) =>
+        JSON.parse(
+          readFileSync(path.join(REPO_ROOT, 'public', 'data', 'i18n', 'ns', namespace, `${language}.json`), 'utf8')
+        ) as never
+      );
+    }
+
+    const loadPostsSpy = vi.spyOn(blogPostsModule, 'loadBlogPosts');
+    for (const lang of BLOG_SEO_LANGS) {
+      const guides = await getRelatedGuidesForPage('experiences', lang);
+      expect(guides).toHaveLength(3);
+      for (const guide of guides) {
+        expect(guide.href).toBe(blogPostPath(guide.slug, lang));
+        expect(guide.title.length).toBeGreaterThan(5);
+        expect(guide.description.length).toBeGreaterThan(10);
+      }
+    }
+    expect(loadPostsSpy).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { loadBlogPosts, type BlogPost } from '@/lib/data/blog-posts';
-import { getLocalizedBlogSeo, resolveShortSlug } from '@/lib/data/blog-seo';
+import { loadBlogSeoData, resolveShortSlug } from '@/lib/data/blog-seo';
+import { TID_BY_SHORT_SLUG } from '@/lib/data/blog-short-slugs';
 import { LANGUAGES, type Language } from '@/lib/i18n/languages';
 import type { PageFaqKey } from '@/lib/seo/page-faqs/types';
 import { blogPostPath } from '@/lib/seo/site-routes';
@@ -62,45 +63,56 @@ function shortSlugOfPost(post: BlogPost): string {
 }
 
 /**
- * Resolves 3 localized topic-cluster guide cards for a revenue page from the
- * static blog corpus and `blog-seo.json` (workerd-safe via `loadBlogPosts()`).
+ * Resolves 3 localized topic-cluster guide cards for a revenue page from a single
+ * `blog-seo.json` load (only falling back to `blog-posts.json` if SEO data is missing).
  */
 export async function getRelatedGuidesForPage(
   pageKey: PageFaqKey,
   language: Language
 ): Promise<readonly RelatedGuideCard[]> {
-  const posts = await loadBlogPosts();
-  const postsByShortSlug = new Map<string, BlogPost>();
-  for (const post of posts) {
-    postsByShortSlug.set(shortSlugOfPost(post), post);
-  }
+  const seoData = await loadBlogSeoData();
 
   const chosenSlugs = RELATED_GUIDE_SLOTS[pageKey].map(
     (candidates) =>
-      candidates.find((candidate) => postsByShortSlug.has(candidate)) ??
+      candidates.find((candidate) => Boolean(TID_BY_SHORT_SLUG[candidate])) ??
       candidates[candidates.length - 1]!
   );
 
-  return Promise.all(
-    chosenSlugs.map(async (slug): Promise<RelatedGuideCard> => {
-      const post = postsByShortSlug.get(slug);
-      const localeEntries = await Promise.all(
-        LANGUAGES.map(async ({ code }): Promise<readonly [Language, RelatedGuideLocaleText]> => {
-          const seo = await getLocalizedBlogSeo(slug, code);
-          const title = (seo?.metaTitle ?? post?.title ?? slug).replace(BRAND_TITLE_SUFFIX_RE, '').trim();
-          const description = (seo?.metaDescription ?? post?.excerpt ?? '').trim();
-          return [code, { href: blogPostPath(slug, code), title, description }] as const;
-        })
-      );
-      const byLocale = Object.fromEntries(localeEntries) as Record<Language, RelatedGuideLocaleText>;
-      const primary = byLocale[language];
-      return {
-        slug,
-        href: primary.href,
-        title: primary.title,
-        description: primary.description,
-        byLocale,
-      };
-    })
-  );
+  const needsPostsFallback =
+    !seoData ||
+    chosenSlugs.some((slug) => {
+      const tid = TID_BY_SHORT_SLUG[slug];
+      const byLang = tid ? seoData[tid] : undefined;
+      return !byLang || LANGUAGES.some(({ code }) => !byLang[code]);
+    });
+
+  let postsByShortSlug: Map<string, BlogPost> | undefined;
+  if (needsPostsFallback) {
+    const posts = await loadBlogPosts();
+    postsByShortSlug = new Map<string, BlogPost>();
+    for (const post of posts) {
+      postsByShortSlug.set(shortSlugOfPost(post), post);
+    }
+  }
+
+  return chosenSlugs.map((slug): RelatedGuideCard => {
+    const tid = TID_BY_SHORT_SLUG[slug];
+    const seoByLang = tid ? seoData?.[tid] : undefined;
+    const post = postsByShortSlug?.get(slug);
+    const localeEntries = LANGUAGES.map(({ code }): readonly [Language, RelatedGuideLocaleText] => {
+      const tuple = seoByLang?.[code];
+      const title = (tuple?.[0] ?? post?.title ?? slug).replace(BRAND_TITLE_SUFFIX_RE, '').trim();
+      const description = (tuple?.[1] ?? post?.excerpt ?? '').trim();
+      return [code, { href: blogPostPath(slug, code), title, description }] as const;
+    });
+    const byLocale = Object.fromEntries(localeEntries) as Record<Language, RelatedGuideLocaleText>;
+    const primary = byLocale[language];
+    return {
+      slug,
+      href: primary.href,
+      title: primary.title,
+      description: primary.description,
+      byLocale,
+    };
+  });
 }

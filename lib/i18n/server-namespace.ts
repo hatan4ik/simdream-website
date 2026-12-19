@@ -29,7 +29,8 @@ type ServerCopyNamespace =
   | 'contact'
   | 'legal-consent'
   | 'booking-scheduler'
-  | 'page-faqs';
+  | 'page-faqs'
+  | 'blog-cta';
 
 // Capture the repo-relative static namespace root once at module load.
 const PUBLIC_NAMESPACE_DIR = path.join(process.cwd(), 'public', 'data', 'i18n', 'ns');

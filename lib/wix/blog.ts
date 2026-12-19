@@ -299,13 +299,13 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
         if (!p) throw new Error('Wix returned no post in the requested language');
         const contentNodes = convertWixRichContentNodes(p.richContent?.nodes);
         const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : matchedGroup;
+        const lang = p.language || targetLang;
         const needsLocalFallback = Boolean(
           groupMeta?.localSlug &&
-            (!groupMeta.coverImage || !p.excerpt || !p.firstPublishedDate || !p.minutesToRead || !groupMeta.category || !groupMeta.ctaTarget || contentNodes.length === 0)
+            (lang === 'he' || !groupMeta.coverImage || !p.excerpt || !p.firstPublishedDate || !p.minutesToRead || !groupMeta.category || !groupMeta.ctaTarget || contentNodes.length === 0)
         );
         const localFallback = needsLocalFallback && groupMeta?.localSlug ? getBlogPostBySlug(groupMeta.localSlug, await loadBlogPosts()) : undefined;
         const coverImage = groupMeta?.coverImage || localFallback?.coverImage || DEFAULT_BLOG_COVER;
-        const lang = p.language || targetLang;
         const shortSlug = resolveShortSlug(p.translationId || matchedTid || p.slug);
         const seo = extractWixSeo(p);
 
@@ -322,6 +322,8 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
           language: lang, translationId: p.translationId || matchedTid, siblingSlugs: extractSiblingSlugs(groupMeta),
           ...(seo.seoTitle ? { seoTitle: seo.seoTitle } : {}),
           ...(seo.seoDescription ? { seoDescription: seo.seoDescription } : {}),
+          ...(lang === 'he' && localFallback?.quickAnswer ? { quickAnswer: localFallback.quickAnswer } : {}),
+          ...(lang === 'he' && localFallback?.faq?.length ? { faq: localFallback.faq } : {}),
           hasTranslatedBody: lang === 'he' || contentNodes.length > 0,
         };
         wixBlogNegativeSlugs.delete(postCacheKey);

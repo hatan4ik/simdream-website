@@ -54,8 +54,8 @@ describe('extractPathLocale & BlogIndexView hero localization', () => {
 
   it.each<[Language, 'rtl' | 'ltr', string[], boolean]>([
     ['he', 'rtl', ['יומן הטיסה של סימדרים · FLIGHT DECK JOURNAL', 'מאמרים, מדריכים ותובנות מתא הטייס', 'ידע תעופתי אמיתי'], false],
-    ['en', 'ltr', ['SIM DREAM FLIGHT DECK JOURNAL', 'Articles, Guides &amp; Cockpit Insights'], true],
-    ['ru', 'ltr', ['БОРТОВОЙ ЖУРНАЛ SIM DREAM', 'Статьи, руководства и заметки из кабины'], true],
+    ['en', 'ltr', ['SimDream FLIGHT DECK JOURNAL', 'Articles, Guides &amp; Cockpit Insights'], true],
+    ['ru', 'ltr', ['БОРТОВОЙ ЖУРНАЛ SimDream', 'Статьи, руководства и заметки из кабины'], true],
     ['ar', 'rtl', ['مقالات وأدلة ورؤى من قمرة القيادة'], true],
   ])('renders %s blog index hero (%s)', (lang, dir, expected, forbidHeTitle) => {
     const html = renderBlogIndex(lang);

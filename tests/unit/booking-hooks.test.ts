@@ -677,6 +677,44 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       expect(urlVoucher.wixCheckoutCodeKind).toBe('coupon');
       expect(urlVoucher.preservedCouponCode).toBe('100-OFF');
 
+      // 4d. Mounted ?code= transition after an older coupon is already applied invalidates the stale coupon draft, discount, and success banner
+      h.reset();
+      h.active = true;
+      storedDraft = null;
+      syncSetDraft.mockClear();
+      const cartOld = { inputKey: 'k-url', cartId: 'cart-old-1', totalIls: 690 };
+      const cartOldApplied = { ...cartOld, couponId: 'cpn-old', couponCode: 'OLD10', couponDiscountIls: 100, totalIls: 590 };
+      const renderMountedUrlVoucher = (code: string) =>
+        renderVoucher({
+          initialVoucherCode: code,
+          draft: {
+            draft: storedDraft,
+            activeDraft: storedDraft,
+            setDraft: syncSetDraft,
+            ensureDraft: vi.fn(async () => storedDraft ?? (storedDraft = cartOld)),
+          },
+        });
+
+      applyCouponMock.mockResolvedValueOnce({ kind: 'applied', draft: cartOldApplied, discountIls: 100, percentageOff: 15, totalIls: 590 });
+      let mounted = renderMountedUrlVoucher('OLD10');
+      await mounted.verifyVoucher('OLD10');
+      mounted = renderMountedUrlVoucher('OLD10');
+      expect(mounted.isCouponApplied).toBe(true);
+      expect(mounted.voucherDiscount).toBe(100);
+      expect(mounted.voucherSuccess).toBeTruthy();
+
+      // Navigate while /book stays mounted from ?code=OLD10 -> ?code=NEW20
+      mounted = renderMountedUrlVoucher('NEW20');
+      mounted = renderMountedUrlVoucher('NEW20');
+      expect(syncSetDraft).toHaveBeenCalledWith(null);
+      expect(storedDraft).toBeNull();
+      expect(mounted.voucherDiscount).toBe(0);
+      expect(mounted.voucherSuccess).toBe('');
+      expect(mounted.voucherError).toBe('');
+      expect(mounted.voucherCode).toBe('NEW20');
+      expect(mounted.wixCheckoutCodeKind).toBe('coupon');
+      expect(mounted.preservedCouponCode).toBe('NEW20');
+
       // 5. useNativeModal: drag from inside dialog panel onto backdrop MUST NOT dismiss; direct backdrop click MUST dismiss
       h.reset();
       h.active = true;

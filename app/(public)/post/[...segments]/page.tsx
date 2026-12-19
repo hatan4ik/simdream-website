@@ -8,6 +8,7 @@ import {
 } from '@/lib/data/blog-short-slugs';
 import { getShortSlugMatch } from '@/lib/data/blog-legacy-slugs';
 import { loadBlogPosts } from '@/lib/data/blog-posts';
+import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
 import { buildBlogPostMetadata } from '@/lib/seo/blog-post-metadata';
 import { blogPostPath } from '@/lib/seo/site-routes';
 import { listWixBlogPosts, resolveBlogPost } from '@/lib/wix/blog';
@@ -79,12 +80,15 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
       }
     }
 
-    const post = await getCachedBlogPost(slug, 'he');
+    const [post, initialCtaCopy] = await Promise.all([
+      getCachedBlogPost(slug, 'he'),
+      getServerNamespaceCopy('blog-cta', 'he'),
+    ]);
     if (!post) {
       notFound();
     }
     const corpus = await loadBlogPosts();
-    return <BlogPostPageView post={post} corpus={corpus} />;
+    return <BlogPostPageView post={post} corpus={corpus} initialCtaCopy={initialCtaCopy} />;
   }
 
   if (segments.length === 2) {
@@ -105,13 +109,16 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
       }
     }
 
-    const post = await getCachedBlogPost(slug!, lang);
+    const [post, initialCtaCopy] = await Promise.all([
+      getCachedBlogPost(slug!, lang),
+      getServerNamespaceCopy('blog-cta', lang),
+    ]);
     if (!post) {
       notFound();
     }
     const localizedCorpus = await listWixBlogPosts({ language: lang });
     const corpus = localizedCorpus.length > 0 ? localizedCorpus : await loadBlogPosts();
-    return <BlogPostPageView post={post} corpus={corpus} />;
+    return <BlogPostPageView post={post} corpus={corpus} initialCtaCopy={initialCtaCopy} />;
   }
 
   notFound();
