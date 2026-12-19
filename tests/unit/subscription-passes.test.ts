@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET, POST } from '@/app/api/subscriptions/checkout/route';
+import { formatSavePercentPitch, getProBaseDiscount } from '@/lib/catalog/discount-pitch';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { Language } from '@/lib/i18n/translations';
 import * as wixModule from '@/lib/wix/plans';
@@ -83,9 +84,24 @@ describe('flight subscription catalogue', () => {
     }
     // The approved PRO track prices and their savings against the single PRO sessions.
     expect(PRO_SUBSCRIPTION_PASSES.map((pass) => [pass.id, pass.priceIls, getSubscriptionPassFinancials(pass)])).toEqual([
-      ['pro-interview-3x90', 2565, { standardValueIls: 3855, savingsIls: 1290, savingsPercent: 33 }],
-      ['pro-interview-5x60', 4165, { standardValueIls: 4750, savingsIls: 585, savingsPercent: 12 }],
+      ['pro-interview-3x90', 3635, { standardValueIls: 3855, savingsIls: 220, savingsPercent: 6 }],
+      ['pro-interview-5x60', 4040, { standardValueIls: 4750, savingsIls: 710, savingsPercent: 15 }],
     ]);
+
+    // PRO-60 base-rate sale pitch percentages across single PRO sessions and PRO tracks.
+    expect(getProBaseDiscount(60, 950)).toEqual({ baseValueIls: 950, savingsIls: 0, savingsPercent: 0 });
+    expect(getProBaseDiscount(90, 1285)).toEqual({ baseValueIls: 1425, savingsIls: 140, savingsPercent: 10 });
+    expect(getProBaseDiscount(120, 1710)).toEqual({ baseValueIls: 1900, savingsIls: 190, savingsPercent: 10 });
+    expect(getProBaseDiscount(270, 3635)).toEqual({ baseValueIls: 4275, savingsIls: 640, savingsPercent: 15 });
+    expect(getProBaseDiscount(300, 4040)).toEqual({ baseValueIls: 4750, savingsIls: 710, savingsPercent: 15 });
+    for (const lang of CODES) {
+      const pitch = formatSavePercentPitch(lang, 15);
+      expect(pitch, lang).toContain('15');
+      expect(pitch, lang).toContain('%');
+      for (const forbidden of FORBIDDEN_SCRIPTS[lang]) {
+        expect(pitch, `${lang} script purity (${forbidden.name})`).not.toMatch(forbidden.pattern);
+      }
+    }
   });
 
   it('derives standard value and savings from the authoritative base package prices', () => {

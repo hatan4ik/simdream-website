@@ -65,7 +65,7 @@ Prices and durations below are the live registry values the booking engine charg
 ### Professional Training (airline interview and assessment preparation)
 - **Airline Interview Prep 60 PRO** (60 min): ₪950. Focused 60-minute PRO visual & IFR instrument flight training and airline simulator screening preparation.
 - **Airline Interview Prep 90 PRO** (90 min): ₪1,285. Extended 90-minute PRO airline assessment checkride prep covering Raw Data, SID/STAR programming, and V1 Engine-Out profiles.
-- **Airline Interview Prep 120 PRO** (120 min): ₪1,590. Comprehensive 120-minute (2-Hour) masterclass for commercial pilots, cadets, and two-crew MCC/airline assessment candidates.
+- **Airline Interview Prep 120 PRO** (120 min): ₪1,710. Comprehensive 120-minute (2-Hour) masterclass for commercial pilots, cadets, and two-crew MCC/airline assessment candidates.
 
 ### Corporate Workshops
 - **Corporate CRM Leadership Workshop** (240 min): ₪4,500. High-stakes leadership and team decision-making workshop adapted from commercial aviation Crew Resource Management. Up to 10 participants.
@@ -107,8 +107,8 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - **Captains’ Course · 10 × 90 min** (10 × 90 min): ₪5,950 single payment (saves ₪2,550 / 30% vs. single bookings; 12-month validity).
 
 ### Professional Assessment Tracks (`/pro`)
-- **Airline Interview Prep · 3 × 90 PRO** (3 × 90 min): ₪2,565 single payment (saves ₪1,290 / 33% vs. single bookings; 12-month validity).
-- **Airline Interview Prep · 5 × 60 PRO** (5 × 60 min): ₪4,165 single payment (saves ₪585 / 12% vs. single bookings; 12-month validity).
+- **Airline Interview Prep · 3 × 90 PRO** (3 × 90 min): ₪3,635 single payment (saves ₪220 / 6% vs. single bookings; 12-month validity).
+- **Airline Interview Prep · 5 × 60 PRO** (5 × 60 min): ₪4,040 single payment (saves ₪710 / 15% vs. single bookings; 12-month validity).
 
 ## FAA Ground School (PPL, IFR & CPL)
 - **Program Overview** (https://www.simdream.co.il/ground-school): Live FAA theory and written/oral Knowledge Test preparation taught in Tel Aviv classroom, live online, or hybrid formats without relocating abroad.
@@ -144,7 +144,7 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - **Last-Minute Instant Gift**: Instant-email digital Flight Gift Certificates and stored-value Gift Cards are delivered 24/7 with no shipping wait; recipients choose their preferred flight date later (https://www.simdream.co.il/gifts).
 - **Same-Day Tel Aviv Booking & Affordable Flights (Simulator Only)**: SimDream does **not** sell commercial airline tickets. For same-day simulator flights in central Tel Aviv (Gershon Shatz St 36, open 09:00–24:00 daily, 4-min walk from Yehudit Light Rail Station (Red Line), 9-min walk from Tel Aviv HaShalom Train Station (Israel Railways)), fly 24,000+ destinations without a passport starting at ₪450 (30m Discovery) or ₪490 (45m Daytime Special, Sun–Tue 10:00–18:00), subject to live calendar availability (https://www.simdream.co.il/book | https://www.simdream.co.il/contact).
 - **Fear of Flying (Aviation Coaching vs. CBT Co-Lead)**: Private 60-min session (₪690). Captain-only sessions provide non-clinical aviation coaching & graduated cockpit exposure; clinical CBT & exposure therapy is provided only with the optional Licensed CBT Therapist Co-Lead add-on (+₪350) or your own licensed therapist in the free jumpseat (https://www.simdream.co.il/fear-of-flying).
-- **Airline Interview Prep (PRO)**: Noise-free 60m (₪950), 90m (₪1,285), and 120m (₪1,590) Raw Data, ILS, and V1 Engine-Out screening sessions plus multi-session PRO tracks (https://www.simdream.co.il/pro).
+- **Airline Interview Prep (PRO)**: Noise-free 60m (₪950), 90m (₪1,285), and 120m (₪1,710) Raw Data, ILS, and V1 Engine-Out screening sessions plus multi-session PRO tracks (https://www.simdream.co.il/pro).
 - **Corporate CRM Leadership Workshops**: 240-min executive team decision-making workshop (₪4,500, up to 10 participants) built on commercial aviation Crew Resource Management and Threat and Error Management (https://www.simdream.co.il/workshops).
 - **FAA Ground School (PPL / IFR / CPL)**: Live theory & oral exam prep led by Edan A. Eisenberg (CFI / CFII / MEI) from ₪3,600 (4-week CPL) to ₪5,400 (8-week PPL) (https://www.simdream.co.il/ground-school).
 - **FAA Private Pilot Oral Exam Prep (1-on-1 Checkride Coaching)**: Turnkey 6-hour (3 × 2-hour) 1-on-1 coaching mapped to `FAA-S-ACS-6C` at ₪3,000 (₪500/hour, VAT included) with Edan A. Eisenberg (CFI / CFII / MEI), live online or in Tel Aviv (https://www.simdream.co.il/ground-school#oral-exam-prep).

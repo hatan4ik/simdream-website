@@ -73,7 +73,7 @@ export const SERVICE_PRICING: Readonly<Record<string, PackagePricingSpec>> = {
   },
   '23fa81db-b399-4d4a-b5e9-bd1d0a4ba7bd': {
     packageId: 'pkg-assessment-prep-120',
-    priceIls: 1590,
+    priceIls: 1710,
     birthdayEligible: false,
     birthdayPercent: 0,
     loyaltyEligible: true,

@@ -49,13 +49,13 @@ Under Option 1 (`1 ₪ = 1 Flight Point`), the **Fundamental Loyalty Equation** 
 | **Fear of Flying 60m** (`pkg-fear-of-flying-90`) | ₪690 | 60m / 75m (`1.25h`) | ~₪205 | ₪485 | **70.3%** | ₪388/h | **690 pts** | 1,380 pts | 10.0% / 15.4% | **54.9%–60.3%** (`50.3%` @ 2×) |
 | **PRO 60m** (`pkg-pro-60`) | ₪950 | 60m / 75m (`1.25h`) | ~₪211 | ₪739 | **77.8%** | ₪591/h | **950 pts** | 1,900 pts | 10.0% / 15.4% | **62.4%–67.8%** (`57.8%` @ 2×) |
 | **PRO 90m** (`pkg-pro-90`) | ₪1,285 | 90m / 105m (`1.75h`) | ~₪313 | ₪972 | **75.6%** | ₪555/h | **1,285 pts** | 2,570 pts | 10.0% / 15.4% | **60.2%–65.6%** (`55.6%` @ 2×) |
-| **PRO 120m** (`pkg-assessment-prep-120`) | ₪1,590 | 120m / 150m (`2.50h`) | ~₪415 | ₪1,175 | **73.9%** | ₪470/h | **1,590 pts** | 3,180 pts | 10.0% / 15.4% | **58.5%–63.9%** (`53.9%` @ 2×) |
+| **PRO 120m** (`pkg-assessment-prep-120`) | ₪1,710 | 120m / 150m (`2.50h`) | ~₪415 | ₪1,295 | **75.7%** | ₪518/h | **1,710 pts** | 3,420 pts | 10.0% / 15.4% | **60.3%–65.7%** (`55.7%` @ 2×) |
 | **Flight Foundations `5×60`** (`flight-foundations-5x60`) | ₪2,750 | 300m / 375m (`6.25h`) | ~₪1,011 | ₪1,739 | **63.2%** | ₪278/h | **2,750 pts** | Flat `1×` | 10.0% / 15.4% | **47.8%–53.2%** (`49.1%` w/ ₪800 voucher)* |
 | **Advanced Captain `5×90`** (`advanced-captain-5x90`) | ₪3,390 | 450m / 525m (`8.75h`) | ~₪1,500 | ₪1,890 | **55.8%** | ₪216/h | **3,390 pts** | Flat `1×` | 10.0% / 15.4% | **40.4%–45.8%** (`42.8%` w/ ₪800 voucher)* |
 | **Flight Deck Mastery `10×60`** (`atpl-concepts-10x60`) | ₪4,850 | 600m / 750m (`12.50h`) | ~₪2,007 | ₪2,843 | **58.6%** | ₪227/h | **4,850 pts** | Flat `1×` | 10.0% / 15.4% | **43.2%–48.6%** (`50.9%` w/ ₪800 voucher)* |
 | **Captains' Course `10×90`** (`airline-readiness-10x90`) | ₪5,950 | 900m / 1,050m (`17.50h`) | ~₪2,981 | ₪2,969 | **49.9%** | ₪170/h | **5,950 pts** | Flat `1×` | 10.0% / ~9% blended† | **41.0%–42.0%** (`42.4%` w/ ₪800 voucher)* |
-| **PRO Interview `3×90`** (`pro-interview-3x90`) | ₪2,565 | 270m / 315m (`5.25h`) | ~₪911 | ₪1,654 | **64.5%** | ₪315/h | **2,565 pts** | Flat `1×` | 10.0% / 15.4% | **49.1%–54.5%** (`49.0%` w/ ₪800 voucher)* |
-| **PRO Interview `5×60`** (`pro-interview-5x60`) | ₪4,165 | 300m / 375m (`6.25h`) | ~₪1,042 | ₪3,123 | **75.0%** | ₪500/h | **4,165 pts** | Flat `1×` | 10.0% / 15.4% | **59.6%–65.0%** (`69.4%` w/ ₪800 voucher)* |
+| **PRO Interview `3×90`** (`pro-interview-3x90`) | ₪3,635 | 270m / 315m (`5.25h`) | ~₪911 | ₪2,724 | **74.9%** | ₪519/h | **3,635 pts** | Flat `1×` | 10.0% / 15.4% | **59.5%–64.9%** (`67.9%` w/ ₪800 voucher)* |
+| **PRO Interview `5×60`** (`pro-interview-5x60`) | ₪4,040 | 300m / 375m (`6.25h`) | ~₪1,042 | ₪2,998 | **74.2%** | ₪480/h | **4,040 pts** | Flat `1×` | 10.0% / 15.4% | **58.8%–64.2%** (`67.8%` w/ ₪800 voucher)* |
 | **Gift Cards (`₪50–₪1,000` / custom up to `₪5,000`) & Flight Gift Certificates (`₪450–₪1,200`)** | ₪50–₪5,000 | — | — | — | — | — | **0 pts** | 0 pts | 0.0% | `NON_BOOKING_CATALOG_IDS` — prevents circular farming |
 | **Corporate Workshops** (`/workshops`) | ₪4,500 | 240m / 255m (`4.25h`) | ~₪859 | ₪3,641 | **80.9%** | ₪857/h | **0 pts** | 0 pts | 0.0% | B2B excluded |
 
@@ -63,7 +63,7 @@ Under Option 1 (`1 ₪ = 1 Flight Point`), the **Fundamental Loyalty Equation** 
 *†Even on SimDream's tightest-margin flagship (`10×90`, `49.9%` gross margin), accounting for realistic 10%–15% loyalty breakage and mix across `10:1` direct (`₪595`), `₪200` Friend Gift Card (`2,200 pts`), and `₪800` Track Vouchers (`5,200 pts`), post-redemption gross margin stays strictly inside the **41%–63%+** protection band — versus **−34% negative margin** under the retired Plan B `1:1` shekel credit model!*
 
 - **Upgraded missions:** When recreational add-ons bump a booking up the promotional tier ladder (`lib/scheduler/mission-upgrade-promo.ts`, e.g., `60m + 1 add-on → 90m / ₪850`), earn is based on the **actual full price paid (`₪850 → 850 pts`)** only when no promo/birthday/loyalty discount was applied.
-- **PRO alignment:** Unlike the old minute-based rule (where `PRO 120m` `₪1,590` earned only `120` credits = `7.5%`), `1 ₪ = 1 pt` rewards high-margin PRO customers fairly (`1,590 pts`, `10%–15.4%` value) while preserving **`58.5%–67.8%`** gross margin!
+- **PRO alignment:** Unlike the old minute-based rule (where `PRO 120m` `₪1,710` earned only `120` credits = `7.0%`), `1 ₪ = 1 pt` rewards high-margin PRO customers fairly (`1,710 pts`, `10%–15.4%` value) while preserving **`60.3%–67.8%`** gross margin!
 
 ### Crew Rank Tiers (Rolling 24-Month Spend-Matched Qualification Window)
 

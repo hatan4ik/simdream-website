@@ -783,7 +783,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       }
 
       const proText = JSON.stringify(dict.pro);
-      for (const token of ['₪950', '₪1,285', '₪1,590', '₪2,565', '₪4,165']) {
+      for (const token of ['₪950', '₪1,285', '₪1,710', '₪3,635', '₪4,040']) {
         expect(proText, `pageFaqs.${lang}.pro ${token}`).toContain(token);
       }
 

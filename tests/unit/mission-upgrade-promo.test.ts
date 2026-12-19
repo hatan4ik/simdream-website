@@ -47,7 +47,7 @@ describe('catalog & tariff updates', () => {
     expect(getKantorovichPricing(90, timeToMinutes('14:00'), true).dynamicPriceIls).toBe(850);
   });
 
-  it('adds pkg-grand-120 at 120m / ₪1,200 while keeping pkg-assessment-prep-120 PRO untouched at ₪1,590', () => {
+  it('adds pkg-grand-120 at 120m / ₪1,200 alongside pkg-assessment-prep-120 PRO at ₪1,710', () => {
     const grand120 = pkgById(GRAND_120_PACKAGE_ID);
     const pro120 = pkgById('pkg-assessment-prep-120');
     expect(grand120).toMatchObject({
@@ -59,7 +59,7 @@ describe('catalog & tariff updates', () => {
       guestSeats: 2,
     });
     expect(grand120.kantorovichVar).toBeUndefined();
-    expect(pro120).toMatchObject({ category: 'training', durationMinutes: 120, priceIls: 1590 });
+    expect(pro120).toMatchObject({ category: 'training', durationMinutes: 120, priceIls: 1710 });
   });
 });
 

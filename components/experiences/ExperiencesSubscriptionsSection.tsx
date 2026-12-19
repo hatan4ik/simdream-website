@@ -8,6 +8,7 @@ import type { BookingConsent } from '@/components/booking/hooks';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { formatSavePercentPitch } from '@/lib/catalog/discount-pitch';
 import { formatCurrency } from '@/lib/utils';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
@@ -87,9 +88,16 @@ export function ExperiencesSubscriptionsSection({
           >
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Badge variant={pass.sessions === 10 ? 'sky' : 'slate'}>
-                  <bdi dir="ltr" className="tabular-nums">{pass.sessions} × {pass.sessionMinutes}</bdi> {minutesTimeLabel}
-                </Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={pass.sessions === 10 ? 'sky' : 'slate'}>
+                    <bdi dir="ltr" className="tabular-nums">{pass.sessions} × {pass.sessionMinutes}</bdi> {minutesTimeLabel}
+                  </Badge>
+                  {pass.financials.savingsPercent > 0 && (
+                    <Badge variant="emerald" className="tabular-nums font-semibold" data-track-discount-pitch>
+                      {formatSavePercentPitch(language, pass.financials.savingsPercent)}
+                    </Badge>
+                  )}
+                </div>
                 <span className="text-xs text-slate-400">
                   <span dir="ltr" className="tabular-nums">{pass.sessions * pass.sessionMinutes}</span>{' '}
                   {subscriptionCopy.totalFlightTimeLabel}

@@ -88,8 +88,8 @@ The source defines the six public, purchasable **single-payment, 12-month** plan
 | `advanced-captain-5x90` | Advanced Captain Subscription | 5 × 90 min | 3,390 | Ultimate 90 |
 | `atpl-concepts-10x60` | Flight Deck Mastery & Systems | 10 × 60 min | 4,850 | Captain's Command 60 |
 | `airline-readiness-10x90` | Captains' Course | 10 × 90 min | 5,950 | Ultimate 90 |
-| `pro-interview-3x90` | Airline Interview Prep · 3 × 90 PRO (sold on `/pro`; provisioned on SimDream-Staging) | 3 × 90 min | 2,565 | Airline Interview Prep 90 PRO |
-| `pro-interview-5x60` | Airline Interview Prep · 5 × 60 PRO (sold on `/pro`; provisioned on SimDream-Staging) | 5 × 60 min | 4,165 | Airline Interview Prep 60 PRO |
+| `pro-interview-3x90` | Airline Interview Prep · 3 × 90 PRO (sold on `/pro`; provisioned on SimDream-Staging) | 3 × 90 min | 3,635 | Airline Interview Prep 90 PRO |
+| `pro-interview-5x60` | Airline Interview Prep · 5 × 60 PRO (sold on `/pro`; provisioned on SimDream-Staging) | 5 × 60 min | 4,040 | Airline Interview Prep 60 PRO |
 
 For every plan, publish the seven-language customer terms and make these limitations explicit: simulator education is not logged flight time, a licence, type rating, airline assessment credit, or employment guarantee. Training topics may include Cold & Dark, Crosswind/IFR, and Extreme Airports only as instructor-led themes until an entitlement decision states whether they consume time or price separately.
 

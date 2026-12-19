@@ -144,6 +144,7 @@ export function SubscriptionsView({
               sourcePass={sourcePass}
               pageCopy={pageCopy}
               sectionCopy={sectionCopy}
+              language={language}
               isRTL={isRTL}
               isPending={pendingPassId === sourcePass.id}
               onBuy={buySubscription}

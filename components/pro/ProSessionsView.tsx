@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
+import { formatSavePercentPitch, getProBaseDiscount } from '@/lib/catalog/discount-pitch';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import {
@@ -63,16 +64,21 @@ export function ProSessionsView({
   );
   const { pendingPassId, buySubscription, consent } = useSubscriptionCheckout();
 
-  /** PRO prices come from the package registry, never from the copy (AGENTS.md §6.3, §8). */
-  const priceForSlug = (slug: string): string => {
+  /** PRO prices and base-rate discounts come from the package registry, never from copy (AGENTS.md §6.3, §8). */
+  const packageForSlug = (slug: string) => {
     const pkg = SIMULATOR_PACKAGES.find((entry) => entry.slug === slug);
     if (!pkg) throw new Error(`Unknown PRO package slug ${slug}`);
-    return formatCurrency(pkg.priceIls);
+    return pkg;
   };
+  const priceForSlug = (slug: string): string => formatCurrency(packageForSlug(slug).priceIls);
   const proTracks = PRO_SUBSCRIPTION_PASSES_META.map((sourcePass) => ({
     sourcePass,
     localizedCopy: passesNamespaceCopy.passes[sourcePass.id],
     financials: getSubscriptionPassMetaFinancials(sourcePass),
+    baseDiscountPercent: getProBaseDiscount(
+      sourcePass.sessions * sourcePass.sessionMinutes,
+      sourcePass.priceIls
+    ).savingsPercent,
   }));
 
   return (
@@ -99,7 +105,9 @@ export function ProSessionsView({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {copy.interviewPackages.map((pkg) => {
             const isRecommended = pkg.slug === 'airline-prep-90-pro';
-            const price = priceForSlug(pkg.slug);
+            const registryPkg = packageForSlug(pkg.slug);
+            const price = formatCurrency(registryPkg.priceIls);
+            const baseDiscount = getProBaseDiscount(registryPkg.durationMinutes, registryPkg.priceIls);
             return (
               <div
                 key={pkg.slug}
@@ -126,13 +134,27 @@ export function ProSessionsView({
 
                   <div>
                     <h3 className="text-xl font-bold text-white">{pkg.title}</h3>
-                    <div className="flex items-baseline gap-2 mt-2">
+                    <div className="flex flex-wrap items-baseline gap-2 mt-2">
                       <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
                         <bdi dir="ltr">{price}</bdi>
                       </span>
+                      {baseDiscount.savingsPercent > 0 && (
+                        <s className="text-sm font-mono tabular-nums text-slate-400">
+                          <bdi dir="ltr">{formatCurrency(baseDiscount.baseValueIls)}</bdi>
+                        </s>
+                      )}
                       <span className="text-xs text-slate-400 font-mono">
                         {copy.perSession}
                       </span>
+                      {baseDiscount.savingsPercent > 0 && (
+                        <Badge
+                          variant="emerald"
+                          className="tabular-nums font-semibold"
+                          data-pro-discount-pitch
+                        >
+                          {formatSavePercentPitch(language, baseDiscount.savingsPercent)}
+                        </Badge>
+                      )}
                     </div>
                   </div>
 
@@ -177,6 +199,7 @@ export function ProSessionsView({
 
       <ProTracksAndBridgeSection
         copy={copy}
+        language={language}
         isRTL={isRTL}
         localHref={localHref}
         proTracks={proTracks}

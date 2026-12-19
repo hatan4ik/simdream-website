@@ -560,7 +560,7 @@ describe('public/llms.txt is generated from the registries', () => {
     ]) {
       expect(bmSection, `Buyer-Intent ${pattern}`).toMatch(pattern);
     }
-    for (const price of ['₪450', '₪490', '₪350', '₪950', '₪1,285', '₪1,590', '₪3,000', '₪4,500']) {
+    for (const price of ['₪450', '₪490', '₪350', '₪950', '₪1,285', '₪1,710', '₪3,000', '₪4,500']) {
       expect(bmSection, `Buyer-Intent price ${price}`).toContain(price);
     }
     expect(bmSection).toContain(`${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`);
