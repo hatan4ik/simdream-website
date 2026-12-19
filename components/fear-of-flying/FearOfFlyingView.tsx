@@ -8,6 +8,7 @@ import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { BidiText } from '@/components/ui/BidiText';
 import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
@@ -15,6 +16,7 @@ import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { FEAR_OF_FLYING_MEDIA, pickLocalizedMediaText } from '@/lib/media/cockpit-media';
+import { CBT_WINDOW_NOTE } from '@/lib/scheduler/cbt-therapist-window';
 import { CBT_THERAPIST_ADDON_ID } from '@/lib/scheduler/mission-calculator';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
@@ -253,6 +255,9 @@ export function FearOfFlyingView({
                     {copy.cbtAddonTitle}
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">{copy.cbtAddonDesc}</p>
+                  <p data-testid="fof-cbt-window-note" className="text-xs text-slate-400">
+                    <BidiText text={CBT_WINDOW_NOTE[language] ?? CBT_WINDOW_NOTE.he} />
+                  </p>
                   <span className="sr-only">
                     {withCbtTherapist ? copy.cbtAddonToggleAdded : copy.cbtAddonToggleAdd}
                   </span>

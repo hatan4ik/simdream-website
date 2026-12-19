@@ -439,6 +439,30 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     ).toEqual(EXPECTED_VIOLATION);
     expect(warnSpy).toHaveBeenCalled();
 
+    // BRAVO15 (90m only) + PRO/Corporate coupon isolation (exempts Crew Club LOYALTY/CREW-* on PRO, fails closed on nameless coupon).
+    for (const [pkgId, appliedDiscounts, expectBlocked] of [
+      ['pkg-ultimate-90', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], false],
+      ['pkg-captain-60', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+      ['pkg-pro-60', [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }], true],
+      ['pkg-pro-60', [{ discountType: 'COUPON', coupon: { id: 'nameless-promo' } }], true],
+      ['pkg-pro-60', [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], false],
+      ['pkg-pro-60', [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], false],
+      ['pkg-pro-60', [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
+      ['pkg-corporate-crm', [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], true],
+      ['pkg-corporate-crm', [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], true],
+      ['pkg-corporate-crm', [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
+    ] as const) {
+      const bkId = `cccccccc-0000-4000-8000-000000000001`;
+      createWixMockRouter({
+        extendedBookings: () => ({ extendedBookings: [makeExtendedBooking({ id: bkId, serviceId: wixServiceIdFor(pkgId)! })] }),
+      });
+      const res = await evaluateBirthdayCouponViolationsWithBookings(
+        { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: bkId } }], appliedDiscounts: [...appliedDiscounts] } },
+        { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+      );
+      expect(res.violations.length > 0, `${pkgId} ${JSON.stringify(appliedDiscounts)}`).toBe(expectBlocked);
+    }
+
     createWixMockRouter({
       extendedBookings: () => ({ extendedBookings: [makeExtendedBooking({ id: CLEAN_BK, serviceId: wixServiceIdFor('pkg-captain-60')! })] }),
     });

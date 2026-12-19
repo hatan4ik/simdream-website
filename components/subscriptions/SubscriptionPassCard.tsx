@@ -29,13 +29,15 @@ interface ResolvedSubscriptionPass extends SubscriptionPassMeta {
 interface SubscriptionPassCardProps {
   pass: ResolvedSubscriptionPass;
   sourcePass: SubscriptionPassMeta;
-  pageCopy: SubscriptionPageCopy;
+  pageCopy: Pick<SubscriptionPageCopy, 'minutesLabel' | 'totalMinutesLabel'> &
+    Partial<Pick<SubscriptionPageCopy, 'recommendedBadge' | 'perSessionLabel'>>;
   sectionCopy: SubscriptionSectionCopy;
   language: Language;
   isRTL: boolean;
   isPending: boolean;
   onBuy: (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => void;
   consultHref: string;
+  showTrainingModulesDescription?: boolean;
 }
 
 export function SubscriptionPassCard({
@@ -48,8 +50,9 @@ export function SubscriptionPassCard({
   isPending,
   onBuy,
   consultHref,
+  showTrainingModulesDescription = false,
 }: SubscriptionPassCardProps) {
-  const isRecommended = pass.id === 'advanced-captain-5x90';
+  const isRecommended = Boolean(pageCopy.recommendedBadge) && pass.id === 'advanced-captain-5x90';
   const perSessionPrice = Math.round(pass.priceIls / pass.sessions);
 
   return (
@@ -94,20 +97,24 @@ export function SubscriptionPassCard({
       {/* Pricing Box with Breakdown */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
         <div className="flex items-baseline justify-between gap-3 flex-wrap">
-          <span className="text-3xl sm:text-4xl font-bold tabular-nums text-white tracking-tight">
+          <bdi dir="ltr" className="text-3xl sm:text-4xl font-bold tabular-nums text-white tracking-tight">
             {formatCurrency(pass.priceIls)}
-          </span>
-          <span className="text-xs font-medium tabular-nums text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-full">
-            {formatCurrency(perSessionPrice)} / {pageCopy.perSessionLabel}
-          </span>
+          </bdi>
+          {pageCopy.perSessionLabel ? (
+            <span className="text-xs font-medium tabular-nums text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-full">
+              <bdi dir="ltr">{formatCurrency(perSessionPrice)}</bdi> / {pageCopy.perSessionLabel}
+            </span>
+          ) : (
+            <span className="text-xs text-slate-400">{sectionCopy.flexibilityLabel}</span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
           <span className="tabular-nums">
-            {sectionCopy.standardValueLabel}: {formatCurrency(pass.financials.standardValueIls)}
+            {sectionCopy.standardValueLabel}: <bdi dir="ltr">{formatCurrency(pass.financials.standardValueIls)}</bdi>
           </span>
           <span className="text-emerald-400 font-semibold tabular-nums">
-            {sectionCopy.savingsLabel}: {formatCurrency(pass.financials.savingsIls)} ({pass.financials.savingsPercent}%)
+            {sectionCopy.savingsLabel}: <bdi dir="ltr">{formatCurrency(pass.financials.savingsIls)} ({pass.financials.savingsPercent}%)</bdi>
           </span>
         </div>
 
@@ -138,6 +145,11 @@ export function SubscriptionPassCard({
         <p className="text-xs font-semibold text-white">
           {sectionCopy.trainingModulesLabel}
         </p>
+        {showTrainingModulesDescription && (
+          <p className="text-xs leading-relaxed text-slate-300">
+            {sectionCopy.trainingModulesDescription}
+          </p>
+        )}
         <ul className="space-y-2 text-xs text-slate-300">
           {pass.trainingAddons.map((addon) =>
             addon ? (

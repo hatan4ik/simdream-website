@@ -76,3 +76,39 @@ export function staffNoticeHtml(request: StoredRefundRequest): string {
   <p style="color:#475569;font-size:13px">Rules: ${escapeHtml(FACILITY_INFO.primaryDomain + REFUND_POLICY.rulesPath)}</p>
 </div>`;
 }
+
+const RECEIPT_SUBJECT_PREFIX: Record<string, string> = {
+  he: 'אישור קבלת פנייה לביטול / שינוי מועד — SimDream',
+  en: 'SimDream — Cancellation / Reschedule Request Received',
+  ru: 'SimDream — Запрос на отмену / перенос получен',
+  fr: 'SimDream — Demande d’annulation / report reçue',
+  ar: 'SimDream — تم استلام طلب الإلغاء / إعادة الجدولة',
+  es: 'SimDream — Solicitud de cancelación / cambio recibida',
+  de: 'SimDream — Stornierungs- / Umbuchungsanfrage erhalten',
+};
+
+/** Subject line for the durable §14ט(ב)(4) customer confirmation email. */
+export function customerReceiptSubject(request: StoredRefundRequest): string {
+  const prefix = RECEIPT_SUBJECT_PREFIX[request.language] ?? RECEIPT_SUBJECT_PREFIX.en;
+  return `${prefix} (${request.reference})`;
+}
+
+/** Durable HTML confirmation email sent to the customer upon refund/reschedule submission. */
+export function customerReceiptHtml(request: StoredRefundRequest): string {
+  const isRtl = request.language === 'he' || request.language === 'ar';
+  const dir = isRtl ? 'rtl' : 'ltr';
+  const rows = [
+    row('Reference / אסמכתא', `<strong>${escapeHtml(request.reference)}</strong>`),
+    row('Order / הזמנה', escapeHtml(request.orderReference)),
+    row('Received (UTC) / מועד קבלה', escapeHtml(request.submittedAt)),
+    ...(request.sessionDate
+      ? [row('Session / מועד טיסה', escapeHtml(`${request.sessionDate}${request.sessionTime ? ` ${request.sessionTime}` : ''}`))]
+      : []),
+  ].join('');
+  return `<div dir="${dir}" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#0f172a">
+  <h2 style="margin:0 0 12px">SimDream Israel — ${escapeHtml(request.reference)}</h2>
+  <p style="color:#334155">We received your request and logged it for review. Keep this reference for your records.</p>
+  <table style="border-collapse:collapse;width:100%;background:#f8fafc">${rows}</table>
+  <p style="color:#475569;font-size:13px;margin-top:16px">${escapeHtml(FACILITY_INFO.contact.phoneDisplay)} · ${escapeHtml(FACILITY_INFO.contact.email)} · ${escapeHtml(FACILITY_INFO.primaryDomain + REFUND_POLICY.rulesPath)}</p>
+</div>`;
+}

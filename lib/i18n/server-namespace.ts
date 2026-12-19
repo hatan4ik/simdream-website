@@ -30,6 +30,7 @@ export const SSR_COPY_NAMESPACES = [
   'contact',
   'legal-consent',
   'legal-pages',
+  'accessibility',
   'booking-scheduler',
   'page-faqs',
   'blog-cta',

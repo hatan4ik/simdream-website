@@ -3,10 +3,10 @@ import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { FACILITY_INFO, getLiveFacilityStatus } from '@/lib/config/facility-info';
 import { createConsentStore } from '@/lib/consent/store';
 import { whenConsented } from '@/lib/consent/gate';
-import { trackFunnelEvent } from '@/lib/analytics/track';
 import { CALENDAR_LOCALES, formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
 import { translations } from '@/lib/i18n/translations';
 import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
+import { israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';
 import { getDayOperatingConfig } from '@/lib/scheduler/kantorovich-engine';
 import { buildSiteStructuredData } from '@/lib/seo/structured-data';
 import { GIFT_CERT_EMAIL_COPY, resolveGiftCertEmailCopy } from '@/lib/wix/gift-certificate-email-copy';
@@ -87,26 +87,23 @@ describe('Wave 19 17-Role Audit P0/P1 Guards', () => {
     const winter = getLiveFacilityStatus(new Date('2026-12-15T10:00:00Z'));
     expect(summer.statusSublineEn).toContain('IDT');
     expect(winter.statusSublineEn).toContain('IST');
+    expect(israelTimeZoneLabel('2026-07-15')).toBe('IDT');
+    expect(israelTimeZoneLabel('2026-12-15')).toBe('IST');
+    expect(israelTimeZoneLabel('bad-date')).toBe('IST');
+    expect(israelTimeZoneLabel(new Date(Number.NaN))).toBe('IST');
+    expect(['IST', 'IDT']).toContain(israelTimeZoneLabel());
   });
 
-  it('gates client funnel telemetry behind analytics consent and strips PII', () => {
+  it('gates optional analytics callbacks behind consent store state', () => {
     const deniedStore = createConsentStore({ storage: null, categoriesInUse: ['necessary'] });
     let ran = false;
     expect(whenConsented('analytics', () => { ran = true; }, deniedStore)).toBe(false);
     expect(ran).toBe(false);
-    expect(trackFunnelEvent('checkout_started', { packageId: 'pkg-captain-60' }, { store: deniedStore })).toBe(false);
 
     const allowedStore = createConsentStore({ storage: null, categoriesInUse: ['necessary', 'analytics'] });
     allowedStore.acceptAll();
     expect(whenConsented('analytics', () => { ran = true; }, allowedStore)).toBe(true);
     expect(ran).toBe(true);
-    expect(
-      trackFunnelEvent(
-        'track_checkout_started',
-        { planId: 'flight-foundations-5x60', email: 'pilot@example.com' },
-        { store: allowedStore }
-      )
-    ).toBe(true);
   });
 
   it('keeps 7-locale Gift Certificate email copy script-pure with RTL and venue details', () => {

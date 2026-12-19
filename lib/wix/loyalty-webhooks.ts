@@ -93,6 +93,7 @@ function resolveEventType(hints: unknown[], order: Record<string, unknown>): Wix
     const text = nonEmpty(hint)?.toLowerCase();
     if (!text) continue;
     if (text.includes('refund')) {
+      if (status === 'CANCELED' || status === 'CANCELLED') return 'order_canceled';
       if (PARTIAL_REFUND_HINT_RE.test(text)) return 'unknown';
       if (payment && !FULL_REFUND_PAYMENT_STATUSES.has(payment)) return 'unknown';
       return 'order_refunded';

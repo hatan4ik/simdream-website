@@ -6,14 +6,22 @@ export type ForwardedOrderEventType = 'order_paid' | 'order_canceled' | 'order_r
 
 /**
  * Classifies a Wix eCommerce payment status into a forwarded SimDream event.
- * Never forwards `'PARTIALLY_REFUNDED'` as a full reversal.
+ * Never forwards `'PARTIALLY_REFUNDED'` as a full reversal unless the order itself is `'CANCELED'`
+ * (e.g., Israeli Consumer Protection Law §14ה cancellation with a 5% / ₪100 statutory fee).
  */
 export function classifyPaymentStatusEvent(
-  paymentStatus: unknown
-): 'order_paid' | 'order_refunded' | null {
+  paymentStatus: unknown,
+  orderStatus?: unknown
+): ForwardedOrderEventType | null {
   const status = String(paymentStatus ?? '').trim().toUpperCase();
   if (status === 'PAID') return 'order_paid';
   if (status === 'FULLY_REFUNDED' || status === 'REFUNDED') return 'order_refunded';
+  if (status === 'PARTIALLY_REFUNDED') {
+    const normalizedOrderStatus = String(orderStatus ?? '').trim().toUpperCase();
+    if (normalizedOrderStatus === 'CANCELED' || normalizedOrderStatus === 'CANCELLED') {
+      return 'order_canceled';
+    }
+  }
   return null;
 }
 

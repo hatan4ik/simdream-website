@@ -15,7 +15,7 @@ import { getLocalizedDateFormatter } from '@/lib/i18n/calendar-presentation';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { DASHBOARD_VOUCHERS_COPY_HE } from '@/lib/loyalty/dashboard-vouchers-he';
 import { CALENDAR_ACTION_COPY, downloadFlightBookingIcs } from '@/lib/booking/calendar-ics';
-import { israelToday } from '@/lib/scheduler/israel-clock';
+import { israelTimeZoneLabel, israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import {
   clearUnauthorizedWixSession,
@@ -55,19 +55,6 @@ function apiErrorKey(
 ): DashboardErrorKey {
   if (data?.code === 'emailNotConfirmed') return 'emailNotConfirmed';
   return (typeof data?.error === 'string' && known.get(data.error)) || fallback;
-}
-
-const ISRAEL_TZ_NAME_FORMATTER = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Jerusalem',
-  timeZoneName: 'short',
-});
-
-function israelTimeZoneLabel(ymd: string): 'IST' | 'IDT' {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
-  if (!match) return 'IST';
-  const noonUtc = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
-  const tzPart = ISRAEL_TZ_NAME_FORMATTER.formatToParts(noonUtc).find((part) => part.type === 'timeZoneName')?.value ?? '';
-  return tzPart === 'IDT' || tzPart === 'GMT+3' || tzPart === 'UTC+3' ? 'IDT' : 'IST';
 }
 
 function formatMissionDate(ymd: string, language: Language): string {

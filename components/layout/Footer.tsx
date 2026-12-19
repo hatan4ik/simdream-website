@@ -16,7 +16,7 @@ import { SOCIAL_CHANNELS } from './social-channels';
 import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
 import { ConsentSettingsLink } from '@/components/consent';
-import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-copy';
+import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-label';
 import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
 
 const COMPANY_REG_LABELS: Record<Language, string> = {

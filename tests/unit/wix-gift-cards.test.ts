@@ -783,6 +783,17 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     );
     dedupeWarnSpy.mockRestore();
 
+    // Fast retry (<60s) after SendGrid failure stamps emailFailedAt and retries immediately instead of returning silent 200.
+    const fastFailSpy = stubSendgrid(true);
+    fastFailSpy.mockRejectedValueOnce(new Error('sendgrid transient')).mockResolvedValue(undefined);
+    const errSpyFast = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    createWixMockRouter({ inMemoryCms: true, couponsCreate: { id: 'cpn-fast-retry' } });
+    const fastEvent = makeCertEvent({ orderId: 'ord-fast-retry' });
+    await expect(fulfillGiftCertificateOrderPaid(fastEvent, CERT_NOW)).rejects.toThrow(/delivery failed/);
+    const fastRes = await fulfillGiftCertificateOrderPaid(fastEvent, new Date(CERT_NOW.getTime() + 5_000));
+    expect(fastRes[0]).toMatchObject({ couponId: 'cpn-fast-retry', alreadyIssued: true, emailDelivered: true });
+    errSpyFast.mockRestore();
+
     // Delayed order_paid against existing REVERSED or REDEEMED rows (even without emailSent:1) sends 0 emails & preserves status
     for (const terminalStatus of ['REVERSED', 'REDEEMED'] as const) {
       mailSpy.mockClear();

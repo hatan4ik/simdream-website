@@ -3,7 +3,7 @@
  * Synchronized with Google Business Profile (Place ID: ChIJAyYTsyJLHRURRrWPGuNnmn4)
  */
 
-import { israelMinutesNow } from '@/lib/scheduler/israel-clock';
+import { israelMinutesNow, israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';
 
 export const FACILITY_INFO = {
   brandName: 'SimDream Flight Center',
@@ -67,6 +67,7 @@ export const FACILITY_INFO = {
 export interface LiveFacilityStatus {
   isOpen: boolean;
   israelTimeFormatted: string;
+  zoneAbbr?: 'IST' | 'IDT';
   currentDayRange: string;
   statusHeadlineEn: string;
   statusSublineEn: string;
@@ -79,29 +80,13 @@ export interface LiveFacilityStatus {
  * in Israel Standard/Daylight Time (Asia/Jerusalem) against the official schedule:
  * - Sun–Sat: 09:00 – 24:00
  */
-function israelZoneAbbr(now: Date): string {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Jerusalem',
-      timeZoneName: 'short',
-    }).formatToParts(now);
-    const tz = parts.find((part) => part.type === 'timeZoneName')?.value;
-    if (tz === 'IST' || tz === 'IDT') return tz;
-    if (tz === 'GMT+3' || tz === 'UTC+3') return 'IDT';
-    if (tz === 'GMT+2' || tz === 'UTC+2') return 'IST';
-  } catch {
-    // Fallback to Israel standard label below.
-  }
-  return 'IST';
-}
-
 export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatus {
   try {
     const currentMin = israelMinutesNow(now);
     const hour = Math.floor(currentMin / 60);
     const minute = currentMin % 60;
     const israelTimeFormatted = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-    const zoneAbbr = israelZoneAbbr(now);
+    const zoneAbbr = israelTimeZoneLabel(now);
 
     const { open: openLabel, close: closeLabel, openMin, closeMin } = FACILITY_INFO.hours.daily;
 
@@ -118,6 +103,7 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
       return {
         isOpen: true,
         israelTimeFormatted,
+        zoneAbbr,
         currentDayRange,
         statusHeadlineEn: `OPEN NOW • Today ${currentDayRange}`,
         statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} ${zoneAbbr} (Closes in ${remTextEn})`,
@@ -132,6 +118,7 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
     return {
       isOpen: false,
       israelTimeFormatted,
+      zoneAbbr,
       currentDayRange,
       statusHeadlineEn: `CURRENTLY CLOSED • Opens ${nextOpenEn}`,
       statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} ${zoneAbbr} • Advance Booking Open 24/7`,
@@ -142,6 +129,7 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
     return {
       isOpen: true,
       israelTimeFormatted: '12:00',
+      zoneAbbr: 'IST',
       currentDayRange: '09:00 – 24:00',
       statusHeadlineEn: 'OPEN & OPERATIONAL • Advance Booking Required',
       statusSublineEn: 'Sun–Sat 09:00–24:00',
@@ -171,19 +159,20 @@ export function formatFacilityStatusHeadline(liveStatus: LiveFacilityStatus, lan
 }
 
 export function formatFacilityStatusSubline(liveStatus: LiveFacilityStatus, language: string): string {
+  const tz = liveStatus.zoneAbbr ?? 'IST';
   switch (language) {
     case 'he':
       return liveStatus.statusSublineHe;
     case 'ru':
-      return `Время в Тель-Авиве: ${liveStatus.israelTimeFormatted} IST • Онлайн-бронирование 24/7`;
+      return `Время в Тель-Авиве: ${liveStatus.israelTimeFormatted} ${tz} • Онлайн-бронирование 24/7`;
     case 'fr':
-      return `Heure de Tel-Aviv : ${liveStatus.israelTimeFormatted} IST • Réservation en ligne 24/7`;
+      return `Heure de Tel-Aviv : ${liveStatus.israelTimeFormatted} ${tz} • Réservation en ligne 24/7`;
     case 'ar':
-      return `توقيت تل أبيب: ${liveStatus.israelTimeFormatted} IST • الحجز الإلكتروني متاح 24/7`;
+      return `توقيت تل أبيب: ${liveStatus.israelTimeFormatted} ${tz} • الحجز الإلكتروني متاح 24/7`;
     case 'es':
-      return `Hora de Tel Aviv: ${liveStatus.israelTimeFormatted} IST • Reservas en línea 24/7`;
+      return `Hora de Tel Aviv: ${liveStatus.israelTimeFormatted} ${tz} • Reservas en línea 24/7`;
     case 'de':
-      return `Ortszeit Tel Aviv: ${liveStatus.israelTimeFormatted} IST • Online-Buchung 24/7`;
+      return `Ortszeit Tel Aviv: ${liveStatus.israelTimeFormatted} ${tz} • Online-Buchung 24/7`;
     default:
       return liveStatus.statusSublineEn;
   }

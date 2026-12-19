@@ -12,7 +12,6 @@ import { formatSavePercentPitch, getProBaseDiscount } from '@/lib/catalog/discou
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import {
-  getSubscriptionPassMetaFinancials,
   PRO_SUBSCRIPTION_PASSES_META,
   type SubscriptionPassesNamespaceCopy,
 } from '@/lib/data/subscription-passes-meta';
@@ -71,15 +70,22 @@ export function ProSessionsView({
     return pkg;
   };
   const priceForSlug = (slug: string): string => formatCurrency(packageForSlug(slug).priceIls);
-  const proTracks = PRO_SUBSCRIPTION_PASSES_META.map((sourcePass) => ({
-    sourcePass,
-    localizedCopy: passesNamespaceCopy.passes[sourcePass.id],
-    financials: getSubscriptionPassMetaFinancials(sourcePass),
-    baseDiscountPercent: getProBaseDiscount(
+  const proTracks = PRO_SUBSCRIPTION_PASSES_META.map((sourcePass) => {
+    const baseDiscount = getProBaseDiscount(
       sourcePass.sessions * sourcePass.sessionMinutes,
       sourcePass.priceIls
-    ).savingsPercent,
-  }));
+    );
+    return {
+      sourcePass,
+      localizedCopy: passesNamespaceCopy.passes[sourcePass.id],
+      financials: {
+        standardValueIls: baseDiscount.baseValueIls,
+        savingsIls: baseDiscount.savingsIls,
+        savingsPercent: baseDiscount.savingsPercent,
+      },
+      baseDiscountPercent: baseDiscount.savingsPercent,
+    };
+  });
 
   return (
     <div className="flex-1 w-full min-w-0 py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-16 sm:space-y-20">

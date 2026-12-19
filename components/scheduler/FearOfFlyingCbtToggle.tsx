@@ -4,6 +4,9 @@ import React from 'react';
 import { Check, HeartHandshake, ShieldCheck, Target } from 'lucide-react';
 import type { FlightAddon, PackageCategory } from '@/types';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
+import { BidiText } from '@/components/ui/BidiText';
+import { useLanguage } from '@/lib/i18n/language-context';
+import { CBT_WINDOW_NOTE } from '@/lib/scheduler/cbt-therapist-window';
 import { formatCurrency } from '@/lib/utils';
 
 interface FearOfFlyingCbtToggleProps {
@@ -26,6 +29,8 @@ function FearOfFlyingCbtToggle({
   addonCopy,
   testId = 'booking-cbt-toggle',
 }: FearOfFlyingCbtToggleProps) {
+  const { language } = useLanguage();
+  const cbtWindowNote = CBT_WINDOW_NOTE[language] ?? CBT_WINDOW_NOTE.he;
   return (
     <label
       data-testid={testId}
@@ -76,6 +81,9 @@ function FearOfFlyingCbtToggle({
           </div>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
             {addon.description}
+          </p>
+          <p data-testid="cbt-window-note" className="text-xs text-slate-400">
+            <BidiText text={cbtWindowNote} />
           </p>
           <span className="sr-only">
             {selected ? addonCopy.cbtSelectedLabel : addonCopy.cbtAddLabel}

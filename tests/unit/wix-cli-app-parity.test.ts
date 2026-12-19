@@ -303,15 +303,17 @@ describe('Wix CLI Custom App — order webhook forwarder & status classification
     vi.unstubAllGlobals();
   });
 
-  it.each<[string | undefined, string | null]>([
-    ['PAID', 'order_paid'],
-    ['FULLY_REFUNDED', 'order_refunded'],
-    ['REFUNDED', 'order_refunded'],
-    ['PARTIALLY_REFUNDED', null],
-    ['NOT_PAID', null],
-    [undefined, null],
-  ])('classifies payment status %s -> %s', (status, expected) => {
-    expect(classifyPaymentStatusEvent(status)).toBe(expected);
+  it.each<[string | undefined, string | undefined, string | null]>([
+    ['PAID', undefined, 'order_paid'],
+    ['FULLY_REFUNDED', undefined, 'order_refunded'],
+    ['REFUNDED', undefined, 'order_refunded'],
+    ['PARTIALLY_REFUNDED', undefined, null],
+    ['PARTIALLY_REFUNDED', 'APPROVED', null],
+    ['PARTIALLY_REFUNDED', 'CANCELED', 'order_canceled'],
+    ['NOT_PAID', undefined, null],
+    [undefined, undefined, null],
+  ])('classifies payment status %s (order=%s) -> %s', (status, orderStatus, expected) => {
+    expect(classifyPaymentStatusEvent(status, orderStatus)).toBe(expected);
   });
 
   it('throws on missing/non-HTTPS origin, short secret, HTTP 5xx (canceling body), or network failure', async () => {

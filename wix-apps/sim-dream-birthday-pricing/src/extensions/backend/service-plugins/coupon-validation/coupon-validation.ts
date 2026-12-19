@@ -14,12 +14,12 @@ const BRAVO15_SCOPE_VIOLATION_DESCRIPTION =
   'קוד BRAVO15 תקף אך ורק לחבילת אתגר הקברניטים (90 דקות). / Code BRAVO15 is valid exclusively for the 90-minute Captains’ Challenge package.';
 const PRO_COUPON_VIOLATION_DESCRIPTION =
   'לא ניתן להחיל קוד קופון חווייתי על אימוני PRO או סדנאות חברה. / Recreational promo coupons cannot be applied to PRO pilot training or Corporate CRM sessions.';
-const PRO_OR_CORPORATE_PACKAGE_IDS: ReadonlySet<string> = new Set([
+const PRO_PACKAGE_IDS: ReadonlySet<string> = new Set([
   'pkg-pro-60',
   'pkg-pro-90',
   'pkg-assessment-prep-120',
-  'pkg-corporate-crm',
 ]);
+const PRO_ALLOWED_COUPON_CODE_RE = /^(?:SDGC-|CREW-(?!PLAN-))/i;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -83,6 +83,32 @@ function discountArrayHasPromoCoupon(appliedDiscounts: unknown): boolean {
     if (isRecord(discount.loyalty)) return true;
   }
   return false;
+}
+
+function hasOnlyLoyaltyDiscounts(validationInfo: unknown): boolean {
+  if (!isRecord(validationInfo)) return false;
+  if (hasCouponObject(validationInfo.coupon)) return false;
+  if (Array.isArray(validationInfo.coupons) && validationInfo.coupons.some(hasCouponObject)) return false;
+  const arrays: unknown[] = [validationInfo.appliedDiscounts];
+  if (Array.isArray(validationInfo.lineItems)) {
+    for (const item of validationInfo.lineItems) {
+      if (isRecord(item)) arrays.push(item.appliedDiscounts);
+    }
+  }
+  let sawLoyalty = false;
+  for (const arr of arrays) {
+    if (!Array.isArray(arr)) continue;
+    for (const discount of arr) {
+      if (!isRecord(discount)) continue;
+      const dtype = typeof discount.discountType === 'string' ? discount.discountType.toUpperCase() : '';
+      if (dtype === 'LOYALTY' || isRecord(discount.loyalty)) {
+        sawLoyalty = true;
+      } else if (dtype === 'COUPON' || hasCouponObject(discount.coupon)) {
+        return false;
+      }
+    }
+  }
+  return sawLoyalty;
 }
 
 /**
@@ -263,7 +289,13 @@ validations.provideHandlers({
     const uniqueBookingIds = [...new Set(bookingEntries.map((entry) => entry.bookingId))];
     const appliedCouponCodes = needsCouponBookingCheck ? extractAppliedCouponCodes(validationInfo) : [];
     const hasBravo15Coupon = appliedCouponCodes.includes('BRAVO15');
-    const hasNonGiftPromoCode = appliedCouponCodes.some((code) => !/^SDGC-/i.test(code));
+    const loyaltyOnlyDiscount = needsCouponBookingCheck && appliedCouponCodes.length === 0 && hasOnlyLoyaltyDiscounts(validationInfo);
+    const blocksProCoupon =
+      appliedCouponCodes.length > 0
+        ? appliedCouponCodes.some((code) => !PRO_ALLOWED_COUPON_CODE_RE.test(code))
+        : !loyaltyOnlyDiscount;
+    const blocksCorporateCoupon =
+      appliedCouponCodes.length === 0 || appliedCouponCodes.some((code) => !/^SDGC-/i.test(code));
     try {
       const elevatedQuery = auth.elevate(extendedBookings.queryExtendedBookings);
       const foundBookingIds = new Set<string>();
@@ -293,7 +325,11 @@ validations.provideHandlers({
             if (hasBravo15Coupon && spec && spec.packageId !== 'pkg-ultimate-90') {
               return blockingViolation(lineItemId, BRAVO15_SCOPE_VIOLATION_DESCRIPTION);
             }
-            if (hasNonGiftPromoCode && spec && PRO_OR_CORPORATE_PACKAGE_IDS.has(spec.packageId)) {
+            if (
+              spec &&
+              ((PRO_PACKAGE_IDS.has(spec.packageId) && blocksProCoupon) ||
+                (spec.packageId === 'pkg-corporate-crm' && blocksCorporateCoupon))
+            ) {
               return blockingViolation(lineItemId, PRO_COUPON_VIOLATION_DESCRIPTION);
             }
             if (token && (await hasBlockingClaimToken(token, claimSecret))) {
