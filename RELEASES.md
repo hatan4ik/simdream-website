@@ -10,6 +10,15 @@
 
 ## Product changes by version
 
+### [v1.96.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.96.1) — 2026-12-19
+
+#### Bug Fixes
+
+- **seo,booking:** preserve blog AEO fields, zero-Hebrew SSR parity, cold-start guide reads, mounted coupon sync, and SimDream brand guard (#802) (066f19b)
+- Wave 18 money, data-loss, scale, privacy & dashboard speed fixes (#804) (d615cb5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.96.1).
+
 ### [v1.96.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.96.0) — 2026-12-19
 
 #### Features
