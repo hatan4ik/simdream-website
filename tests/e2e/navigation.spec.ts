@@ -97,16 +97,16 @@ test.describe('primary navigation', () => {
   const FOOTER_IS_DESKTOP_ONLY = 'The footer is hidden below md; phones reach these links through the menu.';
 
   // Each footer package link once led to the generic catalog page; it must open the booking
-  // engine with that package preselected, as the home page's package cards do.
+  // engine with that package preselected, as the home page's package cards do. Fear of Flying
+  // routes once to its dedicated /fear-of-flying overview page (deduplicated per Wave 19 C-09).
   const FOOTER_PACKAGES = [
     { link: 'Discovery Flight — 30-Minute Boeing 737 Experience', slug: 'discovery-30', duration: 30 },
     { link: "Captain's Command Flight (60m)", slug: 'captains-command-60', duration: 60 },
     { link: "Captains' Challenge & Multi-Trio Odyssey (90m)", slug: 'ultimate-aviator-90', duration: 90 },
     { link: 'Airline Interview Prep 120 PRO', slug: 'airline-assessment-prep', duration: 120 },
-    { link: 'Fear of Flying Overcoming Course', slug: 'fear-of-flying-course', duration: 60 },
   ] as const;
 
-  test('opens Ground School from the desktop menu, reaches all footer destinations, and links all 5 footer packages to /book?package=<slug>', async ({
+  test('opens Ground School from the desktop menu, reaches all footer destinations, and links footer packages to /book?package=<slug>', async ({
     page,
     chrome,
     isMobile,
@@ -117,6 +117,8 @@ test.describe('primary navigation', () => {
     for (const { link, slug } of FOOTER_PACKAGES) {
       await expect(chrome.footerLink(link)).toHaveAttribute('href', `/book?package=${slug}`);
     }
+    await expect(chrome.footerLink('Fear of Flying')).toHaveAttribute('href', '/fear-of-flying');
+    await expect(chrome.footer.getByRole('link', { name: 'Fear of Flying Overcoming Course', exact: true })).toHaveCount(0);
 
     // Desktop flyout: Professional Training -> Ground School.
     await activate(page.getByRole('button', { name: 'Professional Training' }));

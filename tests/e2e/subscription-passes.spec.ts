@@ -73,7 +73,7 @@ test.describe('PRO tracks live on /pro only', () => {
       '[data-pro-tracks] [data-subscription-pass="pro-interview-3x90"] [data-action="buy-subscription"]'
     );
     await buyBtn.click();
-    await expect(page.locator('[data-pro-tracks] [data-consent-block] [role="alert"]')).toBeVisible();
+    await expect(page.locator('[data-pro-tracks] [data-consent-block] [data-consent-error]')).toBeVisible();
     expect(captured.length).toBe(0);
 
     await page.locator('[data-pro-tracks] [data-consent-block] input[type="checkbox"]').check();
