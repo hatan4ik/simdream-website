@@ -40,7 +40,7 @@ export function ConsumerScopeNotice({ language, isRTL, localHref }: ConsumerScop
       <Link
         href={localHref('/pro#pro-tracks')}
         data-consumer-pro-redirect
-        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-amber-300 hover:opacity-85 transition-opacity underline underline-offset-4 shrink-0 whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 py-1.5 sm:py-0 text-xs sm:text-sm font-semibold text-amber-300 hover:opacity-85 transition-opacity underline underline-offset-4 shrink-0 lg:whitespace-nowrap"
       >
         <span>{copy.scopeProCta}</span>
         <ArrowRight className={`w-4 h-4 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
