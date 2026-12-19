@@ -205,4 +205,14 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
       'cookie policy simdream.co.il',
     ],
   },
+  accessibility: {
+    title: 'Accessibility Statement | SimDream',
+    description:
+      `Official Accessibility Statement for ${F.legalNameEn} (Reg. No. ${F.regNumber}): WCAG 2.1 AA / IS 5568 web compliance, physical venue and 3DoF cockpit access at ${F.streetEn}, Tel Aviv, and contact ${F.phoneDisplay}.`,
+    keywords: [
+      ...COMMON_EN_KEYWORDS,
+      'SimDream accessibility statement',
+      'Tel Aviv flight simulator accessibility',
+    ],
+  },
 };

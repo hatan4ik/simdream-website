@@ -182,4 +182,13 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
       'политика конфиденциальности Sim Dream',
     ],
   },
+  accessibility: {
+    title: 'Заявление о доступности | SimDream',
+    description:
+      `Заявление о доступности ${F.legalNameEn} (Рег. № ${F.regNumber}): соответствие сайта WCAG 2.1 AA / IS 5568, физический доступ в центр по адресу ${F.streetEn}, Тель-Авив, телефон ${F.phoneDisplay}.`,
+    keywords: [
+      ...COMMON_RU_KEYWORDS,
+      'доступность сайта SimDream',
+    ],
+  },
 };

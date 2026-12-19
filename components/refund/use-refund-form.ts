@@ -8,6 +8,8 @@ import {
   checkOrderDate,
   checkOrderReference,
   checkPaidIls,
+  checkSessionDate,
+  checkSessionTime,
   normalizeOrderReference,
   type RefundEvaluation,
 } from '@/lib/refund';
@@ -70,16 +72,23 @@ export function useRefundForm(language: string) {
     };
   }, []);
 
-  // A link from a confirmation email may carry ?ref=SD-737-... (and optionally ?paid=690).
+  // A link from a confirmation email or dashboard may carry ?ref=SD-737-..., ?paid=690, ?intent=reschedule, ?date=, ?time=.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reference = params.get('ref') ?? '';
     const paidParam = params.get('paid') ?? '';
+    const intentParam = params.get('intent') ?? '';
+    const dateParam = params.get('date') ?? '';
+    const timeParam = params.get('time') ?? '';
     const validRef = checkOrderReference(reference) === null;
     const validPaid = paidParam !== '' && checkPaidIls(paidParam) === null;
-    if (!validRef && !validPaid) return;
+    const validIntent = intentParam === 'reschedule' || intentParam === 'cancel';
+    const validDate = dateParam !== '' && checkSessionDate(dateParam) === null;
+    const validTime = timeParam !== '' && checkSessionTime(timeParam) === null;
+    if (!validRef && !validPaid && !validIntent && !validDate && !validTime) return;
     setValues((current) => ({
       ...current,
+      ...(validIntent ? { intent: intentParam } : {}),
       ...(validRef
         ? {
             orderReference: normalizeOrderReference(reference),
@@ -87,6 +96,8 @@ export function useRefundForm(language: string) {
           }
         : {}),
       ...(validPaid ? { paidIls: paidParam.trim() } : {}),
+      ...(validDate ? { sessionDate: dateParam.trim() } : {}),
+      ...(validTime ? { sessionTime: timeParam.trim() } : {}),
     }));
   }, []);
 

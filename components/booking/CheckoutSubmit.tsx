@@ -1,7 +1,9 @@
 'use client';
 
 import { CreditCard, ShieldCheck } from 'lucide-react';
+import { BidiText } from '@/components/ui/BidiText';
 import { Button } from '@/components/ui/Button';
+import { CHECKOUT_OPS_REMINDER } from '@/lib/trust/micro-trust-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 
@@ -25,7 +27,8 @@ export function CheckoutSubmit({
   canUseWixNativeCheckout,
   subscriptionCheckout,
 }: CheckoutSubmitProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const opsReminder = CHECKOUT_OPS_REMINDER[language] ?? CHECKOUT_OPS_REMINDER.he;
   return (
     <>
       <Button
@@ -57,6 +60,13 @@ export function CheckoutSubmit({
           {canUseWixNativeCheckout ? t.booking.wixCheckoutNotice : t.booking.secureNotice}
         </span>
       </div>
+
+      <p
+        data-testid="checkout-ops-reminder"
+        className="text-center text-xs text-slate-400 leading-relaxed"
+      >
+        <BidiText text={opsReminder} />
+      </p>
     </>
   );
 }

@@ -202,4 +202,14 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
       'אבטחת מידע simdream.co.il',
     ],
   },
+  accessibility: {
+    title: 'הצהרת נגישות | סימדרים בע״מ',
+    description:
+      `הצהרת הנגישות של ${F.legalNameHe} (ח.פ. ${F.regNumber}): התאמות נגישות באתר (WCAG 2.1 AA / ת״י 5568), נגישות פיזית במרכז הסימולטור ב-${F.streetHe}, תל אביב ויצירת קשר ${F.phoneDisplay}.`,
+    keywords: [
+      ...COMMON_HE_KEYWORDS,
+      'הצהרת נגישות סימדרים',
+      'נגישות סימולטור טיסה תל אביב',
+    ],
+  },
 };

@@ -25,7 +25,8 @@ export type SeoPageKey =
   | 'vouchers'
   | 'contact'
   | 'rules'
-  | 'privacy';
+  | 'privacy'
+  | 'accessibility';
 
 interface LocalizedPageSeoEntry {
   title: string;

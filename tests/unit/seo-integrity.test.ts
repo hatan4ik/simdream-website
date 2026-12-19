@@ -604,7 +604,7 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     });
 
     expect(publicPages.map((p) => p.route)).toEqual(expect.arrayContaining(['/', '/book', '/blog', '/post/[...segments]', '/fear-of-flying', '/subscriptions', '/gifts', '/crew-club']));
-    expect(PUBLIC_SITE_ROUTES).toHaveLength(16);
+    expect(PUBLIC_SITE_ROUTES).toHaveLength(17);
     expect(blogPosts).toHaveLength(41);
 
     const set = new Set(sitemapPaths);
@@ -628,7 +628,7 @@ describe('public route coverage: sitemap vs app/(public)', () => {
         expect(entryByUrl.get(siteUrl(BASE_URL, localizedPath))?.alternates?.languages, localizedPath).toEqual(expectedAlternates);
       }
     }
-    expect(PUBLIC_SITE_ROUTES.length * LANGUAGE_CODES.length).toBe(112);
+    expect(PUBLIC_SITE_ROUTES.length * LANGUAGE_CODES.length).toBe(119);
     expect(new Set(sitemapPaths).size).toBe(sitemapPaths.length);
 
     const articleEntries = sitemapPaths.filter((p) => p.startsWith('/post/'));

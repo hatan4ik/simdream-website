@@ -399,7 +399,7 @@ describe('Israel clock, statutory holidays, subscription refund, /refund SEO & v
       .map((f) => path.relative(REPO_ROOT, f))
       .filter((f) => !/^(components\/refund|lib\/refund|app\/\(public\)\/refund|app\/api\/refund-requests)\//.test(f))
       .filter((f) => /['"`]\/refund(?:['"`/?#])/.test(readRepoFile(f)));
-    expect(linkers.filter((f) => !/^(components\/layout\/Footer\.tsx|components\/legal\/RulesContentView\.tsx|lib\/legal\/anchors\.ts)$/.test(f))).toEqual([]);
+    expect(linkers.filter((f) => !/^(components\/layout\/Footer\.tsx|components\/legal\/RulesContentView\.tsx|components\/dashboard\/DashboardView\.tsx|lib\/legal\/anchors\.ts)$/.test(f))).toEqual([]);
     expect(linkers).toContain('components/layout/Footer.tsx');
 
     expect(REFUND_COPY.he.header.title).not.toBe(REFUND_COPY.en.header.title);
