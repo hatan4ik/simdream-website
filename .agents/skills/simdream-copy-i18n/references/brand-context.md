@@ -39,7 +39,7 @@ Never duplicate or guess prices, durations, denominations, percentages, hours, p
 - **No Double Discounts (`/rules` Clause `16.2`):** Only one offer applies per booking (Birthday OR PromoCode OR 45m Promo OR Flight Track OR Loyalty Redemption).
 
 ### Brand vs. Legal Entity Rule
-- **Customer-facing copy (all marketing, booking & UX surfaces):** **SimDream** (or **SimDream Israel** — one word, never `Sim Dream`).
+- **Customer-facing copy (all marketing, booking & UX surfaces):** **SimDream** / **סימדרים** (or **SimDream Israel** / **סימדרים ישראל** — one word; never `Sim Dream`, `סים דרים`, or `סים-דרים`, enforced across all 7 locales by `tests/unit/seo-integrity.test.ts`).
 - **Legal footer & `/rules` ONLY:** **`Simulation Systems (Israel) Sim Dream LTD`** (`מערכות הדמיה סימולטורים (ישראל) סיםדרים בע״מ`) · Reg. `516651031` — with a localized registration label (`en`: `Reg. No.`, `ru`: `Рег. №`, `fr`: `N° d’enregistrement`, `ar`: `رقم التسجيل`, `es`: `Reg. N.º`, `de`: `Reg.-Nr.`) and **ZERO Hebrew `ח.פ.` on non-Hebrew pages**.
 
 ---
