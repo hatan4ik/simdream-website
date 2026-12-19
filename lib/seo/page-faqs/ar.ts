@@ -115,7 +115,7 @@ export const PAGE_FAQS_COPY_AR: PageFaqsNamespaceCopy = {
       {
         question: 'هل تقدمون تحضيراً فردياً للاختبار الشفوي لرخصة الطيار الخاص FAA؟',
         answer:
-          `نعم. تشمل باقة التحضير الفردي 1-على-1 لمدة ${F.gsPplOralHours} ساعات (${F.gsPplOralSessions} جلسات × ${F.gsPplOralSessionHours} س، أونلاين أو في تل أبيب) بسعر ${F.gsPplOralPrice} (${F.gsPplOralHourlyRate} للساعة شاملة الضريبة) وفق معيار الاعتماد الرسمي ${F.gsPplOralAcsCode} مع ${F.gsInstructorName} (${F.gsInstructorCredentials}). تغطي اللوائح وصلاحية الطائرة والطقس والملاحة والأنظمة مع اختبار شفوي تجريبي كامل. الاختبار العملي الرسمي لـ FAA يجريه حصراً ممتحن مستقل معتمد من FAA (DPE).`,
+          `نعم. تتوفر باقة التحضير الفردي 1-على-1 لمدة ${F.gsPplOralHours} ساعات (${F.gsPplOralSessions} جلسات × ${F.gsPplOralSessionHours} س، أونلاين أو في تل أبيب) بسعر ${F.gsPplOralPrice} (${F.gsPplOralHourlyRate} للساعة شاملة الضريبة) وفق معيار الاعتماد الرسمي ${F.gsPplOralAcsCode} مع ${F.gsInstructorName} (${F.gsInstructorCredentials}). تغطي اللوائح وصلاحية الطائرة والطقس والملاحة والأنظمة مع اختبار شفوي تجريبي كامل. الاختبار العملي الرسمي لـ FAA يجريه حصراً ممتحن مستقل معتمد من FAA (DPE).`,
       },
     ],
   },
