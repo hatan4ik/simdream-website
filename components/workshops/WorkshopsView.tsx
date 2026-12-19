@@ -156,7 +156,7 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
         sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
 
-      <RelatedGuidesSection guides={relatedGuides} language={language} />
+      <RelatedGuidesSection guides={relatedGuides} language={initialLanguage ?? language} />
     </div>
   );
 }

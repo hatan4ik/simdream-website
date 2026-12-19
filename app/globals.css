@@ -490,7 +490,7 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-950\/90, .bg-slate-950\/95, .bg-slate-950\/98) {
   background-color: var(--sd-chrome-high);
 }
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(nav:not([data-dashboard-nav]), nav.bg-slate-950\/85) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(nav:not([data-dashboard-nav]):not([data-related-guides]), nav.bg-slate-950\/85) {
   background-color: var(--sd-nav-bg);
   border-bottom-color: var(--sd-border);
   box-shadow: var(--sd-nav-shadow);

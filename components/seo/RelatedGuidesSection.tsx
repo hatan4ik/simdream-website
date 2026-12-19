@@ -40,7 +40,13 @@ export function RelatedGuidesSection({ guides, language, className }: RelatedGui
   const navClassName = className ? `max-w-5xl mx-auto space-y-6 pt-4 ${className}` : 'max-w-5xl mx-auto space-y-6 pt-4';
 
   return (
-    <nav aria-labelledby={headingId} className={navClassName}>
+    <nav
+      aria-labelledby={headingId}
+      data-related-guides=""
+      lang={language}
+      dir={isRTL ? 'rtl' : 'ltr'}
+      className={navClassName}
+    >
       <div className="text-center space-y-2">
         <div className="inline-flex items-center gap-1.5 text-sky-400 text-xs font-mono">
           <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />

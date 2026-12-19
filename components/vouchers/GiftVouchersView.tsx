@@ -376,7 +376,7 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, relatedGuid
           useBidiText
           sectionClassName="mt-16 scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
         />
-        <RelatedGuidesSection guides={relatedGuides} language={language} className="mt-16" />
+        <RelatedGuidesSection guides={relatedGuides} language={initialLanguage ?? language} className="mt-16" />
 
         {/* Mission Blueprint / What's Included Dialog triggered by each flight package's (i) button */}
         {infoPackage && (

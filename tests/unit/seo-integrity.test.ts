@@ -992,8 +992,14 @@ describe('RelatedGuidesSection topic-cluster internal links', () => {
   });
 
   it('renders an accessible nav with 3 links, localized heading, zero Wix leaks, and null when empty', async () => {
+    const globalsCss = readFileSync(path.join(REPO_ROOT, 'app/globals.css'), 'utf8');
+    expect(globalsCss).toContain('nav:not([data-dashboard-nav]):not([data-related-guides])');
+
     const heGuides = await getRelatedGuidesForPage('experiences', 'he');
     const html = renderToStaticMarkup(React.createElement(RelatedGuidesSection, { guides: heGuides, language: 'he' }));
+    expect(html).toMatch(/<nav[^>]*data-related-guides=""/);
+    expect(html).toMatch(/<nav[^>]*lang="he"/);
+    expect(html).toMatch(/<nav[^>]*dir="rtl"/);
     const labelledBy = /<nav[^>]*aria-labelledby="([^"]+)"/.exec(html)?.[1];
     expect(labelledBy).toBeTruthy();
     expect(html).toMatch(new RegExp(`<h2[^>]*id="${labelledBy}"[^>]*>[^<]+</h2>`));
@@ -1004,6 +1010,9 @@ describe('RelatedGuidesSection topic-cluster internal links', () => {
 
     const enGuides = await getRelatedGuidesForPage('groundSchool', 'en');
     const enHtml = renderToStaticMarkup(React.createElement(RelatedGuidesSection, { guides: enGuides, language: 'en' }));
+    expect(enHtml).toMatch(/<nav[^>]*data-related-guides=""/);
+    expect(enHtml).toMatch(/<nav[^>]*lang="en"/);
+    expect(enHtml).toMatch(/<nav[^>]*dir="ltr"/);
     expect(enHtml).not.toMatch(HEBREW_RE);
     expect(enHtml).not.toMatch(/\bwix\b/i);
     expect(renderToStaticMarkup(React.createElement(RelatedGuidesSection, { guides: [], language: 'en' }))).toBe('');
