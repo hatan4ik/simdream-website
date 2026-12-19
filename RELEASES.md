@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.97.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.0) — 2026-12-19
+
+#### Features
+
+- **ops:** harden production cutover deploy workflows and verification guards (#809) (cdffbc2)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.0).
+
 ### [v1.96.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.96.1) — 2026-12-19
 
 #### Bug Fixes
