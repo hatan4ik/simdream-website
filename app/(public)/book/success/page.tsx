@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/Badge';
 import {
   CALENDAR_ACTION_COPY,
   downloadFlightBookingIcs,
+  israelWallTimeToUtcDate,
   readPendingFlightCalendar,
   type FlightCalendarInviteInput,
 } from '@/lib/booking/calendar-ics';
@@ -49,8 +50,9 @@ function BookingSuccessContent() {
   const queryDate = searchParams.get('date')?.trim() || '';
   const queryTime = searchParams.get('time')?.trim() || '';
   const queryDuration = Number(searchParams.get('duration') || '60');
+  const hasValidQuerySlot = Boolean(queryDate && queryTime && israelWallTimeToUtcDate(queryDate, queryTime));
   const [calendarInvite, setCalendarInvite] = useState<FlightCalendarInviteInput | null>(() =>
-    queryDate && queryTime
+    hasValidQuerySlot
       ? {
           date: queryDate,
           startTime: queryTime,
@@ -61,7 +63,7 @@ function BookingSuccessContent() {
   );
 
   useEffect(() => {
-    if (queryDate && queryTime) {
+    if (hasValidQuerySlot) {
       setCalendarInvite({
         date: queryDate,
         startTime: queryTime,
@@ -74,7 +76,7 @@ function BookingSuccessContent() {
     if (pending) {
       setCalendarInvite({ ...pending, bookingReference: bookingReference || undefined });
     }
-  }, [bookingReference, queryDate, queryDuration, queryTime]);
+  }, [bookingReference, hasValidQuerySlot, queryDate, queryDuration, queryTime]);
 
   const calendarLabel = (CALENDAR_ACTION_COPY[language] ?? CALENDAR_ACTION_COPY.he).addToCalendar;
 

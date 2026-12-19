@@ -280,17 +280,21 @@ describe('refund service, concurrency, rate-limit ceilings & authoritative Wix o
       .mockResolvedValueOnce(matchedWixOrder({ orderNumber: '10081', paidIls: 4165, detectedProductKind: 'subscription', detectedSubscriptionAudience: 'pro', detectedSubscriptionMinutes: 60, sessionDate: null, sessionTime: null }))
       .mockResolvedValueOnce(matchedWixOrder({ orderNumber: '10082' }))
       .mockResolvedValueOnce(matchedWixOrder({ orderNumber: '10083', detectedProductKind: 'voucher', sessionDate: null, sessionTime: null }));
-    const htmlAt = (idx: number) => String(staffSpy.mock.calls[idx]?.[0]?.html ?? '');
+    const staffCalls = () => staffSpy.mock.calls.filter(([m]) => m.to === 'desk@simdream.co.il');
+    const htmlAt = (idx: number) => String(staffCalls()[idx]?.[0]?.html ?? '');
 
     const rVerified = await submitRefundRequest(makeSubmission({ clientRequestId: '44444444-4444-4444-8444-444444444444', orderReference: '#10042', orderDate: '2026-12-01', paidIls: 9_999, sessionDate: '2026-12-30', sessionTime: '18:00' }), at('2026-12-03', '10:00'));
     expect(lookupSpy).toHaveBeenCalledWith('#10042', '2026-12-01', 'aviad@example.com');
     expect(rVerified.evaluation.outcome).toBe('reschedule_free');
+    expect(rVerified.acknowledged).toBe(true);
+    expect(staffSpy.mock.calls.some(([m]) => m.to === 'aviad@example.com' && m.subject.includes(rVerified.reference))).toBe(true);
     expect(htmlAt(0)).toContain('2026-12-05 14:00');
     expect(htmlAt(0)).toContain('session_date_overridden_from_order');
     expect(htmlAt(0)).not.toContain('9,999');
 
     const rFallback = await submitRefundRequest(makeSubmission({ clientRequestId: '55555555-5555-4555-8555-555555555555', orderReference: '#10043', orderDate: '2026-12-01', paidIls: 690, sessionDate: '2026-12-20', sessionTime: '14:00' }), at('2026-12-03', '10:00'));
     expect(rFallback.evaluation).toMatchObject({ outcome: 'full_refund_possible', estimatedNetRefundIls: 655.5 });
+    expect(rFallback.acknowledged).toBe(false);
     expect(htmlAt(1)).toContain('order_not_verified');
 
     const rPartial = await submitRefundRequest(makeSubmission({ clientRequestId: '56565656-5656-4565-8565-565656565656', orderReference: '#10044', orderDate: '2026-12-01', paidIls: 690, sessionDate: '2026-12-20', sessionTime: '14:00' }), at('2026-12-03', '10:00'));
@@ -317,16 +321,29 @@ describe('refund service, concurrency, rate-limit ceilings & authoritative Wix o
     let resolveLookup!: (value: Awaited<ReturnType<typeof wixOrderLookup.lookupWixOrderForRefund>>) => void;
     lookupSpy.mockImplementationOnce(() => new Promise((resolve) => { resolveLookup = resolve; }));
     const payload = makeSubmission({ clientRequestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', orderReference: '#10099', orderDate: '2026-12-01', sessionDate: '2026-12-20', sessionTime: '14:00' });
-    const countBefore = staffSpy.mock.calls.length;
+    const countBefore = staffCalls().length;
     const inflight = submitRefundRequest(payload, now4);
     await vi.waitFor(() => expect(lookupSpy).toHaveBeenCalledTimes(8));
     await expect(submitRefundRequest(payload, now4)).rejects.toBeInstanceOf(RefundInProgressError);
     resolveLookup(matchedWixOrder({ orderNumber: '10099', sessionDate: '2026-12-20' }));
     const receipt = await inflight;
     expect(receipt.duplicate).toBe(false);
-    expect(staffSpy.mock.calls.length).toBe(countBefore + 1);
+    expect(receipt.acknowledged).toBe(true);
+    expect(staffCalls().length).toBe(countBefore + 1);
     expect(await submitRefundRequest(payload, at('2026-12-04', '10:01'))).toMatchObject({ duplicate: true, reference: receipt.reference });
-    expect(staffSpy.mock.calls.length).toBe(countBefore + 1);
+    expect(staffCalls().length).toBe(countBefore + 1);
+
+    // Verified order whose customer receipt email fails still succeeds (staff notified) with acknowledged: false.
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    lookupSpy.mockResolvedValueOnce(matchedWixOrder({ orderNumber: '10100', sessionDate: '2026-12-20' }));
+    staffSpy.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('customer bounce'));
+    const rReceiptFail = await submitRefundRequest(
+      makeSubmission({ clientRequestId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', orderReference: '#10100', orderDate: '2026-12-01', sessionDate: '2026-12-20', sessionTime: '14:00' }),
+      now4
+    );
+    expect(rReceiptFail.acknowledged).toBe(false);
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 });
 

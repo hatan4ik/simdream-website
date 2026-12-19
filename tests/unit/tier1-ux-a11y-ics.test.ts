@@ -11,10 +11,8 @@ import {
 } from '@/lib/booking/calendar-ics';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
-import {
-  ACCESSIBILITY_COPY,
-  ACCESSIBILITY_FOOTER_LABEL,
-} from '@/lib/legal/accessibility-copy';
+import { ACCESSIBILITY_COPY } from '@/lib/legal/accessibility-copy';
+import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-label';
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
 import {
   CHECKOUT_OPS_REMINDER,
@@ -100,8 +98,8 @@ describe('Tier 1 — RFC 5545 .ics flight calendar invite generator', () => {
     expect(ics).toContain(FACILITY_INFO.contact.phoneDisplay);
     expect(ics).toContain('END:VCALENDAR\r\n');
 
-    // Defaults duration to 60m and omits title/ref cleanly when absent.
-    const fallbackIcs = buildFlightBookingIcs({ date: '2026-12-20', startTime: '10:00', durationMinutes: 0 });
+    // Defaults duration to 60m and omits title/ref cleanly when absent or non-ASCII.
+    const fallbackIcs = buildFlightBookingIcs({ date: '2026-12-20', startTime: '10:00', durationMinutes: 0, bookingReference: 'טיסה' });
     expect(fallbackIcs).toContain('SUMMARY:SimDream Boeing 737 MAX (60 min)\r\n');
     expect(fallbackIcs).toContain('UID:2026-12-20-1000@simdream.co.il\r\n');
   });

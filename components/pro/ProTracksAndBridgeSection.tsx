@@ -131,23 +131,23 @@ export function ProTracksAndBridgeSection({
                 <p className="text-sm leading-relaxed text-slate-300">{localizedCopy.summary}</p>
               </div>
 
-              {/* Price box: registry-derived standard value and savings in ₪ and % */}
+              {/* Price box: PRO-60 base-rate value and savings in ₪ and % */}
               <div className="rounded-2xl border border-amber-500/30 bg-slate-900/70 p-5 space-y-3">
                 <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                  <span className="text-3xl sm:text-4xl font-bold tabular-nums text-white tracking-tight">
+                  <bdi dir="ltr" className="text-3xl sm:text-4xl font-bold tabular-nums text-white tracking-tight">
                     {formatCurrency(track.priceIls)}
-                  </span>
+                  </bdi>
                   <span className="text-xs font-medium tabular-nums text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-full">
-                    {formatCurrency(Math.round(track.priceIls / track.sessions))} / {copy.proTracksPerSessionLabel}
+                    <bdi dir="ltr">{formatCurrency(Math.round(track.priceIls / track.sessions))}</bdi> / {copy.proTracksPerSessionLabel}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
                   <span className="tabular-nums">
-                    {copy.proTracksStandardValueLabel}: <s>{formatCurrency(financials.standardValueIls)}</s>
+                    {copy.proTracksStandardValueLabel}: <s><bdi dir="ltr">{formatCurrency(financials.standardValueIls)}</bdi></s>
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold tabular-nums" data-pro-track-savings>
                     <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
-                    {copy.proTracksSavingsLabel}: {formatCurrency(financials.savingsIls)} ({financials.savingsPercent}%)
+                    {copy.proTracksSavingsLabel}: <bdi dir="ltr">{formatCurrency(financials.savingsIls)} ({financials.savingsPercent}%)</bdi>
                   </span>
                 </div>
                 <div className="text-xs text-slate-400">

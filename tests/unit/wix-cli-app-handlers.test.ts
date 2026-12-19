@@ -8,6 +8,7 @@ import {
   WIX_GIFT_CARDS_APP_ID,
   WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
   WIX_STORES_APP_ID,
+  wixServiceIdFor,
 } from '@/lib/wix/catalog';
 import { verifyWixLoyaltyWebhookRequest } from '@/lib/wix/loyalty-webhooks';
 import {
@@ -487,6 +488,26 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
 
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
+
+    // BRAVO15 (90m only) + PRO/Corporate coupon isolation parity in Wix CLI handler.
+    const PRO_60_ID = wixServiceIdFor('pkg-pro-60')!;
+    const CORP_ID = wixServiceIdFor('pkg-corporate-crm')!;
+    for (const [svcId, appliedDiscounts, blocked] of [
+      [ULTIMATE_90_ID, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], false],
+      [CAPTAIN_60_ID, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+      [PRO_60_ID, [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }], true],
+      [PRO_60_ID, [{ discountType: 'COUPON', coupon: { id: 'nameless-id' } }], true],
+      [PRO_60_ID, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], false],
+      [PRO_60_ID, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], false],
+      [CORP_ID, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], true],
+    ] as const) {
+      mocks.queryExtendedBookings.mockResolvedValueOnce({ extendedBookings: [mkBookingRecord('bk-scope', svcId)] });
+      const v = await couponViolations({
+        lineItems: [{ id: 'li-scope', catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bk-scope' } }],
+        appliedDiscounts: [...appliedDiscounts],
+      });
+      expect(v.length > 0, `${svcId} ${JSON.stringify(appliedDiscounts)}`).toBe(blocked);
+    }
   });
 });
 
@@ -504,11 +525,14 @@ describe('Wix CLI handlers — order-approved, order-canceled, order-payment-upd
     await mocks.orderCanceledHandler!({ data: { order: BASE_ORDER } });
     await mocks.orderPaymentUpdatedHandler!({ data: { order: { ...BASE_ORDER, paymentStatus: 'PARTIALLY_REFUNDED' } } });
     expect(calls).toHaveLength(2);
+    await mocks.orderPaymentUpdatedHandler!({ data: { order: { ...BASE_ORDER, status: 'CANCELED', paymentStatus: 'PARTIALLY_REFUNDED' } } });
+    expect(calls).toHaveLength(3);
     await mocks.orderPaymentUpdatedHandler!({ data: { order: { ...BASE_ORDER, paymentStatus: 'FULLY_REFUNDED' } } });
     await mocks.orderPaymentUpdatedHandler!({ data: { order: { ...BASE_ORDER, paymentStatus: 'PAID' } } });
 
     expect(calls.map((c) => c.url)).toEqual([
       `${SITE_ORIGIN}/api/wix/loyalty/webhooks/order-paid`,
+      `${SITE_ORIGIN}/api/wix/loyalty/webhooks/order-reversed`,
       `${SITE_ORIGIN}/api/wix/loyalty/webhooks/order-reversed`,
       `${SITE_ORIGIN}/api/wix/loyalty/webhooks/order-reversed`,
       `${SITE_ORIGIN}/api/wix/loyalty/webhooks/order-paid`,

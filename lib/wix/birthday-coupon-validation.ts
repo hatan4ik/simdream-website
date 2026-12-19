@@ -26,11 +26,13 @@ const BRAVO15_SCOPE_VIOLATION_DESCRIPTION =
   'קוד BRAVO15 תקף אך ורק לחבילת אתגר הקברניטים (90 דקות). / Code BRAVO15 is valid exclusively for the 90-minute Captains’ Challenge package.';
 const PRO_COUPON_VIOLATION_DESCRIPTION =
   'לא ניתן להחיל קוד קופון חווייתי על אימוני PRO או סדנאות חברה. / Recreational promo coupons cannot be applied to PRO pilot training or Corporate CRM sessions.';
-const PRO_OR_CORPORATE_SERVICE_IDS: ReadonlySet<string> = new Set(
-  (['pkg-pro-60', 'pkg-pro-90', 'pkg-assessment-prep-120', 'pkg-corporate-crm'] as const)
+const PRO_SERVICE_IDS: ReadonlySet<string> = new Set(
+  (['pkg-pro-60', 'pkg-pro-90', 'pkg-assessment-prep-120'] as const)
     .map((id) => wixServiceIdFor(id))
     .filter((id): id is string => Boolean(id))
 );
+const CORPORATE_SERVICE_ID = wixServiceIdFor('pkg-corporate-crm');
+const PRO_ALLOWED_COUPON_CODE_RE = /^(?:SDGC-|CREW-(?!PLAN-))/i;
 const GIFT_INSTRUMENT_PRODUCT_IDS: ReadonlySet<string> = new Set([
   WIX_GIFT_CARD_PRODUCT_ID,
   ...Object.values(WIX_GIFT_CERTIFICATE_PRODUCT_IDS),
@@ -91,12 +93,25 @@ function extractAppliedCouponCodes(request: WixEcomValidationRequest): string[] 
 function hasCouponObject(value: unknown): boolean {
   if (nonEmptyString(value)) return true;
   if (!isRecord(value)) return false;
-  return Boolean(
-    nonEmptyString(value.code) ||
-      nonEmptyString(value.id) ||
-      nonEmptyString(value._id) ||
-      nonEmptyString(value.name)
-  );
+  return Boolean(nonEmptyString(value.code) || nonEmptyString(value.id) || nonEmptyString(value._id) || nonEmptyString(value.name));
+}
+
+function hasOnlyLoyaltyDiscounts(request: WixEcomValidationRequest): boolean {
+  let sawLoyalty = false;
+  for (const container of validationContainers(request)) {
+    if (hasCouponObject(container.coupon) || (Array.isArray(container.coupons) && container.coupons.some(hasCouponObject))) return false;
+    const itemArrays = Array.isArray(container.lineItems) ? container.lineItems.map((i) => (isRecord(i) ? i.appliedDiscounts : null)) : [];
+    for (const arr of [container.appliedDiscounts, ...itemArrays]) {
+      if (!Array.isArray(arr)) continue;
+      for (const discount of arr) {
+        if (!isRecord(discount)) continue;
+        const dtype = typeof discount.discountType === 'string' ? discount.discountType.toUpperCase() : '';
+        if (dtype === 'LOYALTY' || isRecord(discount.loyalty)) sawLoyalty = true;
+        else if (dtype === 'COUPON' || hasCouponObject(discount.coupon)) return false;
+      }
+    }
+  }
+  return sawLoyalty;
 }
 
 function appliedDiscountsHasCoupon(appliedDiscounts: unknown): boolean {
@@ -158,10 +173,6 @@ export function extractLineItemClaimToken(item: unknown, claimFieldId: string | 
   );
 }
 
-function lineItemHasBirthdayClaim(item: unknown, claimFieldId: string): boolean {
-  return Boolean(extractLineItemClaimToken(item, claimFieldId));
-}
-
 function validationContainers(request: WixEcomValidationRequest): Record<string, unknown>[] {
   const containers: Record<string, unknown>[] = [];
   if (isRecord(request.validationInfo)) {
@@ -173,18 +184,8 @@ function validationContainers(request: WixEcomValidationRequest): Record<string,
   return containers;
 }
 
-function blockingViolationResponse(
-  description = BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION
-): WixEcomValidationResponse {
-  return {
-    violations: [
-      {
-        severity: 'ERROR',
-        target: { other: { name: 'OTHER_DEFAULT' } },
-        description,
-      },
-    ],
-  };
+function blockingViolationResponse(description = BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION): WixEcomValidationResponse {
+  return { violations: [{ severity: 'ERROR', target: { other: { name: 'OTHER_DEFAULT' } }, description }] };
 }
 
 function lineItemIsGiftInstrument(item: unknown): boolean {
@@ -204,22 +205,13 @@ export function evaluateBirthdayCouponViolations(
 ): WixEcomValidationResponse {
   const containers = validationContainers(request);
   if (!containers.some(containerHasCoupon)) return { violations: [] };
-
-  const hasGiftInstrument = containers.some(
-    (container) => Array.isArray(container.lineItems) && container.lineItems.some(lineItemIsGiftInstrument)
-  );
-  if (hasGiftInstrument) {
+  if (containers.some((c) => Array.isArray(c.lineItems) && c.lineItems.some(lineItemIsGiftInstrument))) {
     return blockingViolationResponse(GIFT_COUPON_STACKING_VIOLATION_DESCRIPTION);
   }
-
   const hasBirthdayClaim = containers.some(
-    (container) =>
-      Array.isArray(container.lineItems) &&
-      container.lineItems.some((item) => lineItemHasBirthdayClaim(item, config.claimFieldId))
+    (c) => Array.isArray(c.lineItems) && c.lineItems.some((item) => Boolean(extractLineItemClaimToken(item, config.claimFieldId)))
   );
-  if (!hasBirthdayClaim) return { violations: [] };
-
-  return blockingViolationResponse();
+  return hasBirthdayClaim ? blockingViolationResponse() : { violations: [] };
 }
 
 function collectCartLineItems(request: WixEcomValidationRequest): unknown[] {
@@ -324,7 +316,13 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
     const ultimate90ServiceId = wixServiceIdFor('pkg-ultimate-90');
     const appliedCouponCodes = needsCouponBookingCheck ? extractAppliedCouponCodes(request) : [];
     const hasBravo15Coupon = appliedCouponCodes.includes('BRAVO15');
-    const hasNonGiftPromoCode = appliedCouponCodes.some((code) => !/^SDGC-/i.test(code));
+    const loyaltyOnlyDiscount = needsCouponBookingCheck && appliedCouponCodes.length === 0 && hasOnlyLoyaltyDiscounts(request);
+    const blocksProCoupon =
+      appliedCouponCodes.length > 0
+        ? appliedCouponCodes.some((code) => !PRO_ALLOWED_COUPON_CODE_RE.test(code))
+        : !loyaltyOnlyDiscount;
+    const blocksCorporateCoupon =
+      appliedCouponCodes.length === 0 || appliedCouponCodes.some((code) => !/^SDGC-/i.test(code));
     for (let i = 0; i < uniqueBookingIds.length; i += 100) {
       const { extendedBookings } = await queryWixExtendedBookings(
         { 'booking.id': { $in: uniqueBookingIds.slice(i, i + 100) } },
@@ -349,7 +347,11 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
           if (hasBravo15Coupon && ultimate90ServiceId && slotServiceId && slotServiceId !== ultimate90ServiceId) {
             return blockingViolationResponse(BRAVO15_SCOPE_VIOLATION_DESCRIPTION);
           }
-          if (hasNonGiftPromoCode && slotServiceId && PRO_OR_CORPORATE_SERVICE_IDS.has(slotServiceId)) {
+          if (
+            slotServiceId &&
+            ((PRO_SERVICE_IDS.has(slotServiceId) && blocksProCoupon) ||
+              (CORPORATE_SERVICE_ID && slotServiceId === CORPORATE_SERVICE_ID && blocksCorporateCoupon))
+          ) {
             return blockingViolationResponse(PRO_COUPON_VIOLATION_DESCRIPTION);
           }
           if (token) {

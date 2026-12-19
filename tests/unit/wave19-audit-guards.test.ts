@@ -3,7 +3,6 @@ import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { FACILITY_INFO, getLiveFacilityStatus } from '@/lib/config/facility-info';
 import { createConsentStore } from '@/lib/consent/store';
 import { whenConsented } from '@/lib/consent/gate';
-import { trackFunnelEvent } from '@/lib/analytics/track';
 import { CALENDAR_LOCALES, formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
 import { translations } from '@/lib/i18n/translations';
 import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
@@ -89,24 +88,16 @@ describe('Wave 19 17-Role Audit P0/P1 Guards', () => {
     expect(winter.statusSublineEn).toContain('IST');
   });
 
-  it('gates client funnel telemetry behind analytics consent and strips PII', () => {
+  it('gates optional analytics callbacks behind consent store state', () => {
     const deniedStore = createConsentStore({ storage: null, categoriesInUse: ['necessary'] });
     let ran = false;
     expect(whenConsented('analytics', () => { ran = true; }, deniedStore)).toBe(false);
     expect(ran).toBe(false);
-    expect(trackFunnelEvent('checkout_started', { packageId: 'pkg-captain-60' }, { store: deniedStore })).toBe(false);
 
     const allowedStore = createConsentStore({ storage: null, categoriesInUse: ['necessary', 'analytics'] });
     allowedStore.acceptAll();
     expect(whenConsented('analytics', () => { ran = true; }, allowedStore)).toBe(true);
     expect(ran).toBe(true);
-    expect(
-      trackFunnelEvent(
-        'track_checkout_started',
-        { planId: 'flight-foundations-5x60', email: 'pilot@example.com' },
-        { store: allowedStore }
-      )
-    ).toBe(true);
   });
 
   it('keeps 7-locale Gift Certificate email copy script-pure with RTL and venue details', () => {

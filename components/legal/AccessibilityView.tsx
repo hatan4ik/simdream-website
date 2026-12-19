@@ -6,18 +6,29 @@ import { Card } from '@/components/ui/Card';
 import { BidiText } from '@/components/ui/BidiText';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { LegalContactBox, LegalDocumentHeader } from '@/components/legal/shared/LegalPagePrimitives';
-import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import {
-  ACCESSIBILITY_COPY,
+  ACCESSIBILITY_COPY_HE,
   ACCESSIBILITY_STATEMENT_VERSION,
-} from '@/lib/legal/accessibility-copy';
+  type AccessibilityCopy,
+} from '@/lib/legal/accessibility-copy-he';
 
 const SECTION_ICONS = [Accessibility, Building2, PhoneCall] as const;
 
-export function AccessibilityView() {
-  const { language } = useLanguage();
+export function AccessibilityView({
+  initialLanguage,
+  initialCopy,
+}: {
+  initialLanguage?: Language;
+  initialCopy?: AccessibilityCopy;
+} = {}) {
   const localHref = useLocalizedInternalHref();
-  const copy = ACCESSIBILITY_COPY[language] ?? ACCESSIBILITY_COPY.he;
+  const copy = useNamespaceCopy(
+    'accessibility',
+    initialCopy ? (initialLanguage ?? 'he') : 'he',
+    initialCopy ?? ACCESSIBILITY_COPY_HE
+  );
 
   return (
     <div className="flex-1 w-full min-w-0 py-14 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-10">

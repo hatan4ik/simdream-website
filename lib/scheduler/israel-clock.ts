@@ -117,3 +117,17 @@ export function hasDeparted(date: string, startTime: string, now = new Date()): 
   const [hours, minutes] = startTime.split(':').map(Number);
   return hours * 60 + minutes <= israelMinutesNow(now);
 }
+
+/** Israel timezone abbreviation (`'IDT'` in UTC+3 summer, `'IST'` in UTC+2 winter) for a Date or `YYYY-MM-DD`. */
+export function israelTimeZoneLabel(input: string | Date = new Date()): 'IST' | 'IDT' {
+  let instantMs: number;
+  if (input instanceof Date) {
+    instantMs = input.getTime();
+  } else {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.trim());
+    if (!match) return 'IST';
+    instantMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
+  }
+  if (!Number.isFinite(instantMs)) return 'IST';
+  return israelOffsetMs(instantMs) >= 3 * 3_600_000 ? 'IDT' : 'IST';
+}

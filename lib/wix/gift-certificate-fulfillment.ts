@@ -41,8 +41,9 @@ const VALID_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function shouldRetryExistingBoardingPassEmail(existingNotes: string, nowMs: number): boolean {
   if (parseLedgerNoteTag(existingNotes, 'emailSent') === '1') return false;
-  const claimedAtRaw = parseLedgerNoteTag(existingNotes, 'emailClaimedAt');
-  const claimedAtMs = claimedAtRaw ? Number(claimedAtRaw) : NaN;
+  const failedAtMs = Number(parseLedgerNoteTag(existingNotes, 'emailFailedAt') ?? NaN);
+  const claimedAtMs = Number(parseLedgerNoteTag(existingNotes, 'emailClaimedAt') ?? NaN);
+  if (Number.isFinite(failedAtMs) && (!Number.isFinite(claimedAtMs) || failedAtMs >= claimedAtMs)) return true;
   if (Number.isFinite(claimedAtMs) && nowMs - claimedAtMs <= EMAIL_CLAIM_RETRY_COOLDOWN_MS) return false;
   return true;
 }
@@ -168,24 +169,13 @@ export async function fulfillGiftCertificateOrderPaid(
           notes: 'emailSent:1',
         });
         if (!stamped) {
-          console.warn('[gift-cert] Failed to record emailSent:1 on ledger entry', {
-            orderId: event.orderId,
-            deterministicId,
-          });
+          console.warn('[gift-cert] Failed to record emailSent:1 on ledger entry', { orderId: event.orderId, deterministicId });
         }
       } else if (targetEmail && isSendgridConfiguredNow()) {
         anyBoardingPassEmailFailed = true;
       }
     }
-    return {
-      orderId: event.orderId,
-      packageId,
-      couponId: existingCouponId,
-      code: existingCode,
-      expiresAtIso: existingExpiresAt,
-      alreadyIssued: true,
-      emailDelivered,
-    };
+    return { orderId: event.orderId, packageId, couponId: existingCouponId, code: existingCode, expiresAtIso: existingExpiresAt, alreadyIssued: true, emailDelivered };
   };
 
   for (const { packageId, quantity, lineIdx } of certItems) {
@@ -268,6 +258,8 @@ export async function fulfillGiftCertificateOrderPaid(
           });
         }
       } else if (targetEmail && isSendgridConfiguredNow()) {
+        // Stamp emailFailedAt so fast Wix retries (<60s) retry delivery immediately instead of returning 200.
+        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | emailFailedAt:${nowMs}` });
         anyBoardingPassEmailFailed = true;
       }
 

@@ -10,6 +10,8 @@ import { HOME_READOUTS_COPY } from '@/components/home/home-readouts-copy';
 import type { HomeReadoutsNamespaceCopy } from '@/components/home/home-readouts-he';
 import { PRO_COPY, type ProCopy } from '@/components/pro/pro-copy';
 import { GROUND_SCHOOL_COPY, type GroundSchoolCopy } from '@/lib/ground-school/copy';
+import { ACCESSIBILITY_COPY } from '@/lib/legal/accessibility-copy';
+import type { AccessibilityCopy } from '@/lib/legal/accessibility-copy-he';
 import {
   CONSENT_COPY as LEGAL_CONSENT_COPY,
   type ConsentCopy as LegalConsentCopy,
@@ -73,6 +75,7 @@ export interface NamespaceCopyMap {
   'ground-school': GroundSchoolCopy;
   'legal-consent': LegalConsentCopy;
   'legal-pages': LegalPagesNamespaceCopy;
+  accessibility: AccessibilityCopy;
   'page-faqs': PageFaqsNamespaceCopy;
 }
 
@@ -133,6 +136,7 @@ const NAMESPACE_REGISTRY: {
   'ground-school': GROUND_SCHOOL_COPY,
   'legal-consent': LEGAL_CONSENT_COPY,
   'legal-pages': LEGAL_PAGES_NAMESPACE_COPY,
+  accessibility: ACCESSIBILITY_COPY,
   'page-faqs': PAGE_FAQS_COPY,
 };
 

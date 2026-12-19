@@ -75,9 +75,9 @@ function TrackCheckoutModalInner({
               </bdi>
               {isPro ? ' PRO' : ''}
             </Badge>
-            <h1 id={titleId} className="text-lg sm:text-xl font-bold text-white leading-snug">
+            <h2 id={titleId} className="text-lg sm:text-xl font-bold text-white leading-snug">
               {copy.modalTitle}
-            </h1>
+            </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{copy.modalSubtitle}</p>
           </div>
           <button

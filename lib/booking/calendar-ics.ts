@@ -1,6 +1,8 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { Language } from '@/lib/i18n/languages';
 import { FREE_RESCHEDULE_NOTICE_HOURS } from '@/lib/legal/policy-constants';
+import { israelLocalToInstant } from '@/lib/scheduler/israel-clock';
+import { isCalendarDate } from '@/lib/utils';
 
 export interface FlightCalendarInviteInput {
   /** Israel local date `YYYY-MM-DD`. */
@@ -23,18 +25,7 @@ interface PendingFlightCalendarPayload {
 }
 
 const PENDING_FLIGHT_CALENDAR_STORAGE_KEY = 'simdream:pending-flight-calendar';
-const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const HM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
-const ISRAEL_OFFSET_FORMATTER = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Jerusalem',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 
 export const CALENDAR_ACTION_COPY: Record<
   Language,
@@ -65,50 +56,13 @@ function formatUtcIcsStamp(date: Date): string {
   );
 }
 
-/**
- * Converts an `Asia/Jerusalem` wall-clock date/time (`YYYY-MM-DD`, `HH:MM`) to a UTC `Date`,
- * accounting for Israel Standard Time (UTC+2) and Israel Daylight Time (UTC+3).
- */
+/** Converts an `Asia/Jerusalem` wall-clock date/time (`YYYY-MM-DD`, `HH:MM`) to a UTC `Date`, or `null` if invalid. */
 export function israelWallTimeToUtcDate(dateYmd: string, timeHm: string): Date | null {
-  const dateMatch = YMD_RE.exec(dateYmd.trim());
-  const timeMatch = HM_RE.exec(timeHm.trim());
-  if (!dateMatch || !timeMatch) return null;
-
-  const year = Number(dateMatch[1]);
-  const month = Number(dateMatch[2]);
-  const day = Number(dateMatch[3]);
-  const hour = Number(timeMatch[1]);
-  const minute = Number(timeMatch[2]);
-
-  // Verify calendar validity (e.g. reject 2026-02-31).
-  const check = new Date(Date.UTC(year, month - 1, day, hour, minute));
-  if (
-    check.getUTCFullYear() !== year ||
-    check.getUTCMonth() !== month - 1 ||
-    check.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  // Resolve exact Asia/Jerusalem offset for that wall-clock instant using two iterations.
-  let guessUtcMs = Date.UTC(year, month - 1, day, hour, minute);
-  const targetWallMs = guessUtcMs;
-  for (let i = 0; i < 2; i += 1) {
-    const parts = ISRAEL_OFFSET_FORMATTER.formatToParts(new Date(guessUtcMs));
-    const part = (type: Intl.DateTimeFormatPartTypes) =>
-      Number(parts.find((p) => p.type === type)?.value ?? 0);
-    const actualWallMs = Date.UTC(
-      part('year'),
-      part('month') - 1,
-      part('day'),
-      part('hour'),
-      part('minute')
-    );
-    const diffMs = targetWallMs - actualWallMs;
-    if (diffMs === 0) break;
-    guessUtcMs += diffMs;
-  }
-  return new Date(guessUtcMs);
+  const cleanDate = dateYmd.trim();
+  const cleanTime = timeHm.trim();
+  if (!isCalendarDate(cleanDate) || !HM_RE.test(cleanTime)) return null;
+  const instant = israelLocalToInstant(cleanDate, cleanTime);
+  return Number.isFinite(instant.getTime()) ? instant : null;
 }
 
 /** Builds an RFC 5545 `.ics` calendar file for a booked SimDream flight session. */
@@ -135,8 +89,8 @@ export function buildFlightBookingIcs(
     `Waze: ${FACILITY_INFO.wazeNavigationUrl}`,
   ].filter((line): line is string => Boolean(line));
 
-  const uidSlug = (input.bookingReference?.trim() || `${input.date}-${input.startTime.replace(':', '')}`)
-    .replace(/[^A-Za-z0-9_-]/g, '');
+  const cleanRef = (input.bookingReference?.trim() || '').replace(/[^A-Za-z0-9_-]/g, '');
+  const uidSlug = cleanRef || `${input.date.trim()}-${input.startTime.trim().replace(':', '')}`;
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -172,7 +126,8 @@ export function downloadFlightBookingIcs(input: FlightCalendarInviteInput): bool
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  const safeRef = (input.bookingReference?.trim() || input.date).replace(/[^A-Za-z0-9_-]/g, '');
+  const cleanRef = (input.bookingReference?.trim() || '').replace(/[^A-Za-z0-9_-]/g, '');
+  const safeRef = cleanRef || input.date.trim().replace(/[^A-Za-z0-9_-]/g, '');
   link.href = url;
   link.download = `simdream-flight-${safeRef}.ics`;
   document.body.appendChild(link);
@@ -203,8 +158,7 @@ export function readPendingFlightCalendar(): PendingFlightCalendarPayload | null
       typeof parsed.date === 'string' &&
       typeof parsed.startTime === 'string' &&
       typeof parsed.durationMinutes === 'number' &&
-      YMD_RE.test(parsed.date) &&
-      HM_RE.test(parsed.startTime) &&
+      israelWallTimeToUtcDate(parsed.date, parsed.startTime) !== null &&
       parsed.durationMinutes > 0
     ) {
       return {

@@ -100,7 +100,7 @@ export function SubscriptionsView({
               type="button"
               aria-pressed={selectedFilter === 'all'}
               onClick={() => setSelectedFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 selectedFilter === 'all'
                   ? 'bg-sky-700 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -112,7 +112,7 @@ export function SubscriptionsView({
               type="button"
               aria-pressed={selectedFilter === '5'}
               onClick={() => setSelectedFilter('5')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 selectedFilter === '5'
                   ? 'bg-sky-700 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -124,7 +124,7 @@ export function SubscriptionsView({
               type="button"
               aria-pressed={selectedFilter === '10'}
               onClick={() => setSelectedFilter('10')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 selectedFilter === '10'
                   ? 'bg-sky-700 text-white'
                   : 'text-slate-400 hover:text-white'

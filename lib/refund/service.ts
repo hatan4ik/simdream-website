@@ -22,7 +22,7 @@ import type {
   SubscriptionSessionMinutes,
 } from './policy';
 import type { RefundSubmission } from './schema';
-import { staffNoticeHtml } from './staff-notice';
+import { customerReceiptHtml, customerReceiptSubject, staffNoticeHtml } from './staff-notice';
 import { lookupWixOrderForRefund } from './wix-order-lookup';
 
 export { rejectCrossOrigin };
@@ -130,6 +130,23 @@ async function sendRefundStaffNotice(request: StoredRefundRequest): Promise<bool
     return true;
   } catch (error) {
     console.error('Refund staff notification failed', error instanceof Error ? error.name : 'unknown');
+    return false;
+  }
+}
+
+async function sendRefundCustomerReceipt(request: StoredRefundRequest): Promise<boolean> {
+  if (!isSendgridConfiguredNow()) return false;
+  try {
+    await sendSendgridMail({
+      to: request.email,
+      from: defaultSenderEmail(),
+      replyTo: refundInbox(),
+      subject: customerReceiptSubject(request),
+      html: customerReceiptHtml(request),
+    });
+    return true;
+  } catch (error) {
+    console.warn('Refund customer receipt email failed', error instanceof Error ? error.name : 'unknown');
     return false;
   }
 }
@@ -313,6 +330,9 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     const staffNotified = await sendRefundStaffNotice(stored);
     if (!staffNotified) throw new RefundUnavailableError();
 
+    // Only email the customer on Wix-verified orders to prevent unauthenticated email-relay abuse.
+    receipt.acknowledged =
+      stored.verification === 'wix_verified' ? await sendRefundCustomerReceipt(stored) : false;
     entry.receipt = receipt;
     entry.status = 'done';
     return { ...receipt };

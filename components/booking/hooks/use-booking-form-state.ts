@@ -124,6 +124,7 @@ export function useBookingConsent() {
   const baseId = useId();
   const id = `${baseId}-consent-rules`;
   const [checked, setChecked] = useState(false);
+  const checkedRef = useRef(false);
   const [showError, setShowError] = useState(false);
   const copy = useNamespaceCopy('legal-consent', 'he', CONSENT_COPY_HE);
 
@@ -131,13 +132,17 @@ export function useBookingConsent() {
 
   /** Returns the localized error message if confirmation is missing, or null when accepted. */
   const validate = (moveFocus: boolean): string | null => {
-    if (checked) return null;
+    if (checkedRef.current) return null;
     setShowError(true);
-    if (moveFocus) document.getElementById(id)?.focus();
+    if (moveFocus && typeof document !== 'undefined') document.getElementById(id)?.focus();
     return copy.rules.error;
   };
 
-  const setRules = useCallback((nextChecked: boolean) => setChecked(nextChecked), []);
+  const setRules = useCallback((nextChecked: boolean) => {
+    checkedRef.current = nextChecked;
+    setChecked(nextChecked);
+    if (nextChecked) setShowError(false);
+  }, []);
 
   return {
     id,
