@@ -157,7 +157,7 @@ const SERVICE_HUB_LABELS: Record<SupportedLanguage, Record<ServiceHubKey, string
 };
 
 const HUB_KEYS_BY_CATEGORY: Record<BlogCategory, readonly [ServiceHubKey, ServiceHubKey, ServiceHubKey]> = {
-  airline_prep: ['pro', 'groundSchool', 'subscriptions'],
+  airline_prep: ['pro', 'groundSchool', 'crewClub'],
   cockpit_skills: ['experiences', 'book', 'subscriptions'],
   gifts_and_events: ['gifts', 'workshops', 'experiences'],
   fear_of_flying: ['fearOfFlying', 'book', 'crewClub'],

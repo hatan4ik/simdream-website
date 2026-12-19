@@ -36,7 +36,7 @@ export function useSubscriptionCheckout() {
   const setRules = useCallback((accepted: boolean) => {
     consentCheckedRef.current = accepted;
     setConsentChecked(accepted);
-    if (accepted) setConsentError('');
+    setConsentError('');
   }, []);
 
   const validateConsent = useCallback(

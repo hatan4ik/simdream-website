@@ -1,10 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { Award, CheckCircle2, ArrowRight, Loader2 } from 'lucide-react';
-import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import type { BookingConsent } from '@/components/booking/hooks';
+import { ConsumerScopeNotice } from '@/components/subscriptions/ConsumerScopeNotice';
+import {
+  TrackCheckoutModal,
+  type TrackCheckoutTarget,
+} from '@/components/subscriptions/TrackCheckoutModal';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -48,6 +52,7 @@ export function ExperiencesSubscriptionsSection({
   consent,
   onBuySubscription,
 }: ExperiencesSubscriptionsSectionProps) {
+  const [checkoutTarget, setCheckoutTarget] = useState<TrackCheckoutTarget | null>(null);
   const passesNamespaceCopy = useNamespaceCopyForLanguage(
     'subscription-passes',
     language,
@@ -74,9 +79,7 @@ export function ExperiencesSubscriptionsSection({
         </p>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
-        <ConsentBlock consent={consent} initialLanguage={initialLanguage} initialCopy={initialConsentCopy} />
-      </div>
+      <ConsumerScopeNotice language={language} isRTL={isRTL} localHref={localHref} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {subscriptionPasses.map((pass) => (
@@ -158,7 +161,10 @@ export function ExperiencesSubscriptionsSection({
               <Button
                 variant={pass.sessions === 10 ? 'primary' : 'outline'}
                 className="w-full"
-                onClick={() => onBuySubscription(pass)}
+                onClick={() => {
+                  consent.setRules(false);
+                  setCheckoutTarget({ pass, title: pass.copy.title });
+                }}
                 disabled={pendingPassId === pass.id}
                 data-action="buy-subscription"
               >
@@ -184,6 +190,19 @@ export function ExperiencesSubscriptionsSection({
           </Card>
         ))}
       </div>
+
+      <TrackCheckoutModal
+        target={checkoutTarget}
+        language={language}
+        initialLanguage={initialLanguage}
+        initialConsentCopy={initialConsentCopy}
+        isRTL={isRTL}
+        consent={consent}
+        isPending={Boolean(checkoutTarget && pendingPassId === checkoutTarget.pass.id)}
+        localHref={localHref}
+        onClose={() => setCheckoutTarget(null)}
+        onConfirm={onBuySubscription}
+      />
     </section>
   );
 }
