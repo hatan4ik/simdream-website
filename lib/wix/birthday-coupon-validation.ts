@@ -17,7 +17,7 @@ import { emptyToUndefined as nonEmptyString, isRecord } from './schemas';
  * Native Wix Gift Cards remain allowed as payment tender.
  */
 export const BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION =
-  'Birthday discounts cannot be combined with promo coupons. Remove the coupon code or proceed without the birthday discount.';
+  'לא ניתן לשלב הטבת מועדון, מבצע יום או יום הולדת עם קוד קופון. יש להסיר את הקופון כדי להמשיך (ניתן לשלם בגיפט קארד). / Crew Club, Daytime Promo, and Birthday discounts cannot be combined with promo coupons. Remove the coupon code to continue (Gift Cards remain accepted).';
 const GIFT_COUPON_STACKING_VIOLATION_DESCRIPTION =
   'Promo coupons cannot be applied to Gift Cards or Flight Gift Certificates. Remove the coupon code to continue.';
 const DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION =
@@ -217,11 +217,8 @@ async function hasDuplicateLoyaltyHold(
 ): Promise<boolean> {
   if (tokens.length <= 1) return false;
   const seenHoldIds = new Set<string>();
-  const seenRawTokens = new Set<string>();
   for (const token of tokens) {
     if (!claimSecret) {
-      if (seenRawTokens.has(token)) return true;
-      seenRawTokens.add(token);
       console.warn('[wix:ecom-validations] Missing claim secret while verifying multi-booking claims; failing closed.');
       return true;
     }

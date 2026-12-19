@@ -113,13 +113,14 @@ async function paginateBookingsReader<T>(
   limit: number,
   maxPages: number,
   parsePage: (json: unknown) => { items: T[]; hasNext: boolean; nextCursor?: string },
-  options: { allowTruncated?: boolean; withEcomOrder?: boolean } = {}
+  options: { allowTruncated?: boolean; withEcomOrder?: boolean; deadlineAtMs?: number } = {}
 ): Promise<T[]> {
   const apiKey = resolveApiKeyOverride();
   const withEcomOrder = options.withEcomOrder === true;
   const { items } = await paginateWixCursor<T>({
     maxPages,
-    timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
+    deadlineAtMs: options.deadlineAtMs,
+    timeoutMs: options.deadlineAtMs === undefined ? AVAILABILITY_TOTAL_TIMEOUT_MS : undefined,
     strict: options.allowTruncated !== true,
     operation: 'Wix Bookings Reader',
     onError: onReaderError,
@@ -149,7 +150,7 @@ export async function queryWixExtendedBookings(
   filter: Record<string, unknown>,
   limit = PAGE_LIMIT,
   maxPages = 10,
-  options?: { allowTruncated?: boolean; withEcomOrder?: boolean }
+  options?: { allowTruncated?: boolean; withEcomOrder?: boolean; deadlineAtMs?: number }
 ): Promise<{ extendedBookings: unknown[] }> {
   const extendedBookings = await paginateBookingsReader<unknown>(
     filter,

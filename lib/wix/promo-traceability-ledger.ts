@@ -1,13 +1,15 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { cancelResponseBody } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
   fetchManagedWixApi,
   fetchManagedWixJson,
   getManagedWixAppCredentials,
 } from './managed-app-auth';
+import { paginateWixCursor } from './pagination';
 import { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID } from './promo-traceability-schema';
+import { cursorMetaSchema } from './schemas';
 
 export { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID };
 
@@ -29,7 +31,10 @@ interface PromoLedgerEntryInput {
 }
 
 const WIX_DATA_QUERY_URL = 'https://www.wixapis.com/wix-data/v2/items/query';
+const WIX_DATA_INSERT_URL = 'https://www.wixapis.com/wix-data/v2/items';
 const WIX_DATA_SAVE_URL = 'https://www.wixapis.com/wix-data/v2/items/save';
+const ORDER_LEDGER_LOOKUP_LIMIT = 100;
+const DUPLICATE_DATA_ITEM_RE = /WDE0074|already\s*exists|duplicate/i;
 const DATETIME_KEYS = new Set(['claimedAt', 'redeemedAt', 'settledAt', 'reversedAt']);
 const PROMO_SPECIFIC_KINDS = new Set<string>(['LOYALTY_VOUCHER', 'WINGMAN_REFERRAL', 'GIFT_CERTIFICATE']);
 const GIFT_CARD_ID_NOTE_RE = /(?:^|[;|]\s*)giftCardId:([^\s;|]+)/i;
@@ -40,6 +45,7 @@ const dataItemsQueryResponseSchema = z
     dataItems: z
       .array(z.object({ id: z.string().optional(), _id: z.string().optional(), data: z.record(z.string(), z.unknown()).optional() }).loose())
       .default([]),
+    pagingMetadata: cursorMetaSchema.optional(),
   })
   .loose();
 
@@ -98,6 +104,56 @@ export async function queryPromoLedgerItems(
   } catch (error) {
     if (options?.strict) throw error;
     console.warn('Promo ledger query error', error instanceof Error ? error.name : 'unknown');
+    return [];
+  }
+}
+
+/** Cursor-paginated, strongly consistent query against `PromoAndReferralLedger` with shared deadline support. */
+export async function queryPromoLedgerItemsPaginated(
+  filter: Record<string, unknown>,
+  options: { limit?: number; maxPages?: number; strict?: boolean; deadlineAtMs?: number } = {}
+): Promise<PromoLedgerItem[]> {
+  if (!getManagedWixAppCredentials()) return [];
+  const limit = options.limit ?? 100;
+  const maxPages = options.maxPages ?? 10;
+  const strict = options.strict === true;
+  try {
+    const { items } = await paginateWixCursor<PromoLedgerItem>({
+      maxPages,
+      deadlineAtMs: options.deadlineAtMs,
+      timeoutMs: options.deadlineAtMs === undefined ? AVAILABILITY_TOTAL_TIMEOUT_MS : undefined,
+      strict,
+      operation: 'Promo ledger query',
+      fetchPage: async ({ cursor, remainingMs }) => {
+        const parsed = await fetchManagedWixJson(WIX_DATA_QUERY_URL, {
+          method: 'POST',
+          body: {
+            dataCollectionId: PROMO_LEDGER_COLLECTION_ID,
+            query: cursor ? { cursorPaging: { limit, cursor } } : { filter, cursorPaging: { limit } },
+            consistentRead: true,
+          },
+          readOnly: true,
+          timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
+          operation: 'Promo ledger query',
+          parse: dataItemsQueryResponseSchema,
+        });
+        const pageItems: PromoLedgerItem[] = [];
+        for (const raw of parsed.dataItems) {
+          const id = (raw.id ?? raw._id ?? '').trim();
+          if (id && raw.data) pageItems.push({ id, data: raw.data });
+        }
+        const paging = parsed.pagingMetadata;
+        return {
+          items: pageItems,
+          hasNext: Boolean(paging?.hasNext && paging.cursors?.next),
+          nextCursor: paging?.cursors?.next,
+        };
+      },
+    });
+    return items;
+  } catch (error) {
+    if (strict) throw error;
+    console.warn('Promo ledger paginated query error', error instanceof Error ? error.name : 'unknown');
     return [];
   }
 }
@@ -253,7 +309,7 @@ export async function upsertPromoLedgerEntry(entry: PromoLedgerEntryInput): Prom
       const orderId = entry.orderId?.trim();
       const code = entry.code?.trim() ? (entry.instrumentKind === 'GIFT_CARD' ? maskGiftCardCode(entry.code) : entry.code.trim()) : undefined;
       const lookupEntry = code && code !== entry.code ? { ...entry, code } : entry;
-      if (orderId) existing = selectMatchingLedgerItem(await queryPromoLedgerItems({ orderId: { $eq: orderId } }, 10), lookupEntry);
+      if (orderId) existing = selectMatchingLedgerItem(await queryPromoLedgerItems({ orderId: { $eq: orderId } }, ORDER_LEDGER_LOOKUP_LIMIT), lookupEntry);
       if (!existing && code) existing = selectMatchingLedgerItem(await queryPromoLedgerItems({ code: { $eq: code } }, 10), lookupEntry);
     }
     const itemId = existing?.id || sanitizeLedgerItemId(entry.deterministicId);
@@ -272,5 +328,42 @@ export async function upsertPromoLedgerEntry(entry: PromoLedgerEntryInput): Prom
   } catch (error) {
     console.warn('Promo ledger upsert failed', error instanceof Error ? error.name : 'unknown');
     return false;
+  }
+}
+
+/**
+ * Atomic create-only Wix Data V2 insert into `PromoAndReferralLedger` (`POST /wix-data/v2/items`).
+ * Returns `'created'` if this isolate inserted the deterministic ID, `'conflict'` on HTTP 409 /
+ * `WDE0074` duplicate-ID conflict, or `'failed'` on unexpected upstream errors.
+ */
+export async function insertPromoLedgerEntry(
+  entry: PromoLedgerEntryInput
+): Promise<'created' | 'conflict' | 'failed'> {
+  if (!getManagedWixAppCredentials()) return 'failed';
+  try {
+    const itemId = sanitizeLedgerItemId(entry.deterministicId);
+    const res = await fetchManagedWixApi(WIX_DATA_INSERT_URL, {
+      method: 'POST',
+      body: {
+        dataCollectionId: PROMO_LEDGER_COLLECTION_ID,
+        dataItem: { ...(itemId ? { id: itemId } : {}), data: buildMergedLedgerData(undefined, entry) },
+      },
+      readOnly: false,
+    });
+    if (res.ok) {
+      await cancelResponseBody(res);
+      return 'created';
+    }
+    if (res.status === 409 || res.status === 400) {
+      const errText = await res.text().catch(() => '');
+      if (res.status === 409 || DUPLICATE_DATA_ITEM_RE.test(errText)) return 'conflict';
+    } else {
+      await cancelResponseBody(res);
+    }
+    console.warn('Promo ledger insert failed', { status: res.status });
+    return 'failed';
+  } catch (error) {
+    console.warn('Promo ledger insert failed', error instanceof Error ? error.name : 'unknown');
+    return 'failed';
   }
 }

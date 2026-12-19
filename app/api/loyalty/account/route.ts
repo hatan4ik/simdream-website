@@ -74,14 +74,13 @@ export async function GET(request: Request) {
         : Promise.resolve([]),
     ]);
     const vouchers = [...toMemberGiftCertificateVouchers(giftCertificates), ...loyaltyVouchers];
-    const nextGiftCardEligibleAt = null;
 
     return NextResponse.json(
       {
         enabled: true,
         ...snapshot,
         ...(referral ? { referral } : {}),
-        ...(includeVouchers ? { vouchers, giftCards, giftCertificates, nextGiftCardEligibleAt } : {}),
+        ...(includeVouchers ? { vouchers, giftCards, giftCertificates } : {}),
       },
       { headers: PRIVATE_NO_STORE }
     );

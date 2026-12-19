@@ -21,6 +21,7 @@ export interface TtlCache<K, V> {
   get(key: K, nowMs?: number): V | undefined;
   set(key: K, value: V, options?: TtlCacheSetOptions): void;
   delete(key: K): boolean;
+  deleteWhere(predicate: (key: K) => boolean): void;
   clear(): void;
   getOrLoad(
     key: K,
@@ -92,6 +93,11 @@ export function createTtlCache<K, V>(options: TtlCacheOptions): TtlCache<K, V> {
     get,
     set,
     delete: (key) => entries.delete(key),
+    deleteWhere: (predicate) => {
+      for (const key of entries.keys()) {
+        if (predicate(key)) entries.delete(key);
+      }
+    },
     clear: () => entries.clear(),
     getOrLoad,
   };

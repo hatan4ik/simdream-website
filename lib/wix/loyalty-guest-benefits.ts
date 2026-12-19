@@ -78,7 +78,7 @@ export async function checkGuestLoyaltyBenefits(
       detected.add('rank_perks');
     }
 
-    const coupons = await listMemberWixLoyaltyCoupons({ accountId: account.id }).catch(() => []);
+    const coupons = await listMemberWixLoyaltyCoupons({ accountId: account.id, maxPages: 1, pageLimit: 20 }).catch(() => []);
     if (coupons.some((coupon) => coupon.status === 'ACTIVE')) detected.add('vouchers');
 
     const benefitKinds = BENEFIT_KIND_ORDER.filter((kind) => detected.has(kind));

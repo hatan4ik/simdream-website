@@ -80,15 +80,8 @@ const loyaltyCouponSchema = z.object({
 const redeemCouponResponseSchema = z.object({ coupon: loyaltyCouponSchema.optional() }).loose();
 const listCouponsResponseSchema = z.object({ loyaltyCoupons: z.array(loyaltyCouponSchema).optional(), coupons: z.array(loyaltyCouponSchema).optional(), pagingMetadata: cursorMetaSchema.optional(), metadata: cursorMetaSchema.optional() }).loose();
 
-const rewardsListCache = createTtlCache<string, RewardItem[]>({
-  maxEntries: 1,
-  ttlMs: REWARD_CACHE_TTL_MS,
-  epoch: getManagedWixAppAuthEpoch,
-});
-const conversionIdempotencyCache = createTtlCache<string, { status: 'pending' | 'done' }>({
-  maxEntries: MAX_IDEMPOTENCY_ENTRIES,
-  ttlMs: IDEMPOTENCY_TTL_MS,
-});
+const rewardsListCache = createTtlCache<string, RewardItem[]>({ maxEntries: 1, ttlMs: REWARD_CACHE_TTL_MS, epoch: getManagedWixAppAuthEpoch });
+const conversionIdempotencyCache = createTtlCache<string, { status: 'pending' | 'done' }>({ maxEntries: MAX_IDEMPOTENCY_ENTRIES, ttlMs: IDEMPOTENCY_TTL_MS });
 
 /** Test seam: clears the in-memory Wix Loyalty Rewards cache and conversion idempotency map. */
 export function resetLoyaltyRewardCacheForTests(): void { rewardsListCache.clear(); conversionIdempotencyCache.clear(); }
@@ -311,13 +304,17 @@ function nextCouponCursor(parsed: z.infer<typeof listCouponsResponseSchema>): st
   return next && meta?.hasNext !== false ? next : undefined;
 }
 
-async function fetchRawMemberLoyaltyCoupons(input: { accountId?: string | null; memberAccessToken?: string | null }): Promise<Array<z.infer<typeof loyaltyCouponSchema>>> {
+async function fetchRawMemberLoyaltyCoupons(input: {
+  accountId?: string | null; memberAccessToken?: string | null; maxPages?: number; pageLimit?: number;
+}): Promise<Array<z.infer<typeof loyaltyCouponSchema>>> {
+  const maxPages = Math.max(1, input.maxPages ?? MAX_COUPON_QUERY_PAGES);
+  const pageLimit = Math.max(1, Math.min(50, input.pageLimit ?? 50));
   let rawCoupons: Array<z.infer<typeof loyaltyCouponSchema>> | null = null;
   const memberToken = input.memberAccessToken?.trim();
   if (memberToken) {
     try {
       const { items } = await paginateWixCursor<z.infer<typeof loyaltyCouponSchema>>({
-        maxPages: MAX_COUPON_QUERY_PAGES,
+        maxPages,
         timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
         fetchPage: async ({ cursor, remainingMs }) => {
           const url = cursor ? `${WIX_LOYALTY_MY_COUPONS_URL}?cursorPaging.cursor=${encodeURIComponent(cursor)}` : WIX_LOYALTY_MY_COUPONS_URL;
@@ -341,12 +338,12 @@ async function fetchRawMemberLoyaltyCoupons(input: { accountId?: string | null; 
   const accountId = input.accountId?.trim();
   if (rawCoupons === null && accountId) {
     const { items } = await paginateWixCursor<z.infer<typeof loyaltyCouponSchema>>({
-      maxPages: MAX_COUPON_QUERY_PAGES,
+      maxPages,
       timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
       fetchPage: async ({ cursor, remainingMs }) => {
         const parsed = await fetchManagedWixJson(WIX_LOYALTY_QUERY_COUPONS_URL, {
           method: 'POST',
-          body: { query: { filter: { accountId: { $eq: accountId } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: cursor ? { limit: 50, cursor } : { limit: 50 } } },
+          body: { query: { filter: { accountId: { $eq: accountId } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: cursor ? { limit: pageLimit, cursor } : { limit: pageLimit } } },
           readOnly: true,
           timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
           onError: onConversionError,
@@ -387,8 +384,10 @@ async function hasRecentActiveCouponForReward(input: { accountId: string; member
 }
 
 /** Lists a member's non-refundable native Wix Loyalty Coupons (newest first). */
-export async function listMemberWixLoyaltyCoupons(input: { accountId?: string | null; memberId?: string | null; memberAccessToken?: string | null }): Promise<MemberLoyaltyVoucherRecord[]> {
-  const rawCoupons = await fetchRawMemberLoyaltyCoupons({ accountId: input.accountId, memberAccessToken: input.memberAccessToken });
+export async function listMemberWixLoyaltyCoupons(input: {
+  accountId?: string | null; memberId?: string | null; memberAccessToken?: string | null; maxPages?: number; pageLimit?: number;
+}): Promise<MemberLoyaltyVoucherRecord[]> {
+  const rawCoupons = await fetchRawMemberLoyaltyCoupons(input);
   return rawCoupons
     .map(mapLoyaltyCouponRecord)
     .filter((item): item is MemberLoyaltyVoucherRecord => item !== null)

@@ -40,7 +40,9 @@ vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react')>();
   const wrapped = wrapReactWithHookHarness(actual);
   const useId = () => (getReactHookHarness().active ? 'bday-calc-id' : actual.useId());
-  return { ...wrapped, useId, default: { ...wrapped.default, useId } };
+  const useContext = <T,>(ctx: React.Context<T>): T =>
+    getReactHookHarness().active ? ((ctx as unknown as { _currentValue: T })._currentValue) : actual.useContext(ctx);
+  return { ...wrapped, useId, useContext, default: { ...wrapped.default, useId, useContext } };
 });
 
 vi.mock('@/lib/i18n/use-booking-scheduler-copy', async (importOriginal) => {
@@ -87,9 +89,11 @@ vi.mock('@/lib/i18n/language-context', async (importOriginal) => {
 });
 
 import BookLayout from '@/app/(public)/book/layout';
+import { BirthdayStatus } from '@/components/booking/BirthdayCheckoutParts';
 import { ManifestLineItems } from '@/components/booking/ManifestLineItems';
 import { OrderSummary } from '@/components/booking/OrderSummary';
 import { ServerIsraelTodayProvider, useServerIsraelToday } from '@/components/booking/ServerIsraelToday';
+import { useBookingBirthday } from '@/components/booking/hooks/use-booking-birthday';
 import { useBookingSchedule, type BookingSchedule } from '@/components/booking/hooks/use-booking-schedule';
 import { useBookingSelection } from '@/components/booking/hooks/use-booking-selection';
 import { useBookingUrlIntent } from '@/components/booking/hooks/use-booking-url-intent';
@@ -123,6 +127,7 @@ describe('useBookingSelection ?package= sync on language switch', () => {
 
   afterEach(() => {
     languageOverride.forceEnglish = false;
+    syncAuthUserToCustomerDraft(null);
     hookHarness.reset();
     vi.restoreAllMocks();
   });
@@ -160,6 +165,25 @@ describe('useBookingSelection ?package= sync on language switch', () => {
     run('discovery-30', relocalizedPackages);
     selection = run('discovery-30', relocalizedPackages);
     expect(selection.selectedPackage.id).toBe('pkg-discovery-30');
+
+    // 5. #15a: Clearing ?package= while /book stays mounted (e.g., PRO -> Navbar /book) resets to default recreational package.
+    run('pkg-pro-60', relocalizedPackages);
+    selection = run('pkg-pro-60', relocalizedPackages);
+    expect(selection.selectedPackage.id).toBe('pkg-pro-60');
+    const runWithoutPackage = () => {
+      hookHarness.beginRender();
+      const result = useBookingSelection({
+        searchParams: new URLSearchParams(),
+        intent: BASE_INTENT,
+        localizedPackages: relocalizedPackages,
+        localizedAddons: FLIGHT_ADDONS,
+      });
+      hookHarness.flushChangedEffects();
+      return result;
+    };
+    runWithoutPackage();
+    selection = runWithoutPackage();
+    expect(selection.selectedPackage.id).toBe('pkg-captain-60');
   });
 
   it.each([
@@ -279,6 +303,89 @@ describe('useBookingSelection ?package= sync on language switch', () => {
       expect(ensureDraft).not.toHaveBeenCalled();
       expect(v.voucherError.length).toBeGreaterThan(0);
     }
+
+    // 4. #2: Daytime Special 45m (`pkg-promo-45`) disables promo coupons while keeping Gift Cards allowed
+    hookHarness.reset();
+    hookHarness.active = true;
+    v = renderVoucher({ activePackageId: 'pkg-promo-45' });
+    v = renderVoucher({ activePackageId: 'pkg-promo-45' });
+    expect(v.birthdayCouponBlocked).toBe(true);
+    expect(v.wixCheckoutCodeKind).toBe('gift-card');
+    v.selectCodeKind('coupon');
+    v = renderVoucher({ activePackageId: 'pkg-promo-45' });
+    expect(v.wixCheckoutCodeKind).toBe('gift-card');
+    expect(v.voucherError).toBe(translations.en.booking.wixCouponNotEligible);
+    ensureDraft.mockClear();
+    await v.verifyVoucher('SDGC-60-PROMO451');
+    expect(ensureDraft).not.toHaveBeenCalled();
+
+    // 5. #1d: Entering a birthday-month DOB MUST NOT wipe a prefilled SDGC-* initialVoucherCode
+    hookHarness.reset();
+    hookHarness.active = true;
+    v = renderVoucher({ initialVoucherCode: 'SDGC-60-A7K3M9Q2', birthdayDiscountApplied: false });
+    expect(v.voucherCode).toBe('SDGC-60-A7K3M9Q2');
+    v = renderVoucher({ initialVoucherCode: 'SDGC-60-A7K3M9Q2', birthdayDiscountApplied: true });
+    v = renderVoucher({ initialVoucherCode: 'SDGC-60-A7K3M9Q2', birthdayDiscountApplied: true });
+    expect(v.voucherCode).toBe('SDGC-60-A7K3M9Q2');
+  });
+
+  it('#1: useBookingBirthday supports manual opt-out, SDGC-* auto-suppress, null pricing claim, and 7-locale BirthdayStatus controls', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const renderBday = (overrides: Partial<Parameters<typeof useBookingBirthday>[0]> = {}) => {
+      hookHarness.beginRender();
+      const res = useBookingBirthday({
+        packageId: 'pkg-captain-60',
+        flightDate: '2026-11-15',
+        subtotalIls: 690,
+        wixAuthoritative: false,
+        canUseWixNativeCheckout: false,
+        isWixSubscriptionRedemption: false,
+        ...overrides,
+      });
+      hookHarness.flushChangedEffects();
+      return res;
+    };
+
+    let bday = renderBday();
+    bday.setValue('1990-11-10');
+    bday = renderBday();
+    expect(bday.discountIls).toBeGreaterThan(0);
+    expect(bday.statusKind).toBe('banner');
+    expect(bday.state.birthday).toEqual({ month: 11, day: 10 });
+
+    // Manual opt-out suppresses discount while keeping DOB valid for age 10+ and returning null claim
+    bday.setBirthdayOptOut(true);
+    bday = renderBday();
+    expect(bday.discountIls).toBe(0);
+    expect(bday.state.status).toBe('valid');
+    expect(bday.state.applied).toBe(false);
+    expect(bday.state.birthday).toEqual({ month: 11, day: 10 });
+    expect(bday.statusKind).toBe('opted_out');
+    expect(bday.suppressedByGiftCert).toBe(false);
+    await expect(bday.createWixBirthdayPricingClaim({ email: 'a@b.com', phone: '0501234567' })).resolves.toBeNull();
+
+    // BirthdayStatus renders re-enable button when manually opted out, and omits it when auto-suppressed by SDGC-*
+    const optedOutHtml = renderToStaticMarkup(React.createElement(BirthdayStatus, { id: 'b-st', birthday: bday }));
+    expect(optedOutHtml).toContain('data-birthday-opted-out');
+    expect(optedOutHtml).toContain('data-birthday-reenable');
+    expect(optedOutHtml).not.toMatch(/\bwix\b/i);
+
+    bday.setBirthdayOptOut(false);
+    bday = renderBday();
+    expect(bday.discountIls).toBeGreaterThan(0);
+    const bannerHtml = renderToStaticMarkup(React.createElement(BirthdayStatus, { id: 'b-st', birthday: bday }));
+    expect(bannerHtml).toContain('data-birthday-opt-out');
+
+    // Auto-suppress on SDGC-* Flight Gift Certificate
+    bday = renderBday({ suppressDiscount: true });
+    expect(bday.discountIls).toBe(0);
+    expect(bday.statusKind).toBe('opted_out');
+    expect(bday.suppressedByGiftCert).toBe(true);
+    const suppressedHtml = renderToStaticMarkup(React.createElement(BirthdayStatus, { id: 'b-st', birthday: bday }));
+    expect(suppressedHtml).toContain('data-birthday-opted-out');
+    expect(suppressedHtml).not.toContain('data-birthday-reenable');
+    bday.setValue('');
   });
 });
 

@@ -6,6 +6,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
+import { isGiftCertificateCode } from '@/lib/catalog/gift-voucher-packages';
 import { isMissionAddonCapReached } from '@/lib/scheduler/mission-upgrade-promo';
 import {
   STEP_ADDONS, STEP_DATE_SLOT, STEP_PILOT,
@@ -43,6 +44,12 @@ function BookContent() {
   }, []);
 
   const intent = useBookingUrlIntent(searchParams);
+  const [hasGiftCertificateCode, setHasGiftCertificateCode] = useState(() =>
+    isGiftCertificateCode(intent.initialVoucherCode)
+  );
+  const prevInitialCodeRef = useRef(intent.initialVoucherCode);
+  const isIncomingGiftCert =
+    intent.initialVoucherCode !== prevInitialCodeRef.current && isGiftCertificateCode(intent.initialVoucherCode);
   const selection = useBookingSelection({ searchParams, intent, localizedPackages, localizedAddons });
   const { activePackage, isNoiseFreeBooking, isWixSubscriptionRedemption, selectedAddons } = selection;
   const pilot = usePilotDetails();
@@ -86,6 +93,7 @@ function BookContent() {
     selectedAddonIds: wixPaidAddonIds,
     pilotEmail: pilot.pilotEmail,
     pilotPhone: pilot.pilotPhone,
+    suppressBirthdayDiscount: hasGiftCertificateCode || isIncomingGiftCert,
   });
   const { wixDraft, voucher, manifest, displayManifest, displayTotalAmount } = useBookingPricing({
     manifestInput,
@@ -104,6 +112,12 @@ function BookContent() {
   useEffect(() => {
     setHasCouponApplied(voucher.isCouponApplied);
   }, [voucher.isCouponApplied]);
+  useEffect(() => {
+    prevInitialCodeRef.current = intent.initialVoucherCode;
+    setHasGiftCertificateCode(
+      isGiftCertificateCode(voucher.voucherCode) || isGiftCertificateCode(voucher.appliedCouponCode ?? '')
+    );
+  }, [intent.initialVoucherCode, voucher.voucherCode, voucher.appliedCouponCode]);
   const checkout = useBookingCheckout({
     activePackage,
     selectedDate,

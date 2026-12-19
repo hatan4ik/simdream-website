@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getApplicationOrigin } from '@/lib/config/server-env';
 import { findSubscriptionPassMeta, type SubscriptionPassId } from '@/lib/data/subscription-passes-meta';
 import { readJsonBody, readTextBody } from '@/lib/http/read-json-body';
@@ -25,7 +26,7 @@ function resolveSubscriptionBaseUrl(req: NextRequest): string {
     } catch {
       // Unparseable request URL falls back to the canonical site origin.
     }
-    return 'https://simdream.co.il';
+    return FACILITY_INFO.primaryDomain;
   }
 }
 const SUBSCRIPTION_CHECKOUT_MAX_BODY_BYTES = 16 * 1024;

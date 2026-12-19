@@ -622,12 +622,12 @@ describe('/api/subscriptions/checkout API Route', () => {
     );
 
     const evilRes = await callProd('https://evil.example/api/subscriptions/checkout', { host: 'evil.example', origin: 'https://evil.example' });
-    expect(((await evilRes.json()) as { checkoutUrl: string }).checkoutUrl).toMatch(/^https:\/\/simdream\.co\.il\/en\/contact\?/);
+    expect(((await evilRes.json()) as { checkoutUrl: string }).checkoutUrl).toMatch(/^https:\/\/www\.simdream\.co\.il\/en\/contact\?/);
 
     const xfhRes = await callProd(BASE_URL, { 'x-forwarded-host': 'evil.attacker.wix-site-host.com' });
     expect(xfhRes.status).toBe(200);
     const xfhBody = (await xfhRes.json()) as { checkoutUrl: string };
-    expect(xfhBody.checkoutUrl).toMatch(/^https:\/\/simdream\.co\.il\//);
+    expect(xfhBody.checkoutUrl).toMatch(/^https:\/\/www\.simdream\.co\.il\//);
     expect(xfhBody.checkoutUrl).not.toContain('evil.attacker');
   });
 });

@@ -301,7 +301,6 @@ describe('GET /api/loyalty/account & GET /api/offers/capabilities', () => {
         { id: 'lc-1', code: 'WIX-VCH-1', amountIls: 200, scope: 'flight', status: 'ACTIVE' },
       ],
       giftCards: [{ id: 'gc-acc-1', codeSuffix: '4455', initialValueIls: 200, balanceIls: 200, recipientEmail: 'friend@test.io', recipientName: 'Dana', disabled: false }],
-      nextGiftCardEligibleAt: null,
     });
 
     // Fix #11: giftCards & giftCertificates MUST start concurrently with resolveMemberCrewClubSnapshot (never blocked behind snapshot)
@@ -326,7 +325,7 @@ describe('GET /api/loyalty/account & GET /api/offers/capabilities', () => {
 
     await resetLoyaltyTestCachesDynamic();
     mountMemberLoyalty({ fallback: () => jsonResponse({ error: 'sub-service down' }, 500) }, { id: 'acc-v', balance: 300, earned: 500 });
-    expect(await getLoyalty('/api/loyalty/account?include=referral,vouchers')).toMatchObject({ status: 200, body: { vouchers: [], giftCards: [], nextGiftCardEligibleAt: null } });
+    expect(await getLoyalty('/api/loyalty/account?include=referral,vouchers')).toMatchObject({ status: 200, body: { vouchers: [], giftCards: [] } });
 
     muteConsoleError();
     createWixMockRouter({ fallback: () => jsonResponse({ error: 'down' }, 500), oauthToken: jsonResponse({ error: 'down' }, 500) });
@@ -801,6 +800,61 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     const nonOauth = wixGb.calls.map((c) => c.url).filter((u) => !u.endsWith('/oauth2/token'));
     expect(nonOauth).toHaveLength(3);
     expect(nonOauth.some((u) => u.includes('pricing-plans') || u.includes('extended-bookings'))).toBe(false);
+
+    // #13: guest-benefits bounds coupon query to 1 page of 20 items even when hasNext:true, and throttles per-target email/phone (6/10m) across IPs
+    await resetLoyaltyTestCachesDynamic();
+    const wixBounded = createWixMockRouter({
+      contactsQuery: [{ id: 'contact-bounded-1' }],
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-bounded-1', contactId: 'contact-bounded-1', balance: 0 }),
+      loyaltyCouponsQuery: {
+        loyaltyCoupons: [{ id: 'lc-b-1', status: 'APPLIED', createdDate: '2026-10-01T10:00:00Z', couponReference: { code: 'USED-1' } }],
+        pagingMetadata: { hasNext: true, cursors: { next: 'page-2-cursor' } },
+      },
+    });
+    const boundedRes = await postLoyalty('/api/loyalty/guest-benefits', { email: 'bounded@pilots.test' }, { 'x-forwarded-for': '198.51.100.1' });
+    expect(boundedRes).toMatchObject({ status: 200, body: { hasBenefits: false, benefitKinds: [] } });
+    const couponQueries = wixBounded.bodiesFor<{ query: { cursorPaging: { limit: number } } }>('/loyalty-coupons/v1/coupons/query');
+    expect(couponQueries).toHaveLength(1);
+    expect(couponQueries[0]?.query.cursorPaging.limit).toBe(20);
+
+    for (let i = 2; i <= 6; i += 1) {
+      expect((await postLoyalty('/api/loyalty/guest-benefits', { email: 'BOUNDED@pilots.test' }, { 'x-forwarded-for': `198.51.100.${i}` })).status).toBe(200);
+    }
+    expect((await postLoyalty('/api/loyalty/guest-benefits', { email: 'bounded@pilots.test' }, { 'x-forwarded-for': '198.51.100.7' })).status).toBe(429);
+
+    for (let i = 10; i < 16; i += 1) {
+      expect((await postLoyalty('/api/loyalty/guest-benefits', { phone: i % 2 === 0 ? '052-777-8899' : '+972527778899' }, { 'x-forwarded-for': `198.51.100.${i}` })).status).toBe(200);
+    }
+    expect((await postLoyalty('/api/loyalty/guest-benefits', { phone: '0527778899' }, { 'x-forwarded-for': '198.51.100.16' })).status).toBe(429);
+
+    // #10: referral/claim rejects honeypot (400 with 0 Wix calls) and throttles per-code (15/24h) across IPs
+    await loadLoyaltyApp({ WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET });
+    const honeyFetch = vi.fn();
+    vi.stubGlobal('fetch', honeyFetch);
+    const honeyRes = await postLoyalty(
+      '/api/loyalty/referral/claim',
+      { referralCode: 'CREW-REF-abc', friendEmail: 'bot@example.com', friendPhone: '052-111-2233', follow_up_note: 'spam-bot' },
+      { 'x-forwarded-for': '198.51.100.50' }
+    );
+    expect(honeyRes.status).toBe(400);
+    expect(honeyFetch).not.toHaveBeenCalled();
+
+    createWixMockRouter({ contactById: jsonResponse({}, 404) });
+    const perCodeRef = await issueWingmanReferralCode({ contactId: 'contact-per-code-cap', memberId: 'mem-per-code', secret: REFERRAL_SECRET });
+    for (let i = 0; i < 15; i += 1) {
+      expect((await postLoyalty(
+        '/api/loyalty/referral/claim',
+        { referralCode: perCodeRef, friendEmail: `friend${i}@example.com`, friendPhone: `052-100-00${String(i).padStart(2, '0')}` },
+        { 'x-forwarded-for': `198.51.100.${60 + i}` }
+      )).status).toBe(400);
+    }
+    const perCodeBlocked = await postLoyalty(
+      '/api/loyalty/referral/claim',
+      { referralCode: perCodeRef, friendEmail: 'friend16@example.com', friendPhone: '052-100-0099' },
+      { 'x-forwarded-for': '198.51.100.99' }
+    );
+    expect(perCodeBlocked.status).toBe(429);
+    expect(perCodeBlocked.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
   });
 });
 

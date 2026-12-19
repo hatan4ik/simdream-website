@@ -1,10 +1,19 @@
 import 'server-only';
 
+import { z } from 'zod';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { listWixGiftCardsByEmail } from './gift-cards-v1';
 import { searchUsedWingmanPaidOrders, type WixReferralOrder } from './loyalty-referral-wix';
-import { getManagedWixAppAuthEpoch } from './managed-app-auth';
-import { queryPromoLedgerItems } from './promo-traceability-ledger';
+import { fetchManagedWixJson, getManagedWixAppAuthEpoch, WixUpstreamError } from './managed-app-auth';
+import { queryPromoLedgerItems, queryPromoLedgerItemsPaginated } from './promo-traceability-ledger';
+
+const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
+const pendingWingmanCouponsSchema = z.object({
+  coupons: z.array(z.object({
+    numberOfUsages: z.number().optional(), expired: z.boolean().nullable().optional(),
+    specification: z.object({ active: z.boolean().nullable().optional(), expirationTime: z.union([z.number(), z.string()]).nullable().optional() }).loose().optional(),
+  }).loose()).default([]),
+}).loose();
 
 const WINGMAN_GC_ORDER_TAG_RE = /\[wingman-gc:([^\]\s]+)\]/i;
 const WINGMAN_GC_REF_TAG_RE = /\[ref:([^\]\s]+)\]/i;
@@ -18,6 +27,7 @@ interface WingmanPayoutIndex {
   issuedOrderIds: Set<string>;
   annualKeysByRefLower: Map<string, Set<string>>;
   disabledGiftCardIds: Set<string>;
+  ledgerPayoutsByGiftCardId: Map<string, Array<{ orderId?: string; refKeyLower?: string; payoutKey?: string }>>;
 }
 
 export type WingmanGiftCardLike = Awaited<ReturnType<typeof listWixGiftCardsByEmail>>[number];
@@ -61,6 +71,7 @@ export function createWingmanPayoutIndex(): WingmanPayoutIndex {
     issuedOrderIds: new Set<string>(),
     annualKeysByRefLower: new Map<string, Set<string>>(),
     disabledGiftCardIds: new Set<string>(),
+    ledgerPayoutsByGiftCardId: new Map(),
   };
 }
 
@@ -71,6 +82,7 @@ export function recordIssuedWingmanPayout(
 ): void {
   index.issuedOrderIds.add(orderId);
   addAnnualKey(index, refKeyLower, orderId);
+  wingmanReferrerPayoutsCache.deleteWhere((key) => key.startsWith(`${refKeyLower}|`));
 }
 
 function addAnnualKey(index: WingmanPayoutIndex, refKeyLower: string, payoutKey: string): void {
@@ -103,7 +115,24 @@ function indexWingmanGiftCardEntities(
     const orderId = WINGMAN_GC_ORDER_TAG_RE.exec(msg)?.[1]?.trim();
     const refId = WINGMAN_GC_REF_TAG_RE.exec(msg)?.[1]?.trim();
     if (card.disabledDate) {
-      if (id) index.disabledGiftCardIds.add(id);
+      if (id) {
+        index.disabledGiftCardIds.add(id);
+        const linked = index.ledgerPayoutsByGiftCardId.get(id);
+        if (linked) {
+          for (const entry of linked) {
+            if (entry.orderId) index.issuedOrderIds.delete(entry.orderId);
+            if (entry.refKeyLower) {
+              const linkedSet = index.annualKeysByRefLower.get(entry.refKeyLower);
+              if (linkedSet) {
+                if (entry.orderId) linkedSet.delete(entry.orderId);
+                if (entry.payoutKey) linkedSet.delete(entry.payoutKey);
+                linkedSet.delete(id);
+              }
+            }
+          }
+          index.ledgerPayoutsByGiftCardId.delete(id);
+        }
+      }
       if (orderId) index.issuedOrderIds.delete(orderId);
       if (refId) {
         const refSet = index.annualKeysByRefLower.get(refId.toLowerCase());
@@ -135,13 +164,31 @@ export function indexWingmanLedgerRows(
     const orderId = typeof row.data.orderId === 'string' ? row.data.orderId.trim() : '';
     if (orderId) index.issuedOrderIds.add(orderId);
     const refId = typeof row.data.referrerContactId === 'string' ? row.data.referrerContactId.trim() : '';
-    if (!refId) continue;
-    const settledMs = [row.data.settledAt, row.data.claimedAt, row.data._createdDate]
-      .map(extractIsoDateMs)
-      .find((ms) => Number.isFinite(ms));
-    if (settledMs !== undefined && new Date(settledMs).getUTCFullYear() === currentYear) {
-      const payoutKey = orderId || payoutGiftCardId || row.id;
-      if (payoutKey) addAnnualKey(index, refId.toLowerCase(), payoutKey);
+    const refKeyLower = refId ? refId.toLowerCase() : '';
+    let addedPayoutKey: string | undefined;
+    if (refKeyLower) {
+      const settledMs = [row.data.settledAt, row.data.claimedAt, row.data._createdDate]
+        .map(extractIsoDateMs)
+        .find((ms) => Number.isFinite(ms));
+      if (settledMs !== undefined && new Date(settledMs).getUTCFullYear() === currentYear) {
+        const payoutKey = orderId || payoutGiftCardId || row.id;
+        if (payoutKey) {
+          addAnnualKey(index, refKeyLower, payoutKey);
+          addedPayoutKey = payoutKey;
+        }
+      }
+    }
+    if (payoutGiftCardId) {
+      let linked = index.ledgerPayoutsByGiftCardId.get(payoutGiftCardId);
+      if (!linked) {
+        linked = [];
+        index.ledgerPayoutsByGiftCardId.set(payoutGiftCardId, linked);
+      }
+      linked.push({
+        ...(orderId ? { orderId } : {}),
+        ...(refKeyLower ? { refKeyLower } : {}),
+        ...(addedPayoutKey ? { payoutKey: addedPayoutKey } : {}),
+      });
     }
   }
 }
@@ -198,7 +245,8 @@ export async function fetchReferrerWingmanPayoutsCached(input: {
   strict: boolean;
   onError?: (status: number, message: string) => Error;
 }): Promise<{ issuedOrderIds: Set<string>; annualCount: number }> {
-  const cacheKey = `${input.referrerContactId.toLowerCase()}|${input.currentYear}`;
+  const normalizedEmails = [...new Set((input.emails ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean))].sort();
+  const cacheKey = `${input.referrerContactId.toLowerCase()}|${input.currentYear}|${normalizedEmails.join(',')}`;
   if (input.strict) {
     return wingmanReferrerPayoutsCache.getOrLoad(cacheKey, async () => {
       const res = await loadReferrerWingmanPayouts(input);
@@ -240,21 +288,49 @@ export async function mergeReferrerEmailGiftCards(input: {
 export async function loadBatchWingmanLedgerPayouts(input: {
   referrerContactIds: readonly string[];
   strict?: boolean;
+  deadlineAtMs?: number;
 }): Promise<WingmanLedgerRow[]> {
   const uniqueIds = [...new Set(input.referrerContactIds.map((id) => id.trim()).filter(Boolean))];
   if (uniqueIds.length === 0) return [];
   const rows: WingmanLedgerRow[] = [];
   for (let i = 0; i < uniqueIds.length; i += LEDGER_REFERRER_BATCH_SIZE) {
+    if (input.deadlineAtMs !== undefined && input.deadlineAtMs - Date.now() <= 0) {
+      if (input.strict) throw new WixUpstreamError('Promo ledger batch query exceeded the total read deadline.', 504);
+      break;
+    }
     const batch = uniqueIds.slice(i, i + LEDGER_REFERRER_BATCH_SIZE);
     const filter = {
       instrumentKind: { $eq: 'WINGMAN_REFERRAL' },
       status: { $eq: 'PAYOUT_SENT' },
       referrerContactId: batch.length === 1 ? { $eq: batch[0] } : { $in: batch },
     };
-    const batchRows = await queryPromoLedgerItems(filter, LEDGER_REFERRER_QUERY_LIMIT, {
+    const batchRows = await queryPromoLedgerItemsPaginated(filter, {
+      limit: LEDGER_REFERRER_QUERY_LIMIT,
+      maxPages: 10,
       strict: input.strict === true,
+      deadlineAtMs: input.deadlineAtMs,
     });
     rows.push(...batchRows);
   }
   return rows;
+}
+
+/** Counts active, unredeemed Wingman coupons issued for one referrer inside the lookback window. */
+export async function countPendingWingmanCouponsForReferrer(
+  couponName: string, sinceMs: number, nowMs: number, onError: (status: number, message: string) => Error
+): Promise<number> {
+  const filter = JSON.stringify({ 'specification.name': { $eq: couponName }, dateCreated: { $gte: sinceMs } });
+  const parsed = await fetchManagedWixJson(WIX_COUPONS_QUERY_URL, {
+    method: 'POST', body: { query: { filter, paging: { limit: 100 } } },
+    readOnly: true, onError, operation: 'Wix Coupons query', parse: pendingWingmanCouponsSchema,
+  });
+  let count = 0;
+  for (const c of parsed.coupons) {
+    if (c.expired === true || c.specification?.active === false || (typeof c.numberOfUsages === 'number' && c.numberOfUsages > 0)) continue;
+    const rawExp = c.specification?.expirationTime;
+    const expNum = typeof rawExp === 'number' ? rawExp : typeof rawExp === 'string' && rawExp.trim() ? Number(rawExp) : NaN;
+    if (Number.isFinite(expNum) && (expNum < 1e12 ? expNum * 1000 : expNum) <= nowMs) continue;
+    count += 1;
+  }
+  return count;
 }
