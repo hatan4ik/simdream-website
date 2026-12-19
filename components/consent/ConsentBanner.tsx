@@ -69,13 +69,13 @@ export function ConsentBanner({
           (tests/usability/cookie-consent.spec.ts). The choice banner has a title and three
           buttons, which would squeeze the text to a narrow column in one row, so it stays stacked. */}
       <div
-        className={`pointer-events-auto mx-auto max-w-4xl rounded-2xl border border-slate-700 bg-slate-900 p-3.5 text-start shadow-2xl sm:p-5 ${
+        className={`pointer-events-auto mx-auto max-w-4xl rounded-2xl border border-slate-700 bg-slate-900 p-2.5 text-start shadow-2xl sm:p-5 ${
           mode === 'notice' ? 'lg:flex lg:max-w-7xl lg:items-center lg:gap-4 lg:px-5 lg:py-2.5' : ''
         }`}
       >
         <div className={mode === 'notice' ? 'lg:min-w-0 lg:flex-1' : undefined}>
           {mode === 'choice' && <p className="mb-1 text-sm font-semibold text-white">{copy.choiceTitle}</p>}
-          <p className={`text-[13px] leading-snug text-slate-300 sm:text-sm sm:leading-relaxed ${mode === 'notice' ? 'lg:leading-snug' : ''}`}>
+          <p className={`text-xs leading-snug text-slate-300 sm:text-sm sm:leading-relaxed ${mode === 'notice' ? 'lg:leading-snug' : ''}`}>
             {mode === 'choice' ? copy.choiceBody : copy.noticeBody}
           </p>
         </div>
@@ -84,7 +84,7 @@ export function ConsentBanner({
         <div
           className={
             mode === 'notice'
-              ? 'mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 lg:mt-0 lg:shrink-0 lg:flex-nowrap'
+              ? 'mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 lg:mt-0 lg:shrink-0 lg:flex-nowrap'
               : 'mt-2.5 grid grid-cols-2 items-stretch gap-2 sm:flex sm:flex-wrap sm:items-center'
           }
         >
@@ -93,7 +93,7 @@ export function ConsentBanner({
               <Button type="button" size="md" onClick={() => acknowledge()}>
                 {copy.gotIt}
               </Button>
-              <button type="button" onClick={openConsentSettings} className={`${textLink} min-h-11 px-2 text-sm`}>
+              <button type="button" onClick={openConsentSettings} className={`${textLink} min-h-11 px-1.5 sm:px-2 text-xs sm:text-sm`}>
                 {settingsLabel}
               </button>
             </>
@@ -110,7 +110,7 @@ export function ConsentBanner({
               </Button>
             </>
           )}
-          <Link href={localHref('/privacy-policy')} className={`${textLink} inline-flex min-h-11 items-center px-2 text-sm`}>
+          <Link href={localHref('/privacy-policy')} className={`${textLink} inline-flex min-h-11 items-center px-1.5 sm:px-2 text-xs sm:text-sm`}>
             {copy.privacyPolicy}
           </Link>
         </div>

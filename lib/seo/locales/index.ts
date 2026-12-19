@@ -109,4 +109,5 @@ export const OG_IMAGE_BY_PAGE: Record<SeoPageKey, OgImageSpec> = {
   contact: COCKPIT_ALPINE_IMAGE,
   rules: COCKPIT_ALPINE_IMAGE,
   privacy: COCKPIT_ALPINE_IMAGE,
+  accessibility: COCKPIT_ALPINE_IMAGE,
 };

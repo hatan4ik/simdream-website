@@ -2,13 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Plane,
-  ShieldCheck,
-} from 'lucide-react';
+import { Calendar, CalendarPlus, CheckCircle2, Clock, Plane, RotateCcw, ShieldCheck } from 'lucide-react';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -20,6 +14,7 @@ import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import { getLocalizedDateFormatter } from '@/lib/i18n/calendar-presentation';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { DASHBOARD_VOUCHERS_COPY_HE } from '@/lib/loyalty/dashboard-vouchers-he';
+import { CALENDAR_ACTION_COPY, downloadFlightBookingIcs } from '@/lib/booking/calendar-ics';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import {
@@ -218,25 +213,51 @@ export function DashboardView() {
     return <Card className="p-10 text-center text-sm text-slate-400">{copy.loadingFlightDeck}</Card>;
   }
 
-  const renderBooking = (booking: Booking) => (
-    <article
-      key={booking.id}
-      className="p-4 sm:p-5 rounded-xl border border-slate-800 bg-slate-900/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sd-card-lift"
-    >
-      <div className="space-y-1.5 min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={bookingStatusVariant(booking)}>{copy.status[bookingStatusKey(booking)]}</Badge>
-          <span className="text-xs font-mono text-sky-400 font-bold" dir="ltr">{booking.bookingReference}</span>
+  const actionCopy = CALENDAR_ACTION_COPY[language] ?? CALENDAR_ACTION_COPY.he;
+
+  const renderBooking = (booking: Booking, showUpcomingActions = false) => {
+    const resolvedTitle = packageTitles.get(booking.packageId) ?? booking.packageTitle;
+    const refundParams = new URLSearchParams({ ref: booking.bookingReference, intent: 'reschedule', date: booking.bookingDate, time: booking.startTime });
+    const handleAddCalendar = () => downloadFlightBookingIcs({ date: booking.bookingDate, startTime: booking.startTime, durationMinutes: booking.durationMinutes, title: resolvedTitle, bookingReference: booking.bookingReference });
+    return (
+      <article
+        key={booking.id}
+        className="p-4 sm:p-5 rounded-xl border border-slate-800 bg-slate-900/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sd-card-lift"
+      >
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={bookingStatusVariant(booking)}>{copy.status[bookingStatusKey(booking)]}</Badge>
+            <span className="text-xs font-mono text-sky-400 font-bold" dir="ltr">{booking.bookingReference}</span>
+          </div>
+          <h3 className="text-base font-bold text-white">{resolvedTitle}</h3>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 tabular-nums">
+            <span>{formatMissionDate(booking.bookingDate, language)}</span>
+            <span className="font-mono" dir="ltr">{booking.startTime}–{booking.endTime} {israelTimeZoneLabel(booking.bookingDate)}</span>
+            <span>{copy.durationMinutes.replace('{minutes}', String(booking.durationMinutes))}</span>
+          </div>
         </div>
-        <h3 className="text-base font-bold text-white">{packageTitles.get(booking.packageId) ?? booking.packageTitle}</h3>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 tabular-nums">
-          <span>{formatMissionDate(booking.bookingDate, language)}</span>
-          <span className="font-mono" dir="ltr">{booking.startTime}–{booking.endTime} {israelTimeZoneLabel(booking.bookingDate)}</span>
-          <span>{copy.durationMinutes.replace('{minutes}', String(booking.durationMinutes))}</span>
-        </div>
-      </div>
-    </article>
-  );
+        {showUpcomingActions && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleAddCalendar}
+              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition-colors cursor-pointer"
+            >
+              <CalendarPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{actionCopy.addToCalendar}</span>
+            </button>
+            <Link
+              href={localHref(`/refund?${refundParams.toString()}`)}
+              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:text-sky-400 hover:border-sky-500/40 transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{actionCopy.rescheduleOrCancel}</span>
+            </Link>
+          </div>
+        )}
+      </article>
+    );
+  };
 
   const displayName = user.fullName || copy.defaultPilotName;
   const visibleUpcoming = showAllUpcoming ? upcomingBookings : upcomingBookings.slice(0, INITIAL_VISIBLE_BOOKINGS);
@@ -302,7 +323,7 @@ export function DashboardView() {
           </Card>
         ) : (
           <div className="space-y-3">
-            {visibleUpcoming.map(renderBooking)}
+            {visibleUpcoming.map((booking) => renderBooking(booking, true))}
             {upcomingBookings.length > INITIAL_VISIBLE_BOOKINGS && (
               <div className="pt-1">
                 <Button type="button" variant="outline" size="sm" onClick={() => setShowAllUpcoming((prev) => !prev)}>
@@ -335,7 +356,7 @@ export function DashboardView() {
           <Card className="p-6 text-center text-sm text-slate-400">{copy.noHistory}</Card>
         ) : (
           <div className="space-y-3">
-            {visibleHistory.map(renderBooking)}
+            {visibleHistory.map((booking) => renderBooking(booking, false))}
             {historyBookings.length > INITIAL_VISIBLE_BOOKINGS && (
               <div className="pt-1">
                 <Button type="button" variant="outline" size="sm" onClick={() => setShowAllHistory((prev) => !prev)}>

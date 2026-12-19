@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MapPin, Phone, Mail, Clock, ChevronDown, FileText, ShieldCheck, ArrowRight, RotateCcw } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, ChevronDown, FileText, ShieldCheck, ArrowRight, RotateCcw, Accessibility } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { BidiText } from '@/components/ui/BidiText';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
@@ -16,6 +16,7 @@ import { SOCIAL_CHANNELS } from './social-channels';
 import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
 import { ConsentSettingsLink } from '@/components/consent';
+import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-copy';
 import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
 
 const COMPANY_REG_LABELS: Record<Language, string> = {
@@ -194,6 +195,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href={localHref('/accessibility')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
+                  <Accessibility className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+                  <span>{ACCESSIBILITY_FOOTER_LABEL[language] ?? ACCESSIBILITY_FOOTER_LABEL.en}</span>
+                </Link>
+              </li>
+              <li>
                 <Link href={localHref('/refund')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
                   <RotateCcw className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
                   <span>{t.footer.cancelTransaction}</span>
@@ -322,6 +329,9 @@ export function Footer() {
             </Link>
             <Link href={localHref('/privacy-policy')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
               {t.footer.privacyPolicy}
+            </Link>
+            <Link href={localHref('/accessibility')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
+              {ACCESSIBILITY_FOOTER_LABEL[language] ?? ACCESSIBILITY_FOOTER_LABEL.en}
             </Link>
             <Link href={localHref('/refund')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
               {t.footer.cancelTransaction}

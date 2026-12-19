@@ -166,6 +166,7 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - [Contact, Map and Arrival Calculator](https://www.simdream.co.il/contact)
 - [Facility Rules and Terms (תקנון)](https://www.simdream.co.il/rules)
 - [Privacy and Cookie Policy (מדיניות פרטיות)](https://www.simdream.co.il/privacy-policy)
+- [Accessibility Statement (הצהרת נגישות)](https://www.simdream.co.il/accessibility)
 
 ## Blog Articles (Hebrew — Canonical Short URLs)
 The Flight Deck Journal publishes articles on airline screening preparation, cockpit skills, fear of flying, gifts and aviation knowledge. Multilingual editions are served at `/post/<lang>/<short-slug>` (`en`, `ru`, `fr`, `es`, `ar`, `de`) with `he` as `x-default`.

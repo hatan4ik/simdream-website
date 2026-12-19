@@ -29,7 +29,7 @@ export function BookingViewSwitcher({ mode, onChange }: BookingViewSwitcherProps
           data-testid="booking-mode-express"
           aria-pressed={mode === 'storefront'}
           onClick={() => onChange('storefront')}
-          className={`flex min-h-[40px] px-3 sm:px-3.5 py-2 rounded-lg text-xs font-medium transition-colors items-center justify-center gap-1.5 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+          className={`flex min-h-[44px] px-3 sm:px-3.5 py-2 rounded-lg text-xs font-medium transition-colors items-center justify-center gap-1.5 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
             mode === 'storefront'
               ? 'bg-sky-500 text-slate-950 font-semibold'
               : 'text-slate-400 hover:text-white'

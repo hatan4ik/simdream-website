@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Award, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Award, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { BidiText } from '@/components/ui/BidiText';
 import { buttonClassName } from '@/components/ui/Button';
 import { HomeHeroSpotlight } from '@/components/home/HomeHeroSpotlight';
@@ -15,6 +15,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { HERO_MICRO_TRUST, HERO_TRUST_RATING } from '@/lib/trust/micro-trust-copy';
 
 interface HomeHeroProps {
   initialLanguage?: Language;
@@ -27,8 +28,9 @@ export function HomeHero({
   initialHeroSpotlightCopy,
   initialHomeReadoutsCopy,
 }: HomeHeroProps) {
-  const { t, isRTL } = useLanguage();
+  const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
+  const trustCopy = HERO_MICRO_TRUST[language] ?? HERO_MICRO_TRUST.he;
   const crewClub = useNamespaceCopy(
     'home-readouts',
     initialHomeReadoutsCopy ? (initialLanguage ?? 'he') : 'he',
@@ -90,6 +92,26 @@ export function HomeHero({
               {t.hero.cockpitSpecs}
             </Link>
           </div>
+
+          {/* Decision-point micro-trust strip (rating synced from Google Places weekly CI) */}
+          <ul
+            data-testid="hero-micro-trust"
+            className="flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1 text-xs text-slate-300"
+          >
+            <li className="inline-flex items-center gap-1 font-medium text-slate-200">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400 shrink-0" aria-hidden="true" />
+              <bdi dir="ltr" className="font-mono tabular-nums">
+                {HERO_TRUST_RATING.score} ({HERO_TRUST_RATING.count})
+              </bdi>
+              <span className="text-slate-400">{trustCopy.googleLabel}</span>
+            </li>
+            <li aria-hidden="true" className="text-slate-500">·</li>
+            <li>{trustCopy.captain}</li>
+            <li aria-hidden="true" className="text-slate-500">·</li>
+            <li>{trustCopy.jumpseats}</li>
+            <li aria-hidden="true" className="text-slate-500">·</li>
+            <li>{trustCopy.noExperience}</li>
+          </ul>
 
           {/* Compact Crew Club hero callout */}
           <Link

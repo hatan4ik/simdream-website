@@ -42,7 +42,7 @@ export interface VoucherTierOption {
  * design, so the quick-select chips, the card colours and the credit shown are one choice.
  */
 export const GIFT_CARD_PRESETS = GIFT_CARD_DESIGNS.map((design) => design.amountIls);
-const DEFAULT_GIFT_CARD_AMOUNT = 100;
+const DEFAULT_GIFT_CARD_AMOUNT = 200;
 export const POPULAR_GIFT_CARD_AMOUNT = 200;
 const INITIAL_GIFT_CARD_DESIGN_ID =
   giftCardDesignForAmount(DEFAULT_GIFT_CARD_AMOUNT)?.id ?? DEFAULT_GIFT_CARD_DESIGN_ID;

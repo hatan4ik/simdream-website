@@ -40,6 +40,7 @@ export const PAGE_SEO_PATHS: Record<SeoPageKey, string> = {
   contact: '/contact',
   rules: '/rules',
   privacy: '/privacy-policy',
+  accessibility: '/accessibility',
 };
 
 const COMMON_GEO_AND_BUSINESS_META: Record<string, string> = {

@@ -181,4 +181,13 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
       'politique de confidentialité Sim Dream',
     ],
   },
+  accessibility: {
+    title: 'Déclaration d’accessibilité | SimDream',
+    description:
+      `Déclaration d’accessibilité de ${F.legalNameEn} (N° d’enregistrement ${F.regNumber}) : conformité web WCAG 2.1 AA / IS 5568, accès physique au centre au ${F.streetEn}, Tel-Aviv, contact ${F.phoneDisplay}.`,
+    keywords: [
+      ...COMMON_FR_KEYWORDS,
+      'accessibilité SimDream Tel-Aviv',
+    ],
+  },
 };

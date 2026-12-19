@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { isGiftCertificateCode } from '@/lib/catalog/gift-voucher-packages';
 import { WixBookingCheckoutClientError } from '@/lib/wix/booking-checkout-client';
 import { clearUnauthorizedWixSession } from '@/lib/wix/member-client-config';
+import { savePendingFlightCalendar } from '@/lib/booking/calendar-ics';
 import {
   appendWixMissionSummaryToNote,
   findBookingBlocker,
@@ -157,6 +158,12 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
         if (selectedAddons.length > 0 || voucher.voucherDiscount > 0) {
           throw new Error(wixSubscriptionCopy.description);
         }
+        savePendingFlightCalendar({
+          date: selectedDate,
+          startTime: selectedSlot.startTime,
+          durationMinutes: activePackage.durationMinutes,
+          title: activePackage.title,
+        });
         await startWixSubscriptionCheckout({
           packageId: activePackage.id,
           bookingDate: selectedDate,
@@ -230,6 +237,14 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           adventureSummary
         );
         if (note) await recordNoteOnWixDraft(draft, note, copy.paymentStartFailed);
+        savePendingFlightCalendar({
+          date: selectedDate,
+          startTime: selectedSlot.startTime,
+          durationMinutes: upgradePromo?.isPromoActive
+            ? upgradePromo.effectiveDurationMinutes
+            : activePackage.durationMinutes,
+          title: activePackage.title,
+        });
         window.location.assign(await getWixCheckoutUrl(draft, language));
         return;
       }

@@ -31,9 +31,7 @@ export function HomeFeaturedPackages({
     initialWorldTrioModalCopy && (!initialLanguage || language === initialLanguage)
       ? initialWorldTrioModalCopy
       : undefined;
-  const featuredPackages = localizedPackages
-    .filter((pkg) => pkg.category === 'recreational')
-    .slice(0, 4);
+  const featuredPackages = localizedPackages.filter((pkg) => pkg.category === 'recreational');
 
   return (
     <section data-home-packages className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-aviation-darkest">
@@ -59,7 +57,7 @@ export function HomeFeaturedPackages({
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 xl:gap-5 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
           {featuredPackages.map((pkg) => {
             const isFlagship = Boolean(pkg.featured);
             return (

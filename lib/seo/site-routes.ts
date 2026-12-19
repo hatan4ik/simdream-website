@@ -45,6 +45,7 @@ export const PUBLIC_SITE_ROUTES: readonly PublicSiteRoute[] = [
   { path: '/contact', changeFrequency: 'weekly', priority: 0.85, labelEn: 'Contact, Map and Arrival Calculator' },
   { path: '/rules', changeFrequency: 'monthly', priority: 0.6, labelEn: 'Facility Rules and Terms (תקנון)' },
   { path: '/privacy-policy', changeFrequency: 'monthly', priority: 0.5, labelEn: 'Privacy and Cookie Policy (מדיניות פרטיות)' },
+  { path: '/accessibility', changeFrequency: 'monthly', priority: 0.5, labelEn: 'Accessibility Statement (הצהרת נגישות)' },
 ];
 
 /**

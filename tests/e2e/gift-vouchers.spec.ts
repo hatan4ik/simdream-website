@@ -149,7 +149,7 @@ test.describe('gift vouchers', () => {
     await expect(page.locator('[data-voucher-preview]')).toContainText('SDGC-120-PREVIEW');
     await expect(vouchers.submit()).toHaveText(ilsPattern(1200));
 
-    // Switch to Gift Card mode: swaps headings, hides package picker, defaults to ₪100 (Ivory), no custom amount.
+    // Switch to Gift Card mode: swaps headings, hides package picker, defaults to ₪200 (Moonlight / Most Popular), no custom amount.
     await vouchers.formatCard().click();
     await expect(valueTitle).toHaveCount(0);
     await expect(certificateDetails).toHaveCount(0);
@@ -162,13 +162,13 @@ test.describe('gift vouchers', () => {
 
     const presets = page.locator('[data-gift-card-presets]');
     const credit = page.locator('[data-gift-card-credit]');
-    await expect(presets.getByRole('button', { name: ilsPattern(100) })).toHaveAttribute('aria-pressed', 'true');
+    await expect(presets.getByRole('button', { name: ilsPattern(200) })).toHaveAttribute('aria-pressed', 'true');
     for (const amount of [50, 100, 200, 300, 500, 700, 1000]) {
       await expect(presets.getByRole('button', { name: ilsPattern(amount) })).toBeVisible();
     }
     await expect(presets.getByRole('button', { name: ilsPattern(250) })).toHaveCount(0);
     await expect(presets.getByRole('button', { name: ilsPattern(750) })).toHaveCount(0);
-    await expect(vouchers.submit()).toHaveText(ilsPattern(100));
+    await expect(vouchers.submit()).toHaveText(ilsPattern(200));
 
     // Clicking each colour swatch sets the credit, checkout total, and highlighted chip.
     for (const [colour, amount] of [

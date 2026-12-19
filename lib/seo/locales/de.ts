@@ -181,4 +181,13 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
       'Sim Dream Datenschutz',
     ],
   },
+  accessibility: {
+    title: 'Barrierefreiheitserklärung | SimDream',
+    description:
+      `Barrierefreiheitserklärung von ${F.legalNameEn} (Reg.-Nr. ${F.regNumber}): Web-Konformität WCAG 2.1 AA / IS 5568, Standortzugang in ${F.streetEn}, Tel Aviv, Kontakt ${F.phoneDisplay}.`,
+    keywords: [
+      ...COMMON_DE_KEYWORDS,
+      'Barrierefreiheit SimDream Tel Aviv',
+    ],
+  },
 };

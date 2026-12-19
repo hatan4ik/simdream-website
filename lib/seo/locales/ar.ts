@@ -183,4 +183,13 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
       'سياسة الخصوصية Sim Dream',
     ],
   },
+  accessibility: {
+    title: 'بيان إمكانية الوصول | SimDream',
+    description:
+      `بيان إمكانية الوصول لشركة ${F.legalNameEn} (رقم التسجيل ${F.regNumber}): التوافق الرقمي WCAG 2.1 AA / IS 5568 والوصول الفعلي للمركز في ${F.streetEn}، تل أبيب، هاتف ${F.phoneDisplay}.`,
+    keywords: [
+      ...COMMON_AR_KEYWORDS,
+      'إمكانية الوصول SimDream',
+    ],
+  },
 };

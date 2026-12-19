@@ -1,14 +1,20 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, ExternalLink, Loader2, MapPin, MessageCircle, Navigation, Phone } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, ExternalLink, Loader2, MapPin, MessageCircle, Navigation, Phone } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 import { GuestCrewClubPrompt } from '@/components/booking/GuestCrewClubPrompt';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import {
+  CALENDAR_ACTION_COPY,
+  downloadFlightBookingIcs,
+  readPendingFlightCalendar,
+  type FlightCalendarInviteInput,
+} from '@/lib/booking/calendar-ics';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/translations';
@@ -40,6 +46,37 @@ function BookingSuccessContent() {
   const { t, language } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const bookingReference = searchParams.get('ref')?.trim() || '';
+  const queryDate = searchParams.get('date')?.trim() || '';
+  const queryTime = searchParams.get('time')?.trim() || '';
+  const queryDuration = Number(searchParams.get('duration') || '60');
+  const [calendarInvite, setCalendarInvite] = useState<FlightCalendarInviteInput | null>(() =>
+    queryDate && queryTime
+      ? {
+          date: queryDate,
+          startTime: queryTime,
+          durationMinutes: Number.isFinite(queryDuration) && queryDuration > 0 ? queryDuration : 60,
+          bookingReference: bookingReference || undefined,
+        }
+      : null
+  );
+
+  useEffect(() => {
+    if (queryDate && queryTime) {
+      setCalendarInvite({
+        date: queryDate,
+        startTime: queryTime,
+        durationMinutes: Number.isFinite(queryDuration) && queryDuration > 0 ? queryDuration : 60,
+        bookingReference: bookingReference || undefined,
+      });
+      return;
+    }
+    const pending = readPendingFlightCalendar();
+    if (pending) {
+      setCalendarInvite({ ...pending, bookingReference: bookingReference || undefined });
+    }
+  }, [bookingReference, queryDate, queryDuration, queryTime]);
+
+  const calendarLabel = (CALENDAR_ACTION_COPY[language] ?? CALENDAR_ACTION_COPY.he).addToCalendar;
 
   return (
     <div className="flex-1 w-full min-w-0 py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-10 text-center">
@@ -84,6 +121,17 @@ function BookingSuccessContent() {
           </p>
 
           <div className="flex flex-wrap gap-2 pt-1">
+            {calendarInvite && (
+              <button
+                type="button"
+                data-testid="booking-success-add-calendar"
+                onClick={() => downloadFlightBookingIcs(calendarInvite)}
+                className="inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-mono font-semibold transition-colors cursor-pointer"
+              >
+                <CalendarPlus aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
+                <span>{calendarLabel}</span>
+              </button>
+            )}
             <a
               href={FACILITY_INFO.wazeNavigationUrl}
               target="_blank"
