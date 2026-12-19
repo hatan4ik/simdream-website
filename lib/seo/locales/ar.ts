@@ -1,6 +1,7 @@
 import { SEO_REGISTRY_FACTS as F, type LocaleSeoDictionary } from './types';
 
 const COMMON_AR_KEYWORDS = [
+  'SimDream',
   'Sim Dream',
   'سيم دريم إسرائيل',
   'محاكي طيران Boeing 737 MAX تل أبيب',
@@ -23,9 +24,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   book: {
-    title: 'احجز جلسة محاكي طيران Boeing 737 MAX عبر الإنترنت | Sim Dream تل أبيب',
+    title: 'احجز جلسة محاكي طيران Boeing 737 MAX عبر الإنترنت | SimDream تل أبيب',
     description:
-      `حجز فوري عبر الإنترنت في Sim Dream تل أبيب (${F.streetEn}). اختر رحلة ${F.discovery30Min} أو ${F.promo45Min} أو ${F.captain60Min} أو ${F.ultimate90Min} أو ${F.grand120Min} دقيقة وأضف مطارات عالمية مع تأكيد فوري.`,
+      `حجز فوري عبر الإنترنت في SimDream تل أبيب (${F.streetEn}). اختر رحلة ${F.discovery30Min} أو ${F.promo45Min} أو ${F.captain60Min} أو ${F.ultimate90Min} أو ${F.grand120Min} دقيقة وأضف مطارات عالمية مع تأكيد فوري.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'حجز محاكي طيران تل أبيب',
@@ -44,7 +45,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'مسارات الطيران على Boeing 737 MAX (5 و10 جلسات) | Sim Dream تل أبيب',
+    title: 'مسارات الطيران على Boeing 737 MAX (5 و10 جلسات) | SimDream تل أبيب',
     description:
       'طوّر ثقتك ومهاراتك في قمرة القيادة عبر 5 أو 10 جلسات مع قبطان طيران نشط في تل أبيب. دفعة واحدة، جدولة وفق وتيرتك وتوفير 20–30% مقارنة بالرحلات الفردية.',
     keywords: [
@@ -66,7 +67,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   crewClub: {
     title: 'نادي الطاقم SimDream Crew Club | نقاط الطيران والرتب والإحالة | تل أبيب',
     description:
-      'انضم إلى نادي الطاقم في Sim Dream تل أبيب: اكسب نقاط طيران بلا انتهاء صلاحية (كل ₪1 = نقطة طيران، واستبدال 10 نقاط = ₪1 أو قسائم رحلات ومسارات)، ارتقِ عبر 4 رتب طاقم مع مضاعف 2× خلال 90 يوماً، وشارك برنامج الإحالة (كود خصم ₪50 لصديقك وبطاقة هدية ₪100 لك).',
+      'انضم إلى نادي الطاقم في SimDream تل أبيب: اكسب نقاط طيران بلا انتهاء صلاحية (كل ₪1 = نقطة طيران، واستبدال 10 نقاط = ₪1 أو قسائم رحلات ومسارات)، ارتقِ عبر 4 رتب طاقم مع مضاعف 2× خلال 90 يوماً، وشارك برنامج الإحالة (كود خصم ₪50 لصديقك وبطاقة هدية ₪100 لك).',
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'SimDream Crew Club',
@@ -75,7 +76,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   blog: {
-    title: 'يومية قمرة القيادة | أدلة Boeing 737 والطيران | Sim Dream إسرائيل',
+    title: 'يومية قمرة القيادة | أدلة Boeing 737 والطيران | SimDream إسرائيل',
     description:
       'مقالات وأدلة من قباطنة طيران نشطين: التحضير لاختبارات شركات الطيران، الهبوط مع الرياح الجانبية، أنظمة Boeing 737 MAX، تجاوز الخوف من الطيران وأفكار الهدايا.',
     keywords: [
@@ -85,7 +86,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   about: {
-    title: 'عن Sim Dream وكيف تسير رحلتك في Boeing 737 MAX | تل أبيب',
+    title: 'عن SimDream وكيف تسير رحلتك في Boeing 737 MAX | تل أبيب',
     description:
       `تعرّف على تجربة محاكي Boeing 737 MAX بمقياس 1:1 في ${F.streetEn}، تل أبيب: لقاء مع القبطان المدرب، اختيار من بين أكثر من 24,000 مطار عالمي، واصطحاب حتى ${F.maxGuests} ضيوف مجاناً.`,
     keywords: [
@@ -162,7 +163,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   rules: {
-    title: 'أنظمة المركز والشروط والأحكام | Sim Dream LTD',
+    title: 'أنظمة المركز والشروط والأحكام | SimDream',
     description:
       `الشروط الرسمية لشركة ${F.legalNameEn} (رقم التسجيل ${F.regNumber}) في ${F.streetEn}، تل أبيب: الحجز من عمر ${F.bookingAge}+، الطيار من ${F.minAge}+ (${F.adultRange} برفقة بالغ)، الوصول قبل ${F.arriveEarlyMin} دقائق، وتغيير الموعد مجاناً قبل ${F.freeRescheduleHours} ساعة.`,
     keywords: [
@@ -172,7 +173,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   privacy: {
-    title: 'سياسة الخصوصية وملفات تعريف الارتباط | Sim Dream LTD',
+    title: 'سياسة الخصوصية وملفات تعريف الارتباط | SimDream',
     description:
       `سياسة الخصوصية لشركة ${F.legalNameEn} (رقم التسجيل ${F.regNumber}): حماية بيانات الحجز، أمان الدفع، تفضيلات ملفات الارتباط وحقوق الخصوصية وفق القانون الإسرائيلي.`,
     keywords: [

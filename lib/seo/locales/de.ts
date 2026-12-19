@@ -1,6 +1,7 @@
 import { SEO_REGISTRY_FACTS as F, type LocaleSeoDictionary } from './types';
 
 const COMMON_DE_KEYWORDS = [
+  'SimDream',
   'Sim Dream',
   'Sim Dream Israel',
   'Boeing 737 MAX Flugsimulator Tel Aviv',
@@ -22,9 +23,9 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   book: {
-    title: 'Boeing 737 MAX Flugsimulator online buchen | Sim Dream Tel Aviv',
+    title: 'Boeing 737 MAX Flugsimulator online buchen | SimDream Tel Aviv',
     description:
-      `Sofortige Online-Buchung bei Sim Dream Tel Aviv (${F.streetEn}). Wählen Sie ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} oder ${F.grand120Min} Minuten, buchen Sie Welt-Flughäfen hinzu und erhalten Sie sofortige Bestätigung.`,
+      `Sofortige Online-Buchung bei SimDream Tel Aviv (${F.streetEn}). Wählen Sie ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} oder ${F.grand120Min} Minuten, buchen Sie Welt-Flughäfen hinzu und erhalten Sie sofortige Bestätigung.`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Flugsimulator buchen Tel Aviv',
@@ -43,7 +44,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'Boeing 737 MAX Flugprogramme (5 & 10 Sitzungen) | Sim Dream Tel Aviv',
+    title: 'Boeing 737 MAX Flugprogramme (5 & 10 Sitzungen) | SimDream Tel Aviv',
     description:
       'Entwickeln Sie Sicherheit und Cockpit-Routine in 5 oder 10 Sitzungen mit einem aktiven Airline-Kapitän in Tel Aviv. Einmalzahlung, flexible Terminwahl und 20–30 % Ersparnis gegenüber Einzelflügen.',
     keywords: [
@@ -74,7 +75,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   blog: {
-    title: 'Cockpit-Journal | Boeing 737 & Luftfahrt-Ratgeber | Sim Dream Israel',
+    title: 'Cockpit-Journal | Boeing 737 & Luftfahrt-Ratgeber | SimDream Israel',
     description:
       'Fachartikel und Einblicke von aktiven Verkehrspiloten: Airline-Assessment-Vorbereitung, Seitenwindlandungen, Boeing 737 MAX Systeme, Umgang mit Flugangst und Geschenkideen.',
     keywords: [
@@ -84,7 +85,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   about: {
-    title: 'Über Sim Dream & Ablauf Ihres Boeing 737 MAX Flugs | Tel Aviv',
+    title: 'Über SimDream & Ablauf Ihres Boeing 737 MAX Flugs | Tel Aviv',
     description:
       `So läuft Ihr Flug im 1:1 Boeing 737 MAX Simulator in ${F.streetEn}, Tel Aviv ab: persönliches Briefing mit Airline-Kapitän, über 24.000 Flughäfen weltweit und bis zu ${F.maxGuests} Begleitpersonen gratis im Cockpit.`,
     keywords: [
@@ -160,7 +161,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   rules: {
-    title: 'Hausordnung & Allgemeine Geschäftsbedingungen | Sim Dream LTD',
+    title: 'Hausordnung & Allgemeine Geschäftsbedingungen | SimDream',
     description:
       `Offizielle Bedingungen von ${F.legalNameEn} (Reg.-Nr. ${F.regNumber}) in ${F.streetEn}, Tel Aviv: Buchung ab ${F.bookingAge}, Pilot ab ${F.minAge} (${F.adultRange} mit Erwachsenem), ${F.arriveEarlyMin} Min. vorher ankommen, kostenlose Umbuchung bis ${F.freeRescheduleHours} Std.`,
     keywords: [
@@ -170,7 +171,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   privacy: {
-    title: 'Datenschutz- & Cookie-Richtlinie | Sim Dream LTD',
+    title: 'Datenschutz- & Cookie-Richtlinie | SimDream',
     description:
       `Datenschutzrichtlinie von ${F.legalNameEn} (Reg.-Nr. ${F.regNumber}): Schutz Ihrer Buchungsdaten, Zahlungssicherheit, Cookie-Einstellungen und Rechte nach israelischem Recht.`,
     keywords: [

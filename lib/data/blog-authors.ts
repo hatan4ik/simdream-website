@@ -43,8 +43,8 @@ export const DEFAULT_BLOG_AUTHOR_ID: BlogAuthorId = 'simdream-captains';
 export const BLOG_AUTHORS: Readonly<Record<BlogAuthorId, BlogAuthor>> = {
   'simdream-captains': {
     id: 'simdream-captains',
-    nameHe: 'קברניטי וצוות המבצעים | סים דרים',
-    nameEn: 'Sim Dream Captains and Operations Team',
+    nameHe: 'קברניטי וצוות המבצעים | סימדרים',
+    nameEn: 'SimDream Captains and Operations Team',
     roleHe: 'מרכז הדרכה והדמיית טיסה מסחרית, תל אביב',
     roleEn: 'Active airline captains and Boeing 737 simulator instructors, Tel Aviv',
     url: `${FACILITY_INFO.primaryDomain}/about`,
@@ -62,8 +62,8 @@ export const BLOG_AUTHORS: Readonly<Record<BlogAuthorId, BlogAuthor>> = {
     id: 'edan-eisenberg',
     nameHe: 'עידן א. אייזנברג (CFI / CFII / MEI)',
     nameEn: 'Edan A. Eisenberg (CFI / CFII / MEI)',
-    roleHe: 'מדריך טיסה ראשי ללימודי קרקע FAA (PPL · IFR · CPL), סים דרים תל אביב',
-    roleEn: 'Chief FAA Ground School Instructor (PPL · IFR · CPL), Sim Dream Tel Aviv',
+    roleHe: 'מדריך טיסה ראשי ללימודי קרקע FAA (PPL · IFR · CPL), סימדרים תל אביב',
+    roleEn: 'Chief FAA Ground School Instructor (PPL · IFR · CPL), SimDream Tel Aviv',
     url: `${FACILITY_INFO.primaryDomain}/ground-school`,
     sameAs: OFFICIAL_SIMDREAM_PROFILES,
     knowsAbout: [

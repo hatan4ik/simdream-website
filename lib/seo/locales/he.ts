@@ -1,6 +1,7 @@
 import { SEO_REGISTRY_FACTS as F, type LocaleSeoDictionary } from './types';
 
 const COMMON_HE_KEYWORDS = [
+  'SimDream',
   'Sim Dream',
   'סימדרים ישראל',
   'סים דרים תל אביב',
@@ -11,7 +12,7 @@ const COMMON_HE_KEYWORDS = [
 
 export const SEO_COPY_HE: LocaleSeoDictionary = {
   home: {
-    title: 'סים דרים ישראל | טייס ליום אחד בסימולטור בואינג 737 MAX בתל אביב',
+    title: 'סימדרים ישראל | טייס ליום אחד בסימולטור בואינג 737 MAX בתל אביב',
     description:
       `היו טייס ליום אחד בסימולטור בואינג 737 MAX בקנה מידה 1:1 על פלטפורמת תנועה 3DoF ב-${F.streetHe}, תל אביב. הדרכה אישית 1-על-1 עם קברניט פעיל, הזמנה לאותו היום (${F.hoursRange}), ללא ניסיון קודם ועד ${F.maxGuests} אורחים חינם בקוקפיט.`,
     keywords: [
@@ -25,7 +26,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   book: {
-    title: 'הזמנת טיסה בסימולטור בואינג 737 MAX אונליין | סים דרים תל אביב',
+    title: 'הזמנת טיסה בסימולטור בואינג 737 MAX אונליין | סימדרים תל אביב',
     description:
       `הזמנה מיידית אונליין בסימולטור בואינג 737 MAX בתל אביב (${F.streetHe}). בחרו טיסת ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} או ${F.grand120Min} דקות, הוסיפו שדות תעופה בעולם וקבלו אישור מיידי.`,
     keywords: [
@@ -36,7 +37,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'טייס ליום אחד — חבילות סימולטור טיסה ומחירים | סים דרים תל אביב',
+    title: 'טייס ליום אחד — חבילות סימולטור טיסה ומחירים | סימדרים תל אביב',
     description:
       `חוויית טייס ליום אחד בסימולטור בואינג 737 MAX מעל 24,000 שדות תעופה בעולם ללא דרכון: היכרות ${F.discovery30Min} דק׳ (${F.discovery30Price}), טיסת יום ${F.promo45Min} דק׳ (${F.promo45Price}), פיקוד קברניט ${F.captain60Min} דק׳ (${F.captain60Price}), אתגר ${F.ultimate90Min} דק׳ (${F.ultimate90Price}) ו-${F.grand120Min} דק׳ (${F.grand120Price}).`,
     keywords: [
@@ -48,7 +49,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'מסלולי טיסה ומנויים בבואינג 737 MAX (5 ו-10 מפגשים) | סים דרים',
+    title: 'מסלולי טיסה ומנויים בבואינג 737 MAX (5 ו-10 מפגשים) | סימדרים',
     description:
       'בנו ביטחון ושליטה בקוקפיט לאורך 5 או 10 טיסות מודרכות עם קברניט פעיל בתל אביב. תשלום חד-פעמי, תיאום בקצב שלכם וחיסכון של 20–30% לעומת טיסות בודדות.',
     keywords: [
@@ -59,9 +60,9 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'הטבות ומבצעים | טיסת יום, יום הולדת והזמנה לאותו היום | סים דרים',
+    title: 'הטבות ומבצעים | טיסת יום, יום הולדת והזמנה לאותו היום | סימדרים',
     description:
-      `כל ההטבות בסימולטור סים דרים תל אביב בשפה פשוטה: טיסת יום ${F.promo45Min} דק׳ ב-${F.promo45Price}, עד ${F.birthdayMaxPercent}% הנחת יום הולדת (${F.birthday60Percent}% על 60 דק׳, ${F.birthdayMaxPercent}% על 90/120 דק׳), חיסכון של 20–30% במסלולי טיסה וגיפט קארד מיידי למייל.`,
+      `כל ההטבות בסימולטור סימדרים תל אביב בשפה פשוטה: טיסת יום ${F.promo45Min} דק׳ ב-${F.promo45Price}, עד ${F.birthdayMaxPercent}% הנחת יום הולדת (${F.birthday60Percent}% על 60 דק׳, ${F.birthdayMaxPercent}% על 90/120 דק׳), חיסכון של 20–30% במסלולי טיסה וגיפט קארד מיידי למייל.`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'הנחת יום הולדת סימולטור טיסה',
@@ -71,9 +72,9 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   crewClub: {
-    title: 'מועדון הצוות SimDream Crew Club | נקודות טיסה, דרגות והפניית חברים | סים דרים',
+    title: 'מועדון הצוות SimDream Crew Club | נקודות טיסה, דרגות והפניית חברים | סימדרים',
     description:
-      'מועדון הלקוחות של סים דרים תל אביב: צוברים נקודות טיסה ביחס ₪1 = נקודת טיסה 1 ללא תוקף (10 נק׳ = ₪1 בתשלום או המרה לשוברי טיסה ומסלול), מתקדמים בין 4 דרגות צוות עם מכפיל 2× בתוך 90 יום, ומזמינים חבר — קופון ₪50 לחבר וגיפט קארד ₪100 לממליץ.',
+      'מועדון הלקוחות של סימדרים תל אביב: צוברים נקודות טיסה ביחס ₪1 = נקודת טיסה 1 ללא תוקף (10 נק׳ = ₪1 בתשלום או המרה לשוברי טיסה ומסלול), מתקדמים בין 4 דרגות צוות עם מכפיל 2× בתוך 90 יום, ומזמינים חבר — קופון ₪50 לחבר וגיפט קארד ₪100 לממליץ.',
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'מועדון לקוחות סים דרים',
@@ -83,7 +84,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   blog: {
-    title: 'יומן הטיסה | מדריכי תעופה ובואינג 737 | סים דרים ישראל',
+    title: 'יומן הטיסה | מדריכי תעופה ובואינג 737 | סימדרים ישראל',
     description:
       'מאמרים ותובנות מתא הטייס מאת קברניטי תעופה פעילים: הכנה למיוני טייסים, נחיתות רוח צד, מערכות בואינג 737 MAX, שחרור מחרדת טיסה ורעיונות למתנות.',
     keywords: [
@@ -94,7 +95,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   about: {
-    title: 'אודות סים דרים ישראל ואיך עובדת הטיסה בבואינג 737 MAX | תל אביב',
+    title: 'אודות סימדרים ישראל ואיך עובדת הטיסה בבואינג 737 MAX | תל אביב',
     description:
       `הכירו את סימולטור הבואינג 737 MAX 1:1 ב-${F.streetHe}, תל אביב: מפגש עם קברניט פעיל, בחירה מתוך מעל 24,000 שדות תעופה בעולם, הטסה ממושב הקברניט ועד ${F.maxGuests} מלווים חינם.`,
     keywords: [
@@ -105,7 +106,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   pro: {
-    title: 'הכנה למיוני אל על, ארקיע, ישראייר ו-Wizz Air — PRO | סים דרים תל אביב',
+    title: 'הכנה למיוני אל על, ארקיע, ישראייר ו-Wizz Air — PRO | סימדרים תל אביב',
     description:
       `הכנה ממוקדת למבדקי סימולטור באל על, ארקיע, ישראייר, Wizz Air וחברות תעופה באירופה בבואינג 737 MAX 1:1 ב-${F.streetHe}. מסלולי 60, 90 ו-120 PRO: Raw Data, תקלת מנוע ב-V1, ILS מנוע יחיד ו-QRH.`,
     keywords: [
@@ -117,7 +118,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'לימודי קרקע FAA בישראל — PPL, IFR ו-CPL | סים דרים תל אביב',
+    title: 'לימודי קרקע FAA בישראל — PPL, IFR ו-CPL | סימדרים תל אביב',
     description:
       `לימודי קרקע FAA בתל אביב, אונליין או משולב: טיס פרטי PPL (${F.gsPplWeeks} שבועות · ${F.gsPplHours} שעות · ${F.gsPplPrice}), הגדר מכשירים IFR (${F.gsIfrWeeks} שבועות · ${F.gsIfrHours} שעות · ${F.gsIfrPrice}) וטיס מסחרי CPL (${F.gsCplWeeks} שבועות · ${F.gsCplHours} שעות · ${F.gsCplPrice}) עם סילבוס מלא והרשמה מקוונת.`,
     keywords: [
@@ -129,7 +130,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   fearOfFlying: {
-    title: 'התמודדות עם חרדת טיסה ופחד טיסה עם קברניט | סים דרים תל אביב',
+    title: 'התמודדות עם חרדת טיסה ופחד טיסה עם קברניט | סימדרים תל אביב',
     description:
       `מפגש אישי ורגוע של ${F.fofMin} דקות (${F.fofPrice}) בקוקפיט בואינג 737 MAX 1:1 בתל אביב. מבינים כל צליל ותנועה בקצב שלכם עם קברניט פעיל — אימון תעופתי (אינו טיפול רפואי). אפשרות לשילוב מטפל CBT מוסמך (בתוספת ${F.cbtAddonPrice}).`,
     keywords: [
@@ -141,7 +142,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   workshops: {
-    title: 'סדנאות CRM לארגונים, מנהלים וגיבוש צוות | סים דרים תל אביב',
+    title: 'סדנאות CRM לארגונים, מנהלים וגיבוש צוות | סימדרים תל אביב',
     description:
       'סדנאות ניהול משאבי צוות (CRM), תקשורת בתנאי לחץ וקבלת החלטות להנהלות וצוותים בתוך קוקפיט בואינג 737 MAX 1:1 בלב תל אביב. תיאום חצי יום או יום מלא בהנחיית קברניטים פעילים.',
     keywords: [
@@ -152,7 +153,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'מתנה מקורית לגבר, לבן/בת זוג ולמשפחה — שובר סימולטור | סים דרים',
+    title: 'מתנה מקורית לגבר, לבן/בת זוג ולמשפחה — שובר סימולטור | סימדרים',
     description:
       `מתנה מקורית לגבר, לבן/בת זוג או למשפחה — גם ברגע האחרון עם שליחה מיידית למייל. שוברי מתנה לטיסה בסימולטור בואינג 737 MAX (${F.discovery30Price}–${F.grand120Price}, תוקף שנתיים) או גיפט קארד דיגיטלי (${F.giftCardMin}–${F.giftCardMax}, תוקף 5 שנים). המקבלים בוחרים תאריך בעצמם.`,
     keywords: [
@@ -165,7 +166,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   contact: {
-    title: 'סימולטור טיסה קרוב אליי בתל אביב — גרשון ש"ץ 36 | סים דרים',
+    title: 'סימולטור טיסה קרוב אליי בתל אביב — גרשון ש"ץ 36 | סימדרים',
     description:
       `סימולטור טיסה במרכז תל אביב ב-${F.streetHe}, שכונת מונטיפיורי (4 דקות מרכבת קלה יהודית, 9 דקות מרכבת השלום / עזריאלי). פתוח א׳–ש׳ ${F.hoursRange}, חניה בסביבה, טלפון ${F.phoneDisplay} ו-${F.email}.`,
     keywords: [
@@ -179,7 +180,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   rules: {
-    title: 'תקנון המרכז ותנאי שימוש | סים דרים בע״מ',
+    title: 'תקנון המרכז ותנאי שימוש | סימדרים בע״מ',
     description:
       `התקנון הרשמי של ${F.legalNameHe} (ח.פ. ${F.regNumber}), ${F.streetHe}, תל אביב: גיל הזמנה (${F.bookingAge}+), גיל מטיס (${F.minAge}+, ${F.adultRange} בליווי מבוגר), הגעה ${F.arriveEarlyMin} דק׳ מראש, שינוי מועד חינם עד ${F.freeRescheduleHours} שעות ותנאי ביטול.`,
     keywords: [
@@ -190,7 +191,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
     ],
   },
   privacy: {
-    title: 'מדיניות פרטיות ועוגיות | סים דרים בע״מ',
+    title: 'מדיניות פרטיות ועוגיות | סימדרים בע״מ',
     description:
       `מדיניות הפרטיות והעוגיות של ${F.legalNameHe} (ח.פ. ${F.regNumber}): אבטחת נתוני ההזמנה והתשלום, העדפות עוגיות וזכויות המשתמש לפי הדין בישראל.`,
     keywords: [

@@ -19,7 +19,7 @@ const { minimumAgeYears: minAge, maxJumpseatGuests: maxGuests } = FACILITY_INFO.
  */
 export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = {
   he: {
-    websiteName: 'סים דרים ישראל | סימולטור טיסה בואינג 737 MAX תל אביב',
+    websiteName: 'סימדרים ישראל | סימולטור טיסה בואינג 737 MAX תל אביב',
     businessDescription:
       `סימולטור טיסה בואינג 737 MAX בקנה מידה 1:1 בלב תל אביב (${streetHe}) בהדרכה אישית 1-על-1 עם קברניטי חברות תעופה פעילים. ` +
       `מתאים מגיל ${minAge}+ ללא ניסיון קודם, למשפחות, מתנות, אימון חרדת טיסה והכנה למיוני טייסים, עם עד ${maxGuests} אורחים חינם בקוקפיט.`,
@@ -28,7 +28,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     corporateCatalogName: 'סדנאות CRM ומנהיגות לארגונים בקוקפיט בואינג 737 MAX',
   },
   en: {
-    websiteName: 'Sim Dream Israel | Boeing 737 MAX Flight Simulator Tel Aviv',
+    websiteName: 'SimDream Israel | Boeing 737 MAX Flight Simulator Tel Aviv',
     businessDescription:
       `Experience flying a 1:1 scale Boeing 737 MAX cockpit in central Tel Aviv (${streetEn}) alongside active commercial airline pilot instructors. ` +
       `Suitable for ages ${minAge}+, first-time flyers, families, aviation enthusiasts, gifts, and non-clinical fear-of-flying coaching, with up to ${maxGuests} free cockpit guests.`,
@@ -37,7 +37,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     corporateCatalogName: 'Corporate CRM Leadership Workshops',
   },
   ru: {
-    websiteName: 'Sim Dream Израиль | Авиасимулятор Boeing 737 MAX Тель-Авив',
+    websiteName: 'SimDream Израиль | Авиасимулятор Boeing 737 MAX Тель-Авив',
     businessDescription:
       `Полноразмерный авиасимулятор Boeing 737 MAX 1:1 в центре Тель-Авива (${streetEn}) с действующими пилотами авиакомпаний. ` +
       `Подходит от ${minAge} лет без опыта, для семей, подарков, преодоления страха полётов и подготовки пилотов, до ${maxGuests} гостей в кабине бесплатно.`,
@@ -46,7 +46,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     corporateCatalogName: 'Корпоративные CRM-воркшопы для команд',
   },
   fr: {
-    websiteName: 'Sim Dream Israël | Simulateur de vol Boeing 737 MAX Tel-Aviv',
+    websiteName: 'SimDream Israël | Simulateur de vol Boeing 737 MAX Tel-Aviv',
     businessDescription:
       `Simulateur de vol Boeing 737 MAX à l’échelle 1:1 au cœur de Tel-Aviv (${streetEn}), encadré individuellement par un commandant de bord actif. ` +
       `Dès ${minAge} ans sans expérience, pour familles, cadeaux, accompagnement peur de l’avion et sélection pilotes, jusqu’à ${maxGuests} invités gratuits.`,
@@ -55,7 +55,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     corporateCatalogName: 'Ateliers corporate CRM et leadership en cockpit',
   },
   ar: {
-    websiteName: 'Sim Dream إسرائيل | محاكي طيران Boeing 737 MAX تل أبيب',
+    websiteName: 'SimDream إسرائيل | محاكي طيران Boeing 737 MAX تل أبيب',
     businessDescription:
       `محاكي طيران Boeing 737 MAX بمقياس 1:1 في وسط تل أبيب (${streetEn}) مع قباطنة طيران نشطين. ` +
       `مناسب من عمر ${minAge}+ دون خبرة سابقة، للعائلات والهدايا وإرشاد الخوف من الطيران وتدريب الطيارين، مع حتى ${maxGuests} ضيوف مجاناً في القمرة.`,
@@ -64,7 +64,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     corporateCatalogName: 'ورش عمل CRM والقيادة للشركات في قمرة القيادة',
   },
   es: {
-    websiteName: 'Sim Dream Israel | Simulador de vuelo Boeing 737 MAX Tel Aviv',
+    websiteName: 'SimDream Israel | Simulador de vuelo Boeing 737 MAX Tel Aviv',
     businessDescription:
       `Simulador de vuelo Boeing 737 MAX a escala 1:1 en el centro de Tel Aviv (${streetEn}) con capitanes de aerolínea en activo. ` +
       `Desde ${minAge} años sin experiencia previa, para familias, regalos, miedo a volar y preparación de pilotos, con hasta ${maxGuests} acompañantes gratis.`,
@@ -73,7 +73,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     corporateCatalogName: 'Talleres corporativos de liderazgo CRM en cabina',
   },
   de: {
-    websiteName: 'Sim Dream Israel | Boeing 737 MAX Flugsimulator Tel Aviv',
+    websiteName: 'SimDream Israel | Boeing 737 MAX Flugsimulator Tel Aviv',
     businessDescription:
       `1:1 Boeing 737 MAX Flugsimulator im Herzen von Tel Aviv (${streetEn}) mit aktiven Airline-Kapitänen. ` +
       `Geeignet ab ${minAge} Jahren ohne Vorkenntnisse für Familien, Geschenke, Flugangst-Coaching und Piloten-Assessments, bis zu ${maxGuests} Begleitpersonen gratis.`,
@@ -84,6 +84,10 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
 };
 
 export const MULTILINGUAL_ALTERNATE_NAMES = [
+  'SimDream',
+  'סימדרים',
+  'Sim Dream',
+  'סים דרים',
   'Sim Dream LTD',
   FACILITY_INFO.legalNameEn,
   'סימדרים ישראל - סימולטור טיסה בואינג 737',

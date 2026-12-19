@@ -18,7 +18,7 @@ import { MULTILINGUAL_ALTERNATE_NAMES, STRUCTURED_DATA_COPY } from './structured
  * registries.
  */
 
-const LOCAL_BUSINESS_NAME = 'Sim Dream Israel — Boeing 737 Flight Simulator Center';
+const LOCAL_BUSINESS_NAME = 'SimDream Israel — Boeing 737 Flight Simulator Center';
 
 /** The city, region and country fields that complete `FACILITY_INFO.address` for schema.org. */
 const POSTAL_ADDRESS = {

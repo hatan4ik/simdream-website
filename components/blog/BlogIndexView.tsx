@@ -33,10 +33,10 @@ const UI_COPY: Record<
   }
 > = {
   he: {
-    heroBadge: 'יומן הטיסה של סים דרים · FLIGHT DECK JOURNAL',
+    heroBadge: 'יומן הטיסה של סימדרים · FLIGHT DECK JOURNAL',
     heroTitle: 'מאמרים, מדריכים ותובנות מתא הטייס',
     heroSubtitle:
-      'ידע תעופתי אמיתי, הסברים על מערכות בואינג 737, מדריכי גישות ונחיתות מאתגרות בעולם, והכנה מעשית למיוני חברות תעופה – היישר מהקברניטים של Sim Dream.',
+      'ידע תעופתי אמיתי, הסברים על מערכות בואינג 737, מדריכי גישות ונחיתות מאתגרות בעולם, והכנה מעשית למיוני חברות תעופה – היישר מהקברניטים של סימדרים.',
     featuredBadge: 'מאמר מומלץ מהקוקפיט',
     allArticles: 'כל המאמרים',
     searchPlaceholder: 'חיפוש מאמרים ונושאים...',
@@ -50,7 +50,7 @@ const UI_COPY: Record<
     heroBadge: 'SIM DREAM FLIGHT DECK JOURNAL',
     heroTitle: 'Articles, Guides & Cockpit Insights',
     heroSubtitle:
-      'Authentic aviation knowledge, Boeing 737 systems briefings, challenging global approach and landing guides, and practical airline assessment prep — straight from the Sim Dream captains.',
+      'Authentic aviation knowledge, Boeing 737 systems briefings, challenging global approach and landing guides, and practical airline assessment prep — straight from the SimDream captains.',
     featuredBadge: 'Featured Cockpit Dispatch',
     allArticles: 'All Articles',
     searchPlaceholder: 'Search flight articles & briefings...',
@@ -64,7 +64,7 @@ const UI_COPY: Record<
     heroBadge: 'БОРТОВОЙ ЖУРНАЛ SIM DREAM · FLIGHT DECK JOURNAL',
     heroTitle: 'Статьи, руководства и заметки из кабины',
     heroSubtitle:
-      'Подлинные авиационные знания, разбор систем Boeing 737, гиды по сложным заходам и посадкам в аэропортах мира и практическая подготовка к отборам в авиакомпании — напрямую от командиров Sim Dream.',
+      'Подлинные авиационные знания, разбор систем Boeing 737, гиды по сложным заходам и посадкам в аэропортах мира и практическая подготовка к отборам в авиакомпании — напрямую от командиров SimDream.',
     featuredBadge: 'Рекомендуемая статья из кабины',
     allArticles: 'Все статьи',
     searchPlaceholder: 'Поиск статей и тем...',
@@ -78,7 +78,7 @@ const UI_COPY: Record<
     heroBadge: 'JOURNAL DE BORD SIM DREAM · FLIGHT DECK JOURNAL',
     heroTitle: 'Articles, guides et retours du cockpit',
     heroSubtitle:
-      'Connaissances aéronautiques authentiques, explications sur les systèmes du Boeing 737, guides d’approches et d’atterrissages exigeants dans le monde entier et préparation pratique aux sélections des compagnies — directement par les commandants de bord de Sim Dream.',
+      'Connaissances aéronautiques authentiques, explications sur les systèmes du Boeing 737, guides d’approches et d’atterrissages exigeants dans le monde entier et préparation pratique aux sélections des compagnies — directement par les commandants de bord de SimDream.',
     featuredBadge: 'Article vedette du cockpit',
     allArticles: 'Tous les articles',
     searchPlaceholder: 'Rechercher des articles et sujets...',
@@ -92,7 +92,7 @@ const UI_COPY: Record<
     heroBadge: 'DIARIO DE VUELO DE SIM DREAM · FLIGHT DECK JOURNAL',
     heroTitle: 'Artículos, guías e ideas desde la cabina',
     heroSubtitle:
-      'Conocimiento aeronáutico real, explicaciones sobre los sistemas del Boeing 737, guías de aproximaciones y aterrizajes desafiantes en todo el mundo y preparación práctica para selecciones de aerolíneas — directamente de los comandantes de Sim Dream.',
+      'Conocimiento aeronáutico real, explicaciones sobre los sistemas del Boeing 737, guías de aproximaciones y aterrizajes desafiantes en todo el mundo y preparación práctica para selecciones de aerolíneas — directamente de los comandantes de SimDream.',
     featuredBadge: 'Artículo destacado de la cabina',
     allArticles: 'Todos los artículos',
     searchPlaceholder: 'Buscar artículos y temas...',
@@ -106,7 +106,7 @@ const UI_COPY: Record<
     heroBadge: 'سجل رحلات سيم دريم · FLIGHT DECK JOURNAL',
     heroTitle: 'مقالات وأدلة ورؤى من قمرة القيادة',
     heroSubtitle:
-      'معرفة طيران حقيقية، شروحات لأنظمة بوينغ 737، أدلة الاقتراب والهبوط في أصعب مطارات العالم، وإعداد عملي لمقابلات شركات الطيران — مباشرة من قباطنة Sim Dream.',
+      'معرفة طيران حقيقية، شروحات لأنظمة بوينغ 737، أدلة الاقتراب والهبوط في أصعب مطارات العالم، وإعداد عملي لمقابلات شركات الطيران — مباشرة من قباطنة SimDream.',
     featuredBadge: 'مقال مميز من قمرة القيادة',
     allArticles: 'جميع المقالات',
     searchPlaceholder: 'البحث في المقالات والمواضيع...',
@@ -120,7 +120,7 @@ const UI_COPY: Record<
     heroBadge: 'SIM DREAM COCKPIT-JOURNAL · FLIGHT DECK JOURNAL',
     heroTitle: 'Artikel, Leitfäden & Einblicke aus dem Cockpit',
     heroSubtitle:
-      'Fundiertes Luftfahrtwissen, Erklärungen zu Boeing 737 Systemen, Guides für anspruchsvolle Anflüge und Landungen weltweit sowie praxisnahe Vorbereitung auf Airline-Assessments – direkt von den Sim Dream Kapitänen.',
+      'Fundiertes Luftfahrtwissen, Erklärungen zu Boeing 737 Systemen, Guides für anspruchsvolle Anflüge und Landungen weltweit sowie praxisnahe Vorbereitung auf Airline-Assessments – direkt von den SimDream Kapitänen.',
     featuredBadge: 'Empfohlener Cockpit-Beitrag',
     allArticles: 'Alle Artikel',
     searchPlaceholder: 'Artikel & Themen durchsuchen...',

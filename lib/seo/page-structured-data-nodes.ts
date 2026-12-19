@@ -152,7 +152,7 @@ export function buildExperiencesServiceNode(language: Language, baseUrl: string)
   return {
     '@type': 'Service',
     '@id': `${experiencesUrl}#experiences-service`,
-    name: 'Boeing 737 MAX Experience Flights — Sim Dream Tel Aviv',
+    name: 'Boeing 737 MAX Experience Flights — SimDream Tel Aviv',
     description: `1:1 Boeing 737 MAX flight simulator experiences guided 1-on-1 by an active airline captain with up to ${FACILITY_INFO.requirements.maxJumpseatGuests} free cockpit guests, ${WORLD_ROUTES_META.length} curated World Trio routes across ${airportCount} airports, and ${ADVENTURES_META.length} scenario adventures.`,
     provider: LOCAL_BUSINESS_REF,
     areaServed: { '@type': 'Country', name: 'Israel' },
@@ -205,7 +205,7 @@ export function buildOffersCatalogNode(language: Language, baseUrl: string) {
   return {
     '@type': 'OfferCatalog',
     '@id': `${offersUrl}#offers-catalog`,
-    name: 'Sim Dream Flight Offers, Tracks & Gift Options',
+    name: 'SimDream Flight Offers, Tracks & Gift Options',
     url: offersUrl,
     itemListElement: [
       ...(promoPkg ? [packageOfferItem(promoPkg, language, baseUrl)] : []),
@@ -250,7 +250,7 @@ export function buildBlogCollectionNode(language: Language, baseUrl: string) {
   return {
     '@type': ['Blog', 'CollectionPage'],
     '@id': `${blogUrl}#blog`,
-    name: 'Flight Deck Journal — Sim Dream Israel',
+    name: 'Flight Deck Journal — SimDream Israel',
     url: blogUrl,
     inLanguage: ALL_LANGUAGE_CODES,
     publisher: LOCAL_BUSINESS_REF,
@@ -268,7 +268,7 @@ export function buildGiftsServiceNode(language: Language, baseUrl: string) {
   return {
     '@type': 'Service',
     '@id': `${giftsUrl}#gifts-service`,
-    name: 'Sim Dream Boeing 737 MAX Flight Gift Certificates & Digital Gift Cards',
+    name: 'SimDream Boeing 737 MAX Flight Gift Certificates & Digital Gift Cards',
     provider: LOCAL_BUSINESS_REF,
     areaServed: { '@type': 'Country', name: 'Israel' },
     url: giftsUrl,
@@ -285,7 +285,7 @@ export function buildSubscriptionsServiceNode(language: Language, baseUrl: strin
   return {
     '@type': 'Service',
     '@id': `${subsUrl}#flight-tracks`,
-    name: 'Sim Dream Boeing 737 MAX Multi-Session Flight Tracks',
+    name: 'SimDream Boeing 737 MAX Multi-Session Flight Tracks',
     provider: LOCAL_BUSINESS_REF,
     areaServed: { '@type': 'Country', name: 'Israel' },
     url: subsUrl,

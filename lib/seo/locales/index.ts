@@ -31,13 +31,13 @@ export const OG_LOCALE_BY_LANGUAGE: Record<Language, string> = {
 };
 
 export const SITE_NAME_BY_LANGUAGE: Record<Language, string> = {
-  he: 'סים דרים ישראל — מרכז סימולטור טיסה בואינג 737 MAX',
-  en: 'Sim Dream Israel — Boeing 737 MAX Flight Simulator Center',
-  ru: 'Sim Dream Израиль — Центр авиасимулятора Boeing 737 MAX',
-  fr: 'Sim Dream Israël — Centre de simulateur de vol Boeing 737 MAX',
-  ar: 'Sim Dream إسرائيل — مركز محاكي طيران Boeing 737 MAX',
-  es: 'Sim Dream Israel — Centro de simulador de vuelo Boeing 737 MAX',
-  de: 'Sim Dream Israel — Boeing 737 MAX Flugsimulator-Zentrum',
+  he: 'סימדרים ישראל — מרכז סימולטור טיסה בואינג 737 MAX',
+  en: 'SimDream Israel — Boeing 737 MAX Flight Simulator Center',
+  ru: 'SimDream Израиль — Центр авиасимулятора Boeing 737 MAX',
+  fr: 'SimDream Israël — Centre de simulateur de vol Boeing 737 MAX',
+  ar: 'SimDream إسرائيل — مركز محاكي طيران Boeing 737 MAX',
+  es: 'SimDream Israel — Centro de simulador de vuelo Boeing 737 MAX',
+  de: 'SimDream Israel — Boeing 737 MAX Flugsimulator-Zentrum',
 };
 
 interface OgImageSpec {
@@ -52,13 +52,13 @@ const COCKPIT_ALPINE_IMAGE: OgImageSpec = {
   width: 1200,
   height: 630,
   alt: {
-    he: 'קוקפיט סימולטור בואינג 737 MAX 1:1 של Sim Dream בתל אביב',
-    en: 'Sim Dream 1:1 Boeing 737 MAX flight simulator cockpit in Tel Aviv',
-    ru: 'Кабина авиасимулятора Boeing 737 MAX 1:1 Sim Dream в Тель-Авиве',
-    fr: 'Cockpit du simulateur de vol Boeing 737 MAX 1:1 Sim Dream à Tel-Aviv',
-    ar: 'قمرة قيادة محاكي Boeing 737 MAX بمقياس 1:1 في Sim Dream تل أبيب',
-    es: 'Cabina del simulador de vuelo Boeing 737 MAX 1:1 de Sim Dream en Tel Aviv',
-    de: '1:1 Boeing 737 MAX Flugsimulator-Cockpit von Sim Dream in Tel Aviv',
+    he: 'קוקפיט סימולטור בואינג 737 MAX 1:1 של סימדרים בתל אביב',
+    en: 'SimDream 1:1 Boeing 737 MAX flight simulator cockpit in Tel Aviv',
+    ru: 'Кабина авиасимулятора Boeing 737 MAX 1:1 SimDream в Тель-Авиве',
+    fr: 'Cockpit du simulateur de vol Boeing 737 MAX 1:1 SimDream à Tel-Aviv',
+    ar: 'قمرة قيادة محاكي Boeing 737 MAX بمقياس 1:1 في SimDream تل أبيب',
+    es: 'Cabina del simulador de vuelo Boeing 737 MAX 1:1 de SimDream en Tel Aviv',
+    de: '1:1 Boeing 737 MAX Flugsimulator-Cockpit von SimDream in Tel Aviv',
   },
 };
 
@@ -82,13 +82,13 @@ const COCKPIT_DAYLIGHT_IMAGE: OgImageSpec = {
   width: 1200,
   height: 630,
   alt: {
-    he: 'מושב הקברניט המואר בסימולטור בואינג 737 MAX של Sim Dream בתל אביב',
-    en: 'Bright Captain’s seat view inside the Sim Dream Boeing 737 MAX cockpit in Tel Aviv',
-    ru: 'Светлая кабина Boeing 737 MAX Sim Dream в Тель-Авиве',
-    fr: 'Siège commandant lumineux du simulateur Boeing 737 MAX Sim Dream à Tel-Aviv',
-    ar: 'مقعد القبطان المضيء داخل محاكي Boeing 737 MAX في Sim Dream تل أبيب',
-    es: 'Cabina luminosa del simulador Boeing 737 MAX de Sim Dream en Tel Aviv',
-    de: 'Helles Cockpit des Boeing 737 MAX Simulators von Sim Dream in Tel Aviv',
+    he: 'מושב הקברניט המואר בסימולטור בואינג 737 MAX של סימדרים בתל אביב',
+    en: 'Bright Captain’s seat view inside the SimDream Boeing 737 MAX cockpit in Tel Aviv',
+    ru: 'Светлая кабина Boeing 737 MAX SimDream в Тель-Авиве',
+    fr: 'Siège commandant lumineux du simulateur Boeing 737 MAX SimDream à Tel-Aviv',
+    ar: 'مقعد القبطان المضيء داخل محاكي Boeing 737 MAX في SimDream تل أبيب',
+    es: 'Cabina luminosa del simulador Boeing 737 MAX de SimDream en Tel Aviv',
+    de: 'Helles Cockpit des Boeing 737 MAX Simulators von SimDream in Tel Aviv',
   },
 };
 

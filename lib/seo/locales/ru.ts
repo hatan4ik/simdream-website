@@ -1,6 +1,7 @@
 import { SEO_REGISTRY_FACTS as F, type LocaleSeoDictionary } from './types';
 
 const COMMON_RU_KEYWORDS = [
+  'SimDream',
   'Sim Dream',
   'Сим Дрим Израиль',
   'авиасимулятор Boeing 737 MAX Тель-Авив',
@@ -22,7 +23,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   book: {
-    title: 'Онлайн-бронирование симулятора Boeing 737 MAX | Sim Dream Тель-Авив',
+    title: 'Онлайн-бронирование симулятора Boeing 737 MAX | SimDream Тель-Авив',
     description:
       `Мгновенная запись в авиасимулятор Boeing 737 MAX в Тель-Авиве (${F.streetEn}). Выберите сессию ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} или ${F.grand120Min} мин, маршруты по миру и получите подтверждение сразу.`,
     keywords: [
@@ -43,7 +44,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'Абонементы на полёты Boeing 737 MAX (5 и 10 сессий) | Sim Dream Тель-Авив',
+    title: 'Абонементы на полёты Boeing 737 MAX (5 и 10 сессий) | SimDream Тель-Авив',
     description:
       'Развивайте навыки пилотирования за 5 или 10 занятий с действующим командиром авиакомпании в Тель-Авиве. Разовая оплата, удобный график и экономия 20–30% по сравнению с разовыми полётами.',
     keywords: [
@@ -65,7 +66,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   crewClub: {
     title: 'SimDream Crew Club | Программа лояльности, ранги и рефералы | Тель-Авив',
     description:
-      'Клуб пилотов Sim Dream в Тель-Авиве: копите бессрочные Flight Points (₪1 = 1 балл, списание 10 pts = ₪1 или обмен на ваучеры), повышайте статус среди 4 рангов с бонусом 2× за 90 дней и приглашайте друзей (промокод ₪50 другу и подарочная карта ₪100 вам).',
+      'Клуб пилотов SimDream в Тель-Авиве: копите бессрочные Flight Points (₪1 = 1 балл, списание 10 pts = ₪1 или обмен на ваучеры), повышайте статус среди 4 рангов с бонусом 2× за 90 дней и приглашайте друзей (промокод ₪50 другу и подарочная карта ₪100 вам).',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'SimDream Crew Club',
@@ -74,7 +75,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   blog: {
-    title: 'Бортовой журнал | Статьи о Boeing 737 и авиации | Sim Dream Израиль',
+    title: 'Бортовой журнал | Статьи о Boeing 737 и авиации | SimDream Израиль',
     description:
       'Статьи и разборы от действующих пилотов авиакомпаний: подготовка к отбору в авиакомпании, посадки при боковом ветре, системы Boeing 737 MAX, преодоление страха полётов и идеи подарков.',
     keywords: [
@@ -84,7 +85,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   about: {
-    title: 'О центре Sim Dream и как проходит полёт на Boeing 737 MAX | Тель-Авив',
+    title: 'О центре SimDream и как проходит полёт на Boeing 737 MAX | Тель-Авив',
     description:
       `Узнайте, как устроен полёт в симуляторе Boeing 737 MAX 1:1 по адресу ${F.streetEn}, Тель-Авив: брифинг с капитаном, выбор из 24,000+ аэропортов, ручное пилотирование и до ${F.maxGuests} гостей бесплатно.`,
     keywords: [
@@ -161,7 +162,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   rules: {
-    title: 'Правила центра и условия бронирования | Sim Dream LTD',
+    title: 'Правила центра и условия бронирования | SimDream',
     description:
       `Официальные правила ${F.legalNameEn} (Рег. № ${F.regNumber}), ${F.streetEn}, Тель-Авив: бронирование с ${F.bookingAge} лет, пилотирование с ${F.minAge} лет (${F.adultRange} со взрослым), прибытие за ${F.arriveEarlyMin} мин, бесплатный перенос за ${F.freeRescheduleHours} ч.`,
     keywords: [
@@ -171,7 +172,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   privacy: {
-    title: 'Политика конфиденциальности и файлы cookie | Sim Dream LTD',
+    title: 'Политика конфиденциальности и файлы cookie | SimDream',
     description:
       `Политика конфиденциальности ${F.legalNameEn} (Рег. № ${F.regNumber}): защита данных бронирования, безопасность платежей, настройки cookie и права пользователей по закону Израиля.`,
     keywords: [

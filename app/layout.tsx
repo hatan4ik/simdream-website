@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ...base,
     // iOS Home Screen: opens as a web app with the name below. The opaque 180px tile is
     // app/apple-icon.png; the status bar stays the system one (no top inset to manage).
-    appleWebApp: { capable: true, title: 'Sim Dream', statusBarStyle: 'default' },
+    appleWebApp: { capable: true, title: 'SimDream', statusBarStyle: 'default' },
     // Next renders `capable` as the standard mobile-web-app-capable tag only; Safari also reads the
     // apple- prefixed one (and needs it before any startup image is ever added).
     other: {

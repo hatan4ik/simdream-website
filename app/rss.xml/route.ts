@@ -53,7 +53,7 @@ export async function GET(): Promise<Response> {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
-    `    <title>${escapeXml('Sim Dream Israel — Flight Deck Journal | יומן הטיסה')}</title>`,
+    `    <title>${escapeXml('SimDream Israel — Flight Deck Journal | יומן הטיסה')}</title>`,
     `    <link>${escapeXml(blogUrl)}</link>`,
     `    <atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />`,
     `    <description>${escapeXml('Boeing 737 MAX cockpit guides, airline assessment prep, FAA Ground School insights, and fear-of-flying coaching from active airline captains in Tel Aviv.')}</description>`,
