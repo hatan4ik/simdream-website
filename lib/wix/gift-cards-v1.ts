@@ -1,14 +1,12 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { cancelResponseBody } from '@/lib/http/timeouts';
 import { WINGMAN_REFERRER_GIFTCARD_ILS } from '@/lib/loyalty/loyalty-rules';
 import { fetchManagedWixApi, fetchManagedWixJson, WixUpstreamError } from './managed-app-auth';
-import { paginateWixCursor } from './pagination';
 import { cursorMetaSchema, numericLike } from './schemas';
 
 const WIX_GIFT_CARDS_BASE_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards';
-const WIX_GIFT_CARDS_QUERY_URL = `${WIX_GIFT_CARDS_BASE_URL}/query`;
 
 const amountSchema = z.object({ amount: numericLike.optional() }).loose();
 const partySchema = z.object({ email: z.string().optional(), name: z.string().optional() }).loose();
@@ -53,14 +51,6 @@ const queryGiftCardsResponseSchema = z
     pagingMetadata: cursorMetaSchema.optional(),
   })
   .loose();
-
-export interface WixGiftCardRecord {
-  id: string;
-  createdDate?: string;
-  disabledDate?: string;
-  recipientEmail?: string;
-  personalizedMessage?: string;
-}
 
 export class WixGiftCardIssueError extends WixUpstreamError {}
 
@@ -208,52 +198,4 @@ export async function issueWingmanReferrerGiftCard(input: {
     onError: onGiftCardIssueError,
   });
   return { giftCardId, code, amountIls };
-}
-
-/** Queries Wix Gift Cards V1 created on or after `sinceIso` (read-only, bounded cursor pages). */
-export async function queryWixGiftCardsSince(
-  sinceIso: string,
-  optionsOrMaxPages: number | { maxPages?: number; strict?: boolean } = 20
-): Promise<WixGiftCardRecord[]> {
-  const maxPages = typeof optionsOrMaxPages === 'number' ? optionsOrMaxPages : (optionsOrMaxPages.maxPages ?? 20);
-  const strict = typeof optionsOrMaxPages === 'object' && optionsOrMaxPages.strict === true;
-  const { items } = await paginateWixCursor<WixGiftCardRecord>({
-    maxPages,
-    timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
-    strict,
-    onError: onGiftCardIssueError,
-    operation: 'Wix Gift Cards query',
-    fetchPage: async ({ cursor, remainingMs }) => {
-      const query = cursor
-        ? { cursorPaging: { limit: 100, cursor } }
-        : { filter: { createdDate: { $gte: sinceIso } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 100 } };
-      const parsed = await fetchManagedWixJson(WIX_GIFT_CARDS_QUERY_URL, {
-        method: 'POST',
-        body: { query },
-        readOnly: true,
-        timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
-        onError: onGiftCardIssueError,
-        operation: 'Wix Gift Cards query',
-        parse: queryGiftCardsResponseSchema,
-      });
-      const pageRecords: WixGiftCardRecord[] = [];
-      for (const c of parsed.giftCards) {
-        const id = (c.id ?? c._id ?? '').trim();
-        if (!id) continue;
-        pageRecords.push({
-          id,
-          ...(c.createdDate ?? c._createdDate ? { createdDate: c.createdDate ?? c._createdDate } : {}),
-          ...(c.disabledDate ? { disabledDate: c.disabledDate } : {}),
-          ...(c.notificationInfo?.recipient?.email ? { recipientEmail: c.notificationInfo.recipient.email } : {}),
-          ...(c.notificationInfo?.personalizedMessage ? { personalizedMessage: c.notificationInfo.personalizedMessage } : {}),
-        });
-      }
-      return {
-        items: pageRecords,
-        hasNext: Boolean(parsed.pagingMetadata?.hasNext && parsed.pagingMetadata.cursors?.next),
-        nextCursor: parsed.pagingMetadata?.cursors?.next,
-      };
-    },
-  });
-  return items;
 }

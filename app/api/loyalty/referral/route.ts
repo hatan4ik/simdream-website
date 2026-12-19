@@ -35,6 +35,7 @@ export async function GET(request: Request) {
     const status = await getMemberWingmanReferralStatus({
       memberId: authenticated.id,
       contactId: authenticated.contactId,
+      email: authenticated.email,
     });
     return NextResponse.json({ enabled: true, ...status }, { headers: PRIVATE_NO_STORE });
   } catch (error) {

@@ -165,6 +165,7 @@ export async function issueWixLoyaltyPricingClaimToken(input: {
   packageId: string;
   serviceId: string;
   flightDate: string;
+  startTime?: string;
   discountIls: number;
   holdId?: string;
   upgradeId?: OffPeakUpgradeId;
@@ -183,6 +184,7 @@ export async function issueWixLoyaltyPricingClaimToken(input: {
     packageId: input.packageId,
     serviceId: input.serviceId,
     flightDate: input.flightDate,
+    ...(input.startTime ? { startTime: input.startTime } : {}),
     discountIls: input.discountIls,
     ...(input.holdId ? { holdId: input.holdId } : {}),
     ...(input.upgradeId ? { upgradeId: input.upgradeId } : {}),
@@ -316,6 +318,9 @@ export async function calculateWixBookingPrice(
 
   if (claim.promoKind === 'loyalty') {
     if (claim.discountIls === undefined || !isEligibleLoyaltyPackage(packageId)) {
+      return standardPriceDecision(basePriceIls, 'loyalty');
+    }
+    if (claim.startTime && claim.startTime !== departure.startTime) {
       return standardPriceDecision(basePriceIls, 'loyalty');
     }
     const holdId = claim.holdId?.trim();

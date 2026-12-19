@@ -20,6 +20,8 @@ export const BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION =
   'Birthday discounts cannot be combined with promo coupons. Remove the coupon code or proceed without the birthday discount.';
 const GIFT_COUPON_STACKING_VIOLATION_DESCRIPTION =
   'Promo coupons cannot be applied to Gift Cards or Flight Gift Certificates. Remove the coupon code to continue.';
+const DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION =
+  'The same Flight Points redemption cannot be applied to multiple bookings in one cart. Remove the duplicate booking or create a separate redemption.';
 const GIFT_INSTRUMENT_PRODUCT_IDS: ReadonlySet<string> = new Set([
   WIX_GIFT_CARD_PRODUCT_ID,
   ...Object.values(WIX_GIFT_CERTIFICATE_PRODUCT_IDS),
@@ -175,24 +177,72 @@ export function evaluateBirthdayCouponViolations(
   return blockingViolationResponse();
 }
 
-function extractBookingsLineItemIds(request: WixEcomValidationRequest): string[] {
-  const ids = new Set<string>();
+function collectCartLineItems(request: WixEcomValidationRequest): unknown[] {
+  const seen = new Set<unknown>();
+  const items: unknown[] = [];
   for (const container of validationContainers(request)) {
     if (!Array.isArray(container.lineItems)) continue;
     for (const item of container.lineItems) {
-      if (!isRecord(item) || !isRecord(item.catalogReference)) continue;
-      if (nonEmptyString(item.catalogReference.appId) !== WIX_BOOKINGS_APP_ID) continue;
-      const catalogItemId = nonEmptyString(item.catalogReference.catalogItemId);
-      if (catalogItemId) ids.add(catalogItemId);
+      if (seen.has(item)) continue;
+      seen.add(item);
+      items.push(item);
     }
   }
-  return [...ids];
+  return items;
+}
+
+interface BookingLineItemEntry {
+  bookingId: string;
+  inlineToken?: string;
+}
+
+function extractBookingLineItemEntries(
+  lineItems: readonly unknown[],
+  claimFieldId: string | undefined
+): BookingLineItemEntry[] {
+  const entries: BookingLineItemEntry[] = [];
+  for (const item of lineItems) {
+    if (!isRecord(item) || !isRecord(item.catalogReference)) continue;
+    if (nonEmptyString(item.catalogReference.appId) !== WIX_BOOKINGS_APP_ID) continue;
+    const bookingId = nonEmptyString(item.catalogReference.catalogItemId);
+    if (!bookingId) continue;
+    entries.push({ bookingId, inlineToken: extractLineItemClaimToken(item, claimFieldId) });
+  }
+  return entries;
+}
+
+async function hasDuplicateLoyaltyHold(
+  tokens: readonly string[],
+  claimSecret: string | undefined
+): Promise<boolean> {
+  if (tokens.length <= 1) return false;
+  const seenHoldIds = new Set<string>();
+  const seenRawTokens = new Set<string>();
+  for (const token of tokens) {
+    if (!claimSecret) {
+      if (seenRawTokens.has(token)) return true;
+      seenRawTokens.add(token);
+      console.warn('[wix:ecom-validations] Missing claim secret while verifying multi-booking claims; failing closed.');
+      return true;
+    }
+    const verified = await verifyPromotionClaimForSettlement(token, claimSecret);
+    if (!verified) {
+      console.warn('[wix:ecom-validations] Non-empty booking claim failed verification during duplicate hold check; failing closed.');
+      return true;
+    }
+    const holdId = verified.promoKind === 'loyalty' ? verified.holdId?.trim() : undefined;
+    if (!holdId) continue;
+    if (seenHoldIds.has(holdId)) return true;
+    seenHoldIds.add(holdId);
+  }
+  return false;
 }
 
 /**
- * Evaluates coupon-stacking violations first synchronously from line items, then falls back to
- * batch-querying Wix Bookings Reader V2 for booking-level `additionalFields` claims when a coupon
- * is applied and Wix eCom omits booking options on `validationInfo.lineItems`. Fails closed on lookup errors.
+ * Evaluates coupon-stacking violations first synchronously from line items, checks for duplicate
+ * loyalty `holdId` reuse across multi-booking carts (even with zero promo coupons applied), and
+ * batch-queries Wix Bookings Reader V2 when booking-level `additionalFields` must be inspected.
+ * Fails closed on lookup errors.
  */
 export async function evaluateBirthdayCouponViolationsWithBookings(
   request: WixEcomValidationRequest,
@@ -200,21 +250,38 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
     Partial<Pick<WixBirthdayPricingProviderConfig, 'claimSecret'>>
 ): Promise<WixEcomValidationResponse> {
   const syncResult = evaluateBirthdayCouponViolations(request, config);
-  if (syncResult.violations.length > 0 || !hasAppliedCoupon(request)) return syncResult;
+  if (syncResult.violations.length > 0) return syncResult;
 
-  const bookingIds = extractBookingsLineItemIds(request);
-  if (bookingIds.length === 0) return { violations: [] };
+  const couponApplied = hasAppliedCoupon(request);
+  const lineItems = collectCartLineItems(request);
+  const inlineTokens = lineItems
+    .map((item) => extractLineItemClaimToken(item, config.claimFieldId))
+    .filter((token): token is string => Boolean(token));
+  if (await hasDuplicateLoyaltyHold(inlineTokens, config.claimSecret)) {
+    return blockingViolationResponse(DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION);
+  }
+
+  const bookingEntries = extractBookingLineItemEntries(lineItems, config.claimFieldId);
+  const needsCouponBookingCheck = couponApplied && bookingEntries.length > 0;
+  const needsDuplicateHoldCheck = bookingEntries.length > 1;
+  if (!needsCouponBookingCheck && !needsDuplicateHoldCheck) return { violations: [] };
+
+  const uniqueBookingIds = [...new Set(bookingEntries.map((entry) => entry.bookingId))];
+  const fallbackDescription = needsCouponBookingCheck
+    ? BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION
+    : DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION;
   if (!hasWixBookingsReaderCredentials()) {
     console.warn('[wix:ecom-validations] Bookings Reader credentials missing; failing closed.');
-    return blockingViolationResponse();
+    return blockingViolationResponse(fallbackDescription);
   }
 
   try {
     const foundBookingIds = new Set<string>();
+    const bookingTokenById = new Map<string, string>();
     const promo45ServiceId = wixServiceIdFor('pkg-promo-45');
-    for (let i = 0; i < bookingIds.length; i += 100) {
+    for (let i = 0; i < uniqueBookingIds.length; i += 100) {
       const { extendedBookings } = await queryWixExtendedBookings(
-        { 'booking.id': { $in: bookingIds.slice(i, i + 100) } },
+        { 'booking.id': { $in: uniqueBookingIds.slice(i, i + 100) } },
         100,
         1
       );
@@ -222,33 +289,46 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
         if (!isRecord(raw) || !isRecord(raw.booking)) continue;
         const returnedId = nonEmptyString(raw.booking.id) ?? nonEmptyString(raw.booking._id);
         if (returnedId) foundBookingIds.add(returnedId);
-        const slotServiceId =
-          isRecord(raw.booking.bookedEntity) && isRecord(raw.booking.bookedEntity.slot)
-            ? nonEmptyString(raw.booking.bookedEntity.slot.serviceId)
-            : undefined;
-        if (promo45ServiceId && slotServiceId === promo45ServiceId) {
-          return blockingViolationResponse();
-        }
         const token = findClaimFieldValue(raw.booking.additionalFields, config.claimFieldId);
-        if (!token) continue;
-        if (config.claimSecret) {
-          const verified = await verifyPromotionClaimForSettlement(token, config.claimSecret);
-          if (verified) return blockingViolationResponse();
-          console.warn(
-            '[wix:ecom-validations] Non-empty booking claim field failed verification (secret rotated or invalid); failing closed.'
-          );
-          return blockingViolationResponse();
+        if (returnedId && token) bookingTokenById.set(returnedId, token);
+
+        if (needsCouponBookingCheck) {
+          const slotServiceId =
+            isRecord(raw.booking.bookedEntity) && isRecord(raw.booking.bookedEntity.slot)
+              ? nonEmptyString(raw.booking.bookedEntity.slot.serviceId)
+              : undefined;
+          if (promo45ServiceId && slotServiceId === promo45ServiceId) {
+            return blockingViolationResponse();
+          }
+          if (token) {
+            if (config.claimSecret) {
+              const verified = await verifyPromotionClaimForSettlement(token, config.claimSecret);
+              if (verified) return blockingViolationResponse();
+              console.warn(
+                '[wix:ecom-validations] Non-empty booking claim field failed verification (secret rotated or invalid); failing closed.'
+              );
+              return blockingViolationResponse();
+            }
+            return blockingViolationResponse();
+          }
         }
-        return blockingViolationResponse();
       }
     }
-    if (bookingIds.some((id) => !foundBookingIds.has(id))) {
+    if (uniqueBookingIds.some((id) => !foundBookingIds.has(id))) {
       console.warn('[wix:ecom-validations] Booking claim lookup omitted requested booking ID(s).');
-      return blockingViolationResponse();
+      return blockingViolationResponse(fallbackDescription);
+    }
+    if (needsDuplicateHoldCheck) {
+      const bookingTokens = bookingEntries
+        .map((entry) => entry.inlineToken ?? bookingTokenById.get(entry.bookingId))
+        .filter((token): token is string => Boolean(token));
+      if (await hasDuplicateLoyaltyHold(bookingTokens, config.claimSecret)) {
+        return blockingViolationResponse(DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION);
+      }
     }
   } catch (error) {
     console.warn('[wix:ecom-validations] Booking claim lookup failed:', error instanceof Error ? error.name : 'unknown');
-    return blockingViolationResponse();
+    return blockingViolationResponse(fallbackDescription);
   }
   return { violations: [] };
 }

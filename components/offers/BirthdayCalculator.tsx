@@ -2,7 +2,6 @@
 
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { CheckCircle2, CircleSlash, AlertCircle } from 'lucide-react';
-import { useCustomerDraft } from '@/lib/customer/customer-draft';
 import {
   BIRTHDAY_DISCOUNT_PERCENT,
   BIRTHDAY_LOOKBACK_DAYS,
@@ -46,21 +45,10 @@ interface BirthdayCalculatorProps {
 export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) {
   const { localizedPackages } = useLanguage();
   const { birthday: birthdayCopy } = useBookingSchedulerCopyForLanguage(language);
-  const { draft: customerDraft, updateCustomerDraft } = useCustomerDraft();
   const ids = useId();
-  const [birthDate, setBirthDateState] = useState('');
+  const [birthDate, setBirthDate] = useState('');
   const [flightDate, setFlightDate] = useState('');
   const [today, setToday] = useState('');
-
-  useEffect(() => {
-    if (!customerDraft.birthDate) return;
-    setBirthDateState((current) => current || customerDraft.birthDate);
-  }, [customerDraft.birthDate]);
-
-  const setBirthDate = (next: string) => {
-    setBirthDateState(next);
-    updateCustomerDraft({ birthDate: /^\d{4}-\d{2}-\d{2}$/.test(next) ? next : '' });
-  };
 
   useEffect(() => {
     // Read after mount: a render-time clock read would freeze the build date into the prerendered page.

@@ -268,7 +268,7 @@ describe('GET /api/loyalty/account & GET /api/offers/capabilities', () => {
     expect(ok.body).toMatchObject({ enabled: true, accountId: 'acc-1', balanceIls: 240, totalEarnedIls: 360, qualifyingFlights24m: 2, withinCurrencyWindow: true, rank: { id: 'first_officer' }, nextRank: { id: 'captain' } });
 
     await resetLoyaltyTestCachesDynamic();
-    const wixComb = mountMemberLoyalty({ loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-comb-1]', createdDate: '2026-10-10T10:00:00Z' }], giftCardsQuery: [], ordersSearch: [] }, { id: 'acc-comb', balance: 180, earned: 180 });
+    const wixComb = mountMemberLoyalty({ loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-comb-1]', createdDate: '2026-10-10T10:00:00Z' }], giftCardsGet: [], ordersSearch: [] }, { id: 'acc-comb', balance: 180, earned: 180 });
     const comb = await getLoyalty('/api/loyalty/account?include=referral');
     expect(comb.status).toBe(200);
     expect(wixComb.callsFor('/loyalty-accounts/v1/accounts/query')).toHaveLength(1);
@@ -303,6 +303,26 @@ describe('GET /api/loyalty/account & GET /api/offers/capabilities', () => {
       giftCards: [{ id: 'gc-acc-1', codeSuffix: '4455', initialValueIls: 200, balanceIls: 200, recipientEmail: 'friend@test.io', recipientName: 'Dana', disabled: false }],
       nextGiftCardEligibleAt: null,
     });
+
+    // Fix #11: giftCards & giftCertificates MUST start concurrently with resolveMemberCrewClubSnapshot (never blocked behind snapshot)
+    await resetLoyaltyTestCachesDynamic();
+    let releaseAccount!: () => void;
+    const accountGate = new Promise<void>((resolve) => { releaseAccount = resolve; });
+    let sawGiftCards = false;
+    let sawGiftCerts = false;
+    const maybeRelease = () => { if (sawGiftCards && sawGiftCerts) releaseAccount(); };
+    mountMemberLoyalty({
+      loyaltyAccount: async () => {
+        await accountGate;
+        return { loyaltyAccounts: [makeLoyaltyAccount({ id: 'acc-par', contactId: 'contact-captain-1', revision: 1, balance: 100 })] };
+      },
+      giftCardsGet: () => { sawGiftCards = true; maybeRelease(); return { giftCards: [] }; },
+      cmsQuery: () => { sawGiftCerts = true; maybeRelease(); return { dataItems: [] }; },
+    });
+    const parallelRes = await getLoyalty('/api/loyalty/account?include=vouchers');
+    expect(parallelRes.status).toBe(200);
+    expect(sawGiftCards).toBe(true);
+    expect(sawGiftCerts).toBe(true);
 
     await resetLoyaltyTestCachesDynamic();
     mountMemberLoyalty({ fallback: () => jsonResponse({ error: 'sub-service down' }, 500) }, { id: 'acc-v', balance: 300, earned: 500 });
@@ -435,7 +455,7 @@ describe('POST /api/loyalty/convert-coupon & POST /api/wix/loyalty/claim', () =>
     expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     expect(wixOk.bodiesFor('/adjust-points')).toEqual([expect.objectContaining({ amount: -2000, revision: 9 })]);
     const verified = await verifyPromotionClaim(String(ok.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'));
-    expect(verified).toMatchObject({ promoKind: 'loyalty', packageId: 'pkg-captain-60', flightDate: '2026-11-15', discountIls: 200, discountPercent: 0 });
+    expect(verified).toMatchObject({ promoKind: 'loyalty', packageId: 'pkg-captain-60', flightDate: '2026-11-15', startTime: '11:00', discountIls: 200, discountPercent: 0 });
     expect(verified?.holdId).toBeTruthy();
     expect(verified?.identityKeys).toHaveLength(1);
 
@@ -640,7 +660,7 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     const app = await loadLoyaltyApp({ WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET });
     mountMemberLoyalty({
       loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-ref-1]', createdDate: '2026-10-10T10:00:00Z' }, { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman [wingman-gc:o1]', createdDate: '2026-10-12T10:00:00Z' }],
-      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } }, ordersSearch: { orders: [], metadata: { hasNext: false } },
+      giftCardsGet: [], ordersSearch: { orders: [], metadata: { hasNext: false } },
     }, { id: 'acc-ref', balance: 120, earned: 180 });
     const okRef = await getLoyalty('/api/loyalty/referral');
     expect(okRef).toMatchObject({ status: 200, body: { enabled: true, unlocked: true, annualRewardedCount: 1, pendingCount: 0, annualCap: 10, friendDiscountIls: 50, referrerGiftCardIls: 100, minFlightMinutes: 60 } });
@@ -660,7 +680,7 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     expect(await postLoyalty(C, { referralCode, friendEmail: 'other@pilots.test', friendPhone: '050-123-4567' })).toMatchObject({ status: 409, body: { code: 'self-referral' } });
     expect(await postLoyalty(C, { referralCode, friendEmail: 'returning@pilots.test', friendPhone: '052-999-8877' })).toMatchObject({ status: 409, body: { code: 'existing-customer' } });
 
-    createWixMockRouter({ contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } }, contactsQuery: [], extendedBookings: [], giftCardsQuery: [], couponsQuery: [], couponsCreate: { id: 'cpn-wm-1' } });
+    createWixMockRouter({ contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } }, contactsQuery: [], extendedBookings: [], giftCardsGet: [], couponsQuery: [], couponsCreate: { id: 'cpn-wm-1' } });
     const claimOk = await postLoyalty(C, { referralCode, friendEmail: 'fresh.friend@pilots.test', friendPhone: '052-999-8877' });
     expect(claimOk).toMatchObject({ status: 200, body: { discountIls: 50, minOrderIls: 690 } });
     expect(String(claimOk.body.code)).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
@@ -674,7 +694,7 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     const wixNative = createWixMockRouter({
       referrals: (c) => (c.pathname.endsWith('/code/zu9EAVVQPYDi') ? { referringCustomer: { id: 'rc-native-1', contactId: 'contact-native-ref', referralCode: 'zu9EAVVQPYDi' } } : { referredFriend: { id: 'rf-1' } }),
       contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } },
-      contactsQuery: [], contactCreate: { contact: { id: 'contact-new-friend-1' } }, extendedBookings: [], giftCardsQuery: [], couponsQuery: [], couponsCreate: { id: 'cpn-wm-native' },
+      contactsQuery: [], contactCreate: { contact: { id: 'contact-new-friend-1' } }, extendedBookings: [], giftCardsGet: [], couponsQuery: [], couponsCreate: { id: 'cpn-wm-native' },
       routes: [{ match: '/contacts/v4/labels', handle: { label: { key: 'custom.wingman-referred', displayName: 'Wingman Referred' } } }],
     });
     const nativeOk = await postLoyalty(C, { referralCode: 'zu9EAVVQPYDi', friendName: 'Noa Levi', friendEmail: 'native.friend@pilots.test', friendPhone: '052-777-8899' }, 'mem-friend-tok');
@@ -687,7 +707,7 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
   it('POST /api/wix/loyalty/referrals/settle & GET /api/wix/loyalty/health handle healthy, degraded, and 503 flows without secret leaks', async () => {
     await loadLoyaltyApp({ ...PRICING_PROVIDER_ENV, WIX_LOYALTY_CRON_SECRET: CRON_SECRET, SENDGRID_API_KEY: 'SG.test-key-for-unit-tests' }, { now: '2026-11-15T12:00:00.000Z' });
     createWixMockRouter({
-      giftCardsQuery: [], couponsQuery: { coupons: [{ id: 'cpn-int-1', numberOfUsages: 1 }], totalResults: 1 },
+      giftCardsGet: [], couponsQuery: { coupons: [{ id: 'cpn-int-1', numberOfUsages: 1 }], totalResults: 1 },
       ordersSearch: [wingmanOrder('ord-settle-int-1', { contactId: 'friend-int-1', ref: 'ref-int-1', purchasedDate: '2026-11-13T10:00:00.000Z', endDate: '2026-11-13T11:00:00.000Z' })],
       loyaltyAccount: null, contactById: (c) => (c.pathname.endsWith('/ref-int-1') ? { contact: { primaryInfo: { email: 'ref@pilots.test' } } } : jsonResponse({}, 404)),
       extendedBookings: [], giftCardsCreate: { giftCard: { id: 'gc-int-1', code: 'GC-INT-0001' } },

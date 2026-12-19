@@ -44,12 +44,24 @@ export async function GET(request: Request) {
     const includeVouchers = includes.has('vouchers');
     const memberAccessToken = extractBearerToken(request);
 
-    const snapshot = await resolveMemberCrewClubSnapshot(authenticated);
-    const [referral, loyaltyVouchers, giftCards, giftCertificates] = await Promise.all([
+    const [snapshot, giftCards, giftCertificates] = await Promise.all([
+      resolveMemberCrewClubSnapshot(authenticated),
+      includeVouchers && authenticated.email
+        ? listMemberLoyaltyGiftCards(authenticated.email).catch(() => [])
+        : Promise.resolve([]),
+      includeVouchers
+        ? listMemberGiftCertificates({
+            contactId: authenticated.contactId,
+            email: authenticated.email,
+          }).catch(() => [])
+        : Promise.resolve([]),
+    ]);
+    const [referral, loyaltyVouchers] = await Promise.all([
       includeReferral
         ? getMemberWingmanReferralStatus({
             memberId: authenticated.id,
             contactId: authenticated.contactId,
+            email: authenticated.email,
             snapshot,
           }).catch(() => null)
         : Promise.resolve(null),
@@ -59,15 +71,6 @@ export async function GET(request: Request) {
             memberId: authenticated.id,
             memberAccessToken,
           }).catch(() => [])
-        : Promise.resolve([]),
-      includeVouchers && authenticated.email
-        ? listMemberLoyaltyGiftCards(authenticated.email).catch(() => [])
-        : Promise.resolve([]),
-      includeVouchers
-        ? listMemberGiftCertificates({
-            contactId: authenticated.contactId,
-            email: authenticated.email,
-          })
         : Promise.resolve([]),
     ]);
     const vouchers = [...toMemberGiftCertificateVouchers(giftCertificates), ...loyaltyVouchers];

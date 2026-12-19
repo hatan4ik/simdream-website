@@ -276,6 +276,7 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     const bday10 = await mkBirthdayClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountPercent: 10 });
     const bday15 = await mkBirthdayClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountPercent: 15 });
     const peakClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountIls: 250 });
+    const timedClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, startTime: '10:15', discountIls: 200 });
     const offPeakClaim = await mkLoyaltyClaim({ packageId: 'pkg-discovery-30', serviceId: DISCOVERY_30_ID, discountIls: 250 });
     const jumpseatClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountIls: 90, upgradeId: 'extra_jumpseat' });
     const moduleClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountIls: 200, upgradeId: 'offpeak_module' });
@@ -285,6 +286,8 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
       [mkBooking({ contactDetails: { email: 'stranger@example.com' }, claim: bday10 }), 690],
       [mkBooking({ slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 }, claim: bday15 }), 722],
       [mkBooking({ slot: { startDate: T.sun1900 }, claim: peakClaim }), 483],
+      [mkBooking({ slot: { startDate: T.sun1015 }, claim: timedClaim }), 490],
+      [mkBooking({ slot: { startDate: T.sun1900 }, claim: timedClaim }), 690],
       [mkBooking({ slot: { serviceId: DISCOVERY_30_ID, startDate: T.sun1030 }, claim: offPeakClaim }), 225],
       [mkBooking({ bookedAddOns: [{ id: JUMPSEAT_ADDON_ID }], claim: jumpseatClaim }), 600],
       [mkBooking({ bookedAddOns: [{ id: COLD_DARK_ADDON_ID }], claim: moduleClaim }), 490],
@@ -426,6 +429,36 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
     expect(mocks.queryExtendedBookings).toHaveBeenCalledTimes(2);
     expect(mocks.queryExtendedBookings.mock.calls[0]?.[0]?.filter['booking._id'].$in).toHaveLength(50);
     expect(mocks.queryExtendedBookings.mock.calls[1]?.[0]?.filter['booking._id'].$in).toHaveLength(5);
+
+    // Duplicate loyalty holdId across 2 bookings in one cart MUST be blocked even with ZERO promo coupons applied
+    const holdA = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountIls: 200, holdId: 'hold-cart-dup-1' });
+    const holdB = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountIls: 200, holdId: 'hold-cart-dup-2' });
+    const bkItem1 = { _id: 'li-dup-1', catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bk-dup-1' } };
+    const bkItem2 = { _id: 'li-dup-2', catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bk-dup-2' } };
+
+    // Inline duplicate holdId (no coupon, 0 bookings queries)
+    mocks.queryExtendedBookings.mockClear();
+    expect(
+      await couponViolations({
+        lineItems: [
+          { ...bkItem1, additionalFields: [{ _id: CLAIM_FIELD_ID, value: holdA }] },
+          { ...bkItem2, additionalFields: [{ _id: CLAIM_FIELD_ID, value: holdA }] },
+        ],
+      })
+    ).toHaveLength(2);
+    expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
+
+    // Booking-level duplicate holdId via queryExtendedBookings (no coupon) -> blocked
+    mocks.queryExtendedBookings.mockResolvedValueOnce({
+      extendedBookings: [mkBookingRecord('bk-dup-1', CAPTAIN_60_ID, holdA), mkBookingRecord('bk-dup-2', CAPTAIN_60_ID, holdA)],
+    });
+    expect(await couponViolations({ lineItems: [bkItem1, bkItem2] })).toHaveLength(2);
+
+    // Distinct holdIds on 2 bookings (no coupon) -> allowed
+    mocks.queryExtendedBookings.mockResolvedValueOnce({
+      extendedBookings: [mkBookingRecord('bk-dup-1', CAPTAIN_60_ID, holdA), mkBookingRecord('bk-dup-2', CAPTAIN_60_ID, holdB)],
+    });
+    expect(await couponViolations({ lineItems: [bkItem1, bkItem2] })).toEqual([]);
 
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();

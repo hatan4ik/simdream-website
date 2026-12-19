@@ -481,5 +481,74 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
       )
     ).toEqual(EXPECTED_VIOLATION);
     expect(warnSpy).toHaveBeenCalled();
+
+    // Multi-booking cart sharing the same loyalty holdId MUST be blocked even when ZERO promo coupons are applied
+    stubManagedWixEnv();
+    const DUP_BK_1 = 'cccccccc-dddd-4eee-8fff-111111111111';
+    const DUP_BK_2 = 'cccccccc-dddd-4eee-8fff-222222222222';
+    const loyHoldA = await mkLoyaltyClaim({ holdId: 'hold-shared-cart', secret: CLAIM_SECRET, now: NOW });
+    const loyHoldB = await mkLoyaltyClaim({ holdId: 'hold-distinct-cart', secret: CLAIM_SECRET, now: NOW });
+
+    // Inline duplicate holdId (no coupon)
+    const inlineDupRes = await evaluateBirthdayCouponViolationsWithBookings(
+      {
+        validationInfo: {
+          lineItems: [
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_1 }, additionalFields: [{ id: CLAIM_FIELD_ID, value: loyHoldA }] },
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_2 }, additionalFields: [{ id: CLAIM_FIELD_ID, value: loyHoldA }] },
+          ],
+          appliedDiscounts: [],
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(inlineDupRes.violations).toHaveLength(1);
+    expect(inlineDupRes.violations[0]?.severity).toBe('ERROR');
+
+    // Booking-level duplicate holdId via Bookings Reader (no coupon) -> blocked
+    createWixMockRouter({
+      extendedBookings: () => ({
+        extendedBookings: [
+          makeExtendedBooking({ id: DUP_BK_1, claimFieldId: CLAIM_FIELD_ID, claimToken: loyHoldA }),
+          makeExtendedBooking({ id: DUP_BK_2, claimFieldId: CLAIM_FIELD_ID, claimToken: loyHoldA }),
+        ],
+      }),
+    });
+    const bkDupRes = await evaluateBirthdayCouponViolationsWithBookings(
+      {
+        validationInfo: {
+          lineItems: [
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_1 } },
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_2 } },
+          ],
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(bkDupRes.violations).toHaveLength(1);
+    expect(bkDupRes.violations[0]?.severity).toBe('ERROR');
+
+    // Distinct holdIds across 2 bookings (no coupon) -> allowed
+    createWixMockRouter({
+      extendedBookings: () => ({
+        extendedBookings: [
+          makeExtendedBooking({ id: DUP_BK_1, claimFieldId: CLAIM_FIELD_ID, claimToken: loyHoldA }),
+          makeExtendedBooking({ id: DUP_BK_2, claimFieldId: CLAIM_FIELD_ID, claimToken: loyHoldB }),
+        ],
+      }),
+    });
+    expect(
+      await evaluateBirthdayCouponViolationsWithBookings(
+        {
+          validationInfo: {
+            lineItems: [
+              { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_1 } },
+              { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_2 } },
+            ],
+          },
+        },
+        { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+      )
+    ).toEqual({ violations: [] });
   });
 });

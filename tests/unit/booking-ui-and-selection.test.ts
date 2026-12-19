@@ -550,7 +550,7 @@ describe('customer draft state & checkout prefill', () => {
     });
   });
 
-  it('builds /book handoff links preserving promo coupons (never Gift Cards) and shares birthDate from /offers BirthdayCalculator', () => {
+  it('builds /book handoff links preserving promo coupons (never Gift Cards) and keeps /offers BirthdayCalculator strictly local', () => {
     expect(buildBalanceBookNowPath({ kind: 'wix-coupon', code: '100-OFF' })).toBe('/book?code=100-OFF');
     expect(buildBalanceBookNowPath({ kind: 'wix-coupon', code: 'SDGC-90-AB12CD34', scopedPackageId: 'pkg-ultimate-90' }, 'ultimate-aviator-90')).toBe(
       '/book?package=ultimate-aviator-90&code=SDGC-90-AB12CD34'
@@ -558,7 +558,7 @@ describe('customer draft state & checkout prefill', () => {
     expect(buildBalanceBookNowPath({ kind: 'wix-gift-card', code: '****9876' })).toBe('/book');
     expect(buildBalanceBookNowPath(null)).toBe('/book');
 
-    // BirthdayCalculator inherits customerDraft.birthDate and writes edits back to customerDraft
+    // BirthdayCalculator MUST stay strictly local (never reads from or writes to customerDraft.birthDate)
     hookHarness.reset();
     hookHarness.active = true;
     languageOverride.forceEnglish = true;
@@ -581,13 +581,19 @@ describe('customer draft state & checkout prefill', () => {
         hydratedTree,
         (el) => el.type === 'input' && el.props?.type === 'date' && el.props?.id === 'bday-calc-id-birth'
       );
-      expect(birthInput?.props?.value).toBe('1991-08-22');
+      expect(birthInput?.props?.value).toBe('');
 
       (birthInput!.props!.onChange as (e: { target: { value: string } }) => void)({
         target: { value: '1988-03-14' },
       });
+      const updatedTree = renderCalc();
+      const updatedBirthInput = findEl(
+        updatedTree,
+        (el) => el.type === 'input' && el.props?.type === 'date' && el.props?.id === 'bday-calc-id-birth'
+      );
+      expect(updatedBirthInput?.props?.value).toBe('1988-03-14');
       hookHarness.beginRender();
-      expect(useCustomerDraft().draft.birthDate).toBe('1988-03-14');
+      expect(useCustomerDraft().draft.birthDate).toBe('1991-08-22');
     } finally {
       languageOverride.forceEnglish = false;
       syncAuthUserToCustomerDraft(null);

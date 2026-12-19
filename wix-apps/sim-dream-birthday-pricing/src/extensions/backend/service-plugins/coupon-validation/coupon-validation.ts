@@ -8,6 +8,8 @@ const STACKING_VIOLATION_DESCRIPTION =
   'לא ניתן לשלב הטבת מועדון, מבצע יום או יום הולדת עם קוד קופון. יש להסיר את הקופון כדי להמשיך (ניתן לשלם בגיפט קארד). / Crew Club, Daytime Promo, and Birthday discounts cannot be combined with promo coupons. Remove the coupon code to continue (Gift Cards remain accepted).';
 const GIFT_COUPON_VIOLATION_DESCRIPTION =
   'לא ניתן להחיל קוד קופון על רכישת שובר טיסה או כרטיס מתנה. יש להסיר את הקופון כדי להמשיך. / Promo coupons cannot be applied to Gift Cards or Flight Gift Certificates. Remove the coupon code to continue.';
+const DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION =
+  'לא ניתן להשתמש באותו מימוש נקודות טיסה ליותר מהזמנה אחת בעגלה. יש להסיר את ההזמנה הכפולה או לבצע מימוש נפרד. / The same Flight Points redemption cannot be applied to multiple bookings in one cart. Remove the duplicate booking or create a separate redemption.';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -129,62 +131,100 @@ async function hasBlockingClaimToken(token: string, claimSecret: string | undefi
   return true;
 }
 
+async function findDuplicateLoyaltyHoldLineItem(
+  entries: ReadonlyArray<{ token: string; lineItemId?: string }>,
+  claimSecret: string | undefined
+): Promise<{ duplicate: boolean; lineItemId?: string }> {
+  if (entries.length <= 1) return { duplicate: false };
+  const seenHoldIds = new Set<string>();
+  const seenRawTokens = new Set<string>();
+  for (const entry of entries) {
+    if (!claimSecret) {
+      if (seenRawTokens.has(entry.token)) return { duplicate: true, lineItemId: entry.lineItemId };
+      seenRawTokens.add(entry.token);
+      console.warn('[birthday-coupon-validation] WIX_BIRTHDAY_CLAIM_SECRET is not configured while checking multi-booking claims; failing closed');
+      return { duplicate: true, lineItemId: entry.lineItemId };
+    }
+    const verified = await verifyClaimToken(entry.token, claimSecret, { allowExpired: true });
+    if (!verified) {
+      console.warn('[birthday-coupon-validation] non-empty claim field failed verification during multi-booking hold check; failing closed');
+      return { duplicate: true, lineItemId: entry.lineItemId };
+    }
+    const holdId = verified.promoKind === 'loyalty' ? verified.holdId?.trim() : undefined;
+    if (!holdId) continue;
+    if (seenHoldIds.has(holdId)) return { duplicate: true, lineItemId: entry.lineItemId };
+    seenHoldIds.add(holdId);
+  }
+  return { duplicate: false };
+}
+
 validations.provideHandlers({
   getValidationViolations: async ({ request }) => {
     const validationInfo = request.validationInfo;
-    // Fast-path: no promo coupon applied -> never block Pricing Plans, Gift Cards, or plain checkouts.
-    if (!hasAppliedPromoCoupon(validationInfo)) {
-      return { violations: [] };
-    }
-
+    const couponApplied = hasAppliedPromoCoupon(validationInfo);
     const claimFieldId = process.env.WIX_BIRTHDAY_CLAIM_FIELD_ID?.trim();
     const claimSecret = process.env.WIX_BIRTHDAY_CLAIM_SECRET?.trim();
 
     const lineItems = Array.isArray(validationInfo?.lineItems) ? validationInfo.lineItems : [];
-    const bookingIds: string[] = [];
+    const bookingEntries: Array<{ bookingId: string; lineItemId?: string; inlineToken?: string }> = [];
+    const inlineClaimEntries: Array<{ token: string; lineItemId?: string }> = [];
     const lineItemIdByBookingId = new Map<string, string>();
 
     for (const item of lineItems) {
       const lineItemId = isRecord(item) ? nonEmptyString(item._id) ?? nonEmptyString(item.id) : undefined;
       const catalogAppId = isRecord(item) && isRecord(item.catalogReference) ? nonEmptyString(item.catalogReference.appId) : undefined;
       const catalogItemId = isRecord(item) && isRecord(item.catalogReference) ? nonEmptyString(item.catalogReference.catalogItemId) : undefined;
+
       if (
-        catalogAppId === WIX_GIFT_CARDS_APP_ID ||
-        (catalogItemId && GIFT_INSTRUMENT_PRODUCT_IDS.has(catalogItemId))
+        couponApplied &&
+        (catalogAppId === WIX_GIFT_CARDS_APP_ID ||
+          (catalogItemId && GIFT_INSTRUMENT_PRODUCT_IDS.has(catalogItemId)))
       ) {
         return blockingViolation(lineItemId, GIFT_COUPON_VIOLATION_DESCRIPTION);
       }
 
-      if (claimFieldId) {
-        const inlineToken = extractInlineClaimToken(item, claimFieldId);
-        if (inlineToken && (await hasBlockingClaimToken(inlineToken, claimSecret))) {
+      const inlineToken = claimFieldId ? extractInlineClaimToken(item, claimFieldId) : undefined;
+      if (inlineToken) {
+        if (couponApplied && (await hasBlockingClaimToken(inlineToken, claimSecret))) {
           return blockingViolation(lineItemId);
         }
+        inlineClaimEntries.push({ token: inlineToken, lineItemId });
       }
 
       if (item.catalogReference?.appId === WIX_BOOKINGS_APP_ID) {
         const bookingId = nonEmptyString(item.catalogReference.catalogItemId);
         if (bookingId) {
-          bookingIds.push(bookingId);
-          if (lineItemId) lineItemIdByBookingId.set(bookingId, lineItemId);
+          bookingEntries.push({ bookingId, lineItemId, inlineToken });
+          if (lineItemId && !lineItemIdByBookingId.has(bookingId)) lineItemIdByBookingId.set(bookingId, lineItemId);
         }
       }
     }
 
-    // No Wix Bookings line item (e.g., Pricing Plan purchase with a Track Voucher) -> always allowed.
-    if (bookingIds.length === 0) {
+    const inlineDup = await findDuplicateLoyaltyHoldLineItem(inlineClaimEntries, claimSecret);
+    if (inlineDup.duplicate) {
+      return blockingViolation(inlineDup.lineItemId, DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION);
+    }
+
+    const needsCouponBookingCheck = couponApplied && bookingEntries.length > 0;
+    const needsDuplicateHoldCheck = bookingEntries.length > 1;
+    // Fast-path: no promo coupon and at most 1 booking -> never block Pricing Plans, Gift Cards, or plain checkouts.
+    if (!needsCouponBookingCheck && !needsDuplicateHoldCheck) {
       return { violations: [] };
     }
 
+    const fallbackDescription = needsCouponBookingCheck
+      ? STACKING_VIOLATION_DESCRIPTION
+      : DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION;
     if (!claimFieldId) {
-      console.warn('[birthday-coupon-validation] WIX_BIRTHDAY_CLAIM_FIELD_ID is not configured on coupon+booking cart; failing closed');
-      return blockingViolation(lineItemIdByBookingId.get(bookingIds[0]));
+      console.warn('[birthday-coupon-validation] WIX_BIRTHDAY_CLAIM_FIELD_ID is not configured on booking cart validation; failing closed');
+      return blockingViolation(bookingEntries[0]?.lineItemId, fallbackDescription);
     }
 
-    const uniqueBookingIds = [...new Set(bookingIds)];
+    const uniqueBookingIds = [...new Set(bookingEntries.map((entry) => entry.bookingId))];
     try {
       const elevatedQuery = auth.elevate(extendedBookings.queryExtendedBookings);
       const foundBookingIds = new Set<string>();
+      const bookingTokenById = new Map<string, string>();
       for (let i = 0; i < uniqueBookingIds.length; i += 50) {
         const result = await elevatedQuery({
           filter: { 'booking._id': { $in: uniqueBookingIds.slice(i, i + 50) } },
@@ -197,18 +237,19 @@ validations.provideHandlers({
             nonEmptyString((booking as { _id?: unknown; id?: unknown } | undefined)?.id);
           if (bookingId) foundBookingIds.add(bookingId);
           const lineItemId = bookingId ? lineItemIdByBookingId.get(bookingId) : undefined;
-
-          // Daytime Promo 45m (pkg-promo-45) is already discounted — never combinable with promo coupons.
-          const serviceId = nonEmptyString(booking?.bookedEntity?.slot?.serviceId);
-          const spec = serviceId ? servicePricingFor(serviceId) : undefined;
-          if (spec?.packageId === 'pkg-promo-45') {
-            return blockingViolation(lineItemId);
-          }
-
           const token = findFieldValue(booking?.additionalFields, claimFieldId);
-          if (!token) continue;
-          if (await hasBlockingClaimToken(token, claimSecret)) {
-            return blockingViolation(lineItemId);
+          if (bookingId && token) bookingTokenById.set(bookingId, token);
+
+          if (needsCouponBookingCheck) {
+            // Daytime Promo 45m (pkg-promo-45) is already discounted — never combinable with promo coupons.
+            const serviceId = nonEmptyString(booking?.bookedEntity?.slot?.serviceId);
+            const spec = serviceId ? servicePricingFor(serviceId) : undefined;
+            if (spec?.packageId === 'pkg-promo-45') {
+              return blockingViolation(lineItemId);
+            }
+            if (token && (await hasBlockingClaimToken(token, claimSecret))) {
+              return blockingViolation(lineItemId);
+            }
           }
         }
       }
@@ -216,14 +257,27 @@ validations.provideHandlers({
       const missingBookingId = uniqueBookingIds.find((id) => !foundBookingIds.has(id));
       if (missingBookingId) {
         console.warn('[birthday-coupon-validation] booking lookup omitted requested booking ID:', missingBookingId);
-        return blockingViolation(lineItemIdByBookingId.get(missingBookingId));
+        return blockingViolation(lineItemIdByBookingId.get(missingBookingId), fallbackDescription);
+      }
+
+      if (needsDuplicateHoldCheck) {
+        const bookingClaimEntries = bookingEntries
+          .map((entry) => ({
+            token: entry.inlineToken ?? bookingTokenById.get(entry.bookingId),
+            lineItemId: entry.lineItemId,
+          }))
+          .filter((entry): entry is { token: string; lineItemId?: string } => Boolean(entry.token));
+        const dup = await findDuplicateLoyaltyHoldLineItem(bookingClaimEntries, claimSecret);
+        if (dup.duplicate) {
+          return blockingViolation(dup.lineItemId, DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION);
+        }
       }
     } catch (err) {
       console.warn(
         '[birthday-coupon-validation] booking lookup failed:',
         err instanceof Error ? err.message : String(err)
       );
-      return blockingViolation();
+      return blockingViolation(undefined, fallbackDescription);
     }
 
     return { violations: [] };

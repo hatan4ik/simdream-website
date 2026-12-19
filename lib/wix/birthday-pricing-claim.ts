@@ -21,6 +21,7 @@ interface WixBirthdayPricingClaimPayload {
   p: string;
   s: string;
   f: string;
+  t?: string;
   b?: string;
   e: number;
   k?: PromotionKind;
@@ -49,6 +50,7 @@ export type IssuePromotionClaimInput =
   | (PromotionClaimFields & { promoKind?: 'birthday'; identityKeys: readonly string[] })
   | (PromotionClaimFields & {
       promoKind: 'loyalty';
+      startTime?: string;
       discountIls: number;
       holdId?: string;
       upgradeId?: OffPeakUpgradeId;
@@ -61,6 +63,7 @@ export interface VerifiedPromotionClaim {
   packageId: string;
   serviceId: string;
   flightDate: string;
+  startTime?: string;
   expiresAt: number;
   promoKind: PromotionKind;
   discountPercent: PromotionDiscountPercent;
@@ -89,6 +92,7 @@ const payloadSchema = z
     p: z.string().min(1).max(128),
     s: z.string().uuid(),
     f: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    t: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).optional(),
     b: z.string().regex(/^\d{2}-\d{2}$/).optional(),
     e: z.number().int().positive(),
     k: promoKindSchema.optional(),
@@ -114,7 +118,7 @@ const payloadSchema = z
       }
       return;
     }
-    if (data.c !== undefined || data.h !== undefined || data.u !== undefined) {
+    if (data.c !== undefined || data.h !== undefined || data.u !== undefined || data.t !== undefined) {
       ctx.addIssue({ code: 'custom', message: 'Fixed-shekel loyalty fields are only valid on loyalty claims.' });
       return;
     }
@@ -188,6 +192,7 @@ export async function issuePromotionClaim(input: IssuePromotionClaimInput): Prom
     if (input.discountPercent !== undefined && input.discountPercent !== 0) {
       throw new RangeError('Fixed-shekel loyalty promotion claim cannot specify a non-zero discountPercent.');
     }
+    const startTime = 'startTime' in input ? input.startTime?.trim() : undefined;
     const holdId = 'holdId' in input ? input.holdId?.trim() : undefined;
     const upgradeId = 'upgradeId' in input ? input.upgradeId : undefined;
     payload = {
@@ -195,6 +200,7 @@ export async function issuePromotionClaim(input: IssuePromotionClaimInput): Prom
       p: input.packageId,
       s: input.serviceId,
       f: input.flightDate,
+      ...(startTime ? { t: startTime } : {}),
       e: nowSeconds + ttlSeconds,
       k: 'loyalty',
       c: discountIls,
@@ -261,6 +267,7 @@ function normalizeVerifiedClaim(payload: WixBirthdayPricingClaimPayload): Verifi
     packageId: payload.p,
     serviceId: payload.s,
     flightDate: payload.f,
+    ...(payload.t ? { startTime: payload.t } : {}),
     expiresAt: payload.e,
     promoKind,
     discountPercent,

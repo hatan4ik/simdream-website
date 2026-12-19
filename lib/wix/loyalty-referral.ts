@@ -1,27 +1,36 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import {
   WELCOME_JUMPSEAT_MIN_ORDER_ILS, WINGMAN_ANNUAL_CAP, WINGMAN_FRIEND_PROMO_ILS,
   WINGMAN_REFERRAL_MIN_DURATION_MINUTES, WINGMAN_REFERRER_GIFTCARD_ILS, WINGMAN_SETTLEMENT_DELAY_HOURS,
 } from '@/lib/loyalty/loyalty-rules';
 import { queryWixExtendedBookings } from './bookings-reader';
-import { issueWingmanReferrerGiftCard, queryWixGiftCardsSince, sendWixGiftCardEmail, WixGiftCardIssueError, type WixGiftCardRecord } from './gift-cards-v1';
+import { issueWingmanReferrerGiftCard, sendWixGiftCardEmail, WixGiftCardIssueError } from './gift-cards-v1';
 import { getWixLoyaltyAccountByContactId, resolveMemberCrewClubSnapshot, WixLoyaltyUpstreamError, type MemberCrewClubAccountSnapshot, type WixLoyaltyTransaction } from './loyalty';
 import { getWixLoyaltyReferralSecret } from './loyalty-config';
 import { sendWingmanGiftCardEmail } from './loyalty-referral-email';
+import {
+  clearWingmanPayoutCaches,
+  createWingmanPayoutIndex,
+  fetchReferrerWingmanPayoutsCached,
+  fetchWingmanOrdersCached,
+  indexWingmanLedgerRows,
+  loadBatchWingmanLedgerPayouts,
+  mergeReferrerEmailGiftCards,
+  recordIssuedWingmanPayout,
+  type WingmanGiftCardLike,
+} from './loyalty-referral-payouts';
 import { deriveWingmanCouponCode, issueWingmanReferralCode, verifyWingmanReferralCode } from './loyalty-referral-token';
 import { eqOrIn, findWixReferralContactsByPhone, upsertWixWingmanFriendContact } from './loyalty-referral-contacts';
 import { getOrCreateWixReferringCustomer, isWixNativeReferralCode, lookupWixReferringCustomerByCode, registerWixReferredFriend, WixReferralProgramError } from './wix-referral-program';
-import { fetchManagedWixJson, getManagedWixAppAuthEpoch, getManagedWixAppCredentials } from './managed-app-auth';
+import { fetchManagedWixJson, getManagedWixAppCredentials } from './managed-app-auth';
 import {
   buildReferralPhoneQueryCandidates, canonicalizeReferralEmail, canonicalPhoneDigits,
   createWixWingmanCoupon, extractReferrerContactId, fetchWixReferralContact,
   isIneligibleReferralOrderStatus, meetsWingmanMinFlightDuration, phoneDigitVariants, resolveReferralOrderBookings,
   resolveReferralOrderCompletionMs, searchUsedWingmanPaidOrders, sha256Hex12, type ParsedWixContact, type ResolvedReferralBooking,
-  type WixReferralOrder,
 } from './loyalty-referral-wix';
 import { buyerMatchesReferrerContact, hasBuyerPriorConfirmedBooking } from './loyalty-referral-settlement-guard';
 import { recordWingmanClaimTraceability, recordWingmanPayoutTraceability } from './promo-traceability-orders';
@@ -32,10 +41,6 @@ const WINGMAN_COUPON_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const WINGMAN_LOOKBACK_DAYS = 180;
 const MAX_SETTLEMENTS_PER_RUN = 10;
 const SETTLEMENT_INSPECTION_DEADLINE_MS = 20_000;
-const WINGMAN_READ_CACHE_TTL_MS = 60_000;
-const MAX_WINGMAN_READ_CACHE_ENTRIES = 4;
-const WINGMAN_GC_ORDER_TAG_RE = /\[wingman-gc:([^\]\s]+)\]/i;
-const WINGMAN_GC_REF_TAG_RE = /\[ref:([^\]\s]+)\]/i;
 const couponsQuerySchema = z.object({ coupons: z.array(z.unknown()).default([]) }).loose();
 
 export type WingmanReferralErrorCode = 'self-referral' | 'existing-customer' | 'invalid-code' | 'annual-cap' | 'upstream';
@@ -67,44 +72,12 @@ export interface SettleWingmanReferralsResult {
 }
 
 const upstreamError = (status: number, message: string) => new WingmanReferralError('upstream', status, message);
-const wingmanReadCache = createTtlCache<string, { cards: WixGiftCardRecord[]; orders: WixReferralOrder[] }>({
-  maxEntries: MAX_WINGMAN_READ_CACHE_ENTRIES,
-  ttlMs: WINGMAN_READ_CACHE_TTL_MS,
-  epoch: getManagedWixAppAuthEpoch,
-});
-const wingmanAnnualGiftCardsCache = createTtlCache<string, WixGiftCardRecord[]>({
-  maxEntries: MAX_WINGMAN_READ_CACHE_ENTRIES,
-  ttlMs: WINGMAN_READ_CACHE_TTL_MS,
-  epoch: getManagedWixAppAuthEpoch,
-});
 
-/** Test seam: clears the short-lived read-only Wingman orders & gift-cards caches. */
-export function resetWingmanReferralReadCacheForTests(): void { wingmanReadCache.clear(); wingmanAnnualGiftCardsCache.clear(); }
+/** Test seam: clears the short-lived read-only Wingman orders & referrer payout caches. */
+export function resetWingmanReferralReadCacheForTests(): void { clearWingmanPayoutCaches(); }
 
 const utcMidnightIso = (ms: number): string => `${new Date(ms).toISOString().slice(0, 10)}T00:00:00.000Z`;
 const computeWingmanOrdersLookbackIso = (now: Date): string => utcMidnightIso(now.getTime() - WINGMAN_LOOKBACK_DAYS * 86_400_000);
-const computeWingmanLookbackIso = (now: Date): string =>
-  utcMidnightIso(Math.min(Date.UTC(now.getUTCFullYear(), 0, 1), now.getTime() - WINGMAN_LOOKBACK_DAYS * 86_400_000));
-
-async function fetchWingmanStatusListsCached(giftCardsSinceIso: string, ordersSinceIso: string): Promise<{ cards: WixGiftCardRecord[]; orders: WixReferralOrder[] }> {
-  const cacheKey = `${giftCardsSinceIso}|${ordersSinceIso}`;
-  const cached = wingmanReadCache.get(cacheKey);
-  if (cached) return cached;
-  const epoch = getManagedWixAppAuthEpoch();
-  let cardsOk = true;
-  let ordersOk = true;
-  const [cards, orders] = await Promise.all([
-    queryWixGiftCardsSince(giftCardsSinceIso).catch(() => { cardsOk = false; return [] as WixGiftCardRecord[]; }),
-    searchUsedWingmanPaidOrders(upstreamError, { sinceIso: ordersSinceIso }).catch(() => { ordersOk = false; return [] as WixReferralOrder[]; }),
-  ]);
-  const value = { cards, orders };
-  if (cardsOk && ordersOk) wingmanReadCache.set(cacheKey, value, { epoch });
-  return value;
-}
-
-function fetchAnnualWingmanGiftCardsStrictCached(yearStartIso: string): Promise<WixGiftCardRecord[]> {
-  return wingmanAnnualGiftCardsCache.getOrLoad(yearStartIso, () => queryWixGiftCardsSince(yearStartIso, { strict: true }));
-}
 
 async function hasExistingWingmanCoupon(code: string): Promise<boolean> {
   const parsed = await fetchManagedWixJson(WIX_COUPONS_QUERY_URL, {
@@ -116,24 +89,6 @@ async function hasExistingWingmanCoupon(code: string): Promise<boolean> {
     parse: couponsQuerySchema,
   });
   return parsed.coupons.length > 0;
-}
-
-function indexWingmanGiftCards(cards: readonly WixGiftCardRecord[], currentYear: number): { issuedOrderIds: Set<string>; annualCountByRefLower: Map<string, number> } {
-  const issuedOrderIds = new Set<string>();
-  const annualCountByRefLower = new Map<string, number>();
-  for (const card of cards) {
-    if (card.disabledDate) continue;
-    const msg = card.personalizedMessage ?? '';
-    const orderMatch = WINGMAN_GC_ORDER_TAG_RE.exec(msg);
-    if (orderMatch?.[1]) issuedOrderIds.add(orderMatch[1]);
-    const refMatch = WINGMAN_GC_REF_TAG_RE.exec(msg);
-    const createdMs = refMatch?.[1] && card.createdDate ? Date.parse(card.createdDate) : NaN;
-    if (refMatch?.[1] && Number.isFinite(createdMs) && new Date(createdMs).getUTCFullYear() === currentYear) {
-      const key = refMatch[1].toLowerCase();
-      annualCountByRefLower.set(key, (annualCountByRefLower.get(key) ?? 0) + 1);
-    }
-  }
-  return { issuedOrderIds, annualCountByRefLower };
 }
 
 function countAnnualWingmanTransactions(transactions: readonly WixLoyaltyTransaction[], year: number): number {
@@ -148,7 +103,7 @@ function countAnnualWingmanTransactions(transactions: readonly WixLoyaltyTransac
 
 /** Returns a verified member's Wingman referral unlock status, signed code, and annual cap state. */
 export async function getMemberWingmanReferralStatus(input: {
-  memberId: string; contactId?: string; snapshot?: MemberCrewClubAccountSnapshot; now?: Date;
+  memberId: string; contactId?: string; email?: string; snapshot?: MemberCrewClubAccountSnapshot; now?: Date;
 }): Promise<MemberWingmanReferralStatus> {
   const now = input.now ?? new Date();
   const currentYear = now.getUTCFullYear();
@@ -161,13 +116,19 @@ export async function getMemberWingmanReferralStatus(input: {
   let annualRewardedCount = txAnnualCount, pendingCount = 0, nativeReferralCode: string | null = null;
 
   if (unlocked && trimmedContactId) {
-    const [{ cards: existingCards, orders }, nativeCustomer] = await Promise.all([
-      fetchWingmanStatusListsCached(computeWingmanLookbackIso(now), computeWingmanOrdersLookbackIso(now)),
+    const [payouts, orders, nativeCustomer] = await Promise.all([
+      fetchReferrerWingmanPayoutsCached({
+        referrerContactId: trimmedContactId,
+        emails: input.email ? [input.email] : [],
+        currentYear,
+        strict: false,
+        onError: upstreamError,
+      }),
+      fetchWingmanOrdersCached(computeWingmanOrdersLookbackIso(now), upstreamError),
       getOrCreateWixReferringCustomer(trimmedContactId).catch(() => null),
     ]);
     nativeReferralCode = nativeCustomer?.referralCode ?? null;
-    const { issuedOrderIds, annualCountByRefLower } = indexWingmanGiftCards(existingCards, currentYear);
-    annualRewardedCount = Math.max(txAnnualCount, annualCountByRefLower.get(trimmedContactId.toLowerCase()) ?? 0);
+    annualRewardedCount = Math.max(txAnnualCount, payouts.annualCount);
 
     const candidateOrders = orders.filter((order) => extractReferrerContactId(order) === trimmedContactId);
     const resolvedBookings = await resolveReferralOrderBookings(candidateOrders).catch(() => new Map<string, ResolvedReferralBooking>());
@@ -177,7 +138,7 @@ export async function getMemberWingmanReferralStatus(input: {
       if (
         !orderId || isIneligibleReferralOrderStatus(order) || seenPendingOrderIds.has(orderId) ||
         order.buyerInfo?.contactId?.trim() === trimmedContactId || !meetsWingmanMinFlightDuration(order, resolvedBookings) ||
-        issuedOrderIds.has(orderId) || snapshot.recentTransactions.some((tx) => tx.description.includes(`[wingman-gc:${orderId}]`))
+        payouts.issuedOrderIds.has(orderId) || snapshot.recentTransactions.some((tx) => tx.description.includes(`[wingman-gc:${orderId}]`))
       ) continue;
       seenPendingOrderIds.add(orderId);
       pendingCount += 1;
@@ -246,25 +207,30 @@ export async function claimWingmanFriendCoupon(input: {
   } catch { throw new WingmanReferralError('upstream', 503, 'Could not verify pilot flight history.'); }
   if (hasPriorBooking) throw new WingmanReferralError('existing-customer', 409);
 
-  const yearStartIso = new Date(Date.UTC(now.getUTCFullYear(), 0, 1)).toISOString();
   const emailTag = await sha256Hex12(canonicalFriendEmail);
   const canonicalPhone = canonicalPhoneDigits(input.friendPhone);
   const phoneTag = canonicalPhone ? await sha256Hex12(canonicalPhone) : '';
   const legacyCode = `WINGMAN-${emailTag.slice(0, 8).toUpperCase()}`;
   const hmacSecret = input.secret?.trim() || getWixLoyaltyReferralSecret() || getManagedWixAppCredentials()?.clientSecret;
   const code = hmacSecret ? await deriveWingmanCouponCode(canonicalFriendEmail, hmacSecret) : legacyCode;
-  let annualGiftCards: WixGiftCardRecord[], hasCurrentCoupon: boolean, hasLegacyCoupon: boolean;
+  let referrerPayouts: { issuedOrderIds: Set<string>; annualCount: number }, hasCurrentCoupon: boolean, hasLegacyCoupon: boolean;
   try {
-    [annualGiftCards, hasCurrentCoupon, hasLegacyCoupon] = await Promise.all([
-      fetchAnnualWingmanGiftCardsStrictCached(yearStartIso), hasExistingWingmanCoupon(code),
+    [referrerPayouts, hasCurrentCoupon, hasLegacyCoupon] = await Promise.all([
+      fetchReferrerWingmanPayoutsCached({
+        referrerContactId,
+        emails: referrerContact.emails,
+        currentYear: now.getUTCFullYear(),
+        strict: true,
+        onError: upstreamError,
+      }),
+      hasExistingWingmanCoupon(code),
       legacyCode !== code ? hasExistingWingmanCoupon(legacyCode) : Promise.resolve(false),
     ]);
   } catch (error) {
     if (error instanceof WingmanReferralError) throw error;
     throw new WingmanReferralError('upstream', 503, 'Could not verify Wingman referral eligibility.');
   }
-  const { annualCountByRefLower } = indexWingmanGiftCards(annualGiftCards, now.getUTCFullYear());
-  if ((annualCountByRefLower.get(referrerContactId.toLowerCase()) ?? 0) >= WINGMAN_ANNUAL_CAP) throw new WingmanReferralError('annual-cap', 409);
+  if (referrerPayouts.annualCount >= WINGMAN_ANNUAL_CAP) throw new WingmanReferralError('annual-cap', 409);
   if (hasCurrentCoupon || hasLegacyCoupon || phoneContacts.hasWingmanReferredLabel) throw new WingmanReferralError('existing-customer', 409);
 
   const startTime = String(now.getTime());
@@ -299,16 +265,23 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
   const nowMs = now.getTime();
   const delayMs = WINGMAN_SETTLEMENT_DELAY_HOURS * 3_600_000;
   const currentYear = now.getUTCFullYear();
-  const [existingCards, orders] = await Promise.all([
-    queryWixGiftCardsSince(computeWingmanLookbackIso(now), { strict: true }),
-    searchUsedWingmanPaidOrders(upstreamError, { strict: true, sinceIso: computeWingmanOrdersLookbackIso(now) }),
-  ]);
-
+  const orders = await searchUsedWingmanPaidOrders(upstreamError, { strict: true, sinceIso: computeWingmanOrdersLookbackIso(now) });
   const wingmanOrders = orders.filter((order) => Boolean(extractReferrerContactId(order)));
-  const resolvedBookings = await resolveReferralOrderBookings(wingmanOrders);
-  const { issuedOrderIds, annualCountByRefLower } = indexWingmanGiftCards(existingCards, currentYear);
+  if (wingmanOrders.length === 0) {
+    return { inspectedCount: 0, issuedCount: 0, skippedCount: 0, failedCount: 0, hasMore: false, issued: [], failed: [] };
+  }
+
+  const uniqueReferrerIds = [...new Set(wingmanOrders.map((o) => extractReferrerContactId(o)).filter((id): id is string => Boolean(id)))];
+  const [resolvedBookings, ledgerRows] = await Promise.all([
+    resolveReferralOrderBookings(wingmanOrders),
+    loadBatchWingmanLedgerPayouts({ referrerContactIds: uniqueReferrerIds, strict: true }),
+  ]);
+  const payoutIndex = createWingmanPayoutIndex();
+  indexWingmanLedgerRows(payoutIndex, ledgerRows, currentYear);
+
   const loyaltyCache = new Map<string, Awaited<ReturnType<typeof getWixLoyaltyAccountByContactId>>>();
   const contactCache = new Map<string, ParsedWixContact | null>();
+  const emailGiftCardsCache = new Map<string, WingmanGiftCardLike[]>();
   const issued: SettledWingmanReferralEntry[] = [], failed: FailedWingmanReferralEntry[] = [];
   let inspectedCount = 0, skippedCount = 0, attemptedCount = 0, hasMore = false;
   const runStartedAtMs = Date.now();
@@ -321,8 +294,8 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
     if (
       !orderId || !referrerContactId || isIneligibleReferralOrderStatus(order) ||
       order.buyerInfo?.contactId?.trim() === referrerContactId || !meetsWingmanMinFlightDuration(order, resolvedBookings) ||
-      !Number.isFinite(completionMs) || nowMs - completionMs < delayMs || issuedOrderIds.has(orderId) ||
-      (annualCountByRefLower.get(refKeyLower) ?? 0) >= WINGMAN_ANNUAL_CAP
+      !Number.isFinite(completionMs) || nowMs - completionMs < delayMs || payoutIndex.issuedOrderIds.has(orderId) ||
+      (payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0) >= WINGMAN_ANNUAL_CAP
     ) { inspectedCount += 1; skippedCount += 1; continue; }
     if (attemptedCount >= MAX_SETTLEMENTS_PER_RUN || Date.now() - runStartedAtMs >= SETTLEMENT_INSPECTION_DEADLINE_MS) {
       hasMore = true; break;
@@ -337,8 +310,8 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
       const loyaltyAccount = loyaltyCache.get(referrerContactId) ?? null;
       const txAlreadyIssued = loyaltyAccount?.transactions.some((tx) => tx.description.includes(`[wingman-gc:${orderId}]`)) ?? false;
       const txAnnual = loyaltyAccount ? countAnnualWingmanTransactions(loyaltyAccount.transactions, currentYear) : 0;
-      const effectiveAnnual = Math.max(annualCountByRefLower.get(refKeyLower) ?? 0, txAnnual);
-      if (txAlreadyIssued || effectiveAnnual >= WINGMAN_ANNUAL_CAP) { skippedCount += 1; continue; }
+      const ledgerAnnual = payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0;
+      if (txAlreadyIssued || Math.max(ledgerAnnual, txAnnual) >= WINGMAN_ANNUAL_CAP) { skippedCount += 1; continue; }
 
       const buyerContactId = order.buyerInfo?.contactId?.trim();
       const [referrerContact, buyerContact] = await Promise.all([
@@ -351,7 +324,18 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
             ? Promise.resolve(contactCache.get(buyerContactId) ?? null)
             : fetchWixReferralContact(buyerContactId, upstreamError).then((c) => { contactCache.set(buyerContactId, c); return c; }),
       ]);
+      if (referrerContact?.emails.length) {
+        await mergeReferrerEmailGiftCards({
+          index: payoutIndex,
+          emails: referrerContact.emails,
+          currentYear,
+          emailCache: emailGiftCardsCache,
+          onError: upstreamError,
+        });
+      }
+      const effectiveAnnual = Math.max(payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0, txAnnual);
       if (
+        payoutIndex.issuedOrderIds.has(orderId) || effectiveAnnual >= WINGMAN_ANNUAL_CAP ||
         buyerMatchesReferrerContact(order, referrerContact, buyerContact, resolvedBookings) ||
         (await hasBuyerPriorConfirmedBooking({ order, buyerContact, resolvedBookings, completionMs }))
       ) { skippedCount += 1; continue; }
@@ -362,8 +346,7 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
         ...(referrerContact?.primaryEmail ? { recipientEmail: referrerContact.primaryEmail } : {}),
         ...(referrerContact?.fullName ? { recipientName: referrerContact.fullName } : {}),
       });
-      issuedOrderIds.add(orderId);
-      annualCountByRefLower.set(refKeyLower, effectiveAnnual + 1);
+      recordIssuedWingmanPayout(payoutIndex, refKeyLower, orderId);
       if (referrerContact?.primaryEmail) {
         await (minted.code.includes('*')
           ? sendWixGiftCardEmail(minted.giftCardId, referrerContact.primaryEmail)

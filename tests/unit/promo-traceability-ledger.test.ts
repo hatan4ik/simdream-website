@@ -260,6 +260,7 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
       extendedBookings: [],
       couponsQuery: (c) => ({ coupons: (c.body as { query: { filter: string } }).query.filter.includes('specification.name') ? [{ id: 'cpn-used-1', numberOfUsages: 1 }] : [] }),
       couponsCreate: { id: 'cpn-new' },
+      giftCardsGet: [],
       giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
       giftCardsCreate: (c) =>
         (c.body as { idempotencyKey?: string })?.idempotencyKey?.startsWith('referral-gc:')

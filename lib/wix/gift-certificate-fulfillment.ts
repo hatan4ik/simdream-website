@@ -5,6 +5,7 @@ import {
   giftCertificatePackageById,
   type GiftCertificatePackageId,
 } from '@/lib/catalog/gift-voucher-packages';
+import { isSendgridConfiguredNow } from '@/lib/sendgrid-transport';
 import { giftCertificatePackageIdForWixProduct, wixServiceIdFor } from './catalog';
 import {
   encodeGiftCertificateOrderNote,
@@ -96,6 +97,7 @@ export async function fulfillGiftCertificateOrderPaid(
 
   const issued: IssuedGiftCertificateSummary[] = [];
   const nowMs = now.getTime();
+  let anyBoardingPassEmailFailed = false;
 
   const dispatchBoardingPass = async (
     code: string,
@@ -149,6 +151,8 @@ export async function fulfillGiftCertificateOrderPaid(
               orderId: event.orderId,
               notes: 'emailSent:1',
             });
+          } else if (targetEmail && isSendgridConfiguredNow()) {
+            anyBoardingPassEmailFailed = true;
           }
         }
         issued.push({
@@ -207,7 +211,9 @@ export async function fulfillGiftCertificateOrderPaid(
       const emailResult = await dispatchBoardingPass(minted.code, packageId, pkg, minted.expiresAtIso);
       const boardingPassDelivered = isDirectToRecipient ? emailResult.recipientDelivered : emailResult.senderDelivered;
       if (boardingPassDelivered) {
-        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: 'emailSent:1' });
+        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | emailSent:1` });
+      } else if (targetEmail && isSendgridConfiguredNow()) {
+        anyBoardingPassEmailFailed = true;
       }
 
       issued.push({
@@ -217,9 +223,13 @@ export async function fulfillGiftCertificateOrderPaid(
         code: minted.code,
         expiresAtIso: minted.expiresAtIso,
         alreadyIssued: false,
-        emailDelivered: emailResult.recipientDelivered || emailResult.senderDelivered,
+        emailDelivered: boardingPassDelivered,
       });
     }
+  }
+
+  if (anyBoardingPassEmailFailed) {
+    throw new WixUpstreamError('Gift certificate boarding pass delivery failed.', 503);
   }
 
   return issued;
