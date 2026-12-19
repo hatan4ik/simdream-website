@@ -14,7 +14,7 @@ const PRIVACY_EN: PrivacyBody = {
       title: 'General',
       clauses: [
         {
-          text: 'Sim Dream (“the Company” or “we”) respects the privacy of the users of the website Simdream.co.il. This policy is drafted in accordance with the Protection of Privacy Law, 5741-1981, and Amendment No. 13 to that law. The purpose of the policy is to explain transparently what information is collected, how we use it, and what your rights are.',
+          text: `${FACILITY_INFO.legalNameEn}, Company Reg. No. ${FACILITY_INFO.companyRegistrationNumber} (“the Company” or “we”), operator of SimDream Israel, respects the privacy of the users of the website Simdream.co.il. This policy is drafted in accordance with the Protection of Privacy Law, 5741-1981, and Amendment No. 13 to that law. The purpose of the policy is to explain transparently what information is collected, how we use it, and what your rights are.`,
         },
       ],
     },

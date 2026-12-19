@@ -13,7 +13,7 @@ const PRIVACY_FR: PrivacyBody = {
       title: 'Généralités',
       clauses: [
         {
-          text: 'Sim Dream (« la Société » ou « nous ») respecte la vie privée des utilisateurs du site Simdream.co.il. La présente politique est rédigée conformément à la loi israélienne sur la protection de la vie privée (5741-1981) et à son amendement n° 13. Elle a pour but d’expliquer en toute transparence quelles informations sont collectées, comment nous les utilisons et quels sont vos droits.',
+          text: `${FACILITY_INFO.legalNameEn}, n° d’enregistrement ${FACILITY_INFO.companyRegistrationNumber} (« la Société » ou « nous »), exploitant de SimDream Israel, respecte la vie privée des utilisateurs du site Simdream.co.il. La présente politique est rédigée conformément à la loi israélienne sur la protection de la vie privée (5741-1981) et à son amendement n° 13. Elle a pour but d’expliquer en toute transparence quelles informations sont collectées, comment nous les utilisons et quels sont vos droits.`,
         },
       ],
     },

@@ -12,7 +12,7 @@ const PRIVACY_DE: PrivacyBody = {
       title: 'Allgemeines',
       clauses: [
         {
-          text: 'Sim Dream („das Unternehmen“ oder „wir“) achtet die Privatsphäre der Nutzer der Website Simdream.co.il. Diese Richtlinie wurde im Einklang mit dem israelischen Datenschutzgesetz 5741-1981 und dessen Ergänzung Nr. 13 verfasst. Zweck dieser Richtlinie ist es, transparent zu erläutern, welche Daten erhoben werden, wie wir sie verwenden und welche Rechte Sie haben.',
+          text: `${FACILITY_INFO.legalNameEn}, Reg.-Nr. ${FACILITY_INFO.companyRegistrationNumber} („das Unternehmen“ oder „wir“), Betreiber von SimDream Israel, achtet die Privatsphäre der Nutzer der Website Simdream.co.il. Diese Richtlinie wurde im Einklang mit dem israelischen Datenschutzgesetz 5741-1981 und dessen Ergänzung Nr. 13 verfasst. Zweck dieser Richtlinie ist es, transparent zu erläutern, welche Daten erhoben werden, wie wir sie verwenden und welche Rechte Sie haben.`,
         },
       ],
     },

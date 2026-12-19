@@ -485,13 +485,21 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = '3d01125fd0ae8942';
+const LEGAL_DOCUMENT_DIGEST = '31c293214a1f91ec';
 const CONSENT_DIGEST = '8d19532bd83946b0';
 
 describe('legal versions', () => {
-  it('pins the current version constants', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-15.2');
+  it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-19.1');
     expect(CONSENT_VERSION).toBe('2026-12-15.1');
+    expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
+    for (const language of LANGUAGES) {
+      const s1 = PRIVACY[language].sections[0]?.clauses[0]?.text ?? '';
+      expect(s1, `privacy.${language} company number`).toContain(FACILITY_INFO.companyRegistrationNumber);
+      expect(s1, `privacy.${language} legal name`).toContain(
+        language === 'he' ? FACILITY_INFO.legalNameHe : FACILITY_INFO.legalNameEn
+      );
+    }
   });
 
   it('uses a calendar date (with optional .revision) for the document version and date.revision for the consent version', () => {
@@ -506,7 +514,7 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-15.2', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-19.1', digest: LEGAL_DOCUMENT_DIGEST });
   });
 
   it('fails when the checkout consent or media/consent chapters change without a new CONSENT_VERSION', () => {
