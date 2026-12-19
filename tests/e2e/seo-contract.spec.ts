@@ -149,3 +149,46 @@ test.describe('7-language core page SSR metadata, hreflang, OG images & sitemap'
     }
   });
 });
+
+test.describe('revenue page AEO FAQs, SpeakableSpecification, Related Guides & English SSR', () => {
+  const revenueRoutes = ['/experiences', '/gifts', '/fear-of-flying', '/ground-school', '/pro', '/workshops'] as const;
+
+  for (const route of revenueRoutes) {
+    test(`${route} renders visible AEO FAQ + FAQPage JSON-LD, non-dangling SpeakableSpecification, and 3 Related Guides`, async ({ page }) => {
+      await page.goto(route);
+      await expect(page.locator('h1').first()).toBeVisible();
+      await expect(page.locator('[data-faq-section]')).toBeVisible();
+
+      const guidesNav = page.locator('nav[data-related-guides]');
+      await expect(guidesNav).toBeVisible();
+      const guideLinks = guidesNav.locator('a[href^="/post/"]');
+      await expect(guideLinks).toHaveCount(3);
+
+      const jsonLd = await readJsonLd(page);
+      const faqNode = jsonLd.find((entry) => entry['@type'] === 'FAQPage');
+      expect(faqNode, `${route} FAQPage`).toBeDefined();
+      expect(((faqNode!.mainEntity as unknown[]) ?? []).length).toBeGreaterThanOrEqual(4);
+
+      const graphNodes = jsonLd.flatMap((entry) =>
+        Array.isArray(entry['@graph']) ? (entry['@graph'] as JsonLd[]) : [entry]
+      );
+      const speakableHost = graphNodes.find((node) => node.speakable !== undefined);
+      expect(speakableHost, `${route} SpeakableSpecification`).toBeDefined();
+      const selectors = ((speakableHost!.speakable as JsonLd).cssSelector as string[]) ?? [];
+      expect(selectors).toEqual(['h1', '[data-faq-section]']);
+      for (const selector of selectors) {
+        await expect(page.locator(selector).first(), `${route} selector ${selector}`).toBeAttached();
+      }
+    });
+  }
+
+  test('/en/ground-school serves English H1 and English AEO FAQs in initial non-JS SSR HTML', async ({ request }) => {
+    const response = await request.get('/en/ground-school');
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('FAA Private Pilot Ground School &amp; Knowledge Test Preparation');
+    expect(html).toContain('data-faq-section');
+    expect(html).toContain('"@type":"FAQPage"');
+    expect(html).toContain('data-related-guides');
+  });
+});
