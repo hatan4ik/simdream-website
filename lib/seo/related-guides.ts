@@ -2,15 +2,19 @@ import 'server-only';
 
 import { loadBlogPosts, type BlogPost } from '@/lib/data/blog-posts';
 import { getLocalizedBlogSeo, resolveShortSlug } from '@/lib/data/blog-seo';
-import type { Language } from '@/lib/i18n/languages';
+import { LANGUAGES, type Language } from '@/lib/i18n/languages';
 import type { PageFaqKey } from '@/lib/seo/page-faqs/types';
 import { blogPostPath } from '@/lib/seo/site-routes';
 
-export interface RelatedGuideCard {
-  slug: string;
+interface RelatedGuideLocaleText {
   href: string;
   title: string;
   description: string;
+}
+
+export interface RelatedGuideCard extends RelatedGuideLocaleText {
+  slug: string;
+  byLocale?: Readonly<Partial<Record<Language, RelatedGuideLocaleText>>>;
 }
 
 const BRAND_TITLE_SUFFIX_RE = /\s*\|\s*SimDream$/i;
@@ -79,14 +83,23 @@ export async function getRelatedGuidesForPage(
 
   return Promise.all(
     chosenSlugs.map(async (slug): Promise<RelatedGuideCard> => {
-      const [seo, post] = [await getLocalizedBlogSeo(slug, language), postsByShortSlug.get(slug)];
-      const title = (seo?.metaTitle ?? post?.title ?? slug).replace(BRAND_TITLE_SUFFIX_RE, '').trim();
-      const description = (seo?.metaDescription ?? post?.excerpt ?? '').trim();
+      const post = postsByShortSlug.get(slug);
+      const localeEntries = await Promise.all(
+        LANGUAGES.map(async ({ code }): Promise<readonly [Language, RelatedGuideLocaleText]> => {
+          const seo = await getLocalizedBlogSeo(slug, code);
+          const title = (seo?.metaTitle ?? post?.title ?? slug).replace(BRAND_TITLE_SUFFIX_RE, '').trim();
+          const description = (seo?.metaDescription ?? post?.excerpt ?? '').trim();
+          return [code, { href: blogPostPath(slug, code), title, description }] as const;
+        })
+      );
+      const byLocale = Object.fromEntries(localeEntries) as Record<Language, RelatedGuideLocaleText>;
+      const primary = byLocale[language];
       return {
         slug,
-        href: blogPostPath(slug, language),
-        title,
-        description,
+        href: primary.href,
+        title: primary.title,
+        description: primary.description,
+        byLocale,
       };
     })
   );

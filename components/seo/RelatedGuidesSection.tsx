@@ -58,29 +58,32 @@ export function RelatedGuidesSection({ guides, language, className }: RelatedGui
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {guides.map((guide) => (
-          <Link
-            key={guide.slug}
-            href={guide.href}
-            className="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-start transition-colors hover:border-sky-500/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sd-card-lift"
-          >
-            <div className="space-y-2">
-              <h3 className="text-base font-bold text-white leading-snug">
-                <BidiText text={guide.title} />
-              </h3>
-              <p className="text-sm text-slate-300 leading-relaxed line-clamp-3">
-                <BidiText text={guide.description} />
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400">
-              <span>{copy.readGuide}</span>
-              <ArrowRight
-                className={`h-4 w-4 shrink-0 transition-transform ${isRTL ? 'rotate-180 group-hover:-translate-x-0.5' : 'group-hover:translate-x-0.5'}`}
-                aria-hidden="true"
-              />
-            </span>
-          </Link>
-        ))}
+        {guides.map((guide) => {
+          const localized = guide.byLocale?.[language] ?? guide;
+          return (
+            <Link
+              key={guide.slug}
+              href={localized.href}
+              className="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-start transition-colors hover:border-sky-500/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sd-card-lift"
+            >
+              <div className="space-y-2">
+                <h3 className="text-base font-bold text-white leading-snug">
+                  <BidiText text={localized.title} />
+                </h3>
+                <p className="text-sm text-slate-300 leading-relaxed line-clamp-3">
+                  <BidiText text={localized.description} />
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400">
+                <span>{copy.readGuide}</span>
+                <ArrowRight
+                  className={`h-4 w-4 shrink-0 transition-transform ${isRTL ? 'rotate-180 group-hover:-translate-x-0.5' : 'group-hover:translate-x-0.5'}`}
+                  aria-hidden="true"
+                />
+              </span>
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );

@@ -1015,6 +1015,18 @@ describe('RelatedGuidesSection topic-cluster internal links', () => {
     expect(enHtml).toMatch(/<nav[^>]*dir="ltr"/);
     expect(enHtml).not.toMatch(HEBREW_RE);
     expect(enHtml).not.toMatch(/\bwix\b/i);
+
+    // Client-side locale switch: Hebrew-SSR cards rendered in Arabic must emit pure Arabic + /ar/post/ links.
+    const heProGuides = await getRelatedGuidesForPage('pro', 'he');
+    const arSwitchedHtml = renderToStaticMarkup(
+      React.createElement(RelatedGuidesSection, { guides: heProGuides, language: 'ar' })
+    );
+    expect(arSwitchedHtml).toMatch(/<nav[^>]*lang="ar"/);
+    expect(arSwitchedHtml).toMatch(/<nav[^>]*dir="rtl"/);
+    expect(arSwitchedHtml).not.toMatch(HEBREW_RE);
+    const arHrefs = [...arSwitchedHtml.matchAll(/<a[^>]*href="([^"]+)"/g)].map((match) => match[1]);
+    expect(arHrefs).toEqual(heProGuides.map((guide) => blogPostPath(guide.slug, 'ar')));
+
     expect(renderToStaticMarkup(React.createElement(RelatedGuidesSection, { guides: [], language: 'en' }))).toBe('');
     expect(renderToStaticMarkup(React.createElement(RelatedGuidesSection, { language: 'en' }))).toBe('');
   });

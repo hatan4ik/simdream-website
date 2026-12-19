@@ -315,7 +315,7 @@ export function FearOfFlyingView({
         sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
 
-      <RelatedGuidesSection guides={relatedGuides} language={initialLanguage ?? language} />
+      <RelatedGuidesSection guides={relatedGuides} language={language} />
 
       {/* 8. FINAL CTA */}
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">

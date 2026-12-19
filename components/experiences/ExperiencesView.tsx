@@ -330,7 +330,7 @@ export function ExperiencesView({
         sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
 
-      <RelatedGuidesSection guides={relatedGuides} language={initialLanguage ?? language} />
+      <RelatedGuidesSection guides={relatedGuides} language={language} />
 
       {/* 6. Gift Voucher Teaser Banner */}
       <div className="rounded-2xl border border-sky-500/25 bg-slate-900/80 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
