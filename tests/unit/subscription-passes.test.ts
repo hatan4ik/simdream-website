@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET, POST } from '@/app/api/subscriptions/checkout/route';
+import { getServiceHubLinksForCategory } from '@/components/blog/blog-article-ui';
+import { TRACK_CHECKOUT_UI_COPY } from '@/components/subscriptions/track-checkout-copy';
 import { formatSavePercentPitch, getProBaseDiscount } from '@/lib/catalog/discount-pitch';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { Language } from '@/lib/i18n/translations';
@@ -101,6 +103,21 @@ describe('flight subscription catalogue', () => {
       for (const forbidden of FORBIDDEN_SCRIPTS[lang]) {
         expect(pitch, `${lang} script purity (${forbidden.name})`).not.toMatch(forbidden.pattern);
       }
+
+      // Pre-checkout modal + Consumer-vs-PRO scope notice copy must be localized, script-pure, and Wix-free.
+      const modalCopy = TRACK_CHECKOUT_UI_COPY[lang];
+      for (const leaf of stringLeaves(modalCopy)) {
+        expect(leaf.trim().length, lang).toBeGreaterThan(0);
+        expect(leaf, `${lang} no Wix brand leak`).not.toMatch(/\bwix\b/i);
+        for (const forbidden of FORBIDDEN_SCRIPTS[lang]) {
+          expect(leaf, `${lang} modal/scope script purity (${forbidden.name})`).not.toMatch(forbidden.pattern);
+        }
+      }
+
+      // Airline-prep blog hubs must never steer PRO candidates to consumer /subscriptions.
+      const airlineHubs = getServiceHubLinksForCategory('airline_prep', lang);
+      expect(airlineHubs.some((hub) => hub.href === '/pro'), lang).toBe(true);
+      expect(airlineHubs.some((hub) => hub.href === '/subscriptions'), lang).toBe(false);
     }
   });
 

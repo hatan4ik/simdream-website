@@ -76,7 +76,7 @@ async function handleCheckout(req: NextRequest) {
       wixMemberCheckout = body.wixMemberCheckout === true;
       setLanguageIfSupported(body.language ?? body.lang);
       if (
-        body.consentAccepted === false ||
+        (body.consentAccepted !== undefined && body.consentAccepted !== true) ||
         (body.legalDocumentVersion !== undefined && body.legalDocumentVersion !== LEGAL_DOCUMENT_VERSION) ||
         (body.consentVersion !== undefined && body.consentVersion !== CONSENT_VERSION)
       ) {

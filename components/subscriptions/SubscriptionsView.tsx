@@ -3,10 +3,14 @@
 import React, { useState } from 'react';
 import { ArrowRight, MessageSquare } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
-import { ConsentBlock } from '@/components/booking/ConsentBlock';
+import { ConsumerScopeNotice } from '@/components/subscriptions/ConsumerScopeNotice';
 import { SubscriptionHeroAndReasons } from '@/components/subscriptions/SubscriptionHeroAndReasons';
 import { SubscriptionPassCard } from '@/components/subscriptions/SubscriptionPassCard';
 import { SubscriptionRoadmapAndComparison } from '@/components/subscriptions/SubscriptionRoadmapAndComparison';
+import {
+  TrackCheckoutModal,
+  type TrackCheckoutTarget,
+} from '@/components/subscriptions/TrackCheckoutModal';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
@@ -42,6 +46,7 @@ export function SubscriptionsView({
   const { language, isRTL, localizedAddons } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const [selectedFilter, setSelectedFilter] = useState<'all' | '5' | '10'>('all');
+  const [checkoutTarget, setCheckoutTarget] = useState<TrackCheckoutTarget | null>(null);
   const { pendingPassId, buySubscription, consent } = useSubscriptionCheckout();
 
   const pageCopy = useNamespaceCopy('subscriptions', initialLanguage, initialCopy);
@@ -130,10 +135,8 @@ export function SubscriptionsView({
           </div>
         </div>
 
-        {/* Mandatory unchecked Terms/Cancellation/Privacy consent before Track checkout */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
-          <ConsentBlock consent={consent} initialLanguage={initialLanguage} initialCopy={initialConsentCopy} />
-        </div>
+        {/* Pre-purchase Recreational-Only scope notice (Terms Chapter 10/11) */}
+        <ConsumerScopeNotice language={language} isRTL={isRTL} localHref={localHref} />
 
         {/* Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -147,11 +150,27 @@ export function SubscriptionsView({
               language={language}
               isRTL={isRTL}
               isPending={pendingPassId === sourcePass.id}
-              onBuy={buySubscription}
+              onBuy={() => {
+                consent.setRules(false);
+                setCheckoutTarget({ pass: sourcePass, title: resolved.copy.title });
+              }}
               consultHref={localHref(`/contact?subject=subscription&plan=${sourcePass.id}`)}
             />
           ))}
         </div>
+
+        <TrackCheckoutModal
+          target={checkoutTarget}
+          language={language}
+          initialLanguage={initialLanguage}
+          initialConsentCopy={initialConsentCopy}
+          isRTL={isRTL}
+          consent={consent}
+          isPending={Boolean(checkoutTarget && pendingPassId === checkoutTarget.pass.id)}
+          localHref={localHref}
+          onClose={() => setCheckoutTarget(null)}
+          onConfirm={buySubscription}
+        />
       </section>
 
       <SubscriptionRoadmapAndComparison pageCopy={pageCopy} />

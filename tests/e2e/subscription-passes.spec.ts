@@ -68,16 +68,24 @@ test.describe('PRO tracks live on /pro only', () => {
       });
     });
 
-    // Unchecked mandatory consent must block checkout before any API request fires.
+    // Marketing page stays clutter-free: consent lives inside the pre-checkout modal, not inline.
+    await expect(page.locator('[data-pro-tracks] [data-consent-block]')).toHaveCount(0);
+
+    // Clicking Start opens the native pre-checkout confirmation modal with an unchecked consent checkbox.
     const buyBtn = page.locator(
       '[data-pro-tracks] [data-subscription-pass="pro-interview-3x90"] [data-action="buy-subscription"]'
     );
     await buyBtn.click();
-    await expect(page.locator('[data-pro-tracks] [data-consent-block] [data-consent-error]')).toBeVisible();
+    const modal = page.locator('[data-track-checkout-modal="pro-interview-3x90"]');
+    await expect(modal).toBeVisible();
+
+    const confirmBtn = modal.locator('[data-action="confirm-track-checkout"]');
+    await confirmBtn.click();
+    await expect(modal.locator('[data-consent-block] [data-consent-error]')).toBeVisible();
     expect(captured.length).toBe(0);
 
-    await page.locator('[data-pro-tracks] [data-consent-block] input[type="checkbox"]').check();
-    await buyBtn.click();
+    await modal.locator('[data-consent-block] input[type="checkbox"]').check();
+    await confirmBtn.click();
     await expect.poll(() => captured.length).toBe(1);
     expect(captured[0]).toMatchObject({
       status: 200,
@@ -89,6 +97,9 @@ test.describe('PRO tracks live on /pro only', () => {
     await page.waitForURL(/\/en\/contact\?subject=subscription&plan=pro-interview-3x90/);
 
     await page.goto('/subscriptions');
+    await expect(page.locator('[data-consumer-scope-notice]')).toBeVisible();
+    await expect(page.locator('[data-consumer-pro-redirect]')).toHaveAttribute('href', /\/pro#pro-tracks$/);
+    await expect(page.locator('[data-consent-block]')).toHaveCount(0);
     for (const track of PRO_SUBSCRIPTION_PASSES) {
       await expect(page.locator(`[data-subscription-pass="${track.id}"]`)).toHaveCount(0);
     }
