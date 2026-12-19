@@ -375,7 +375,7 @@ export async function resolveMemberCrewClubSnapshot(
   ]);
 
   const rankState = computeCrewClubRankState(account.transactions, history, now);
-  const couponRank = resolveLiveWixAccountRank(account, rankState.qualifyingSpendIls24m);
+  const couponRank = resolveLiveWixAccountRank(account);
 
   return {
     accountId: account.accountId,

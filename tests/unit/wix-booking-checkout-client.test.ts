@@ -406,4 +406,46 @@ describe('Wix native booking checkout with native add-ons', () => {
     const result = await applyWixCoupon(mock.client, 'cart-1', '100-OFF', 690);
     expect(result.price).toEqual({ discountIls: 690, totalIls: 0, giftCardAppliedIls: 0 });
   });
+
+  it('#2: rolls back rejected coupon and gift card from Cart V2 when calculateWixCart fails without double-removing zero-balance gift cards', async () => {
+    const cpnFail = createWixBrowserClientMock([
+      { cart: { coupons: [{ id: 'cpn-poison', code: 'STACK-FAIL' }] } },
+      calculation('0', '690', [{ scope: 'OTHER', code: 'STACKING', severity: 'ERROR' }]),
+      { cart: {} },
+      calculation('0', '690'),
+    ]);
+    await expect(applyWixCoupon(cpnFail.client, 'cart-1', 'STACK-FAIL', 690)).rejects.toThrow(/could not validate this checkout/i);
+    expect(cpnFail.calls.map((c) => c.pathname)).toEqual([
+      '/ecom/v2/carts/cart-1/add-coupon',
+      '/ecom/v2/carts/cart-1/calculate',
+      '/ecom/v2/carts/cart-1/remove-coupon',
+      '/ecom/v2/carts/cart-1/calculate',
+    ]);
+    expect(cpnFail.calls[2]?.body).toEqual({ couponId: 'cpn-poison' });
+
+    const gcCalcFail = createWixBrowserClientMock([
+      { cart: { paymentInfo: { giftCards: [{ id: 'gc-poison', obfuscatedCode: 'GC-••••-9999' }] } } },
+      jsonResponse({ message: 'calculate boom' }, 500),
+      { cart: {} },
+      calculation('0', '690'),
+    ]);
+    await expect(applyWixGiftCard(gcCalcFail.client, 'cart-1', 'GC-9999')).rejects.toThrow();
+    expect(gcCalcFail.calls.map((c) => c.pathname)).toEqual([
+      '/ecom/v2/carts/cart-1/add-gift-card',
+      '/ecom/v2/carts/cart-1/calculate',
+      '/ecom/v2/carts/cart-1/remove-gift-card',
+      '/ecom/v2/carts/cart-1/calculate',
+    ]);
+    expect(gcCalcFail.calls[2]?.body).toEqual({ giftCardId: 'gc-poison' });
+
+    // Zero-balance Gift Card removes exactly once (no double removal)
+    const gcZero = createWixBrowserClientMock([
+      { cart: { paymentInfo: { giftCards: [{ id: 'gc-empty', obfuscatedCode: 'GC-••••-0000' }] } } },
+      giftCardCalculation('690', '0', '690'),
+      { cart: {} },
+      calculation('0', '690'),
+    ]);
+    await expect(applyWixGiftCard(gcZero.client, 'cart-1', 'GC-0000')).rejects.toThrow(/no available balance/i);
+    expect(gcZero.calls.filter((c) => c.pathname.endsWith('/remove-gift-card'))).toHaveLength(1);
+  });
 });

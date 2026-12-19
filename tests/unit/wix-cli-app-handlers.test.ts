@@ -460,6 +460,31 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
     });
     expect(await couponViolations({ lineItems: [bkItem1, bkItem2] })).toEqual([]);
 
+    // #17c / #804: multi-booking duplicate-hold check MUST fail closed when secret is missing or signature is invalid (inline & booking-level)
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
+    expect(
+      await couponViolations({
+        lineItems: [
+          { ...bkItem1, additionalFields: [{ _id: CLAIM_FIELD_ID, value: holdA }] },
+          { ...bkItem2, additionalFields: [{ _id: CLAIM_FIELD_ID, value: holdB }] },
+        ],
+      })
+    ).toHaveLength(2);
+    mocks.queryExtendedBookings.mockResolvedValueOnce({
+      extendedBookings: [mkBookingRecord('bk-dup-1', CAPTAIN_60_ID, holdA), mkBookingRecord('bk-dup-2', CAPTAIN_60_ID, holdB)],
+    });
+    expect(await couponViolations({ lineItems: [bkItem1, bkItem2] })).toHaveLength(2);
+
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', TEST_SECRET);
+    expect(
+      await couponViolations({
+        lineItems: [
+          { ...bkItem1, additionalFields: [{ _id: CLAIM_FIELD_ID, value: holdA }] },
+          { ...bkItem2, additionalFields: [{ _id: CLAIM_FIELD_ID, value: 'tampered.invalid.token' }] },
+        ],
+      })
+    ).toHaveLength(2);
+
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });

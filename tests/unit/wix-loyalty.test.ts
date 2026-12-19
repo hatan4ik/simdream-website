@@ -1139,4 +1139,119 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
       expect(fetchSpy).not.toHaveBeenCalled();
     });
   });
+
+  it('#10, #11, #19c: caps pending Wingman coupons per referrer, fixes payout cache/eviction/disabled-card/pagination/deadlines, and aligns couponRank', async () => {
+    stubManagedWixEnv({ [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
+
+    // #10: 25 active unredeemed coupons for the referrer blocks minting a 26th with 409 annual-cap
+    const spamRefCode = await issueWingmanReferralCode({ contactId: 'contact-spam-ref', memberId: 'mem-spam', secret: REFERRAL_SECRET });
+    const spamWix = createWixMockRouter({
+      contactById: { contact: { primaryInfo: { email: 'spam.ref@pilots.test', phone: '+972501234567' } } },
+      contactsQuery: [],
+      extendedBookings: [],
+      giftCardsGet: [],
+      couponsQuery: (c) => {
+        const filter = JSON.parse((c.body as { query: { filter: string } }).query.filter) as Record<string, unknown>;
+        if ('specification.name' in filter) {
+          return {
+            coupons: [
+              ...Array.from({ length: 25 }, (_, i) => ({ id: `cpn-pending-${i}`, numberOfUsages: 0, specification: { active: true } })),
+              { id: 'cpn-used-ignored', numberOfUsages: 1, specification: { active: true } },
+            ],
+          };
+        }
+        return { coupons: [] };
+      },
+      couponsCreate: { id: 'must-not-create' },
+    });
+    await expect(
+      claimWingmanFriendCoupon({ referralCode: spamRefCode, friendEmail: 'new26@pilots.test', friendPhone: '052-111-2233', secret: REFERRAL_SECRET, now: P2_NOW })
+    ).rejects.toMatchObject({ code: 'annual-cap', status: 409 });
+    expect(spamWix.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(0);
+
+    // #11a: email-less payout cache lookup does NOT poison subsequent email-bearing lookup, and recordIssuedWingmanPayout evicts cache
+    const {
+      clearWingmanPayoutCaches,
+      createWingmanPayoutIndex,
+      fetchReferrerWingmanPayoutsCached,
+      indexWingmanLedgerRows,
+      loadBatchWingmanLedgerPayouts,
+      mergeReferrerEmailGiftCards,
+      recordIssuedWingmanPayout,
+    } = await import('@/lib/wix/loyalty-referral-payouts');
+    clearWingmanPayoutCaches();
+    let gcCalls = 0;
+    createWixMockRouter({
+      cmsQuery: { dataItems: [] },
+      giftCardsGet: () => {
+        gcCalls += 1;
+        return {
+          giftCards: [
+            { id: 'gc-email-1', createdDate: '2026-07-01T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-email-1] [ref:ref-cache-1]' } },
+          ],
+        };
+      },
+    });
+    const noEmailRes = await fetchReferrerWingmanPayoutsCached({ referrerContactId: 'ref-cache-1', emails: [], currentYear: 2026, strict: false });
+    expect(noEmailRes.annualCount).toBe(0);
+    const withEmailRes = await fetchReferrerWingmanPayoutsCached({ referrerContactId: 'ref-cache-1', emails: ['Ref@Pilots.Test'], currentYear: 2026, strict: true });
+    expect(withEmailRes.annualCount).toBe(1);
+    expect(gcCalls).toBe(1);
+
+    const idxEvict = createWingmanPayoutIndex();
+    recordIssuedWingmanPayout(idxEvict, 'ref-cache-1', 'ord-new-1');
+    await fetchReferrerWingmanPayoutsCached({ referrerContactId: 'ref-cache-1', emails: ['ref@pilots.test'], currentYear: 2026, strict: true });
+    expect(gcCalls).toBe(2); // evicted and reloaded!
+
+    // #11b: disabled Gift Card WITHOUT [wingman-gc:...] tag still supersedes previously indexed ledger row via payoutGiftCardId
+    const idxDisabled = createWingmanPayoutIndex();
+    indexWingmanLedgerRows(
+      idxDisabled,
+      [{ id: 'row-dis-1', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', referrerContactId: 'ref-dis-1', orderId: 'ord-dis-1', payoutGiftCardId: 'gc-dis-untagged', settledAt: { $date: '2026-08-01T10:00:00Z' } } }],
+      2026
+    );
+    expect(idxDisabled.issuedOrderIds.has('ord-dis-1')).toBe(true);
+    expect(idxDisabled.annualKeysByRefLower.get('ref-dis-1')?.size).toBe(1);
+    createWixMockRouter({
+      giftCardsGet: [{ id: 'gc-dis-untagged', disabledDate: '2026-08-05T10:00:00Z', notificationInfo: {} }],
+    });
+    await mergeReferrerEmailGiftCards({
+      index: idxDisabled,
+      emails: ['dis@pilots.test'],
+      currentYear: 2026,
+      emailCache: new Map(),
+      onError: mkReferralErr,
+    });
+    expect(idxDisabled.issuedOrderIds.has('ord-dis-1')).toBe(false);
+    expect(idxDisabled.annualKeysByRefLower.get('ref-dis-1')?.size).toBe(0);
+
+    // #11c: loadBatchWingmanLedgerPayouts cursor-paginates past 100 rows and enforces deadlineAtMs
+    let ledgerPage = 0;
+    createWixMockRouter({
+      cmsQuery: () => {
+        ledgerPage += 1;
+        return ledgerPage === 1
+          ? { dataItems: [{ id: 'p1', data: { orderId: 'ord-p1' } }], pagingMetadata: { hasNext: true, cursors: { next: 'cur-2' } } }
+          : { dataItems: [{ id: 'p2', data: { orderId: 'ord-p2' } }], pagingMetadata: { hasNext: false } };
+      },
+    });
+    const pagedRows = await loadBatchWingmanLedgerPayouts({ referrerContactIds: ['ref-paged'], strict: true });
+    expect(pagedRows.map((r) => r.id)).toEqual(['p1', 'p2']);
+    await expect(
+      loadBatchWingmanLedgerPayouts({ referrerContactIds: ['ref-paged'], strict: true, deadlineAtMs: Date.now() - 1 })
+    ).rejects.toMatchObject({ status: 504 });
+
+    // #19c: resolveMemberCrewClubSnapshot derives couponRank from live Wix account only (ignoring qualifyingSpendIls24m fallback)
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-rank-sync', contactId: 'c-rank-sync', balance: 100, earned: 100 }),
+      loyaltyTransactions: [],
+      extendedBookings: [
+        makeExtendedBooking({ id: 'bk-spend-1', serviceId: CAPTAIN_60_SERVICE_ID, status: 'CONFIRMED', paymentState: 'PAID', paidAmount: 2500, startDate: '2026-10-01T10:00:00Z' }),
+      ],
+      pricingPlanOrders: [],
+    });
+    const snapSync = await resolveMemberCrewClubSnapshot({ id: 'm-rank-sync', contactId: 'c-rank-sync' }, P2_NOW);
+    expect(snapSync.qualifyingSpendIls24m).toBe(2500);
+    expect(snapSync.couponRank).toBe('cadet');
+  });
 });

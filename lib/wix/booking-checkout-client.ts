@@ -168,11 +168,8 @@ function requirePresent<T>(value: T | null, message: string): T {
 export const normalizeWixBookingPhone = (value: string): string =>
   requirePresent(normalizeWixPhone(value), 'Enter a phone number with a country code, for example +972…');
 
-const splitPilotName = (fullName: string) =>
-  requirePresent(splitWixContactName(fullName, true), 'Please enter your first and last name to continue.');
-
-const normalizeWixBookingEmail = (value: string) =>
-  requirePresent(normalizeWixEmail(value), 'Enter a valid email address (for example name@example.com) to continue.');
+const splitPilotName = (fullName: string) => requirePresent(splitWixContactName(fullName, true), 'Please enter your first and last name to continue.');
+const normalizeWixBookingEmail = (value: string) => requirePresent(normalizeWixEmail(value), 'Enter a valid email address (for example name@example.com) to continue.');
 
 function paymentOption(options: WixNativeCheckoutCandidate['paymentOptions']): 'ONLINE' | 'OFFLINE' {
   if (options.online) return 'ONLINE';
@@ -180,12 +177,10 @@ function paymentOption(options: WixNativeCheckoutCandidate['paymentOptions']): '
   throw new WixBookingCheckoutClientError('This flight is not currently configured for online checkout.');
 }
 
-function createBookingLocation(location: WixNativeCheckoutLocation): { id: string; locationType: 'OWNER_BUSINESS' | 'CUSTOMER' | 'CUSTOM' } {
-  return {
-    id: location.id,
-    locationType: location.locationType === 'BUSINESS' ? 'OWNER_BUSINESS' : location.locationType,
-  };
-}
+const createBookingLocation = (location: WixNativeCheckoutLocation): { id: string; locationType: 'OWNER_BUSINESS' | 'CUSTOMER' | 'CUSTOM' } => ({
+  id: location.id,
+  locationType: location.locationType === 'BUSINESS' ? 'OWNER_BUSINESS' : location.locationType,
+});
 
 /**
  * Creates an unpaid Wix booking/cart in the visitor's session and returns Wix's
@@ -304,15 +299,20 @@ export async function applyWixCoupon(
   const couponId = appliedCoupon?.id ?? appliedCoupon?._id;
   if (!couponId) throw new WixBookingCheckoutClientError('We could not apply this coupon.');
 
-  const calculation = await calculateWixCart(client, cartId);
-  const tcCoupon =
-    calculation.cart?.tcAppliedDiscounts?.find((d) => d.coupon?.id === couponId)?.coupon ??
-    coupon.cart?.tcAppliedDiscounts?.find((d) => d.coupon?.id === couponId)?.coupon ??
-    calculation.cart?.tcAppliedDiscounts?.[0]?.coupon ??
-    coupon.cart?.tcAppliedDiscounts?.[0]?.coupon;
-  const pct = tcCoupon?.percentage ? Number(tcCoupon.percentage) : NaN;
-  const percentageOff = Number.isFinite(pct) && pct > 0 ? pct : undefined;
-  return { couponId, price: priceAfterCoupon(calculation, previousTotalIls), ...(percentageOff ? { percentageOff } : {}) };
+  try {
+    const calculation = await calculateWixCart(client, cartId);
+    const tcCoupon =
+      calculation.cart?.tcAppliedDiscounts?.find((d) => d.coupon?.id === couponId)?.coupon ??
+      coupon.cart?.tcAppliedDiscounts?.find((d) => d.coupon?.id === couponId)?.coupon ??
+      calculation.cart?.tcAppliedDiscounts?.[0]?.coupon ??
+      coupon.cart?.tcAppliedDiscounts?.[0]?.coupon;
+    const pct = tcCoupon?.percentage ? Number(tcCoupon.percentage) : NaN;
+    const percentageOff = Number.isFinite(pct) && pct > 0 ? pct : undefined;
+    return { couponId, price: priceAfterCoupon(calculation, previousTotalIls), ...(percentageOff ? { percentageOff } : {}) };
+  } catch (error) {
+    await removeWixCoupon(client, cartId, couponId).catch(() => undefined);
+    throw error;
+  }
 }
 
 /** Removes an applied coupon, then returns Wix's recalculated original total. */
@@ -354,10 +354,16 @@ export async function applyWixGiftCard(
     throw new WixBookingCheckoutClientError('We could not apply this Gift Card.');
   }
 
-  const calculation = await calculateWixCart(client, cartId);
-  const price = priceFromCalculation(calculation);
+  let price: WixCartPrice;
+  try {
+    const calculation = await calculateWixCart(client, cartId);
+    price = priceFromCalculation(calculation);
+  } catch (error) {
+    await removeWixGiftCard(client, cartId, giftCardId).catch(() => undefined);
+    throw error;
+  }
   if (!price.giftCardAppliedIls || price.giftCardAppliedIls <= 0) {
-    await removeWixGiftCard(client, cartId, giftCardId);
+    await removeWixGiftCard(client, cartId, giftCardId).catch(() => undefined);
     throw new WixBookingCheckoutClientError('This Gift Card has no available balance for this booking.');
   }
 

@@ -137,11 +137,8 @@ async function findDuplicateLoyaltyHoldLineItem(
 ): Promise<{ duplicate: boolean; lineItemId?: string }> {
   if (entries.length <= 1) return { duplicate: false };
   const seenHoldIds = new Set<string>();
-  const seenRawTokens = new Set<string>();
   for (const entry of entries) {
     if (!claimSecret) {
-      if (seenRawTokens.has(entry.token)) return { duplicate: true, lineItemId: entry.lineItemId };
-      seenRawTokens.add(entry.token);
       console.warn('[birthday-coupon-validation] WIX_BIRTHDAY_CLAIM_SECRET is not configured while checking multi-booking claims; failing closed');
       return { duplicate: true, lineItemId: entry.lineItemId };
     }
