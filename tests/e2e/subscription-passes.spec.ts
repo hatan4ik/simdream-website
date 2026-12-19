@@ -1,6 +1,6 @@
+import { getProBaseDiscount } from '@/lib/catalog/discount-pitch';
 import {
   CONSUMER_SUBSCRIPTION_PASSES,
-  getSubscriptionPassFinancials,
   PRO_SUBSCRIPTION_PASSES,
   SUBSCRIPTION_SECTION_COPY,
 } from '@/lib/data/subscription-passes';
@@ -48,9 +48,9 @@ test.describe('PRO tracks live on /pro only', () => {
     await expect(section.locator('[data-subscription-pass]')).toHaveCount(PRO_SUBSCRIPTION_PASSES.length);
     for (const track of PRO_SUBSCRIPTION_PASSES) {
       const card = section.locator(`[data-subscription-pass="${track.id}"]`);
-      const financials = getSubscriptionPassFinancials(track);
+      const baseDiscount = getProBaseDiscount(track.sessions * track.sessionMinutes, track.priceIls);
       await expect(card.getByRole('heading', { level: 3, name: track.copy.en.title })).toBeVisible();
-      await expect(card.locator('[data-pro-track-savings]')).toContainText(`(${financials.savingsPercent}%)`);
+      await expect(card.locator('[data-pro-track-savings]')).toContainText(`(${baseDiscount.savingsPercent}%)`);
       await expect(card.getByRole('button', { name: 'Start this PRO track' })).toBeVisible();
     }
 

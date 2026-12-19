@@ -6,6 +6,7 @@ import { whenConsented } from '@/lib/consent/gate';
 import { CALENDAR_LOCALES, formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
 import { translations } from '@/lib/i18n/translations';
 import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
+import { israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';
 import { getDayOperatingConfig } from '@/lib/scheduler/kantorovich-engine';
 import { buildSiteStructuredData } from '@/lib/seo/structured-data';
 import { GIFT_CERT_EMAIL_COPY, resolveGiftCertEmailCopy } from '@/lib/wix/gift-certificate-email-copy';
@@ -86,6 +87,11 @@ describe('Wave 19 17-Role Audit P0/P1 Guards', () => {
     const winter = getLiveFacilityStatus(new Date('2026-12-15T10:00:00Z'));
     expect(summer.statusSublineEn).toContain('IDT');
     expect(winter.statusSublineEn).toContain('IST');
+    expect(israelTimeZoneLabel('2026-07-15')).toBe('IDT');
+    expect(israelTimeZoneLabel('2026-12-15')).toBe('IST');
+    expect(israelTimeZoneLabel('bad-date')).toBe('IST');
+    expect(israelTimeZoneLabel(new Date(Number.NaN))).toBe('IST');
+    expect(['IST', 'IDT']).toContain(israelTimeZoneLabel());
   });
 
   it('gates optional analytics callbacks behind consent store state', () => {
