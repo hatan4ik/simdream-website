@@ -82,11 +82,17 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
       setVoucherError(couponBlockedMessage);
       return;
     }
+    const appliedCode = activeDraft?.couponCode?.trim();
+    if (!appliedCode || appliedCode.toLowerCase() !== trimmedInitialCode.toLowerCase()) {
+      if (activeDraft?.couponId || draft?.couponId) setDraft(null);
+      setVoucherDiscount(0);
+      setVoucherSuccess('');
+    }
     setWixCheckoutCodeKind('coupon');
     setVoucherCodeState(trimmedInitialCode);
     setPreservedCouponCode(trimmedInitialCode);
     setVoucherError('');
-  }, [trimmedInitialCode, couponBlockedByOffer, couponBlockedMessage, isWixSubscriptionRedemption]);
+  }, [trimmedInitialCode, couponBlockedByOffer, couponBlockedMessage, isWixSubscriptionRedemption, activeDraft?.couponId, activeDraft?.couponCode, draft?.couponId, setDraft]);
 
   const setVoucherCode = (next: string) => {
     setVoucherCodeState(next);

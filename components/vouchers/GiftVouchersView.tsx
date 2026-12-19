@@ -17,11 +17,13 @@ import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { giftCertificateAmount } from '@/lib/catalog/gift-voucher-packages';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import type { BookingSchedulerNamespaceCopy } from '@/lib/i18n/booking-scheduler-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
 import type { RelatedGuideCard } from '@/lib/seo/related-guides';
@@ -31,10 +33,12 @@ import { siteUrl } from '@/lib/seo/site-routes';
 interface GiftVouchersViewProps {
   initialLanguage?: Language;
   initialPageFaqs?: PageFaqsNamespaceCopy;
+  initialConsentCopy?: ConsentCopy;
+  initialSchedulerCopy?: BookingSchedulerNamespaceCopy;
   relatedGuides?: readonly RelatedGuideCard[];
 }
 
-export function GiftVouchersView({ initialLanguage, initialPageFaqs, relatedGuides }: GiftVouchersViewProps) {
+export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialConsentCopy, initialSchedulerCopy, relatedGuides }: GiftVouchersViewProps) {
   const { language } = useLanguage();
   const pageFaqs = useNamespaceCopy(
     'page-faqs',
@@ -48,52 +52,19 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, relatedGuid
   );
 
   const {
-    t,
-    isRTL,
-    voucherTiers,
-    giftMode,
-    selectedCertificateAmount,
-    selectedGiftCardAmount,
-    deliveryMethod,
-    setDeliveryMethod,
-    certificateDesignId,
-    hidePrice,
-    setHidePrice,
-    giftCardDesignId,
-    recipientName,
-    setRecipientName,
-    recipientEmail,
-    setRecipientEmail,
-    senderName,
-    setSenderName,
-    senderEmail,
-    setSenderEmail,
-    senderPhone,
-    setSenderPhone,
-    personalMessage,
-    setPersonalMessage,
-    updateCustomerDraft,
-    isSubmitting,
-    checkoutError,
-    returnBanner,
-    syncAriaInvalid,
-    activeAmount,
-    activeTierObj,
-    isCardMode,
-    checkoutAmount,
-    detailsTitle,
-    detailsSubtitle,
-    selectCertificateFormat,
-    selectGiftCardFormat,
-    handleSelectCertificateTier,
-    handleSelectCertificateDesign,
-    handleSelectCardPreset,
-    handleSelectGiftCardDesign,
-    consent,
-    handlePurchase,
+    t, isRTL, voucherTiers, giftMode, selectedCertificateAmount, selectedGiftCardAmount,
+    deliveryMethod, setDeliveryMethod, certificateDesignId, hidePrice, setHidePrice, giftCardDesignId,
+    recipientName, setRecipientName, recipientEmail, setRecipientEmail,
+    senderName, setSenderName, senderEmail, setSenderEmail, senderPhone, setSenderPhone,
+    personalMessage, setPersonalMessage, updateCustomerDraft,
+    isSubmitting, checkoutError, returnBanner, syncAriaInvalid, activeAmount, activeTierObj,
+    isCardMode, checkoutAmount, detailsTitle, detailsSubtitle,
+    selectCertificateFormat, selectGiftCardFormat, handleSelectCertificateTier,
+    handleSelectCertificateDesign, handleSelectCardPreset, handleSelectGiftCardDesign,
+    consent, handlePurchase,
   } = useVoucherCheckout();
 
-  const { blueprint: bpCopy } = useBookingSchedulerCopy();
+  const { blueprint: bpCopy } = useBookingSchedulerCopy(initialLanguage, initialSchedulerCopy);
   const [infoPackage, setInfoPackage] = useState<SimulatorPackage | null>(null);
   const formBlockSpan = isCardMode ? 'lg:col-span-7 lg:mt-8' : 'lg:col-span-12 lg:mt-8 max-w-[56rem] mx-auto w-full';
 
@@ -328,7 +299,12 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, relatedGuid
             </div>
 
             <div className={`${formBlockSpan} rounded-2xl bg-slate-900/70 border border-slate-800 p-6 sm:p-8`}>
-              <ConsentBlock consent={consent} />
+              <ConsentBlock
+                consent={consent}
+                initialLanguage={initialLanguage}
+                initialCopy={initialConsentCopy}
+                initialOpensInNewTab={initialSchedulerCopy?.extras.opensInNewTab}
+              />
             </div>
 
             {checkoutError && (

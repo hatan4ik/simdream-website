@@ -23,6 +23,7 @@ import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { isSupportedLanguage } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { BLOG_ARTICLE_UI_LABELS, getServiceHubLinksForCategory } from './blog-article-ui';
+import type { BlogCtaNamespaceCopy } from './blog-cta-he';
 import { BlogContentRenderer, extractBlogHeadings } from './BlogContentRenderer';
 import { BlogConversionCta } from './BlogConversionCta';
 import { BlogCard } from './BlogCard';
@@ -71,9 +72,10 @@ const BREADCRUMB_NAV_LABELS: Record<SupportedLanguage, string> = {
 interface BlogPostPageViewProps {
   post: BlogPost;
   corpus?: readonly BlogPost[];
+  initialCtaCopy?: BlogCtaNamespaceCopy;
 }
 
-export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
+export function BlogPostPageView({ post, corpus, initialCtaCopy }: BlogPostPageViewProps) {
   const lang: SupportedLanguage =
     post.language && isSupportedLanguage(post.language) ? post.language : 'he';
   const seoLang = isBlogSeoLang(lang) ? lang : 'he';
@@ -284,7 +286,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
             </section>
           )}
 
-          <BlogConversionCta target={post.ctaTarget} language={lang} />
+          <BlogConversionCta target={post.ctaTarget} language={lang} initialCopy={initialCtaCopy} />
 
           <nav
             aria-label={uiLabels.serviceHubTitle}

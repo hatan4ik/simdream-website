@@ -47,7 +47,7 @@ const UI_COPY: Record<
     articlesGridLabel: 'רשימת מאמרים',
   },
   en: {
-    heroBadge: 'SIM DREAM FLIGHT DECK JOURNAL',
+    heroBadge: 'SimDream FLIGHT DECK JOURNAL',
     heroTitle: 'Articles, Guides & Cockpit Insights',
     heroSubtitle:
       'Authentic aviation knowledge, Boeing 737 systems briefings, challenging global approach and landing guides, and practical airline assessment prep — straight from the SimDream captains.',
@@ -61,7 +61,7 @@ const UI_COPY: Record<
     articlesGridLabel: 'Articles Grid',
   },
   ru: {
-    heroBadge: 'БОРТОВОЙ ЖУРНАЛ SIM DREAM · FLIGHT DECK JOURNAL',
+    heroBadge: 'БОРТОВОЙ ЖУРНАЛ SimDream · FLIGHT DECK JOURNAL',
     heroTitle: 'Статьи, руководства и заметки из кабины',
     heroSubtitle:
       'Подлинные авиационные знания, разбор систем Boeing 737, гиды по сложным заходам и посадкам в аэропортах мира и практическая подготовка к отборам в авиакомпании — напрямую от командиров SimDream.',
@@ -75,7 +75,7 @@ const UI_COPY: Record<
     articlesGridLabel: 'Сетка статей',
   },
   fr: {
-    heroBadge: 'JOURNAL DE BORD SIM DREAM · FLIGHT DECK JOURNAL',
+    heroBadge: 'JOURNAL DE BORD SimDream · FLIGHT DECK JOURNAL',
     heroTitle: 'Articles, guides et retours du cockpit',
     heroSubtitle:
       'Connaissances aéronautiques authentiques, explications sur les systèmes du Boeing 737, guides d’approches et d’atterrissages exigeants dans le monde entier et préparation pratique aux sélections des compagnies — directement par les commandants de bord de SimDream.',
@@ -89,7 +89,7 @@ const UI_COPY: Record<
     articlesGridLabel: 'Grille des articles',
   },
   es: {
-    heroBadge: 'DIARIO DE VUELO DE SIM DREAM · FLIGHT DECK JOURNAL',
+    heroBadge: 'DIARIO DE VUELO DE SimDream · FLIGHT DECK JOURNAL',
     heroTitle: 'Artículos, guías e ideas desde la cabina',
     heroSubtitle:
       'Conocimiento aeronáutico real, explicaciones sobre los sistemas del Boeing 737, guías de aproximaciones y aterrizajes desafiantes en todo el mundo y preparación práctica para selecciones de aerolíneas — directamente de los comandantes de SimDream.',
@@ -117,7 +117,7 @@ const UI_COPY: Record<
     articlesGridLabel: 'شبكة المقالات',
   },
   de: {
-    heroBadge: 'SIM DREAM COCKPIT-JOURNAL · FLIGHT DECK JOURNAL',
+    heroBadge: 'SimDream COCKPIT-JOURNAL · FLIGHT DECK JOURNAL',
     heroTitle: 'Artikel, Leitfäden & Einblicke aus dem Cockpit',
     heroSubtitle:
       'Fundiertes Luftfahrtwissen, Erklärungen zu Boeing 737 Systemen, Guides für anspruchsvolle Anflüge und Landungen weltweit sowie praxisnahe Vorbereitung auf Airline-Assessments – direkt von den SimDream Kapitänen.',

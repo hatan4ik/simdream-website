@@ -8,6 +8,7 @@ import robots from '@/app/robots';
 import { GET as getRssFeed } from '@/app/rss.xml/route';
 import sitemap from '@/app/sitemap';
 import { BLOG_ARTICLE_UI_LABELS } from '@/components/blog/blog-article-ui';
+import { BLOG_CTA_COPY, BLOG_CTA_WHATSAPP_LABELS } from '@/components/blog/blog-cta-copy';
 import { ContactPageView } from '@/components/contact/ContactPageView';
 import { CrewClubView } from '@/components/crew-club';
 import { GroundSchoolView } from '@/components/ground-school/GroundSchoolView';
@@ -58,6 +59,7 @@ import {
   seoPageKeyForPathname,
 } from '@/lib/seo/page-structured-data';
 import { buildGroundSchoolCoursesNode } from '@/lib/seo/page-structured-data-nodes';
+import { PAGE_FAQS_COPY } from '@/lib/seo/page-faqs';
 import type { PageFaqKey } from '@/lib/seo/page-faqs/types';
 import { getRelatedGuidesForPage } from '@/lib/seo/related-guides';
 import {
@@ -837,8 +839,8 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
     }
   };
 
-  it('loads localized ground-school, crew-club, points-guide, offers, contact, legal-consent, booking-scheduler, and page-faqs slices and SSR-renders zero Hebrew for non-Hebrew locales', async () => {
-    const [enGroundSchool, enConsent, enScheduler, enCrewClub, enPointsGuide, ruOffers, enContact, enPageFaqs] =
+  it('loads localized ground-school, crew-club, points-guide, offers, contact, legal-consent, booking-scheduler, page-faqs, and blog-cta slices and SSR-renders zero Hebrew for non-Hebrew locales', async () => {
+    const [enGroundSchool, enConsent, enScheduler, enCrewClub, enPointsGuide, ruOffers, enContact, enPageFaqs, enBlogCta] =
       await Promise.all([
         getServerNamespaceCopy('ground-school', 'en'),
         getServerNamespaceCopy('legal-consent', 'en'),
@@ -848,6 +850,7 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
         getServerNamespaceCopy('offers', 'ru'),
         getServerNamespaceCopy('contact', 'en'),
         getServerNamespaceCopy('page-faqs', 'en'),
+        getServerNamespaceCopy('blog-cta', 'en'),
       ]);
 
     expect(enGroundSchool.heroTitle).toBe('FAA Private Pilot Ground School & Knowledge Test Preparation');
@@ -862,6 +865,7 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
     expect(enContact.minAgeLabel).toBe('MINIMUM PILOT AGE');
     expect(JSON.stringify(enContact)).not.toMatch(HEBREW_RE);
     expect(JSON.stringify(enPageFaqs)).not.toMatch(HEBREW_RE);
+    expect(JSON.stringify(enBlogCta)).not.toMatch(HEBREW_RE);
 
     setNamespaceFallbackForTests(null);
     try {
@@ -884,8 +888,11 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
         React.createElement(GiftVouchersView, {
           initialLanguage: 'en',
           initialPageFaqs: enPageFaqs,
+          initialConsentCopy: enConsent,
+          initialSchedulerCopy: enScheduler,
         })
       );
+      expect(giftsHtml).not.toMatch(HEBREW_RE);
       const giftsFaqSection = /<section[^>]*data-faq-section=""[\s\S]*?<\/section>/.exec(giftsHtml)?.[0] ?? '';
       expect(giftsFaqSection).toBeTruthy();
       expect(giftsFaqSection).not.toMatch(HEBREW_RE);
@@ -1062,7 +1069,7 @@ describe('RelatedGuidesSection topic-cluster internal links', () => {
 describe('brand spelling consistency guard (SimDream / סימדרים)', () => {
   // Forbids spaced brand spellings in visible SERP/metadata/UI strings while allowing the
   // exact registered Israeli corporate entity name (`Simulation Systems (Israel) Sim Dream LTD`).
-  const SPACED_EN_BRAND_RE = /(?<!Simulation Systems \(Israel\) )Sim Dream(?! LTD)/;
+  const SPACED_EN_BRAND_RE = /(?<!Simulation Systems \(Israel\) )\bSim\s+Dream\b(?!\s+LTD\b)/i;
   const SPACED_HE_BRAND_RE = /סים[\s-]דרים/;
 
   function assertUnifiedBrand(value: string, label: string) {
@@ -1070,17 +1077,20 @@ describe('brand spelling consistency guard (SimDream / סימדרים)', () => {
     expect(value, `${label} must use סימדרים (not spaced סים דרים)`).not.toMatch(SPACED_HE_BRAND_RE);
   }
 
-  it('enforces SimDream / סימדרים across all 7-locale SEO titles, descriptions, site names, OG alt text, JSON-LD, blog authors, manifest, layout, and RSS', async () => {
+  it('enforces SimDream / סימדרים across all 7-locale SEO titles, descriptions, site names, OG alt text, JSON-LD, FAQs, blog UI, authors, manifest, layout, and RSS', async () => {
     for (const lang of LANGUAGE_CODES) {
       assertUnifiedBrand(SITE_NAME_BY_LANGUAGE[lang], `SITE_NAME_BY_LANGUAGE[${lang}]`);
       assertUnifiedBrand(BLOG_ARTICLE_UI_LABELS[lang].serviceHubTitle, `BLOG_ARTICLE_UI_LABELS[${lang}].serviceHubTitle`);
+      assertUnifiedBrand(JSON.stringify(PAGE_FAQS_COPY[lang]), `PAGE_FAQS_COPY[${lang}]`);
+      assertUnifiedBrand(JSON.stringify(BLOG_CTA_COPY[lang]), `BLOG_CTA_COPY[${lang}]`);
+      assertUnifiedBrand(BLOG_CTA_WHATSAPP_LABELS[lang], `BLOG_CTA_WHATSAPP_LABELS[${lang}]`);
 
       for (const [pageKey, entry] of Object.entries(LOCALIZED_SEO_COPY[lang])) {
         assertUnifiedBrand(entry.title, `SEO[${lang}].${pageKey}.title`);
         assertUnifiedBrand(entry.description, `SEO[${lang}].${pageKey}.description`);
       }
 
-      const siteGraph = buildSiteStructuredData(lang);
+      const siteGraph = buildSiteStructuredData(BASE_URL, lang);
       const graphNodes = siteGraph['@graph'] as Array<Record<string, unknown>>;
       const localBusiness = graphNodes.find((n) =>
         Array.isArray(n['@type']) ? n['@type'].includes('LocalBusiness') : n['@type'] === 'LocalBusiness'
@@ -1120,6 +1130,9 @@ describe('brand spelling consistency guard (SimDream / סימדרים)', () => {
 
     const layoutSource = readFileSync(path.join(REPO_ROOT, 'app/layout.tsx'), 'utf8');
     expect(layoutSource).toContain("title: 'SimDream'");
+
+    const blogIndexSource = readFileSync(path.join(REPO_ROOT, 'components/blog/BlogIndexView.tsx'), 'utf8');
+    assertUnifiedBrand(blogIndexSource, 'components/blog/BlogIndexView.tsx');
 
     const rssXml = await (await getRssFeed()).text();
     assertUnifiedBrand(rssXml.split('<item>')[0]!, 'rss.xml channel header');

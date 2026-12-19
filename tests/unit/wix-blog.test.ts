@@ -130,6 +130,45 @@ describe('Wix Headless Blog System & 41-Article Content Engine', () => {
     expect((await listWixBlogPosts({ language: 'he' })).length).toBeGreaterThan(0);
     expect((await resolveBlogPost(HE_SLUG))?.category).toBe('airline_prep');
   });
+
+  it('preserves quickAnswer and faq on live Wix Blog v3 Hebrew flagship posts while omitting them for non-Hebrew locales', async () => {
+    vi.spyOn(wixConfig, 'isWixConfigured').mockReturnValue(true);
+    const tid = '705485f1-a3f4-4e9a-a03e-6c24f25f91a9';
+    const localHe = getBlogPostBySlug('fear-of-flying-cbt-exposure-737-he');
+    expect(localHe?.quickAnswer).toBeTruthy();
+    expect(localHe?.faq?.length).toBeGreaterThan(0);
+
+    const wixPost = vi.spyOn(wixClient, 'wixPost').mockImplementation(async (_url, body) => {
+      const lang = (body as { query: { filter: { language: { $eq: string } } } }).query.filter.language.$eq;
+      const slug = (body as { query: { filter: { slug: { $eq: string } } } }).query.filter.slug.$eq;
+      return {
+        posts: [{
+          id: `live-fof-${lang}`,
+          title: lang === 'he' ? 'איך להתגבר על פחד טיסה בסימולטור 737' : 'Overcoming Fear of Flying in a 737 Simulator',
+          slug,
+          excerpt: lang === 'he' ? 'תקציר מלא מהשרת.' : 'Full excerpt from live Wix.',
+          firstPublishedDate: '2026-12-01T10:00:00Z',
+          lastPublishedDate: '2026-12-05T10:00:00Z',
+          minutesToRead: 8,
+          language: lang,
+          translationId: tid,
+          richContent: {
+            nodes: [{ type: 'PARAGRAPH', nodes: [{ textData: { text: lang === 'he' ? 'גוף מלא מוויקס.' : 'Complete English body from live Wix.' } }] }],
+          },
+        }],
+      };
+    });
+
+    const heResolved = await resolveBlogPost('fear-of-flying-cbt-exposure-737', 'he');
+    expect(wixPost).toHaveBeenCalledTimes(1);
+    expect(heResolved?.quickAnswer).toBe(localHe?.quickAnswer);
+    expect(heResolved?.faq).toEqual(localHe?.faq);
+
+    const enResolved = await resolveBlogPost('fear-of-flying-cbt-exposure-737', 'en');
+    expect(wixPost).toHaveBeenCalledTimes(2);
+    expect(enResolved?.quickAnswer).toBeUndefined();
+    expect(enResolved?.faq).toBeUndefined();
+  });
 });
 
 describe('resolveBlogPost sends only $eq filter operators across all 7 locales', () => {

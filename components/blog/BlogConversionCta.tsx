@@ -10,11 +10,12 @@ import type { BlogCtaTarget } from '@/lib/data/blog-categories';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import { BLOG_CTA_NAMESPACE_COPY_HE } from './blog-cta-he';
+import { BLOG_CTA_NAMESPACE_COPY_HE, type BlogCtaNamespaceCopy } from './blog-cta-he';
 
 interface BlogConversionCtaProps {
   target: BlogCtaTarget;
   language?: Language;
+  initialCopy?: BlogCtaNamespaceCopy;
 }
 
 interface CtaMeta {
@@ -61,9 +62,14 @@ const CTA_META: Record<BlogCtaTarget, CtaMeta> = {
   },
 };
 
-export function BlogConversionCta({ target, language = 'he' }: BlogConversionCtaProps) {
+export function BlogConversionCta({ target, language = 'he', initialCopy }: BlogConversionCtaProps) {
   const meta = CTA_META[target] ?? CTA_META.general_booking;
-  const namespaceCopy = useNamespaceCopyForLanguage('blog-cta', language, 'he', BLOG_CTA_NAMESPACE_COPY_HE);
+  const namespaceCopy = useNamespaceCopyForLanguage(
+    'blog-cta',
+    language,
+    initialCopy ? language : 'he',
+    initialCopy ?? BLOG_CTA_NAMESPACE_COPY_HE
+  );
   const copy = namespaceCopy.targets[target] ?? namespaceCopy.targets.general_booking;
   const Icon = meta.icon;
   const isRTL = language === 'he' || language === 'ar';
