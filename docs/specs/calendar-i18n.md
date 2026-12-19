@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current suite baseline on `main` (`58109a9e`, live Staging **`v1.95.1`** Run `50431185258`, incl. Waves 1–17 & `#787`–`#796`): **68** Vitest `*.test.ts` files (`59` unit + `5` integration + `3` security + `1` reliability; **`2,324` passed** / `20` live-only skipped = `2,344` total in CI, `41s`–`1m14s` CI quality job, **`97.03%` lines / `87.87%` branches** incl. `wix-apps/` coverage) and **25** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `135` code files / `40,739` L; `tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current suite baseline on `main` (`b46f5448`, post-`v1.96.1` Staging Run `50491300348` + Waves 1–18 incl. `#800`–`#805`): **68** Vitest `*.test.ts` files (`59` unit + `5` integration + `3` security + `1` reliability; **`2,334` passed** / `20` live-only skipped = `2,354` total in CI, `40s`–`1m14s` CI quality job, **`96.83%` lines / `87.72%` branches** incl. `wix-apps/` coverage) and **25** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `135` code files / `41,436` L; `tests/visual/` PNG baselines & dead `a11y-baseline.json` were retired in Phase 2 / `#805`; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
