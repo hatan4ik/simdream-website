@@ -21,6 +21,11 @@ import type { FlightSlot } from '@/types';
 const VALID_DURATIONS = new Set([30, 45, 60, 90, 120]);
 const SELLABLE_DURATIONS = [30, 45, 60, 90, 120] as const;
 const WIX_SLOTS_CACHE_HEADERS = { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=15' };
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
+
+function errorJson(error: string, status: 400 | 503) {
+  return NextResponse.json({ error }, { status, headers: NO_STORE_HEADERS });
+}
 
 function selectedAddonIds(raw: string | null): string[] | null {
   if (!raw) return [];
@@ -105,34 +110,34 @@ export async function GET(request: Request) {
   const includeEfficiency = searchParams.get('includeEfficiency') === 'true';
 
   if (!date || !isoDate.safeParse(date).success || duration === null || addonIds === null) {
-    return NextResponse.json({ error: 'Use a valid YYYY-MM-DD date and supported duration.' }, { status: 400 });
+    return errorJson('Use a valid YYYY-MM-DD date and supported duration.', 400);
   }
   if (addonIds.length > 0 && countSelectedMissionAddons(addonIds, FLIGHT_ADDONS) > MAX_MISSION_ADDONS) {
-    return NextResponse.json({ error: `Select at most ${MAX_MISSION_ADDONS} mission add-ons.` }, { status: 400 });
+    return errorJson(`Select at most ${MAX_MISSION_ADDONS} mission add-ons.`, 400);
   }
   const today = israelToday();
   if (isBeyondBookingHorizon(date, today)) {
-    return NextResponse.json({ error: BOOKING_HORIZON_MESSAGE }, { status: 400 });
+    return errorJson(BOOKING_HORIZON_MESSAGE, 400);
   }
 
   try {
     const selectedPkg = packageId ? SIMULATOR_PACKAGES.find((pkg) => pkg.id === packageId) : undefined;
     if (selectedPkg?.category === 'corporate') {
-      return NextResponse.json({ error: 'Corporate workshops are scheduled through Dispatch.' }, { status: 400 });
+      return errorJson('Corporate workshops are scheduled through Dispatch.', 400);
     }
 
     if (isWixAvailabilityAdapterEnabled()) {
       if (date < today) {
-        return NextResponse.json({ error: 'Past dates cannot be booked.' }, { status: 400 });
+        return errorJson('Past dates cannot be booked.', 400);
       }
       if (!selectedPkg || !wixServiceIdFor(selectedPkg.id)) {
-        return NextResponse.json({ error: 'Use a valid packageId to load live departure slots.' }, { status: 400 });
+        return errorJson('Use a valid packageId to load live departure slots.', 400);
       }
       if (addonIds.some((id) => !isAddonAllowedForPackage(id, selectedPkg))) {
-        return NextResponse.json({ error: 'Add-ons are not available for this package.' }, { status: 400 });
+        return errorJson('Add-ons are not available for this package.', 400);
       }
       if (rawDuration !== null && addonIds.length === 0 && duration !== selectedPkg.durationMinutes) {
-        return NextResponse.json({ error: 'Duration must match the selected package.' }, { status: 400 });
+        return errorJson('Duration must match the selected package.', 400);
       }
       const limited = await throttleRequest(request, 'wix-slots-read-ip', {
         tooManyMessage: 'Too many availability requests. Please wait and try again.',
@@ -150,7 +155,7 @@ export async function GET(request: Request) {
 
     // Fail closed in production when Wix availability is not enabled (no synthetic prod schedule).
     if (isProduction && process.env.ALLOW_IN_MEMORY_STORE !== 'true') {
-      return NextResponse.json({ error: 'Availability is temporarily unavailable.' }, { status: 503 });
+      return errorJson('Availability is temporarily unavailable.', 503);
     }
 
     // Deterministic pure-scheduler calendar for local dev and offline CI browser suites.
@@ -167,6 +172,6 @@ export async function GET(request: Request) {
   } catch (error) {
     const safeErrorMessage = sanitizeForLog(error instanceof Error ? error.message : 'unknown error');
     console.error('Slot availability lookup failed', safeErrorMessage);
-    return NextResponse.json({ error: 'Availability is temporarily unavailable.' }, { status: 503 });
+    return errorJson('Availability is temporarily unavailable.', 503);
   }
 }

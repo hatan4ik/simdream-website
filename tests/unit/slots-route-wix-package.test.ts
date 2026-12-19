@@ -43,6 +43,7 @@ describe('GET /api/slots package-specific Wix authority', () => {
     ]) {
       const response = await GET(request(query));
       expect(response.status).toBe(400);
+      expect(response.headers.get('cache-control')).toBe('no-store');
     }
 
     expect(mocks.getWixCapacityPreservingSlots).not.toHaveBeenCalled();
@@ -135,6 +136,7 @@ describe('GET /api/slots package-specific Wix authority', () => {
     const response = await GET(request('packageId=pkg-fear-of-flying-90&duration=60'));
 
     expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     expect(mocks.getAvailableSlots).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'Wix Bookings Reader unavailable');
     error.mockRestore();
@@ -176,11 +178,13 @@ describe('GET /api/slots package-specific Wix authority', () => {
       request('duration=60&addonIds=addon-extreme-airports,addon-cold-dark,addon-xwind-ifr')
     );
     expect(tooManyAddons.status).toBe(400);
+    expect(tooManyAddons.headers.get('cache-control')).toBe('no-store');
 
     const pastDate = await GET(
       new Request('https://simdream.example.test/api/slots?date=1999-01-01&packageId=pkg-captain-60&duration=60')
     );
     expect(pastDate.status).toBe(400);
+    expect(pastDate.headers.get('cache-control')).toBe('no-store');
   });
 
   it('enforces add-on category isolation: allows Fear of Flying + CBT Therapist and rejects cross-category combinations with HTTP 400', async () => {

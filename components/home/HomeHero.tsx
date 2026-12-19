@@ -7,7 +7,10 @@ import { BidiText } from '@/components/ui/BidiText';
 import { buttonClassName } from '@/components/ui/Button';
 import { HomeHeroSpotlight } from '@/components/home/HomeHeroSpotlight';
 import type { HeroSpotlightNamespaceCopy } from '@/components/home/home-hero-spotlight-specs';
-import { HOME_READOUTS_NAMESPACE_COPY_HE } from '@/components/home/home-readouts-he';
+import {
+  HOME_READOUTS_NAMESPACE_COPY_HE,
+  type HomeReadoutsNamespaceCopy,
+} from '@/components/home/home-readouts-he';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -16,12 +19,21 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 interface HomeHeroProps {
   initialLanguage?: Language;
   initialHeroSpotlightCopy?: HeroSpotlightNamespaceCopy;
+  initialHomeReadoutsCopy?: HomeReadoutsNamespaceCopy;
 }
 
-export function HomeHero({ initialLanguage, initialHeroSpotlightCopy }: HomeHeroProps) {
+export function HomeHero({
+  initialLanguage,
+  initialHeroSpotlightCopy,
+  initialHomeReadoutsCopy,
+}: HomeHeroProps) {
   const { t, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const crewClub = useNamespaceCopy('home-readouts', 'he', HOME_READOUTS_NAMESPACE_COPY_HE).crewClubPromo;
+  const crewClub = useNamespaceCopy(
+    'home-readouts',
+    initialHomeReadoutsCopy ? (initialLanguage ?? 'he') : 'he',
+    initialHomeReadoutsCopy ?? HOME_READOUTS_NAMESPACE_COPY_HE
+  ).crewClubPromo;
   const ArrowIcon = isRTL ? ChevronLeft : ChevronRight;
 
   return (

@@ -15,6 +15,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Redeem Flight Gift Certificate | SimDream',
   robots: { index: false, follow: false },
+  alternates: { canonical: null },
 };
 
 interface RedeemStatusCopy {

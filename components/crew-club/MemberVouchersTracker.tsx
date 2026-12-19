@@ -160,7 +160,7 @@ export function MemberVouchersTracker({
                 const waHref = shareText ? `https://wa.me/?text=${encodeURIComponent(shareText)}` : '';
                 const subjectAmount = voucher.amountIls > 0 ? ` (₪${voucher.amountIls})` : '';
                 const mailHref = shareText
-                  ? `mailto:?subject=${encodeURIComponent(`Sim Dream ${scopeLabel}${subjectAmount}`)}&body=${encodeURIComponent(shareText)}`
+                  ? `mailto:?subject=${encodeURIComponent(`SimDream ${scopeLabel}${subjectAmount}`)}&body=${encodeURIComponent(shareText)}`
                   : '';
                 const copyLabel = copiedCode === voucher.code ? copy.copiedCta : copy.copyCodeCta;
 

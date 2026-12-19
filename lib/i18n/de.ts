@@ -20,8 +20,8 @@ export const germanTranslations = {
     pilotLogin: 'Piloten-Login',
     logbook: 'Flugbuch & Buchungen',
     logout: 'Abmelden',
-    whatsappAriaLabel: 'Sim Dream auf WhatsApp kontaktieren: +972 55 507 1307',
-    whatsappTitle: 'Sim Dream auf WhatsApp',
+    whatsappAriaLabel: 'SimDream auf WhatsApp kontaktieren: +972 55 507 1307',
+    whatsappTitle: 'SimDream auf WhatsApp',
   },
   uiTheme: {
     cockpit: 'Cockpit-Nacht',
@@ -45,7 +45,7 @@ export const germanTranslations = {
     cockpitSpecs: 'Über uns & Ablauf',
   },
   whyUs: {
-    badge: 'WARUM MIT SIM DREAM FLIEGEN',
+    badge: 'WARUM MIT SIMDREAM FLIEGEN',
     title: 'Diesmal sind Sie kein Passagier. Sie sind der Kapitän.',
     subtitle:
       'Echter 1:1-Flugsimulator der Boeing 737 MAX mit gekoppelten Steuersäulen, motorisierten Schubhebeln und 70 Tonnen Flugdynamik — begleitet von aktiven Verkehrspiloten.',
@@ -297,7 +297,7 @@ export const germanTranslations = {
       shortDesc:
         'Praxisnaher Workshop für Führung und Teamentscheidungen – adaptiert aus dem Crew Resource Management der Verkehrsluftfahrt.',
       description:
-        'Die Luftfahrt hat ihre Sicherheitsbilanz durch Crew Resource Management (CRM) revolutioniert – ein System für klare Kommunikation, flache Hierarchien und vorausschauendes Risikomanagement. Sim Dream bringt dieses Training in unserem 1:1-Boeing-737-MAX-Cockpit zu Führungsteams, Gründerteams und Managern.',
+        'Die Luftfahrt hat ihre Sicherheitsbilanz durch Crew Resource Management (CRM) revolutioniert – ein System für klare Kommunikation, flache Hierarchien und vorausschauendes Risikomanagement. SimDream bringt dieses Training in unserem 1:1-Boeing-737-MAX-Cockpit zu Führungsteams, Gründerteams und Managern.',
       features: [
         'Halbtägiger oder ganztägiger Executive-Workshop (4 bis 12 Teilnehmer)',
         'Reale Cockpit-Krisenszenarien (Wetter-Ausweichflug, Treibstoffnotfall, Systemausfall)',
@@ -426,7 +426,7 @@ export const germanTranslations = {
     title: 'Ihr Flug ist bestätigt',
     subtitle:
       'Wir haben Ihren Sitz im Boeing 737 MAX Flugdeck reserviert. Eine Bestätigung mit Bordkarte wurde an Ihre E-Mail-Adresse gesendet.',
-    manifestBadge: 'FLUG-MANIFEST • SIM DREAM TEL AVIV',
+    manifestBadge: 'FLUG-MANIFEST • SIMDREAM TEL AVIV',
     clearanceRef: 'FREIGABE-REFERENZ',
     date: 'DATUM',
     time: 'GEPLANTE ZEIT',
@@ -473,7 +473,7 @@ export const germanTranslations = {
       'Füllen Sie die Teamdaten unten aus. Unsere Workshop-Leitung meldet sich innerhalb von 24 Stunden bei Ihnen.',
     inquirySuccessTitle: 'Anfrage erfolgreich übermittelt',
     inquirySuccessMsg:
-      'Vielen Dank für Ihr Interesse an Sim Dream. Unser Cheffluglehrer und Moderator meldet sich umgehend unter',
+      'Vielen Dank für Ihr Interesse an SimDream. Unser Cheffluglehrer und Moderator meldet sich umgehend unter',
     companyName: 'Unternehmen / Organisation *',
     companyPlaceholder: 'z. B. Acme Cyber Technologies',
     contactName: 'Vollständiger Name der Kontaktperson *',
@@ -528,7 +528,7 @@ export const germanTranslations = {
     defaultMessage:
       'Viel Freude am Kapitänssitz der Boeing 737 MAX in Tel Aviv — guten Flug!',
     livePreviewTitle: 'LIVE-VORSCHAU DER GESCHENK-BORDKARTE',
-    officialVoucher: 'OFFIZIELLES SIM DREAM FLUG-GESCHENKZERTIFIKAT',
+    officialVoucher: 'OFFIZIELLES SIMDREAM FLUG-GESCHENKZERTIFIKAT',
     passenger: 'PASSAGIER',
     giftFrom: 'GESCHENK VON',
     voucherValue: 'WERT',
@@ -540,7 +540,7 @@ export const germanTranslations = {
     seatLabel: 'SITZ',
     seatValue: '1A (KAPITÄN)',
     multiUseCredit: 'MEHRFACH-GUTHABEN',
-    validFlightCenter: 'Einlösbar im Sim Dream Flugzentrum • Tel Aviv',
+    validFlightCenter: 'Einlösbar im SimDream Flugzentrum • Tel Aviv',
     proceedToPayment: 'Weiter zur sicheren Zahlung',
     processing: 'Geschenk wird erstellt...',
     securePaymentNotice:
@@ -589,7 +589,7 @@ export const germanTranslations = {
     redeemStubLabel: 'EINLÖSE-ABSCHNITT',
     qrScanHint: 'Scannen & buchen',
     certificateBadge: 'GESCHENK',
-    officialGiftCard: 'SIM DREAM FLUGDECK GESCHENKKARTE',
+    officialGiftCard: 'SIMDREAM FLUGDECK GESCHENKKARTE',
     creditBalanceLabel: 'VERFÜGBARES FLUGGUTHABEN',
     cardRedeemableNote:
       'Einlösbar für jedes Boeing 737 MAX Flugpaket, PRO-Assessment oder Cockpit-Upgrade',

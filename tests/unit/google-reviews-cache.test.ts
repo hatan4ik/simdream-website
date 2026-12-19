@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { configuredBusinessProfileConfig, parseBusinessProfileComment } from '@/lib/reviews/google-business-profile-source';
+import {
+  configuredBusinessProfileConfig,
+  fetchBusinessProfileReviewsPage,
+  parseBusinessProfileComment,
+} from '@/lib/reviews/google-business-profile-source';
 import { getCachedGoogleReviews, MAX_TRANSLATED_GBP_PAGES, resetGoogleReviewsCacheForTests } from '@/lib/reviews/google-reviews-cache';
 import { fetchNewestGoogleReviews, GoogleReviewsSourceError, sortNewestFirst } from '@/lib/reviews/google-reviews-source';
 import { REVIEW_LANGUAGES } from '@/lib/reviews/review-language';
@@ -470,6 +474,48 @@ describe('Google Business Profile paginated reviews', () => {
     expect(await getCachedGoogleReviews('en', 2)).toMatchObject({ overallRating: 5, hasMore: false, nextPage: null, reviews: [expect.objectContaining({ id: 'gbp-r-after-rollover-p2' })] });
     expect(await getCachedGoogleReviews('en', 5)).toMatchObject({ reviews: [], overallRating: 0 });
     expect(await getCachedGoogleReviews('en', 1)).toMatchObject({ source: expect.stringContaining('2026-11-10T17 Israel window'), reviews: [expect.objectContaining({ id: 'gbp-r-before-rollover' })] });
+  });
+
+  it('clamps GBP per-page timeoutMs, advances at most 2 uncached pages per request, and avoids 5-minute lockout on partial progress', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-10T09:00:00Z') });
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+    const singleFetch = gbpFetch([gbpPage([gbpReview('r-t1', 'Avi', 'Great sim.')])]);
+    await fetchBusinessProfileReviewsPage({
+      config: { clientId: 'c', clientSecret: 's', refreshToken: 'r', accountId: '1', locationId: '2' },
+      fetchImpl: singleFetch,
+      timeoutMs: 1234,
+    });
+    expect(timeoutSpy).toHaveBeenCalledWith(1234);
+
+    const fivePages = Array.from({ length: 5 }, (_, idx) =>
+      gbpPage(
+        [gbpReview(`r-cap-${idx + 1}`, `Pilot ${idx + 1}`, `טיסה ${idx + 1}`, `2026-11-0${9 - idx}T10:00:00Z`)],
+        idx < 4 ? `page-${idx + 1}` : undefined
+      )
+    );
+    const capFetch = setupGbpPages(fivePages);
+
+    // Cold ?page=5 advances at most 2 uncached pages and returns hasMore: true, nextPage: 3 without 5-min lockout
+    const coldDeep = await getCachedGoogleReviews('he', 5);
+    expect(callsMatching(capFetch, 'mybusiness.googleapis.com')).toHaveLength(2);
+    expect(coldDeep).toMatchObject({
+      reviews: [],
+      overallRating: 5,
+      totalReviewsCount: 455,
+      hasMore: true,
+      nextPage: 3,
+    });
+
+    // Immediate follow-up (0ms later, NO 5-minute lockout!) advances pages 3 and 4
+    const nextStep = await getCachedGoogleReviews('he', 4);
+    expect(callsMatching(capFetch, 'mybusiness.googleapis.com')).toHaveLength(4);
+    expect(nextStep).toMatchObject({
+      overallRating: 5,
+      totalReviewsCount: 455,
+      hasMore: true,
+      nextPage: 5,
+      reviews: [expect.objectContaining({ id: 'gbp-r-cap-4' })],
+    });
   });
 });
 

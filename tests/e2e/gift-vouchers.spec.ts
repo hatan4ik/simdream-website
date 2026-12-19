@@ -106,7 +106,7 @@ test.describe('gift vouchers', () => {
     await expect(certificateDetails).toBeVisible();
 
     // Certificate mode remains a package purchase: every service name is paired with its package price and (i) trigger.
-    await expect(page.getByText('SIM DREAM FLIGHT GIFT CERTIFICATE')).toBeVisible();
+    await expect(page.getByText('SIMDREAM FLIGHT GIFT CERTIFICATE')).toBeVisible();
     for (const { pkgId, service, amount } of [
       { pkgId: 'pkg-discovery-30', service: /30-Min Discovery Flight/, amount: 450 },
       { pkgId: 'pkg-captain-60', service: /60-Min Captain's Command/, amount: 690 },
@@ -158,7 +158,7 @@ test.describe('gift vouchers', () => {
     await expect(page.locator('input[type="number"]')).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 2, name: 'Quick-Select Gift Card Balance' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toBeVisible();
-    await expect(page.getByText('SIM DREAM FLIGHT DECK GIFT CARD')).toBeVisible();
+    await expect(page.getByText('SIMDREAM FLIGHT DECK GIFT CARD')).toBeVisible();
 
     const presets = page.locator('[data-gift-card-presets]');
     const credit = page.locator('[data-gift-card-credit]');

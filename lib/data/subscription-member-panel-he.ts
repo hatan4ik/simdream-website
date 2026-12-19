@@ -15,7 +15,7 @@ export interface SubscriptionMemberPanelCopy {
 }
 
 export const SUBSCRIPTION_MEMBER_PANEL_COPY_HE: SubscriptionMemberPanelCopy = {
-  eyebrow: 'חברי SIM DREAM',
+  eyebrow: 'חברי SIMDREAM',
   title: 'לוח הטיסות של המסלול שלכם',
   signedOut: 'התחברו או צרו חשבון חבר לפני רכישת מסלול טיסה או תיאום טיסה הכלולה בו.',
   signedIn: 'מסלולי הטיסה הפעילים שלכם ב-SimDream מופיעים למטה. נדרשת חברות לרכישת מסלול ולתיאום הטיסות שבו.',

@@ -8,15 +8,29 @@ import { Card } from '@/components/ui/Card';
 import { buttonClassName } from '@/components/ui/Button';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import type { WorldTrioModalCopy } from '@/components/experiences/world-trio-modal-he';
 import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
-export function HomeFeaturedPackages() {
-  const { t, isRTL, localizedPackages } = useLanguage();
+interface HomeFeaturedPackagesProps {
+  initialLanguage?: Language;
+  initialWorldTrioModalCopy?: WorldTrioModalCopy;
+}
+
+export function HomeFeaturedPackages({
+  initialLanguage,
+  initialWorldTrioModalCopy,
+}: HomeFeaturedPackagesProps = {}) {
+  const { t, language, isRTL, localizedPackages } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const [trioDialogOpen, setTrioDialogOpen] = useState(false);
+  const ssrModalCopy =
+    initialWorldTrioModalCopy && (!initialLanguage || language === initialLanguage)
+      ? initialWorldTrioModalCopy
+      : undefined;
   const featuredPackages = localizedPackages
     .filter((pkg) => pkg.category === 'recreational')
     .slice(0, 4);
@@ -107,7 +121,10 @@ export function HomeFeaturedPackages() {
                     ))}
                   </ul>
                   {packageHasWorldTrio(pkg) && (
-                    <WorldTrioTrigger onOpen={() => setTrioDialogOpen(true)} />
+                    <WorldTrioTrigger
+                      onOpen={() => setTrioDialogOpen(true)}
+                      modalCopy={ssrModalCopy}
+                    />
                   )}
                 </div>
 

@@ -177,7 +177,7 @@ export function LiveMetarBar() {
                 className={`h-4 w-4 shrink-0 text-sky-300 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
-              <span className="sr-only">
+              <span className="sr-only" suppressHydrationWarning>
                 {isOpen ? copy.close : copy.open}. {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount })}
               </span>
             </button>
@@ -192,7 +192,7 @@ export function LiveMetarBar() {
             >
               <RatingRow snapshot={snapshot} language={language} formattedCount={formattedCount} nouns={copy.nouns} />
               <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
-              <span className="sr-only">
+              <span className="sr-only" suppressHydrationWarning>
                 {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount })}. {copy.unavailable}
               </span>
             </a>

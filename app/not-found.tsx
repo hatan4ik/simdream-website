@@ -11,7 +11,7 @@ import { isSecondaryWixLanguage } from '@/lib/i18n/locale-routing';
 export async function generateMetadata(): Promise<Metadata> {
   const routed = (await headers()).get('x-simdream-locale');
   const language = isSecondaryWixLanguage(routed) ? routed : DEFAULT_LANGUAGE;
-  return { title: `${notFoundCopyFor(language).title} | Sim Dream` };
+  return { title: `${notFoundCopyFor(language).title} | SimDream` };
 }
 
 export default function NotFound() {

@@ -7,9 +7,10 @@ import type { Metadata } from 'next';
 // robots.txt does NOT disallow it either: a Disallow line would publish the URL to anyone who
 // reads robots.txt, and would stop crawlers from ever seeing this noindex.
 export const metadata: Metadata = {
-  title: 'Refund request | Sim Dream',
-  description: 'Request a refund from Sim Dream.',
+  title: 'Refund request | SimDream',
+  description: 'Request a refund from SimDream.',
   robots: { index: false, follow: false },
+  alternates: { canonical: null },
 };
 
 export default function RefundLayout({ children }: { children: React.ReactNode }) {

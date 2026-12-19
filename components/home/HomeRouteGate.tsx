@@ -14,10 +14,11 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import type { HomeReadout } from './home-readouts-copy';
-import { HOME_READOUTS_NAMESPACE_COPY_HE } from './home-readouts-he';
+import { HOME_READOUTS_NAMESPACE_COPY_HE, type HomeReadoutsNamespaceCopy } from './home-readouts-he';
 
 interface RouteCardItem {
   href: string;
@@ -34,11 +35,20 @@ interface RouteCardItem {
   readoutColors?: readonly string[];
 }
 
-export function HomeRouteGate() {
+interface HomeRouteGateProps {
+  initialLanguage?: Language;
+  initialHomeReadoutsCopy?: HomeReadoutsNamespaceCopy;
+}
+
+export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: HomeRouteGateProps = {}) {
   const { t, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const rg = t.routeGate;
-  const readouts = useNamespaceCopy('home-readouts', 'he', HOME_READOUTS_NAMESPACE_COPY_HE).readouts;
+  const readouts = useNamespaceCopy(
+    'home-readouts',
+    initialHomeReadoutsCopy ? (initialLanguage ?? 'he') : 'he',
+    initialHomeReadoutsCopy ?? HOME_READOUTS_NAMESPACE_COPY_HE
+  ).readouts;
 
   // Group 1, flights for everyone. Anchor: Consumer Flight Experiences
   const experiencesAnchor: RouteCardItem = {

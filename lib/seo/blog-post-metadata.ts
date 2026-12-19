@@ -45,7 +45,7 @@ export async function buildBlogPostMetadata(post: BlogPost | undefined): Promise
     title,
     description,
     ...(keywords?.length ? { keywords } : {}),
-    authors: [{ name: lang === 'he' || lang === 'ar' ? author.nameHe : author.nameEn, url: author.url }],
+    authors: [{ name: lang === 'he' ? author.nameHe : author.nameEn, url: author.url }],
     ...(isLanguageMismatchFallback ? { robots: { index: false, follow: true } } : {}),
     alternates: {
       canonical: canonicalUrl,

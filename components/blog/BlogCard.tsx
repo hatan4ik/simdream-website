@@ -8,6 +8,7 @@ import {
 } from '@/lib/data/blog-categories';
 import { getLocalizedDateFormatter, INTL_DATE_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/languages';
+import { IntlText } from '@/components/ui/IntlText';
 
 interface BlogCardProps {
   post: BlogIndexPost;
@@ -140,7 +141,7 @@ export function BlogCard({ post, featured = false, useIconSprite = false }: Blog
               ) : (
                 <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
               )}
-              <time dateTime={post.datePublished}>{formattedDate}</time>
+              <time dateTime={post.datePublished}><IntlText>{formattedDate}</IntlText></time>
             </span>
             <Link
               href={postUrl}
@@ -186,7 +187,7 @@ export function BlogCard({ post, featured = false, useIconSprite = false }: Blog
               ) : (
                 <Calendar className="w-3 h-3" aria-hidden="true" />
               )}
-              <time dateTime={post.datePublished}>{formattedDate}</time>
+              <time dateTime={post.datePublished}><IntlText>{formattedDate}</IntlText></time>
             </span>
           </div>
 

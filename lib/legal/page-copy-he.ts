@@ -50,7 +50,7 @@ const LEGAL_LINE_HE = `${legalNameHe} • ${legalNameEn} • ח.פ. ${REG}`;
 
 /** Hebrew-only inline default for `/rules` UI chrome (`legal-pages` namespace). */
 export const RULES_PAGE_COPY_HE: RulesPageCopy = {
-  badge: 'תקנון ותנאי שימוש רשמיים • SIM DREAM ISRAEL',
+  badge: 'תקנון ותנאי שימוש רשמיים • SIMDREAM ISRAEL',
   title: 'תקנון ותנאי שימוש – סימדרים ישראל',
   legalLine: LEGAL_LINE_HE,
   address: `כתובת המרכז: ${address.streetHe}, ${address.cityHe} | אתרים רשמיים: www.simdream.co.il, gift.simdream.co.il`,
@@ -75,7 +75,7 @@ export const RULES_PAGE_COPY_HE: RulesPageCopy = {
 
 /** Hebrew-only inline default for `/privacy-policy` UI chrome (`legal-pages` namespace). */
 export const PRIVACY_PAGE_COPY_HE: PrivacyPageCopy = {
-  badge: 'מדיניות פרטיות וקובצי COOKIE • SIM DREAM ISRAEL',
+  badge: 'מדיניות פרטיות וקובצי COOKIE • SIMDREAM ISRAEL',
   title: 'מדיניות פרטיות ואבטחת מידע – סימדרים ישראל',
   legalLine: LEGAL_LINE_HE,
   address: `כתובת: ${address.streetHe}, ${address.cityHe} | דוא״ל פרטיות: ${contact.email}`,

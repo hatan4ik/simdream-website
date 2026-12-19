@@ -11,7 +11,7 @@ import { blogPostPath, siteUrl } from './site-routes';
  * registry, conditional `SpeakableSpecification`, and a localized `BreadcrumbList`.
  */
 
-export const BLOG_LANGUAGE_LOCALES: Record<BlogSeoLang, string> = {
+const BLOG_LANGUAGE_LOCALES: Record<BlogSeoLang, string> = {
   he: 'he-IL',
   en: 'en-US',
   ru: 'ru-RU',

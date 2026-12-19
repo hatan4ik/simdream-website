@@ -152,7 +152,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     interviewNote:
       'Preparation is practical coaching tailored to your goals conducted on the Boeing 737 MAX simulator at Gershon Shatz 36 Tel Aviv with instructor / PM flexibility.',
     techSpecsSummary:
-      'About Sim Dream & Boeing 737 MAX Simulator Technical Specifications (Click to Expand)',
+      'About SimDream & Boeing 737 MAX Simulator Technical Specifications (Click to Expand)',
     techSpecsVisualsTitle: 'Visual & Cockpit Shell',
     techSpecsVisualsDesc:
       '1:1 scale enclosed Boeing 737 MAX flight deck mounted on a 3DoF motion platform, with dynamic day/dusk/night conditions and authentic spatial sounds.',
@@ -270,7 +270,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     techSpecsControlsDesc:
       'שני הגאים מקושרים מכנית, דוושות כיוון מקושרות, מצערות ממונעות אוטומטית (Motorized Autothrottle), מחשב FMS/CDU כפול ופאנל טייס אוטומטי MCP.',
     techSpecsLocationTitle: 'מיקום ותיאום הגעה',
-    techSpecsLocationDesc: `מרכז Sim Dream ממוקם ברחוב ${FACILITY_INFO.address.streetHe} (סמוך לתחנת הרכבת הקלה יהודית ותחנת רכבת השלום). טלפון לתיאום: ${FACILITY_INFO.contact.phoneDisplay}.`,
+    techSpecsLocationDesc: `מרכז SimDream ממוקם ברחוב ${FACILITY_INFO.address.streetHe} (סמוך לתחנת הרכבת הקלה יהודית ותחנת רכבת השלום). טלפון לתיאום: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'מחפשים חבילות טיסה חווייתיות או סדנאות לחברות?',
     b2cBridgeTitle: 'גלו את חבילות הטיסה לקהל הרחב או הזמינו סדנת CRM לצוותי הנהלה',
     b2cBtn: 'חבילות טיסה ומתנה (B2C)',
@@ -372,7 +372,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     interviewNote:
       'Практическая подготовка, адаптированная под требования авиакомпаний, на симуляторе Boeing 737 MAX по адресу: Тель-Авив, ул. Гершон Шац 36.',
     techSpecsSummary:
-      'О центре Sim Dream и технические характеристики симулятора Boeing 737 MAX (нажмите для просмотра)',
+      'О центре SimDream и технические характеристики симулятора Boeing 737 MAX (нажмите для просмотра)',
     techSpecsVisualsTitle: 'Визуальная система и кабина',
     techSpecsVisualsDesc:
       'Закрытая кабина Boeing 737 MAX масштаба 1:1, платформа подвижности 3DoF, реалистичная смена времени суток и пространственный звук.',
@@ -482,7 +482,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     interviewNote:
       'Coaching pratique adapté à vos objectifs sur simulateur Boeing 737 MAX au 36 rue Gershon Shatz, Tel Aviv, avec flexibilité instructeur / PM.',
     techSpecsSummary:
-      'À propos de Sim Dream et spécifications techniques du simulateur Boeing 737 MAX (cliquer pour ouvrir)',
+      'À propos de SimDream et spécifications techniques du simulateur Boeing 737 MAX (cliquer pour ouvrir)',
     techSpecsVisualsTitle: 'Système visuel et structure cockpit',
     techSpecsVisualsDesc:
       'Cockpit fermé échelle 1:1 de Boeing 737 MAX monté sur une plateforme de mouvement 3DoF, avec conditions dynamiques jour/nuit et acoustique spatiale immersive.',
@@ -600,7 +600,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     techSpecsControlsDesc:
       'مقاود تحكم مزدوجة ومقترنة ميكانيكياً، دواسات توجيه مقترنة، أذرع دفع آلية، جهازا FMS/CDU ولوحة الطيار الآلي MCP.',
     techSpecsLocationTitle: 'الموقع والتنسيق',
-    techSpecsLocationDesc: `يقع مركز Sim Dream في شارع ${FACILITY_INFO.address.streetEn} (بالقرب من محطة القطار الخفيف يهوديت ومحطة قطار ههشالوم). هاتف: ${FACILITY_INFO.contact.phoneDisplay}.`,
+    techSpecsLocationDesc: `يقع مركز SimDream في شارع ${FACILITY_INFO.address.streetEn} (بالقرب من محطة القطار الخفيف يهوديت ومحطة قطار ههشالوم). هاتف: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'هل تبحث عن رحلات تجريبية أو ورش عمل للشركات؟',
     b2cBridgeTitle: 'اكتشف باقات الطيران العامة أو احجز ورشة عمل CRM لفرق القيادة',
     b2cBtn: 'تجارب الطيران والهدايا (B2C)',
@@ -702,7 +702,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     interviewNote:
       'La preparación es un entrenamiento práctico adaptado a tus objetivos en el simulador Boeing 737 MAX en Gershon Shatz 36, Tel Aviv, con flexibilidad de instructor o PM.',
     techSpecsSummary:
-      'Acerca de Sim Dream y especificaciones técnicas del simulador Boeing 737 MAX (Haz clic para desplegar)',
+      'Acerca de SimDream y especificaciones técnicas del simulador Boeing 737 MAX (Haz clic para desplegar)',
     techSpecsVisualsTitle: 'Sistema visual y estructura de cabina',
     techSpecsVisualsDesc:
       'Cabina cerrada de Boeing 737 MAX a escala 1:1 montada sobre una plataforma de movimiento 3DoF, con condiciones dinámicas de día, atardecer y noche y sonido espacial auténtico.',
@@ -812,7 +812,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     interviewNote:
       'Die Vorbereitung ist praxisnahes Coaching auf unserem Boeing 737 MAX Simulator in der Gershon Shatz 36 in Tel Aviv mit flexibler Instruktor-/PM-Unterstützung.',
     techSpecsSummary:
-      'Über Sim Dream & technische Spezifikationen des Boeing 737 MAX Simulators (zum Aufklappen klicken)',
+      'Über SimDream & technische Spezifikationen des Boeing 737 MAX Simulators (zum Aufklappen klicken)',
     techSpecsVisualsTitle: 'Sichtsystem & Cockpit-Struktur',
     techSpecsVisualsDesc:
       'Geschlossenes Boeing 737 MAX Flugdeck im Maßstab 1:1 auf einer 3DoF-Bewegungsplattform, mit dynamischen Tag-/Dämmerungs-/Nachtbedingungen und authentischem Raumklang.',

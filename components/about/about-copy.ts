@@ -45,10 +45,10 @@ export interface AboutCopy {
 
 export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
   en: {
-    heroBadge: 'ABOUT SIM DREAM ISRAEL • TEL AVIV 1:1 FLIGHT SIMULATOR CENTER',
+    heroBadge: 'ABOUT SIMDREAM ISRAEL • TEL AVIV 1:1 FLIGHT SIMULATOR CENTER',
     heroTitle: 'Step Into a 1:1 Boeing 737 MAX Cockpit in the Heart of Tel Aviv',
     heroSubtitle:
-      'Founded in central Tel Aviv (Gershon Shatz 36), Sim Dream Israel opens the cockpit door of a full-scale 1:1 Boeing 737 MAX flight simulator to first-time flyers, families, aviation lovers, and corporate teams under 1-on-1 commercial pilot guidance.',
+      'Founded in central Tel Aviv (Gershon Shatz 36), SimDream Israel opens the cockpit door of a full-scale 1:1 Boeing 737 MAX flight simulator to first-time flyers, families, aviation lovers, and corporate teams under 1-on-1 commercial pilot guidance.',
     ratingLabel: '1:1 Boeing 737 MAX Flight Simulator Session',
     minAgePillar: 'Minimum Age: 10+ (Zero Experience Needed)',
     locationPillar: 'Gershon Shatz 36, Tel Aviv (4m from Yehudit Light Rail)',
@@ -129,10 +129,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsNoticeDesc: `Over 24,000 global airports with real-time weather synthesis. Operated by ${FACILITY_INFO.legalNameEn} (Reg. No. ${FACILITY_INFO.companyRegistrationNumber}) strictly as an experiential and entertainment facility.`,
   },
   he: {
-    heroBadge: 'אודות סים דרים ישראל • מרכז סימולטור טיסה 1:1 בתל אביב',
+    heroBadge: 'אודות סימדרים ישראל • מרכז סימולטור טיסה 1:1 בתל אביב',
     heroTitle: 'תופסים את ההגאים של בואינג 737 MAX בלב תל אביב',
     heroSubtitle:
-      'מרכז Sim Dream (גרשון ש״ץ 36, תל אביב) הוקם כדי לפתוח את דלת סימולטור הטיסה 1:1 של מטוס הנוסעים הפופולרי בעולם – בואינג 737 MAX – לקהל הרחב, למשפחות, לחובבי תעופה ולצוותי הנהלה, בליווי אישי של טייסים ומדריכים מנוסים.',
+      'מרכז SimDream (גרשון ש״ץ 36, תל אביב) הוקם כדי לפתוח את דלת סימולטור הטיסה 1:1 של מטוס הנוסעים הפופולרי בעולם – בואינג 737 MAX – לקהל הרחב, למשפחות, לחובבי תעופה ולצוותי הנהלה, בליווי אישי של טייסים ומדריכים מנוסים.',
     ratingLabel: 'חוויית סימולטור טיסה בואינג 737 MAX בקנה מידה 1:1',
     minAgePillar: 'גיל מינימלי: 10+ (ללא צורך בניסיון קודם)',
     locationPillar: 'גרשון ש"ץ 36, תל אביב (4 דק׳ מהרכבת הקלה יהודית)',
@@ -208,10 +208,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsNoticeDesc: `מעל 24,000 שדות תעופה בעולם וסימולציית מזג אוויר בזמן אמת. מופעל על ידי ${FACILITY_INFO.legalNameHe} (ח.פ. ${FACILITY_INFO.companyRegistrationNumber}) כמתקן חוויה ובידור.`,
   },
   ru: {
-    heroBadge: 'О ЦЕНТРЕ SIM DREAM • АВИАТРЕНАЖЁР 1:1 В ТЕЛЬ-АВИВЕ',
+    heroBadge: 'О ЦЕНТРЕ SIMDREAM • АВИАТРЕНАЖЁР 1:1 В ТЕЛЬ-АВИВЕ',
     heroTitle: 'В кресле командира Boeing 737 MAX в центре Тель-Авива',
     heroSubtitle:
-      'Sim Dream Israel (ул. Гершон Шац 36, Тель-Авив) открывает двери тренажёра самого массового лайнера в истории — Boeing 737 MAX в масштабе 1:1 — для каждого: семей, подростков, авиалюбителей и корпоративных команд с личным наставничеством опытных пилотов.',
+      'SimDream Israel (ул. Гершон Шац 36, Тель-Авив) открывает двери тренажёра самого массового лайнера в истории — Boeing 737 MAX в масштабе 1:1 — для каждого: семей, подростков, авиалюбителей и корпоративных команд с личным наставничеством опытных пилотов.',
     ratingLabel: 'Полёт на авиатренажёре Boeing 737 MAX в масштабе 1:1',
     minAgePillar: 'Возраст: от 10 лет (опыт не требуется)',
     locationPillar: 'Гершон Шац 36, Тель-Авив (4 мин от трамвая Йегудит)',
@@ -287,10 +287,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsNoticeDesc: `Свыше 24 000 аэропортов и реальная погода. Оператор: ${FACILITY_INFO.legalNameEn} (Рег. № ${FACILITY_INFO.companyRegistrationNumber}), работает как развлекательно-тренажёрный центр.`,
   },
   fr: {
-    heroBadge: 'À PROPOS DE SIM DREAM ISRAËL • CENTRE DE SIMULATEUR DE VOL 1:1 TEL AVIV',
+    heroBadge: 'À PROPOS DE SIMDREAM ISRAËL • CENTRE DE SIMULATEUR DE VOL 1:1 TEL AVIV',
     heroTitle: 'Prenez les commandes d’un Boeing 737 MAX au cœur de Tel-Aviv',
     heroSubtitle:
-      'Installé au cœur de Tel Aviv (36 rue Gershon Shatz), Sim Dream Israël ouvre les portes de son simulateur de vol à l’échelle 1:1 du plus célèbre avion de ligne au monde — le Boeing 737 MAX — au grand public, aux familles, aux passionnés et aux entreprises, accompagné par des pilotes professionnels.',
+      'Installé au cœur de Tel Aviv (36 rue Gershon Shatz), SimDream Israël ouvre les portes de son simulateur de vol à l’échelle 1:1 du plus célèbre avion de ligne au monde — le Boeing 737 MAX — au grand public, aux familles, aux passionnés et aux entreprises, accompagné par des pilotes professionnels.',
     ratingLabel: 'Session en simulateur de vol Boeing 737 MAX à l’échelle 1:1',
     minAgePillar: 'Âge minimum : 10 ans (aucune expérience requise)',
     locationPillar: '36 rue Gershon Shatz, Tel Aviv (à 4 min du tramway Yehudit)',
@@ -373,7 +373,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     heroBadge: 'عن مركز سيم دريم إسرائيل • مركز محاكي الطيران 1:1 في تل أبيب',
     heroTitle: 'تولَّ قيادة قمرة Boeing 737 MAX في قلب تل أبيب',
     heroSubtitle:
-      'تأسس مركز Sim Dream في شارع غيرشون شاتس 36 بتل أبيب ليفتح أبواب محاكي الطيران بمقياس 1:1 لأشهر طائرة ركاب في العالم — بوينغ 737 MAX — أمام الجميع: العائلات، والشباب، وعشاق الطيران وفرق الشركات برفقة طيارين ومدربين محترفين.',
+      'تأسس مركز SimDream في شارع غيرشون شاتس 36 بتل أبيب ليفتح أبواب محاكي الطيران بمقياس 1:1 لأشهر طائرة ركاب في العالم — بوينغ 737 MAX — أمام الجميع: العائلات، والشباب، وعشاق الطيران وفرق الشركات برفقة طيارين ومدربين محترفين.',
     ratingLabel: 'جلسة في محاكي طيران بوينغ 737 MAX بمقياس 1:1',
     minAgePillar: 'الحد الأدنى للعمر: 10+ (لا تشترط أي خبرة مسبقة)',
     locationPillar: 'غيرشون شاتس 36، تل أبيب (4 دقائق من القطار الخفيف يهوديت)',
@@ -449,10 +449,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsNoticeDesc: `أكثر من 24,000 مطار حول العالم مع محاكاة الطقس الحية. يُدار بواسطة ${FACILITY_INFO.legalNameEn} (رقم التسجيل ${FACILITY_INFO.companyRegistrationNumber}) كمنشأة ترفيهية وتدريبية متطورة.`,
   },
   es: {
-    heroBadge: 'SOBRE SIM DREAM ISRAEL • CENTRO DE SIMULADOR DE VUELO 1:1 EN TEL AVIV',
+    heroBadge: 'SOBRE SIMDREAM ISRAEL • CENTRO DE SIMULADOR DE VUELO 1:1 EN TEL AVIV',
     heroTitle: 'Al mando de un Boeing 737 MAX en el corazón de Tel Aviv',
     heroSubtitle:
-      'Fundado en el centro de Tel Aviv (Gershon Shatz 36), Sim Dream Israel abre las puertas del simulador de vuelo a escala 1:1 del avión comercial más emblemático del mundo —el Boeing 737 MAX— a principiantes, familias, apasionados de la aviación y equipos directivos con acompañamiento individual 1 a 1 de pilotos comerciales.',
+      'Fundado en el centro de Tel Aviv (Gershon Shatz 36), SimDream Israel abre las puertas del simulador de vuelo a escala 1:1 del avión comercial más emblemático del mundo —el Boeing 737 MAX— a principiantes, familias, apasionados de la aviación y equipos directivos con acompañamiento individual 1 a 1 de pilotos comerciales.',
     ratingLabel: 'Sesión en simulador de vuelo Boeing 737 MAX a escala 1:1',
     minAgePillar: 'Edad mínima: 10+ (Sin experiencia previa)',
     locationPillar: 'Gershon Shatz 36, Tel Aviv (a 4 min del tren ligero Yehudit)',
@@ -533,10 +533,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsNoticeDesc: `Más de 24.000 aeropuertos mundiales con síntesis meteorológica en tiempo real. Operado por ${FACILITY_INFO.legalNameEn} (Reg. N.º ${FACILITY_INFO.companyRegistrationNumber}) estrictamente como centro experiencial y de entretenimiento.`,
   },
   de: {
-    heroBadge: 'ÜBER SIM DREAM ISRAEL • 1:1-FLUGSIMULATOR-ZENTRUM TEL AVIV',
+    heroBadge: 'ÜBER SIMDREAM ISRAEL • 1:1-FLUGSIMULATOR-ZENTRUM TEL AVIV',
     heroTitle: 'Am Steuer einer 1:1 Boeing 737 MAX im Herzen von Tel Aviv',
     heroSubtitle:
-      'Gegründet im Zentrum von Tel Aviv (Gershon Shatz 36), öffnet Sim Dream Israel die Cockpittür seines 1:1-Flugsimulators des weltweit bekanntesten Verkehrsflugzeugs – der Boeing 737 MAX – für Erstflieger, Familien, Luftfahrtfans und Führungsteams unter persönlicher 1-zu-1-Begleitung durch Verkehrspiloten.',
+      'Gegründet im Zentrum von Tel Aviv (Gershon Shatz 36), öffnet SimDream Israel die Cockpittür seines 1:1-Flugsimulators des weltweit bekanntesten Verkehrsflugzeugs – der Boeing 737 MAX – für Erstflieger, Familien, Luftfahrtfans und Führungsteams unter persönlicher 1-zu-1-Begleitung durch Verkehrspiloten.',
     ratingLabel: '1:1-Flugsimulator-Session in der Boeing 737 MAX',
     minAgePillar: 'Mindestalter: 10+ (Keine Vorkenntnisse nötig)',
     locationPillar: 'Gershon Shatz 36, Tel Aviv (4 Min. von der Stadtbahn Yehudit)',

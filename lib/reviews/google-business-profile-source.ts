@@ -114,12 +114,16 @@ async function mintBusinessProfileAccessToken(
   config: GoogleBusinessProfileConfig,
   fetchImpl: FetchLike,
   nowMs: number,
-  forceRefresh = false
+  forceRefresh = false,
+  timeoutMs?: number
 ): Promise<string> {
   const scopeKey = tokenScopeKey(config);
   if (!forceRefresh && cachedToken && cachedToken.scopeKey === scopeKey && cachedToken.expiresAtMs - TOKEN_REFRESH_MARGIN_MS > nowMs) {
     return cachedToken.token;
   }
+
+  const effectiveAuthTimeoutMs =
+    timeoutMs !== undefined ? Math.max(1, Math.min(AUTH_READ_TIMEOUT_MS, Math.floor(timeoutMs))) : AUTH_READ_TIMEOUT_MS;
 
   let response: Response;
   try {
@@ -134,7 +138,7 @@ async function mintBusinessProfileAccessToken(
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
       cache: 'no-store',
-      signal: AbortSignal.timeout(AUTH_READ_TIMEOUT_MS),
+      signal: AbortSignal.timeout(effectiveAuthTimeoutMs),
     });
   } catch {
     throw new GoogleReviewsSourceError('Google Business Profile OAuth token request failed.');
@@ -224,10 +228,13 @@ async function readBusinessProfilePageRaw(
   config: GoogleBusinessProfileConfig,
   pageToken: string | null,
   fetchImpl: FetchLike,
-  nowMs: number
+  nowMs: number,
+  timeoutMs?: number
 ): Promise<BusinessProfileReviewsResponse> {
   const url = businessProfileReviewsUrl(config, pageToken);
-  let token = await mintBusinessProfileAccessToken(config, fetchImpl, nowMs, false);
+  const effectiveTimeoutMs =
+    timeoutMs !== undefined ? Math.max(1, Math.min(UPSTREAM_READ_TIMEOUT_MS, Math.floor(timeoutMs))) : UPSTREAM_READ_TIMEOUT_MS;
+  let token = await mintBusinessProfileAccessToken(config, fetchImpl, nowMs, false, effectiveTimeoutMs);
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let response: Response;
@@ -235,7 +242,7 @@ async function readBusinessProfilePageRaw(
       response = await fetchImpl(url, {
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
         cache: 'no-store',
-        signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
+        signal: AbortSignal.timeout(effectiveTimeoutMs),
       });
     } catch {
       throw new GoogleReviewsSourceError('Google Business Profile reviews request failed.');
@@ -244,7 +251,7 @@ async function readBusinessProfilePageRaw(
     if (response.status === 401 && attempt === 0) {
       await cancelResponseBody(response);
       cachedToken = null;
-      token = await mintBusinessProfileAccessToken(config, fetchImpl, nowMs, true);
+      token = await mintBusinessProfileAccessToken(config, fetchImpl, nowMs, true, effectiveTimeoutMs);
       continue;
     }
 
@@ -279,13 +286,15 @@ export async function fetchBusinessProfileReviewsPage({
   pageToken = null,
   fetchImpl = fetch,
   now = new Date(),
+  timeoutMs,
 }: {
   config: GoogleBusinessProfileConfig;
   pageToken?: string | null;
   fetchImpl?: FetchLike;
   now?: Date;
+  timeoutMs?: number;
 }): Promise<BusinessProfileReviewsPage> {
-  const payload = await readBusinessProfilePageRaw(config, pageToken, fetchImpl, now.getTime());
+  const payload = await readBusinessProfilePageRaw(config, pageToken, fetchImpl, now.getTime(), timeoutMs);
 
   const written: WrittenGoogleReview[] = (payload.reviews ?? [])
     .map((review): WrittenGoogleReview | null => {

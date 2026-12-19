@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
@@ -24,10 +24,16 @@ export default function LoginPage() {
   const copy = t.member.login;
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const inFlightRef = useRef(false);
 
-  useBfcacheReset(() => setIsLoading(false));
+  useBfcacheReset(() => {
+    inFlightRef.current = false;
+    setIsLoading(false);
+  });
 
   const beginSignIn = async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setIsLoading(true);
     setHasError(false);
     try {
@@ -35,6 +41,7 @@ export default function LoginPage() {
       const returnPath = safeWixCallbackReturnPath(rawReturnTo, window.location.origin);
       await startWixMemberSignIn(returnPath);
     } catch {
+      inFlightRef.current = false;
       setHasError(true);
       setIsLoading(false);
     }
