@@ -133,6 +133,8 @@ jobs:
       deployments: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      site_url: ${{ steps.wix.outputs.url }}
     environment:
       name: wix-production
       url: ${{ steps.wix.outputs.url }}
@@ -171,8 +173,8 @@ jobs:
             comment="$RELEASE_TAG @ ${tag_sha}"
           fi
           CI=1 npx --yes @wix/cli@${WIX_CLI_VERSION} release --comment "$comment" | tee wix-deploy.log
-          url="$(tr -d '\r' < wix-deploy.log | grep -Eo 'https://[[:alnum:].-]+\.wix-site-host\.com' | tail -n 1 || true)"
-          test -n "$url" || { echo 'Wix release succeeded but no Wix-host URL was found in its output.' >&2; exit 1; }
+          url="$(tr -d '\r' < wix-deploy.log | grep -Eo 'https://((www\.)?simdream\.co\.il|[[:alnum:].-]+\.wix-site-host\.com)' | tail -n 1 || true)"
+          test -n "$url" || { echo 'Wix release succeeded but no allowed SimDream or Wix-host URL was found in its output.' >&2; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
           {
             echo "### Wix production ${DEPLOY_MODE}"
@@ -211,13 +213,14 @@ jobs:
           if-no-files-found: ignore
 
   verify-deployed-tag:
-    name: Post-deploy staging verification (${{ github.event.client_payload.release_tag || inputs.release_tag }})
+    name: Post-deploy verification (${{ github.event.client_payload.release_tag || inputs.release_tag }})
     needs: publish
     if: vars.WIX_PRODUCTION_CI_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       RELEASE_TAG: ${{ github.event.client_payload.release_tag || inputs.release_tag }}
+      SITE_URL: ${{ needs.publish.outputs.site_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -230,7 +233,10 @@ jobs:
       - uses: ./.github/actions/install-playwright
         with:
           browser: chromium
-      - name: Run full read-only staging suite against the deployed tag
+      - name: Run full read-only post-deploy suite against the deployed tag
+        env:
+          STAGING_BASE_URL: ${{ needs.publish.outputs.site_url }}
+          ALLOW_PROD_VERIFY: ${{ (needs.publish.outputs.site_url == 'https://simdream.co.il' || needs.publish.outputs.site_url == 'https://www.simdream.co.il') && '1' || '' }}
         run: |
           npm run test:staging:content -- --expect-version="$RELEASE_TAG" --summary-file=staging-verification-summary.md
       - name: Append staging verification summary

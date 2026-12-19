@@ -1,28 +1,46 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 /**
- * Shared staging-only host guards, Israel calendar helpers, and 429 retry utility
- * for Playwright staging verification suites. Never allows running against production (simdream.co.il).
+ * Shared staging-default host guards, Israel calendar helpers, and 429 retry utility
+ * for Playwright verification suites. Defaults to staging and refuses production
+ * (`simdream.co.il` / `www.simdream.co.il`) unless `ALLOW_PROD_VERIFY=1` is explicitly set
+ * for read-only post-deploy checks (`resolveStagingBaseUrl` always refuses production).
  */
 export const STAGING_ORIGIN = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+const PRODUCTION_ORIGINS = new Set(['https://simdream.co.il', 'https://www.simdream.co.il']);
 
-export function assertStagingUrl(rawUrl = STAGING_ORIGIN) {
+export function isProductionOrigin(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl) return false;
+  try {
+    return PRODUCTION_ORIGINS.has(new URL(rawUrl).origin.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+export function assertStagingUrl(rawUrl = STAGING_ORIGIN, { allowProd = process.env.ALLOW_PROD_VERIFY === '1' } = {}) {
   let origin;
   try {
-    origin = new URL(rawUrl).origin;
+    origin = new URL(rawUrl).origin.toLowerCase();
   } catch {
     throw new Error(`Refusing to run against ${JSON.stringify(rawUrl)}: only the staging site ${STAGING_ORIGIN} is allowed.`);
   }
-  if (origin.toLowerCase() !== STAGING_ORIGIN) {
-    throw new Error(`Refusing to run against ${origin}: only the staging site ${STAGING_ORIGIN} is allowed.`);
+  if (origin === STAGING_ORIGIN) {
+    return STAGING_ORIGIN;
   }
-  return STAGING_ORIGIN;
+  if (allowProd && isProductionOrigin(origin)) {
+    return origin;
+  }
+  throw new Error(
+    isProductionOrigin(origin)
+      ? `Refusing to run against production ${origin} without ALLOW_PROD_VERIFY=1.`
+      : `Refusing to run against ${origin}: only the staging site ${STAGING_ORIGIN} is allowed.`
+  );
 }
 
 export function resolveStagingBaseUrl(rawUrl = process.env.STAGING_BASE_URL || STAGING_ORIGIN) {
   try {
-    assertStagingUrl(rawUrl);
-    return rawUrl;
+    return assertStagingUrl(rawUrl, { allowProd: false });
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(2);
