@@ -10,20 +10,20 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { IntlText } from '@/components/ui/IntlText';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
-import { GROUND_SCHOOL_COURSE_IDS } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_OFFERING_IDS } from '@/lib/ground-school/constants';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import type { Language } from '@/lib/i18n/languages';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
-import type { GroundSchoolCourseId } from '@/types';
+import type { GroundSchoolOfferingId } from '@/types';
 import { formatGroundSchoolTuition } from './format-tuition';
 import { GroundSchoolStudentFields, type GroundSchoolStudentValues } from './GroundSchoolStudentFields';
 
 interface GroundSchoolCheckoutCardProps {
   copy: GroundSchoolCopy;
   language: Language;
-  courseId?: GroundSchoolCourseId;
-  onSelectCourse?: (courseId: GroundSchoolCourseId) => void;
+  courseId?: GroundSchoolOfferingId;
+  onSelectCourse?: (courseId: GroundSchoolOfferingId) => void;
   initialLanguage?: Language;
   initialConsentCopy?: ConsentCopy;
   initialOpensInNewTab?: string;
@@ -142,6 +142,11 @@ export function GroundSchoolCheckoutCard({
     }
   };
 
+  const isOralPrep = courseId === 'ppl-oral';
+  const checkoutTitle = isOralPrep ? copy.oralPrep.checkoutTitle : copy.checkoutTitle;
+  const checkoutSubtitle = isOralPrep ? copy.oralPrep.checkoutSubtitle : copy.checkoutSubtitle;
+  const tuitionLabel = isOralPrep ? copy.oralPrep.tuitionLabel : copy.tuitionLabel;
+  const tuitionDetail = isOralPrep ? copy.oralPrep.tuitionDetail : copy.tuitionDetail;
   const formattedTuition = formatGroundSchoolTuition(language, courseId);
 
   return (
@@ -154,7 +159,7 @@ export function GroundSchoolCheckoutCard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Badge variant="emerald">{copy.checkoutBadge}</Badge>
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 px-3.5 py-1.5">
-            <span className="sr-only">{copy.tuitionLabel}: </span>
+            <span className="sr-only">{tuitionLabel}: </span>
             <bdi dir="ltr" className="text-xl font-bold text-white">
               <IntlText>{formattedTuition}</IntlText>
             </bdi>
@@ -162,12 +167,14 @@ export function GroundSchoolCheckoutCard({
         </div>
         {onSelectCourse && (
           <div className="flex flex-wrap gap-2" role="group" aria-label={copy.courseSelectorLabel}>
-            {GROUND_SCHOOL_COURSE_IDS.map((id) => {
+            {GROUND_SCHOOL_OFFERING_IDS.map((id) => {
               const active = id === courseId;
+              const label = id === 'ppl-oral' ? copy.oralPrep.checkoutOptionLabel : copy.courseTabs[id].tabLabel;
               return (
                 <button
                   key={id}
                   type="button"
+                  data-testid={`ground-school-checkout-${id}`}
                   aria-pressed={active}
                   onClick={() => onSelectCourse(id)}
                   className={`min-h-10 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
@@ -176,20 +183,20 @@ export function GroundSchoolCheckoutCard({
                       : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-sky-400/60 hover:text-white'
                   }`}
                 >
-                  <BidiText text={copy.courseTabs[id].tabLabel} />
+                  <BidiText text={label} />
                 </button>
               );
             })}
           </div>
         )}
         <h2 id="ground-school-checkout" className="text-pretty text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          {copy.checkoutTitle}
+          <BidiText text={checkoutTitle} />
         </h2>
         <p className="text-sm leading-7 text-slate-300">
-          <BidiText text={copy.checkoutSubtitle} />
+          <BidiText text={checkoutSubtitle} />
         </p>
         <p className="text-xs leading-6 text-slate-400">
-          <BidiText text={copy.tuitionDetail} />
+          <BidiText text={tuitionDetail} />
         </p>
       </div>
 

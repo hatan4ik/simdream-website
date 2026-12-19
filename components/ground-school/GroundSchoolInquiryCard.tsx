@@ -13,12 +13,12 @@ import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
-import type { GroundSchoolCourseId } from '@/types';
+import type { GroundSchoolOfferingId } from '@/types';
 import { GroundSchoolStudentFields, type GroundSchoolStudentValues } from './GroundSchoolStudentFields';
 
 interface GroundSchoolInquiryCardProps {
   copy: GroundSchoolCopy;
-  courseId?: GroundSchoolCourseId;
+  courseId?: GroundSchoolOfferingId;
 }
 
 interface InquiryFormState extends GroundSchoolStudentValues {
@@ -102,7 +102,14 @@ export function GroundSchoolInquiryCard({ copy, courseId = 'ppl' }: GroundSchool
   return (
     <Card id="enrollment" borderAccent="sky" className="scroll-mt-28 flex min-w-0 flex-col gap-6 p-5 sm:p-8">
       <div className="space-y-3">
-        <Badge variant="sky">{copy.requestBadge}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="sky">{copy.requestBadge}</Badge>
+          {courseId === 'ppl-oral' && (
+            <Badge variant="amber">
+              <BidiText text={copy.oralPrep.checkoutOptionLabel} />
+            </Badge>
+          )}
+        </div>
         <h2 id="ground-school-request" className="text-pretty text-2xl font-bold tracking-tight text-white sm:text-3xl">
           {copy.requestTitle}
         </h2>

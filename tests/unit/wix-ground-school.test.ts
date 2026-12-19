@@ -1,7 +1,14 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as groundSchoolCheckoutPost } from '@/app/api/ground-school/checkout/route';
 import { POST as groundSchoolInquiriesPost } from '@/app/api/ground-school/inquiries/route';
-import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
+import { formatGroundSchoolIls, formatGroundSchoolTuition } from '@/components/ground-school/format-tuition';
+import { GroundSchoolOralPrepSection } from '@/components/ground-school/GroundSchoolOralPrepSection';
+import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_ORAL_PREP, GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_COPY_AR } from '@/lib/ground-school/copy/ar';
+import { GROUND_SCHOOL_COPY_EN } from '@/lib/ground-school/copy/en';
+import { GROUND_SCHOOL_COPY_HE } from '@/lib/ground-school/copy/he';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 import * as sendgrid from '@/lib/sendgrid';
@@ -528,6 +535,27 @@ describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', ()
       const treeRestored = renderTree();
       const btnRestored = findEl(treeRestored, (el) => el.props?.type === 'submit');
       expect(btnRestored?.props?.disabled).toBe(false);
+
+      // Selecting ppl-oral renders all 4 offering pills and switches heading/tuition to oralPrep copy
+      const onSelectCourse = vi.fn();
+      h.beginRender();
+      const oralTree = GroundSchoolCheckoutCard({
+        copy: GROUND_SCHOOL_COPY_HE,
+        language: 'he',
+        courseId: 'ppl-oral',
+        onSelectCourse,
+      });
+      h.flushChangedEffects();
+      for (const id of ['ppl', 'ifr', 'cpl', 'ppl-oral'] as const) {
+        const pill = findEl(oralTree, (el) => el.props?.['data-testid'] === `ground-school-checkout-${id}`);
+        expect(pill, `checkout pill ${id}`).not.toBeNull();
+        expect(pill?.props?.['aria-pressed']).toBe(id === 'ppl-oral');
+      }
+      const oralHeading = findEl(oralTree, (el) => el.props?.id === 'ground-school-checkout');
+      expect(JSON.stringify(oralHeading)).toContain(GROUND_SCHOOL_COPY_HE.oralPrep.checkoutTitle);
+      expect(JSON.stringify(oralTree)).toContain(GROUND_SCHOOL_COPY_HE.oralPrep.tuitionLabel);
+      expect(JSON.stringify(oralTree)).toContain(GROUND_SCHOOL_COPY_HE.oralPrep.tuitionDetail);
+      expect(JSON.stringify(oralTree)).toContain(formatGroundSchoolTuition('he', 'ppl-oral'));
     } finally {
       h.reset();
       vi.doUnmock('react');
@@ -537,4 +565,76 @@ describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', ()
       vi.resetModules();
     }
   });
+});
+
+describe('formatGroundSchoolTuition & GroundSchoolOralPrepSection', () => {
+  const EASTERN_ARABIC_DIGITS = /[\u0660-\u0669]/;
+  const HEBREW_SCRIPT = /[\u0590-\u05FF]/;
+
+  it('formats ppl-oral tuition (3,000 ILS) and hourly rate (500 ILS) in he, en, and ar with Western Latin digits', () => {
+    for (const lang of ['he', 'en', 'ar'] as const) {
+      const tuition = formatGroundSchoolTuition(lang, 'ppl-oral');
+      expect(tuition, `tuition.${lang}`).toMatch(/3[,. \u00A0\u202F]?000/);
+      expect(EASTERN_ARABIC_DIGITS.test(tuition), `western digits tuition.${lang}`).toBe(false);
+
+      const hourly = formatGroundSchoolIls(lang, GROUND_SCHOOL_ORAL_PREP.hourlyRateIls);
+      expect(hourly, `hourly.${lang}`).toMatch(/500/);
+      expect(EASTERN_ARABIC_DIGITS.test(hourly), `western digits hourly.${lang}`).toBe(false);
+    }
+  });
+
+  it.each([
+    ['en', GROUND_SCHOOL_COPY_EN],
+    ['he', GROUND_SCHOOL_COPY_HE],
+    ['ar', GROUND_SCHOOL_COPY_AR],
+  ] as const)(
+    'server-renders GroundSchoolOralPrepSection in %s with 3 sessions, 5 benefits, button CTAs, and clean script isolation',
+    (language, copy) => {
+      const html = renderToStaticMarkup(
+        React.createElement(GroundSchoolOralPrepSection, {
+          copy: copy.oralPrep,
+          language,
+          onSelectCheckout: vi.fn(),
+          onSelectInquiry: vi.fn(),
+        })
+      );
+
+      const plainText = html
+        .replace(/<[^>]+>/g, '')
+        .replace(/&amp;/g, '&')
+        .replace(/&#x27;/g, "'")
+        .replace(/&quot;/g, '"');
+
+      expect(html).toContain('id="oral-exam-prep"');
+      expect(html).toContain('aria-labelledby="ground-school-oral-prep-title"');
+      expect(plainText).toMatch(/3[,. \u00A0\u202F]?000/);
+      expect(plainText).toContain(GROUND_SCHOOL_ORAL_PREP.acsCode);
+      expect(plainText).toContain(GROUND_SCHOOL_INSTRUCTOR.name);
+      expect(plainText).toContain(GROUND_SCHOOL_INSTRUCTOR.credentials);
+      expect(plainText).toContain(copy.oralPrep.disclosureNote);
+
+      const orderedLists = html.match(/<ol\b[\s\S]*?<\/ol>/g) ?? [];
+      expect(orderedLists).toHaveLength(2);
+      expect(orderedLists[0]?.match(/<li\b/g) ?? []).toHaveLength(3);
+      expect(orderedLists[1]?.match(/<li\b/g) ?? []).toHaveLength(5);
+
+      expect(copy.oralPrep.sessions).toHaveLength(3);
+      for (const session of copy.oralPrep.sessions) {
+        expect(plainText).toContain(session.title);
+      }
+
+      expect(copy.oralPrep.benefits).toHaveLength(5);
+      for (const benefit of copy.oralPrep.benefits) {
+        expect(plainText).toContain(benefit.title);
+      }
+
+      const buttonMatches = html.match(/data-ui-control="button"/g) ?? [];
+      expect(buttonMatches.length).toBeGreaterThanOrEqual(2);
+
+      if (language === 'ar') {
+        expect(HEBREW_SCRIPT.test(plainText)).toBe(false);
+        expect(EASTERN_ARABIC_DIGITS.test(plainText)).toBe(false);
+      }
+    }
+  );
 });
