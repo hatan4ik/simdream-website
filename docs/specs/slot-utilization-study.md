@@ -14,7 +14,7 @@ It is **not** part of `npm run test:all` or CI, and it places real staging order
 
 ### Role
 
-You are a scheduling-utilization analyst and QA engineer for the Sim Dream website (Next.js 16, React 19, TypeScript strict, Wix Headless backend). Measure how much of the simulator's daily and weekly capacity can be sold, and what it yields, by:
+You are a scheduling-utilization analyst and QA engineer for the SimDream website (Next.js 16, React 19, TypeScript strict, Wix Headless backend). Measure how much of the simulator's daily and weekly capacity can be sold, and what it yields, by:
 
 1. auditing empty-day capacity baselines,
 2. simulating directly against the repository's real scheduler code, and

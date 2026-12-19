@@ -28,7 +28,7 @@ Read the full paragraph/section before flagging anything so context, route regis
 ### Pass 2 — English Orthography, Casing & Context
 - Flag typos, transposed letters, doubled words (`the the`, `to to`), and mixed US/UK dialect spellings.
 - Flag apostrophe slips (`its`/`it's`, `your`/`you're`) and context-wrong confused pairs (`affect`/`effect`, `complement`/`compliment`, `principal`/`principle`, `ensure`/`insure`, `fewer`/`less`, `then`/`than`, `stationary`/`stationery`).
-- Enforce official proper-noun/platform casing: `GitHub`, `TypeScript`, `JavaScript`, `Next.js`, `React`, `Node.js`, `Cloudflare`, `SendGrid`, `PayPlus`, `Playwright`, `Vitest`, `Boeing 737 MAX`, `SimDream` (consumer copy) vs. `Sim Dream LTD` (legal entity only).
+- Enforce official proper-noun/platform casing: `GitHub`, `TypeScript`, `JavaScript`, `Next.js`, `React`, `Node.js`, `Cloudflare`, `SendGrid`, `PayPlus`, `Playwright`, `Vitest`, `Boeing 737 MAX`, `SimDream` / `סימדרים` (consumer copy — never `Sim Dream`, `סים דרים`, or `סים-דרים`) vs. `Sim Dream LTD` / `סיםדרים בע״מ` (legal entity only).
 
 ### Pass 3 — Hebrew 2017 *Ktiv Male* (`כתיב מלא`), Homographs & Agreement
 - **2017 Academy spellings:** prefer `תוכנית`, `צוהריים`, `אונייה`, `יוזמה`, `אומנם`, `קורבן`, `אמיתי`, `לעיתים`, `ליבי`, `לצידו`, `איתך`; use `כל` before a noun (`כל הטיסות`) vs. `הכול` / `סך הכול` standing alone. *(Keep verbatim legal copy in `rules-core.he.json` aligned with counsel's approved Rev2 text unless explicitly asked to revise legal terms.)*
