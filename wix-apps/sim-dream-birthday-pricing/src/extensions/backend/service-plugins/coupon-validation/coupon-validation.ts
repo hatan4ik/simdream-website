@@ -266,7 +266,7 @@ validations.provideHandlers({
             token: entry.inlineToken ?? bookingTokenById.get(entry.bookingId),
             lineItemId: entry.lineItemId,
           }))
-          .filter((entry): entry is { token: string; lineItemId?: string } => Boolean(entry.token));
+          .filter((entry): entry is { token: string; lineItemId: string | undefined } => Boolean(entry.token));
         const dup = await findDuplicateLoyaltyHoldLineItem(bookingClaimEntries, claimSecret);
         if (dup.duplicate) {
           return blockingViolation(dup.lineItemId, DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION);
