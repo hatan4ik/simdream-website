@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useBfcacheReset } from '@/lib/ui/use-bfcache-reset';
 import { safeWixCallbackReturnPath } from '@/lib/wix/member-callback-return';
 
 /**
@@ -24,13 +25,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
 
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setIsLoading(false);
-    };
-    window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
-  }, []);
+  useBfcacheReset(() => setIsLoading(false));
 
   const beginSignIn = async () => {
     setIsLoading(true);

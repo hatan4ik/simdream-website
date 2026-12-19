@@ -1,4 +1,4 @@
-import type { LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
+import type { LocalizedRecord } from '@/lib/i18n/languages';
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from './dashboard-vouchers-he';
 
 export type { DashboardVouchersCopy };
@@ -252,7 +252,3 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
     inviteEmailSubject: 'Boeing 737 MAX Simulator in Tel Aviv — ₪50 Wingman-Einladung',
   },
 };
-
-export function getDashboardVouchersCopy(language: SupportedLanguage): DashboardVouchersCopy {
-  return DASHBOARD_VOUCHERS_COPY[language] ?? DASHBOARD_VOUCHERS_COPY.en;
-}

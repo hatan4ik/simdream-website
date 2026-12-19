@@ -2,10 +2,10 @@
 // usage: addons.mjs <empty Wed/Thu date> <empty Sun-Tue date for the 45-min promotion>
 import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { writeFileSync } from 'node:fs';
-const BASE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { STAGING_ORIGIN as BASE } from './oracle.mjs';
 const [ANY, PROMO] = process.argv.slice(2);
 if (!ANY || !PROMO) throw new Error('usage: addons.mjs <YYYY-MM-DD> <YYYY-MM-DD Sun-Tue>');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await chromium.launch();
 const open = async (slug) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Jerusalem' });

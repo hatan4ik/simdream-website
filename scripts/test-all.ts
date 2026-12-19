@@ -126,7 +126,7 @@ function junitTotals(path: string): { tests: number; failures: number; skipped: 
   return totals;
 }
 
-/** Open known defects: expected-failure markers in the test tree, plus rules the a11y baseline tolerates. */
+/** Open known defects: expected-failure markers in the test tree. */
 function openKnownDefects(): string[] {
   const ids = new Set<string>();
   const walk = (dir: string) => {
@@ -142,19 +142,6 @@ function openKnownDefects(): string[] {
     }
   };
   walk('tests');
-
-  // Defects tolerated by the accessibility baseline (when present): every baselined axe rule maps to one.
-  if (existsSync('tests/a11y/support/scan-keys.ts') && existsSync('tests/a11y/a11y-baseline.json')) {
-    const scanKeys = readFileSync('tests/a11y/support/scan-keys.ts', 'utf8');
-    const ruleDefects = new Map(
-      [...scanKeys.matchAll(/^\s+'?([a-z-]+)'?: '([A-Z0-9]+-\d+)',$/gm)].map(([, rule, id]) => [rule, id] as const)
-    );
-    const baseline = JSON.parse(readFileSync('tests/a11y/a11y-baseline.json', 'utf8')) as { scans: Record<string, string[]> };
-    for (const rule of new Set(Object.values(baseline.scans).flat())) {
-      const id = ruleDefects.get(rule);
-      if (id) ids.add(id);
-    }
-  }
   return [...ids].sort();
 }
 
@@ -173,7 +160,7 @@ function writeReport(results: StageResult[]): string {
   // local stage outputs and the Vitest artifact live directly in that directory.
   const junitNames = [
     'vitest-junit.xml',
-    ...[3801, 3802, 3806, 3807, 3811, 3812, 3813, 3814, 3815].map((port) => `playwright-junit-${port}.xml`),
+    ...[3801, 3802, 3811, 3812, 3813, 3814, 3815].map((port) => `playwright-junit-${port}.xml`),
   ];
   const junitFiles = junitNames.flatMap((file) =>
     [file, join(RESULTS, file)].filter((path) => existsSync(join(RESULTS, path)))
@@ -219,7 +206,7 @@ function writeReport(results: StageResult[]): string {
     '',
     defects.length
       ? `${defects.join(', ')}. Details and remediation: tests/KNOWN_DEFECTS.md.`
-      : 'None. No expected-failure markers remain and the accessibility baseline is empty.',
+      : 'None. No expected-failure markers remain and axe accessibility scans enforce zero serious/critical violations.',
     ''
   );
 

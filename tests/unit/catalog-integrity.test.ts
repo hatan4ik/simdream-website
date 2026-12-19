@@ -21,7 +21,6 @@ import {
   GROUND_SCHOOL_READING_PLANS,
   GROUND_SCHOOL_TUITION_ILS,
   getGroundSchoolOfferingTuitionIls,
-  groundSchoolCopy,
 } from '@/lib/data/ground-school';
 import { LANGUAGES } from '@/lib/i18n/translations';
 import { getKantorovichPricing, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
@@ -343,9 +342,8 @@ describe('Ground School public registry', () => {
   });
 
   it.each(LANGUAGES)('provides the full 8-week curriculum and enrollment journey in $nativeName', ({ code: language }) => {
-    const copy = groundSchoolCopy(language);
+    const copy = GROUND_SCHOOL_COPY[language];
 
-    expect(copy).toBe(GROUND_SCHOOL_COPY[language]);
     expect(copy.heroTitle.length).toBeGreaterThan(20);
     expect(copy.whyUsTitle.length).toBeGreaterThan(15);
     expect(copy.whyUsPillars).toHaveLength(5);

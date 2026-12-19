@@ -8,23 +8,19 @@ import {
   checkOrderDate,
   checkOrderReference,
   checkPaidIls,
-  checkSessionDate,
-  checkSessionTime,
-  evaluateRefundEligibility,
-  hasSessionFields,
   normalizeOrderReference,
-  parsePaidIls,
-  parseUsedSessionsCount,
-  reasonFitsProduct,
   type RefundEvaluation,
-  type RefundProductKind,
-  type RefundReason,
-  type SubscriptionAudience,
-  type SubscriptionSessionMinutes,
 } from '@/lib/refund';
-import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 import {
-  DEFAULT_REASON,
+  applyFieldChange,
+  applyOrderLookupMatch,
+  buildMatchedLookupState,
+  buildRefundSubmitPayload,
+  evaluateRefundForm,
+  parseRefundSubmitResponse,
+  type OrderLookupResponseBody,
+} from './refund-form-helpers';
+import {
   EMPTY_VALUES,
   newRequestId,
   validateOrderStep,
@@ -103,15 +99,7 @@ export function useRefundForm(language: string) {
       lookupAbortRef.current = null;
       setLookupState((current) => (current.status === 'idle' ? current : { status: 'idle' }));
     }
-    setValues((current) => {
-      const next = { ...current, [field]: value };
-      if (field === 'productKind' && next.reason && !reasonFitsProduct(next.productKind, next.reason)) next.reason = '';
-      if (field === 'purchaseChannel' && value === 'in_person') next.extendedConsumerRight = false;
-      if (field === 'subscriptionAudience' && value === 'pro' && next.subscriptionMinutes === 30) {
-        next.subscriptionMinutes = 60;
-      }
-      return next;
-    });
+    setValues((current) => applyFieldChange(current, field, value));
     if (field === 'name') updateCustomerDraft({ fullName: String(value) });
     else if (field === 'email') updateCustomerDraft({ email: String(value) });
     else if (field === 'phone') updateCustomerDraft({ phone: String(value) });
@@ -121,8 +109,7 @@ export function useRefundForm(language: string) {
     lookupAbortRef.current?.abort();
     lookupAbortRef.current = null;
     const refError = checkOrderReference(values.orderReference);
-    const dateEmpty = !values.orderDate.trim();
-    const dateError = dateEmpty ? 'required' : checkOrderDate(values.orderDate);
+    const dateError = !values.orderDate.trim() ? 'required' : checkOrderDate(values.orderDate);
     const emailError = checkEmail(values.email);
     if (refError || dateError || emailError) {
       setErrors((current) => ({
@@ -156,47 +143,16 @@ export function useRefundForm(language: string) {
         setLookupState({ status: 'unavailable' });
         return;
       }
-      const body = (await response.json().catch(() => null)) as {
-        status?: string; orderNumber?: string; orderDate?: string; paidIls?: number;
-        alreadyRefundedIls?: number; alreadyCanceled?: boolean; detectedProductKind?: RefundProductKind | null;
-        detectedSubscriptionAudience?: SubscriptionAudience | null;
-        detectedSubscriptionMinutes?: SubscriptionSessionMinutes | null;
-        sessionDate?: string | null; sessionTime?: string | null;
-      } | null;
+      const body = (await response.json().catch(() => null)) as OrderLookupResponseBody | null;
       if (isStale()) return;
 
       if (body?.status === 'matched' && typeof body.orderNumber === 'string' && typeof body.paidIls === 'number') {
         const matchedPaid = body.paidIls;
-        setValues((current) => {
-          const keepVoucherBooking =
-            current.productKind === 'voucher_booking' &&
-            (body.detectedProductKind === 'flight' || body.detectedProductKind === 'pro_flight' || body.detectedProductKind === 'voucher');
-          const nextKind = keepVoucherBooking ? current.productKind : (body.detectedProductKind ?? current.productKind);
-          const nextAudience = body.detectedSubscriptionAudience ?? current.subscriptionAudience;
-          const nextMinutes = body.detectedSubscriptionMinutes ?? (nextAudience === 'pro' && current.subscriptionMinutes === 30 ? 60 : current.subscriptionMinutes);
-          return {
-            ...current,
-            productKind: nextKind,
-            subscriptionAudience: nextAudience,
-            subscriptionMinutes: nextMinutes,
-            reason: current.reason && !reasonFitsProduct(nextKind, current.reason) ? '' : current.reason,
-            paidIls: String(matchedPaid),
-            sessionDate: body.sessionDate ?? current.sessionDate,
-            sessionTime: body.sessionTime ?? current.sessionTime,
-          };
-        });
-        setLookupState({
-          status: 'matched',
-          orderNumber: body.orderNumber,
-          orderDate: body.orderDate ?? values.orderDate.trim(),
-          paidIls: matchedPaid,
-          alreadyRefundedIls: typeof body.alreadyRefundedIls === 'number' ? body.alreadyRefundedIls : 0,
-          alreadyCanceled: body.alreadyCanceled === true,
-        });
+        setValues((current) => applyOrderLookupMatch(current, body, matchedPaid));
+        setLookupState(buildMatchedLookupState({ ...body, orderNumber: body.orderNumber }, values.orderDate.trim(), matchedPaid));
         return;
       }
-      if (body?.status === 'not_found') { setLookupState({ status: 'not_found' }); return; }
-      setLookupState({ status: 'unavailable' });
+      setLookupState({ status: body?.status === 'not_found' ? 'not_found' : 'unavailable' });
     } catch {
       if (!isStale()) setLookupState({ status: 'unavailable' });
     } finally {
@@ -205,61 +161,10 @@ export function useRefundForm(language: string) {
   }, [values.orderReference, values.orderDate, values.email]);
 
   /** The policy's answer for what has been entered so far, or null while there is not enough to say. */
-  const evaluation: RefundEvaluation | null = useMemo(() => {
-    if (!now) return null;
-    const kind = values.productKind;
-    const reason = (values.reason || DEFAULT_REASON[kind]) as RefundReason;
-    const sessionActive = hasSessionFields(kind);
-    const hasDate = sessionActive && checkSessionDate(values.sessionDate) === null && values.sessionDate !== '';
-    const alreadyCanceled = lookupState.status === 'matched' && lookupState.alreadyCanceled;
-    const needsDate =
-      !alreadyCanceled &&
-      (kind === 'flight' || kind === 'pro_flight') &&
-      reason !== 'centre_fault' &&
-      reason !== 'duplicate_payment' &&
-      reason !== 'force_majeure';
-    if (needsDate && !hasDate) return null;
-    const time = sessionActive && checkSessionTime(values.sessionTime) === null ? values.sessionTime : '';
-    const validOrderDate = values.orderDate && checkOrderDate(values.orderDate) === null ? values.orderDate : null;
-    const paidIls = parsePaidIls(values.paidIls);
-    const usedSessionsCount = kind === 'subscription' ? parseUsedSessionsCount(values.subscriptionUsedSessions) : null;
-    const alreadyRefundedIls = lookupState.status === 'matched' && lookupState.alreadyRefundedIls > 0 ? lookupState.alreadyRefundedIls : null;
-    return evaluateRefundEligibility({
-      productKind: kind,
-      purchaseChannel: values.purchaseChannel,
-      extendedConsumerRight: values.extendedConsumerRight,
-      reason,
-      orderDate: validOrderDate,
-      paidIls,
-      alreadyRefundedIls,
-      alreadyCanceled,
-      sessionDateTime: hasDate ? (time ? `${values.sessionDate}T${time}` : values.sessionDate) : null,
-      ...(kind === 'subscription' && paidIls !== null && usedSessionsCount !== null
-        ? {
-            subscription: {
-              paidIls,
-              audience: values.subscriptionAudience,
-              usedSessions: { [values.subscriptionMinutes]: usedSessionsCount },
-            },
-          }
-        : {}),
-      requestedAt: now,
-    });
-  }, [
-    now,
-    values.productKind,
-    values.purchaseChannel,
-    values.extendedConsumerRight,
-    values.reason,
-    values.orderDate,
-    values.paidIls,
-    values.sessionDate,
-    values.sessionTime,
-    values.subscriptionAudience,
-    values.subscriptionMinutes,
-    values.subscriptionUsedSessions,
-    lookupState,
-  ]);
+  const evaluation: RefundEvaluation | null = useMemo(
+    () => evaluateRefundForm(values, lookupState, now),
+    [values, lookupState, now]
+  );
 
   const goBack = useCallback(() => setStep((current) => (current > 1 ? ((current - 1) as RefundStep) : current)), []);
 
@@ -296,64 +201,16 @@ export function useRefundForm(language: string) {
     requestId.current ??= newRequestId();
     setBanner(null);
     setSubmit({ phase: 'sending' });
-    const sessionActive = hasSessionFields(values.productKind);
-    const paidAmount = parsePaidIls(values.paidIls);
-    const usedSessionsCount = values.productKind === 'subscription' ? parseUsedSessionsCount(values.subscriptionUsedSessions) : null;
     try {
       const response = await fetch('/api/refund-requests', {
         method: 'POST',
         headers: JSON_HEADERS,
-        body: JSON.stringify({
-          clientRequestId: requestId.current,
-          language,
-          productKind: values.productKind,
-          purchaseChannel: values.purchaseChannel,
-          extendedConsumerRight: values.purchaseChannel === 'distance' ? values.extendedConsumerRight : false,
-          orderReference: normalizeOrderReference(values.orderReference),
-          orderDate: values.orderDate || undefined,
-          paidIls: paidAmount ?? undefined,
-          ...(values.productKind === 'subscription' && usedSessionsCount !== null
-            ? {
-                subscription: {
-                  audience: values.subscriptionAudience,
-                  sessionMinutes: values.subscriptionMinutes,
-                  usedSessionsCount,
-                },
-              }
-            : {}),
-          contactName: values.name.trim(),
-          email: values.email.trim(),
-          phone: values.phone.trim(),
-          sessionDate: sessionActive && values.sessionDate ? values.sessionDate : undefined,
-          sessionTime: sessionActive && values.sessionDate && values.sessionTime ? values.sessionTime : undefined,
-          reason: values.reason,
-          message: values.message.trim() || undefined,
-          acceptedTruth: true,
-          acceptedRules: true,
-          [HONEYPOT_FIELD]: values[HONEYPOT_FIELD],
-        }),
+        body: JSON.stringify(buildRefundSubmitPayload(values, requestId.current, language)),
       });
       const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-      if (response.status === 201 && body && typeof body.reference === 'string') {
-        const evaluationBody = (body.evaluation ?? {}) as { urgent?: boolean };
-        setSubmit({
-          phase: 'done',
-          receipt: {
-            reference: body.reference,
-            receivedAt: String(body.receivedAt ?? new Date().toISOString()),
-            duplicate: body.duplicate === true,
-            acknowledged: body.acknowledged === true,
-            urgent: evaluationBody.urgent === true,
-          },
-        });
-        return;
-      }
-      if (response.status === 503) {
-        setSubmit({ phase: 'unavailable' });
-        return;
-      }
-      setSubmit({ phase: 'editing' });
-      setBanner(response.status === 429 ? 'rateLimited' : response.status === 400 ? 'invalid' : 'server');
+      const result = parseRefundSubmitResponse(response.status, body);
+      setSubmit(result.submit);
+      if (result.banner) setBanner(result.banner);
     } catch {
       setSubmit({ phase: 'editing' });
       setBanner('network');

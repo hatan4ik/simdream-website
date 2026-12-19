@@ -1,7 +1,7 @@
 import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { PKG, israelMinutes, toDate, toHm } from './oracle.mjs';
-const BASE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { PKG, STAGING_ORIGIN as BASE, israelMinutes, toDate, toHm } from './oracle.mjs';
 const [planFile, ...flags] = process.argv.slice(2);
 const PEEK = flags.includes('--peek'); // stop before submit: nothing is created
 const O = '/out';
@@ -9,7 +9,6 @@ const O = '/out';
 const plan = JSON.parse(readFileSync(existsSync(`${O}/${planFile}`) ? `${O}/${planFile}` : `/qa/plans/${planFile}`));
 const load = () => existsSync(`${O}/ledger.json`) ? JSON.parse(readFileSync(`${O}/ledger.json`)) : [];
 const record = e => { const l = load(); l.push(e); writeFileSync(`${O}/ledger.json`, JSON.stringify(l, null, 1)); };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ALLOWED_PKGS = Object.keys(PKG);
 
 const GIFT = existsSync('/secrets/giftcard-30k.txt') ? readFileSync('/secrets/giftcard-30k.txt', 'utf8').trim() : null;

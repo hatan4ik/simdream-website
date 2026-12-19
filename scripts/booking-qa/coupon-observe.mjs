@@ -1,11 +1,11 @@
 // Observe only, nothing submitted (the birthday case uses one of the 5 birthday claims per e-mail per hour): coupon on a birthday price (booking page) and coupon under its minimum (30 min flight).
 import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { STAGING_ORIGIN as BASE } from './oracle.mjs';
 const CONTACT = JSON.parse(readFileSync('/secrets/contact.json', 'utf8')); // the one real test contact, never a made-up address
 const DATE = process.argv[2]; // usage: coupon-observe.mjs <YYYY-MM-DD, an open weekday>
 if (!/^\d{4}-\d\d-\d\d$/.test(DATE || '')) throw new Error('usage: coupon-observe.mjs <YYYY-MM-DD>');
-const BASE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await chromium.launch();
 const run = async (label, url, date, birth) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Jerusalem' });

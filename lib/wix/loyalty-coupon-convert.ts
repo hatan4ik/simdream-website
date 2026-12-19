@@ -7,8 +7,8 @@ import {
   FLIGHT_VOUCHER_BY_RANK, PLAN_VOUCHER_BY_RANK, PLAN_VOUCHER_CONVERSION_TIERS,
   PLAN_VOUCHER_MIN_ORDER_ILS, PROMOCODE_CONVERSION_TIERS, PROMOCODE_MIN_ORDER_ILS, type CrewRankId,
 } from '@/lib/loyalty/loyalty-rules';
+import { sha256Hex } from '@/lib/security/web-crypto';
 import { getWixLoyaltyAccountByContactId, resolveLiveWixAccountRank } from './loyalty';
-import { sha256Hex12 } from './loyalty-referral-wix';
 import { fetchWixRest } from './http';
 import { fetchManagedWixApi, fetchManagedWixJson, formatBearerHeader, getManagedWixAppAuthEpoch, WixUpstreamError } from './managed-app-auth';
 import { paginateWixCursor } from './pagination';
@@ -186,7 +186,7 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   // while simultaneous same-key requests hitting two distinct isolates before either commits can race.
   if (reqKey) {
     const nowMs = Date.now();
-    idemCacheKey = await sha256Hex12(`${account.accountId}:${reqKey}`);
+    idemCacheKey = await sha256Hex(`${account.accountId}:${reqKey}`, 12);
     if (conversionIdempotencyCache.get(idemCacheKey, nowMs)) throw new WixLoyaltyDuplicateConversionError();
     conversionIdempotencyCache.set(idemCacheKey, { status: 'pending' }, { nowMs });
   }

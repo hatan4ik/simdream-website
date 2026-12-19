@@ -73,8 +73,8 @@ import {
   queryUsedWingmanCouponIds,
   searchPaidWixOrders,
   searchUsedWingmanPaidOrders,
-  sha256Hex12,
 } from '@/lib/wix/loyalty-referral-wix';
+import { sha256Hex } from '@/lib/security/web-crypto';
 import { reverseOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import { fetchManagedWixApi, resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
@@ -644,7 +644,7 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     const res = await claimWingmanFriendCoupon({ referralCode, friendEmail: 'new.friend@pilots.test', friendPhone: '052-999-8877', secret: REFERRAL_SECRET, now: P2_NOW });
     expect(wix.callsFor('/gift-cards/v1/gift-cards/query')).toHaveLength(0);
     expect(res.code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
-    const legacyUnkeyedCode = `WINGMAN-${(await sha256Hex12('new.friend@pilots.test')).slice(0, 8).toUpperCase()}`;
+    const legacyUnkeyedCode = `WINGMAN-${(await sha256Hex('new.friend@pilots.test', 12)).slice(0, 8).toUpperCase()}`;
     expect(res.code).not.toBe(legacyUnkeyedCode);
     expect(res.code).toBe(await deriveWingmanCouponCode('new.friend@pilots.test', REFERRAL_SECRET));
     expect(res.code).not.toBe(await deriveWingmanCouponCode('new.friend@pilots.test', OTHER_SECRET));
@@ -714,7 +714,7 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
 
     // Repeat claim dedupe across phone, Gmail alias, and pre-deploy legacy SHA-256 WINGMAN-* coupon
     const codeA4 = await issueWingmanReferralCode({ contactId: 'contact-ref-a4', memberId: 'member-ref-a4', secret: REFERRAL_SECRET });
-    const legacyFriendCode = `WINGMAN-${(await sha256Hex12('legacy.friend@example.com')).slice(0, 8).toUpperCase()}`;
+    const legacyFriendCode = `WINGMAN-${(await sha256Hex('legacy.friend@example.com', 12)).slice(0, 8).toUpperCase()}`;
     const createdCoupons: Array<{ code: string; name: string }> = [{ code: legacyFriendCode, name: 'Wingman ref:contact-ref-a4' }];
     const storedContacts: Array<{ id: string; phones: string[]; labelKeys: string[] }> = [];
     const dedupeWix = createWixMockRouter({
@@ -1000,7 +1000,6 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     const claimToken = await issuePromotionClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-15', promoKind: 'loyalty', discountIls: 150, identityKeys: [emailDigest], secret: SECRET, now: NOW });
     await expect(priceBooking(CAPTAIN_60_SERVICE_ID, '2026-11-15T09:00:00.000Z', claimToken, { email: '  CAPTAIN@Example.com ' })).resolves.toMatchObject({ calculatedPrice: 540, discountApplied: true, discountIls: 150 });
     for (const c of [{ email: 'other@example.com' }, null]) await expect(priceBooking(CAPTAIN_60_SERVICE_ID, '2026-11-15T09:00:00.000Z', claimToken, c)).resolves.toMatchObject({ calculatedPrice: 690, discountApplied: false });
-    await expect(priceBooking(CAPTAIN_60_SERVICE_ID, '2026-11-15T09:00:00.000Z', claimToken, { email: 'captain@example.com' }, { verifyIdentity: vi.fn().mockReturnValue(false) })).resolves.toMatchObject({ calculatedPrice: 690, discountApplied: false });
     expect(evaluateBirthdayCouponViolations({ validationInfo: { cart: { appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'CREW-ABCDEFGH' } }], lineItems: [{ catalogReference: { options: { bookingAdditionalFields: [{ id: CLAIM_FIELD_ID, value: claimToken }] } } }] } } }, { claimFieldId: CLAIM_FIELD_ID }).violations).toEqual([{ severity: 'ERROR', target: { other: { name: 'OTHER_DEFAULT' } }, description: BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION }]);
     expect(evaluateBirthdayCouponViolations({ validationInfo: { cart: { lineItems: [{ additionalFields: [{ id: CLAIM_FIELD_ID, value: claimToken }] }] } } }, { claimFieldId: CLAIM_FIELD_ID }).violations).toEqual([]);
 

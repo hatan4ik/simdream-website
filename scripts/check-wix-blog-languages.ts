@@ -15,6 +15,7 @@
  * Exit 0 when every group and language is present, 1 on any finding or HTTP error.
  * @see docs/ops/blog-language.md
  */
+import { setTimeout as sleep } from 'node:timers/promises';
 import slugMap from '../lib/data/blog-slug-map.json';
 import wixManagedProject from '../wix.config.json';
 import { BLOG_SEO_LANGS } from '../lib/data/blog-short-slugs';
@@ -33,8 +34,6 @@ import { createWixClient, type WixClient } from '../lib/wix/client';
 
 const QUERY_URL = 'https://www.wixapis.com/blog/v3/posts/query';
 const PACE_MS = 600;
-
-const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 function readAppId(): string {
   // The public app id of the Wix Headless project, imported the way lib/wix/config.ts imports it.

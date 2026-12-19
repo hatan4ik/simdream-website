@@ -1,6 +1,5 @@
 import { germanTranslations } from './de';
 import { EXPANSION_ADDON_TRANSLATIONS } from './addon-translations-expansion';
-import { localizeAddonsWithBundle, localizePackagesWithBundle } from './locale-bundle';
 import {
   LANGUAGES,
   type Language,
@@ -5051,17 +5050,3 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
     ...EXPANSION_ADDON_TRANSLATIONS.es,
   },
 };
-
-const bundleFor = (lang: Language) => ({
-  t: translations[lang] || translations.en,
-  promo45: PROMO_45_TRANSLATIONS[lang] || PROMO_45_TRANSLATIONS.en,
-  missionAddons: MISSION_ADDONS_TRANSLATIONS[lang] || MISSION_ADDONS_TRANSLATIONS.en,
-});
-
-export function getLocalizedPackages(lang: Language) {
-  return localizePackagesWithBundle(bundleFor(lang));
-}
-
-export function getLocalizedAddons(lang: Language) {
-  return localizeAddonsWithBundle(bundleFor(lang));
-}

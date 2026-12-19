@@ -16,8 +16,9 @@ import {
   createSpotlightController,
   SPOTLIGHT_INTERVAL_MS,
 } from '@/components/home/hero-spotlight-controller';
-import { getHeroSpotlightCopy } from '@/components/home/home-hero-spotlight-copy';
+import { HERO_SPOTLIGHT_NAMESPACE_COPY } from '@/components/home/home-hero-spotlight-copy';
 import {
+  buildHeroSpotlightCopy,
   FEATURED_SPOTLIGHT_BLOG_SHORT_SLUG,
   getFeaturedSpotlightBlogHref,
 } from '@/components/home/home-hero-spotlight-specs';
@@ -83,7 +84,7 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
   it.each(ALL_LANGUAGES)(
     'interpolates all 8 slides in exact order with live registry values and dynamic rating snapshot in %s',
     (language) => {
-      const copy = getHeroSpotlightCopy(language);
+      const copy = buildHeroSpotlightCopy(language, HERO_SPOTLIGHT_NAMESPACE_COPY[language]);
       const expectedRating = LAST_KNOWN_GOOGLE_RATING.overallRating.toFixed(1);
       const expectedCount = formatExpectedCount(language, LAST_KNOWN_GOOGLE_RATING.totalReviewsCount);
       const expectedBlogHref = blogPostPath(FEATURED_SPOTLIGHT_BLOG_SHORT_SLUG, language);
@@ -137,7 +138,7 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
 
       // Dynamic live-rating snapshot interpolation
       const liveSnapshot = { overallRating: 4.9, totalReviewsCount: 1234, directReviewsUrl: 'https://maps.google.example/simdream-reviews' };
-      const reviewsSlide = getHeroSpotlightCopy(language, liveSnapshot).slides[1]!;
+      const reviewsSlide = buildHeroSpotlightCopy(language, HERO_SPOTLIGHT_NAMESPACE_COPY[language], liveSnapshot).slides[1]!;
       expect(reviewsSlide).toMatchObject({ id: 'google-reviews', href: liveSnapshot.directReviewsUrl });
       expect(reviewsSlide.tag).toContain('4.9 ★');
       expect(reviewsSlide.headline).toContain('4.9 ★');
@@ -190,7 +191,7 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
   });
 
   it('uses only approved local cockpit WebPs that pass isApprovedMediaUrl() and exist on disk', () => {
-    const { slides } = getHeroSpotlightCopy('en');
+    const { slides } = buildHeroSpotlightCopy('en', HERO_SPOTLIGHT_NAMESPACE_COPY.en);
     for (const slide of slides) {
       expect(isApprovedMediaUrl(slide.imageSrc), slide.imageSrc).toBe(true);
       expect(slide.imageSrc).not.toMatch(/\.gif/i);
@@ -313,7 +314,7 @@ describe('HomeHeroSpotlight SSR markup, touch targets, Bidi isolation & localize
     'renders accessible 8-slide carousel, Slide 2 Google reviews, and Slide 7 canonical /post/... href in %s',
     (language) => {
       const slide1 = spotlightHtml(language, 0);
-      const copy = getHeroSpotlightCopy(language);
+      const copy = buildHeroSpotlightCopy(language, HERO_SPOTLIGHT_NAMESPACE_COPY[language]);
       expect(slide1).toContain('data-cockpit-media="true"');
       expect(slide1).toContain('data-hero-spotlight="true"');
       expect(slide1).toContain('role="region"');

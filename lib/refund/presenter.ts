@@ -12,11 +12,6 @@ const localeFor = (language: Language) =>
 const sessionDateFormatters = new Map<Language, Intl.DateTimeFormat>();
 const israelInstantFormatters = new Map<Language, Intl.DateTimeFormat>();
 
-/** Formats an ILS amount with Western Latin digits (`₪690`, `₪655.50`, `₪2,400`). */
-export function formatRefundIls(amount: number): string {
-  return formatIls(amount);
-}
-
 /** A calendar date (`YYYY-MM-DD`) as, for example, "Sat, 14 Nov 2026". Time zones cannot shift it. */
 export function formatSessionDate(language: Language, ymd: string): string {
   const [year, month, day] = ymd.split('-').map(Number);
@@ -138,12 +133,12 @@ function buildAmountSummary(
 
   const alreadyRefunded =
     amounts.alreadyRefundedIls !== undefined && amounts.alreadyRefundedIls > 0
-      ? formatRefundIls(amounts.alreadyRefundedIls)
+      ? formatIls(amounts.alreadyRefundedIls)
       : undefined;
 
   if (outcome === 'already_refunded') {
     return {
-      primaryFigure: formatRefundIls(0),
+      primaryFigure: formatIls(0),
       subline: amountBox.alreadyCanceledNote,
       breakdown: null,
     };
@@ -161,22 +156,22 @@ function buildAmountSummary(
         : fillTemplate(amountBox.feeLabel, values);
       const feeAmount =
         amounts.cancellationFeeIls > 0
-          ? `−${formatRefundIls(amounts.cancellationFeeIls)}`
-          : formatRefundIls(0);
+          ? `−${formatIls(amounts.cancellationFeeIls)}`
+          : formatIls(0);
       const subline = isFault
         ? amountBox.faultFallback
         : amounts.paidIls === 0
           ? amountBox.freeCouponNote
           : fillTemplate(amountBox.feeLabel, values);
       return {
-        primaryFigure: formatRefundIls(amounts.estimatedNetRefundIls),
+        primaryFigure: formatIls(amounts.estimatedNetRefundIls),
         subline,
         breakdown: {
-          paid: formatRefundIls(amounts.paidIls),
+          paid: formatIls(amounts.paidIls),
           ...(alreadyRefunded ? { alreadyRefunded } : {}),
           feeLabel,
           feeAmount,
-          net: formatRefundIls(amounts.estimatedNetRefundIls),
+          net: formatIls(amounts.estimatedNetRefundIls),
         },
       };
     }
@@ -197,36 +192,36 @@ function buildAmountSummary(
         const feeLabel = fillTemplate(amountBox.feeLabel, values);
         const feeAmount =
           amounts.cancellationFeeIls > 0
-            ? `−${formatRefundIls(amounts.cancellationFeeIls)}`
-            : formatRefundIls(0);
+            ? `−${formatIls(amounts.cancellationFeeIls)}`
+            : formatIls(0);
         return {
-          primaryFigure: formatRefundIls(amounts.estimatedNetRefundIls),
+          primaryFigure: formatIls(amounts.estimatedNetRefundIls),
           subline: amounts.paidIls === 0 ? amountBox.freeCouponNote : feeLabel,
           breakdown: {
-            paid: formatRefundIls(amounts.paidIls),
+            paid: formatIls(amounts.paidIls),
             ...(alreadyRefunded ? { alreadyRefunded } : {}),
             feeLabel,
             feeAmount,
-            net: formatRefundIls(amounts.estimatedNetRefundIls),
+            net: formatIls(amounts.estimatedNetRefundIls),
           },
         };
       }
       if (amounts.paidIls !== undefined) {
         const used = amounts.subscription.usedValueIls;
         return {
-          primaryFigure: formatRefundIls(amounts.subscription.refundIls),
+          primaryFigure: formatIls(amounts.subscription.refundIls),
           subline: amountBox.subscriptionFallback,
           breakdown: {
-            paid: formatRefundIls(amounts.paidIls),
+            paid: formatIls(amounts.paidIls),
             ...(alreadyRefunded ? { alreadyRefunded } : {}),
             feeLabel: amountBox.subscriptionUsedLabel,
-            feeAmount: used > 0 ? `−${formatRefundIls(used)}` : formatRefundIls(0),
-            net: formatRefundIls(amounts.subscription.refundIls),
+            feeAmount: used > 0 ? `−${formatIls(used)}` : formatIls(0),
+            net: formatIls(amounts.subscription.refundIls),
           },
         };
       }
       return {
-        primaryFigure: formatRefundIls(amounts.subscription.refundIls),
+        primaryFigure: formatIls(amounts.subscription.refundIls),
         subline: amountBox.subscriptionFallback,
         breakdown: null,
       };
@@ -246,7 +241,7 @@ function buildAmountSummary(
       : amounts.rescheduleFeeIls !== undefined
         ? fillTemplate(amountBox.rescheduleFeeNote, values)
         : copy.panel.statusBadges.notEligible;
-    return { primaryFigure: formatRefundIls(0), subline: note, breakdown: null };
+    return { primaryFigure: formatIls(0), subline: note, breakdown: null };
   }
 
   return { primaryFigure: null, subline: amountBox.manualFallback, breakdown: null };

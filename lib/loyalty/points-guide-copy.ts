@@ -1,4 +1,4 @@
-import type { LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
+import type { LocalizedRecord } from '@/lib/i18n/languages';
 import {
   POINTS_GUIDE_COPY_HE,
   type PointsGuideCopy,
@@ -208,7 +208,3 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     ctaBook: 'Flug buchen & Punkte sammeln', ctaDashboard: 'Flight Deck öffnen',
   },
 };
-
-export function getPointsGuideCopy(language: SupportedLanguage): PointsGuideCopy {
-  return POINTS_GUIDE_COPY[language] ?? POINTS_GUIDE_COPY.en;
-}

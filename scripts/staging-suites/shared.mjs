@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 /**
  * Shared staging-only host guards, Israel calendar helpers, and 429 retry utility
  * for Playwright staging verification suites. Never allows running against production (simdream.co.il).
@@ -51,7 +53,7 @@ export function nextWeekdayYmd(targetDow, minDaysAhead = 1) {
   return addDaysYmd(today, minDaysAhead);
 }
 
-export const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+export { sleep };
 
 export async function with429Retry(
   run,

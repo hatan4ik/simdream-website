@@ -1,4 +1,4 @@
-import type { Language, LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
+import type { Language, LocalizedRecord } from '@/lib/i18n/languages';
 import { CREW_CLUB_COPY_HE } from './copy/he';
 import crewClubLocalesIntl from './copy/locales-intl.json' with { type: 'json' };
 import type { CrewClubCopy } from './copy/types';
@@ -16,7 +16,3 @@ export const CREW_CLUB_COPY: LocalizedRecord<CrewClubCopy> = {
   es: intl.es,
   de: intl.de,
 };
-
-export function getCrewClubCopy(language: SupportedLanguage): CrewClubCopy {
-  return CREW_CLUB_COPY[language] || CREW_CLUB_COPY.en;
-}

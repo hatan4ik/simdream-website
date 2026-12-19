@@ -2,7 +2,6 @@ import {
   LANGUAGES,
   type Language,
   type LocalizedRecord,
-  type SupportedLanguage,
 } from '@/lib/i18n/languages';
 import {
   ABOUT_SHOWCASE_MEDIA,
@@ -13,11 +12,8 @@ import {
 import { HERO_SPOTLIGHT_PRIMARY_TEMPLATES } from './home-hero-spotlight-copy-primary';
 import { HERO_SPOTLIGHT_SECONDARY_TEMPLATES } from './home-hero-spotlight-copy-secondary';
 import {
-  buildHeroSpotlightCopy,
   type HeroSpotlightControlsCopy,
-  type HeroSpotlightCopy,
   type HeroSpotlightNamespaceCopy,
-  type HeroSpotlightReviewsInput,
   type HeroSpotlightSlideId,
   type HeroSpotlightSlideTemplate,
 } from './home-hero-spotlight-specs';
@@ -142,11 +138,3 @@ export const HERO_SPOTLIGHT_NAMESPACE_COPY: Readonly<
 > = Object.fromEntries(
   LANGUAGES.map(({ code }) => [code, buildLocaleHeroSpotlightNamespaceCopy(code)])
 ) as Record<Language, HeroSpotlightNamespaceCopy>;
-
-export function getHeroSpotlightCopy(
-  language: SupportedLanguage,
-  reviews?: HeroSpotlightReviewsInput
-): HeroSpotlightCopy {
-  const namespaceCopy = HERO_SPOTLIGHT_NAMESPACE_COPY[language] ?? HERO_SPOTLIGHT_NAMESPACE_COPY.en;
-  return buildHeroSpotlightCopy(language, namespaceCopy, reviews);
-}

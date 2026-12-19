@@ -3,11 +3,10 @@ import {
   REFUND_POLICY,
   SUBSCRIPTION_AUDIENCES,
   SUBSCRIPTION_MINUTES_BY_AUDIENCE,
-  formatRefundIls,
   type RefundCopy,
   type SubscriptionSessionMinutes,
 } from '@/lib/refund';
-import { fillTemplate } from '@/lib/utils';
+import { fillTemplate, formatIls } from '@/lib/utils';
 import { ChoiceCard } from './ChoiceCard';
 import { FormField, inputClassName } from './FormField';
 import type { RefundForm } from './use-refund-form';
@@ -76,7 +75,7 @@ export function SubscriptionUsageFields({
             const hint = SUBSCRIPTION_MINUTES_BY_AUDIENCE[audience].map((m, index) => (
               <React.Fragment key={m}>
                 {index > 0 ? ' · ' : null}
-                {formatDurationOptionNodes(subCopy.durationOption, m, formatRefundIls(rates[m]))}
+                {formatDurationOptionNodes(subCopy.durationOption, m, formatIls(rates[m]))}
               </React.Fragment>
             ));
             return (
@@ -112,7 +111,7 @@ export function SubscriptionUsageFields({
                 <option key={minutes} value={String(minutes)}>
                   {fillTemplate(subCopy.durationOption, {
                     minutes,
-                    rate: formatRefundIls(priceTable[minutes]),
+                    rate: formatIls(priceTable[minutes]),
                   })}
                 </option>
               ))}

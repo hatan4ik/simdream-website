@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { SERVER_SANDBOX_ENV } from '../tests/support/test-env';
 
@@ -70,7 +71,7 @@ async function waitUntilReady(timeoutMs = 120_000): Promise<void> {
     } catch {
       // Not listening yet.
     }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await sleep(500);
   }
   throw new Error(`Server on ${baseUrl} did not become ready within ${timeoutMs / 1000}s`);
 }

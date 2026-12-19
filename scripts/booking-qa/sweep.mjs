@@ -1,13 +1,12 @@
 // usage: node sweep.mjs <outfile.json> <date,date|all> <pkg,pkg>   ('all' = QA_FROM..QA_TO, see oracle.mjs)   (resumable, 7s pacing, honours Retry-After)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { PKG, qaDates, toDate, toHm } from './oracle.mjs';
-const BASE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { PKG, STAGING_ORIGIN as BASE, qaDates, toDate, toHm } from './oracle.mjs';
 const [out, datesArg, pkgArg] = process.argv.slice(2);
 if (!out || !datesArg || !pkgArg) {
   console.error('usage: node sweep.mjs <outfile.json> <date,date|all> <pkg,pkg>');
   process.exit(2);
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rawDates = datesArg === 'all' ? qaDates() : datesArg.split(',');
 const dates = rawDates.map((raw) => {
   const parsed = toDate(raw);

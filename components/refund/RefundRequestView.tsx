@@ -5,10 +5,9 @@ import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
-import { formatRefundIls } from '@/lib/refund';
 import { HE as REFUND_COPY_HE } from '@/lib/refund/copy/he';
 import type { RefundCopy } from '@/lib/refund/copy/refund-copy-types';
-import { fillTemplate } from '@/lib/utils';
+import { fillTemplate, formatIls } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ExpectationPanel } from './ExpectationPanel';
@@ -151,7 +150,7 @@ export function RefundRequestView({
                 <p className="text-slate-300">
                   {isVerified && lookupState.status === 'matched'
                     ? fillTemplate(copy.verification.verifiedBody, {
-                        details: `#${lookupState.orderNumber} · ${formatRefundIls(lookupState.paidIls)}`,
+                        details: `#${lookupState.orderNumber} · ${formatIls(lookupState.paidIls)}`,
                       })
                     : copy.verification.unverifiedBody}
                 </p>

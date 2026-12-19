@@ -5,6 +5,9 @@ import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import type { BookingConsent } from '@/components/booking/hooks';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { PackageSelectorStrip } from '@/components/scheduler/PackageSelectorStrip';
+import { CertificateDesignControls } from '@/components/vouchers/CertificateDesignControls';
+import { GiftCardDesignPicker } from '@/components/vouchers/GiftCardDesignPicker';
+import { getGiftCardDesign } from '@/lib/catalog/gift-card-designs';
 import {
   CHECKOUT_EXTRAS_COPY,
   WIX_CART_NOTE_MAX_LENGTH,
@@ -338,4 +341,37 @@ describe('ConsentBlock unified checkout consent', () => {
       expect(html).not.toContain('href="/rules#media-release"');
     }
   );
+});
+
+describe('GiftDesignSwatchGroup shared 7-swatch WCAG contrast picker', () => {
+  it('renders accessible dark swatchCheckInk on light swatches for both Flight Gift Certificates and Digital Gift Cards', () => {
+    const pearl = getGiftCardDesign('pearl');
+    const ivory = getGiftCardDesign('ivory');
+
+    const cardHtml = renderInLanguage(
+      'en',
+      React.createElement(GiftCardDesignPicker, {
+        selectedDesignId: 'pearl',
+        onChange: vi.fn(),
+        label: 'Gift card design',
+      })
+    );
+    expect(cardHtml).toContain('role="radiogroup"');
+    expect(cardHtml).toContain('data-gift-card-design="pearl"');
+    expect(cardHtml).toContain(`color:${pearl.boardingPass.swatchCheckInk}`);
+    expect(cardHtml).not.toContain('lucide-check h-4 w-4 text-white');
+
+    const certHtml = renderInLanguage(
+      'en',
+      React.createElement(CertificateDesignControls, {
+        selectedDesignId: 'ivory',
+        onSelectDesign: vi.fn(),
+        hidePrice: false,
+        onToggleHidePrice: vi.fn(),
+      })
+    );
+    expect(certHtml).toContain('role="radiogroup"');
+    expect(certHtml).toContain('data-certificate-design="ivory"');
+    expect(certHtml).toContain(`color:${ivory.boardingPass.swatchCheckInk}`);
+  });
 });

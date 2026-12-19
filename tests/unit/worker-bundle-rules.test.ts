@@ -538,13 +538,18 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
     });
   });
 
-  it('loads all 7 SSR namespaces from disk, caches resolved values, and falls back via ASSETS/HTTP/en/he when disk is absent', async () => {
-    const { getServerNamespaceCopy, resetServerNamespaceCacheForTests } = await import('@/lib/i18n/server-namespace');
+  it('loads all registered SSR namespaces from disk, caches resolved values, and falls back via ASSETS/HTTP/en/he when disk is absent', async () => {
+    const { SSR_COPY_NAMESPACES, getServerNamespaceCopy, resetServerNamespaceCacheForTests } = await import('@/lib/i18n/server-namespace');
     resetServerNamespaceCacheForTests();
 
-    const enPro = await getServerNamespaceCopy('pro', 'en');
-    expect(await getServerNamespaceCopy('pro', 'en')).toBe(enPro);
-    expect(enPro.heroTitle).toBeTruthy();
+    expect(SSR_COPY_NAMESPACES).toContain('blog-cta');
+    for (const namespace of SSR_COPY_NAMESPACES) {
+      const enCopy = await getServerNamespaceCopy(namespace, 'en');
+      expect(await getServerNamespaceCopy(namespace, 'en')).toBe(enCopy);
+      expect(enCopy && typeof enCopy === 'object', `en copy for ${namespace}`).toBe(true);
+      const heCopy = await getServerNamespaceCopy(namespace, 'he');
+      expect(heCopy && typeof heCopy === 'object', `he copy for ${namespace}`).toBe(true);
+    }
     expect((await getServerNamespaceCopy('about', 'de')).heroTitle).toBeTruthy();
 
     await withDiskAbsent(async () => {

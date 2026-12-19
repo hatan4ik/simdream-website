@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { FlightAddon, FlightSlot, MissionUpgradePromo, SimulatorPackage } from '@/types';
 import type { WorldRouteMeta } from '@/lib/data/experience-routes-meta';
 import type { BookingAdventureIntent } from './use-booking-url-intent';
@@ -9,6 +9,7 @@ import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { extractErrorMessage } from '@/lib/utils';
+import { useBfcacheReset } from '@/lib/ui/use-bfcache-reset';
 import { useAuth } from '@/lib/auth/auth-context';
 import { isGiftCertificateCode } from '@/lib/catalog/gift-voucher-packages';
 import { WixBookingCheckoutClientError } from '@/lib/wix/booking-checkout-client';
@@ -113,16 +114,10 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
   const [bookingError, setBookingError] = useState<string>('');
 
   // Reset pending submit state if mobile browsers restore this page from bfcache after Back from Wix checkout.
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        inFlightRef.current = false;
-        setIsSubmitting(false);
-      }
-    };
-    window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
-  }, []);
+  useBfcacheReset(() => {
+    inFlightRef.current = false;
+    setIsSubmitting(false);
+  });
 
   const handleCompleteBooking = async (e: FormEvent) => {
     e.preventDefault();

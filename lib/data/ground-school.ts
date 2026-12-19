@@ -2,7 +2,7 @@
  * Public Ground School data facade.
  *
  * Keeps `GROUND_SCHOOL_COURSES`, `GROUND_SCHOOL_TUITION_ILS`, `GROUND_SCHOOL_COPY`,
- * `groundSchoolCopy()`, and the PPL/IFR/CPL curriculum registries accessible from one
+ * and the PPL/IFR/CPL curriculum registries accessible from one
  * stable entry point. Client UI components consume `'ground-school'` via
  * `useNamespaceCopy` + `GROUND_SCHOOL_COPY_HE` so the 6 non-Hebrew locales stay out
  * of `.wix-worker/worker.js`.
@@ -29,4 +29,4 @@ export {
   GROUND_SCHOOL_READING_ASSIGNMENTS,
   GROUND_SCHOOL_READING_PLANS,
 } from '@/lib/ground-school/materials';
-export { GROUND_SCHOOL_COPY, groundSchoolCopy, type GroundSchoolCopy } from '@/lib/ground-school/copy';
+export { GROUND_SCHOOL_COPY, type GroundSchoolCopy } from '@/lib/ground-school/copy';

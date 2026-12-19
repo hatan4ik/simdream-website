@@ -34,8 +34,6 @@ interface CockpitMediaFrameProps {
   caption?: string;
   /** Above-the-fold hero posters may opt into eager priority; below-the-fold stays lazy. */
   priority?: boolean;
-  /** Optional override for container height/aspect while keeping mapped border framing. */
-  frameClassName?: string;
   playLabel?: string;
   pauseLabel?: string;
 }
@@ -54,7 +52,6 @@ export function CockpitMediaFrame({
   alt,
   caption,
   priority = false,
-  frameClassName,
   playLabel = 'Play cockpit clip',
   pauseLabel = 'Pause cockpit clip',
 }: CockpitMediaFrameProps) {
@@ -164,7 +161,7 @@ export function CockpitMediaFrame({
       data-cockpit-media
       className="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 group/media"
     >
-      <div className={`relative w-full overflow-hidden bg-slate-950 ${frameClassName ?? ASPECT_CLASSES[media.aspect]}`}>
+      <div className={`relative w-full overflow-hidden bg-slate-950 ${ASPECT_CLASSES[media.aspect]}`}>
         {hasValidVideo ? (
           <>
             <video

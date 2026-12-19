@@ -1,4 +1,4 @@
-import type { LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
+import type { LocalizedRecord } from '@/lib/i18n/languages';
 
 export interface CrewClubPromoCopy {
   badge: string;
@@ -124,7 +124,3 @@ export const CREW_CLUB_PROMO_COPY: LocalizedRecord<CrewClubPromoCopy> = {
     offersCta: 'Alle Crew-Club-Vorteile entdecken',
   },
 };
-
-export function getCrewClubPromoCopy(language: SupportedLanguage): CrewClubPromoCopy {
-  return CREW_CLUB_PROMO_COPY[language] || CREW_CLUB_PROMO_COPY.en;
-}

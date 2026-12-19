@@ -3,7 +3,8 @@ import {
   applyBirthdayDiscount,
   getBirthdayEligiblePackages,
 } from '@/lib/discounts/birthday';
-import { getLocalizedPackages } from '@/lib/i18n/translations';
+import { localizePackagesWithBundle } from '@/lib/i18n/locale-bundle';
+import { MISSION_ADDONS_TRANSLATIONS, PROMO_45_TRANSLATIONS, translations } from '@/lib/i18n/translations';
 import { OFFERS_NAV_LABEL } from '@/lib/offers/nav-label';
 import { OFFERS_COPY } from '@/lib/offers/offers-copy';
 import {
@@ -80,7 +81,11 @@ test.describe('Offers & Benefits page', () => {
     const rows = page.locator('[data-birthday-prices] li');
     const eligible = getBirthdayEligiblePackages();
     await expect(rows).toHaveCount(eligible.length);
-    const localized = getLocalizedPackages('en');
+    const localized = localizePackagesWithBundle({
+      t: translations.en,
+      promo45: PROMO_45_TRANSLATIONS.en,
+      missionAddons: MISSION_ADDONS_TRANSLATIONS.en,
+    });
     for (const entry of eligible) {
       const price = applyBirthdayDiscount(entry.priceIls, entry.discountPercent);
       const title = localized.find((pkg) => pkg.id === entry.id)!.title;

@@ -34,21 +34,12 @@ function getCachedFormatter<T>(cache: Map<string, T>, key: string, create: () =>
   return cached;
 }
 
-export function formatCurrency(amount: number, currency: 'ILS' | 'USD' = 'ILS'): string {
+export function formatCurrency(amount: number): string {
   const rounded = Math.round(amount * 100) / 100;
   const hasFraction = !Number.isInteger(rounded);
   const fractionOptions = hasFraction
     ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
     : { maximumFractionDigits: 0 };
-
-  if (currency === 'USD') {
-    const formatter = getCachedFormatter(
-      numberFormatterCache,
-      `USD:${hasFraction ? 'frac' : 'int'}`,
-      () => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', ...fractionOptions })
-    );
-    return formatter.format(rounded);
-  }
 
   const formatter = getCachedFormatter(
     numberFormatterCache,

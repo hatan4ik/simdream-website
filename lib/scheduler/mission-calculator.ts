@@ -169,7 +169,6 @@ interface CalculateMissionManifestInput {
   selectedAddonIds: readonly string[];
   availableAddons: readonly FlightAddon[];
   voucherDiscountIls?: number;
-  fallbackStartTime?: string;
 }
 
 /**
@@ -186,7 +185,6 @@ export function calculateMissionManifest(
     selectedAddonIds,
     availableAddons,
     voucherDiscountIls = 0,
-    fallbackStartTime = '10:00',
   } = input;
 
   const cleanPackageTitle = sanitizePackageTitle(pkg.title);
@@ -227,7 +225,7 @@ export function calculateMissionManifest(
     ? Math.max(0, totalDurationMinutes - baseDurationMinutes)
     : rawAddonsDurationMinutes;
 
-  const startTime = slot?.startTime || fallbackStartTime;
+  const startTime = slot?.startTime || '10:00';
   const effectiveEndTime = addMinutesToTime(startTime, totalDurationMinutes);
 
   const subtotalIls = upgradePromo.isPromoActive

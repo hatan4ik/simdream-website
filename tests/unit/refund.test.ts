@@ -11,12 +11,12 @@ import { SubscriptionUsageFields } from '@/components/refund/SubscriptionUsageFi
 import { EMPTY_VALUES } from '@/components/refund/refund-form-types';
 import type { RefundForm } from '@/components/refund/use-refund-form';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import * as nsCopy from '@/lib/i18n/use-namespace-copy';
-import { loadRefundCopy, REFUND_COPY, refundCopyFor } from '@/lib/refund/copy';
+import { REFUND_COPY } from '@/lib/refund/copy';
 import { evaluateRefundEligibility } from '@/lib/refund/eligibility';
 import { addMonthsToYmd, isIsraelNonRestDay, isIsraelStatutoryHoliday, subtractIsraelNonRestDays } from '@/lib/refund/israel-non-rest-days';
 import { computeCancellationFee, computeSubscriptionRefund, REFUND_POLICY, type RefundEligibilityInput } from '@/lib/refund/policy';
-import { describeEvaluation, formatInstantInIsrael, formatRefundIls, formatSessionDate } from '@/lib/refund/presenter';
+import { describeEvaluation, formatInstantInIsrael, formatSessionDate } from '@/lib/refund/presenter';
+import { formatIls } from '@/lib/utils';
 import { RefundInProgressError, resetRefundRequestsForTests, submitRefundRequest } from '@/lib/refund/service';
 import {
   checkEmail, checkName, checkOrderDate, checkOrderReference, checkPaidIls, checkPhone,
@@ -117,7 +117,7 @@ describe('flight sessions: timing rules, cutoffs, presenter & invariants', () =>
       flight({ requestedAt: at('2026-12-12'), sessionDateTime: '2026-12-09T18:00', reason: 'other' }),
     ];
     for (const language of ALL_LANGUAGES) {
-      const copy = refundCopyFor(language);
+      const copy = REFUND_COPY[language];
       const formatted = `${formatSessionDate(language, '2026-12-17')} ${formatInstantInIsrael(language, '2026-12-16T08:00:00.000Z')}`;
       expect(formatted).toContain('2026');
       expect(formatted).toContain('10:00');
@@ -402,15 +402,7 @@ describe('Israel clock, statutory holidays, subscription refund, /refund SEO & v
     expect(linkers.filter((f) => !/^(components\/layout\/Footer\.tsx|components\/legal\/RulesContentView\.tsx|lib\/legal\/anchors\.ts)$/.test(f))).toEqual([]);
     expect(linkers).toContain('components/layout/Footer.tsx');
 
-    const he = refundCopyFor('he');
-    expect(he.header.title).not.toBe(refundCopyFor('en').header.title);
-    expect(loadRefundCopy.getCached('he')).toBe(he);
-    expect(await loadRefundCopy('he')).toBe(he);
-    expect(await loadRefundCopy('en')).toEqual(refundCopyFor('en'));
-    expect(loadRefundCopy.getCached('en')).toEqual(refundCopyFor('en'));
-    const fetchNsSpy = vi.spyOn(nsCopy, 'fetchNamespaceCopy').mockResolvedValueOnce(null);
-    expect(await loadRefundCopy('de')).toBe(he);
-    fetchNsSpy.mockRestore();
+    expect(REFUND_COPY.he.header.title).not.toBe(REFUND_COPY.en.header.title);
 
     for (const [fn, cases] of [
       [parsePaidIls, [['690', 690], ['655.50', 655.5], [' ₪1,250.5 ', 1250.5], ['0', 0], [String(REFUND_FIELD_LIMITS.maxPaidIls), REFUND_FIELD_LIMITS.maxPaidIls], ['', null], ['   ', null], ['-10', null], ['100000.01', null], ['12.345', null], ['abc', null], ['₪', null]]],
@@ -449,7 +441,7 @@ describe('Israeli non-rest days clusters, Chapter 4 rules engine & fee math', ()
       { paidIls: 690, cancellationFeeIls: 34.5, estimatedNetRefundIls: 655.5 }, { paidIls: 2000, cancellationFeeIls: 100, estimatedNetRefundIls: 1900 },
       { paidIls: 3500, cancellationFeeIls: 100, estimatedNetRefundIls: 3400 }, { paidIls: 0, cancellationFeeIls: 0, estimatedNetRefundIls: 0 }, null,
     ]);
-    expect([formatRefundIls(655.5), formatRefundIls(1900)]).toEqual(['₪655.50', '₪1,900']);
+    expect([formatIls(655.5), formatIls(1900)]).toEqual(['₪655.50', '₪1,900']);
     expect(computeSubscriptionRefund({ paidIls: 2999.9, usedSessions: { 60: 1 } })).toEqual({ usedValueIls: 690, refundIls: 2309.9 });
   });
 

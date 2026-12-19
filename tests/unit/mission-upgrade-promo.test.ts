@@ -2,7 +2,8 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { FlightAddon } from '@/types';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { getLocalizedAddons, getLocalizedPackages, type Language } from '@/lib/i18n/translations';
+import type { Language } from '@/lib/i18n/translations';
+import { getLocalizedAddons, getLocalizedPackages } from './_support/i18n-helpers';
 import { getUpgradePromoCopy, resolveAddonToggle, resolveWixBookingTarget } from '@/lib/booking/client';
 import { generateKantorovichSlots, getKantorovichPricing, minutesToTime, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import {
@@ -484,7 +485,7 @@ describe('calculateMissionManifest', () => {
   it('preserves duration, end-time, pricing, discount clamping, slot-window default, and unknown-addon immunity', () => {
     fc.assert(
       fc.property(manifestInput, ({ pkg, slot, choice, voucherDiscountIls, unknownIds }) => {
-        const baseInput = { pkg, slot, availableAddons: choice.registry, fallbackStartTime: '10:00', voucherDiscountIls };
+        const baseInput = { pkg, slot, availableAddons: choice.registry, voucherDiscountIls };
         const manifest = calculateMissionManifest({ ...baseInput, selectedAddonIds: choice.selected });
         const picked = pickAddons(choice.registry, choice.selected);
         const addonMinutes = sum(picked.map((a) => a.durationMinutes));

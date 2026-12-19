@@ -4,11 +4,10 @@ import refundLocalesIntl from './locales-intl.json' with { type: 'json' };
 import type { RefundCopy } from './refund-copy-types';
 
 export type { RefundCopy } from './refund-copy-types';
-export { loadRefundCopy } from './loader';
 
 const intl = refundLocalesIntl as Record<Exclude<Language, 'he'>, RefundCopy>;
 
-/** Form copy per language. Resolve with `refundCopyFor(language)`; English is the fallback. */
+/** Form copy per language, registered in `lib/i18n/namespace-registry.ts`. */
 export const REFUND_COPY: Record<Language, RefundCopy> = {
   he: HE,
   en: intl.en,
@@ -18,7 +17,3 @@ export const REFUND_COPY: Record<Language, RefundCopy> = {
   es: intl.es,
   de: intl.de,
 };
-
-export function refundCopyFor(language: Language): RefundCopy {
-  return REFUND_COPY[language] || REFUND_COPY.en;
-}

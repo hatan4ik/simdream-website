@@ -155,16 +155,6 @@ function addReservedCadenceStarts(
   }
 }
 
-/**
- * `minSellableGaps` judges the time left before and after a departure by what a customer can still buy
- * (nothing, or at least the shortest 45-minute reservation) instead of by exact zero-waste tiling. Wix
- * mode uses it: Wix owns the bookings, and an add-on mission of 80 minutes (95 reserved) can never be
- * tiled exactly, so the strict rule would hide every later departure of the day.
- */
-interface SlotGenerationOptions {
-  minSellableGaps?: boolean;
-}
-
 /** The only fields slot generation reads from a booking: a reserved interval is enough. */
 type ReservedBooking = Pick<Booking, 'bookingDate' | 'startTime' | 'endTime' | 'durationMinutes' | 'status'>;
 
@@ -181,8 +171,7 @@ type ReservedBooking = Pick<Booking, 'bookingDate' | 'startTime' | 'endTime' | '
 export function generateKantorovichSlots(
   dateString: string,
   durationMinutes: number,
-  existingBookings: readonly ReservedBooking[],
-  options: SlotGenerationOptions = {}
+  existingBookings: readonly ReservedBooking[]
 ): FlightSlot[] {
   const config = getDayOperatingConfig(dateString);
   const reservedDuration = getReservedMinutesForFlight(durationMinutes);
@@ -283,17 +272,9 @@ export function generateKantorovichSlots(
     const gapBefore = startMin - prevBoundary;
     const gapAfter = nextBoundary - reservedEndMin;
     const gapOk = (gap: number, startMinutes: number) =>
-      options.minSellableGaps
-        ? gap === 0 || gap >= 45
-        : canTileIntervalZeroWaste(gap, config.isSaturday || startMinutes > 18 * 60, isPromoDay, startMinutes);
+      canTileIntervalZeroWaste(gap, config.isSaturday || startMinutes > 18 * 60, isPromoDay, startMinutes);
     const validBefore = gapOk(gapBefore, prevBoundary);
-    const tightWindowFlush =
-      Boolean(options.minSellableGaps) &&
-      gapBefore === 0 &&
-      gapAfter > 0 &&
-      gapAfter < 45 &&
-      (nextBoundary === config.closeMinutes || nextBoundary - prevBoundary < reservedDuration + 45);
-    const validAfter = tightWindowFlush || gapOk(gapAfter, reservedEndMin);
+    const validAfter = gapOk(gapAfter, reservedEndMin);
 
     if (!validBefore || !validAfter) {
       const badGap = !validBefore ? gapBefore : gapAfter;

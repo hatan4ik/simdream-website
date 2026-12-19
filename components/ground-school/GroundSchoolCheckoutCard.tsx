@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { CircleAlert, CreditCard, Lock } from 'lucide-react';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import { useBookingConsent } from '@/components/booking/hooks';
@@ -15,6 +15,7 @@ import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import type { Language } from '@/lib/i18n/languages';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
+import { useBfcacheReset } from '@/lib/ui/use-bfcache-reset';
 import type { GroundSchoolOfferingId } from '@/types';
 import { formatGroundSchoolTuition } from './format-tuition';
 import { GroundSchoolStudentFields, type GroundSchoolStudentValues } from './GroundSchoolStudentFields';
@@ -55,17 +56,11 @@ export function GroundSchoolCheckoutCard({
   const inFlightRef = useRef(false);
 
   // Reset pending/redirecting state when mobile browsers restore this page from bfcache after Back from Wix Checkout.
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        inFlightRef.current = false;
-        setIsSubmitting(false);
-        setIsRedirecting(false);
-      }
-    };
-    window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
-  }, []);
+  useBfcacheReset(() => {
+    inFlightRef.current = false;
+    setIsSubmitting(false);
+    setIsRedirecting(false);
+  });
 
   const { draft: customerDraft, updateCustomerDraft } = useCustomerContactSeed((contact) => {
     setForm((current) => ({

@@ -239,7 +239,7 @@ jobs:
           if [ -f staging-verification-summary.md ]; then
             cat staging-verification-summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Verify live Wix blog translations (all 39 groups x 7 languages)
+      - name: Verify live Wix blog translations (all groups x 7 languages)
         run: npm run wix:check-blog-languages
       - name: Run live staging purchase, coupon & gift-card suite (when requested)
         if: inputs.run_purchase_suite == true

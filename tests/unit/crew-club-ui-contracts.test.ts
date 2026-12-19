@@ -46,10 +46,11 @@ import {
 } from '@/components/crew-club/loyalty-account-parser';
 import { isValidEmail } from '@/components/crew-club/voucher-converter-helpers';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { formatGuestBenefitKindsList } from '@/lib/i18n/booking-scheduler-meta';
 import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import type { Language } from '@/lib/i18n/translations';
-import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
-import { formatGuestBenefitKinds, getGuestBenefitsCopy, GUEST_BENEFITS_COPY } from '@/lib/loyalty/guest-benefits-copy';
+import { DASHBOARD_VOUCHERS_COPY } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { GUEST_BENEFITS_COPY } from '@/lib/loyalty/guest-benefits-copy';
 import {
   CREW_RANKS,
   EXTRA_JUMPSEAT_ADDON_ID,
@@ -187,7 +188,7 @@ describe('Audit #12, #18 & Part 2: points-unit, date formatter, and guest loyalt
       expect(formatted).toContain('2026');
       if (lang === 'ar') expect(EASTERN_ARABIC_DIGITS.test(formatted)).toBe(false);
 
-      const copy = getGuestBenefitsCopy(lang);
+      const copy = GUEST_BENEFITS_COPY[lang];
       expect(copy.body).toContain('{kinds}');
       const strings = [
         copy.badge, copy.title, copy.body, copy.kinds.points, copy.kinds.vouchers,
@@ -200,12 +201,12 @@ describe('Audit #12, #18 & Part 2: points-unit, date formatter, and guest loyalt
         if (lang === 'ar') expect(EASTERN_ARABIC_DIGITS.test(v), `ar Eastern digits`).toBe(false);
         if (lang === 'he') expect([...v.matchAll(UNHYPHENATED_HEBREW_PREFIX_RE)], `he unhyphenated prefix: ${v}`).toEqual([]);
       }
-      const all = formatGuestBenefitKinds(['rank_perks', 'points', 'vouchers', 'points'], copy);
+      const all = formatGuestBenefitKindsList(['rank_perks', 'points', 'vouchers', 'points'], copy);
       expect(all).toContain(copy.kinds.points);
       expect(all).toContain(copy.kinds.vouchers);
       expect(all).toContain(copy.kinds.rank_perks);
-      expect(formatGuestBenefitKinds(['points'], copy)).toBe(copy.kinds.points);
-      expect(formatGuestBenefitKinds([], copy)).toBe('');
+      expect(formatGuestBenefitKindsList(['points'], copy)).toBe(copy.kinds.points);
+      expect(formatGuestBenefitKindsList([], copy)).toBe('');
     }
     expect(formatCrewDate('', 'en')).toBe('');
     expect(formatCrewDate(null, 'he')).toBe('');
@@ -323,11 +324,11 @@ describe('Crew Club Dashboard UI fixes', () => {
     expect(html).toContain('data-wingman-referral-card');
     expect(html).toContain(presentAttr);
     expect(html).not.toContain(absentAttr);
-    if (checkNotice) expect(html.replace(/<[^>]+>/g, '')).toContain(getDashboardVouchersCopy('en').referralUnavailableNotice);
+    if (checkNotice) expect(html.replace(/<[^>]+>/g, '')).toContain(DASHBOARD_VOUCHERS_COPY.en.referralUnavailableNotice);
   });
 
   it('(e) MemberVouchersTracker sorts active-first/newest-first, handles scope other, aria-labels, sender Bidi, and collapses >5 cards', () => {
-    const vCopy = getDashboardVouchersCopy('he');
+    const vCopy = DASHBOARD_VOUCHERS_COPY.he;
     const gc = (id: string, codeSuffix: string, balanceIls: number, createdAt: string, senderEmail?: string) => ({
       id, codeSuffix, initialValueIls: balanceIls || 200, balanceIls, disabled: false,
       recipientEmail: 'pilot@example.com', ...(senderEmail ? { senderEmail } : {}), createdAt,
@@ -391,7 +392,7 @@ describe('Crew Club Dashboard UI fixes', () => {
     expect(ledgerHtml).toContain('data-crew-club-ledger-toggle');
     expect(ledgerHtml).toContain('Show all (12)');
 
-    const vCopy = getDashboardVouchersCopy('en');
+    const vCopy = DASHBOARD_VOUCHERS_COPY.en;
     const convHtml = renderStatic(MemberVoucherConverter, {
       language: 'en', balanceIls: 400, rankId: 'first_officer', memberRankId: 'captain',
       copy: CREW_CLUB_MEMBER_COPY.en.dashboard, onBalanceUpdated: vi.fn(),
@@ -407,7 +408,7 @@ describe('Crew Club Dashboard UI fixes', () => {
     const h = getReactHookHarness();
     h.reset();
     h.active = true;
-    const vCopy = getDashboardVouchersCopy('en');
+    const vCopy = DASHBOARD_VOUCHERS_COPY.en;
 
     let resolveAuthHeaders!: (headers: HeadersInit) => void;
     const getAuthHeaders = vi.fn(() => new Promise<HeadersInit>((r) => { resolveAuthHeaders = r; }));
