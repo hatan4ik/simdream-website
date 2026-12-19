@@ -1,12 +1,12 @@
 import React from 'react';
 
 /**
- * Isolates mixed-direction aviation designations, brand marks, shekel figures, multipliers,
- * durations, percentages, and time ranges in `<bdi dir="ltr">` so RTL locales
+ * Isolates mixed-direction aviation designations, FAA citations, brand marks, currency figures,
+ * multipliers, durations, percentages, and time ranges in `<bdi dir="ltr">` so RTL locales
  * (`he`, `ar`) never invert punctuation or digits (AGENTS.md §2).
  */
 const LTR_TOKEN_PATTERN =
-  /(Boeing\s+737\s+MAX(?:-8)?|737\s+MAX(?:-8)?|Cold\s*&\s*Dark|X-Wind\/IFR|Raw\s+Data|World\s+Trios?|EL\s+AL|Arkia|Ryanair|Sim\s*Dream\s+Crew\s+Club|Sim\s*Dream|Crew\s+Club|Flight\s+Points|Flight\s+Tracks?|Flight\s+Deck|Wingman|Instagram|Facebook|TikTok|Google|GOOGLE|BRAVO15|60m→90m|\d+(?:\.\d+)?\s*★|\d+×\d+|\d{1,2}:\d{2}(?:\s*[–-]\s*\d{1,2}:\d{2})?|\b24\/7\b|₪[\d,]+\s*→\s*₪[\d,]+|₪[\d,]+(?:[–-]₪?[\d,]+)?(?:\s*\/\s*\w+)?|[+]?\d+(?:%?[–-]\d+)?%|\d+(?:\.\d+)?×|[+]?\d[\d,]*(?:\.\d+)?(?:m\+?|h)|\d[\d,]*(?:\.\d+)?[–-]\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\+|\b1:1\b|\bV1\b|\bILS\b|\bPRO\b|\bpts\b|\+\d[\d,]*(?:\.\d+)?\b|\b\d[\d,]*(?:\.\d+)?\b)/g;
+  /(Boeing\s+737\s+MAX(?:-8)?|737\s+MAX(?:-8)?|14\s+CFR(?:\s+Parts?)?\s+\d+(?:\.\d+)?|FAA-[A-Z0-9]+(?:-[A-Z0-9]+)*|Cold\s*&\s*Dark|X-Wind\/IFR|Raw\s+Data|World\s+Trios?|EL\s+AL|Arkia|Ryanair|Sim\s*Dream\s+Crew\s+Club|Sim\s*Dream|Crew\s+Club|Flight\s+Points|Flight\s+Tracks?|Flight\s+Deck|Wingman|Instagram|Facebook|TikTok|Google|GOOGLE|BRAVO15|60m→90m|\d+(?:\.\d+)?\s*★|\d+\s*×\s*\d+|\d{1,2}:\d{2}(?:\s*[–-]\s*\d{1,2}:\d{2})?|\b24\/7\b|₪[\d,]+\s*→\s*₪[\d,]+|₪[\d,]+(?:[–-]₪?[\d,]+)?(?:\s*\/\s*\w+)?|\$\d+(?:,\d+)*(?:[–-]\$?\d+(?:,\d+)*)?|[+]?\d+(?:%?[–-]\d+)?%|\d+(?:\.\d+)?×|[+]?\d[\d,]*(?:\.\d+)?(?:m\+?|h)|\d[\d,]*(?:\.\d+)?[–-]\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\+|\b1:1\b|\bV1\b|\bILS\b|\bPRO\b|\bpts\b|\+\d[\d,]*(?:\.\d+)?\b|\b\d[\d,]*(?:\.\d+)?\b)/g;
 
 export function BidiText({ text }: { text: string }) {
   const parts = text.split(LTR_TOKEN_PATTERN);

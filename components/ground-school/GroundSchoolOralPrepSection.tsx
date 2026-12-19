@@ -66,11 +66,13 @@ export function GroundSchoolOralPrepSection({
           <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
             <GraduationCap className="h-6 w-6 shrink-0 text-amber-400" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
-              <p className="text-sm font-bold text-white" dir="ltr">
-                {GROUND_SCHOOL_INSTRUCTOR.name}
+              <p className="text-sm font-bold text-white">
+                <bdi dir="ltr">{GROUND_SCHOOL_INSTRUCTOR.name}</bdi>
               </p>
-              <p className="font-mono text-xs font-semibold text-sky-400" dir="ltr">
-                {GROUND_SCHOOL_INSTRUCTOR.credentials} · {GROUND_SCHOOL_ORAL_PREP.acsCode}
+              <p className="font-mono text-xs font-semibold text-sky-400">
+                <bdi dir="ltr">
+                  {GROUND_SCHOOL_INSTRUCTOR.credentials} · {GROUND_SCHOOL_ORAL_PREP.acsCode}
+                </bdi>
               </p>
             </div>
           </div>
@@ -195,12 +197,15 @@ export function GroundSchoolOralPrepSection({
         </ol>
       </div>
 
-      <aside className="flex gap-3 rounded-2xl border border-slate-800 bg-slate-900/50 p-4 text-xs leading-6 text-slate-300">
+      <div
+        role="note"
+        className="flex gap-3 rounded-2xl border border-slate-800 bg-slate-900/50 p-4 text-xs leading-6 text-slate-300"
+      >
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
         <p>
           <BidiText text={copy.disclosureNote} />
         </p>
-      </aside>
+      </div>
     </section>
   );
 }

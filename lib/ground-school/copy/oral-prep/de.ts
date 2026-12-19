@@ -45,7 +45,7 @@ export const GROUND_SCHOOL_ORAL_PREP_DE: GroundSchoolOralPrepCopy = {
     },
     {
       title: `20 Jahre FAA-Ausbildung (${GROUND_SCHOOL_INSTRUCTOR.credentials})`,
-      description: `Arbeiten Sie 1:1 mit ${GROUND_SCHOOL_INSTRUCTOR.name} (${GROUND_SCHOOL_INSTRUCTOR.credentials}) — gezielt abgestimmt auf das Flughandbuch Ihres Schulflugzeugs (POH), Ihre geplante Überlandstrecke und Ihre individuellen Wissenslücken.`,
+      description: `Arbeiten Sie 1:1 mit ${GROUND_SCHOOL_INSTRUCTOR.name} (${GROUND_SCHOOL_INSTRUCTOR.credentials}) – gezielt abgestimmt auf das Flughandbuch Ihres Schulflugzeugs (POH), Ihre geplante Überlandstrecke und Ihre individuellen Wissenslücken.`,
     },
     {
       title: 'Sicheres Luftfahrt-Englisch vor Ihrem Flug in die USA',

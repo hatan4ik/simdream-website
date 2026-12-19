@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS, Zod, Wix Stores / Cart V2 / Forms V4 (via `wix_mcp` on SimDream-Staging), Vitest, Playwright + axe-core.
 
-**Spec:** [faa-ppl-oral-exam-prep-design.md](file:///Users/nathanels/.gemini/antigravity/brain/4a51778e-4bf9-4557-8233-ec6cef87cfbe/faa-ppl-oral-exam-prep-design.md) (committed to `docs/superpowers/specs/2026-12-19-faa-ppl-oral-exam-prep-design.md` on the feature branch).
+**Spec:** [2026-12-19-faa-ppl-oral-exam-prep-design.md](../specs/2026-12-19-faa-ppl-oral-exam-prep-design.md).
 
 ## Global Constraints
 
