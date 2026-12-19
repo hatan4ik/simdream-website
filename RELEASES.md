@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.97.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.3) — 2026-12-19
+
+#### Bug Fixes
+
+- **audit:** close Wave 19 17-role P0/P1 truth, consent, CBT scheduling, promo SPI & i18n findings (#815) (861b56a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.3).
+
 ### [v1.97.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.97.2) — 2026-12-19
 
 #### Bug Fixes
