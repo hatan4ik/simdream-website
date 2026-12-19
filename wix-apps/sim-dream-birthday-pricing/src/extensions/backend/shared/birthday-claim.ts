@@ -263,6 +263,7 @@ export interface VerifiedClaim {
   packageId: string;
   serviceId: string;
   flightDate: string;
+  startTime?: string;
   promoKind: PromotionKind;
   discountPercent: number;
   discountIls?: number;
@@ -327,35 +328,28 @@ export async function verifyClaimToken(
       : undefined;
 
   if (promoKind === 'birthday') {
-    if (parsed.c !== undefined || parsed.h !== undefined || parsed.u !== undefined) return null;
+    if (parsed.c !== undefined || parsed.h !== undefined || parsed.u !== undefined || parsed.t !== undefined) return null;
     if (typeof parsed.b !== 'string' || !/^\d{2}-\d{2}$/.test(parsed.b.trim())) return null;
     if (parsed.d !== undefined && parsed.d !== 10 && parsed.d !== 15) return null;
-    const discountPercent = parsed.d ?? 15;
     return {
-      packageId: parsed.p,
-      serviceId: parsed.s,
-      flightDate: parsed.f,
-      promoKind: 'birthday',
-      discountPercent,
-      ...(identityKeys ? { identityKeys } : {}),
+      packageId: parsed.p, serviceId: parsed.s, flightDate: parsed.f, promoKind: 'birthday',
+      discountPercent: parsed.d ?? 15, ...(identityKeys ? { identityKeys } : {}),
     };
   }
 
   // Option 1 Crew Club fixed-shekel or Burn Path #3 upgrade loyalty claim
-  if (typeof parsed.c !== 'number' || !Number.isInteger(parsed.c)) return null;
-  if (parsed.c < REDEEM_MIN_ILS || parsed.c > 5_000) return null;
+  if (typeof parsed.c !== 'number' || !Number.isInteger(parsed.c) || parsed.c < REDEEM_MIN_ILS || parsed.c > 5_000) return null;
   if (parsed.d !== undefined && parsed.d !== 0) return null;
+  if (parsed.t !== undefined && (typeof parsed.t !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(parsed.t.trim()))) return null;
   if (parsed.h !== undefined && (typeof parsed.h !== 'string' || parsed.h.trim().length === 0)) return null;
+  const startTime = typeof parsed.t === 'string' ? parsed.t.trim() : undefined;
   const holdId = typeof parsed.h === 'string' ? parsed.h.trim() : undefined;
   const upgradeId = isOffPeakUpgradeId(parsed.u) ? parsed.u : undefined;
   if (parsed.u !== undefined && !upgradeId) return null;
   return {
-    packageId: parsed.p,
-    serviceId: parsed.s,
-    flightDate: parsed.f,
-    promoKind: 'loyalty',
-    discountPercent: 0,
-    discountIls: parsed.c,
+    packageId: parsed.p, serviceId: parsed.s, flightDate: parsed.f, promoKind: 'loyalty',
+    discountPercent: 0, discountIls: parsed.c,
+    ...(startTime ? { startTime } : {}),
     ...(holdId ? { holdId } : {}),
     ...(upgradeId ? { upgradeId } : {}),
     ...(identityKeys ? { identityKeys } : {}),

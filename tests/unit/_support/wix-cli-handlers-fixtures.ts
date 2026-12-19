@@ -77,6 +77,7 @@ export async function mkLoyaltyClaim(input: {
   serviceId: string;
   discountIls: number;
   flightDate?: string;
+  startTime?: string;
   holdId?: string;
   upgradeId?: OffPeakUpgradeId;
   now?: Date;

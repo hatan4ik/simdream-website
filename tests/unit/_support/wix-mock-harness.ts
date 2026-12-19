@@ -238,8 +238,12 @@ export function createWixMockRouter(config: WixMockRouterConfig = {}): WixMockRo
     if (pathname.endsWith('/wix-data/v2/items/query')) {
       if (config.cmsQuery !== undefined) return resolveValue(config.cmsQuery, call);
       if (config.inMemoryCms) {
-        const filter = (call.body as { query?: { filter?: Record<string, { $eq?: unknown }> } })?.query?.filter ?? {};
-        return jsonResponse({ dataItems: cmsStore.filter((row) => Object.entries(filter).every(([k, c]) => row.data[k] === c.$eq)) });
+        const filter = (call.body as { query?: { filter?: Record<string, { $eq?: unknown; $in?: unknown[] }> } })?.query?.filter ?? {};
+        return jsonResponse({
+          dataItems: cmsStore.filter((row) =>
+            Object.entries(filter).every(([k, c]) => (Array.isArray(c.$in) ? c.$in.includes(row.data[k]) : row.data[k] === c.$eq))
+          ),
+        });
       }
       if (!config.fallback) return jsonResponse({ dataItems: [] });
     }

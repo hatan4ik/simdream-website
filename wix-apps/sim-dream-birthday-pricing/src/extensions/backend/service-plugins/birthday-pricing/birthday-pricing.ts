@@ -236,6 +236,9 @@ pricingProvider.provideHandlers({
     }
 
     if (claim.promoKind === 'loyalty') {
+      if (claim.startTime && claim.startTime !== slot.startTime) {
+        return { calculatedPrice: basePriceIls };
+      }
       if (claim.holdId && claimFieldId) {
         const activeBookings = await loadDayActiveBookings();
         const holdUsedByPeer = await isLoyaltyHoldUsedByPeerBooking({

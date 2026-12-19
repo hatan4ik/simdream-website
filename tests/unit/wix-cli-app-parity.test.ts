@@ -158,11 +158,11 @@ describe('Wix CLI Custom App — verifyClaimToken() & contact identity binding',
     expect(await verifyClaimToken(bday10, TEST_SECRET)).toMatchObject({ promoKind: 'birthday', discountPercent: 10 });
 
     const loyalty = await mkLoyaltyClaim({
-      packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, flightDate: '2026-12-20',
+      packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, flightDate: '2026-12-20', startTime: '10:00',
       discountIls: 160, holdId: 'hold-abc-123', upgradeId: 'offpeak_plus_30m',
     });
     expect(await verifyClaimToken(loyalty, TEST_SECRET)).toEqual({
-      packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, flightDate: '2026-12-20',
+      packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, flightDate: '2026-12-20', startTime: '10:00',
       promoKind: 'loyalty', discountPercent: 0, discountIls: 160, holdId: 'hold-abc-123', upgradeId: 'offpeak_plus_30m', identityKeys,
     });
 
@@ -200,6 +200,8 @@ describe('Wix CLI Custom App — verifyClaimToken() & contact identity binding',
       { ...base, b: '12-18', d: '15' },
       { ...base, b: '12-18', d: 25 },
       { ...base, b: '12-18', c: 100 },
+      { ...base, b: '12-18', t: '10:00' },
+      { ...base, k: 'loyalty', c: 100, t: '25:00' },
       { ...base, k: 'loyalty', c: 100, d: 15 },
       { ...base, k: 'loyalty', c: 100, d: '0' },
     ];

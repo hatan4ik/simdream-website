@@ -197,7 +197,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     console.error('Gift certificate boarding pass email failed', error instanceof Error ? error.name : 'unknown');
   }
 
-  if (isDirectToRecipient && senderEmail) {
+  if (isDirectToRecipient && recipientDelivered && senderEmail) {
     const receiptSubject = `Confirmed: Your ${input.durationMinutes}-Min SimDream Gift Certificate was sent to ${recipientName}`;
     const receiptText = [
       `Hi ${senderName},`,

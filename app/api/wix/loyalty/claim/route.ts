@@ -202,6 +202,7 @@ export function POST(request: Request) {
           packageId,
           serviceId,
           flightDate,
+          startTime,
           discountIls,
           holdId,
           ...(upgradeId ? { upgradeId } : {}),

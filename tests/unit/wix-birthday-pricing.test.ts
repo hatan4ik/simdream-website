@@ -357,5 +357,24 @@ describe('calculateWixBookingPrice integrated with unmocked offeredWixDepartureF
     ] as const) {
       await expect(priceBooking({ serviceId: CAPTAIN_60, startDate, token: tok, contact: PILOT_CONTACT, status }, { full: true, now: expiredAt })).resolves.toMatchObject(expected);
     }
+
+    // Loyalty claim startTime binding: 10:00 claim succeeds for 10:00 and falls back to full price for 12:00 on the same flightDate/packageId
+    const timedLoyaltyToken = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      startTime: '10:00',
+      discountIls: 200,
+      identityKeys: await pilotIdentityKeys(),
+      secret: SECRET,
+      now: NOW,
+    });
+    await expect(
+      priceBooking({ serviceId: CAPTAIN_60, startDate: '2026-11-15T08:00:00.000Z', token: timedLoyaltyToken, contact: PILOT_CONTACT }, { full: true })
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 490, discountApplied: true, discountIls: 200, promoKind: 'loyalty' });
+    await expect(
+      priceBooking({ serviceId: CAPTAIN_60, startDate: '2026-11-15T10:00:00.000Z', token: timedLoyaltyToken, contact: PILOT_CONTACT }, { full: true })
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 690, discountApplied: false, promoKind: 'loyalty' });
   });
 });

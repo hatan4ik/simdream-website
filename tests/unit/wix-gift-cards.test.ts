@@ -654,7 +654,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     }
     expect(seenDetCodes[0]).toBe(seenDetCodes[1]);
 
-    // 409 duplicate recovers existing couponId via /stores/v2/coupons/query; recipient fail -> retry stamps emailSent:1 -> 3rd skips SendGrid
+    // 409 duplicate recovers existing couponId via /stores/v2/coupons/query; recipient fail -> NO buyer confirmation, throws 503 after persisting ledger -> retry reuses coupon, sends both emails & stamps emailSent:1 -> 3rd skips SendGrid
     const mailSpy = stubSendgrid(true).mockRejectedValueOnce(new Error('SendGrid 503')).mockResolvedValue(undefined);
     let mintedCode = '';
     const recWix = createWixMockRouter({
@@ -670,21 +670,56 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       buyerNote: encodeGiftCertificateOrderNote({ packageId: 'pkg-discovery-30', designId: 'skyline', hidePrice: false, recipientName: 'Pilot', recipientEmail: 'PILOT@Example.COM', senderName: 'Buyer', senderEmail: 'BUYER@Example.COM' }),
       lineItems: [{ serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-discovery-30']!, quantity: 1, priceIls: 450 }],
     });
-    const firstRec = await fulfillGiftCertificateOrderPaid(recEvent, CERT_NOW);
-    expect(firstRec[0]).toMatchObject({ couponId: 'recovered-cpn-1', alreadyIssued: false, emailDelivered: true });
-    expect(mailSpy).toHaveBeenCalledTimes(2); // recipient threw, buyer receipt STILL tried!
-    expect(mailSpy.mock.calls[1]?.[0].to).toBe('buyer@example.com');
+    await expect(fulfillGiftCertificateOrderPaid(recEvent, CERT_NOW)).rejects.toMatchObject({ status: 503 });
+    expect(mailSpy).toHaveBeenCalledTimes(1); // recipient threw -> buyer confirmation receipt MUST NOT be sent
+    expect(mailSpy.mock.calls[0]?.[0].to).toBe('pilot@example.com');
     expect(recWix.cmsStore[0]?.data).toMatchObject({ customerEmail: 'pilot@example.com', referrerEmail: 'buyer@example.com' });
+    expect(String(recWix.cmsStore[0]?.data.notes)).toContain('couponId:recovered-cpn-1');
     expect(String(recWix.cmsStore[0]?.data.notes)).not.toContain('emailSent:1');
 
+    // Retry while SendGrid still fails MUST also throw 503 without re-minting coupon
+    mailSpy.mockRejectedValueOnce(new Error('SendGrid still 503'));
+    await expect(fulfillGiftCertificateOrderPaid(recEvent, new Date('2026-12-17T00:02:00Z'))).rejects.toMatchObject({ status: 503 });
+    expect(recWix.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(1); // reused existing coupon
+
+    // Retry when SendGrid recovers -> sends recipient Boarding Pass + buyer confirmation and stamps emailSent:1 preserving couponId
     const secondRec = await fulfillGiftCertificateOrderPaid(recEvent, new Date('2026-12-17T00:05:00Z'));
     expect(secondRec[0]).toMatchObject({ couponId: 'recovered-cpn-1', alreadyIssued: true, emailDelivered: true });
+    expect(recWix.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(1);
+    expect(mailSpy).toHaveBeenCalledTimes(4); // 1 fail + 1 retry fail + recipient + buyer receipt
+    expect(mailSpy.mock.calls[2]?.[0].to).toBe('pilot@example.com');
+    expect(mailSpy.mock.calls[3]?.[0].to).toBe('buyer@example.com');
     const retryNotes = String(recWix.cmsStore[0]?.data.notes);
     expect(retryNotes).toContain('emailSent:1');
     expect(retryNotes.split('couponId:recovered-cpn-1')).toHaveLength(2);
     const callsBeforeThird = mailSpy.mock.calls.length;
     expect((await fulfillGiftCertificateOrderPaid(recEvent, new Date('2026-12-17T00:10:00Z')))[0]).toMatchObject({ alreadyIssued: true, emailDelivered: false });
     expect(mailSpy.mock.calls.length).toBe(callsBeforeThird);
+
+    // Fix #2 regression: transient 500 on POST /wix-data/v2/items/query right before emailSent:1 save MUST still retain couponId + pkg + dur + expiresAt + emailSent:1
+    const warnSpyFix2 = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    stubSendgrid(true);
+    let saveCalls = 0;
+    let savedNotesAfterEmail = '';
+    createWixMockRouter({
+      couponsCreate: { id: 'cpn-keep-notes-1' },
+      cmsQuery: () => (saveCalls >= 1 ? jsonResponse({ error: 'transient query 500' }, 500) : jsonResponse({ dataItems: [] })),
+      cmsSave: (c) => {
+        saveCalls += 1;
+        const data = (c.body as { dataItem: { data: Record<string, unknown> } }).dataItem.data;
+        if (saveCalls === 2) savedNotesAfterEmail = String(data.notes ?? '');
+        return { dataItem: { id: 'giftcert_ord-keep-notes_0_0', data } };
+      },
+    });
+    const keepNotesRes = await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-keep-notes' }), CERT_NOW);
+    expect(keepNotesRes[0]).toMatchObject({ couponId: 'cpn-keep-notes-1', emailDelivered: true });
+    expect(saveCalls).toBe(2);
+    expect(savedNotesAfterEmail).toContain('couponId:cpn-keep-notes-1');
+    expect(savedNotesAfterEmail).toContain('pkg:pkg-captain-60');
+    expect(savedNotesAfterEmail).toContain('dur:60');
+    expect(savedNotesAfterEmail).toContain('expiresAt:');
+    expect(savedNotesAfterEmail).toContain('emailSent:1');
+    warnSpyFix2.mockRestore();
 
     // Delayed order_paid against existing REVERSED or REDEEMED rows (even without emailSent:1) sends 0 emails & preserves status
     for (const terminalStatus of ['REVERSED', 'REDEEMED'] as const) {

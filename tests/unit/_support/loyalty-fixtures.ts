@@ -55,6 +55,7 @@ export async function mkLoyaltyClaim(opts: {
   packageId?: string;
   serviceId?: string;
   flightDate?: string;
+  startTime?: string;
   upgradeId?: 'extra_jumpseat' | 'offpeak_plus_30m' | 'offpeak_module';
   identityKeys?: string[];
   secret?: string;
@@ -66,6 +67,7 @@ export async function mkLoyaltyClaim(opts: {
     packageId: opts.packageId ?? 'pkg-captain-60',
     serviceId: opts.serviceId ?? LOYALTY_CAPTAIN_60_SERVICE_ID,
     flightDate: opts.flightDate ?? '2026-11-20',
+    ...(opts.startTime ? { startTime: opts.startTime } : {}),
     discountIls: opts.discountIls ?? 150,
     ...(opts.holdId ? { holdId: opts.holdId } : {}),
     ...(opts.upgradeId ? { upgradeId: opts.upgradeId } : {}),
@@ -314,6 +316,7 @@ export function mountWingmanSettlement(overrides: WixMockRouterConfig = {}, env?
   let gcIdx = 0;
   return createWixMockRouter({
     giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+    giftCardsGet: [],
     couponsQuery: { coupons: [{ id: 'cpn-used-1', numberOfUsages: 1 }], totalResults: 1 },
     ordersSearch: { orders: [], metadata: { hasNext: false } },
     loyaltyAccount: null,
