@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.97.0](https://github.com/hatan4ik/simdream-website/compare/v1.96.1...v1.97.0) (2026-12-19)
+
+
+### Features
+
+* **ops:** harden production cutover deploy workflows and verification guards ([#809](https://github.com/hatan4ik/simdream-website/issues/809)) ([cdffbc2](https://github.com/hatan4ik/simdream-website/commit/cdffbc285ad62edb25dcd68468f0cae93e1fe4fc))
+
 ## [1.96.1](https://github.com/hatan4ik/simdream-website/compare/v1.96.0...v1.96.1) (2026-12-19)
 
 
