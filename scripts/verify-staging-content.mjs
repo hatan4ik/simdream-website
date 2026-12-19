@@ -18,9 +18,9 @@
  *
  *   npm run test:staging:content:docker -- --only=cookie,article --article=does-autopilot-land-alone
  *
- * Target: the Wix staging site only (https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com); there is no
- * override, and production, localhost or any other host is refused. Requests are paced (staging answers HTTP 429
- * when pushed) and the run stops at the first 429.
+ * Target: defaults to staging (`STAGING_ORIGIN`); production (`simdream.co.il` / `www.simdream.co.il`)
+ * requires `STAGING_BASE_URL` + `ALLOW_PROD_VERIFY=1` (or `--allow-prod`), and all other hosts are refused.
+ * Requests are paced (staging answers HTTP 429 when pushed) and the run stops at the first 429.
  */
 import { writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -310,17 +310,19 @@ function formatSummaryMarkdown(base, expectedVersion) {
 }
 
 async function main() {
-  const base = assertStagingUrl(DEFAULT_BASE_URL);
   const { values } = parseArgs({
     args: process.argv.slice(2),
     options: {
       'expect-version': { type: 'string' },
       'summary-file': { type: 'string' },
+      'allow-prod': { type: 'boolean', default: false },
       only: { type: 'string' },
       article: { type: 'string' },
     },
     strict: true,
   });
+  const allowProd = values['allow-prod'] || process.env.ALLOW_PROD_VERIFY === '1';
+  const base = assertStagingUrl(process.env.STAGING_BASE_URL || DEFAULT_BASE_URL, { allowProd });
   const expectedVersion = values['expect-version'];
   const summaryFile = values['summary-file'];
   const defaultGroups = [
