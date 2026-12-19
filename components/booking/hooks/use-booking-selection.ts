@@ -61,6 +61,7 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
 
   useEffect(() => {
     if (lastAppliedPackageSlugRef.current === requestedPackageSlug) return;
+    const previousSlug = lastAppliedPackageSlugRef.current;
     lastAppliedPackageSlugRef.current = requestedPackageSlug;
     if (requestedPackageSlug) {
       const pkgSlug = resolvePackageSlug(requestedPackageSlug);
@@ -68,8 +69,10 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
       if (matched) {
         setSelectedPackage(matched);
       }
+    } else if (previousSlug !== null) {
+      setSelectedPackage(initialPackage);
     }
-  }, [requestedPackageSlug, localizedPackages]);
+  }, [requestedPackageSlug, localizedPackages, initialPackage]);
 
   const activePackage =
     localizedPackages.find((p) => p.id === selectedPackage.id) || selectedPackage;

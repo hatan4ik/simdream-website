@@ -40,6 +40,15 @@ export function POST(request: Request) {
           : NextResponse.json({ error: 'Wingman referrals are temporarily unavailable.' }, { status: 503, headers: PRIVATE_NO_STORE }),
       schema: claimReferralSchema,
       invalidBodyMessage: 'Provide a valid Wingman referral code, email address, and phone number.',
+      rejectHoneypot: true,
+      extraRules: (data) => [
+        {
+          scope: 'wix-loyalty-referral-code',
+          subject: data.referralCode.trim().toLowerCase(),
+          limit: 15,
+          windowSeconds: 86_400,
+        },
+      ],
     },
     async ({ data, json }) => {
       const secret = getWixLoyaltyReferralSecret();

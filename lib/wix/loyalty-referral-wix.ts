@@ -5,7 +5,7 @@ import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WINGMAN_REFERRAL_MIN_DURATION_MINUTES } from '@/lib/loyalty/loyalty-rules';
-import { queryWixExtendedBookings } from './bookings-reader';
+import { queryWixExtendedBookings, WixBookingsReaderError } from './bookings-reader';
 import { packageIdForWixService } from './catalog';
 import { fetchManagedWixApi, fetchManagedWixJson } from './managed-app-auth';
 import { paginateWixCursor, paginateWixOffset } from './pagination';
@@ -184,7 +184,8 @@ export function extractReferralBookingLookupId(item: WixReferralOrder['lineItems
 }
 
 export async function resolveReferralOrderBookings(
-  orders: readonly WixReferralOrder[]
+  orders: readonly WixReferralOrder[],
+  options?: { deadlineAtMs?: number }
 ): Promise<Map<string, ResolvedReferralBooking>> {
   const unresolved = new Set<string>();
   for (const order of orders) {
@@ -198,8 +199,11 @@ export async function resolveReferralOrderBookings(
   if (ids.length === 0) return resolved;
 
   for (let i = 0; i < ids.length; i += 100) {
+    if (options?.deadlineAtMs !== undefined && options.deadlineAtMs - Date.now() <= 0) {
+      throw new WixBookingsReaderError('Wix Bookings Reader batch query exceeded the total read deadline.', 504);
+    }
     const chunk = ids.slice(i, i + 100);
-    const { extendedBookings } = await queryWixExtendedBookings({ 'booking.id': { $in: chunk } }, 100, 1);
+    const { extendedBookings } = await queryWixExtendedBookings({ 'booking.id': { $in: chunk } }, 100, 1, options?.deadlineAtMs !== undefined ? { deadlineAtMs: options.deadlineAtMs } : undefined);
     for (const raw of extendedBookings) {
       const parsed = extendedBookingWithOrderSchema.safeParse(raw);
       const b = parsed.success ? parsed.data.booking : undefined;

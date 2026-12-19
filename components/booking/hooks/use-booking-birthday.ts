@@ -25,6 +25,8 @@ interface UseBookingBirthdayArgs {
   /** Native pricing applies only to the supported one-service Wix checkout. */
   canUseWixNativeCheckout?: boolean;
   isWixSubscriptionRedemption: boolean;
+  /** Auto-suppresses the birthday discount (e.g. active `SDGC-*` Flight Gift Certificate) while keeping age 10+ validation. */
+  suppressDiscount?: boolean;
 }
 
 /**
@@ -41,6 +43,7 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
     wixAuthoritative,
     canUseWixNativeCheckout = false,
     isWixSubscriptionRedemption,
+    suppressDiscount = false,
   } = args;
   const { birthday: copy } = useBookingSchedulerCopy();
   const { draft: customerDraft, updateCustomerDraft } = useCustomerDraft();
@@ -61,6 +64,7 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
   );
   const [blurred, setBlurred] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [birthdayOptOut, setBirthdayOptOut] = useState(false);
   const serverBirthdayPricingEnabled = useServerBirthdayPricingEnabled();
   const [fetchedBirthdayPricingEnabled, setFetchedBirthdayPricingEnabled] = useState(false);
 
@@ -109,9 +113,15 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
     wixBirthdayPricingProviderEnabled: canUseWixNativeCheckout && wixBirthdayPricingProviderEnabled,
     isWixSubscriptionRedemption,
   });
-  const state = useMemo(
+  const rawState = useMemo(
     () => evaluateBirthdayField({ value, packageId, flightDate, subtotalIls, mode }),
     [value, packageId, flightDate, subtotalIls, mode]
+  );
+  const suppressedByGiftCert = rawState.applied && suppressDiscount;
+  const discountSuppressed = rawState.applied && (suppressDiscount || birthdayOptOut);
+  const state = useMemo(
+    () => (discountSuppressed ? { ...rawState, applied: false, discountIls: 0, percent: 0 } : rawState),
+    [rawState, discountSuppressed]
   );
   const bounds = useMemo(() => birthdayDateBounds(flightDate), [flightDate]);
 
@@ -155,7 +165,10 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
     onBlur: () => setBlurred(true),
     mode,
     state,
-    statusKind: birthdayStatusKind(state),
+    statusKind: discountSuppressed ? ('opted_out' as const) : birthdayStatusKind(state),
+    birthdayOptOut,
+    setBirthdayOptOut,
+    suppressedByGiftCert,
     bounds,
     /** Whole shekels taken off in the preview: 0 unless the active checkout can apply the offer. */
     discountIls: state.applied ? state.discountIls : 0,

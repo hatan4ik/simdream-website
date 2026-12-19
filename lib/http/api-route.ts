@@ -6,7 +6,8 @@ import { requireVerifiedMember, type AuthenticatedUser } from '@/lib/auth/reques
 import { isProduction } from '@/lib/config/server-env';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { isHoneypotFilled } from '@/lib/security/honeypot';
-import { throttleRequest, type ThrottleScope } from '@/lib/security/throttle';
+import type { RateLimitRule } from '@/lib/security/rate-limit';
+import { throttleRequest, throttleRules, type ThrottleScope } from '@/lib/security/throttle';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { isSendgridConfiguredNow } from '@/lib/sendgrid-transport';
 import { validationError } from '@/lib/validation';
@@ -81,6 +82,10 @@ interface PrivateJsonPostBaseOptions<T> {
   invalidBodyMessage: string;
   /** Optional readiness/feature-flag check executed after auth and before body parsing. */
   checkReady?: () => NextResponse | null;
+  /** When true, rejects payloads with a filled decoy honeypot field (`follow_up_note`) with HTTP 400. */
+  rejectHoneypot?: boolean;
+  /** Optional subject-keyed rate-limit rules evaluated after schema validation (e.g. per-code or per-target). */
+  extraRules?: (data: T) => readonly RateLimitRule[];
 }
 
 interface PrivateJsonPostAuthMessages {
@@ -141,8 +146,23 @@ export async function withPrivateJsonPost<T>(
     return body.response;
   }
 
+  if (options.rejectHoneypot && isHoneypotFilled(body.body)) {
+    return json({ error: options.invalidBodyMessage }, 400);
+  }
+
   const parsed = options.schema.safeParse(body.body);
   if (!parsed.success) return json({ error: options.invalidBodyMessage }, 400);
+
+  if (options.extraRules) {
+    const extra = options.extraRules(parsed.data);
+    if (extra.length > 0) {
+      const extraLimited = await throttleRules(extra, {
+        tooManyMessage: options.tooManyMessage,
+        headers: PRIVATE_NO_STORE,
+      });
+      if (extraLimited) return extraLimited;
+    }
+  }
 
   return handler({ data: parsed.data, user: user as AuthenticatedUser, json });
 }

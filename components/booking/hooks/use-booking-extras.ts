@@ -46,6 +46,8 @@ interface UseBookingExtrasArgs {
   pilotEmail?: string;
   /** Pilot mobile phone entered during guest checkout for silent Crew Club benefit detection. */
   pilotPhone?: string;
+  /** Auto-suppresses the birthday discount when a prepaid `SDGC-*` Flight Gift Certificate is active. */
+  suppressBirthdayDiscount?: boolean;
 }
 
 /**
@@ -67,6 +69,7 @@ export function useBookingExtras(args: UseBookingExtrasArgs) {
   const birthday = useBookingBirthday({
     ...args,
     subtotalIls: tierPriceIls,
+    suppressDiscount: args.suppressBirthdayDiscount,
   });
   const loyalty = useBookingLoyalty({
     packageId: args.packageId,

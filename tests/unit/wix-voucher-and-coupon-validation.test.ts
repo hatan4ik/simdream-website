@@ -550,5 +550,39 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
         { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
       )
     ).toEqual({ violations: [] });
+
+    // #17c / #804: multi-booking duplicate-hold check MUST fail closed when claimSecret is missing or token signature is invalid
+    warnSpy.mockClear();
+    const missingSecretDup = await evaluateBirthdayCouponViolationsWithBookings(
+      {
+        validationInfo: {
+          lineItems: [
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_1 }, additionalFields: [{ id: CLAIM_FIELD_ID, value: loyHoldA }] },
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_2 }, additionalFields: [{ id: CLAIM_FIELD_ID, value: loyHoldB }] },
+          ],
+          appliedDiscounts: [],
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID }
+    );
+    expect(missingSecretDup.violations).toHaveLength(1);
+    expect(missingSecretDup.violations[0]?.severity).toBe('ERROR');
+
+    const invalidSigDup = await evaluateBirthdayCouponViolationsWithBookings(
+      {
+        validationInfo: {
+          lineItems: [
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_1 }, additionalFields: [{ id: CLAIM_FIELD_ID, value: loyHoldA }] },
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: DUP_BK_2 }, additionalFields: [{ id: CLAIM_FIELD_ID, value: 'tampered.invalid.token' }] },
+          ],
+          appliedDiscounts: [],
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(invalidSigDup.violations).toHaveLength(1);
+    expect(invalidSigDup.violations[0]?.severity).toBe('ERROR');
+    expect(BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION).toContain('Crew Club, Daytime Promo, and Birthday discounts cannot be combined with promo coupons.');
+    expect(warnSpy).toHaveBeenCalled();
   });
 });

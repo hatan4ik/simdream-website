@@ -124,7 +124,7 @@ interface ThrottleResponseOptions {
 }
 
 /** Consumes one or more rules and returns a 429/503 `NextResponse`, or `null` when allowed. */
-async function throttleRules(
+export async function throttleRules(
   rules: readonly RateLimitRule[],
   options: ThrottleResponseOptions = {}
 ): Promise<NextResponse | null> {

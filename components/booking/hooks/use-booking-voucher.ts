@@ -54,8 +54,13 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
   } = args;
 
   const loyaltyBlockedMessage = useNamespaceCopy('crew-club-member', 'he', CREW_CLUB_MEMBER_COPY_HE).booking.blockedByOtherOffer;
-  const couponBlockedByOffer = birthdayDiscountApplied || loyaltyDiscountApplied;
-  const couponBlockedMessage = birthdayDiscountApplied ? copy.wixBirthdayCouponNotCombinable : loyaltyBlockedMessage;
+  const isPromo45Package = activePackageId === 'pkg-promo-45';
+  const couponBlockedByOffer = birthdayDiscountApplied || loyaltyDiscountApplied || isPromo45Package;
+  const couponBlockedMessage = birthdayDiscountApplied
+    ? copy.wixBirthdayCouponNotCombinable
+    : loyaltyDiscountApplied
+      ? loyaltyBlockedMessage
+      : copy.wixCouponNotEligible;
 
   const trimmedInitialCode = initialVoucherCode.trim();
   const [voucherCode, setVoucherCodeState] = useState<string>(initialVoucherCode);
@@ -77,7 +82,9 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     lastInitialCodeRef.current = trimmedInitialCode;
     if (!trimmedInitialCode || isWixSubscriptionRedemption) return;
     setMismatchPackageId(null);
-    if (couponBlockedByOffer) {
+    const preserveIncomingGiftCert =
+      birthdayDiscountApplied && !loyaltyDiscountApplied && !isPromo45Package && isGiftCertificateCode(trimmedInitialCode);
+    if (couponBlockedByOffer && !preserveIncomingGiftCert) {
       setPreservedCouponCode(null);
       setVoucherCodeState('');
       setVoucherError(couponBlockedMessage);
@@ -93,7 +100,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     setVoucherCodeState(trimmedInitialCode);
     setPreservedCouponCode(trimmedInitialCode);
     setVoucherError('');
-  }, [trimmedInitialCode, couponBlockedByOffer, couponBlockedMessage, isWixSubscriptionRedemption, activeDraft?.couponId, activeDraft?.couponCode, draft?.couponId, setDraft]);
+  }, [trimmedInitialCode, couponBlockedByOffer, birthdayDiscountApplied, loyaltyDiscountApplied, isPromo45Package, couponBlockedMessage, isWixSubscriptionRedemption, activeDraft?.couponId, activeDraft?.couponCode, draft?.couponId, setDraft]);
 
   const setVoucherCode = (next: string) => {
     setVoucherCodeState(next);
@@ -113,18 +120,27 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     setWixCheckoutCodeKind('coupon');
   }, [isWixSubscriptionRedemption]);
 
-  // Never leave a coupon applied, preserved, or selected once a birthday or Crew Club offer applies.
+  // Never leave a coupon applied, preserved, or selected once a birthday, Crew Club, or Daytime Promo offer applies.
+  // Keep prepaid `SDGC-*` Flight Gift Certificate codes intact when a birthday DOB is entered so the
+  // booking flow can auto-suppress the birthday discount without wiping the customer's certificate code.
   useEffect(() => {
     if (!canUseWixNativeCheckout || !couponBlockedByOffer) return;
+    const preserveGiftCertOverBirthday =
+      birthdayDiscountApplied && !loyaltyDiscountApplied && !isPromo45Package && isGiftCertificateCode(voucherCode);
     const hadCoupon =
-      Boolean(voucherCode.trim()) || Boolean(activeDraft?.couponId) || Boolean(draft?.couponId) || Boolean(preservedCouponCode);
+      (!preserveGiftCertOverBirthday && wixCheckoutCodeKind === 'coupon' && Boolean(voucherCode.trim())) ||
+      Boolean(activeDraft?.couponId) ||
+      Boolean(draft?.couponId) ||
+      (!preserveGiftCertOverBirthday && Boolean(preservedCouponCode));
     if (wixCheckoutCodeKind !== 'coupon' && !hadCoupon) return;
-    setPreservedCouponCode(null);
+    if (!preserveGiftCertOverBirthday) {
+      setPreservedCouponCode(null);
+      setVoucherCodeState('');
+    }
     setWixCheckoutCodeKind('gift-card');
-    setVoucherCodeState('');
     setVoucherSuccess('');
     if (hadCoupon) setVoucherError(couponBlockedMessage);
-  }, [canUseWixNativeCheckout, couponBlockedByOffer, wixCheckoutCodeKind, voucherCode, activeDraft?.couponId, draft?.couponId, preservedCouponCode, couponBlockedMessage]);
+  }, [canUseWixNativeCheckout, couponBlockedByOffer, birthdayDiscountApplied, loyaltyDiscountApplied, isPromo45Package, wixCheckoutCodeKind, voucherCode, activeDraft?.couponId, draft?.couponId, preservedCouponCode, couponBlockedMessage]);
 
   // A changed flight, departure or pilot detail invalidates the Wix cart. Restore any previously
   // applied promo coupon (unless blocked by a Birthday/Crew Club offer) so editing Date of Birth,

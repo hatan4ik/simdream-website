@@ -158,7 +158,7 @@ function evaluateDate(inputs: BirthdayFieldInputs): Omit<BirthdayFieldState, 'pr
  * Wix-hosted checkout without the pricing provider the notice is always shown (nothing appears or disappears with the date), and for a
  * flight-track redemption the field's own hint already says the date is not stored.
  */
-export type BirthdayStatusKind = 'none' | 'banner' | 'not_eligible' | 'not_applicable' | 'wix_notice' | 'promo_picked';
+export type BirthdayStatusKind = 'none' | 'banner' | 'opted_out' | 'not_eligible' | 'not_applicable' | 'wix_notice' | 'promo_picked';
 
 export function birthdayStatusKind(state: BirthdayFieldState): BirthdayStatusKind {
   if (state.mode === 'subscription') return 'none';

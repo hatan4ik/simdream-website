@@ -23,7 +23,7 @@ import {
 import { sendGiftCertificateBoardingPassEmails } from './gift-certificate-email';
 import type { WixOrderWebhookEvent } from './loyalty-webhooks';
 import { getManagedWixAppCredentials, WixUpstreamError } from './managed-app-auth';
-import { queryPromoLedgerItems, upsertPromoLedgerEntry } from './promo-traceability-ledger';
+import { insertPromoLedgerEntry, queryPromoLedgerItems, upsertPromoLedgerEntry } from './promo-traceability-ledger';
 
 export {
   encodeGiftCertificateOrderNote,
@@ -35,7 +35,17 @@ export {
 };
 
 const GIFT_CERT_LEDGER_QUERY_LIMIT = 100;
+const MAX_GIFT_CERT_QUANTITY_PER_LINE = 100;
+const EMAIL_CLAIM_RETRY_COOLDOWN_MS = 60_000;
 const VALID_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function shouldRetryExistingBoardingPassEmail(existingNotes: string, nowMs: number): boolean {
+  if (parseLedgerNoteTag(existingNotes, 'emailSent') === '1') return false;
+  const claimedAtRaw = parseLedgerNoteTag(existingNotes, 'emailClaimedAt');
+  const claimedAtMs = claimedAtRaw ? Number(claimedAtRaw) : NaN;
+  if (Number.isFinite(claimedAtMs) && nowMs - claimedAtMs <= EMAIL_CLAIM_RETRY_COOLDOWN_MS) return false;
+  return true;
+}
 
 function parseSafeEmail(raw?: string): string | undefined {
   const normalized = raw?.trim().toLowerCase();
@@ -70,9 +80,18 @@ export async function fulfillGiftCertificateOrderPaid(
     if (!rawId) return;
     const matchedPkgId = giftCertificatePackageIdForWixProduct(rawId);
     if (matchedPkgId) {
+      const rawQuantity = Math.round(item.quantity || 1);
+      if (rawQuantity > MAX_GIFT_CERT_QUANTITY_PER_LINE) {
+        console.error('[gift-cert] Line item quantity exceeded cap', {
+          orderId: event.orderId,
+          lineIdx,
+          rawQuantity,
+          cap: MAX_GIFT_CERT_QUANTITY_PER_LINE,
+        });
+      }
       certItems.push({
         packageId: matchedPkgId as GiftCertificatePackageId,
-        quantity: Math.max(1, Math.min(10, Math.round(item.quantity || 1))),
+        quantity: Math.max(1, Math.min(MAX_GIFT_CERT_QUANTITY_PER_LINE, rawQuantity)),
         lineIdx,
       });
     }
@@ -90,7 +109,7 @@ export async function fulfillGiftCertificateOrderPaid(
 
   const recipientName = meta?.recipientName || event.customerName || 'Captain';
   const recipientEmail = parseSafeEmail(meta?.recipientEmail);
-  const senderName = meta?.senderName || event.customerName || 'Sim Dream Guest';
+  const senderName = meta?.senderName || event.customerName || 'SimDream Guest';
   const senderEmail = parseSafeEmail(event.customerEmail) ?? parseSafeEmail(meta?.senderEmail);
   const targetEmail = recipientEmail || senderEmail;
   const isDirectToRecipient = Boolean(recipientEmail) && recipientEmail !== senderEmail;
@@ -123,6 +142,52 @@ export async function fulfillGiftCertificateOrderPaid(
       language: meta?.language,
     });
 
+  const handleExistingUnit = async (
+    existing: { id: string; data: Record<string, unknown> },
+    deterministicId: string,
+    packageId: GiftCertificatePackageId,
+    pkg: NonNullable<ReturnType<typeof giftCertificatePackageById>>
+  ): Promise<IssuedGiftCertificateSummary> => {
+    const existingStatus = String(existing.data.status ?? '').toUpperCase();
+    const existingCode = String(existing.data.code ?? '').trim();
+    const existingNotes = String(existing.data.notes ?? '');
+    const existingCouponId = parseLedgerNoteTag(existingNotes, 'couponId') ?? '';
+    const existingExpiresAt = parseLedgerNoteTag(existingNotes, 'expiresAt') ?? '';
+    let emailDelivered = false;
+    if (existingStatus === 'ISSUED' && existingCode && shouldRetryExistingBoardingPassEmail(existingNotes, nowMs)) {
+      const emailResult = await dispatchBoardingPass(existingCode, packageId, pkg, existingExpiresAt);
+      emailDelivered = isDirectToRecipient ? emailResult.recipientDelivered : emailResult.senderDelivered;
+      if (emailDelivered) {
+        const stamped = await upsertPromoLedgerEntry({
+          existingItem: existing,
+          deterministicId,
+          code: existingCode,
+          instrumentKind: 'GIFT_CERTIFICATE',
+          status: 'ISSUED',
+          orderId: event.orderId,
+          notes: 'emailSent:1',
+        });
+        if (!stamped) {
+          console.warn('[gift-cert] Failed to record emailSent:1 on ledger entry', {
+            orderId: event.orderId,
+            deterministicId,
+          });
+        }
+      } else if (targetEmail && isSendgridConfiguredNow()) {
+        anyBoardingPassEmailFailed = true;
+      }
+    }
+    return {
+      orderId: event.orderId,
+      packageId,
+      couponId: existingCouponId,
+      code: existingCode,
+      expiresAtIso: existingExpiresAt,
+      alreadyIssued: true,
+      emailDelivered,
+    };
+  };
+
   for (const { packageId, quantity, lineIdx } of certItems) {
     const pkg = giftCertificatePackageById(packageId);
     const wixServiceId = wixServiceIdFor(packageId);
@@ -132,38 +197,7 @@ export async function fulfillGiftCertificateOrderPaid(
       const deterministicId = `giftcert_${event.orderId}_${lineIdx}_${unitIdx}`;
       const existing = existingById.get(deterministicId);
       if (existing) {
-        const existingStatus = String(existing.data.status ?? '').toUpperCase();
-        const existingCode = String(existing.data.code ?? '').trim();
-        const existingNotes = String(existing.data.notes ?? '');
-        const existingCouponId = parseLedgerNoteTag(existingNotes, 'couponId') ?? '';
-        const existingExpiresAt = parseLedgerNoteTag(existingNotes, 'expiresAt') ?? '';
-        let emailDelivered = false;
-        if (existingStatus === 'ISSUED' && existingCode && parseLedgerNoteTag(existingNotes, 'emailSent') !== '1') {
-          const emailResult = await dispatchBoardingPass(existingCode, packageId, pkg, existingExpiresAt);
-          emailDelivered = isDirectToRecipient ? emailResult.recipientDelivered : emailResult.senderDelivered;
-          if (emailDelivered) {
-            await upsertPromoLedgerEntry({
-              existingItem: existing,
-              deterministicId,
-              code: existingCode,
-              instrumentKind: 'GIFT_CERTIFICATE',
-              status: 'ISSUED',
-              orderId: event.orderId,
-              notes: 'emailSent:1',
-            });
-          } else if (targetEmail && isSendgridConfiguredNow()) {
-            anyBoardingPassEmailFailed = true;
-          }
-        }
-        issued.push({
-          orderId: event.orderId,
-          packageId,
-          couponId: existingCouponId,
-          code: existingCode,
-          expiresAtIso: existingExpiresAt,
-          alreadyIssued: true,
-          emailDelivered,
-        });
+        issued.push(await handleExistingUnit(existing, deterministicId, packageId, pkg));
         continue;
       }
 
@@ -185,6 +219,7 @@ export async function fulfillGiftCertificateOrderPaid(
         `design:${meta?.designId ?? 'skyline'}`,
         `hide:${meta?.hidePrice ? '1' : '0'}`,
         `expiresAt:${minted.expiresAtIso}`,
+        `emailClaimedAt:${nowMs}`,
       ].join(';');
 
       const ledgerPayload = {
@@ -203,15 +238,35 @@ export async function fulfillGiftCertificateOrderPaid(
         claimedAt: now.toISOString(),
         notes,
       };
-      const saved = await upsertPromoLedgerEntry(ledgerPayload);
-      if (!saved) {
+      const insertOutcome = await insertPromoLedgerEntry(ledgerPayload);
+      if (insertOutcome === 'failed') {
         throw new WixUpstreamError('Failed to persist Gift Certificate ledger entry.', 503);
+      }
+      if (insertOutcome === 'conflict') {
+        const refreshedRows = await queryPromoLedgerItems(
+          { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
+          GIFT_CERT_LEDGER_QUERY_LIMIT,
+          { strict: true }
+        );
+        const racedExisting = refreshedRows.find((row) => row.id === deterministicId);
+        if (!racedExisting) {
+          throw new WixUpstreamError('Failed to reload conflicting Gift Certificate ledger entry.', 503);
+        }
+        existingById.set(deterministicId, racedExisting);
+        issued.push(await handleExistingUnit(racedExisting, deterministicId, packageId, pkg));
+        continue;
       }
 
       const emailResult = await dispatchBoardingPass(minted.code, packageId, pkg, minted.expiresAtIso);
       const boardingPassDelivered = isDirectToRecipient ? emailResult.recipientDelivered : emailResult.senderDelivered;
       if (boardingPassDelivered) {
-        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | emailSent:1` });
+        const stamped = await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | emailSent:1` });
+        if (!stamped) {
+          console.warn('[gift-cert] Failed to record emailSent:1 on ledger entry', {
+            orderId: event.orderId,
+            deterministicId,
+          });
+        }
       } else if (targetEmail && isSendgridConfiguredNow()) {
         anyBoardingPassEmailFailed = true;
       }

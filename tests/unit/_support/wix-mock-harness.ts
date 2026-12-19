@@ -106,6 +106,7 @@ export interface WixMockRouterConfig {
   giftCardSendEmail?: WixRouteValue;
   giftCardDisable?: WixRouteValue;
   cmsQuery?: WixRouteValue;
+  cmsInsert?: WixRouteValue;
   cmsSave?: WixRouteValue;
   inMemoryCms?: boolean | Array<{ id: string; data: Record<string, unknown> }>;
   referrals?: WixRouteValue;
@@ -246,6 +247,19 @@ export function createWixMockRouter(config: WixMockRouterConfig = {}): WixMockRo
         });
       }
       if (!config.fallback) return jsonResponse({ dataItems: [] });
+    }
+    if (pathname.endsWith('/wix-data/v2/items') && method === 'POST') {
+      if (config.cmsInsert !== undefined) return resolveValue(config.cmsInsert, call);
+      if (config.inMemoryCms) {
+        const payload = call.body as { dataItem: { id?: string; data: Record<string, unknown> } };
+        const id = payload.dataItem.id ?? `item-${++cmsSeq}`;
+        if (cmsStore.some((r) => r.id === id)) {
+          return jsonResponse({ message: 'Item already exists', details: { applicationError: { code: 'WDE0074' } } }, 409);
+        }
+        const storedRow = { id, data: { _id: id, _createdDate: '2026-12-12T10:00:00Z', ...payload.dataItem.data } };
+        cmsStore.push(storedRow);
+        return jsonResponse({ dataItem: storedRow });
+      }
     }
     if (pathname.endsWith('/wix-data/v2/items/save')) {
       if (config.cmsSave !== undefined) return resolveValue(config.cmsSave, call);
