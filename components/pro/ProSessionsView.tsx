@@ -205,6 +205,7 @@ export function ProSessionsView({
 
       <ProTracksAndBridgeSection
         copy={copy}
+        checkoutCopy={passesNamespaceCopy.checkout}
         language={language}
         isRTL={isRTL}
         localHref={localHref}

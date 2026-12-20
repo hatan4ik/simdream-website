@@ -271,6 +271,34 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
       bannedSpecifier: /(^|\/)gift-cards$/,
     },
     {
+      label: 'TrackCheckoutModal & ConsumerScopeNotice off 7-locale track-checkout-copy',
+      files: [
+        'components/subscriptions/TrackCheckoutModal.tsx',
+        'components/subscriptions/ConsumerScopeNotice.tsx',
+        'components/subscriptions/SubscriptionsView.tsx',
+        'components/experiences/ExperiencesSubscriptionsSection.tsx',
+        'components/pro/ProTracksAndBridgeSection.tsx',
+      ],
+      bannedValue: /^components\/subscriptions\/track-checkout-copy\.ts$/,
+    },
+    {
+      label: 'Blog views & cards off 7-locale blog-article-ui',
+      files: [
+        'components/blog/BlogIndexView.tsx',
+        'components/blog/BlogCard.tsx',
+        'components/blog/BlogPostPageView.tsx',
+      ],
+      bannedValue: /^components\/blog\/blog-article-ui\.ts$/,
+    },
+    {
+      label: 'Scheduler package strips off 7-locale package-presentation',
+      files: [
+        'components/scheduler/PackageSelectorStrip.tsx',
+        'components/scheduler/StorefrontPackagesSection.tsx',
+      ],
+      bannedValue: /^lib\/scheduler\/package-presentation\.ts$/,
+    },
+    {
       label: 'server-namespace.ts off namespace-registry & 7-locale SSR sources',
       files: ['lib/i18n/server-namespace.ts'],
       bannedSpecifier: /(^|\/)namespace-registry$/,

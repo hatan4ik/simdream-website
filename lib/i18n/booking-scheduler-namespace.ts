@@ -8,6 +8,7 @@ import type { BookingSchedulerNamespaceCopy, PluralTemplates } from '@/lib/i18n/
 import { LANGUAGES, type Language } from '@/lib/i18n/languages';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import { GUEST_BENEFITS_COPY } from '@/lib/loyalty/guest-benefits-copy';
+import { PACKAGE_FORMULA_COPY } from '@/lib/scheduler/package-presentation';
 import { PACKAGE_IDENTITIES, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 
 const N1 = 77771;
@@ -159,6 +160,7 @@ function buildBookingSchedulerNamespaceFor(language: Language): BookingScheduler
       minutesShort: sub1(s.minutesShort(N1), 'minutes'),
     },
     packageIdentities: PACKAGE_IDENTITIES[language],
+    formulaBadges: PACKAGE_FORMULA_COPY[language] ?? PACKAGE_FORMULA_COPY.en,
     blueprint: {
       whatIncludedBtn: b.whatIncludedBtn,
       badge: b.badge,

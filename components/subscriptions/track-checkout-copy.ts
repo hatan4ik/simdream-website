@@ -1,6 +1,6 @@
 import type { Language } from '@/lib/i18n/languages';
 
-interface TrackCheckoutUiCopy {
+export interface TrackCheckoutUiCopy {
   modalTitle: string;
   modalSubtitle: string;
   closeLabel: string;

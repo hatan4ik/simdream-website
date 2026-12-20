@@ -13,7 +13,6 @@ import type { Language } from '@/lib/i18n/languages';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-scheduler-copy';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
-import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
 
 interface StorefrontPackagesSectionProps {
   packagesSectionRef: React.RefObject<HTMLElement | null>;
@@ -45,7 +44,7 @@ export function StorefrontPackagesSection({
   missionLockedSummary = null,
 }: StorefrontPackagesSectionProps) {
   const [showAllLengths, setShowAllLengths] = useState(false);
-  const { step1: stepCopy, getPackageIdentity } = useBookingSchedulerCopyForLanguage(language);
+  const { step1: stepCopy, getPackageIdentity, getPackageFormulaBadge } = useBookingSchedulerCopyForLanguage(language);
 
   if (missionLockedSummary && !showAllLengths) {
     return (
@@ -103,7 +102,7 @@ export function StorefrontPackagesSection({
           const identity = getPackageIdentity(pkg.id, sanitizePackageTitle(pkg.title));
           const isBestValue = pkg.id === 'pkg-ultimate-90';
           const shownDuration = isSelected ? (effectiveDurationMinutes ?? pkg.durationMinutes) : pkg.durationMinutes;
-          const formulaBadge = getPackageFormulaBadge(shownDuration, pkg.category, language);
+          const formulaBadge = getPackageFormulaBadge(shownDuration, pkg.category);
 
           return (
             // The card is a real button; the blueprint trigger sits beside it, never inside it,

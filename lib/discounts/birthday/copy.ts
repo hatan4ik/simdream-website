@@ -29,6 +29,11 @@ export interface BirthdayCheckoutCopy {
   pricingUnavailable: string;
   /** A valid date that earns nothing on this flight date. */
   notEligible: string;
+  /** Opt-out / coupon precedence controls for the birthday banner. */
+  optOutLabel: string;
+  optedOutNote: string;
+  reenableLabel: string;
+  suppressedByGiftCertNote: string;
 }
 
 export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutCopy> = {
@@ -48,6 +53,10 @@ export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutC
     tooOld: 'Please check the year: this date of birth does not look right.',
     pricingUnavailable: 'Birthday pricing could not be verified. Please try again.',
     notEligible: 'No birthday discount applies to this flight date.',
+    optOutLabel: 'Use a coupon or Flight Points instead',
+    optedOutNote: 'Birthday discount is paused so you can apply a coupon or Crew Club Flight Points.',
+    reenableLabel: 'Re-enable birthday discount',
+    suppressedByGiftCertNote: 'Birthday discount is automatically paused while redeeming a Flight Gift Certificate.',
   },
   he: {
     linkLabel: 'איך עובדת הנחת יום ההולדת?',
@@ -65,6 +74,10 @@ export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutC
     tooOld: 'נא לבדוק את השנה: תאריך הלידה לא נראה תקין.',
     pricingUnavailable: 'לא ניתן היה לאמת את מחיר יום ההולדת. נסו שוב.',
     notEligible: 'אין הנחת יום הולדת בתאריך הטיסה הזה.',
+    optOutLabel: 'מעדיפים להשתמש בקופון או בנקודות מועדון?',
+    optedOutNote: 'הנחת יום ההולדת מושהית כדי לאפשר שימוש בקופון או בנקודות מועדון.',
+    reenableLabel: 'החזרת הנחת יום ההולדת',
+    suppressedByGiftCertNote: 'הנחת יום ההולדת מושהית אוטומטית בעת מימוש שובר טיסה.',
   },
   ru: {
     linkLabel: 'Как работает скидка ко дню рождения?',
@@ -82,6 +95,10 @@ export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutC
     tooOld: 'Проверьте год: такая дата рождения выглядит неверной.',
     pricingUnavailable: 'Не удалось подтвердить цену ко дню рождения. Попробуйте ещё раз.',
     notEligible: 'На эту дату полета скидка ко дню рождения не действует.',
+    optOutLabel: 'Использовать купон или баллы клуба',
+    optedOutNote: 'Скидка ко дню рождения приостановлена, чтобы вы могли применить купон или баллы Crew Club.',
+    reenableLabel: 'Вернуть скидку ко дню рождения',
+    suppressedByGiftCertNote: 'Скидка ко дню рождения автоматически приостановлена при использовании подарочного сертификата на полёт.',
   },
   fr: {
     linkLabel: 'Comment fonctionne la remise anniversaire ?',
@@ -99,6 +116,10 @@ export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutC
     tooOld: 'Vérifiez l’année : cette date de naissance semble incorrecte.',
     pricingUnavailable: 'Le tarif anniversaire n’a pas pu être vérifié. Réessayez.',
     notEligible: 'Aucune remise anniversaire pour cette date de vol.',
+    optOutLabel: 'Utiliser un coupon ou des points Crew Club',
+    optedOutNote: 'La remise anniversaire est en pause afin que vous puissiez utiliser un coupon ou vos points Crew Club.',
+    reenableLabel: 'Réactiver la remise anniversaire',
+    suppressedByGiftCertNote: 'La remise anniversaire est automatiquement en pause lors de l’utilisation d’un bon de vol cadeau.',
   },
   ar: {
     linkLabel: 'كيف يعمل خصم عيد الميلاد؟',
@@ -116,6 +137,10 @@ export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutC
     tooOld: 'تحقق من السنة: لا يبدو تاريخ الميلاد هذا صحيحًا.',
     pricingUnavailable: 'تعذر التحقق من سعر عيد الميلاد. حاول مرة أخرى.',
     notEligible: 'لا ينطبق خصم عيد الميلاد على تاريخ الرحلة هذا.',
+    optOutLabel: 'استخدام كوبون أو نقاط Crew Club بدلاً من ذلك',
+    optedOutNote: 'تم إيقاف خصم عيد الميلاد مؤقتاً لإتاحة استخدام كوبون أو نقاط Crew Club.',
+    reenableLabel: 'إعادة تفعيل خصم عيد الميلاد',
+    suppressedByGiftCertNote: 'يتوقف خصم عيد الميلاد تلقائياً عند استخدام شهادة هدية طيران.',
   },
   es: {
     linkLabel: '¿Cómo funciona el descuento de cumpleaños?',
@@ -133,6 +158,10 @@ export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutC
     tooOld: 'Revisa el año: esta fecha de nacimiento no parece correcta.',
     pricingUnavailable: 'No se pudo verificar el precio de cumpleaños. Inténtalo de nuevo.',
     notEligible: 'No hay descuento de cumpleaños para esta fecha de vuelo.',
+    optOutLabel: 'Usar un cupón o puntos Crew Club en su lugar',
+    optedOutNote: 'El descuento de cumpleaños está en pausa para que puedas aplicar un cupón o puntos Crew Club.',
+    reenableLabel: 'Reactivar descuento de cumpleaños',
+    suppressedByGiftCertNote: 'El descuento de cumpleaños se pausa automáticamente al canjear un certificado de regalo de vuelo.',
   },
   de: {
     linkLabel: 'Wie funktioniert der Geburtstagsrabatt?',
@@ -150,5 +179,9 @@ export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutC
     tooOld: 'Bitte prüfen Sie das Jahr: Dieses Geburtsdatum wirkt unplausibel.',
     pricingUnavailable: 'Der Geburtstagspreis konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.',
     notEligible: 'Für dieses Flugdatum gilt kein Geburtstagsrabatt.',
+    optOutLabel: 'Stattdessen Gutschein oder Crew Club Punkte nutzen',
+    optedOutNote: 'Der Geburtstagsrabatt ist pausiert, damit Sie einen Gutschein oder Crew Club Punkte einlösen können.',
+    reenableLabel: 'Geburtstagsrabatt wieder aktivieren',
+    suppressedByGiftCertNote: 'Der Geburtstagsrabatt wird beim Einlösen eines Flug-Geschenkgutscheins automatisch pausiert.',
   },
 };

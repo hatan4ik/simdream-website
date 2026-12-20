@@ -1,4 +1,5 @@
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import type { TrackCheckoutUiCopy } from '@/components/subscriptions/track-checkout-copy';
 
 /**
  * Slim structural & numeric registry for SimDream flight tracks.
@@ -60,6 +61,7 @@ export interface SubscriptionPassMeta {
 export interface SubscriptionPassesNamespaceCopy {
   section: SubscriptionSectionCopy;
   passes: Record<SubscriptionPassId, SubscriptionPassCopy>;
+  checkout: TrackCheckoutUiCopy;
 }
 
 export const SUBSCRIPTION_PASSES_META: readonly SubscriptionPassMeta[] = [

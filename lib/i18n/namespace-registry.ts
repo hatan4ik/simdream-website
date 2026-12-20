@@ -1,4 +1,9 @@
 import { ABOUT_COPY, type AboutCopy } from '@/components/about/about-copy';
+import {
+  BLOG_CARD_UI_COPY,
+  BLOG_INDEX_UI_COPY,
+  buildBlogArticleNamespaceCopy,
+} from '@/components/blog/blog-article-ui';
 import { BLOG_CTA_COPY, BLOG_CTA_WHATSAPP_LABELS } from '@/components/blog/blog-cta-copy';
 import type { BlogCtaNamespaceCopy } from '@/components/blog/blog-cta-he';
 import { CONSENT_COPY, type ConsentCopy } from '@/components/consent/consent-copy';
@@ -93,6 +98,9 @@ const OFFERS_NAMESPACE_COPY = buildPerLanguage<OffersNamespaceCopy>((lang) => ({
 const BLOG_CTA_NAMESPACE_COPY = buildPerLanguage<BlogCtaNamespaceCopy>((lang) => ({
   whatsappLabel: BLOG_CTA_WHATSAPP_LABELS[lang],
   targets: BLOG_CTA_COPY[lang],
+  index: BLOG_INDEX_UI_COPY[lang],
+  card: BLOG_CARD_UI_COPY[lang],
+  article: buildBlogArticleNamespaceCopy(lang),
 }));
 
 const HOME_READOUTS_NAMESPACE_COPY = buildPerLanguage<HomeReadoutsNamespaceCopy>((lang) => ({

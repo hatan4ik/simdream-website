@@ -1,3 +1,4 @@
+import { TRACK_CHECKOUT_UI_COPY } from '@/components/subscriptions/track-checkout-copy';
 import { LANGUAGES, type Language } from '@/lib/i18n/languages';
 import { SUBSCRIPTION_PASSES, SUBSCRIPTION_SECTION_COPY } from './subscription-passes';
 import type {
@@ -14,6 +15,7 @@ function buildLocaleSubscriptionPassesCopy(language: Language): SubscriptionPass
   return {
     section: SUBSCRIPTION_SECTION_COPY[language] ?? SUBSCRIPTION_SECTION_COPY.en,
     passes,
+    checkout: TRACK_CHECKOUT_UI_COPY[language] ?? TRACK_CHECKOUT_UI_COPY.en,
   };
 }
 

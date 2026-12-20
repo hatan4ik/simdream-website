@@ -23,52 +23,15 @@ import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { isSupportedLanguage } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { IntlText } from '@/components/ui/IntlText';
-import { BLOG_ARTICLE_UI_LABELS, getServiceHubLinksForCategory } from './blog-article-ui';
-import type { BlogCtaNamespaceCopy } from './blog-cta-he';
+import {
+  BLOG_CTA_NAMESPACE_COPY_HE,
+  buildServiceHubLinks,
+  type BlogCtaNamespaceCopy,
+} from './blog-cta-he';
 import { BlogContentRenderer, extractBlogHeadings } from './BlogContentRenderer';
 import { BlogConversionCta } from './BlogConversionCta';
 import { BlogCard } from './BlogCard';
 import { BlogPostLanguageSync } from './BlogPostLanguageSync';
-
-const READ_TIME_LABELS: Record<SupportedLanguage, string> = {
-  he: 'דקות קריאה',
-  en: 'min read',
-  ru: 'мин чтения',
-  fr: 'min de lecture',
-  es: 'min de lectura',
-  ar: 'دقائق قراءة',
-  de: 'Min. Lesezeit',
-};
-
-const BACK_TO_BLOG_LABELS: Record<SupportedLanguage, string> = {
-  he: 'חזרה לכל המאמרים ביומן הטיסה',
-  en: 'Back to all articles in Flight Deck Journal',
-  ru: 'Назад ко всем статьям в Бортовом журнале',
-  fr: 'Retour à tous les articles du Journal de bord',
-  es: 'Volver a todos los artículos del Diario de cabina',
-  ar: 'العودة إلى جميع مقالات يومية قمرة القيادة',
-  de: 'Zurück zu allen Artikeln im Cockpit-Journal',
-};
-
-const RELATED_POSTS_TITLES: Record<SupportedLanguage, string> = {
-  he: 'מאמרים נוספים שיעניינו אותך',
-  en: 'More articles you might like',
-  ru: 'Другие статьи, которые могут вас заинтересовать',
-  fr: 'Autres articles qui pourraient vous intéresser',
-  es: 'Otros artículos que podrían interesarte',
-  ar: 'مقالات أخرى قد تهمك',
-  de: 'Weitere Artikel, die Sie interessieren könnten',
-};
-
-const BREADCRUMB_NAV_LABELS: Record<SupportedLanguage, string> = {
-  he: 'נתיב ניווט',
-  en: 'Breadcrumb navigation',
-  ru: 'Навигационная цепочка',
-  fr: "Fil d'Ariane",
-  es: 'Ruta de navegación',
-  ar: 'مسار التنقل',
-  de: 'Brotkrümelnavigation',
-};
 
 interface BlogPostPageViewProps {
   post: BlogPost;
@@ -101,9 +64,10 @@ export function BlogPostPageView({ post, corpus, initialCtaCopy }: BlogPostPageV
   const breadcrumbJsonLd = buildBlogBreadcrumbJsonLd(post);
   const faqJsonLd = buildBlogFaqJsonLd(post);
   const breadcrumbLabels = BLOG_BREADCRUMB_LABELS[seoLang];
-  const uiLabels = BLOG_ARTICLE_UI_LABELS[lang];
+  const resolvedNamespaceCopy = initialCtaCopy ?? BLOG_CTA_NAMESPACE_COPY_HE;
+  const uiLabels = resolvedNamespaceCopy.article;
   const headings = extractBlogHeadings(post.contentNodes);
-  const serviceHubLinks = getServiceHubLinksForCategory(post.category, lang);
+  const serviceHubLinks = buildServiceHubLinks(post.category, uiLabels.serviceHubLabels);
   const visibleFaqs = post.faq?.filter((item) => item.question.trim() && item.answer.trim()) ?? [];
 
   const shortSlug = post.shortSlug || resolveShortSlug(post.translationId || post.slug);
@@ -112,9 +76,9 @@ export function BlogPostPageView({ post, corpus, initialCtaCopy }: BlogPostPageV
     siblingPaths[l] = blogPostPath(shortSlug, l);
   }
 
-  const readTimeSuffix = READ_TIME_LABELS[lang];
-  const backToBlogText = BACK_TO_BLOG_LABELS[lang];
-  const relatedTitle = RELATED_POSTS_TITLES[lang];
+  const readTimeSuffix = uiLabels.readTimeLabel;
+  const backToBlogText = uiLabels.backToBlogLabel;
+  const relatedTitle = uiLabels.relatedPostsTitle;
   const BackArrow = isRTL ? ArrowRight : ArrowLeft;
   const authorName = lang === 'he' ? author.nameHe : author.nameEn;
   const authorRole = lang === 'he' ? author.roleHe : author.roleEn;
@@ -146,7 +110,7 @@ export function BlogPostPageView({ post, corpus, initialCtaCopy }: BlogPostPageV
       <article dir={isRTL ? 'rtl' : 'ltr'} lang={lang} className="min-h-dvh bg-slate-950 pt-8 pb-24">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav
-            aria-label={BREADCRUMB_NAV_LABELS[lang]}
+            aria-label={uiLabels.breadcrumbNavLabel}
             className="flex items-center gap-2 text-xs text-slate-400 mb-8"
           >
             <Link href={localizeInternalHref('/', lang)} className="hover:text-white transition-colors">
@@ -324,7 +288,7 @@ export function BlogPostPageView({ post, corpus, initialCtaCopy }: BlogPostPageV
               <h2 className="text-2xl font-bold text-white mb-8">{relatedTitle}</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {relatedPosts.map((related) => (
-                  <BlogCard key={related.id} post={related} />
+                  <BlogCard key={related.id} post={related} cardCopy={resolvedNamespaceCopy.card} />
                 ))}
               </div>
             </aside>

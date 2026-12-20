@@ -17,6 +17,12 @@ import type {
   SchedulerStep1Copy,
 } from '@/lib/scheduler/package-selector-copy';
 import { fillTemplate } from '@/lib/utils';
+import {
+  resolvePackageFormulaBadge,
+  type PackageFormulaBadge,
+  type PackageFormulaKey,
+} from '@/lib/scheduler/package-formula-meta';
+import type { SimulatorPackage } from '@/types';
 
 export type PluralTemplates = Record<Intl.LDMLPluralRule, string>;
 
@@ -182,6 +188,7 @@ export interface BookingSchedulerNamespaceCopy {
   express: StorefrontExpressTemplates;
   step1: SchedulerStep1Templates;
   packageIdentities: Record<KnownPackageId, PackageSelectorIdentity>;
+  formulaBadges: Record<PackageFormulaKey, string>;
   blueprint: BookingBlueprintTemplates;
   upgradePromo: UpgradePromoTemplates;
   extras: CheckoutExtrasCopy;
@@ -202,6 +209,10 @@ export interface HydratedBookingSchedulerCopy {
   express: StorefrontExpressCopy;
   step1: SchedulerStep1Copy;
   getPackageIdentity: (packageId: string, fallbackTitle?: string) => PackageSelectorIdentity;
+  getPackageFormulaBadge: (
+    durationMinutes: number,
+    category: SimulatorPackage['category']
+  ) => PackageFormulaBadge;
   blueprint: BookingBlueprintCopy;
   upgradePromo: UpgradePromoCopy;
   extras: CheckoutExtrasCopy;
@@ -308,6 +319,8 @@ export function hydrateBookingSchedulerCopy(
       if (hit) return hit;
       return { name: fallbackTitle ? sanitizePackageTitle(fallbackTitle) : packageId, hook: '' };
     },
+    getPackageFormulaBadge: (durationMinutes, category) =>
+      resolvePackageFormulaBadge(durationMinutes, category, raw.formulaBadges),
     blueprint: {
       ...b,
       duration: (minutes) => fillTemplate(b.duration, { minutes }),
