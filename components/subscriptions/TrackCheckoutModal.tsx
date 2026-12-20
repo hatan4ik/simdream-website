@@ -12,7 +12,7 @@ import type { Language } from '@/lib/i18n/languages';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
 import { formatCurrency } from '@/lib/utils';
-import { TRACK_CHECKOUT_UI_COPY } from './track-checkout-copy';
+import type { TrackCheckoutUiCopy } from './track-checkout-copy';
 
 export interface TrackCheckoutTarget {
   pass: Pick<SubscriptionPassMeta, 'id' | 'audience' | 'sessions' | 'sessionMinutes' | 'priceIls'>;
@@ -21,7 +21,7 @@ export interface TrackCheckoutTarget {
 
 interface TrackCheckoutModalProps {
   target: TrackCheckoutTarget | null;
-  language: Language;
+  copy: TrackCheckoutUiCopy;
   initialLanguage?: Language;
   initialConsentCopy?: ConsentCopy;
   isRTL: boolean;
@@ -34,7 +34,7 @@ interface TrackCheckoutModalProps {
 
 function TrackCheckoutModalInner({
   target,
-  language,
+  copy,
   initialLanguage,
   initialConsentCopy,
   isRTL,
@@ -46,7 +46,6 @@ function TrackCheckoutModalInner({
 }: Omit<TrackCheckoutModalProps, 'target'> & { target: TrackCheckoutTarget }) {
   const titleId = useId();
   const { dialogRef, requestClose, lightDismissPointerDown, lightDismiss } = useNativeModal(onClose);
-  const copy = TRACK_CHECKOUT_UI_COPY[language] ?? TRACK_CHECKOUT_UI_COPY.en;
   const { pass, title } = target;
   const perSessionIls = Math.round(pass.priceIls / pass.sessions);
   const isPro = pass.audience === 'pro';

@@ -4,11 +4,10 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import type { Language } from '@/lib/i18n/languages';
-import { TRACK_CHECKOUT_UI_COPY } from './track-checkout-copy';
+import type { TrackCheckoutUiCopy } from './track-checkout-copy';
 
 interface ConsumerScopeNoticeProps {
-  language: Language;
+  copy: Pick<TrackCheckoutUiCopy, 'scopeBadge' | 'scopeTitle' | 'scopeBody' | 'scopeProCta'>;
   isRTL: boolean;
   localHref: (path: string) => string;
 }
@@ -18,8 +17,7 @@ interface ConsumerScopeNoticeProps {
  * `/experiences?category=subscriptions`) so recreational vs. PRO boundaries are explicitly
  * presented before purchase (Rules Chapter 10/11).
  */
-export function ConsumerScopeNotice({ language, isRTL, localHref }: ConsumerScopeNoticeProps) {
-  const copy = TRACK_CHECKOUT_UI_COPY[language] ?? TRACK_CHECKOUT_UI_COPY.en;
+export function ConsumerScopeNotice({ copy, isRTL, localHref }: ConsumerScopeNoticeProps) {
 
   return (
     <div

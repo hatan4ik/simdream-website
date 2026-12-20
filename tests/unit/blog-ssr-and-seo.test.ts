@@ -57,6 +57,19 @@ vi.mock('@/lib/i18n/language-context', async (importOriginal) => {
     useLanguage: () => (mockState.languageOverride ? (mockState.languageOverride as ReturnType<typeof actual.useLanguage>) : actual.useLanguage()),
   };
 });
+vi.mock('@/lib/i18n/use-namespace-copy', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/i18n/use-namespace-copy')>();
+  return {
+    ...actual,
+    useNamespaceCopyForLanguage: ((namespace: string, language: Language, initialLanguage?: Language, initialCopy?: unknown) => {
+      if (getReactHookHarness().active) {
+        if (initialCopy !== undefined && initialLanguage === language) return initialCopy;
+        return JSON.parse(readFileSync(path.join(REPO_ROOT, 'public', 'data', 'i18n', 'ns', namespace, `${language}.json`), 'utf8'));
+      }
+      return actual.useNamespaceCopyForLanguage(namespace as never, language, initialLanguage, initialCopy as never);
+    }) as typeof actual.useNamespaceCopyForLanguage,
+  };
+});
 
 import BlogPage from '@/app/(public)/blog/page';
 import { BlogCard } from '@/components/blog/BlogCard';

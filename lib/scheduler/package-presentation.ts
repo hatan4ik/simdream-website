@@ -1,14 +1,12 @@
 import type { SimulatorPackage } from '@/types';
 import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
+import {
+  resolvePackageFormulaBadge,
+  type PackageFormulaBadge,
+  type PackageFormulaKey,
+} from './package-formula-meta';
 
-type FormulaKey = 'training' | 'fear_of_flying' | '30' | '45' | '60' | '90' | '120' | 'default';
-
-interface PackageFormulaBadge {
-  text: string;
-  cls: string;
-}
-
-const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<FormulaKey, string>> = {
+export const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<PackageFormulaKey, string>> = {
   en: {
     training: '🎯 Airline Checkride • Raw Data & V1 Failure',
     fear_of_flying: '🕊️ Captain Coaching & Graduated Exposure • Gentle Pacing',
@@ -81,34 +79,15 @@ const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<FormulaKey, string>> = {
   },
 };
 
-const PACKAGE_FORMULA_CLASSES: Record<FormulaKey, string> = {
-  training: 'bg-sky-500/15 text-sky-300 border-sky-500/30 font-bold',
-  fear_of_flying: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 font-bold',
-  30: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  45: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  60: 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold',
-  90: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-bold',
-  120: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-bold',
-  default: 'bg-slate-800 text-slate-300 border-slate-700',
-};
-
-function formulaKeyFor(durationMinutes: number, category: SimulatorPackage['category']): FormulaKey {
-  if (category === 'training') return 'training';
-  if (category === 'fear_of_flying') return 'fear_of_flying';
-  if (durationMinutes === 30 || durationMinutes === 45 || durationMinutes === 60 || durationMinutes === 90 || durationMinutes === 120) {
-    return String(durationMinutes) as Extract<FormulaKey, '30' | '45' | '60' | '90' | '120'>;
-  }
-  return 'default';
-}
-
-/** Shared customer-facing package summary used by both booking experiences. */
+/** Shared customer-facing package summary used by booking tests and namespace generation. */
 export function getPackageFormulaBadge(
   durationMinutes: number,
   category: SimulatorPackage['category'],
   language: Language
 ): PackageFormulaBadge {
-  const key = formulaKeyFor(durationMinutes, category);
-  const copy = PACKAGE_FORMULA_COPY[language] ?? PACKAGE_FORMULA_COPY.en;
-  const text = key === 'default' ? `${copy.default} (${durationMinutes}m)` : copy[key];
-  return { text, cls: PACKAGE_FORMULA_CLASSES[key] };
+  return resolvePackageFormulaBadge(
+    durationMinutes,
+    category,
+    PACKAGE_FORMULA_COPY[language] ?? PACKAGE_FORMULA_COPY.en
+  );
 }

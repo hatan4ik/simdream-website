@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { MapPin, Phone, Mail, Clock, ChevronDown, FileText, ShieldCheck, ArrowRight, RotateCcw, Accessibility } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { BidiText } from '@/components/ui/BidiText';
-import { useLanguage, type Language } from '@/lib/i18n/language-context';
+import { useLanguage } from '@/lib/i18n/language-context';
 import { LanguageSelector } from './LanguageSelector';
 import { UiThemeSwitcher } from './UiThemeSwitcher';
 import { CockpitToneSwitcher } from './CockpitToneSwitcher';
@@ -19,26 +19,6 @@ import { ConsentSettingsLink } from '@/components/consent';
 import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-label';
 import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
 
-const COMPANY_REG_LABELS: Record<Language, string> = {
-  he: 'ח.פ.',
-  en: 'Reg. No.',
-  ru: 'Рег. №',
-  fr: 'N° d’enregistrement',
-  ar: 'رقم التسجيل',
-  es: 'Reg. N.º',
-  de: 'Reg.-Nr.',
-};
-
-const SOCIAL_CHANNELS_LABELS: Record<Language, string> = {
-  he: 'ערוצי הרשתות החברתיות של SimDream',
-  en: 'SimDream social channels',
-  ru: 'Социальные сети SimDream',
-  fr: 'Réseaux sociaux SimDream',
-  ar: 'قنوات SimDream على الشبكات الاجتماعية',
-  es: 'Redes sociales de SimDream',
-  de: 'Social-Media-Kanäle von SimDream',
-};
-
 export function Footer() {
   const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -47,7 +27,7 @@ export function Footer() {
   const year = useClientValue(() => new Date().getFullYear());
   const legalEntityName =
     language === 'he' ? FACILITY_INFO.legalNameHe : FACILITY_INFO.legalNameEn;
-  const regLabel = COMPANY_REG_LABELS[language] ?? COMPANY_REG_LABELS.en;
+  const regLabel = t.footer.companyRegLabel;
 
   return (
     // pb-safe-area-0: the last line clears the iPhone home indicator when installed.
@@ -83,7 +63,7 @@ export function Footer() {
             </div>
 
             {/* Official channels, as on the live site's header. Brand names need no translation. */}
-            <ul className="flex items-center gap-2" aria-label={SOCIAL_CHANNELS_LABELS[language] ?? SOCIAL_CHANNELS_LABELS.en}>
+            <ul className="flex items-center gap-2" aria-label={t.footer.socialChannelsLabel}>
               {SOCIAL_CHANNELS.map(({ name, href, icon: Icon, iconClassName, hoverClassName }) => (
                 <li key={name}>
                   <a

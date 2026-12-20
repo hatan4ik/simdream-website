@@ -12,6 +12,7 @@ import { getAllBlogPosts, type BlogPost } from '@/lib/data/blog-posts';
 import { BLOG_SEO_LANGS } from '@/lib/data/blog-short-slugs';
 import { LanguageProvider, type Language } from '@/lib/i18n/language-context';
 import { extractPathLocale } from '@/lib/i18n/language-preference';
+import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import { buildBlogPostMetadata } from '@/lib/seo/blog-post-metadata';
 import { BLOG_BREADCRUMB_LABELS } from '@/lib/seo/blog-structured-data';
 import {
@@ -161,7 +162,13 @@ function englishPost(overrides: Partial<BlogPost> = {}): BlogPost {
 
 describe('translated article rendering & metadata', () => {
   const markup = renderToStaticMarkup(
-    React.createElement(LanguageProvider, { initialLanguage: 'en', children: React.createElement(BlogPostPageView, { post: englishPost() }) })
+    React.createElement(LanguageProvider, {
+      initialLanguage: 'en',
+      children: React.createElement(BlogPostPageView, {
+        post: englishPost(),
+        initialCtaCopy: resolveNamespaceCopy('blog-cta', 'en'),
+      }),
+    })
   );
   const articleStart = markup.indexOf('<article');
   const withoutRelated = markup.slice(articleStart).split('<aside')[0]!;

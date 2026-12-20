@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import type { BookingConsent } from '@/components/booking/hooks';
 import { ConsumerScopeNotice } from '@/components/subscriptions/ConsumerScopeNotice';
 import { SubscriptionPassCard } from '@/components/subscriptions/SubscriptionPassCard';
-import {
-  TrackCheckoutModal,
-  type TrackCheckoutTarget,
-} from '@/components/subscriptions/TrackCheckoutModal';
+import type { TrackCheckoutTarget } from '@/components/subscriptions/TrackCheckoutModal';
+
+const TrackCheckoutModal = dynamic(
+  () => import('@/components/subscriptions/TrackCheckoutModal').then((m) => m.TrackCheckoutModal),
+  { ssr: false }
+);
 import { Badge } from '@/components/ui/Badge';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
@@ -83,7 +86,7 @@ export function ExperiencesSubscriptionsSection({
         </p>
       </div>
 
-      <ConsumerScopeNotice language={language} isRTL={isRTL} localHref={localHref} />
+      <ConsumerScopeNotice copy={passesNamespaceCopy.checkout} isRTL={isRTL} localHref={localHref} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {subscriptionPasses.map(({ sourcePass, resolved }) => (
@@ -106,18 +109,20 @@ export function ExperiencesSubscriptionsSection({
         ))}
       </div>
 
-      <TrackCheckoutModal
-        target={checkoutTarget}
-        language={language}
-        initialLanguage={initialLanguage}
-        initialConsentCopy={initialConsentCopy}
-        isRTL={isRTL}
-        consent={consent}
-        isPending={Boolean(checkoutTarget && pendingPassId === checkoutTarget.pass.id)}
-        localHref={localHref}
-        onClose={() => setCheckoutTarget(null)}
-        onConfirm={onBuySubscription}
-      />
+      {checkoutTarget && (
+        <TrackCheckoutModal
+          target={checkoutTarget}
+          copy={passesNamespaceCopy.checkout}
+          initialLanguage={initialLanguage}
+          initialConsentCopy={initialConsentCopy}
+          isRTL={isRTL}
+          consent={consent}
+          isPending={pendingPassId === checkoutTarget.pass.id}
+          localHref={localHref}
+          onClose={() => setCheckoutTarget(null)}
+          onConfirm={onBuySubscription}
+        />
+      )}
     </section>
   );
 }

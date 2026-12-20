@@ -1,16 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { ArrowRight, MessageSquare } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { ConsumerScopeNotice } from '@/components/subscriptions/ConsumerScopeNotice';
 import { SubscriptionHeroAndReasons } from '@/components/subscriptions/SubscriptionHeroAndReasons';
 import { SubscriptionPassCard } from '@/components/subscriptions/SubscriptionPassCard';
 import { SubscriptionRoadmapAndComparison } from '@/components/subscriptions/SubscriptionRoadmapAndComparison';
-import {
-  TrackCheckoutModal,
-  type TrackCheckoutTarget,
-} from '@/components/subscriptions/TrackCheckoutModal';
+import type { TrackCheckoutTarget } from '@/components/subscriptions/TrackCheckoutModal';
+
+const TrackCheckoutModal = dynamic(
+  () => import('@/components/subscriptions/TrackCheckoutModal').then((m) => m.TrackCheckoutModal),
+  { ssr: false }
+);
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
@@ -136,7 +139,7 @@ export function SubscriptionsView({
         </div>
 
         {/* Pre-purchase Recreational-Only scope notice (Terms Chapter 10/11) */}
-        <ConsumerScopeNotice language={language} isRTL={isRTL} localHref={localHref} />
+        <ConsumerScopeNotice copy={passesNamespaceCopy.checkout} isRTL={isRTL} localHref={localHref} />
 
         {/* Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -159,18 +162,20 @@ export function SubscriptionsView({
           ))}
         </div>
 
-        <TrackCheckoutModal
-          target={checkoutTarget}
-          language={language}
-          initialLanguage={initialLanguage}
-          initialConsentCopy={initialConsentCopy}
-          isRTL={isRTL}
-          consent={consent}
-          isPending={Boolean(checkoutTarget && pendingPassId === checkoutTarget.pass.id)}
-          localHref={localHref}
-          onClose={() => setCheckoutTarget(null)}
-          onConfirm={buySubscription}
-        />
+        {checkoutTarget && (
+          <TrackCheckoutModal
+            target={checkoutTarget}
+            copy={passesNamespaceCopy.checkout}
+            initialLanguage={initialLanguage}
+            initialConsentCopy={initialConsentCopy}
+            isRTL={isRTL}
+            consent={consent}
+            isPending={pendingPassId === checkoutTarget.pass.id}
+            localHref={localHref}
+            onClose={() => setCheckoutTarget(null)}
+            onConfirm={buySubscription}
+          />
+        )}
       </section>
 
       <SubscriptionRoadmapAndComparison pageCopy={pageCopy} />

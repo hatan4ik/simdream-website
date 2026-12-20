@@ -7,7 +7,6 @@ import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import type { SimulatorPackage } from '@/types';
 import type { Language } from '@/lib/i18n/languages';
 import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-scheduler-copy';
-import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
 import type { SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency } from '@/lib/utils';
 import { MissionLockedBanner, PackageFlagPill, type MissionLockedSummary } from './MissionLockedBanner';
@@ -52,9 +51,9 @@ export function PackageSelectorStrip({
   missionLockedSummary = null,
 }: PackageSelectorStripProps) {
   const [showAllLengths, setShowAllLengths] = useState(false);
-  const { getPackageIdentity } = useBookingSchedulerCopyForLanguage(language);
+  const { getPackageIdentity, getPackageFormulaBadge } = useBookingSchedulerCopyForLanguage(language);
   const heading = selectedPackage.category === 'training' ? copy.selectProBlock : copy.selectMission;
-  const formulaBadge = getPackageFormulaBadge(selectedPackage.durationMinutes, selectedPackage.category, language);
+  const formulaBadge = getPackageFormulaBadge(selectedPackage.durationMinutes, selectedPackage.category);
 
   if (missionLockedSummary && !showAllLengths) {
     return (

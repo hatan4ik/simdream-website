@@ -706,6 +706,8 @@ export const germanTranslations = {
     termsRules: 'Nutzungsbedingungen & Regeln',
     privacyPolicy: 'Datenschutz & Cookies',
     cancelTransaction: 'Buchung stornieren',
+    companyRegLabel: 'Reg.-Nr.',
+    socialChannelsLabel: 'Social-Media-Kanäle von SimDream',
     minAgeLabel: 'Mindestalter: 10+',
     rulesDrawerTitle: 'Kurzübersicht Nutzungsbedingungen & Regeln (simdream.co.il/rules)',
     privacyDrawerTitle: 'Kurzübersicht Datenschutz & Cookies (simdream.co.il/privacy-policy)',

@@ -9,130 +9,17 @@ import {
   type BlogCategory,
 } from '@/lib/data/blog-categories';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { BlogCtaNamespaceCopy } from './blog-cta-he';
 import { BlogCard, BlogCardIconSprite } from './BlogCard';
 
 interface BlogIndexViewProps {
   initialPosts: readonly BlogIndexPost[];
   initialLanguage?: Language;
+  initialBlogCopy?: BlogCtaNamespaceCopy;
 }
 
-const UI_COPY: Record<
-  Language,
-  {
-    heroBadge: string;
-    heroTitle: string;
-    heroSubtitle: string;
-    featuredBadge: string;
-    allArticles: string;
-    searchPlaceholder: string;
-    noResultsTitle: string;
-    noResultsText: string;
-    resetSearch: string;
-    filterControlsLabel: string;
-    articlesGridLabel: string;
-  }
-> = {
-  he: {
-    heroBadge: 'יומן הטיסה של סימדרים · FLIGHT DECK JOURNAL',
-    heroTitle: 'מאמרים, מדריכים ותובנות מתא הטייס',
-    heroSubtitle:
-      'ידע תעופתי אמיתי, הסברים על מערכות בואינג 737, מדריכי גישות ונחיתות מאתגרות בעולם, והכנה מעשית למיוני חברות תעופה – היישר מהקברניטים של סימדרים.',
-    featuredBadge: 'מאמר מומלץ מהקוקפיט',
-    allArticles: 'כל המאמרים',
-    searchPlaceholder: 'חיפוש מאמרים ונושאים...',
-    noResultsTitle: 'לא נמצאו מאמרים התואמים לחיפוש',
-    noResultsText: 'נסו לבחור קטגוריה אחרת או לנקות את שורת החיפוש.',
-    resetSearch: 'הצגת כל המאמרים',
-    filterControlsLabel: 'סינון וחיפוש מאמרי הבלוג',
-    articlesGridLabel: 'רשימת מאמרים',
-  },
-  en: {
-    heroBadge: 'SimDream FLIGHT DECK JOURNAL',
-    heroTitle: 'Articles, Guides & Cockpit Insights',
-    heroSubtitle:
-      'Authentic aviation knowledge, Boeing 737 systems briefings, challenging global approach and landing guides, and practical airline assessment prep — straight from the SimDream captains.',
-    featuredBadge: 'Featured Cockpit Dispatch',
-    allArticles: 'All Articles',
-    searchPlaceholder: 'Search flight articles & briefings...',
-    noResultsTitle: 'No articles match your search',
-    noResultsText: 'Try choosing another category or clearing the search box.',
-    resetSearch: 'Show all articles',
-    filterControlsLabel: 'Filter and search blog articles',
-    articlesGridLabel: 'Articles Grid',
-  },
-  ru: {
-    heroBadge: 'БОРТОВОЙ ЖУРНАЛ SimDream · FLIGHT DECK JOURNAL',
-    heroTitle: 'Статьи, руководства и заметки из кабины',
-    heroSubtitle:
-      'Подлинные авиационные знания, разбор систем Boeing 737, гиды по сложным заходам и посадкам в аэропортах мира и практическая подготовка к отборам в авиакомпании — напрямую от командиров SimDream.',
-    featuredBadge: 'Рекомендуемая статья из кабины',
-    allArticles: 'Все статьи',
-    searchPlaceholder: 'Поиск статей и тем...',
-    noResultsTitle: 'Статьи по запросу не найдены',
-    noResultsText: 'Попробуйте выбрать другую категорию или очистить строку поиска.',
-    resetSearch: 'Показать все статьи',
-    filterControlsLabel: 'Фильтрация и поиск статей блога',
-    articlesGridLabel: 'Сетка статей',
-  },
-  fr: {
-    heroBadge: 'JOURNAL DE BORD SimDream · FLIGHT DECK JOURNAL',
-    heroTitle: 'Articles, guides et retours du cockpit',
-    heroSubtitle:
-      'Connaissances aéronautiques authentiques, explications sur les systèmes du Boeing 737, guides d’approches et d’atterrissages exigeants dans le monde entier et préparation pratique aux sélections des compagnies — directement par les commandants de bord de SimDream.',
-    featuredBadge: 'Article vedette du cockpit',
-    allArticles: 'Tous les articles',
-    searchPlaceholder: 'Rechercher des articles et sujets...',
-    noResultsTitle: 'Aucun article ne correspond à votre recherche',
-    noResultsText: 'Essayez de choisir une autre catégorie ou de réinitialiser la recherche.',
-    resetSearch: 'Afficher tous les articles',
-    filterControlsLabel: 'Filtrer et rechercher des articles du blog',
-    articlesGridLabel: 'Grille des articles',
-  },
-  es: {
-    heroBadge: 'DIARIO DE VUELO DE SimDream · FLIGHT DECK JOURNAL',
-    heroTitle: 'Artículos, guías e ideas desde la cabina',
-    heroSubtitle:
-      'Conocimiento aeronáutico real, explicaciones sobre los sistemas del Boeing 737, guías de aproximaciones y aterrizajes desafiantes en todo el mundo y preparación práctica para selecciones de aerolíneas — directamente de los comandantes de SimDream.',
-    featuredBadge: 'Artículo destacado de la cabina',
-    allArticles: 'Todos los artículos',
-    searchPlaceholder: 'Buscar artículos y temas...',
-    noResultsTitle: 'No se encontraron artículos que coincidan con la búsqueda',
-    noResultsText: 'Intente elegir otra categoría o borrar el cuadro de búsqueda.',
-    resetSearch: 'Mostrar todos los artículos',
-    filterControlsLabel: 'Filtrar y buscar artículos del blog',
-    articlesGridLabel: 'Cuadrícula de artículos',
-  },
-  ar: {
-    heroBadge: 'سجل رحلات سيم دريم · FLIGHT DECK JOURNAL',
-    heroTitle: 'مقالات وأدلة ورؤى من قمرة القيادة',
-    heroSubtitle:
-      'معرفة طيران حقيقية، شروحات لأنظمة بوينغ 737، أدلة الاقتراب والهبوط في أصعب مطارات العالم، وإعداد عملي لمقابلات شركات الطيران — مباشرة من قباطنة SimDream.',
-    featuredBadge: 'مقال مميز من قمرة القيادة',
-    allArticles: 'جميع المقالات',
-    searchPlaceholder: 'البحث في المقالات والمواضيع...',
-    noResultsTitle: 'لم يتم العثور على مقالات مطابقة للبحث',
-    noResultsText: 'جرب اختيار فئة أخرى أو مسح شريط البحث.',
-    resetSearch: 'عرض جميع المقالات',
-    filterControlsLabel: 'تصفية والبحث في مقالات المدونة',
-    articlesGridLabel: 'شبكة المقالات',
-  },
-  de: {
-    heroBadge: 'SimDream COCKPIT-JOURNAL · FLIGHT DECK JOURNAL',
-    heroTitle: 'Artikel, Leitfäden & Einblicke aus dem Cockpit',
-    heroSubtitle:
-      'Fundiertes Luftfahrtwissen, Erklärungen zu Boeing 737 Systemen, Guides für anspruchsvolle Anflüge und Landungen weltweit sowie praxisnahe Vorbereitung auf Airline-Assessments – direkt von den SimDream Kapitänen.',
-    featuredBadge: 'Empfohlener Cockpit-Beitrag',
-    allArticles: 'Alle Artikel',
-    searchPlaceholder: 'Artikel & Themen durchsuchen...',
-    noResultsTitle: 'Keine Artikel zu Ihrer Suche gefunden',
-    noResultsText: 'Wählen Sie eine andere Kategorie oder leeren Sie das Suchfeld.',
-    resetSearch: 'Alle Artikel anzeigen',
-    filterControlsLabel: 'Blog-Artikel filtern und durchsuchen',
-    articlesGridLabel: 'Artikelübersicht',
-  },
-};
-
-export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewProps) {
+export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }: BlogIndexViewProps) {
   const { language, languageResolved } = useLanguage();
   const [posts, setPosts] = useState<readonly BlogIndexPost[]>(initialPosts);
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
@@ -171,7 +58,8 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
 
   const lang = language || initialLanguage || 'he';
   const isRTL = lang === 'he' || lang === 'ar';
-  const copy = UI_COPY[lang] || UI_COPY.en!;
+  const blogNamespaceCopy = useNamespaceCopyForLanguage('blog-cta', lang, initialLanguage, initialBlogCopy);
+  const copy = blogNamespaceCopy.index;
   const hasInitialPostsInLanguage =
     Boolean(initialLanguage) &&
     initialPosts.length > 0 &&
@@ -261,7 +149,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
             <span>{copy.featuredBadge}</span>
             {isLoadingLanguage && <Loader2 className="w-3.5 h-3.5 animate-spin ms-2 text-slate-500" />}
           </div>
-          <BlogCard post={featuredPost} featured useIconSprite />
+          <BlogCard post={featuredPost} featured useIconSprite cardCopy={blogNamespaceCopy.card} />
         </section>
       )}
 
@@ -351,7 +239,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {gridPosts.map((post) => (
-              <BlogCard key={post.id} post={post} useIconSprite />
+              <BlogCard key={post.id} post={post} useIconSprite cardCopy={blogNamespaceCopy.card} />
             ))}
           </div>
         )}

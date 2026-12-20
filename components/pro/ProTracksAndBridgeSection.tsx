@@ -1,13 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ArrowRight, Award, CheckCircle2, ChevronDown, Loader2, TrendingUp } from 'lucide-react';
 import type { BookingConsent } from '@/components/booking/hooks';
-import {
-  TrackCheckoutModal,
-  type TrackCheckoutTarget,
-} from '@/components/subscriptions/TrackCheckoutModal';
+import type { TrackCheckoutUiCopy } from '@/components/subscriptions/track-checkout-copy';
+import type { TrackCheckoutTarget } from '@/components/subscriptions/TrackCheckoutModal';
+
+const TrackCheckoutModal = dynamic(
+  () => import('@/components/subscriptions/TrackCheckoutModal').then((m) => m.TrackCheckoutModal),
+  { ssr: false }
+);
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -31,6 +35,7 @@ interface ResolvedProTrack {
 
 interface ProTracksAndBridgeSectionProps {
   copy: ProCopy;
+  checkoutCopy: TrackCheckoutUiCopy;
   language: Language;
   isRTL: boolean;
   localHref: (path: string) => string;
@@ -44,6 +49,7 @@ interface ProTracksAndBridgeSectionProps {
 
 export function ProTracksAndBridgeSection({
   copy,
+  checkoutCopy,
   language,
   isRTL,
   localHref,
@@ -217,18 +223,20 @@ export function ProTracksAndBridgeSection({
           </Link>
         </div>
       </section>
-      <TrackCheckoutModal
-        target={checkoutTarget}
-        language={language}
-        initialLanguage={initialLanguage}
-        initialConsentCopy={initialConsentCopy}
-        isRTL={isRTL}
-        consent={consent}
-        isPending={Boolean(checkoutTarget && pendingPassId === checkoutTarget.pass.id)}
-        localHref={localHref}
-        onClose={() => setCheckoutTarget(null)}
-        onConfirm={onBuyTrack}
-      />
+      {checkoutTarget && (
+        <TrackCheckoutModal
+          target={checkoutTarget}
+          copy={checkoutCopy}
+          initialLanguage={initialLanguage}
+          initialConsentCopy={initialConsentCopy}
+          isRTL={isRTL}
+          consent={consent}
+          isPending={pendingPassId === checkoutTarget.pass.id}
+          localHref={localHref}
+          onClose={() => setCheckoutTarget(null)}
+          onConfirm={onBuyTrack}
+        />
+      )}
     </>
   );
 }

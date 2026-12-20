@@ -9,12 +9,14 @@ import {
 import { getLocalizedDateFormatter, INTL_DATE_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/languages';
 import { IntlText } from '@/components/ui/IntlText';
+import { BLOG_CTA_NAMESPACE_COPY_HE, type BlogCardUiCopy } from './blog-cta-he';
 
 interface BlogCardProps {
   post: BlogIndexPost;
   featured?: boolean;
   /** Reference `<BlogCardIconSprite />` symbols instead of inlining 3 Lucide SVGs per card. */
   useIconSprite?: boolean;
+  cardCopy?: BlogCardUiCopy;
 }
 
 /** Shared SVG symbol sprite rendered once above a grid of `<BlogCard useIconSprite />` items. */
@@ -43,32 +45,12 @@ export function BlogCardIconSprite() {
   );
 }
 
-const READ_TIME_LABELS: Record<string, string> = {
-  he: 'דק׳ קריאה',
-  en: 'min read',
-  ru: 'мин чтения',
-  fr: 'min de lecture',
-  es: 'min de lectura',
-  ar: 'دقائق قراءة',
-  de: 'Min. Lesezeit',
-};
-
-const READ_MORE_LABELS: Record<string, { short: string; full: string }> = {
-  he: { short: 'קראו עוד', full: 'לקריאת המאמר המלא' },
-  en: { short: 'Read more', full: 'Read full article' },
-  ru: { short: 'Подробнее', full: 'Читать статью полностью' },
-  fr: { short: 'En savoir plus', full: "Lire l'article complet" },
-  es: { short: 'Leer más', full: 'Leer artículo completo' },
-  ar: { short: 'اقرأ المزيد', full: 'قراءة المقال بالكامل' },
-  de: { short: 'Mehr lesen', full: 'Vollständigen Artikel lesen' },
-};
-
 function formatBlogDate(datePublished: string, lang: string): string {
   const safeLang: Language = lang in INTL_DATE_LOCALES ? (lang as Language) : 'he';
   return getLocalizedDateFormatter(safeLang, { month: 'long', timeZone: 'UTC' }).format(new Date(datePublished));
 }
 
-export function BlogCard({ post, featured = false, useIconSprite = false }: BlogCardProps) {
+export function BlogCard({ post, featured = false, useIconSprite = false, cardCopy }: BlogCardProps) {
   const lang = post.language || 'he';
   const isRTL = lang === 'he' || lang === 'ar';
   const categoryMeta =
@@ -78,8 +60,9 @@ export function BlogCard({ post, featured = false, useIconSprite = false }: Blog
   const formattedDate = formatBlogDate(post.datePublished, lang);
 
   const postUrl = post.canonicalPath || `/post/${encodeURIComponent(post.shortSlug || post.slug || post.id)}`;
-  const readTimeLabel = READ_TIME_LABELS[lang] || READ_TIME_LABELS.he!;
-  const readMore = READ_MORE_LABELS[lang] || READ_MORE_LABELS.he!;
+  const resolvedCardCopy = cardCopy ?? BLOG_CTA_NAMESPACE_COPY_HE.card;
+  const readTimeLabel = resolvedCardCopy.readTimeLabel;
+  const readMore = { short: resolvedCardCopy.readMoreShort, full: resolvedCardCopy.readMoreFull };
 
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
   const arrowSpriteHref = isRTL ? '#sd-bc-al' : '#sd-bc-ar';
