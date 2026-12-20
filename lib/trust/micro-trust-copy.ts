@@ -34,10 +34,10 @@ export const HERO_MICRO_TRUST: Record<Language, HeroMicroTrustCopy> = {
     noExperience: 'No Experience Needed',
   },
   ru: {
-    googleLabel: 'отзывов Google',
-    captain: 'Действующий капитан',
-    jumpseats: `${MAX_GUESTS} гостя бесплатно`,
-    noExperience: 'Без опыта полётов',
+    googleLabel: 'отзывов в Google',
+    captain: 'Действующий командир',
+    jumpseats: `До ${MAX_GUESTS} гостей бесплатно`,
+    noExperience: 'Опыт не нужен',
   },
   fr: {
     googleLabel: 'avis Google',

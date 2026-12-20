@@ -107,13 +107,13 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   }),
   ru: build({
     aircraft: 'Самолёт',
-    controls: 'Автомат тяги',
-    controlsValue: '1:1, моторизованный',
+    controls: 'Рычаги тяги (РУД)',
+    controlsValue: '1:1, моторизованные',
     airports: 'Аэропорты',
     coaching: 'Инструктор',
-    coachingValue: 'Пилот авиакомпании, один на один',
+    coachingValue: 'Действующий КВС, 1 на 1',
     cockpit: 'Кабина',
-    sessionMinutes: 'Минут за сессию',
+    sessionMinutes: 'Длительность (мин)',
     airlines: 'Авиакомпании',
     phase: 'Этап',
     steps: [
