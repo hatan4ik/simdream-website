@@ -38,7 +38,7 @@ const HERO_SPOTLIGHT_CONTROLS: LocalizedRecord<HeroSpotlightControlsCopy> = {
     opensNewTab: 'opens in a new tab',
   },
   ru: {
-    carouselLabel: 'Витрина кабины SimDream — акции, отзывы, World Trios, статьи и подарки',
+    carouselLabel: 'Главное в SimDream — акции, отзывы, маршруты World Trio, статьи и подарки',
     previousSlide: 'Предыдущий слайд',
     nextSlide: 'Следующий слайд',
     pauseRotation: 'Приостановить автопрокрутку',

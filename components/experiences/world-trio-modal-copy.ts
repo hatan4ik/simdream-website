@@ -17,10 +17,10 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
     whatIsWorldTrio: 'Что такое World Trio?',
     inspectTrioRoute: '3 аэропорта и заметка командира',
     browseAllTrios: 'Все маршруты World Trio',
-    openFullGuide: 'Открыть полный гид маршрутов',
+    openFullGuide: 'Открыть полный каталог маршрутов',
     closeDialogLabel: 'Закрыть окно World Trio',
     closeBtn: 'Закрыть',
-    airportsHeading: '3 реальных аэропорта в этом Trio',
+    airportsHeading: '3 реальных аэропорта в этом маршруте',
     opensInNewTab: '(откроется в новой вкладке)',
   },
   fr: {
