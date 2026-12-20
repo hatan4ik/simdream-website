@@ -64,8 +64,8 @@ export async function showZeroSlotState(page: Page): Promise<void> {
   await expect(zeroSlotHeading(page)).toBeVisible();
 }
 
-export async function openWizardStep(page: Page, step: 1 | 2 | 3): Promise<void> {
-  await new BookingPage(page).openWizardAtStep(step);
+export async function openWizardStep(page: Page, step: 1 | 2 | 3, opts: { skipGoto?: boolean } = {}): Promise<void> {
+  await new BookingPage(page).openWizardAtStep(step, opts);
   await expect(page.getByRole('heading', { name: WIZARD_STEP_HEADING[step] })).toBeVisible();
 }
 

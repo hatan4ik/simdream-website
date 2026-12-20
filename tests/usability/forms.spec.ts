@@ -8,9 +8,9 @@ import {
   findBookableDate,
   openStorefrontOn,
   openStorefrontView,
+  openWizardStep,
   PAYMENTS_UNAVAILABLE_MESSAGE,
   storefrontVoucher,
-  wizardToggle,
 } from './support/booking';
 import { HONEYPOT_FIELD } from '../../lib/security/honeypot';
 import { measureHorizontalOverflow } from './support/geometry';
@@ -73,10 +73,7 @@ test.describe('form control labelling', () => {
     await assertFormControlsLabelled(page, 'storefront (/book)');
 
     // Switch in-place to the guided wizard on the same loaded page (saves a second cold /book load).
-    await wizardToggle(page).click();
-    await expect(page.locator('[data-slots-state]')).toHaveAttribute('data-slots-state', 'ready');
-    await page.getByRole('button', { name: 'Continue to Cockpit Upgrades' }).click();
-    await expect(page.getByRole('heading', { name: 'Cockpit Upgrades & Route Add-Ons' })).toBeVisible();
+    await openWizardStep(page, 2, { skipGoto: true });
     await assertFormControlsLabelled(page, 'wizard step 2 (/book)');
 
     await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
