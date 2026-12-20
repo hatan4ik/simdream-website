@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.100.2](https://github.com/hatan4ik/simdream-website/compare/v1.100.1...v1.100.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **i18n:** rewrite /ru home, navigation, packages, and spotlight copy to native Russian ([#830](https://github.com/hatan4ik/simdream-website/issues/830)) ([cb242da](https://github.com/hatan4ik/simdream-website/commit/cb242da282ccc2a7b4a562c7b1669c67cd0c6284))
+
+
+### Performance Improvements
+
+* **bundle:** lazy-load TrackCheckoutModal and offload remaining 7-locale UI dictionaries to i18n namespaces ([#832](https://github.com/hatan4ik/simdream-website/issues/832)) ([7816afa](https://github.com/hatan4ik/simdream-website/commit/7816afa6aa94f538decb0646a2168c2c1d7c45b7))
+
 ## [1.100.1](https://github.com/hatan4ik/simdream-website/compare/v1.100.0...v1.100.1) (2026-12-20)
 
 
