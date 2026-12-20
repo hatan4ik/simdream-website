@@ -29,8 +29,8 @@ One file per decision (`NNNN-<topic>.md`) prevents cross-PR merge conflicts. Add
 ## Open Items
 
 - **External Wix & Google setup:** Tracked in [`docs/STATE.md`](../STATE.md) (GBP v4 OAuth creds, Crew Club Phase 4 historical backfill + launch email, production PayPlus + `simdream.co.il` cutover & IP-header re-check).
-- **Booking QA Wix mismatches (`docs/ops/booking-qa.md`):** Coupon-under-minimum copy (N6) and published `09:00–24:00` vs live Wix service hours need owner alignment (Cold & Dark and Crosswind add-on durations were aligned to 30m on Staging on 2026-12-11).
-- **UX & platform follow-ups (owner decisions):**
-  - 390px phone cookie notice still overlaps the second row of hero CTAs in `ru`/`fr`/`es`/`de`, and is the LCP element on English first visits (changing wording bumps `CONSENT_VERSION`).
-  - Confirm live Safari WebKit hydration on `/ar/*` after PR #471 (`ar-u-nu-latn`), and verify `syncToWixPages()` hidden-frame CSP behavior on real staging member sign-in.
+- **Booking QA Wix mismatches (`docs/ops/booking-qa.md`):** Coupon-under-minimum copy (N6) remains owner-optional (`14/14` Staging service working hours aligned to `09:00–24:00` in `#822`; Cold & Dark and Crosswind add-ons aligned to 30m on 2026-12-11).
+- **UX & platform follow-ups (post-launch owner decisions):**
+  - 390px phone cookie notice was compacted in `#824`; changing banner wording itself bumps `CONSENT_VERSION`.
+  - Confirm live Safari WebKit hydration on `/ar/*` (`ar-u-nu-latn`), and verify `syncToWixPages()` hidden-frame CSP behavior on real staging member sign-in.
   - Member tokens currently live in `sessionStorage` (`SECURITY.md`); migrating to an `HttpOnly` cookie refresh flow requires an owner decision on session UX and checkout handoff.
