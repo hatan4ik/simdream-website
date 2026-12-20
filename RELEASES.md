@@ -10,6 +10,18 @@
 
 ## Product changes by version
 
+### [v1.100.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.100.2) — 2026-12-20
+
+#### Bug Fixes
+
+- **i18n:** rewrite /ru home, navigation, packages, and spotlight copy to native Russian (#830) (cb242da)
+
+#### Performance Improvements
+
+- **bundle:** lazy-load TrackCheckoutModal and offload remaining 7-locale UI dictionaries to i18n namespaces (#832) (7816afa)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.100.2).
+
 ### [v1.100.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.100.1) — 2026-12-20
 
 #### Bug Fixes
