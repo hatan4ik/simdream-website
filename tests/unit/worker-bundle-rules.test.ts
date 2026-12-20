@@ -1,7 +1,14 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { open } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path, { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { prepareOpenNextForWix } from '../../scripts/prepare-opennext-for-wix.mjs';
+import { restoreUtf8Literals } from '../../scripts/wix-worker-charset.mjs';
+import { findBrokenCookieImports } from '../../scripts/wix-worker-guards.mjs';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import blogSitemapEntries from '@/lib/data/blog-sitemap-entries.json';
 import { resolveTrustedRequestOrigin } from '@/lib/data/static-json-loader';
@@ -612,5 +619,115 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
       setAssets({});
       await expect(diskless.getServerLocaleBundle('he')).rejects.toThrow('Failed to load static JSON for locale "he"');
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Wix Worker build guards (charset, cookie import, wrangler.jsonc, prepare-opennext)
+// ---------------------------------------------------------------------------
+
+describe('Wix Worker build scripts & wrangler.jsonc', () => {
+  const PREPARE_SCRIPT = resolve(REPO_ROOT, 'scripts/prepare-opennext-for-wix.mjs');
+  const DO_FILES = ['bucket-cache-purge.js', 'queue.js', 'sharded-tag-cache.js'];
+  const CF_IMPORT = 'import { DurableObject } from "cloudflare:workers";';
+  const WORKER_FIXTURE = [...DO_FILES.map((f, i) => `export { H${i} } from "./.build/durable-objects/${f}";`), 'export default { fetch() {} };', ''].join('\n');
+  const workspaces: string[] = [];
+
+  const createWs = (opts: { worker?: string | null; doSrc?: (f: string) => string } = {}) => {
+    const root = mkdtempSync(join(tmpdir(), 'prepare-opennext-'));
+    workspaces.push(root);
+    const gen = join(root, '.open-next/.build/durable-objects');
+    mkdirSync(gen, { recursive: true });
+    for (const f of DO_FILES) writeFileSync(join(gen, f), opts.doSrc?.(f) ?? `${CF_IMPORT}\nexport class Handler extends DurableObject {}\n`);
+    if (opts.worker !== null) writeFileSync(join(root, '.open-next/worker.js'), opts.worker ?? WORKER_FIXTURE);
+    return root;
+  };
+
+  async function runShortWrites(root: string, bytesPerWrite: number) {
+    const probe = await open(fileURLToPath(import.meta.url), 'r');
+    const proto = Object.getPrototypeOf(probe) as { write: (b: Buffer, o: number, l: number, p: number) => Promise<{ bytesWritten: number; buffer: Buffer }> };
+    await probe.close();
+    const orig = proto.write;
+    proto.write = function (b, o, l, p) {
+      return bytesPerWrite === 0 ? Promise.resolve({ bytesWritten: 0, buffer: b }) : orig.call(this, b, o, Math.min(l, bytesPerWrite), p);
+    };
+    try { await prepareOpenNextForWix(root); } finally { proto.write = orig; }
+  }
+
+  afterEach(() => {
+    for (const root of workspaces.splice(0)) rmSync(root, { recursive: true, force: true });
+  });
+
+  it.each([
+    ['Hebrew/Arabic/Cyrillic escapes', String.raw`const t={he:"\u05e9\u05dc\u05d5\u05dd",ar:"\u0645\u0631\u062d\u0628\u0627",ru:"\u043f\u0440\u0438\u0432\u0435\u0442"};`, 'const t={he:"שלום",ar:"مرحبا",ru:"привет"};'],
+    ['ASCII no-op', 'export default { fetch(r) { return new Response("ok"); } };', 'export default { fetch(r) { return new Response("ok"); } };'],
+    ['escaped backslash', String.raw`const literal="\\u05d0"; const pattern=/\\u05d0/;`, String.raw`const literal="\\u05d0"; const pattern=/\\u05d0/;`],
+    ['even backslash run', String.raw`"\\\u05d0"`, String.raw`"\\א"`],
+    ['surrogates/controls kept', String.raw`"\ud83d\ude80 \u0000 \u001b \u2028 \u2029 \ufeff \u007f \u0085"`, String.raw`"\ud83d\ude80 \u0000 \u001b \u2028 \u2029 \ufeff \u007f \u0085"`],
+  ])('restoreUtf8Literals: %s', (_label, input, expected) => {
+    expect(restoreUtf8Literals(input)).toBe(expected);
+  });
+
+  it('restoreUtf8Literals preserves regex semantics and shrinks multilingual escapes', () => {
+    const restored = restoreUtf8Literals(String.raw`/[\u0590-\u05ff]+/u`);
+    const pattern = new Function(`return ${restored};`)() as RegExp;
+    expect([pattern.test('שלום'), pattern.test('hello')]).toEqual([true, false]);
+    const text = 'מערכות סימולציה (ישראל) — טיסת חוויה בבואינג 737';
+    const escaped = JSON.stringify(text).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+    const out = restoreUtf8Literals(escaped);
+    expect(JSON.parse(out)).toBe(text);
+    expect(Buffer.byteLength(out)).toBeLessThan(Buffer.byteLength(escaped) * 0.6);
+  });
+
+  it.each([
+    ['v1.31.1 node-mode', 'var import_cookie = __toESM(require_dist(), 1);', 0],
+    ['minified node-mode', 'var import_cookie=__toESM(require_dist(),1),x=2;', 0],
+    ['missing flag', 'var import_cookie = __toESM(require_dist());', 1],
+    ['minified missing flag', 'var import_cookie=__toESM(require_dist2());', 1],
+    ['multiple occurrences', 'var import_cookie = __toESM(require_dist());\nvar import_other = __toESM(require_other());\nvar import_cookie2 = __toESM(require_dist());', 2],
+    ['no cookie', 'export default { fetch() { return new Response("ok"); } };', 0],
+  ])('findBrokenCookieImports: %s', (_label, src, count) => {
+    expect(findBrokenCookieImports(src)).toHaveLength(count);
+  });
+
+  it('pins wrangler.jsonc to minimal minified bundle keys & ASSETS binding', () => {
+    const file = path.join(REPO_ROOT, 'wrangler.jsonc');
+    const { config, error } = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'));
+    expect(error).toBeUndefined();
+    expect(Object.keys(config).sort()).toEqual(['$schema', 'assets', 'compatibility_date', 'compatibility_flags', 'main', 'minify', 'name'].sort());
+    expect(config).toMatchObject({ assets: { directory: '.open-next/assets', binding: 'ASSETS' }, main: '.open-next/worker.js', minify: true });
+  });
+
+  it('prepare-opennext-for-wix handles CLI smoke, UTF-8, short writes, and missing/malformed inputs', async () => {
+    const cliRoot = createWs();
+    const res = spawnSync(process.execPath, [PREPARE_SCRIPT], { cwd: cliRoot, encoding: 'utf8' });
+    expect(res.status, res.stderr).toBe(0);
+    expect(res.stdout).toContain('Normalized OpenNext optional Durable Object modules');
+    const expectedWorker = WORKER_FIXTURE.replaceAll('./.build/durable-objects/', './durable-objects/');
+    expect(readFileSync(join(cliRoot, '.open-next/worker.js'), 'utf8')).toBe(expectedWorker);
+    for (const f of DO_FILES) {
+      expect(readFileSync(join(cliRoot, '.open-next/durable-objects', f), 'utf8')).toBe('class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }\nexport class Handler extends DurableObject {}\n');
+      expect(readFileSync(join(cliRoot, '.open-next/.build/durable-objects', f), 'utf8')).toContain(CF_IMPORT);
+    }
+
+    const utf8Text = `// עברית, العربية, русский, 🛫\n${WORKER_FIXTURE}`;
+    const utf8Root = createWs({ worker: utf8Text });
+    await prepareOpenNextForWix(utf8Root);
+    expect(readFileSync(join(utf8Root, '.open-next/worker.js'), 'utf8')).toBe(utf8Text.replaceAll('./.build/durable-objects/', './durable-objects/'));
+
+    const shortRoot = createWs();
+    await runShortWrites(shortRoot, 7);
+    expect(readFileSync(join(shortRoot, '.open-next/worker.js'), 'utf8')).toBe(expectedWorker);
+    await expect(runShortWrites(createWs(), 0)).rejects.toThrow('the rewritten file is incomplete');
+
+    const noDoRoot = createWs();
+    rmSync(join(noDoRoot, '.open-next/.build'), { recursive: true, force: true });
+    await expect(prepareOpenNextForWix(noDoRoot)).rejects.toThrow();
+    expect(readFileSync(join(noDoRoot, '.open-next/worker.js'), 'utf8')).toBe(WORKER_FIXTURE);
+
+    await expect(prepareOpenNextForWix(createWs({ worker: null }))).rejects.toThrow(/worker\.js/);
+    const noImportRoot = createWs({ worker: 'export default { fetch() {} };\n' });
+    await expect(prepareOpenNextForWix(noImportRoot)).rejects.toThrow('Expected OpenNext Durable Object imports were not found in worker.js.');
+    await expect(prepareOpenNextForWix(createWs({ doSrc: (f) => (f === 'queue.js' ? 'export class Handler {}\n' : `${CF_IMPORT}\n`) }))).rejects.toThrow('Expected Cloudflare DurableObject import was not found in queue.js.');
   });
 });

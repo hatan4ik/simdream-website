@@ -7,8 +7,19 @@ import {
   ROUTE_ORIGIN_PRESETS,
   formatFacilityStatusHeadline,
   formatFacilityStatusSubline,
+  getLiveFacilityStatus,
   type LiveFacilityStatus,
 } from '@/lib/config/facility-info';
+import { CONTACT_COPY } from '@/components/contact/contact-copy';
+import { CONTACT_COPY_HE } from '@/components/contact/contact-copy-he';
+import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-express-copy';
+import { CALENDAR_LOCALES, formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
+import { ACCESSIBILITY_COPY } from '@/lib/legal/accessibility-copy';
+import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-label';
+import { CHECKOUT_OPS_REMINDER, HERO_MICRO_TRUST, HERO_TRUST_RATING } from '@/lib/trust/micro-trust-copy';
+import { GIFT_CERT_EMAIL_COPY, resolveGiftCertEmailCopy } from '@/lib/wix/gift-certificate-email-copy';
+import lastKnownRating from '@/lib/reviews/last-known-rating.json';
+import { buildSiteStructuredData } from '@/lib/seo/structured-data';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { ABOUT_COPY } from '@/components/about/about-copy';
 import { FEAR_COPY } from '@/components/fear-of-flying/fear-copy';
@@ -790,6 +801,60 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       const wsText = JSON.stringify(dict.workshops);
       for (const token of ['₪4,500', '₪8,500', '4', '8', '10', '12']) {
         expect(wsText, `pageFaqs.${lang}.workshops ${token}`).toContain(token);
+      }
+    }
+  });
+
+  it('enforces Wave 19 & Tier 1 7-locale copy, accessibility, gift-email, calendar numerals, and brand-accuracy guards', () => {
+    // No false Level-D claims, localized PRO titles, non-clinical FoF, captain-authentic Express Shop, /contact hours & 5m arrival.
+    expect(SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-assessment-prep-120')!.features.join(' ')).not.toMatch(/Level-D/i);
+    expect(FEAR_COPY.he.badge).not.toContain('טיפול בחשיפה');
+    expect(FEAR_COPY.he.pillars[2].title).not.toContain('טיפול בחשיפה');
+    expect(SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-fear-of-flying-90')?.badge).not.toBe('Life Changing');
+    expect(CONTACT_COPY_HE.saturday).toBe('שבת:');
+    expect(CONTACT_COPY_HE.reservationPolicyValue).toContain(String(FACILITY_INFO.requirements.arriveEarlyMinutes));
+    expect(CALENDAR_LOCALES.ar).toBe('ar-IL-u-nu-latn');
+    expect(EASTERN_ARABIC_DIGITS.test(formatCalendarDayNumber(15, 'ar'))).toBe(false);
+    expect(EASTERN_ARABIC_DIGITS.test(formatCalendarDate('2026-05-15', 'ar', 'long'))).toBe(false);
+    expect(HERO_TRUST_RATING).toEqual({ score: lastKnownRating.overallRating.toFixed(1), count: lastKnownRating.totalReviewsCount });
+    expect([resolveGiftCertEmailCopy('he').dir, resolveGiftCertEmailCopy('ar').dir, resolveGiftCertEmailCopy('en').dir]).toEqual(['rtl', 'rtl', 'ltr']);
+
+    // Corporate CRM JSON-LD routes to /workshops, and live status subline toggles IDT/IST dynamically.
+    const graph = buildSiteStructuredData('https://www.simdream.co.il', 'en')['@graph'];
+    const business = graph.find((n) => Array.isArray(n['@type']) && n['@type'].includes('LocalBusiness')) as { hasOfferCatalog?: Array<{ itemListElement?: Array<{ url?: string; name?: string }> }> };
+    expect((business.hasOfferCatalog ?? []).flatMap((c) => c.itemListElement ?? []).find((o) => o.name?.includes('Corporate CRM'))?.url).toBe('https://www.simdream.co.il/en/workshops');
+    expect(getLiveFacilityStatus(new Date('2026-07-15T10:00:00Z')).statusSublineEn).toContain('IDT');
+    expect(getLiveFacilityStatus(new Date('2026-12-15T10:00:00Z')).statusSublineEn).toContain('IST');
+
+    for (const lang of CODES) {
+      expect(translations[lang].packages['pkg-assessment-prep-120'].features.join(' '), lang).not.toMatch(/Level-D/i);
+      if (lang !== 'en' && lang !== 'es') {
+        for (const id of ['pkg-pro-60', 'pkg-pro-90', 'pkg-assessment-prep-120'] as const) {
+          expect(translations[lang].packages[id].title, `${lang}.${id}`).not.toContain('Airline Interview Prep');
+        }
+      }
+      expect(STOREFRONT_EXPRESS_COPY[lang].vatAndInstructor, lang).not.toMatch(/Certified Instructor|מדריך מוסמך|Zertifizierter Fluglehrer/i);
+      expect(CONTACT_COPY[lang].saturday, lang).not.toMatch(/מוצ״ש|evening|вечер|soir|مساءً|noche|Abend/i);
+      expect(CONTACT_COPY[lang].reservationPolicyValue, lang).toContain(String(FACILITY_INFO.requirements.arriveEarlyMinutes));
+      expect(CONTACT_COPY[lang].calcSubtitle, lang).not.toMatch(/GPS/i);
+      expect(GIFT_CERT_EMAIL_COPY[lang].venueFooter, lang).toContain(FACILITY_INFO.contact.phoneDisplay);
+
+      const a11y = ACCESSIBILITY_COPY[lang];
+      const footerLabel = ACCESSIBILITY_FOOTER_LABEL[lang];
+      expect(a11y.sections).toHaveLength(3);
+      const a11yText = [footerLabel, a11y.badge, a11y.title, a11y.legalLine, a11y.address, a11y.versionLabel, a11y.intro, a11y.contactQuestion, a11y.rulesLinkLabel, ...a11y.sections.flatMap((s) => [s.title, ...s.items])].join('\n');
+      for (const token of [FACILITY_INFO.companyRegistrationNumber, FACILITY_INFO.contact.phoneDisplay, FACILITY_INFO.contact.email]) expect(a11yText, `${lang} ${token}`).toContain(token);
+      expect(a11yText, `${lang} no Wix`).not.toMatch(/\bwix\b/i);
+
+      const trustOps = [HERO_MICRO_TRUST[lang].googleLabel, HERO_MICRO_TRUST[lang].captain, HERO_MICRO_TRUST[lang].jumpseats, HERO_MICRO_TRUST[lang].noExperience, CHECKOUT_OPS_REMINDER[lang]].join(' ');
+      expect(trustOps, `${lang} trust no Wix`).not.toMatch(/\bwix\b/i);
+
+      for (const [label, blob] of [[`giftEmail.${lang}`, GIFT_CERT_EMAIL_COPY[lang]], [`a11y.${lang}`, a11yText], [`trust.${lang}`, trustOps]] as const) {
+        const leaves = typeof blob === 'string' ? [[label, blob] as const] : stringLeaves(blob, label);
+        for (const [k, text] of leaves) {
+          for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) expect(pattern.test(text), `${k} leaked ${name}`).toBe(false);
+          if (lang === 'ar') expect(EASTERN_ARABIC_DIGITS.test(text), `${k} Eastern Arabic digits`).toBe(false);
+        }
       }
     }
   });

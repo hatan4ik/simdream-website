@@ -9,11 +9,22 @@ import {
   type WixService,
 } from '@/lib/wix/bookings';
 import {
+  CANONICAL_STAGING_WIX_SITE_ID,
+  RETIRED_WIX_SITE_IDS,
+  WIX_BACKEND_BLUEPRINT,
+  buildWixGiftCardProductPayload,
+  buildWixPricingPlanCreatePayload,
+  buildWixServiceCreatePayload,
+  evaluateWixProvisionSafetyGate,
+  planWixBackendProvisioning,
+} from '@/scripts/wix-backend-blueprint';
+import {
   packageIdForWixService,
   subscriptionPassIdForWixPlan,
   unmappedPackageIds,
   unmappedSubscriptionPassIds,
   WIX_ADDON_PRODUCT_IDS,
+  WIX_GIFT_CARD_VARIANT_IDS,
   WIX_PLAN_IDS,
   WIX_SERVICE_IDS,
   WIX_STORES_APP_ID,
@@ -21,6 +32,7 @@ import {
   wixPlanIdFor,
   wixServiceIdFor,
 } from '@/lib/wix/catalog';
+import { reconcileGiftCardProduct, type WixGiftCardProduct } from '@/lib/wix/gift-cards';
 import * as wixClient from '@/lib/wix/client';
 import { getWixClient, resetWixClientForTests, WixNotConfiguredError } from '@/lib/wix/client';
 import { isWixAvailabilityAdapterEnabled, isWixConfigured } from '@/lib/wix/config';
@@ -393,5 +405,107 @@ describe('Wix Headless cutover readiness', () => {
     const report = assessWixReadiness({ ...baseReadiness, ...overrides });
     expect(report.blockers.map((b) => b.code)).toEqual(blockerCodes);
     expect(report).toMatchObject(flags);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection
+// ---------------------------------------------------------------------------
+
+describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', () => {
+  function makeAlignedLiveState(): { services: WixService[]; plans: WixPlan[]; giftCardProducts: WixGiftCardProduct[] } {
+    return {
+      services: WIX_BACKEND_BLUEPRINT.bookingsServices.map((s) => ({
+        id: s.expectedServiceId || `live-${s.packageId}`, name: s.title, type: 'APPOINTMENT', hidden: false,
+        schedule: { availabilityConstraints: { sessionDurations: [s.durationMinutes] } },
+        payment: { rateType: 'FIXED', fixed: { price: { value: String(s.priceIls), currency: 'ILS' } } },
+        serviceResources: [{ resourceType: { id: 'shared-boeing-737-resource-type' } }],
+      })),
+      plans: WIX_BACKEND_BLUEPRINT.pricingPlans.map((s, i) => ({
+        _id: s.expectedPlanId ?? `live-plan-${i + 1}`, name: s.name, visibility: 'PUBLIC', buyable: true,
+        pricingVariants: [{ pricingStrategies: [{ flatRate: { amount: String(s.priceIls) } }] }],
+      })),
+      giftCardProducts: [{
+        id: WIX_BACKEND_BLUEPRINT.giftCardProduct.productId, revision: '7', name: WIX_BACKEND_BLUEPRINT.giftCardProduct.name,
+        presetVariants: WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants.map((v) => ({
+          id: v.wixVariantId || `live-preset-${v.amountIls}`, price: { amount: String(v.amountIls) }, value: { amount: String(v.amountIls) },
+          ...(v.wixMediaId ? { image: { id: v.wixMediaId, url: `https://static.wixstatic.com/media/${v.wixMediaId}` } } : {}),
+        })),
+      }],
+    };
+  }
+
+  const emptyPlan = planWixBackendProvisioning({ services: [], plans: [], giftCardProducts: [] });
+  const gate = (overrides: Partial<Parameters<typeof evaluateWixProvisionSafetyGate>[0]> = {}) =>
+    evaluateWixProvisionSafetyGate({
+      apply: true, targetSiteId: CANONICAL_STAGING_WIX_SITE_ID, confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
+      envAllowApply: 'true', adminApiKey: 'IST.valid-recovery-key', plan: emptyPlan, ...overrides,
+    });
+
+  it('codifies 10 services, 6 plans, 18 gift card presets and detects 100% alignment vs drift/empty DR states', () => {
+    expect(WIX_BACKEND_BLUEPRINT.site.canonicalStagingSiteId).toBe(CANONICAL_STAGING_WIX_SITE_ID);
+    expect([WIX_BACKEND_BLUEPRINT.bookingsServices.length, WIX_BACKEND_BLUEPRINT.pricingPlans.length, WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants.length, WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants.length]).toEqual([10, 6, 7, 18]);
+    expect(WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants).toContainEqual({ amountIls: 850, wixVariantId: WIX_GIFT_CARD_VARIANT_IDS[850], designId: null, wixMediaId: null });
+    expect(WIX_BACKEND_BLUEPRINT.bookingsServices.find((s) => s.packageId === 'pkg-pro-60')).toMatchObject({ durationMinutes: 60, reservedMinutes: 75, turnaroundBufferMinutes: 15, priceIls: 950 });
+    expect(WIX_BACKEND_BLUEPRINT.bookingsServices.find((s) => s.packageId === 'pkg-grand-120')).toMatchObject({ durationMinutes: 120, reservedMinutes: 150, turnaroundBufferMinutes: 30, priceIls: 1200 });
+
+    const liveState = makeAlignedLiveState();
+    const aligned = planWixBackendProvisioning(liveState);
+    expect([aligned.alreadyFullyProvisioned, aligned.sharedCapacityResourceAligned]).toEqual([true, true]);
+    expect(aligned.summary).toEqual({ inSyncCount: 23, createCount: 0, updateCount: 0 });
+    expect(reconcileGiftCardProduct(liveState.giftCardProducts)).toEqual([]);
+    expect([emptyPlan.alreadyFullyProvisioned, emptyPlan.sharedCapacityResourceAligned, emptyPlan.summary]).toEqual([false, false, { inSyncCount: 0, createCount: 23, updateCount: 0 }]);
+
+    const missingVariantState = makeAlignedLiveState();
+    missingVariantState.giftCardProducts[0]!.presetVariants = missingVariantState.giftCardProducts[0]!.presetVariants.filter((v) => Number(v.price.amount) !== 500);
+    const missingPlan = planWixBackendProvisioning(missingVariantState);
+    expect([missingPlan.alreadyFullyProvisioned, missingPlan.summary.createCount]).toEqual([false, 1]);
+    expect(missingPlan.giftCardVariants).toContainEqual(expect.objectContaining({ localId: 'gift-card-sunset-500', action: 'create', driftFields: ['variant_missing'] }));
+
+    const partialServices = SIMULATOR_PACKAGES.slice(0, 9).map((pkg) => ({
+      id: WIX_SERVICE_IDS[pkg.id]!, name: pkg.title, type: 'APPOINTMENT', hidden: false,
+      schedule: { availabilityConstraints: { sessionDurations: [pkg.durationMinutes] } },
+      payment: { fixed: { price: { value: `${pkg.priceIls}.00`, currency: 'ILS' } } },
+      serviceResources: [{ resourceTypeId: 'sim-resource-type-1' }],
+    }));
+    const partialPool = planWixBackendProvisioning({ services: partialServices, plans: [], giftCardProducts: [] });
+    expect([partialPool.sharedCapacityResourceTypeIds, partialPool.sharedCapacityResourceAligned]).toEqual([['sim-resource-type-1'], false]);
+  });
+
+  it.each<[string, Partial<Parameters<typeof evaluateWixProvisionSafetyGate>[0]>, boolean, string | null]>([
+    ['already provisioned circuit breaker', { plan: planWixBackendProvisioning(makeAlignedLiveState()) }, false, 'already-provisioned'],
+    ['Lock 1: dry-run default', { apply: false, confirmSiteId: undefined, envAllowApply: undefined, adminApiKey: undefined }, false, 'dry-run-only'],
+    ['Lock 2: retired/forbidden site ID denylist', { targetSiteId: RETIRED_WIX_SITE_IDS[0], confirmSiteId: RETIRED_WIX_SITE_IDS[0] }, false, 'forbidden-site-id'],
+    ['Lock 3: mismatched --confirm-site-id', { confirmSiteId: 'wrong-site-id' }, false, 'missing-site-confirmation'],
+    ['Lock 4: missing WIX_PROVISION_ALLOW_APPLY=true', { envAllowApply: 'false' }, false, 'missing-apply-interlock'],
+    ['Lock 5: missing WIX_ADMIN_API_KEY', { adminApiKey: '' }, false, 'missing-admin-api-key'],
+    ['All 5 locks satisfied on unprovisioned site', {}, true, null],
+  ])('safety gate (%s)', (_label, overrides, allowedToMutate, blockerCode) => {
+    expect(gate(overrides)).toMatchObject({ allowedToMutate, blockerCode });
+  });
+
+  it('builds valid Wix REST payloads and enforces promo-traceability schema & --promo-schema-only locks', () => {
+    const svc = buildWixServiceCreatePayload(WIX_BACKEND_BLUEPRINT.bookingsServices[0]!, 'shared-resource-type-1');
+    expect(svc).toMatchObject({ service: { name: WIX_BACKEND_BLUEPRINT.bookingsServices[0]!.title, type: 'APPOINTMENT', schedule: { availabilityConstraints: { sessionDurations: [30], timeBetweenSessions: 15 } }, serviceResources: [{ resourceType: { id: 'shared-resource-type-1' } }] } });
+    const planPayload = buildWixPricingPlanCreatePayload(WIX_BACKEND_BLUEPRINT.pricingPlans[0]!) as { plan: { name: string; visibility: string; buyable: boolean; pricingVariants: { id: string }[]; perks: { id: string }[] } };
+    expect(planPayload.plan).toMatchObject({ name: WIX_BACKEND_BLUEPRINT.pricingPlans[0]!.name, visibility: 'PUBLIC', buyable: true });
+    const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    expect(planPayload.plan.pricingVariants[0]!.id).toMatch(guid);
+    expect(planPayload.plan.perks.length).toBeGreaterThan(0);
+    for (const perk of planPayload.plan.perks) expect(perk.id).toMatch(guid);
+    expect(buildWixGiftCardProductPayload()).toMatchObject({ giftCardProduct: { id: WIX_BACKEND_BLUEPRINT.giftCardProduct.productId, customVariant: { minValue: { amount: '50' }, maxValue: { amount: '5000' } } } });
+
+    const liveState = makeAlignedLiveState();
+    const missing = planWixBackendProvisioning({ ...liveState, promoTraceability: { ledgerCollectionExists: false, existingContactFieldDisplayNames: ['Referred By'] } });
+    expect([missing.alreadyFullyProvisioned, missing.promoTraceabilityItems.length, missing.summary]).toEqual([false, 6, { inSyncCount: 24, createCount: 5, updateCount: 0 }]);
+    expect(gate({ plan: missing })).toMatchObject({ allowedToMutate: true, blockerCode: null });
+
+    const full = planWixBackendProvisioning({ ...liveState, promoTraceability: { ledgerCollectionExists: true, existingContactFieldDisplayNames: ['Referred By', 'Wingman Code Issued', 'Wingman Status', 'Last Promo / Voucher Used', 'Last Gift Card Used'] } });
+    expect([full.alreadyFullyProvisioned, full.summary]).toEqual([true, { inSyncCount: 29, createCount: 0, updateCount: 0 }]);
+
+    const aligned = planWixBackendProvisioning(liveState);
+    expect(gate({ promoSchemaOnly: true, plan: aligned })).toMatchObject({ allowedToMutate: true, blockerCode: null });
+    expect(gate({ promoSchemaOnly: true, targetSiteId: RETIRED_WIX_SITE_IDS[0], confirmSiteId: RETIRED_WIX_SITE_IDS[0], plan: aligned })).toMatchObject({ allowedToMutate: false, blockerCode: 'forbidden-site-id' });
+    expect(gate({ promoSchemaOnly: true, adminApiKey: '', plan: aligned })).toMatchObject({ allowedToMutate: false, blockerCode: 'missing-admin-api-key' });
   });
 });

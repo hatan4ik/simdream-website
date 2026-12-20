@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { BlogPost } from '@/lib/data/blog-categories';
 import { blogPostPath } from '@/lib/seo/site-routes';
-import { LANGUAGES, directionOf, expectThemeApplied, preferLanguage, type Language } from '../support/e2e';
+import { directionOf, expectThemeApplied, preferLanguage, type Language } from '../support/e2e';
 import { expect, test } from './fixtures';
 import { follow } from './pages/hydration';
 
@@ -39,15 +39,15 @@ test.describe('language switcher', () => {
     }
   });
 
-  for (const language of LANGUAGES) {
+  for (const language of ['he', 'en', 'ar'] as const) {
     const dir = directionOf(language);
     // Start from a different language so the switch is observable.
     const startFrom: Language = language === 'en' ? 'he' : 'en';
 
     test(`switches to ${language} (${dir}) and keeps it across reload and navigation`, async ({ page, chrome }, testInfo) => {
       test.skip(
-        testInfo.project.name !== 'chromium' && language !== 'he' && language !== 'en',
-        'Full 7-language matrix runs on Chromium; cross-browser engines run he/en smoke.'
+        testInfo.project.name !== 'chromium' && language === 'ar',
+        'Arabic switch check runs on Chromium; cross-browser engines run he/en smoke.'
       );
       await page.goto('/gifts');
       if (startFrom !== 'en') await chrome.switchLanguage(startFrom);
@@ -61,11 +61,9 @@ test.describe('language switcher', () => {
       await expect(chrome.html()).toHaveAttribute('dir', dir);
       await expect(title).toHaveText(COPY[language].vouchersTitle);
 
-      if (language === 'he' || language === 'en' || language === 'ar') {
-        await page.reload();
-        await expect(chrome.html()).toHaveAttribute('dir', dir);
-        await expect(title).toHaveText(COPY[language].vouchersTitle);
-      }
+      await page.reload();
+      await expect(chrome.html()).toHaveAttribute('dir', dir);
+      await expect(title).toHaveText(COPY[language].vouchersTitle);
 
       await follow(chrome.homeLink(), localePath(language, '/'));
       await expect(page).toHaveURL(localePath(language, '/'));
@@ -74,6 +72,33 @@ test.describe('language switcher', () => {
       await expect(page.getByRole('heading', { level: 1 })).toContainText(COPY[language].hero);
     });
   }
+
+  test('switches across ru, fr, es, and de and keeps each locale on navigation', async ({ page, chrome }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Full 7-language matrix runs on Chromium.');
+    await page.goto('/gifts');
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toHaveText(COPY.en.vouchersTitle);
+
+    for (const language of ['ru', 'fr', 'es', 'de'] as const) {
+      const dir = directionOf(language);
+      await chrome.switchLanguage(language);
+      await expect(page).toHaveURL(localePath(language, '/gifts'));
+      await expect(chrome.html()).toHaveAttribute('lang', language);
+      await expect(chrome.html()).toHaveAttribute('dir', dir);
+      await expect(title).toHaveText(COPY[language].vouchersTitle);
+
+      await follow(chrome.homeLink(), localePath(language, '/'));
+      await expect(page).toHaveURL(localePath(language, '/'));
+      await expect(chrome.html()).toHaveAttribute('lang', language);
+      await expect(chrome.html()).toHaveAttribute('dir', dir);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(COPY[language].hero);
+
+      if (language !== 'de') {
+        await page.goBack();
+        await expect(title).toHaveText(COPY[language].vouchersTitle);
+      }
+    }
+  });
 
   test('applies a previously chosen language on the first page load', async ({ page, chrome }) => {
     await preferLanguage(page, 'ar');

@@ -173,20 +173,15 @@ test.describe('recreational booking, one-page storefront', () => {
     await expect(store.pilotEmail()).toHaveValue(PILOT.email);
     await expect(store.pilotPhone()).toHaveValue(PILOT.phone);
     await expect(store.removeAddon(XWIND.name)).toBeVisible();
-  });
 
-  test('shows mission combos and keeps an applied combo visible above the marketplace', async ({ booking }) => {
-    await booking.goto('?package=captains-command-60');
-
-    for (const heading of ADDON_SECTIONS) {
-      await expect(booking.page.getByRole('heading', { name: heading })).toBeVisible();
-    }
-    await booking.page.getByRole('button', { name: /^Apply Combo/, disabled: false }).first().click();
-
-    await expect(booking.page.locator('[data-selected-addons]')).toBeVisible();
-    await expect(booking.page.locator('[data-selected-addon]')).toHaveCount(2);
-    await expect(booking.page.locator('[data-addon-card][data-addon-selected="true"]')).toHaveCount(2);
-    await expect(booking.page.locator('[data-addon-card][data-addon-deemphasized="true"]')).not.toHaveCount(0);
+    // Mission combos: clear the single add-on, verify headings, and apply a curated 2-addon combo.
+    await store.removeAddon(XWIND.name).click();
+    for (const heading of ADDON_SECTIONS) await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    await page.getByRole('button', { name: /^Apply Combo/, disabled: false }).first().click();
+    await expect(page.locator('[data-selected-addons]')).toBeVisible();
+    await expect(page.locator('[data-selected-addon]')).toHaveCount(2);
+    await expect(page.locator('[data-addon-card][data-addon-selected="true"]')).toHaveCount(2);
+    await expect(page.locator('[data-addon-card][data-addon-deemphasized="true"]')).not.toHaveCount(0);
   });
 });
 
@@ -279,8 +274,8 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
     await expect(page.getByTestId('fof-session-total')).toHaveText('₪690');
     await expect(page.getByTestId('fof-cbt-toggle')).toBeVisible();
 
-    // English CBT toggle -> ₪1,040 breakdown -> /en/book?package=fear-of-flying-course&addons=addon-cbt-therapist
-    await page.goto('/en/fear-of-flying');
+    // Switch back to English via the language switcher (avoids a second cold page load).
+    await chrome.switchLanguage('en');
     await expect(page.getByRole('heading', { name: 'Aviation facts, CBT tools, and controlled cockpit exposure' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Five gentle levels — you choose where to start and stop' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Bring Your Own CBT Therapist' })).toBeVisible();
@@ -418,65 +413,69 @@ const horizonDay = (page: Page, isoDate: string) => page.locator(`[data-calendar
 const selectedHorizonDay = (page: Page, isoDate: string) =>
   page.locator(`[data-calendar-date="${isoDate}"][aria-pressed="true"]`);
 
-for (const view of ['storefront', 'wizard'] as const) {
-  test.describe(`one-year booking horizon (${view})`, () => {
-    test.beforeEach(async ({ page, booking }, testInfo) => {
-      test.skip(
-        view === 'storefront' && testInfo.project.name !== 'chromium' && testInfo.project.name !== 'webkit',
-        'Storefront horizon check runs on Chromium and WebKit; wizard runs cross-browser.'
-      );
-      const width = page.viewportSize()?.width ?? 0;
-      test.skip(view === 'storefront' && width < 640, 'Express Shop is a desktop view');
-      await booking.goto('', { view });
-      if (view === 'wizard' && width >= 640) await booking.openWizard();
-    });
+async function assertOneYearHorizon(page: Page): Promise<void> {
+  const today = israelDate();
+  const last = maxBookableDate(today);
+  const next = page.locator('[data-calendar-next-month]');
+  const previous = page.locator('[data-calendar-previous-month]');
+  await page.getByRole('button', { name: 'Month', exact: true }).click();
 
-    test('month and week calendars stop one year ahead and Today jumps back', async ({ page }) => {
-      const today = israelDate();
-      const last = maxBookableDate(today);
-      const next = page.locator('[data-calendar-next-month]');
-      const previous = page.locator('[data-calendar-previous-month]');
-      await page.getByRole('button', { name: 'Month', exact: true }).click();
+  // The default selection is tomorrow, so Today is on offer straight away.
+  await page.locator('[data-calendar-today]').click();
+  await expect(selectedHorizonDay(page, today)).toBeVisible();
+  await expect(page.locator('[data-calendar-today]')).toHaveCount(0);
+  await expect(previous).toBeDisabled();
 
-      // The default selection is tomorrow, so Today is on offer straight away.
-      await page.locator('[data-calendar-today]').click();
-      await expect(selectedHorizonDay(page, today)).toBeVisible();
-      await expect(page.locator('[data-calendar-today]')).toHaveCount(0);
-      await expect(previous).toBeDisabled();
+  let months = 0;
+  while ((await next.isEnabled()) && months < 14) {
+    await next.click();
+    months += 1;
+  }
+  expect(months, 'the calendar pages exactly twelve months ahead').toBe(12);
+  await expect(page.locator('[data-calendar-horizon-note]')).toBeVisible();
+  await expect(horizonDay(page, last)).toBeEnabled();
+  await expect(horizonDay(page, addDays(last, 1))).toBeDisabled();
 
-      let months = 0;
-      while ((await next.isEnabled()) && months < 14) {
-        await next.click();
-        months += 1;
-      }
-      expect(months, 'the calendar pages exactly twelve months ahead').toBe(12);
-      await expect(page.locator('[data-calendar-horizon-note]')).toBeVisible();
-      await expect(horizonDay(page, last)).toBeEnabled();
-      await expect(horizonDay(page, addDays(last, 1))).toBeDisabled();
+  await horizonDay(page, last).click();
+  await expect(selectedHorizonDay(page, last)).toBeVisible();
 
-      await horizonDay(page, last).click();
-      await expect(selectedHorizonDay(page, last)).toBeVisible();
+  // Switch to Week view while positioned at the horizon: next-week is disabled too.
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await expect(page.locator('[data-calendar-next-week]')).toBeDisabled();
+  await expect(page.locator('[data-calendar-horizon-note]')).toBeVisible();
+  const afterLast = horizonDay(page, addDays(last, 1));
+  if (await afterLast.count()) await expect(afterLast).toBeDisabled();
 
-      // Switch to Week view while positioned at the horizon: next-week is disabled too.
-      await page.getByRole('button', { name: 'Week', exact: true }).click();
-      await expect(page.locator('[data-calendar-next-week]')).toBeDisabled();
-      await expect(page.locator('[data-calendar-horizon-note]')).toBeVisible();
-      const afterLast = horizonDay(page, addDays(last, 1));
-      if (await afterLast.count()) await expect(afterLast).toBeDisabled();
+  // Far from today, one tap returns to today's date in Week view and resets Month bounds too.
+  await page.locator('[data-calendar-today]').click();
+  await expect(selectedHorizonDay(page, today)).toBeVisible();
+  await expect(page.locator('[data-calendar-today]')).toHaveCount(0);
+  await expect(page.locator('[data-calendar-next-week]')).toBeEnabled();
 
-      // Far from today, one tap returns to today's date in Week view and resets Month bounds too.
-      await page.locator('[data-calendar-today]').click();
-      await expect(selectedHorizonDay(page, today)).toBeVisible();
-      await expect(page.locator('[data-calendar-today]')).toHaveCount(0);
-      await expect(page.locator('[data-calendar-next-week]')).toBeEnabled();
-
-      await page.getByRole('button', { name: 'Month', exact: true }).click();
-      await expect(selectedHorizonDay(page, today)).toBeVisible();
-      await expect(previous).toBeDisabled();
-      await expect(next).toBeEnabled();
-    });
-  });
+  await page.getByRole('button', { name: 'Month', exact: true }).click();
+  await expect(selectedHorizonDay(page, today)).toBeVisible();
+  await expect(previous).toBeDisabled();
+  await expect(next).toBeEnabled();
 }
+
+test.describe('one-year booking horizon (storefront & wizard)', () => {
+  test('month and week calendars stop one year ahead and Today jumps back in both views', async ({ page, booking }, testInfo) => {
+    const width = page.viewportSize()?.width ?? 0;
+    const runStorefront = width >= 640 && (testInfo.project.name === 'chromium' || testInfo.project.name === 'webkit');
+    if (runStorefront) {
+      await booking.goto('', { view: 'storefront' });
+      await assertOneYearHorizon(page);
+      await booking.openWizard();
+      // Reset to tomorrow in wizard so the "Today" button is offered identically to a fresh load.
+      await booking.selectDate(israelDate(1));
+      await assertOneYearHorizon(page);
+    } else {
+      await booking.goto('', { view: 'wizard' });
+      if (width >= 640) await booking.openWizard();
+      await assertOneYearHorizon(page);
+    }
+  });
+});
 
 const PROMO_45 = '?package=daytime-promo-45';
 const nextSaturday = () => nextWeekdayAfter(israelDate(), 6);
@@ -486,8 +485,8 @@ const RECREATIONAL_TITLES: Record<number, string> = {
 };
 const tryButton = (minutes: number) => new RegExp(`^Try ${minutes}m \\(`);
 
-test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
-  test('keeps the 45m promo selected on Saturday, advances with "Check Next Day", and switches to an open longer duration (E2E-13)', async ({
+test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', () => {
+  test('keeps 45m promo selected on Saturday, advances with "Check Next Day", and switches duration in storefront and wizard (E2E-4, E2E-13)', async ({
     page, booking, schedule,
   }) => {
     const saturday = nextSaturday();
@@ -496,52 +495,37 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
     const soldOut = [60, 90].filter((m) => durationAvailability[m].availableCount === 0);
     expect(open.length, `Saturday ${saturday} needs at least one bookable longer flight`).toBeGreaterThan(0);
 
-    const store = booking.storefront;
-    await booking.goto(PROMO_45);
-    await booking.selectDate(saturday);
-
-    await expect(store.departureSlotsLabel(saturday)).toBeVisible();
-    await expect(page.getByRole('heading', { level: 3, name: new RegExp(`^No open runway slots for Daytime Special Flight on ${displayDatePattern(saturday).source}$`) })).toBeVisible();
-    await expect(store.packageCard(45)).toContainText('No open slots today');
-    await expect(store.packageCard(45)).toContainText('Selected');
-
-    for (const minutes of open) await expect(page.getByRole('button', { name: tryButton(minutes) })).toBeVisible();
-    for (const minutes of soldOut) await expect(page.getByRole('button', { name: tryButton(minutes) })).toHaveCount(0);
-
-    await store.nextDay().click();
-    await expect(store.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
-    await expect(store.packageCard(45)).toContainText('Selected');
-
-    await booking.selectDate(saturday);
-    const targetMinutes = open[0]!;
-    await page.getByRole('button', { name: tryButton(targetMinutes) }).click();
-    await expect(page.getByRole('heading', { level: 1, name: RECREATIONAL_TITLES[targetMinutes] })).toBeVisible();
-    await expect(store.departureSlotsLabel(saturday)).toBeVisible();
-  });
-
-  test.describe('for a visitor browsing from New York', () => {
-    test.use({ timezoneId: 'America/New_York' });
-
-    test('still advances to the next day with "Check Next Day" (E2E-5)', async ({ booking }) => {
-      const saturday = nextSaturday();
+    const width = page.viewportSize()?.width ?? 0;
+    if (width >= 640) {
+      const store = booking.storefront;
       await booking.goto(PROMO_45);
       await booking.selectDate(saturday);
-      await expect(booking.storefront.departureSlotsLabel(saturday)).toBeVisible();
-      await booking.storefront.nextDay().click();
-      await expect(booking.storefront.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
-    });
-  });
-});
 
-test.describe('zero-slot recovery (AGENTS.md section 4), guided wizard', () => {
-  test('shows a 0-slot status & badge (E2E-4), advances with "Check Next Day", and switches to 60m from recovery (E2E-13)', async ({
-    page, booking,
-  }) => {
-    const saturday = nextSaturday();
-    await booking.goto(PROMO_45, { view: 'wizard' });
+      await expect(store.departureSlotsLabel(saturday)).toBeVisible();
+      await expect(page.getByRole('heading', { level: 3, name: new RegExp(`^No open runway slots for Daytime Special Flight on ${displayDatePattern(saturday).source}$`) })).toBeVisible();
+      await expect(store.packageCard(45)).toContainText('No open slots today');
+      await expect(store.packageCard(45)).toContainText('Selected');
+
+      for (const minutes of open) await expect(page.getByRole('button', { name: tryButton(minutes) })).toBeVisible();
+      for (const minutes of soldOut) await expect(page.getByRole('button', { name: tryButton(minutes) })).toHaveCount(0);
+
+      await store.nextDay().click();
+      await expect(store.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
+      await expect(store.packageCard(45)).toContainText('Selected');
+
+      await booking.selectDate(saturday);
+      const targetMinutes = open[0]!;
+      await page.getByRole('button', { name: tryButton(targetMinutes) }).click();
+      await expect(page.getByRole('heading', { level: 1, name: RECREATIONAL_TITLES[targetMinutes] })).toBeVisible();
+      await expect(store.departureSlotsLabel(saturday)).toBeVisible();
+    } else {
+      await booking.goto(PROMO_45, { view: 'wizard' });
+      await booking.selectDate(saturday);
+    }
+
+    // Switch in-place to the guided wizard on the same loaded page (saves a second cold /book load).
     const wizard = await booking.openWizard();
-    await booking.selectDate(saturday);
-
+    if (width >= 640) await wizard.chooseDuration(45);
     await expect(wizard.departureHeading(saturday)).toBeVisible();
     await expect(page.getByText('0 slots available', { exact: true })).toBeVisible();
     await expect(page.getByText('No open times for this mission on the selected date.')).toBeVisible();
@@ -559,6 +543,19 @@ test.describe('zero-slot recovery (AGENTS.md section 4), guided wizard', () => {
     await page.locator('[data-wizard-try-duration="60"]').click();
     await expect(wizard.durationPill(60)).toHaveAttribute('aria-pressed', 'true');
     await expect(wizard.departureHeading(saturday)).toBeVisible();
+  });
+
+  test.describe('for a visitor browsing from New York', () => {
+    test.use({ timezoneId: 'America/New_York' });
+
+    test('still advances to the next day with "Check Next Day" (E2E-5)', async ({ booking }) => {
+      const saturday = nextSaturday();
+      await booking.goto(PROMO_45);
+      await booking.selectDate(saturday);
+      await expect(booking.storefront.departureSlotsLabel(saturday)).toBeVisible();
+      await booking.storefront.nextDay().click();
+      await expect(booking.storefront.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
+    });
   });
 });
 
