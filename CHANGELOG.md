@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.100.1](https://github.com/hatan4ik/simdream-website/compare/v1.100.0...v1.100.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **golive:** close M1-M3 + P1-1..5 bugs, slim prod code & release Wix App v5.5.0 ([#826](https://github.com/hatan4ik/simdream-website/issues/826)) ([e95b850](https://github.com/hatan4ik/simdream-website/commit/e95b850e76fb36ead2bb1525ac4edf7ef9f27701))
+
 ## [1.100.0](https://github.com/hatan4ik/simdream-website/compare/v1.99.1...v1.100.0) (2026-12-19)
 
 

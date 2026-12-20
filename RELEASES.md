@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.100.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.100.1) — 2026-12-20
+
+#### Bug Fixes
+
+- **golive:** close M1-M3 + P1-1..5 bugs, slim prod code & release Wix App v5.5.0 (#826) (e95b850)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.100.1).
+
 ### [v1.100.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.100.0) — 2026-12-19
 
 #### Features
