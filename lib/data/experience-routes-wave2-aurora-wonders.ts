@@ -196,7 +196,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
           'Paired with Giza and Rio already in our logbook, this trio completes the Wonders of the World. Climb off Amman’s 2,400-foot desert plateau along the Rift corridor north of Petra, fly a genuine commercial jet approach into Agra — respecting the no-fly buffer over the Taj Mahal while its white marble gleams six kilometres off the wing — and finish over Cancún’s emerald jungle toward Chichén Itzá.',
         airports: [
           { name: 'Amman Queen Alia, Jordan', sight: 'High desert plateau corridor leading south toward Petra’s rose-red sandstone canyons' },
-          { name: 'Agra, India', sight: 'Yamuna River bend with the white marble dome of the Taj Mahal gleaming off the wingtip' },
+          { name: 'Agra, India', sight: 'Runway 23 approach over the Yamuna River bend with the white marble Taj Mahal gleaming off the wingtip' },
           { name: 'Cancún, Mexico', sight: 'Turquoise Caribbean reef meeting endless Yucatán jungle hiding the Mayan pyramids of Chichén Itzá' },
         ],
         bestFor: ['First-time captains', 'Couples & geography lovers', 'Scenic relaxed flying'],
@@ -209,7 +209,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
           'Вместе с пирамидами Гизы и Рио в нашей лётной книжке это трио собирает все чудеса света. Взлёт с пустынного плато Аммана к коридору Петры, настоящий реактивный заход в Агру с соблюдением бесполётной зоны над Тадж-Махалом, чей белый мрамор сияет в шести километрах от крыла, и финал над джунглями Юкатана в Канкуне.',
         airports: [
           { name: 'Амман Королева Алия, Иордания', sight: 'Высокое пустынное плато вдоль рифтового коридора на пути к розовым каньонам Петры' },
-          { name: 'Агра, Индия', sight: 'Излучина реки Ямуна с сияющим белым куполом Тадж-Махала рядом со схемой захода' },
+          { name: 'Агра, Индия', sight: 'Заход на полосу 23 над излучиной реки Ямуна с сияющим белым куполом Тадж-Махала у крыла' },
           { name: 'Канкун, Мексика', sight: 'Бирюзовый риф Карибского моря и бескрайние джунгли Юкатана на пути к Чичен-Ице' },
         ],
         bestFor: ['Первый полёт в кабине', 'Пары и ценители географии', 'Спокойные панорамные заходы'],
@@ -221,7 +221,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
           'Avec Gizeh et Rio déjà au carnet, ce trio complète les Merveilles du monde. Décollez du plateau d’Amman vers le couloir de Pétra, effectuez une vraie approche jet à Agra en respectant la zone interdite au-dessus du Taj Mahal qui brille à six kilomètres, puis terminez sur la jungle du Yucatán à Cancún vers Chichén Itzá.',
         airports: [
           { name: 'Amman Reine-Alia, Jordanie', sight: 'Haut plateau désertique le long du Rift menant vers les canyons roses de Pétra' },
-          { name: 'Agra, Inde', sight: 'Méandre de la Yamuna avec le dôme en marbre blanc du Taj Mahal scintillant près de l’aile' },
+          { name: 'Agra, Inde', sight: 'Approche piste 23 sur le méandre de la Yamuna avec le dôme blanc du Taj Mahal scintillant près de l’aile' },
           { name: 'Cancún, Mexique', sight: 'Récif turquoise des Caraïbes bordant la jungle du Yucatán vers les pyramides de Chichén Itzá' },
         ],
         bestFor: ['Baptêmes en cockpit', 'Couples et passionnés de géographie', 'Vol panoramique serein'],
@@ -233,7 +233,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
           'إلى جانب أهرامات الجيزة وريو الموجودة في سجلنا، تُكمل هذه الثلاثية خريطة عجائب العالم. نُقلع من هضبة عمّان الصحراوية نحو ممر البتراء، وننفذ مقاربة نفاثة حقيقية إلى أغرا مع احترام منطقة حظر الطيران فوق تاج محل بينما تلمع قبته البيضاء على بُعد 6 كيلومترات، ونختتم فوق أدغال يوكاتان في كانكون نحو تشيتشن إيتزا.',
         airports: [
           { name: 'عمّان الملكة علياء، الأردن', sight: 'هضبة الصحراء المرتفعة على ممر الأخدود المتجه نحو أودية البتراء الوردية' },
-          { name: 'أغرا، الهند', sight: 'منعطف نهر يامونا مع لمعان قبة تاج محل الرخامية البيضاء بجوار مسار المقاربة' },
+          { name: 'أغرا، الهند', sight: 'مقاربة المدرج 23 فوق منعطف نهر يامونا مع لمعان قبة تاج محل الرخامية البيضاء بجوار الجناح' },
           { name: 'كانكون، المكسيك', sight: 'شعاب الكاريبي الفيروزية تلتقي بأدغال يوكاتان الممتدة نحو أهرامات تشيتشن إيتزا' },
         ],
         bestFor: ['الطيارون لأول مرة', 'الأزواج وعشاق الجغرافيا', 'طيران مريح ومبهر'],
@@ -245,7 +245,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
           'Junto a Guiza y Río ya en nuestro libro de vuelo, este trío completa las Maravillas del Mundo. Despega desde la meseta de Amán rumbo al corredor de Petra, vuela una aproximación real en reactor a Agra — respetando la zona restringida sobre el Taj Mahal mientras su mármol brilla a seis kilómetros — y termina sobre la selva de Cancún hacia Chichén Itzá.',
         airports: [
           { name: 'Amán Reina Alia, Jordania', sight: 'Meseta desértica del Rift rumbo a los cañones rosados de Petra' },
-          { name: 'Agra, India', sight: 'Curva del río Yamuna con la cúpula de mármol blanco del Taj Mahal brillando junto al ala' },
+          { name: 'Agra, India', sight: 'Aproximación a la pista 23 sobre la curva del río Yamuna con el Taj Mahal brillando junto al ala' },
           { name: 'Cancún, México', sight: 'Arrecife turquesa del Caribe junto a la selva de Yucatán camino de Chichén Itzá' },
         ],
         bestFor: ['Primerizos en cabina', 'Parejas y amantes de la geografía', 'Vuelo escénico relajado'],
@@ -257,7 +257,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
           'Zusammen mit Gizeh und Rio in unserem Logbuch schließt dieses Trio den Kreis der Weltwunder. Steigen Sie vom Hochplateau in Amman Richtung Petra, fliegen Sie einen echten Jet-Anflug auf Agra – unter Einhaltung der Flugverbotszone über dem Taj Mahal, dessen weißer Marmor sechs Kilometer neben der Tragfläche leuchtet – und landen Sie über dem Dschungel von Cancún Richtung Chichén Itzá.',
         airports: [
           { name: 'Amman Queen Alia, Jordanien', sight: 'Wüstenhochplateau entlang des Grabenbruchs auf dem Weg zu den Felsen von Petra' },
-          { name: 'Agra, Indien', sight: 'Schleife des Yamuna-Flusses mit der schimmernden weißen Marmorkuppel des Taj Mahal' },
+          { name: 'Agra, Indien', sight: 'Anflug auf Piste 23 über die Yamuna-Schleife mit der schimmernden Marmorkuppel des Taj Mahal' },
           { name: 'Cancún, Mexiko', sight: 'Türkises Karibikriff trifft auf den Dschungel Yucatáns Richtung Chichén Itzá' },
         ],
         bestFor: ['Erstflieger', 'Paare & Geografie-Fans', 'Entspannte Panoramaroute'],
