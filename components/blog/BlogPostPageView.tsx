@@ -80,8 +80,10 @@ export function BlogPostPageView({ post, corpus, initialCtaCopy }: BlogPostPageV
   const backToBlogText = uiLabels.backToBlogLabel;
   const relatedTitle = uiLabels.relatedPostsTitle;
   const BackArrow = isRTL ? ArrowRight : ArrowLeft;
-  const authorName = lang === 'he' ? author.nameHe : author.nameEn;
-  const authorRole = lang === 'he' ? author.roleHe : author.roleEn;
+  const authorName =
+    lang === 'he' ? author.nameHe : lang === 'ru' && author.nameRu ? author.nameRu : author.nameEn;
+  const authorRole =
+    lang === 'he' ? author.roleHe : lang === 'ru' && author.roleRu ? author.roleRu : author.roleEn;
 
   return (
     <>

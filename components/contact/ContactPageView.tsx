@@ -206,9 +206,6 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
               <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
                 <Phone aria-hidden="true" className="w-5 h-5" />
               </div>
-              <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold">
-                {t.contact.dispatchTitle}
-              </span>
             </div>
 
             <h2 className="text-lg font-bold text-white">{t.contact.dispatchTitle}</h2>

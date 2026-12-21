@@ -138,9 +138,9 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
   ru: {
     heroBadgePrimary: 'Кабина Boeing 737 MAX',
     heroBadgeSecondary: '• Мгновенное подтверждение',
-    heroSpecsPill: '● Boeing 737 MAX-8 в масштабе 1:1 • Тель-Авив (Гершон Шац 36) • 10+',
+    heroSpecsPill: '● Boeing 737 MAX-8 в масштабе 1:1 • Тель-Авив (ул. Гершон Шац, 36) • 10+',
     buyBoxTitle: 'Сводка бронирования полёта',
-    vatAndInstructor: 'С учётом НДС • с действующим командиром авиалиний',
+    vatAndInstructor: 'С учётом НДС • с действующим командиром авиакомпании',
     totalFlightLabel: 'Общее время',
     minutesLong: (m) => `${m} мин.`,
     minutesCompact: (m) => `${m} мин.`,
@@ -150,32 +150,42 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     statusSelectSlot: 'Выберите время вылета',
     dateLabel: 'Дата:',
     runwayWindowLabel: 'Окно вылета:',
-    slotTimeUsed: (m) => `Занято в слоте: ${m} мин.`,
+    slotTimeUsed: (m) => `Занято: ${m} мин.`,
     maxWindow: (m) => `Макс. окно: ${m} мин.`,
-    selectedManifest: (count) => `Состав полёта (${count} ${count === 1 ? 'позиция' : count < 5 ? 'позиции' : 'позиций'})`,
+    selectedManifest: (count) => {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      const noun =
+        mod10 === 1 && mod100 !== 11
+          ? 'позиция'
+          : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+            ? 'позиции'
+            : 'позиций';
+      return `Состав полёта (${count} ${noun})`;
+    },
     addonFlightTime: (m) => `+${m} мин. полётного времени`,
-    sessionUpgrade: 'Опция сессии',
+    sessionUpgrade: 'Опция сеанса',
     removeAddonAria: (name) => `Удалить ${name}`,
-    expressManifestLegend: 'Данные командира (экспресс)',
+    expressManifestLegend: 'Данные пилота (быстрое оформление)',
     comboBadgeDuration: (badge, m) => `${badge} • ${m} мин.`,
     percentOff: (pct) => `-${pct}%`,
     comboTotal: (m) => `Итого за набор (${m} мин.):`,
-    noOpenDurationSlotsToday: (m) => `Нет свободных слотов на ${m} мин. сегодня`,
-    needsDurationMaxSlot: (need, max) => `Нужно ${need} мин. (макс. ${max} мин. в слоте)`,
+    noOpenDurationSlotsToday: (m) => `Нет свободного времени на ${m} мин. сегодня`,
+    needsDurationMaxSlot: (need, max) => `Нужно ${need} мин. (макс. ${max} мин.)`,
     comboActiveReset: 'Набор активен (нажмите для сброса)',
     applyCombo: (price) => `Выбрать набор (${price})`,
     plusMinutesLong: (m) => `+${m} мин.`,
-    worldTrioRoute: 'Тройка аэропортов',
+    worldTrioRoute: '«Мировое трио»',
     cockpitModule: 'Модуль кабины',
     guestExtra: 'Для гостей',
     exceedsSlotWindow: (max, start) => (start ? `Превышает окно ${max} мин. в ${start}` : `Превышает окно ${max} мин.`),
     extendsFlightBy: (m) => `Увеличивает полёт на ${m} мин.`,
-    includedDuringSession: 'Входит в состав сессии',
+    includedDuringSession: 'Входит в состав сеанса',
     addedToFlight: 'Добавлено в полёт',
     addToFlight: 'Добавить в полёт',
     quickCombos: [
-      { id: 'combo-eu-captain', badge: 'Хит выбора', title: 'Запуск из Cold & Dark и классическая тройка Европы', subtitle: 'Полная сессия 120 мин.: запуск 737 MAX из обесточенной кабины и заходы в Хитроу, CDG и Схипхол', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'Профи-пилот', title: 'Шторм с боковым ветром / IFR и экстремальные аэропорты', subtitle: 'Полная сессия 120 мин.: порывы ветра и заход по ILS в минимуме видимости, плюс Паро, Кай-Так в Гонконге и Инсбрук', addonIds: EXTREME_ADDONS },
+      { id: 'combo-eu-captain', badge: 'Самый популярный', title: 'Запуск «тёмного и холодного» (Cold & Dark) и классическая тройка Европы', subtitle: 'Полный сеанс 120 мин.: запуск 737 MAX из обесточенной кабины и заходы в Хитроу, Шарль-де-Голль и Схипхол', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Профи-пилот', title: 'Шторм с боковым ветром / IFR и экстремальные аэропорты', subtitle: 'Полный сеанс 120 мин.: порывы ветра и заход по ILS в минимуме видимости, плюс Паро, Кай-Так в Гонконге и Инсбрук', addonIds: EXTREME_ADDONS },
       { id: 'combo-med-guest', badge: 'Совместный полёт', title: 'Тройка островов Средиземноморья и дополнительный гость', subtitle: 'Расширенный пакет: заходы на Корфу, Скиатос и в Ниццу с дополнительным наблюдателем в кабине', addonIds: MED_ADDONS },
     ],
   },

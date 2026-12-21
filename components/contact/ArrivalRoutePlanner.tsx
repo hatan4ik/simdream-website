@@ -183,9 +183,11 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
             </span>
             {!hasCustomOrigin && (
               <div className="flex items-center gap-3 tabular-nums" dir="ltr">
-                <bdi dir="ltr" className="text-sky-400 font-bold">~{activeDistanceKm} km</bdi>
+                <bdi dir="ltr" className="text-sky-400 font-bold">
+                  ~{activeDistanceKm} {language === 'ru' ? 'км' : language === 'he' ? 'ק״מ' : language === 'ar' ? 'كم' : 'km'}
+                </bdi>
                 <bdi dir="ltr" className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
-                  ~{activeEtaMinutes} min
+                  ~{activeEtaMinutes} {language === 'ru' ? 'мин' : language === 'he' ? 'דק׳' : language === 'ar' ? 'دقيقة' : language === 'de' ? 'Min.' : 'min'}
                 </bdi>
               </div>
             )}

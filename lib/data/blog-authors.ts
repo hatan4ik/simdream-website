@@ -19,10 +19,14 @@ interface BlogAuthor {
   nameHe: string;
   /** Same byline in English, emitted as `alternateName` (or `name` on non-Hebrew posts). */
   nameEn: string;
+  /** Localized Russian byline for `/ru` article pages. */
+  nameRu?: string;
   /** Role line under the byline (Hebrew, as printed). */
   roleHe: string;
   /** Role in English, emitted as `jobTitle` alongside the Hebrew text. */
   roleEn: string;
+  /** Localized Russian role line for `/ru` article pages. */
+  roleRu?: string;
   /** Public page that describes the author. */
   url: string;
   /** Official profiles for the `Person.sameAs` array. */
@@ -45,8 +49,10 @@ export const BLOG_AUTHORS: Readonly<Record<BlogAuthorId, BlogAuthor>> = {
     id: 'simdream-captains',
     nameHe: 'קברניטי וצוות המבצעים | סימדרים',
     nameEn: 'SimDream Captains and Operations Team',
+    nameRu: 'Командиры и команда SimDream',
     roleHe: 'מרכז הדרכה והדמיית טיסה מסחרית, תל אביב',
     roleEn: 'Active airline captains and Boeing 737 simulator instructors, Tel Aviv',
+    roleRu: 'Действующие командиры авиакомпаний и инструкторы тренажёра Boeing 737, Тель-Авив',
     url: `${FACILITY_INFO.primaryDomain}/about`,
     sameAs: OFFICIAL_SIMDREAM_PROFILES,
     knowsAbout: [
@@ -62,8 +68,10 @@ export const BLOG_AUTHORS: Readonly<Record<BlogAuthorId, BlogAuthor>> = {
     id: 'edan-eisenberg',
     nameHe: 'עידן א. אייזנברג (CFI / CFII / MEI)',
     nameEn: 'Edan A. Eisenberg (CFI / CFII / MEI)',
+    nameRu: 'Идан А. Айзенберг (CFI / CFII / MEI)',
     roleHe: 'מדריך טיסה ראשי ללימודי קרקע FAA (PPL · IFR · CPL), סימדרים תל אביב',
     roleEn: 'Chief FAA Ground School Instructor (PPL · IFR · CPL), SimDream Tel Aviv',
+    roleRu: 'Ведущий инструктор наземной школы FAA (PPL · IFR · CPL), SimDream Тель-Авив',
     url: `${FACILITY_INFO.primaryDomain}/ground-school`,
     sameAs: OFFICIAL_SIMDREAM_PROFILES,
     knowsAbout: [

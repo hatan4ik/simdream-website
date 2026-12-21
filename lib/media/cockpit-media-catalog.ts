@@ -205,7 +205,7 @@ export const ABOUT_REEL_TEASERS: readonly ReelTeaserMedia[] = [
 const ILLUSTRATIVE_ROUTE_VISUAL_NOTE: LocalizedRecord<string> = {
   he: 'תמונת הקוקפיט היא אילוסטרציה בלבד; קוד המסלול מתאר את משימת הטיסה שנבחרה.',
   en: 'The cockpit image is illustrative; the route code identifies the selected flight mission.',
-  ru: 'Изображение кабины носит иллюстративный характер; код маршрута обозначает выбранное задание полёта.',
+  ru: 'Фото кабины приведено для примера; код маршрута указывает выбранный заход.',
   fr: 'L’image du cockpit est illustrative ; le code de route identifie la mission de vol sélectionnée.',
   ar: 'صورة قمرة القيادة توضيحية؛ يعرّف رمز المسار مهمة الطيران المختارة.',
   es: 'La imagen de cabina es ilustrativa; el código de ruta identifica la misión de vuelo seleccionada.',

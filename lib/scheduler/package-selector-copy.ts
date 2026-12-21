@@ -73,16 +73,16 @@ export const PACKAGE_IDENTITIES: Record<Language, Record<KnownPackageId, Package
     'pkg-corporate-crm': { name: 'סדנת CRM ומנהיגות', hook: 'קבלת החלטות ועבודת צוות בתא הטייס' },
   },
   ru: {
-    'pkg-discovery-30': { name: 'Ознакомительный полёт', hook: 'Взлёт, пилотирование и ручная посадка' },
-    'pkg-promo-45': { name: 'Дневной спецполёт', hook: '2 посадки · Вс–Вт 10:00–18:00', flag: 'Спеццена' },
-    'pkg-captain-60': { name: 'Командир экипажа', hook: 'Взлёт и 1 мировое трио (3 аэропорта)', flag: 'Выбор гостей' },
-    'pkg-ultimate-90': { name: 'Вызов командиров', hook: '2 мировых трио · 1–2 пилота', flag: 'Лучшая выгода' },
-    'pkg-grand-120': { name: 'Большая одиссея', hook: 'Полные 2 часа · 2 трио и модули', flag: 'Флагман' },
+    'pkg-discovery-30': { name: 'Пробный полёт', hook: 'Взлёт, пилотирование и ручная посадка' },
+    'pkg-promo-45': { name: 'Дневной полёт Вс–Вт', hook: '2 посадки · Вс–Вт 10:00–18:00', flag: 'Спеццена' },
+    'pkg-captain-60': { name: 'Капитан на час', hook: 'Взлёт и 1 «Мировое трио» (3 аэропорта)', flag: 'Самый популярный' },
+    'pkg-ultimate-90': { name: 'Вызов для капитана', hook: '2 «Мировых трио» · 1–2 пилота', flag: 'Лучшая выгода' },
+    'pkg-grand-120': { name: 'Большой полёт капитана', hook: 'Полные 2 часа · 2 трио и модули', flag: 'Флагман' },
     'pkg-pro-60': { name: 'Подготовка 60 PRO', hook: 'Raw Data и точные заходы ILS/RNAV' },
     'pkg-pro-90': { name: 'Подготовка 90 PRO', hook: 'Полный тренажёрный отбор и отказ на V1', flag: 'Выбор пилотов' },
     'pkg-assessment-prep-120': { name: 'Подготовка 120 PRO', hook: 'Полные 2 часа · смена PF/PM и QRH', flag: 'Полный блок' },
-    'pkg-fear-of-flying-90': { name: 'Преодоление аэрофобии', hook: 'Спокойный коучинг 1-на-1 с командиром' },
-    'pkg-corporate-crm': { name: 'Корпоративный CRM-тренинг', hook: 'Лидерство и командные решения в кабине' },
+    'pkg-fear-of-flying-90': { name: '«Я боюсь летать»', hook: 'Спокойное занятие с командиром' },
+    'pkg-corporate-crm': { name: 'Корпоративный тренинг CRM', hook: 'Лидерство и командные решения в кабине' },
   },
   fr: {
     'pkg-discovery-30': { name: 'Vol Découverte', hook: 'Décollage, pilotage et atterrissage manuel' },
@@ -137,9 +137,9 @@ export const PACKAGE_IDENTITIES: Record<Language, Record<KnownPackageId, Package
 function formatRuSlots(n: number): string {
   const mod10 = n % 10;
   const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${n} свободный слот`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} свободных слота`;
-  return `${n} свободных слотов`;
+  if (mod10 === 1 && mod100 !== 11) return `${n} свободное окно`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} свободных окна`;
+  return `${n} свободных окон`;
 }
 
 function formatArSlots(n: number): string {
@@ -210,7 +210,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
   },
   ru: {
     selectDate: '1. Выберите дату',
-    selectMission: '2. Выберите миссию полёта',
+    selectMission: '2. Выберите программу полёта',
     selectProBlock: '2. Выберите блок подготовки',
     selectTime: '3. Время вылета',
     viewWeek: 'Неделя',
@@ -223,12 +223,12 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     evening: 'Вечер',
     recommended: 'Рекомендуем',
     formatAvailableCount: formatRuSlots,
-    noSlotsForDuration: 'На выбранную дату нет свободных окон для этой миссии.',
-    zeroSlotsToday: '0 мест сегодня',
+    noSlotsForDuration: 'На выбранную дату нет свободного времени для этой программы.',
+    zeroSlotsToday: 'Нет свободного времени сегодня',
     tryMission: (name, minutes) => `Перейти на «${name}» (${minutes} мин)`,
     guestsIncluded: (seats) => (seats <= 1 ? '1 гость в кабине включён' : `До ${seats} гостей в кабине бесплатно`),
-    captainIncluded: 'Инструктор — действующий пилот',
-    missionLockedLabel: 'Выбранная миссия',
+    captainIncluded: 'Инструктор — действующий командир',
+    missionLockedLabel: 'Выбранная программа',
     changeFlightLength: 'Изменить длительность',
     hideFlightLengths: 'Скрыть варианты',
     addMoreUpgradesCta: 'Добавить Cold & Dark, погоду IFR или доп. гостя',

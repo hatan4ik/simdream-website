@@ -20,7 +20,7 @@ const { companyRegistrationNumber: REG, legalNameEn, address, contact } = FACILI
 
 /** The Hebrew name appears only on the Hebrew page; every other language shows the Latin-script legal name. */
 const legalLineLatin = `${legalNameEn} • Reg. ${REG}`;
-const legalLineRu = `${legalNameEn} • Рег. номер: ${REG}`;
+const legalLineRu = `${legalNameEn} • Рег. № ${REG}`;
 const legalLineFr = `${legalNameEn} • N° d'enregistrement : ${REG}`;
 const legalLineAr = `${legalNameEn} • رقم التسجيل: ${REG}`;
 const legalLineEs = `${legalNameEn} • Registro: ${REG}`;
@@ -57,7 +57,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     badge: 'ОФИЦИАЛЬНЫЙ РЕГЛАМЕНТ И ПРАВИЛА • SIMDREAM ISRAEL',
     title: 'Правила и условия посещения — SimDream Israel',
     legalLine: LEGAL_LINES.ru,
-    address: `Адрес: ${address.streetEn}, Тель-Авив | Официальные сайты: www.simdream.co.il, gift.simdream.co.il`,
+    address: 'Адрес: ул. Гершон Шац, 36, Тель-Авив | Официальные сайты: www.simdream.co.il, gift.simdream.co.il',
     versionLabel: 'Версия',
     tocLabel: 'Содержание',
     loading: 'Загрузка полного текста…',
@@ -69,7 +69,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     arrivalBadge: 'Время прибытия',
     arrivalTitle: 'Прибытие за 5 минут до начала сессии',
     arrivalDesc:
-      'Опоздание более чем на 10 минут может привести к сокращению времени сессии или переносу слота.',
+      'Опоздание более чем на 10 минут может привести к сокращению времени сессии или переносу сеанса.',
     natureBadge: 'Формат услуги',
     natureTitle: 'Центр развлекательной и профессиональной симуляции',
     natureDesc:
@@ -188,7 +188,7 @@ export const PRIVACY_PAGE_COPY: Record<LegalLanguage, PrivacyPageCopy> = {
     badge: 'ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ И COOKIE • SIMDREAM ISRAEL',
     title: 'Политика конфиденциальности и защита данных — SimDream Israel',
     legalLine: LEGAL_LINES.ru,
-    address: `Адрес: ${address.streetEn}, Тель-Авив | Контакт по данным: ${contact.email}`,
+    address: `Адрес: ул. Гершон Шац, 36, Тель-Авив | Контакт по данным: ${contact.email}`,
     versionLabel: 'Версия',
     tocLabel: 'Содержание',
     loading: 'Загрузка полного текста…',

@@ -6,7 +6,7 @@ import { INTL_DATE_LOCALES } from '@/lib/i18n/calendar-presentation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { fillTemplate } from '@/lib/utils';
-import { reviewDirection } from '@/lib/reviews/review-language';
+import { resolveReviewNoun, reviewDirection, type ReviewNouns } from '@/lib/reviews/review-language';
 import { useGoogleReviewsFeed, type LiveGoogleReviewsSnapshot } from '@/lib/reviews/use-google-reviews';
 import { displayedReviewText, ReviewMeta } from '@/components/reviews/ReviewMeta';
 import { IntlText } from '@/components/ui/IntlText';
@@ -17,7 +17,6 @@ import { WhatsAppAction } from './WhatsAppAction';
 const GOOGLE_REVIEW_POLICY_URL = 'https://support.google.com/contributionpolicy/answer/7400114';
 
 const numberFormatCache = new Map<Language, Intl.NumberFormat>();
-const pluralRulesCache = new Map<Language, Intl.PluralRules>();
 
 function formatReviewCount(language: Language, count: number): string {
   let formatter = numberFormatCache.get(language);
@@ -26,17 +25,6 @@ function formatReviewCount(language: Language, count: number): string {
     numberFormatCache.set(language, formatter);
   }
   return formatter.format(count);
-}
-
-type ReviewNouns = Record<Intl.LDMLPluralRule, string>;
-
-function reviewNoun(language: Language, count: number, nouns: ReviewNouns): string {
-  let rules = pluralRulesCache.get(language);
-  if (!rules) {
-    rules = new Intl.PluralRules(INTL_DATE_LOCALES[language] ?? INTL_DATE_LOCALES.en);
-    pluralRulesCache.set(language, rules);
-  }
-  return nouns[rules.select(count)] ?? nouns.other;
 }
 
 /** Five stars filled to the rating (partial for 4.6, as Google draws it); always left-to-right. */
@@ -78,7 +66,7 @@ function RatingRow({
       <RatingStars rating={snapshot.overallRating} />
       <span data-google-review-count className="shrink-0 whitespace-nowrap text-xs text-slate-400 min-[380px]:text-sm">
         <IntlText>{formattedCount}</IntlText>
-        <span className="hidden sm:inline"> {reviewNoun(language, snapshot.totalReviewsCount, nouns)}</span>
+        <span className="hidden sm:inline"> {resolveReviewNoun(language, snapshot.totalReviewsCount, nouns)}</span>
       </span>
     </>
   );
@@ -178,7 +166,7 @@ export function LiveMetarBar() {
                 aria-hidden="true"
               />
               <span className="sr-only" suppressHydrationWarning>
-                {isOpen ? copy.close : copy.open}. {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount })}
+                {isOpen ? copy.close : copy.open}. {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount, noun: resolveReviewNoun(language, snapshot.totalReviewsCount, copy.nouns) })}
               </span>
             </button>
           ) : (
@@ -193,7 +181,7 @@ export function LiveMetarBar() {
               <RatingRow snapshot={snapshot} language={language} formattedCount={formattedCount} nouns={copy.nouns} />
               <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
               <span className="sr-only" suppressHydrationWarning>
-                {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount })}. {copy.unavailable}
+                {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount, noun: resolveReviewNoun(language, snapshot.totalReviewsCount, copy.nouns) })}. {copy.unavailable}
               </span>
             </a>
           )}
@@ -211,7 +199,7 @@ export function LiveMetarBar() {
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold text-white">{copy.heading}</h2>
-                    <p className="mt-0.5 text-xs text-slate-400">{fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount })}</p>
+                    <p className="mt-0.5 text-xs text-slate-400">{fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount, noun: resolveReviewNoun(language, snapshot.totalReviewsCount, copy.nouns) })}</p>
                     <p data-reviews-ordering className="mt-0.5 text-xs leading-relaxed text-slate-400">{copy.orderingNotice}</p>
                   </div>
                   <button
