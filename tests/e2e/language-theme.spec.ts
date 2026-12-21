@@ -13,7 +13,7 @@ const LATEST_BLOG_POST = (
 const COPY: Record<Language, { vouchersTitle: string; hero: string }> = {
   en: { vouchersTitle: 'Give the Ultimate Flight Experience', hero: 'Command the' },
   he: { vouchersTitle: 'העניקו את חוויית הטיסה האולטימטיבית', hero: 'קחו פיקוד על' },
-  ru: { vouchersTitle: 'Подарите ощущение настоящего полета', hero: 'Возьмите штурвал' },
+  ru: { vouchersTitle: 'Дарите эмоции — подарочный сертификат SimDream', hero: 'Возьмите штурвал' },
   fr: { vouchersTitle: 'Offrez l’Expérience de Vol Ultime', hero: 'Prenez les commandes du' },
   ar: { vouchersTitle: 'امنح تجربة الطيران الاستثنائية', hero: 'تولَّ قيادة طائرة' },
   es: { vouchersTitle: 'Regala la experiencia de vuelo definitiva', hero: 'Toma el mando de un' },

@@ -30,7 +30,7 @@ export const BLOG_ARTICLE_UI_LABELS: Record<SupportedLanguage, BlogArticleUiLabe
   },
   ru: {
     tocTitle: 'Содержание статьи',
-    quickAnswerBadge: 'Краткий ответ капитана',
+    quickAnswerBadge: 'Краткий ответ командира',
     faqTitle: 'Частые вопросы',
     serviceHubTitle: 'Программы SimDream в Тель-Авиве',
   },
@@ -85,11 +85,11 @@ const SERVICE_HUB_LABELS: Record<SupportedLanguage, Record<BlogServiceHubKey, st
   },
   ru: {
     book: 'Онлайн-бронирование полёта',
-    experiences: 'Пакеты полётов и мировые маршруты',
+    experiences: 'Пакеты полётов и маршруты по миру',
     gifts: 'Подарочные сертификаты и карты',
     pro: 'Профессиональная подготовка PRO',
     groundSchool: 'Наземная школа FAA (PPL · IFR · CPL)',
-    fearOfFlying: 'Занятие по страху полётов',
+    fearOfFlying: 'Преодоление страха полёта',
     subscriptions: 'Абонементы на полёты (5 и 10 сессий)',
     workshops: 'Корпоративные тренинги CRM',
     crewClub: 'Клуб SimDream Crew Club',
@@ -170,7 +170,7 @@ export const BLOG_INDEX_UI_COPY: Record<SupportedLanguage, BlogIndexUiCopy> = {
     articlesGridLabel: 'Articles Grid',
   },
   ru: {
-    heroBadge: 'БОРТОВОЙ ЖУРНАЛ SimDream · FLIGHT DECK JOURNAL',
+    heroBadge: 'БОРТОВОЙ ЖУРНАЛ SimDream',
     heroTitle: 'Статьи, руководства и заметки из кабины',
     heroSubtitle:
       'Подлинные авиационные знания, разбор систем Boeing 737, гиды по сложным заходам и посадкам в аэропортах мира и практическая подготовка к отборам в авиакомпании — напрямую от командиров SimDream.',

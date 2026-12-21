@@ -144,7 +144,9 @@ export function formatFacilityStatusHeadline(liveStatus: LiveFacilityStatus, lan
     case 'he':
       return liveStatus.statusHeadlineHe;
     case 'ru':
-      return liveStatus.isOpen ? 'ОТКРЫТО • По предварительной записи' : 'ЗАКРЫТО • Бронирование 24/7';
+      return liveStatus.isOpen
+        ? `ОТКРЫТО • Сегодня ${liveStatus.currentDayRange} (по записи)`
+        : 'ЗАКРЫТО • Онлайн-запись 24/7';
     case 'fr':
       return liveStatus.isOpen ? 'OUVERT • Sur réservation préalable' : 'FERMÉ • Réservation en ligne 24/7';
     case 'ar':

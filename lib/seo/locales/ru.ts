@@ -13,7 +13,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   home: {
     title: 'SimDream Израиль | Пилот на один день — Boeing 737 MAX Тель-Авив',
     description:
-      `Почувствуйте себя пилотом на один день в авиатренажёре Boeing 737 MAX 1:1 на платформе подвижности 3DoF в центре Тель-Авива (${F.streetEn}). Действующий командир рядом, запись день в день (${F.hoursRange}), опыт не нужен, до ${F.maxGuests} гостей бесплатно.`,
+      `Почувствуйте себя пилотом на один день в авиатренажёре Boeing 737 MAX 1:1 на платформе подвижности 3DoF в центре Тель-Авива (ул. Гершон Шац, 36). Действующий командир рядом, запись день в день (${F.hoursRange}), опыт не нужен, до ${F.maxGuests} гостей бесплатно.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'пилот на один день Израиль',
@@ -25,7 +25,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   book: {
     title: 'Онлайн-бронирование симулятора Boeing 737 MAX | SimDream Тель-Авив',
     description:
-      `Мгновенная запись в авиасимулятор Boeing 737 MAX в Тель-Авиве (${F.streetEn}). Выберите сессию ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} или ${F.grand120Min} мин, маршруты по миру и получите подтверждение сразу.`,
+      `Мгновенная запись в авиасимулятор Boeing 737 MAX в Тель-Авиве (ул. Гершон Шац, 36). Выберите сессию ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} или ${F.grand120Min} мин, маршруты по миру и получите подтверждение сразу.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'забронировать авиасимулятор Тель-Авив',
@@ -66,7 +66,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   crewClub: {
     title: 'SimDream Crew Club | Программа лояльности, ранги и рефералы | Тель-Авив',
     description:
-      'Клуб пилотов SimDream в Тель-Авиве: копите бессрочные Flight Points (₪1 = 1 балл, списание 10 pts = ₪1 или обмен на ваучеры), повышайте статус среди 4 рангов с бонусом 2× за 90 дней и приглашайте друзей (промокод ₪50 другу и подарочная карта ₪100 вам).',
+      'Клуб пилотов SimDream в Тель-Авиве: копите бессрочные баллы полёта (₪1 = 1 балл, списание 10 б. = ₪1 или обмен на ваучеры), повышайте статус среди 4 рангов с бонусом 2× за 90 дней и приглашайте друзей (промокод ₪50 другу и подарочная карта ₪100 вам).',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'SimDream Crew Club',
@@ -87,7 +87,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   about: {
     title: 'О центре SimDream и как проходит полёт на Boeing 737 MAX | Тель-Авив',
     description:
-      `Узнайте, как устроен полёт в симуляторе Boeing 737 MAX 1:1 по адресу ${F.streetEn}, Тель-Авив: брифинг с капитаном, выбор из 24,000+ аэропортов, ручное пилотирование и до ${F.maxGuests} гостей бесплатно.`,
+      `Узнайте, как устроен полёт в симуляторе Boeing 737 MAX 1:1 по адресу ул. Гершон Шац, 36, Тель-Авив: брифинг с командиром, выбор из 24 000+ аэропортов, ручное пилотирование и до ${F.maxGuests} гостей бесплатно.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'о центре Sim Dream Тель-Авив',
@@ -97,7 +97,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   pro: {
     title: 'Подготовка к отбору El Al, Arkia, Israir и Wizz Air | SimDream PRO',
     description:
-      `Подготовка на Boeing 737 MAX 1:1 (${F.streetEn}, Тель-Авив) к тренажёрным отборам El Al, Arkia, Israir, Wizz Air и европейских авиакомпаний. Сессии 60, 90 и 120 PRO: Raw Data, V1 Cut, ILS и QRH.`,
+      'Подготовка на Boeing 737 MAX 1:1 (ул. Гершон Шац, 36, Тель-Авив) к тренажёрным отборам El Al, Arkia, Israir, Wizz Air и европейских авиакомпаний. Сессии 60, 90 и 120 PRO: Raw Data, V1 Cut, ILS и QRH.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'подготовка к отбору El Al Arkia Israir Wizz Air',
@@ -108,7 +108,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   groundSchool: {
     title: 'Наземная школа FAA в Израиле — PPL, IFR и CPL | SimDream Тель-Авив',
     description:
-      `Наземная школа FAA в Тель-Авиве, онлайн или гибридно: PPL (${F.gsPplWeeks} нед. · ${F.gsPplHours} ч · ${F.gsPplPrice}), IFR (${F.gsIfrWeeks} нед. · ${F.gsIfrHours} ч · ${F.gsIfrPrice}) и CPL (${F.gsCplWeeks} нед. · ${F.gsCplHours} ч · ${F.gsCplPrice}) с полным силлабусом и онлайн-регистрацией.`,
+      `Наземная школа FAA в Тель-Авиве, онлайн или гибридно: PPL (${F.gsPplWeeks} нед. · ${F.gsPplHours} ч · ${F.gsPplPrice}), IFR (${F.gsIfrWeeks} нед. · ${F.gsIfrHours} ч · ${F.gsIfrPrice}) и CPL (${F.gsCplWeeks} нед. · ${F.gsCplHours} ч · ${F.gsCplPrice}) с полным учебным планом и онлайн-регистрацией.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'наземная школа FAA Израиль',
@@ -118,9 +118,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   fearOfFlying: {
-    title: 'Преодоление страха полётов с капитаном | SimDream Тель-Авив',
+    title: 'Преодоление страха полёта с командиром | SimDream Тель-Авив',
     description:
-      `Спокойная индивидуальная сессия ${F.fofMin} мин (${F.fofPrice}) в кабине Boeing 737 MAX 1:1 в Тель-Авиве. Разберите каждый звук и турбулентность в своём темпе. Авиационный коучинг, не медицинская процедура; опционально с лицензированным CBT-терапевтом (доплата ${F.cbtAddonPrice}).`,
+      `Спокойная индивидуальная сессия ${F.fofMin} мин (${F.fofPrice}) в кабине Boeing 737 MAX 1:1 в Тель-Авиве. Разберите каждый звук и турбулентность в своём темпе. Авиационное занятие, не медицинская процедура; опционально с лицензированным КПТ-специалистом (CBT, доплата ${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'страх полётов Тель-Авив',
@@ -131,7 +131,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   workshops: {
     title: 'Корпоративные тренинги CRM и лидерство в кабине | SimDream Тель-Авив',
     description:
-      'Командные и управленческие воркшопы Crew Resource Management (CRM) в кабине Boeing 737 MAX 1:1 в центре Тель-Авива: коммуникация под давлением, принятие решений и слаженность команды.',
+      'Командные и управленческие тренинги Crew Resource Management (CRM) в кабине Boeing 737 MAX 1:1 в центре Тель-Авива: коммуникация под давлением, принятие решений и слаженность команды.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'корпоратив в Тель-Авиве',
@@ -151,22 +151,22 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   contact: {
-    title: 'Авиасимулятор рядом со мной в Тель-Авиве — Гершон Шац 36 | SimDream',
+    title: 'SimDream в центре Тель-Авива — ул. Гершон Шац, 36 | Авиасимулятор',
     description:
-      `SimDream в районе Монтефиоре, центр Тель-Авива (${F.streetEn}): 4 мин пешком от трамвая Йехудит и 9 мин от вокзала Ха-Шалом / Азриэли. Часы: вс–сб ${F.hoursRange}, парковка, тел. ${F.phoneDisplay}, ${F.email}.`,
+      `SimDream в районе Монтефиоре, центр Тель-Авива (ул. Гершон Шац, 36): 4 мин пешком от станции трамвая «Йегудит» и 9 мин от ж/д станции «Ха-Шалом» / Азриэли. Часы: вс–сб ${F.hoursRange}, парковка, тел. ${F.phoneDisplay}, ${F.email}.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'авиасимулятор рядом Тель-Авив',
       'район Монтефиоре Тель-Авив',
       'парковка Гершон Шац 36',
-      'станция трамвая Йехудит Ха-Шалом',
+      'станция трамвая Йегудит Ха-Шалом',
       F.phoneDisplay,
     ],
   },
   rules: {
     title: 'Правила центра и условия бронирования | SimDream',
     description:
-      `Официальные правила ${F.legalNameEn} (Рег. № ${F.regNumber}), ${F.streetEn}, Тель-Авив: бронирование с ${F.bookingAge} лет, пилотирование с ${F.minAge} лет (${F.adultRange} со взрослым), прибытие за ${F.arriveEarlyMin} мин, бесплатный перенос за ${F.freeRescheduleHours} ч.`,
+      `Официальные правила ${F.legalNameEn} (Рег. № ${F.regNumber}), ул. Гершон Шац, 36, Тель-Авив: бронирование с ${F.bookingAge} лет, пилотирование с ${F.minAge} лет (${F.adultRange} со взрослым), прибытие за ${F.arriveEarlyMin} мин, бесплатный перенос за ${F.freeRescheduleHours} ч.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'правила Sim Dream',
@@ -185,7 +185,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   accessibility: {
     title: 'Заявление о доступности | SimDream',
     description:
-      `Заявление о доступности ${F.legalNameEn} (Рег. № ${F.regNumber}): соответствие сайта WCAG 2.1 AA / IS 5568, физический доступ в центр по адресу ${F.streetEn}, Тель-Авив, телефон ${F.phoneDisplay}.`,
+      `Заявление о доступности ${F.legalNameEn} (Рег. № ${F.regNumber}): соответствие сайта WCAG 2.1 AA / IS 5568, физический доступ в центр по адресу ул. Гершон Шац, 36, Тель-Авив, телефон ${F.phoneDisplay}.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'доступность сайта SimDream',

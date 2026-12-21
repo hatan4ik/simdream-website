@@ -168,7 +168,7 @@ export const BLOG_CATEGORIES: readonly BlogCategoryMeta[] = [
     id: 'gifts_and_events',
     labelHe: 'מתנות, זוגיות ואירועים',
     labelEn: 'Gifts & Unique Experiences',
-    labelRu: 'Подарки и уникальные события',
+    labelRu: 'Подарки и впечатления',
     labelFr: 'Cadeaux et événements uniques',
     labelEs: 'Regalos y experiencias únicas',
     labelAr: 'الهدايا والفعاليات المميزة',

@@ -72,9 +72,9 @@ function formatHeOpenSlots(count: number): string {
 function formatRuOpenSlots(count: number): string {
   const mod10 = count % 10;
   const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} свободный слот`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} свободных слота`;
-  return `${count} свободных слотов`;
+  if (mod10 === 1 && mod100 !== 11) return `${count} свободное окно`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} свободных окна`;
+  return `${count} свободных окон`;
 }
 
 function formatFrOpenSlots(count: number): string {
@@ -147,22 +147,22 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     departureTitle: 'Выберите дату и время вылета',
     departureSubtitle: 'Доступность кабины в реальном времени • выберите дату и время вылета',
     viewWeek: 'Неделя', viewMonth: 'Месяц', previousMonth: 'Предыдущий месяц', nextMonth: 'Следующий месяц',
-    departureSlots: (date) => `Слоты вылета на ${date}:`,
+    departureSlots: (date) => `Свободное время вылета на ${date}:`,
     selectedWindow: 'Выбранное окно:',
     maxAvailable: (minutes) => `Доступно до ${minutes} мин.`,
     checkNextDay: 'Следующий день →',
-    noSlots: (packageTitle, date) => `Нет свободных слотов для ${packageTitle} на ${date}`,
+    noSlots: (packageTitle, date) => `Нет свободного времени для «${packageTitle}» на ${date}`,
     noSlotsHint: 'Все окна вылета для этой длительности заняты или зарезервированы. Выберите другую дату или доступную длительность сегодня:',
     tryFlight: (minutes, price) => `Попробовать ${minutes} мин. (${price})`,
     morning: 'Утро', afternoon: 'День', evening: 'Вечер',
-    upToFit: (minutes) => `Помещается до ${minutes} мин.`,
+    upToFit: (minutes) => `Доступно до ${minutes} мин.`,
     packagesAvailable: (date) => `Пакеты с доступным временем на ${date}`,
     openSlotsCount: formatRuOpenSlots,
     jumpToTimes: 'Выбрать время ↓', jumpToCheckout: 'Перейти к оплате ↓', customizeFlight: 'Пакеты и опции ↓',
     chooseTrainingDuration: 'Выбрать длительность подготовки ↓', reviewFlightDetails: 'Проверить детали полёта ↓',
     basePackagePrice: 'Цена базового пакета', selectPackageTitle: 'Выберите пакет и длительность полёта',
     edition: 'Выбранная длительность', minutes: (minutes) => `${minutes} мин.`,
-    noSlotsToday: 'Сегодня нет свободных слотов', slotsOpenToday: formatRuOpenSlots,
+    noSlotsToday: 'Сегодня нет свободного времени', slotsOpenToday: formatRuOpenSlots,
     selected: 'Выбрано', select: 'Выбрать',
   },
   fr: {
@@ -300,18 +300,18 @@ export const STOREFRONT_ADDON_COPY: LocalizedRecord<StorefrontAddonCopy> = {
     selectedPlanSubtitle: 'Они включены в ваш полёт и снова показаны в составе заказа перед оплатой.',
     selected: 'Выбрано', remove: 'Удалить',
     removeFromSelectedPlan: (addonName) => `Удалить ${addonName} из выбранного плана полёта`,
-    noiseFreeTrainingTitle: 'Фокусное расписание подготовки к отбору в авиакомпанию',
-    noiseFreeTrainingDesc: 'Слот полностью посвящён подготовке к отбору (Raw Data, отказ двигателя на V1, заход по ILS на одном двигателе и процедуры QRH). Развлекательные опции скрыты.',
-    noiseFreeFearTitle: 'Спокойная и приватная запись на курс преодоления страха полётов',
-    noiseFreeFearDesc: 'Сессия проходит в спокойном темпе с действующим командиром авиакомпании (не является медицинским лечением; клинический CBT проводится только с опцией лицензированного CBT-терапевта). Развлекательные опции скрыты.',
+    noiseFreeTrainingTitle: 'Сфокусированная запись на подготовку PRO',
+    noiseFreeTrainingDesc: 'Сеанс полностью посвящён подготовке к отбору (Raw Data, отказ двигателя на V1, заход по ILS на одном двигателе и процедуры QRH). Развлекательные опции скрыты.',
+    noiseFreeFearTitle: 'Спокойная и приватная запись на занятие «Я боюсь летать»',
+    noiseFreeFearDesc: 'Занятие проходит в спокойном темпе с действующим командиром авиакомпании (не является медицинским лечением; клиническая КПТ проводится только при выборе опции лицензированного КПТ-психотерапевта). Развлекательные опции скрыты.',
     noiseFreeDirectTitle: 'Прямая запись на полёт',
     noiseFreeDirectDesc: 'Прямое бронирование с выделенным временем в кабине.',
     bundlesEyebrow: 'Готовые наборы в один клик',
     bundlesTitle: 'Подобранные комбинации полётов',
     bundlesHint: 'Добавляет модули и автоматически пересчитывает длительность',
-    customizeTitle: 'Настройка плана полёта — тройки аэропортов и модули кабины',
-    filterAll: 'Все', filterWorldBundles: 'Тройки аэропортов', filterCockpitOps: 'Кабина и погода', filterGuestExtras: 'Для гостей',
-    cbtOptionalBadge: 'Опция CBT-терапевта', cbtAddLabel: 'Добавить CBT-психотерапевта', cbtSelectedLabel: 'CBT-психотерапевт включён',
+    customizeTitle: 'Настройка плана полёта — «Мировые трио» и модули кабины',
+    filterAll: 'Все', filterWorldBundles: '«Мировые трио»', filterCockpitOps: 'Кабина и погода', filterGuestExtras: 'Для гостей',
+    cbtOptionalBadge: 'Опция КПТ (CBT)', cbtAddLabel: 'Добавить КПТ-психотерапевта', cbtSelectedLabel: 'КПТ-психотерапевт включён',
   },
   fr: {
     selectedPlanEyebrow: 'Plan de vol chargé',

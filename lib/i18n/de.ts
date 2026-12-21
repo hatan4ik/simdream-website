@@ -801,7 +801,7 @@ export const germanTranslations = {
     heading: 'Neueste Google-Bewertungen',
     readAll: 'Alle auf Google lesen',
     unavailable: 'Neueste Bewertungen sind vorübergehend nicht verfügbar.',
-    rating: 'Google-Bewertung {rating} von 5 Sternen aus {count} Bewertungen',
+    rating: 'Google-Bewertung {rating} von 5 Sternen aus {count} {noun}',
     individualRating: '{rating} von 5 Sternen',
     review: 'Bewertung {current} von {total}',
     translatedByGoogle: 'Übersetzt von Google',

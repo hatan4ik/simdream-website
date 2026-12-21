@@ -79,7 +79,7 @@ export function storefrontSlotButtons(page: Page): Locator {
 
 /** Heading of the actionable zero-slots recovery panel in the storefront. */
 export function zeroSlotHeading(page: Page): Locator {
-  return page.getByRole('heading', { name: /open runway slots|משבצות מסלול|свободных слотов|créneau de piste|مواعيد مسار/i });
+  return page.getByRole('heading', { name: /open runway slots|משבצות מסלול|свободного времени|свободных слотов|créneau de piste|مواعيد مسار/i });
 }
 
 /** Text of the element that currently has keyboard focus, for failure messages. */

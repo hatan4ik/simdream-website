@@ -1,6 +1,19 @@
-import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
+import { CALENDAR_LOCALES, INTL_DATE_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
 import { ISRAEL_TIME_ZONE } from '@/lib/scheduler/israel-clock';
+
+export type ReviewNouns = Record<Intl.LDMLPluralRule, string>;
+const reviewPluralRulesCache = new Map<Language, Intl.PluralRules>();
+
+/** Resolves the grammatically inflected review noun (e.g. RU: отзыв / отзыва / отзывов) for a count. */
+export function resolveReviewNoun(language: Language, count: number, nouns: ReviewNouns): string {
+  let rules = reviewPluralRulesCache.get(language);
+  if (!rules) {
+    rules = new Intl.PluralRules(INTL_DATE_LOCALES[language] ?? INTL_DATE_LOCALES.en);
+    reviewPluralRulesCache.set(language, rules);
+  }
+  return nouns[rules.select(count)] ?? nouns.other;
+}
 
 /** The site's seven languages, which are also the languages review texts can be requested in. */
 export const REVIEW_LANGUAGES = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const satisfies readonly Language[];
