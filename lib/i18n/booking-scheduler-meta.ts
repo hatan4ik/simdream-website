@@ -2,6 +2,7 @@ import type { StorefrontAddonCopy, StorefrontCalendarCopy } from '@/components/s
 import type { QuickComboPreset } from '@/components/scheduler/StorefrontAddonsSection';
 import type { StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
 import type { CheckoutExtrasCopy } from '@/lib/booking/client/extras-copy';
+import type { HydratedIncludedTrioPickerCopy, IncludedTrioPickerCopy } from '@/lib/booking/client/included-trio-picker-copy';
 import type { UpgradePromoCopy } from '@/lib/booking/client/upgrade-promo-copy';
 import { BIRTHDAY_DISCOUNT_PERCENT, BIRTHDAY_MIN_PILOT_AGE_YEARS } from '@/lib/discounts/birthday/constants';
 import type { BirthdayCheckoutCopy } from '@/lib/discounts/birthday/copy';
@@ -195,6 +196,7 @@ export interface BookingSchedulerNamespaceCopy {
   wixSubscription: WixSubscriptionBookingCopy;
   guestBenefits: GuestBenefitsCopy;
   birthday: BirthdayCheckoutCopy;
+  includedTrios: IncludedTrioPickerCopy;
 }
 
 interface HydratedBirthdayCheckoutCopy extends BirthdayCheckoutCopy {
@@ -219,6 +221,7 @@ export interface HydratedBookingSchedulerCopy {
   wixSubscription: WixSubscriptionBookingCopy;
   guestBenefits: GuestBenefitsCopy;
   birthday: HydratedBirthdayCheckoutCopy;
+  includedTrios: HydratedIncludedTrioPickerCopy;
 }
 
 const PLURAL_LOCALE: Record<Language, string> = {
@@ -350,6 +353,12 @@ export function hydrateBookingSchedulerCopy(
     wixSubscription: raw.wixSubscription,
     guestBenefits: raw.guestBenefits,
     birthday: hydrateBirthdayCopy(raw.birthday),
+    includedTrios: {
+      ...raw.includedTrios,
+      subtitle: (available) => fillTemplate(raw.includedTrios.subtitle, { available }),
+      browseCta: (count) => fillTemplate(raw.includedTrios.browseCta, { count }),
+      requires90Hint: (count) => fillTemplate(raw.includedTrios.requires90Hint, { count }),
+    },
   };
 }
 

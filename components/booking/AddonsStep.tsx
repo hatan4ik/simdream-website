@@ -13,6 +13,7 @@ import { previewAddonUpgrade, type DurationAvailabilitySummary } from '@/lib/sch
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { AddonCard } from './AddonCard';
+import { IncludedWorldTrioPicker } from './IncludedWorldTrioPicker';
 import { SlotAdjustmentBanner } from './SlotAdjustmentBanner';
 
 interface AddonsStepProps {
@@ -25,6 +26,8 @@ interface AddonsStepProps {
   slotAdjustment?: SlotAdjustment | null;
   durationAvailability?: DurationAvailabilitySummary;
   manifest: MissionManifestCalculation;
+  selectedIncludedRouteId?: string | null;
+  onSelectIncludedRoute?: (routeId: string | null) => void;
   onToggleAddon: (addonId: string) => void;
   onBack: () => void;
   onContinue: () => void;
@@ -40,6 +43,8 @@ export function AddonsStep({
   slotAdjustment = null,
   durationAvailability,
   manifest,
+  selectedIncludedRouteId = null,
+  onSelectIncludedRoute,
   onToggleAddon,
   onBack,
   onContinue,
@@ -70,6 +75,14 @@ export function AddonsStep({
       </div>
 
       <SlotAdjustmentBanner adjustment={slotAdjustment} onChangeTime={onBack} />
+
+      {onSelectIncludedRoute && (
+        <IncludedWorldTrioPicker
+          effectiveDurationMinutes={totalDurationMinutes}
+          selectedRouteId={selectedIncludedRouteId}
+          onSelectRoute={onSelectIncludedRoute}
+        />
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {addons.map((addon) => {

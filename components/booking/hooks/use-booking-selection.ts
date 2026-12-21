@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FlightAddon, PilotExperienceLevel, SimulatorPackage } from '@/types';
-import { MINIMUM_ROUTE_REQUEST_MINUTES } from '@/lib/data/experience-routes-meta';
+import { MINIMUM_ROUTE_REQUEST_MINUTES, WORLD_ROUTES_META } from '@/lib/data/experience-routes-meta';
 import {
   filterAddonsForPackage,
   isAddonAllowedForPackage,
@@ -167,6 +167,41 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     }
   }, [activePackage, isWixSubscriptionRedemption, selectedAddons]);
 
+  const [pickedIncludedRouteId, setPickedIncludedRouteId] = useState<string | null>(
+    () => requestedRoute?.id ?? null
+  );
+  const lastUrlRequestedRouteIdRef = useRef<string | null>(requestedRoute?.id ?? null);
+  useEffect(() => {
+    const nextUrlId = requestedRoute?.id ?? null;
+    if (lastUrlRequestedRouteIdRef.current === nextUrlId) return;
+    lastUrlRequestedRouteIdRef.current = nextUrlId;
+    setPickedIncludedRouteId(nextUrlId);
+  }, [requestedRoute?.id]);
+
+  const activeRequestedRoute = useMemo(() => {
+    if (isNoiseFreeBooking || !pickedIncludedRouteId) return undefined;
+    return WORLD_ROUTES_META.find((route) => !route.addonId && route.id === pickedIncludedRouteId);
+  }, [isNoiseFreeBooking, pickedIncludedRouteId]);
+
+  useEffect(() => {
+    if (!activeRequestedRoute || activeRequestedRoute.id === requestedRoute?.id) return;
+    const needed = activeRequestedRoute.minimumSessionMinutes ?? MINIMUM_ROUTE_REQUEST_MINUTES;
+    const effectiveMinutes = Math.max(activePackage.durationMinutes, requiredMissionMinutes);
+    if (effectiveMinutes < needed) {
+      setPickedIncludedRouteId(null);
+    }
+  }, [activePackage.durationMinutes, activeRequestedRoute, requestedRoute?.id, requiredMissionMinutes]);
+
+  const handleSelectIncludedRoute = useCallback((routeId: string | null) => {
+    if (!routeId) {
+      setPickedIncludedRouteId(null);
+      return;
+    }
+    const valid = WORLD_ROUTES_META.some((route) => !route.addonId && route.id === routeId);
+    if (!valid) return;
+    setPickedIncludedRouteId((prev) => (prev === routeId ? null : routeId));
+  }, []);
+
   const experienceLevel: PilotExperienceLevel = isProBooking ? 'atpl' : 'beginner';
 
   const handleSelectPackage = useCallback((nextPackage: SimulatorPackage) => {
@@ -184,8 +219,10 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     isFearOfFlyingBooking,
     isNoiseFreeBooking,
     isWixSubscriptionRedemption,
-    /** The on-request route, absent in noise-free flows. */
-    activeRequestedRoute: isNoiseFreeBooking ? undefined : requestedRoute,
+    /** The on-request route (from URL or picked in Step 2), absent in noise-free flows. */
+    activeRequestedRoute,
+    /** Select, toggle, or clear an included on-request World Trio from `/book`. */
+    handleSelectIncludedRoute,
     /** The selected scenario adventure, absent in noise-free flows. */
     activeAdventure: isNoiseFreeBooking ? undefined : selectedAdventure,
     selectedAddons,
