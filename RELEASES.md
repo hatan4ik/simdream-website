@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.102.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.0) — 2026-12-21
+
+#### Features
+
+- **book:** add Included World Trio picker in Step 2 & Express Shop for all 21 on-request routes (#837) (16b2c09)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.0).
+
 ### [v1.101.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.101.1) — 2026-12-21
 
 #### Bug Fixes
