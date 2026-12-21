@@ -131,7 +131,7 @@ test.describe('corporate workshop inquiry', () => {
     await workshops.submit().click();
 
     expect((await inquiryResponse).status()).toBe(201);
-    await expect(page.getByRole('heading', { name: 'Inquiry Received' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Proposal Request Received' })).toBeVisible();
     await expect(page.getByText(email, { exact: true })).toBeVisible();
   });
 });
