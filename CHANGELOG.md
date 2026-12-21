@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.101.1](https://github.com/hatan4ik/simdream-website/compare/v1.101.0...v1.101.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **i18n:** overhaul all Russian (/ru) pages to native idiomatic Russian ([#835](https://github.com/hatan4ik/simdream-website/issues/835)) ([777335c](https://github.com/hatan4ik/simdream-website/commit/777335cb73313c3b0c48e065f0c7cf8a55e400a7))
+
 ## [1.101.0](https://github.com/hatan4ik/simdream-website/compare/v1.100.2...v1.101.0) (2026-12-21)
 
 

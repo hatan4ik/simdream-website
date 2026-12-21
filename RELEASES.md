@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.101.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.101.1) — 2026-12-21
+
+#### Bug Fixes
+
+- **i18n:** overhaul all Russian (/ru) pages to native idiomatic Russian (#835) (777335c)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.101.1).
+
 ### [v1.101.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.101.0) — 2026-12-21
 
 #### Features
