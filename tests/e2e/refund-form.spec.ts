@@ -58,7 +58,7 @@ async function toReview(page: Page, reasonName: RegExp = /My plans changed/) {
 }
 
 async function declare(page: Page) {
-  await page.getByRole('checkbox', { name: /I confirm that the information I gave is true/ }).check();
+  await page.getByRole('checkbox', { name: /I confirm that the information I provided is true/ }).check();
   await page.getByRole('checkbox', { name: /I understand that my request is handled under the refund rules/ }).check();
 }
 
@@ -187,7 +187,7 @@ test.describe('refund request form', () => {
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'no_refund_window');
     await expect(panel(page).getByRole('status')).toHaveText('A refund is unlikely');
     await expect(panel(page)).toContainText('₪150');
-    await expect(panel(page)).toContainText('Rules, clause 4.16, 4.7, 4.8, 4.13');
+    await expect(panel(page)).toContainText('Facility Rules, Clause(s) 4.16, 4.7, 4.8, 4.13');
     await page.getByTestId('refund-session-time').fill('');
 
     // Voucher-booked flight -> restore guidance, ₪0 cash refund
@@ -296,7 +296,7 @@ test.describe('refund request form', () => {
     // The estimate appears as soon as there is a session date.
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
     await expect(panel(page).getByRole('status')).toHaveText('A statutory refund looks possible');
-    await expect(panel(page).getByText('Rules, clause 4.3, 4.10, 4.23, 4.12')).toBeVisible();
+    await expect(panel(page).getByText('Facility Rules, Clause(s) 4.3, 4.10, 4.23, 4.12')).toBeVisible();
 
     await next(page).click();
     await expect(page.locator('[data-refund-verification="unverified"]')).toContainText('We could not confirm this order automatically');
@@ -317,7 +317,7 @@ test.describe('refund request form', () => {
     await expect(page.getByRole('link', { name: /Privacy policy/ })).toHaveAttribute('href', '/privacy-policy');
     await submit(page).click();
     await expect(page.getByText('Please confirm to continue.').first()).toBeVisible();
-    await expect(page.getByRole('checkbox', { name: /I confirm that the information I gave is true/ })).toBeFocused();
+    await expect(page.getByRole('checkbox', { name: /I confirm that the information I provided is true/ })).toBeFocused();
 
     await declare(page);
     const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/refund-requests' && r.request().method() === 'POST');

@@ -18,8 +18,8 @@ const PRO_60_PRICE_ILS = SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-pro-60
 const WIX_REQUIRED_MESSAGE = translations.en.booking.wixBookingAuthorityRequired;
 const XWIND = { name: 'X-Wind / Live METAR / IFR Instrument Conditions', minutes: 30, price: 250 } as const;
 const ADDON_SECTIONS = [
-  'Curated flight bundles',
-  'Customize flight plan — world trio routes & cockpit modules',
+  'Recommended flight bundles',
+  'Customize flight plan — World Trio routes & cockpit modules',
 ] as const;
 
 const PILOT: PilotDetails = {
@@ -254,7 +254,7 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
 
   test('runs Fear of Flying in a calm, add-on-free 2-step flow', async ({ page, booking, schedule }) => {
     await booking.goto('?package=fear-of-flying-course');
-    await expect(page.getByRole('heading', { level: 1, name: 'Fear of Flying Overcoming Course' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Fear of Flying Session' })).toBeVisible();
     await expect(page.getByText('Calm, private fear-of-flying scheduling')).toBeVisible();
     await expectNoUpsells(booking);
     await expectTwoStepWizard(booking, schedule, 60);
@@ -276,7 +276,7 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
 
     // Switch back to English via the language switcher (avoids a second cold page load).
     await chrome.switchLanguage('en');
-    await expect(page.getByRole('heading', { name: 'Aviation facts, CBT tools, and controlled cockpit exposure' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aviation facts, optional CBT support, and controlled cockpit exposure' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Five gentle levels — you choose where to start and stop' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Bring Your Own CBT Therapist' })).toBeVisible();
     await expect(page.getByRole('heading', { name: '3-Session Progressive Exposure Track' })).toBeVisible();
@@ -480,8 +480,8 @@ test.describe('one-year booking horizon (storefront & wizard)', () => {
 const PROMO_45 = '?package=daytime-promo-45';
 const nextSaturday = () => nextWeekdayAfter(israelDate(), 6);
 const RECREATIONAL_TITLES: Record<number, string> = {
-  60: "Captain's Command Flight",
-  90: "Captains' Challenge & Multi-Trio Odyssey",
+  60: 'Captain for an Hour',
+  90: 'Captains’ Challenge',
 };
 const tryButton = (minutes: number) => new RegExp(`^Try ${minutes}m \\(`);
 
@@ -502,8 +502,8 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', (
       await booking.selectDate(saturday);
 
       await expect(store.departureSlotsLabel(saturday)).toBeVisible();
-      await expect(page.getByRole('heading', { level: 3, name: new RegExp(`^No open runway slots for Daytime Special Flight on ${displayDatePattern(saturday).source}$`) })).toBeVisible();
-      await expect(store.packageCard(45)).toContainText('No open slots today');
+      await expect(page.getByRole('heading', { level: 3, name: new RegExp(`^No open departure times for Daytime Special on ${displayDatePattern(saturday).source}$`) })).toBeVisible();
+      await expect(store.packageCard(45)).toContainText('No times open today');
       await expect(store.packageCard(45)).toContainText('Selected');
 
       for (const minutes of open) await expect(page.getByRole('button', { name: tryButton(minutes) })).toBeVisible();

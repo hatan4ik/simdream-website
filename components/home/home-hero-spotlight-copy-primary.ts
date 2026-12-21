@@ -74,7 +74,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
     },
     'google-reviews': {
       tag: 'Zero Experience Needed · {rating} ★ on Google',
-      headline: 'Never touched a yoke? {rating} ★ across {reviewCount} verified Google reviews',
+      headline: 'Never touched a yoke? {rating} ★ from {reviewCount} Google reviews',
       subline:
         'An active airline captain sits beside you from takeoff to touchdown — first-time flyers land with confidence at SimDream.',
       cta: 'Read Google Reviews',
@@ -87,11 +87,11 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       cta: 'Pick Your Route',
     },
     'daytime-special-45': {
-      tag: 'Instant Throttle · Sun–Tue {daytimePrice}',
-      headline: 'Skip the small talk — full throttle in a 737 MAX in minutes ({daytimeMinutes}m)',
+      tag: 'Midweek Value · Sun–Tue {daytimePrice}',
+      headline: 'Taking off midweek — more flight time, almost the same price ({daytimeMinutes}m)',
       subline:
         'Sun–Tue, 10:00–18:00 · Two real landings, live cockpit motion, active captain, and up to {guestSeats} friends watching free from the jumpseats.',
-      cta: 'Grab a Daytime Slot',
+      cta: 'Pick a Daytime Time',
     },
     'crew-club-loyalty': {
       tag: 'SimDream Crew Club · Insider Access',

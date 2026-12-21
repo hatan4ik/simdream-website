@@ -70,7 +70,7 @@ export const BLOG_AUTHORS: Readonly<Record<BlogAuthorId, BlogAuthor>> = {
     nameEn: 'Edan A. Eisenberg (CFI / CFII / MEI)',
     nameRu: 'Идан А. Айзенберг (CFI / CFII / MEI)',
     roleHe: 'מדריך טיסה ראשי ללימודי קרקע FAA (PPL · IFR · CPL), סימדרים תל אביב',
-    roleEn: 'Chief FAA Ground School Instructor (PPL · IFR · CPL), SimDream Tel Aviv',
+    roleEn: 'Lead FAA Ground School Instructor (PPL · IFR · CPL), SimDream Tel Aviv',
     roleRu: 'Ведущий инструктор наземной школы FAA (PPL · IFR · CPL), SimDream Тель-Авив',
     url: `${FACILITY_INFO.primaryDomain}/ground-school`,
     sameAs: OFFICIAL_SIMDREAM_PROFILES,

@@ -19,7 +19,7 @@ export const WAVE2_ROUTES_IFR_CHARTS: WorldRoute[] = [
         title: 'Grand Prix Skies — Formula 1 Capitals From Above',
         tagline: 'Monza’s temple of speed, Bahrain’s floodlit desert circuit, and Austin’s Turn 1 on short final.',
         pilotNote:
-          'On race weekends, these three fields handle half the motorsport world — and they fly just as fast as they sound. Milan Linate squeezes you onto a tight 2,442-metre city-edge strip minutes from Monza; Bahrain’s night arrival glows across the Gulf islands toward Sakhir’s floodlit tarmac; and on final into Austin, the red-and-white tower and Turn 1 crest of Circuit of the Americas sit right outside your side window.',
+          'On race weekends, these three fields handle half the motorsport world — and they fly just as fast as they sound. Milan Linate squeezes you onto a tight 2,442-meter city-edge strip minutes from Monza; Bahrain’s night arrival glows across the Gulf islands toward Sakhir’s floodlit tarmac; and on final into Austin, the red-and-white tower and Turn 1 crest of Circuit of the Americas sit right outside your side window.',
         airports: [
           { name: 'Milan Linate, Italy', sight: 'Tight 2,442 m city-edge runway minutes from Monza Park and the Duomo beneath the Alps' },
           { name: 'Bahrain International, Bahrain', sight: 'Night approach over glowing Gulf islands with Sakhir’s floodlit F1 circuit shining in the desert' },

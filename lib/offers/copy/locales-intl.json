@@ -9,7 +9,7 @@
     "birthdayEyebrow": "Birthday offer",
     "birthdayTitle": "Fly in your birthday month and save up to {percent}%",
     "birthdayLead": "Celebrate in the Captain’s seat. Qualifying full-length recreational flights in your birthday month—or within {days} days after your birthday—save up to {percent}%.",
-    "birthdayUnavailable": "The birthday discount is not applied at checkout yet. You can already check below whether you qualify.",
+    "birthdayUnavailable": "Online birthday pricing is temporarily unavailable at checkout. You can still check your eligibility below.",
     "stepsTitle": "How it works",
     "steps": [
       {
@@ -28,7 +28,7 @@
     "exampleTitle": "A worked example",
     "exampleBody": "The {flight} costs {regular}. In your birthday month you pay {total}: {saving} less.",
     "whenTitle": "Which flights qualify?",
-    "whenBody": "The flight date decides, not the booking date. Full-length recreational flights save up to {percent}% (bare discovery and daytime promotion flights are excluded). Late-month birthdays also carry {days} extra days into the following month so nobody misses out.",
+    "whenBody": "The flight date decides, not the booking date. Recreational flights of 60 minutes save 10%, and 90- or 120-minute flights save up to {percent}% (30-minute Discovery, 45-minute Daytime Special, PRO training, Fear of Flying, and corporate sessions are excluded). Late-month birthdays also carry {days} extra days into the following month so nobody misses out.",
     "calcTitle": "Check my birthday",
     "calcIntro": "Enter a date of birth and a flight date to see whether the offer applies and what you would save.",
     "birthLabel": "Date of birth",
@@ -45,7 +45,7 @@
     "colWithBirthday": "With birthday discount",
     "moreTitle": "More offers",
     "moreLead": "Each offer stands on its own. They do not combine with one another.",
-    "daytimeBody": "A {minutes}-minute flight at {price} on Sunday to Tuesday daytime slots—with an active airline captain beside you and up to two free cockpit jumpseats.",
+    "daytimeBody": "A {minutes}-minute flight at {price} on Sunday–Tuesday daytime departures (10:00–18:00) — with an active airline captain beside you and up to two free cockpit jumpseats.",
     "daytimeCta": "Book this flight",
     "tracksTitle": "Flight tracks",
     "tracksBody": "Build real cockpit confidence across a multi-flight, captain-led series—and save up to {percent}% compared with booking single flights.",
@@ -58,12 +58,12 @@
     "vouchersCta": "See gift options",
     "termsTitle": "The fine print",
     "terms": [
-      "One offer at a time: offers and promo codes do not combine. The birthday discount cannot be stacked with discount coupons, and does not apply to discovery flights, the daytime promotion flight, flights paid with a flight track, or gift purchases.",
-      "Flight gift certificates and digital gift cards are prepaid credit—a payment method, not a promotional discount. The birthday discount comes off first, and your gift credit covers the remaining balance.",
-      "The date of birth is the Pilot in Command’s, the person who will fly. Entry to the simulator is from age {minAge}, and the pilot must have reached it by the flight date.",
+      "One offer at a time: offers and promo codes do not combine. The birthday discount cannot be stacked with discount coupons, and does not apply to 30-minute Discovery flights, the 45-minute Daytime Special, flights paid with a Flight Track, or gift purchases.",
+      "Digital Gift Cards (stored ₪ balance) are a prepaid payment method, not a promotional discount — your birthday discount comes off first, and your Digital Gift Card covers the remaining balance. Specific-service Flight Gift Certificates (SDGC-*) already prepay the flight package itself, so the birthday discount is automatically paused when redeeming one.",
+      "The date of birth is the Pilot in Command’s — the person who will fly. Entry to the simulator is from age {minAge}, and the pilot must have reached it by the flight date.",
       "The offer follows the flight date, not the booking date. Only flights inside your birthday window qualify, whenever you book them.",
-      "The discount applies to the booking total, the flight and its add-ons. An offer does not hold a date: book early to choose your slot.",
-      "SimDream may change or end an offer at its discretion, as set out in the Terms. The calculator on this page runs in your browser: nothing you enter is stored or sent."
+      "The discount applies to the booking total (flight and eligible add-ons). An offer does not reserve a date — book early to secure your preferred time.",
+      "SimDream may change or end an offer for future bookings, as set out in the Terms (Chapter 16). The calculator on this page runs in your browser: nothing you enter is stored or sent."
     ],
     "termsLink": "Read the Terms",
     "ctaTitle": "Ready to take the Captain’s seat?",

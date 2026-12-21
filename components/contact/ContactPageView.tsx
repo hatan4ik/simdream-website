@@ -184,7 +184,7 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">{c.saturday}</span>
-                <span className="font-bold text-amber-300 tabular-nums" dir="ltr">09:00 – 24:00</span>
+                <span className="font-bold text-white tabular-nums" dir="ltr">09:00 – 24:00</span>
               </div>
             </div>
           </div>

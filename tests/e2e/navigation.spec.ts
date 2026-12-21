@@ -6,10 +6,10 @@ import { activate, follow, waitUntilInteractive, waitUntilPageHydrated } from '.
 
 const PRIMARY_NAV = [
   { link: 'Flight Experiences', path: '/experiences', heading: 'Popular Simulator Packages' },
-  { link: 'Professional Training', path: '/pro', heading: /^Professional Training — Airline Assessment/ },
+  { link: 'Professional Training', path: '/pro', heading: /^Airline Simulator Assessment & Pilot Screening Prep/ },
   { link: 'Corporate CRM', path: '/workshops', heading: 'Crew Resource Management in the Cockpit' },
   { link: 'Gifts & Gift Cards', path: '/gifts', heading: 'Give the Ultimate Flight Experience' },
-  { link: 'Location & Contact', path: '/contact', heading: 'Visit Us in Tel Aviv' },
+  { link: 'Location & Contact', path: '/contact', heading: 'Tel Aviv Location & Flight Dispatch' },
 ] as const;
 
 const FOOTER_NAV = [
@@ -58,7 +58,7 @@ test.describe('primary navigation', () => {
     }
 
     // Open the customer story from the home About CTA and verify official social profiles in main content.
-    await follow(page.getByRole('link', { name: 'About & How It Works' }), '/about');
+    await follow(page.getByRole('link', { name: 'How a Session Works' }), '/about');
     await expect(page).toHaveURL('/about');
     await expect(page.getByRole('heading', { level: 1, name: ABOUT_COPY.en.heroTitle })).toBeVisible();
     const story = page.getByRole('main');
@@ -82,11 +82,11 @@ test.describe('primary navigation', () => {
       if (target.path === '/experiences') {
         await follow(chrome.bookCta(), '/book');
         await expect(page).toHaveURL('/book');
-        await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Time' })).toBeVisible();
       } else if (target.path === '/workshops') {
         await follow(chrome.homeLink(), '/');
         await expect(page).toHaveURL('/');
-        await expect(page.getByRole('heading', { level: 1, name: /Command the\s+Boeing 737 MAX/ })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: /Try Something New\.\s*Feel the Excitement\s*of Flying!/ })).toBeVisible();
       }
     }
   });
@@ -100,9 +100,9 @@ test.describe('primary navigation', () => {
   // engine with that package preselected, as the home page's package cards do. Fear of Flying
   // routes once to its dedicated /fear-of-flying overview page (deduplicated per Wave 19 C-09).
   const FOOTER_PACKAGES = [
-    { link: 'Discovery Flight — 30-Minute Boeing 737 Experience', slug: 'discovery-30', duration: 30 },
-    { link: "Captain's Command Flight (60m)", slug: 'captains-command-60', duration: 60 },
-    { link: "Captains' Challenge & Multi-Trio Odyssey (90m)", slug: 'ultimate-aviator-90', duration: 90 },
+    { link: 'Discovery Flight (30m)', slug: 'discovery-30', duration: 30 },
+    { link: 'Captain for an Hour (60m)', slug: 'captains-command-60', duration: 60 },
+    { link: 'Captains’ Challenge (90m)', slug: 'ultimate-aviator-90', duration: 90 },
     { link: 'Airline Interview Prep 120 PRO', slug: 'airline-assessment-prep', duration: 120 },
   ] as const;
 
@@ -124,7 +124,7 @@ test.describe('primary navigation', () => {
       await expect(chrome.footerLink(link)).toHaveAttribute('href', `/book?package=${slug}`);
     }
     await expect(chrome.footerLink('Fear of Flying')).toHaveAttribute('href', '/fear-of-flying');
-    await expect(chrome.footer.getByRole('link', { name: 'Fear of Flying Overcoming Course', exact: true })).toHaveCount(0);
+    await expect(chrome.footer.getByRole('link', { name: 'Fear of Flying Session (60m)', exact: true })).toHaveCount(0);
 
     // Desktop flyout: Professional Training -> Ground School.
     await activate(page.getByRole('button', { name: 'Professional Training' }));
@@ -148,7 +148,7 @@ test.describe('primary navigation', () => {
     for (const target of [FOOTER_PACKAGES[0], FOOTER_PACKAGES[3]]) {
       await follow(chrome.footerLink(target.link), `/book?package=${target.slug}`);
       await expect(page).toHaveURL(`/book?package=${target.slug}`);
-      await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Time' })).toBeVisible();
       await expect(page.locator(`[data-booking-duration="${target.duration}"]`)).toHaveAttribute('aria-pressed', 'true');
     }
   });

@@ -85,7 +85,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     badge: 'CAPTAIN-LED FLIGHT TRACKS',
     title: 'Choose Your Flight Track',
     subtitle:
-      'Five or ten Boeing 737 flights with the same captain, paid once and flown at your pace. Judgement, confidence and cockpit fluency that one ride cannot give.',
+      'Five or ten Boeing 737 flights with the same captain, paid once and flown at your pace. Judgment, confidence, and cockpit fluency that a single flight cannot build.',
     sessionLabel: 'included flights',
     totalFlightTimeLabel: 'total cockpit time',
     flexibilityLabel: 'book each flight whenever it suits you · one payment',
@@ -94,12 +94,12 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     curriculumLabel: 'Captain-led learning sequence',
     trainingModulesLabel: 'Focused add-on training themes',
     trainingModulesDescription:
-      'Your captain can place these instructor-led themes within a track flight. Any separately listed add-on time remains subject to booking capacity and the terms confirmed at enrolment.',
+      'Your captain can weave these instructor-led themes into a track flight. Any separately listed add-on time remains subject to schedule availability and the terms confirmed at enrollment.',
     requestEnrollment: 'Start this track',
     redirectingToPayment: 'Redirecting to payment...',
     educationalDisclosure:
-      'Flight track coaching is educational simulator experience only. It does not grant logged flight hours, a pilot licence, a type rating, assessment credit, or an airline-employment guarantee.',
-    consultDispatch: 'Have questions? Consult Dispatch',
+      'Flight track coaching is an educational simulator experience only. It does not grant logged flight hours, a pilot license, a type rating, assessment credit, or an airline-employment guarantee.',
+    consultDispatch: 'Have questions? Contact our team',
   },
   he: {
     badge: 'מסלולי טיסה בהנחיית קברניט',
@@ -242,7 +242,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'FMS and flight-deck logic, explained step by step',
           'Live-weather awareness and IFR instrument-scan fundamentals',
           'Crosswind decisions and ILS coaching',
-          'Final mission with a personalised captain debrief',
+          'Final mission with a personalized captain debrief',
         ],
       },
       he: {
@@ -601,7 +601,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
         summary:
           'Three full assessment rehearsals before your screening: the complete 90-minute profile flown three times, a captain’s grading sheet after each one and a targeted plan for the next.',
         curriculum: [
-          'Rehearsal 1: the full screening profile under exam conditions, FMS set-up to single-engine ILS',
+          'Rehearsal 1: the full screening profile under exam conditions, FMS setup to single-engine ILS',
           'Scored debrief against airline tolerances with a written list of priorities',
           'Rehearsal 2: raw-data airwork, V1 cut and go-around rebuilt around your weak points',
           'Rehearsal 3: the complete checkride once more, timed, with PM callouts and QRH discipline',

@@ -106,7 +106,7 @@ export const WAVE2_ROUTES_SKYLINES_STORIES: WorldRoute[] = [
         title: 'American Downtown Skylines & Tight Urban Strips',
         tagline: 'Parking-garage roofs in San Diego, Chicago Midway’s brick-house box, and Miami’s electric bay.',
         pilotNote:
-          'Ask any veteran U.S. 737 captain which domestic approaches wake you up faster than espresso. San Diego Runway 27 drops you down a steeper 3.5-degree glidepath right over a downtown parking garage beside Top Gun’s North Island carrier docks — with real TOPGN and COMIX STAR charts overhead. Chicago Midway is a classic 1,988-metre short-field box, before Miami closes out over South Beach and Brickell’s neon canyon.',
+          'Ask any veteran U.S. 737 captain which domestic approaches wake you up faster than espresso. San Diego Runway 27 drops you down a steeper 3.5-degree glidepath right over a downtown parking garage beside Top Gun’s North Island carrier docks — with real TOPGN and COMIX STAR charts overhead. Chicago Midway is a classic 1,988-meter short-field box, before Miami closes out over South Beach and Brickell’s neon canyon.',
         airports: [
           { name: 'San Diego, California', sight: 'Steep 3.5° Runway 27 glidepath over Balboa Park and the Laurel Street garage beside Top Gun bay' },
           { name: 'Chicago Midway, Illinois', sight: 'Iconic 1,988 m 737 strip boxed inside one square mile of brick houses beside Chicago’s skyline' },
@@ -280,7 +280,7 @@ export const WAVE2_ROUTES_SKYLINES_STORIES: WorldRoute[] = [
         title: 'Silver-Screen & Spy Runways — 007, Dracula & The Orient Express',
         tagline: 'Venetian canals, Transylvanian Carpathian mist, and the strait where two continents collide.',
         pilotNote:
-          'Pure espionage cinema from the captain’s seat. Skim low across the Venetian Lagoon past St. Mark’s Campanile — backdrop from Casino Royale to Moonraker — then drop into the misty Carpathian hills of Cluj-Napoca in the heart of Bram Stoker’s Transylvania. Finish crossing the Bosphorus Strait into Istanbul, terminus of Agatha Christie’s Orient Express, where Black Sea crosswinds keep your feet working right to the centreline.',
+          'Pure espionage cinema from the captain’s seat. Skim low across the Venetian Lagoon past St. Mark’s Campanile — backdrop from Casino Royale to Moonraker — then drop into the misty Carpathian hills of Cluj-Napoca in the heart of Bram Stoker’s Transylvania. Finish crossing the Bosphorus Strait into Istanbul, terminus of Agatha Christie’s Orient Express, where Black Sea crosswinds keep your feet working right to the centerline.',
         airports: [
           { name: 'Venice Marco Polo, Italy', sight: 'Low approach across the Venetian Lagoon past St. Mark’s Bell Tower from classic James Bond films' },
           { name: 'Cluj-Napoca, Romania', sight: 'Misty Carpathian valley ridges in the heart of Bram Stoker’s Transylvania' },

@@ -19,7 +19,7 @@ export const EXPANSION_ADVENTURES: Adventure[] = [
         title: 'The Old Eilat Hotel-Top Challenge',
         where: 'Old Eilat (LLET), closed 2019',
         description:
-          'Fly the approach Israeli airline crews flew for seventy years before Ramon opened. Descend between the Edom and Eilat mountains, skim past the resort hotels on short final and bring a Boeing 737 to a firm stop on the vanished 1,900-metre downtown runway.',
+          'Fly the approach Israeli airline crews flew for seventy years before Ramon opened. Descend between the Edom and Eilat mountains, skim past the resort hotels on short final and bring a Boeing 737 to a firm stop on the vanished 1,900-meter downtown runway.',
       },
       he: EXPERIENCES_COPY_HE.adventures["adventure-old-eilat"],
       ru: {

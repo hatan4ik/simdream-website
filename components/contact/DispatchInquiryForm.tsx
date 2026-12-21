@@ -122,7 +122,7 @@ export function DispatchInquiryForm() {
               <option value="Pilot Assessment Screening">{t.contact.subjectTraining}</option>
               <option value="Corporate Offsite">{t.contact.subjectCorporate}</option>
               <option value="Gift Voucher Support">{t.contact.subjectVoucher}</option>
-              <option value="Flight Subscription Enrolment">{t.contact.subjectSubscription}</option>
+              <option value="Flight Track Enrollment">{t.contact.subjectSubscription}</option>
               <option value="World Route or Adventure Request">{t.contact.subjectRoute}</option>
             </select>
           </div>

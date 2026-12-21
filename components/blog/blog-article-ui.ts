@@ -75,7 +75,7 @@ const SERVICE_HUB_LABELS: Record<SupportedLanguage, Record<BlogServiceHubKey, st
   en: {
     book: 'Book a Flight Online',
     experiences: 'Flight Packages & World Routes',
-    gifts: 'Flight Gift Certificates & Cards',
+    gifts: 'Gifts & Gift Cards',
     pro: 'PRO Pilot Assessment Prep',
     groundSchool: 'FAA Ground School (PPL · IFR · CPL)',
     fearOfFlying: 'Fear of Flying Session',

@@ -33,7 +33,7 @@ export const GROUND_SCHOOL_ORAL_PREP_EN: GroundSchoolOralPrepCopy = {
     {
       sessionTag: `Session 3 · ${hoursPerSession} Hours`,
       title: 'Full Timed DPE-Style Mock Oral & Written ACS Debrief',
-      description: `Sit a realistic ${hoursPerSession}-hour examiner interrogation modeled on ${acsCode} Area I and scenario follow-ups, closing with a written ACS code gap sheet and a targeted pre-checkride remediation checklist.`,
+      description: `Complete a realistic ${hoursPerSession}-hour mock oral exam modeled on ${acsCode} Area I and scenario follow-ups, closing with a written ACS task-code gap sheet and a targeted pre-checkride remediation checklist.`,
     },
   ],
   whyUsTitle: 'Why Prepare for Your FAA Oral With Us',

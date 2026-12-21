@@ -124,7 +124,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         title: 'I never want to be just a passenger again.',
         description:
-          'Flight one is about feel. By flight five you run the captain’s flows yourself, read the instruments and fly a stabilised approach to a landing you planned. Start with Flight Foundations, 5 × 60.',
+          'Flight one is about feel. By flight five you run the captain’s flows yourself, read the instruments, and fly a stabilized approach to a landing you planned. Start with Flight Foundations, 5 × 60.',
       },
       {
         title: 'I want the big missions, not a short taste.',
@@ -139,7 +139,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         title: 'I am afraid of flying and want to understand it.',
         description:
-          'Turbulence, engine sounds and go-arounds stop being mysteries once you have handled them from the left seat. Several calm flights with the same captain build an understanding one flight cannot. Begin with Flight Foundations, or ask Dispatch for a gentler pace.',
+          'Turbulence, engine sounds, and go-arounds stop being mysteries once you have handled them from the left seat. Several calm flights with the same captain build an understanding one flight cannot. Begin with Flight Foundations, or ask our team for a gentler pace.',
       },
     ],
     filterAll: 'All Tracks',
@@ -175,13 +175,13 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         stage: 'Stage 04',
         title: 'System Failures & Emergency Scenarios',
         description:
-          'Emergencies, calmly: an engine failure after take-off, a single-engine go-around and a depressurisation, with the checklist in hand and a captain beside you.',
+          'Emergencies, calmly: an engine failure after takeoff, a single-engine go-around, and a depressurization, with the checklist in hand and a captain beside you.',
       },
       {
         stage: 'Stage 05',
         title: 'Iconic Extreme World Approaches',
         description:
-          'Fly the checkerboard turn at Hong Kong Kai Tak, navigate the narrow alpine valley into Innsbruck, and descend into Paro Bhutan.',
+          'Fly the checkerboard turn at Hong Kong Kai Tak, navigate the narrow alpine valley into Innsbruck, and descend into Paro, Bhutan.',
       },
     ],
     comparisonTitle: 'One Flight vs. a Flight Track',
@@ -208,9 +208,9 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       },
       {
         feature: 'What You Fly Yourself by the End',
-        single: 'Take-off and a guided landing',
-        sub5: 'FMC set-up, hand-flown pattern, crosswind landing',
-        sub10: 'Full missions, emergencies and a graduation flight',
+        single: 'Takeoff and a guided landing',
+        sub5: 'FMC setup, hand-flown pattern, crosswind landing',
+        sub10: 'Full missions, emergencies, and a graduation flight',
       },
       {
         feature: 'Training Syllabus',
@@ -238,7 +238,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         question: 'How do I book the flights in my track?',
         answer:
-          'One at a time or all together, whichever you prefer. Captain Dispatch can plan them with you, and every reservation is confirmed against the live calendar and operating availability.',
+          'One at a time or all together, whichever you prefer. Our team can schedule them with you, and every reservation is confirmed against the live calendar and operating availability.',
       },
       {
         question: 'Can I add focused cockpit-training themes?',
@@ -261,11 +261,11 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       'Choose the track that matches your reason, or talk to our Chief Flight Instructor about a custom one.',
     bottomCtaBadge: 'SIMDREAM PILOT PROGRESSION',
     bottomCtaButton: 'Choose my track',
-    whatsappDispatchButton: 'WhatsApp Dispatch',
-    bottomContactConcierge: 'Have questions? Call or WhatsApp Captain Dispatch directly',
+    whatsappDispatchButton: 'WhatsApp our team',
+    bottomContactConcierge: 'Have questions? Call or WhatsApp our team directly',
     memberPanel: {
       eyebrow: 'SIMDREAM MEMBERS',
-      title: 'Your flight track deck',
+      title: 'Your Flight Tracks',
       signedOut: 'Sign in or create a member account before buying a flight track or booking one of its flights.',
       signedIn: 'Your active SimDream flight tracks are shown below. Membership is required to buy a track and to book its flights.',
       signIn: 'Sign in or create account',

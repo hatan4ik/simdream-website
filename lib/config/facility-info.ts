@@ -105,14 +105,14 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
         israelTimeFormatted,
         zoneAbbr,
         currentDayRange,
-        statusHeadlineEn: `OPEN NOW • Today ${currentDayRange}`,
-        statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} ${zoneAbbr} (Closes in ${remTextEn})`,
+        statusHeadlineEn: `OPEN BY APPOINTMENT • Today ${currentDayRange}`,
+        statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} ${zoneAbbr} • Advance booking required (Closes in ${remTextEn})`,
         statusHeadlineHe: `פתוח כעת • היום ${currentDayRange}`,
         statusSublineHe: `שעון תל אביב: ${israelTimeFormatted} (נסגר בעוד ${remTextHe})`,
       };
     }
 
-    const nextOpenEn = `Today at ${openLabel}`;
+    const nextOpenEn = currentMin >= closeMin ? `Tomorrow at ${openLabel}` : `Today at ${openLabel}`;
     const nextOpenHe = `היום ב-${openLabel}`;
 
     return {
@@ -120,7 +120,7 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
       israelTimeFormatted,
       zoneAbbr,
       currentDayRange,
-      statusHeadlineEn: `CURRENTLY CLOSED • Opens ${nextOpenEn}`,
+      statusHeadlineEn: `CLOSED • Opens ${nextOpenEn}`,
       statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} ${zoneAbbr} • Advance Booking Open 24/7`,
       statusHeadlineHe: `סגור כעת • נפתח ${nextOpenHe}`,
       statusSublineHe: `שעון תל אביב: ${israelTimeFormatted} • הזמנה אונליין פתוחה 24/7`,
@@ -131,8 +131,8 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
       israelTimeFormatted: '12:00',
       zoneAbbr: 'IST',
       currentDayRange: '09:00 – 24:00',
-      statusHeadlineEn: 'OPEN & OPERATIONAL • Advance Booking Required',
-      statusSublineEn: 'Sun–Sat 09:00–24:00',
+      statusHeadlineEn: 'OPEN BY APPOINTMENT • Daily 09:00–24:00',
+      statusSublineEn: 'Sun–Sat 09:00–24:00 • Advance booking required',
       statusHeadlineHe: 'פתוח ופעיל • בתיאום והזמנה מראש',
       statusSublineHe: 'א׳–ש׳ 09:00–24:00',
     };
@@ -214,11 +214,11 @@ export const ROUTE_ORIGIN_PRESETS: RouteOriginPreset[] = [
     drivingMinutes: 2,
     distanceKm: 0.35,
     transitStepsEn:
-      'Exit Yehudit underground station (Red Line) toward Yitzhak Sadeh / HaMasger → Walk south-east along Montefiore streets into Gershon Shatz St 36 (~350m, 4 min walk).',
+      'Exit Yehudit underground station (Red Line) toward Yitzhak Sadeh / HaMasger → Walk southeast along Montefiore streets to 36 Gershon Shatz St (~350m, 4-min walk).',
     transitStepsHe:
       'צאו מתחנת הרכבת הקלה "יהודית" (הקו האדום) לכיוון המסגר / יצחק שדה ← הליכה קצרה של כ-350 מטר (4 דקות) לתוך שכונת מונטיפיורי עד רחוב גרשון ש"ץ 36.',
     drivingStepsEn:
-      'From Begin Rd / Yehudit Blvd turn onto Yitzhak Sadeh St → Turn into Gershon Shatz St 36. Street parking (Blue & White) or private paid lots available.',
+      'From Begin Rd / Yehudit Blvd turn onto Yitzhak Sadeh St → Turn onto Gershon Shatz St and continue to No. 36. Paid municipal street parking (Blue & White curb via Pango/Cello) or nearby private paid lots available.',
     drivingStepsHe:
       'מדרך בגין פנו לרחוב יצחק שדה ← כניסה לרחוב גרשון ש"ץ 36. חניה בכחול-לבן ברחוב או בחניונים פרטיים בתשלום בסביבה.',
   },
@@ -234,11 +234,11 @@ export const ROUTE_ORIGIN_PRESETS: RouteOriginPreset[] = [
     drivingMinutes: 4,
     distanceKm: 0.75,
     transitStepsEn:
-      'Exit HaShalom Train Station (Azrieli) west toward Begin Rd → Walk 8–10 minutes south via Derech Menachem Begin & Yitzhak Sadeh St (or hop 1 stop on Red Line Light Rail to Yehudit Station) → Arrive at Gershon Shatz St 36.',
+      'Exit HaShalom Train Station (Azrieli) west toward Begin Rd → Walk 8–10 minutes south via Derech Menachem Begin & Yitzhak Sadeh St (or walk to Sha’ul HaMelekh Station and ride 1 stop south on the Red Line Light Rail to Yehudit Station) → Arrive at 36 Gershon Shatz St.',
     transitStepsHe:
       'צאו מתחנת רכבת השלום (עזריאלי) מערבה לכיוון דרך בגין ← הליכה נוחה של 8–10 דקות דרומה דרך יצחק שדה (או תחנה אחת ברכבת הקלה לתחנת יהודית) ← הגעה לגרשון ש"ץ 36.',
     drivingStepsEn:
-      'Head south on Derech Menachem Begin from Azrieli Junction → Turn left onto Yitzhak Sadeh St → Turn onto Gershon Shatz St 36.',
+      'Head south on Derech Menachem Begin from Azrieli Junction → Turn left onto Yitzhak Sadeh St → Turn onto Gershon Shatz St and continue to No. 36.',
     drivingStepsHe:
       'מצומת עזריאלי סעו דרומה על דרך מנחם בגין ← פנו שמאלה לרחוב יצחק שדה ← כניסה לרחוב גרשון ש"ץ 36.',
   },
@@ -253,11 +253,11 @@ export const ROUTE_ORIGIN_PRESETS: RouteOriginPreset[] = [
     drivingMinutes: 18,
     distanceKm: 14.5,
     transitStepsEn:
-      'Take Israel Railways from Ben Gurion Airport Station directly to Tel Aviv HaShalom Station (12 min train ride) → Walk 9 minutes via Yitzhak Sadeh St to Gershon Shatz St 36.',
+      'Take Israel Railways from Ben Gurion Airport Station directly to Tel Aviv HaShalom Station (12-min train ride) → Walk 9 minutes via Yitzhak Sadeh St to 36 Gershon Shatz St.',
     transitStepsHe:
       'קחו רכבת ישירה מתחנת נתב״ג לתחנת תל אביב השלום (12 דקות נסיעה) ← משם 9 דקות הליכה דרך רחוב יצחק שדה אל גרשון ש"ץ 36.',
     drivingStepsEn:
-      'Take Route 1 West (Tel Aviv Highway) to Ayalon North (Route 20) → Exit at La Guardia / HaShalom toward Yitzhak Sadeh St → Turn into Gershon Shatz St 36. Paid street parking or private parking lots nearby.',
+      'Take Route 1 West (Tel Aviv Highway) to Ayalon North (Route 20) → Exit at La Guardia / HaShalom toward Yitzhak Sadeh St → Turn onto Gershon Shatz St and continue to No. 36. Paid street parking or private parking lots nearby.',
     drivingStepsHe:
       'צאו מכביש 1 מערב לאיילון צפון (כביש 20) ← צאו במחלף לה גווארדיה / השלום לכיוון רחוב יצחק שדה ← פנו לגרשון ש"ץ 36. חניה בכחול-לבן או בחניונים פרטיים בתשלום.',
   },
@@ -272,11 +272,11 @@ export const ROUTE_ORIGIN_PRESETS: RouteOriginPreset[] = [
     drivingMinutes: 20,
     distanceKm: 12.8,
     transitStepsEn:
-      'Take Israel Railways south to Tel Aviv HaShalom Station OR Red Line Light Rail to Yehudit Station → Short walk to Gershon Shatz St 36.',
+      'Take Israel Railways south from Herzliya or Tel Aviv University Station to Tel Aviv HaShalom Station → 9-minute walk southwest via Derech Menachem Begin and Yitzhak Sadeh St to 36 Gershon Shatz St.',
     transitStepsHe:
       'רכבת ישראל דרומה לתחנת השלום או הקו האדום של הרכבת הקלה לתחנת יהודית ← הליכה קצרה לגרשון ש"ץ 36.',
     drivingStepsEn:
-      'Take Ayalon South (Route 20) → Exit at HaShalom → Continue to Yitzhak Sadeh St and turn into Gershon Shatz St 36.',
+      'Take Ayalon South (Route 20) → Exit at HaShalom → Continue to Yitzhak Sadeh St and turn onto Gershon Shatz St to No. 36.',
     drivingStepsHe:
       'סעו באיילון דרום (כביש 20) ← צאו במחלף השלום ← המשיכו לרחוב יצחק שדה ופנו לגרשון ש"ץ 36.',
   },
@@ -291,11 +291,11 @@ export const ROUTE_ORIGIN_PRESETS: RouteOriginPreset[] = [
     drivingMinutes: 19,
     distanceKm: 11.4,
     transitStepsEn:
-      'Ride the Red Line Light Rail directly to Yehudit Station (4 min walk to Gershon Shatz 36) OR Israel Railways to Tel Aviv HaShalom Station.',
+      'From Bat Yam, ride the Red Line Light Rail directly to Yehudit Station (4-minute walk to 36 Gershon Shatz St); from Rishon LeZion, take Israel Railways to Tel Aviv HaShalom Station (9-minute walk).',
     transitStepsHe:
       'סעו ישירות בקו האדום של הרכבת הקלה עד תחנת "יהודית" (4 דקות הליכה לגרשון ש"ץ 36) או ברכבת ישראל לתחנת השלום.',
     drivingStepsEn:
-      'Take Ayalon North (Route 20) → Exit at La Guardia / Yitzhak Sadeh St → Turn into Gershon Shatz St 36.',
+      'Take Ayalon North (Route 20) → Exit at La Guardia / Yitzhak Sadeh St → Turn onto Gershon Shatz St and continue to No. 36.',
     drivingStepsHe:
       'סעו באיילון צפון (כביש 20) ← צאו במחלף לה גווארדיה / יצחק שדה ← פנו לרחוב גרשון ש"ץ 36.',
   },

@@ -48,10 +48,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     heroBadge: 'ABOUT SIMDREAM ISRAEL • TEL AVIV 1:1 FLIGHT SIMULATOR CENTER',
     heroTitle: 'Step Into a 1:1 Boeing 737 MAX Cockpit in the Heart of Tel Aviv',
     heroSubtitle:
-      'Founded in central Tel Aviv (Gershon Shatz 36), SimDream Israel opens the cockpit door of a full-scale 1:1 Boeing 737 MAX flight simulator to first-time flyers, families, aviation lovers, and corporate teams under 1-on-1 commercial pilot guidance.',
+      'Founded in central Tel Aviv (36 Gershon Shatz St), SimDream Israel opens the cockpit door of a full-scale 1:1 Boeing 737 MAX flight simulator to first-time flyers, families, aviation lovers, and corporate teams under 1-on-1 commercial pilot guidance.',
     ratingLabel: '1:1 Boeing 737 MAX Flight Simulator Session',
     minAgePillar: 'Minimum Age: 10+ (Zero Experience Needed)',
-    locationPillar: 'Gershon Shatz 36, Tel Aviv (4m from Yehudit Light Rail)',
+    locationPillar: '36 Gershon Shatz St, Tel Aviv (4-min walk from Yehudit Light Rail)',
     stepsBadge: 'HOW YOUR SESSION WORKS',
     stepsTitle: 'From Pre-Flight Briefing to Touchdown',
     stepsSubtitle:
@@ -66,7 +66,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       {
         step: '02',
         title: 'Thrust Set & Takeoff Roll',
-        desc: 'Advance the dual thrust levers, track the runway centerline through the forward flight-deck view, rotate at V-speed, and climb out under full manual control.',
+        desc: 'Advance both thrust levers, track the runway centerline through the forward flight-deck view, rotate smoothly at Vr, and climb out under manual control.',
         badge: 'Hands-On Flight Control',
       },
       {
@@ -94,18 +94,18 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
         desc: 'Practice real airline flows, ILS & RNAV instrument approaches, challenging crosswind landings, and airline simulator assessment preparation in an authentic 1:1 flight deck.',
       },
       {
-        title: 'Fear of Flying Relief (Fearless Flying)',
-        desc: 'Demystify turbulence, aircraft sounds, and redundant safety systems in a calm, supportive session guided by an experienced pilot who puts you in control.',
+        title: 'Fear of Flying Coaching & Graduated Exposure',
+        desc: 'Understand turbulence, aircraft sounds, and redundant safety systems in a calm, consent-led session with an active airline captain — with optional Licensed CBT Therapist co-lead.',
       },
       {
         title: 'Executive Leadership & Corporate CRM Teams',
-        desc: 'Action-packed Crew Resource Management (CRM) workshops translating airline cockpit communication, workload delegation, and crisis decision-making to business leadership.',
+        desc: 'High-stakes Crew Resource Management (CRM) workshops translating airline cockpit communication, workload delegation, and crisis decision-making to business leadership.',
       },
     ],
     hoursTitle: 'Operating Hours & Arrival',
     hoursVal: 'Sun–Sat 09:00–24:00',
     hoursDesc:
-      'Please arrive 5 minutes prior to your scheduled slot. Session duration includes your cockpit briefing.',
+      'Advance booking required. Please arrive 5 minutes before your scheduled session; session duration includes your cockpit briefing.',
     ageTitle: 'Age Policy & Companions',
     ageVal: 'Fly from Age 10+ • Up to 2 Free Cockpit Guests',
     ageDesc:
@@ -121,12 +121,12 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       'Fine-Print Simulator Specifications & Environment Summary (Optional Technical Note)',
     specsVisualsTitle: 'Visual & Cabin Environment',
     specsVisualsDesc:
-      '1:1 scale enclosed Boeing 737 flight deck shell mounted on a 3DoF motion platform, with dynamic day/dusk/night conditions and spatial cockpit audio.',
+      '1:1 scale enclosed Boeing 737 MAX flight deck shell mounted on a 3DoF motion platform, with dynamic day/dusk/night conditions and spatial cockpit audio.',
     specsControlsTitle: 'Flight Controls & Avionics',
     specsControlsDesc:
-      'Dual mechanically linked control columns and rudder pedals, motorized autothrottle levers, mode control panel, dual flight management computers, and digital flight displays.',
+      'Dual mechanically linked control columns and rudder pedals, motorized throttle quadrant (autothrottle), Mode Control Panel (MCP), dual Flight Management Computers (FMC/CDU), and digital flight displays.',
     specsNoticeTitle: 'Global Scenery & Facility Notice',
-    specsNoticeDesc: `Over 24,000 global airports with real-time weather synthesis. Operated by ${FACILITY_INFO.legalNameEn} (Reg. No. ${FACILITY_INFO.companyRegistrationNumber}) strictly as an experiential and entertainment facility.`,
+    specsNoticeDesc: `Over 24,000 global airports with real-time weather synthesis. Operated by ${FACILITY_INFO.legalNameEn} (Reg. No. ${FACILITY_INFO.companyRegistrationNumber}) as a non-certified flight simulation and experiential training facility (no official flight hours or licensing credit).`,
   },
   he: {
     heroBadge: 'אודות סימדרים ישראל • מרכז סימולטור טיסה 1:1 בתל אביב',

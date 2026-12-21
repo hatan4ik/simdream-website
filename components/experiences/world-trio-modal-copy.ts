@@ -7,7 +7,7 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
     whatIsWorldTrio: 'What’s a World Trio?',
     inspectTrioRoute: 'See 3 airports & captain’s note',
     browseAllTrios: 'Browse all World Trios',
-    openFullGuide: 'Open full Experiences guide',
+    openFullGuide: 'Browse all Flight Experiences',
     closeDialogLabel: 'Close World Trio dialog',
     closeBtn: 'Close',
     airportsHeading: '3 real-world airports in this Trio',

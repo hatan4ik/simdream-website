@@ -9,7 +9,7 @@ export const EXPANSION_WORLD_TRIO_ADDONS: FlightAddon[] = [
     id: 'addon-lost-runways',
     name: 'Runways Lost to Time Trio — Old Eilat (LLET), Berlin Tempelhof (EDDI) & Athens Ellinikon (LGAT)',
     description:
-      'Route & Sights: Turn back the clock on three vanished city-centre runways. Drop between the Edom mountains and resort rooftops into Old Eilat (LLET), skim Neukölln roofs into Berlin Tempelhof (EDDI), and bank along the Saronic coast onto Athens Ellinikon (LGAT).',
+      'Turn back the clock on three vanished city-center runways. Drop between the Edom mountains and resort rooftops into Old Eilat (LLET), skim Neukölln roofs into Berlin Tempelhof (EDDI), and bank along the Saronic coast onto Athens Ellinikon (LGAT).',
     priceIls: 450,
     durationMinutes: 40,
     icon: 'Compass',
@@ -45,7 +45,7 @@ export const EXPANSION_WORLD_TRIO_ADDONS: FlightAddon[] = [
     id: 'addon-ring-of-fire-sea',
     name: 'Ring of Fire & Sea Runways Trio — Osaka Kansai (RJBB), Macau (VMMC) & Bali (WADD)',
     description:
-      'Route & Sights: Runways engineered out of the ocean. Approach Osaka Kansai’s man-made island five kilometres out in the bay (RJBB), land on Macau’s Pearl River Delta reclaimed strip (VMMC), and turn final over Indian Ocean surf into Bali Ngurah Rai (WADD).',
+      'Runways engineered out of the ocean. Approach Osaka Kansai’s man-made island five kilometers out in the bay (RJBB), land on Macau’s Pearl River Delta reclaimed strip (VMMC), and turn final over Indian Ocean surf into Bali Ngurah Rai (WADD).',
     priceIls: 450,
     durationMinutes: 40,
     icon: 'Globe',

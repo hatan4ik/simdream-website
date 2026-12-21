@@ -351,7 +351,7 @@ describe('Booking UI component invariants (AddonCard, StorefrontAddonCard, Route
         tierSoldOutToday: true, upgradePreview: preview, maxSlotMinutes: 180, startTime: '10:00', onToggle: vi.fn(),
       })
     );
-    expect(addonHtml).toContain('No open 90m slots today');
+    expect(addonHtml).toContain('No open 90-min times today');
     expect(addonHtml).not.toContain('180');
 
     const storefrontHtml = renderToStaticMarkup(
@@ -362,7 +362,7 @@ describe('Booking UI component invariants (AddonCard, StorefrontAddonCard, Route
         expressCopy: STOREFRONT_EXPRESS_COPY.en, promoCopy: getUpgradePromoCopy('en'), onToggle: vi.fn(),
       })
     );
-    expect(storefrontHtml).toContain('No open 90m slots today');
+    expect(storefrontHtml).toContain('No open 90-min times today');
     expect(storefrontHtml).not.toContain('Exceeds 180m');
   });
 

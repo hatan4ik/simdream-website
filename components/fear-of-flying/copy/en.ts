@@ -4,7 +4,7 @@ export const FEAR_COPY_EN: FearCopy = {
   badge: 'FEAR OF FLYING • GRADUATED EXPOSURE & OPTIONAL CBT',
   title: 'Understand the aircraft. Take back the controls.',
   subtitle:
-    'A calm, private session in our real 1:1 Boeing 737 MAX cockpit: captain-led aviation coaching and graduated 3DoF simulator exposure (non-medical), with the option to add our Licensed CBT Therapist Co-Lead (+₪350) or bring your own therapist free. Nothing moves without your consent.',
+    'A calm, private session in our full-scale 1:1 Boeing 737 MAX simulator cockpit: captain-led aviation coaching and graduated 3DoF exposure at your own pace, with the option to add a Licensed CBT Therapist Co-Lead or bring your own therapist at no extra simulator fee. Nothing moves without your consent.',
   ctaBook: 'Book the session',
   ctaHow: 'How exposure works',
   reassurance: [
@@ -13,9 +13,9 @@ export const FEAR_COPY_EN: FearCopy = {
     'Bring up to 2 trusted companions or your CBT therapist free',
   ],
   pillarsEyebrow: 'THE 3-PILLAR METHOD',
-  pillarsTitle: 'Aviation facts, CBT tools, and controlled cockpit exposure',
+  pillarsTitle: 'Aviation facts, optional CBT support, and controlled cockpit exposure',
   pillarsSubtitle:
-    'Flight anxiety eases when accurate knowledge, cognitive reframing, and gentle real-world practice work together at a pace you control.',
+    'Flight anxiety can ease when clear aviation knowledge, optional clinical CBT support, and gentle simulator practice work together at a pace you control.',
   pillars: [
     {
       tag: 'Pillar 1 • Reality Testing',
@@ -23,9 +23,9 @@ export const FEAR_COPY_EN: FearCopy = {
       desc: 'An active commercial airline captain demystifies every cabin chime, flap sound, turbulence bump, and triple-redundant safety system so unfamiliar sensations stop triggering alarm.',
     },
     {
-      tag: 'Pillar 2 • Cognitive & Grounding',
-      title: 'Cognitive Behavioral Therapy (CBT) for Flight Anxiety',
-      desc: 'Replace catastrophic predictions with structured breathing, body-sensation reframing, and reality checks — delivered clinically when co-led by our licensed CBT therapist or your own clinician.',
+      tag: 'Pillar 2 • Optional Clinical CBT',
+      title: 'Optional CBT Co-Lead (or Your Own Therapist)',
+      desc: 'When you add our Licensed CBT Therapist Co-Lead (+₪350) or bring your own therapist free, clinical CBT pairs structured breathing, body-sensation reframing, and reality checks with your cockpit session.',
     },
     {
       tag: 'Pillar 3 • Safe Practice',
@@ -60,13 +60,13 @@ export const FEAR_COPY_EN: FearCopy = {
     {
       levelLabel: 'Level 3',
       title: 'Optional Mild Turbulence & Clouds',
-      desc: 'Strictly by your explicit choice: introduce brief, mild cloud bumps so your nervous system learns in real time how stable the wing remains.',
+      desc: 'Strictly by your explicit choice: introduce brief, mild turbulence so your nervous system feels in real time how stable the aircraft remains.',
       motionTag: 'Optional • On Request',
     },
     {
       levelLabel: 'Level 4',
       title: 'Calm Approach & Landing',
-      desc: 'Fly or observe a steady final approach and gentle touchdown, finishing with a grounded debrief and a personal pre-flight calm plan.',
+      desc: 'Fly or observe a steady final approach and gentle touchdown, finishing with a grounded debrief and a practical boarding-to-landing routine for your next flight.',
       motionTag: 'Guided Touchdown',
     },
   ],
@@ -83,7 +83,7 @@ export const FEAR_COPY_EN: FearCopy = {
     },
     {
       title: 'A calm debrief',
-      desc: 'What you felt, what you now know, and practical mental tools to carry onto your next real flight — leaving with calmer confidence and the real experience of holding the controls yourself.',
+      desc: 'We talk through what you noticed, what changed, and practical pre-flight habits to carry onto your next commercial flight — backed by the memory of holding the controls yourself.',
     },
   ],
   includedTitle: 'What is included',
@@ -92,7 +92,7 @@ export const FEAR_COPY_EN: FearCopy = {
   companion: 'Up to 2 trusted companions — spouse, family member, friend, or your own CBT therapist — join free in the cockpit jumpseats.',
   cbtAddonBadge: 'Optional Clinical Co-Lead',
   cbtAddonTitle: 'Add Licensed CBT Therapist Co-Lead',
-  cbtAddonDesc: 'Pair our airline captain with a licensed CBT psychologist throughout your 60-minute session for clinical cognitive reframing and guided exposure.',
+  cbtAddonDesc: 'Pair our airline captain with a licensed CBT therapist throughout your 60-minute session for clinical cognitive reframing and guided exposure.',
   cbtAddonToggleAdd: 'Include Licensed CBT Therapist',
   cbtAddonToggleAdded: 'Licensed CBT Therapist Added',
   cbtBreakdownLabel: 'Session total',
@@ -114,8 +114,8 @@ export const FEAR_COPY_EN: FearCopy = {
   trackSessions: [
     {
       label: 'Session 1',
-      title: 'Aviation Facts, CBT Reframing & Smooth Flight',
-      desc: 'Cockpit orientation with motion OFF, reality-testing fears, grounding tools, and a calm visual flight.',
+      title: 'Aviation Facts, Calm Grounding & Smooth Flight',
+      desc: 'Cockpit orientation with motion OFF, reality-testing fears, practical grounding (plus clinical CBT reframing when co-led by a therapist), and a calm visual flight.',
     },
     {
       label: 'Session 2',
@@ -139,5 +139,5 @@ export const FEAR_COPY_EN: FearCopy = {
     'Captain-only sessions are structured aviation coaching and graduated simulator exposure — not medical or clinical psychotherapy. Clinical CBT & Exposure Therapy is delivered only when booking the optional Licensed CBT Therapist Co-Lead add-on or bringing your own licensed therapist, in accordance with our Terms of Service (Chapter 9). No guaranteed cure or specific anxiety-reduction outcome is promised.',
   honestyRulesLink: 'Read full Fear of Flying terms (Chapter 9)',
   finalTitle: 'Your next flight can feel different.',
-  finalDesc: 'Choose a quiet time slot. The captain confirms the pace and exposure plan with you before you arrive.',
+  finalDesc: 'Choose a quiet time. The captain confirms the pace and exposure plan with you before you arrive.',
 };

@@ -41,11 +41,11 @@ export const TRACK_CHECKOUT_UI_COPY: Readonly<Record<Language, TrackCheckoutUiCo
     continueToPayment: 'Continue to Secure Payment',
     redirecting: 'Redirecting to payment...',
     consumerModalNotice:
-      'Recreational / enthusiast flight track only — not valid for airline interview prep (PRO) or external right-seat instructors (PRO per-session upgrade difference applies on arrival).',
+      'Recreational / enthusiast flight track only — not valid for airline interview prep (PRO) or external right-seat instructors (switching to a PRO session on arrival requires paying the per-session PRO price difference).',
     scopeBadge: 'RECREATIONAL TRACKS (NON-PRO)',
     scopeTitle: 'Built for aviation enthusiasts — not valid for airline screening prep',
     scopeBody:
-      'Consumer Flight Tracks cover guided recreational coaching with a SimDream captain only. They do not cover airline assessment profiles (El Al, Arkia, Israir, Ryanair, Wizz Air), Raw Data checkride grading, or external instructor right-seat access. Requesting PRO assessment curriculum on arrival requires paying the per-session PRO upgrade difference (Terms Ch. 10).',
+      'Consumer Flight Tracks cover guided recreational coaching with a SimDream captain only. They do not cover airline assessment profiles (El Al, Arkia, Israir, Ryanair, Wizz Air), Raw Data checkride grading, or external instructor right-seat access. Requesting PRO assessment training on arrival requires paying the per-session PRO price difference (Terms Clauses 7.11 & 8.7).',
     scopeProCta: 'Preparing for an airline assessment? View PRO Tracks',
   },
   ru: {
