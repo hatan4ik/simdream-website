@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.102.1](https://github.com/hatan4ik/simdream-website/compare/v1.102.0...v1.102.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **i18n:** replace Russian homepage hero and section headers with simdream.co.il/ru copy ([#839](https://github.com/hatan4ik/simdream-website/issues/839)) ([eb192f6](https://github.com/hatan4ik/simdream-website/commit/eb192f65b412e33d229847487c4a5cc75524b5be))
+
 ## [1.102.0](https://github.com/hatan4ik/simdream-website/compare/v1.101.1...v1.102.0) (2026-12-21)
 
 

@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.102.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.1) — 2026-12-21
+
+#### Bug Fixes
+
+- **i18n:** replace Russian homepage hero and section headers with simdream.co.il/ru copy (#839) (eb192f6)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.1).
+
 ### [v1.102.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.0) — 2026-12-21
 
 #### Features
