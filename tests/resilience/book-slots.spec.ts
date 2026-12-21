@@ -143,7 +143,7 @@ test.describe('/book when the slots API fails', () => {
       // The wizard owns the same failure contract as the storefront: an alert, never a sold-out day.
       const failed = page.locator('[data-wizard-slots-failed]');
       await expect(failed.getByRole('alert')).toContainText(/could(n['’]t| not) load|unable to load|temporarily unavailable/i);
-      await expect(page.getByText(/no open runway slots/i)).toBeHidden();
+      await expect(page.getByText(/no open (departure times|runway slots)/i)).toBeHidden();
       await expect(page.locator('[data-wizard-try-duration]')).toHaveCount(0);
 
       api.setHealthy();

@@ -177,7 +177,7 @@ test.describe('recreational booking, one-page storefront', () => {
     // Mission combos: clear the single add-on, verify headings, and apply a curated 2-addon combo.
     await store.removeAddon(XWIND.name).click();
     for (const heading of ADDON_SECTIONS) await expect(page.getByRole('heading', { name: heading })).toBeVisible();
-    await page.getByRole('button', { name: /^Apply Combo/, disabled: false }).first().click();
+    await page.getByRole('button', { name: /^Apply Bundle/, disabled: false }).first().click();
     await expect(page.locator('[data-selected-addons]')).toBeVisible();
     await expect(page.locator('[data-selected-addon]')).toHaveCount(2);
     await expect(page.locator('[data-addon-card][data-addon-selected="true"]')).toHaveCount(2);
@@ -189,7 +189,7 @@ async function expectNoUpsells(booking: BookingPage): Promise<void> {
   for (const heading of ADDON_SECTIONS) {
     await expect(booking.page.getByRole('heading', { name: heading })).toHaveCount(0);
   }
-  await expect(booking.page.getByRole('button', { name: /^(Add to Flight|Apply Combo)/ })).toHaveCount(0);
+  await expect(booking.page.getByRole('button', { name: /^(Add to Flight|Apply Bundle)/ })).toHaveCount(0);
 }
 
 async function expectTwoStepWizard(booking: BookingPage, schedule: ScheduleApi, duration: number): Promise<void> {
@@ -527,11 +527,11 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', (
     const wizard = await booking.openWizard();
     if (width >= 640) await wizard.chooseDuration(45);
     await expect(wizard.departureHeading(saturday)).toBeVisible();
-    await expect(page.getByText('0 slots available', { exact: true })).toBeVisible();
+    await expect(page.getByText('0 times available', { exact: true })).toBeVisible();
     await expect(page.getByText('No open times for this mission on the selected date.')).toBeVisible();
     await expect(wizard.durationPill(45)).toBeVisible();
     await expect(wizard.durationPill(45)).toHaveAttribute('aria-pressed', 'true');
-    await expect(wizard.durationPill(45)).toContainText('0 slots today');
+    await expect(wizard.durationPill(45)).toContainText('0 times today');
     await expect(page.locator('[data-wizard-try-duration="60"]')).toBeVisible();
     await expect(page.locator('[data-wizard-try-duration="30"]')).toBeVisible();
     await expect(page.locator('[data-wizard-try-duration="45"]')).toHaveCount(0);

@@ -31,7 +31,7 @@ export {
   slotsPayload,
 };
 
-export const SOLD_OUT_HEADING = /No open runway slots/;
+export const SOLD_OUT_HEADING = /No open departure times/;
 /** Raw browser network errors (Chromium, Firefox, WebKit) that customers should never see verbatim. */
 export const RAW_NETWORK_ERROR = /Failed to fetch|NetworkError|Load failed/;
 
@@ -48,7 +48,7 @@ export async function openBookingPage(
   await page.route(isSlotsApi, slots);
   await page.goto('/book');
   if (options.view === 'wizard') {
-    await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Time' })).toBeVisible();
     return;
   }
   await openStorefrontView(page);

@@ -24,7 +24,7 @@ import {
   tabTo,
 } from '../usability/support/page';
 
-const BLUEPRINT_TRIGGER = "See what's included";
+const BLUEPRINT_TRIGGER = 'See what’s included';
 /** Generous bound for focus effects that should be synchronous, so expected failures fail fast. */
 const FOCUS_SETTLE = { timeout: 2_000 };
 

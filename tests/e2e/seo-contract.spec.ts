@@ -93,7 +93,7 @@ test('llms.txt is served from the generated file', async ({ request }) => {
 test.describe('7-language core page SSR metadata, hreflang, OG images & sitemap', () => {
   const cases = [
     { path: '/', canonical: 'https://www.simdream.co.il', titlePattern: /[\u0590-\u05FF]/, ogLocale: 'he_IL' },
-    { path: '/en/experiences', canonical: 'https://www.simdream.co.il/en/experiences', titlePattern: /Flight Simulator Packages/i, ogLocale: 'en_US' },
+    { path: '/en/experiences', canonical: 'https://www.simdream.co.il/en/experiences', titlePattern: /Pilot for a Day — Packages & Pricing/i, ogLocale: 'en_US' },
     { path: '/ru/gifts', canonical: 'https://www.simdream.co.il/ru/gifts', titlePattern: /[\u0400-\u04FF]/, ogLocale: 'ru_RU' },
     { path: '/ar/about', canonical: 'https://www.simdream.co.il/ar/about', titlePattern: /[\u0600-\u06FF]/, ogLocale: 'ar_IL' },
   ] as const;

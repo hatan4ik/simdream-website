@@ -133,7 +133,7 @@ test.describe('validation and error feedback', () => {
     await expect(voucherError).toContainText(translations.en.booking.wixBookingAuthorityRequired);
     expect(await isAnnounced(voucherError)).toBe(true);
     await expect(voucher.input).toHaveAttribute('aria-invalid', 'true', { timeout: 2_000 });
-    await expect(voucher.input).toHaveAccessibleDescription(/online booking system/);
+    await expect(voucher.input).toHaveAccessibleDescription(/secure checkout below/);
   });
 
   test('announces a failed gift voucher purchase in an alert (with and without optional recipient email)', async ({ page }) => {
