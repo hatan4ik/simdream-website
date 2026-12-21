@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.102.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.3) — 2026-12-21
+
+#### Bug Fixes
+
+- **i18n:** native Russian (/ru) section-by-section linguistic & contextual UX overhaul (#843) (87b3d4a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.3).
+
 ### [v1.102.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.2) — 2026-12-21
 
 #### Bug Fixes
