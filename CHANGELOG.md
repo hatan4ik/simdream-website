@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.102.0](https://github.com/hatan4ik/simdream-website/compare/v1.101.1...v1.102.0) (2026-12-21)
+
+
+### Features
+
+* **book:** add Included World Trio picker in Step 2 & Express Shop for all 21 on-request routes ([#837](https://github.com/hatan4ik/simdream-website/issues/837)) ([16b2c09](https://github.com/hatan4ik/simdream-website/commit/16b2c09e4a795e7dd1d1c370f708bd9e85be900b))
+
 ## [1.101.1](https://github.com/hatan4ik/simdream-website/compare/v1.101.0...v1.101.1) (2026-12-21)
 
 
