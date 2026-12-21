@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.102.3](https://github.com/hatan4ik/simdream-website/compare/v1.102.2...v1.102.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **i18n:** native Russian (/ru) section-by-section linguistic & contextual UX overhaul ([#843](https://github.com/hatan4ik/simdream-website/issues/843)) ([87b3d4a](https://github.com/hatan4ik/simdream-website/commit/87b3d4aa99a2fcfcf57038305190d6e025d18852))
+
 ## [1.102.2](https://github.com/hatan4ik/simdream-website/compare/v1.102.1...v1.102.2) (2026-12-21)
 
 
