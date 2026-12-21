@@ -25,6 +25,7 @@ import { EXPANSION_ROUTES_EAST } from '@/lib/data/experience-routes-expansion-ea
 import { WAVE2_ROUTES_AURORA_WONDERS } from '@/lib/data/experience-routes-wave2-aurora-wonders';
 import { WAVE2_ROUTES_SKYLINES_STORIES } from '@/lib/data/experience-routes-wave2-skylines-stories';
 import { WAVE2_ROUTES_IFR_CHARTS } from '@/lib/data/experience-routes-wave2-ifr-charts';
+import { WAVE3_ROUTES_SPACE_ETOPS } from '@/lib/data/experience-routes-wave3-space-etops';
 import { EXPANSION_ADVENTURES } from '@/lib/data/experience-adventures-expansion';
 import {
   MINIMUM_ROUTE_REQUEST_MINUTES,
@@ -1455,6 +1456,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
   ...WAVE2_ROUTES_AURORA_WONDERS,
   ...WAVE2_ROUTES_SKYLINES_STORIES,
   ...WAVE2_ROUTES_IFR_CHARTS,
+  ...WAVE3_ROUTES_SPACE_ETOPS,
 ];
 
 export const ADVENTURES: Adventure[] = [

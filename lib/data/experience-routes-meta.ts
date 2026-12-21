@@ -205,6 +205,9 @@ export const WORLD_ROUTES_META: readonly WorldRouteMeta[] = [
   { id: 'route-ifr-easter-eggs', addonId: 'addon-ifr-easter-eggs', region: 'americas', difficulty: 3, icon: 'Compass', airports: [{ icao: 'KATL', iata: 'ATL' }, { icao: 'KPSM', iata: 'PSM' }, { icao: 'KMCI', iata: 'MCI' }] },
   { id: 'route-ifr-pop-culture', minimumSessionMinutes: 90, region: 'americas', difficulty: 2, icon: 'Globe', airports: [{ icao: 'KMCO', iata: 'MCO' }, { icao: 'KBNA', iata: 'BNA' }, { icao: 'EIDW', iata: 'DUB' }] },
   { id: 'route-ifr-torture-test', minimumSessionMinutes: 90, region: 'extreme', difficulty: 5, icon: 'Compass', airports: [{ icao: 'KEGE', iata: 'EGE' }, { icao: 'LFLB', iata: 'CMF' }, { icao: 'KBUR', iata: 'BUR' }] },
+  { id: 'route-spaceports-test-pilots', minimumSessionMinutes: 90, region: 'americas', difficulty: 3, icon: 'Zap', airports: [{ icao: 'KTTS', iata: 'TTS' }, { icao: 'KEDW', iata: 'EDW' }, { icao: 'KBFI', iata: 'BFI' }] },
+  { id: 'route-forbidden-edge-runways', minimumSessionMinutes: 90, region: 'extreme', difficulty: 4, icon: 'Compass', airports: [{ icao: 'ZKPY', iata: 'FNJ' }, { icao: 'FHSH', iata: 'HLE' }, { icao: 'SCIP', iata: 'IPC' }] },
+  { id: 'route-etops-ocean-lifelines', minimumSessionMinutes: 90, region: 'asia_pacific', difficulty: 4, icon: 'Globe', airports: [{ icao: 'PMDY', iata: 'MDY' }, { icao: 'PWAK', iata: 'AWK' }, { icao: 'TXKF', iata: 'BDA' }] },
 ];
 
 export const ADVENTURES_META: readonly AdventureMeta[] = [
