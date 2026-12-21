@@ -68,7 +68,7 @@ test.describe('contact page', () => {
 
     await page.goto('/contact');
     // This clock reading only appears once React has rendered on the client.
-    await expect(page.getByText('Tel Aviv Time: 14:07 IST (Closes in 9h 53m)')).toBeVisible();
+    await expect(page.getByText('Tel Aviv Time: 14:07 IST • Advance booking required (Closes in 9h 53m)')).toBeVisible();
     expect(errors).toEqual([]);
 
     await page.getByTestId('contact-name').fill('Dana Probe');
@@ -131,7 +131,7 @@ test.describe('corporate workshop inquiry', () => {
     await workshops.submit().click();
 
     expect((await inquiryResponse).status()).toBe(201);
-    await expect(page.getByRole('heading', { name: 'Inquiry Received Successfully' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Proposal Request Received' })).toBeVisible();
     await expect(page.getByText(email, { exact: true })).toBeVisible();
   });
 });

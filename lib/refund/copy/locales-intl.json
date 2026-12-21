@@ -3,7 +3,7 @@
     "header": {
       "eyebrow": "Refund request",
       "title": "Ask for a refund",
-      "intro": "This is SimDream’s dedicated online cancellation link (Clause 4.21). You may also submit cancellation notice by phone (055-5071307), email (desk@simdream.co.il), registered mail (36 Gershon Shatz St, Tel Aviv-Yafo), or on premises. It takes about two minutes, and a member of the team reads every request."
+      "intro": "This is SimDream’s dedicated online cancellation link (Clause 4.21). You may also submit cancellation notice by phone (055-507-1307), email (desk@simdream.co.il), registered mail (36 Gershon Shatz St, Tel Aviv-Yafo), or on premises. It takes about two minutes, and a member of the team reads every request."
     },
     "stepper": {
       "label": "Progress",
@@ -49,16 +49,16 @@
         },
         "voucher_booking": {
           "title": "Flight booked with a gift voucher",
-          "hint": "Cancelling or moving a slot booked using a voucher (Clauses 4.4, 4.19)"
+          "hint": "Canceling or moving a session booked with a voucher (Clauses 4.4, 4.19)"
         }
       },
       "referenceLabel": "Invoice or order number",
       "referenceHints": {
         "flight": "From your invoice or confirmation email (e.g. #10042 or SD-737-).",
-        "voucher": "Your invoice number or voucher code (starts with SDGC-60-).",
+        "voucher": "Your invoice number, Digital Gift Card code, or Flight Gift Certificate code (e.g., SDGC-60-...).",
         "subscription": "The invoice or order number from your flight track purchase.",
         "pro_flight": "The invoice or order number from your registration confirmation email.",
-        "voucher_booking": "Your booking reference or the voucher code used to schedule the slot."
+        "voucher_booking": "Your booking reference or the voucher code used to book the session."
       },
       "emailLabel": "Email used for the order",
       "emailHint": "We check it against the order, so it must be the same address.",
@@ -80,7 +80,7 @@
         }
       },
       "rescheduleGuide": {
-        "title": "Move your flight without cancelling",
+        "title": "Move your flight without canceling",
         "freeRule": "Clause 4.12: Free rescheduling when requested at least {hours} hours before the session, subject to calendar availability.",
         "feeRule": "Clause 4.13: Under {hours} hours before the session, rescheduling carries a ₪{fee} fee, subject to availability.",
         "contactTitle": "Contact us to reschedule quickly",
@@ -95,8 +95,8 @@
       "checkNeedBoth": "Enter your invoice/order number, purchase date, and buyer email to look up your order.",
       "lookupMatched": "Verified from your order (#{orderNumber}). Paid amount and order details were filled automatically.",
       "lookupAlreadyCanceled": "Order #{orderNumber} is already marked canceled or fully refunded in our records.",
-      "lookupNotFound": "We couldn't pull this invoice automatically. Enter the amount paid below for an instant Section 4 estimate — our team will verify your invoice upon submission.",
-      "lookupUnavailable": "Automatic invoice lookup is unavailable right now. Enter the amount paid below for an instant Section 4 estimate — our team will verify your invoice upon submission.",
+      "lookupNotFound": "We couldn’t pull this invoice automatically. Enter the amount paid below for an instant Chapter 4 estimate — our team will verify your invoice upon submission.",
+      "lookupUnavailable": "Automatic invoice lookup is unavailable right now. Enter the amount paid below for an instant Chapter 4 estimate — our team will verify your invoice upon submission.",
       "channelLegend": "How was it purchased?",
       "channels": {
         "distance": {
@@ -125,7 +125,7 @@
       "verifiedTitle": "Verified from your order",
       "verifiedBody": "Matched order: {details}",
       "unverifiedTitle": "We could not confirm this order automatically",
-      "unverifiedBody": "This can happen with bookings made through our online booking system, or when a detail differs from our records. You can still send the request: the team will check your invoice by hand."
+      "unverifiedBody": "This can happen with bookings made through our online booking system, or when a detail differs from our records. You can still send the request: our team will review your invoice manually."
     },
     "reason": {
       "title": "What happened?",
@@ -141,8 +141,8 @@
           "hint": "I or someone with me is unwell"
         },
         "centre_fault": {
-          "title": "The centre cancelled or had a problem",
-          "hint": "A cancellation, delay or technical fault on the centre side"
+          "title": "The center canceled or had a problem",
+          "hint": "A cancellation, delay, or technical fault on the center side"
         },
         "duplicate_payment": {
           "title": "I was charged twice",
@@ -173,8 +173,8 @@
     },
     "panel": {
       "title": "Eligibility & refund estimate",
-      "badge": "Section 4 estimate",
-      "pending": "Add your session date (or check your invoice) to see Section 4 eligibility and refund amount.",
+      "badge": "Chapter 4 estimate",
+      "pending": "Add your session date (or check your invoice) to see Chapter 4 eligibility and refund amount.",
       "outcomes": {
         "full_refund_possible": {
           "headline": "A statutory refund looks possible",
@@ -190,11 +190,11 @@
         },
         "no_refund_window": {
           "headline": "A refund is unlikely",
-          "body": "Cancelling on the day of the session, after start, or not showing up earns no refund (Clauses 4.16, 4.7, 4.8). If the session has not started you can still request a ₪{fee} reschedule, subject to availability."
+          "body": "Canceling on the day of the session, after it starts, or not showing up is not eligible for a refund (Clauses 4.16, 4.7, 4.8). If the session has not started you can still request a ₪{fee} reschedule, subject to availability."
         },
         "centre_fault_review": {
-          "headline": "The team will review this as a centre issue (₪0 fee)",
-          "body": "If the centre cancelled or was at fault (e.g., technical failure or non-conformity), you are entitled to a full 100% refund with zero cancellation fee or a new date of your choice (Clauses 4.11, 13.4)."
+          "headline": "The team will review this as a center issue (₪0 fee)",
+          "body": "If the center canceled or was at fault (e.g., technical failure or non-conformity), you are entitled to a full 100% refund with zero cancellation fee or a new date of your choice (Clauses 4.11, 13.4)."
         },
         "subscription_prorata": {
           "headline": "Track refund is calculated pro-rata from used sessions",
@@ -202,15 +202,15 @@
         },
         "manual_review": {
           "headline": "A member of the team will review this",
-          "body": "We read these by hand and reply to you."
+          "body": "A team member reviews every request personally and will reply to you."
         },
         "voucher_valid_no_refund": {
           "headline": "Refund window passed — voucher remains valid",
           "body": "After the statutory cancellation period expires, no change-of-mind cash refund applies to gift vouchers (Clause 4.2). Your voucher stays valid ({certYears} years for service certificates / {cardYears} years for monetary gift cards) and transferable (Clauses 6.3, 6.7)."
         },
         "voucher_booking_restore": {
-          "headline": "Cancelling the slot restores your voucher — no automatic cash refund",
-          "body": "Cancelling a reservation booked with a gift voucher at least {hours} hours in advance releases the slot and restores your unused voucher entitlement free of charge, without an automatic cash refund (Clauses 4.4.2, 4.19). Under {hours} hours, cancellation is not automatically restored and is reviewed under Clause 4.4.4 (optional approved rescheduling carries a ₪{fee} fee under Clause 4.4.3)."
+          "headline": "Canceling the booking restores your voucher — no automatic cash refund",
+          "body": "Canceling a reservation booked with a gift voucher at least {hours} hours in advance releases your reservation and restores your unused voucher entitlement free of charge, without an automatic cash refund (Clauses 4.4.2, 4.19). Under {hours} hours, cancellation is not automatically restored and is reviewed under Clause 4.4.4 (optional approved rescheduling carries a ₪{fee} fee under Clause 4.4.3)."
         },
         "already_refunded": {
           "headline": "Order already canceled or refunded",
@@ -218,7 +218,7 @@
         }
       },
       "blockers": {
-        "order_older_than_14_days": "More than {days} days have passed since purchase (seniors 65+, persons with disabilities, and new immigrants may tick the 4-month right in Step 2, Clause 4.20).",
+        "order_older_than_14_days": "More than {days} days have passed since purchase (seniors 65+, persons with disabilities, and new immigrants may check the 4-month right in Step 2, Clause 4.20).",
         "less_than_2_business_days": "Fewer than {proDays} non-rest days remain before a PRO / non-leisure session (Clause 4.5).",
         "session_day_or_later": "The session is today or has already passed.",
         "order_older_than_4_months": "More than {extMonths} months have passed since the purchase date (Clause 4.20).",
@@ -234,11 +234,11 @@
       },
       "facts": {
         "session": "Session: {date} at {time}",
-        "assumedTime": "The time is assumed. Add it for a precise answer.",
+        "assumedTime": "Using an estimated 09:00 start time. Enter your exact session time for an accurate result.",
         "orderAge": "Days since purchase: {days}",
         "freeUntil": "Free to move until {until}",
         "fullRefundUntil": "Last day for statutory cancellation (subject to {feePct}% / ₪{feeCap} fee): {deadline}",
-        "clauses": "Rules, clause {clauses}",
+        "clauses": "Facility Rules, Clause(s) {clauses}",
         "orderDateMissing": "Purchase date was not entered — statutory refund eligibility also requires notice within 14 days of purchase (or 4 months under Clause 4.20). Add your purchase date for an exact check.",
         "voucherRefundHint": "If your voucher was purchased within the statutory cancellation window and you want a cash refund (not just voucher restoration), select \"A gift voucher\" in Step 2 to evaluate under Clause 4.4.1.",
         "deadlinePassed": "Last statutory cancellation day was: {deadline}",
@@ -253,7 +253,7 @@
       },
       "disclaimer": "This is an estimate under Chapter 4 of the Terms, not a final decision. A member of the team confirms every request, and nothing is refunded or changed automatically.",
       "statusBadges": {
-        "eligible": "Eligible (Section 4)",
+        "eligible": "Eligible (Chapter 4)",
         "rescheduleOnly": "Reschedule only",
         "notEligible": "Not eligible for cash refund",
         "alreadyRefunded": "Already canceled / refunded",
@@ -297,7 +297,7 @@
         "estimatedRefund": "Estimated net refund",
         "subscriptionUsage": "Track usage"
       },
-      "truth": "I confirm that the information I gave is true and complete.",
+      "truth": "I confirm that the information I provided is true and complete.",
       "rules": "I understand that my request is handled under the refund rules and the privacy policy, and that sending it does not guarantee a refund.",
       "rulesLink": "Read the refund rules",
       "privacyLink": "Privacy policy",
@@ -315,7 +315,7 @@
       "notEmailed": "We could not email you a copy, so please keep this reference.",
       "timelineTitle": "What happens next",
       "timeline": [
-        "Received: your request reached the team under the reference above.",
+        "Received: your request has been logged under the reference above.",
         "Review: a member of the team checks your order against the refund rules.",
         "Refund & update: the team replies by email or phone. Under Clause {clause}, lawful refunds are processed within {days} days for distance purchases, or up to {inPersonDays} business days for in-person purchases (Reg. 4(a))."
       ],
@@ -338,7 +338,7 @@
       "email": "Enter a valid email address.",
       "phone": "Enter a valid phone number.",
       "reference": "Enter the invoice or order number as shown on your confirmation.",
-      "date": "Enter a real date.",
+      "date": "Enter a valid date.",
       "time": "Enter a time such as 18:30.",
       "reason": "Choose a reason.",
       "declaration": "Please confirm to continue.",

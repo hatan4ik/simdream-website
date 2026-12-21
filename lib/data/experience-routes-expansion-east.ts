@@ -21,11 +21,11 @@ export const EXPANSION_ROUTES_EAST: WorldRoute[] = [
         pilotNote:
           'Landing on an island built specifically to hold your runway plays tricks on your depth perception: there is no ground texture until the numbers arrive, just open water. Kansai, Macau and Bali are three of the finest engineering and scenic approaches in Asia.',
         airports: [
-          { name: 'Osaka Kansai', sight: 'An international airport built on a man-made island five kilometres out in Osaka Bay' },
+          { name: 'Osaka Kansai', sight: 'An international airport built on a man-made island five kilometers out in Osaka Bay' },
           { name: 'Macau', sight: 'A runway reclaimed from the Pearl River Delta, linked to Taipa Island by two taxiway bridges' },
           { name: 'Bali Ngurah Rai', sight: 'Turning final over Indian Ocean surf breaks and Uluwatu cliffs with volcanic Mount Agung behind the bay' },
         ],
-        bestFor: ['Far-East travellers', 'Engineering fans', 'Sunset flyers'],
+        bestFor: ['Far-East travelers', 'Engineering fans', 'Sunset flyers'],
       },
       he: EXPERIENCES_COPY_HE.routes["route-ring-of-fire-sea"],
       ru: {
@@ -282,7 +282,7 @@ export const EXPANSION_ROUTES_EAST: WorldRoute[] = [
         pilotNote:
           'Between May and October, half the fleet at Ben Gurion spends its mornings on these exact approaches. Santorini’s volcanic caldera off the left window and a lively Meltemi crosswind in Rhodes make for a joyful, sun-lit flight that feels instantly familiar.',
         airports: [
-          { name: 'Rhodes Diagoras', sight: 'Sweeping past medieval harbour walls onto Runway 24 beside the Aegean surf in brisk summer crosswinds' },
+          { name: 'Rhodes Diagoras', sight: 'Sweeping past medieval harbor walls onto Runway 24 beside the Aegean surf in brisk summer crosswinds' },
           { name: 'Santorini Thira', sight: 'Banking past the sunken volcanic caldera and whitewashed cliff villages of Oia onto a short, sloped island strip' },
           { name: 'Paphos, Cyprus', sight: 'Low coastal arrival past Aphrodite’s Rock onto Cyprus’s westernmost runway, forty minutes from Ben Gurion' },
         ],

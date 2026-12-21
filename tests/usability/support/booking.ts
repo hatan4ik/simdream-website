@@ -18,7 +18,7 @@ import { gotoSettled, storefrontSlotButtons, tabTo, zeroSlotHeading } from './pa
 export { PAYMENTS_UNAVAILABLE_MESSAGE, checkoutButton, openStorefrontView, stripDayButton, wizardToggle };
 
 const WIZARD_STEP_HEADING: Record<1 | 2 | 3, string> = {
-  1: 'Choose Flight Date & Operational Slot',
+  1: 'Choose Flight Date & Time',
   2: 'Cockpit Upgrades & Route Add-Ons',
   3: 'Pilot in Command Details',
 };

@@ -64,7 +64,7 @@ export const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
   en: {
     badge: 'Saluting Our Heroes • {percent}% Off',
     title: '{percent}% off for Security & Rescue Forces',
-    body: 'To those who run toward danger, protect our borders, and stand strong in critical moments — this is your moment to catch your breath and fly. At SimDream, we honor the men and women on duty and volunteers with {percent}% off our {minutes}-minute Captains’ Challenge flight (standard price {price}) for:',
+    body: 'To those who run toward danger, protect our borders, and stand strong in critical moments — this is your moment to catch your breath and fly. At SimDream, we honor active-duty personnel, reservists, and volunteers with {percent}% off our {minutes}-minute Captains’ Challenge flight (regularly {price}). Eligible forces and organizations:',
     closing: 'Your dedication gives us wings. Step away from routine and take command of the Boeing 737 MAX flight deck.',
     groupsHeading: 'Eligible forces & volunteers:',
     groups: [
@@ -72,16 +72,16 @@ export const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
       { id: 'police', label: 'Israel Police & Border Police (Magav)' },
       { id: 'fire', label: 'Fire & Rescue Services' },
       { id: 'mda', label: 'Magen David Adom (MDA) & United Hatzalah' },
-      { id: 'zaka', label: 'ZAKA & Yedidim' },
+      { id: 'zaka', label: 'ZAKA, Yedidim & National Service' },
       { id: 'prison', label: 'Israel Prison Service (Shabas)' },
       { id: 'rapid_response', label: 'Rapid Response Teams (Kitat Konenut) & Municipal Security' },
     ],
-    codeLabel: 'Coupon code',
+    codeLabel: 'Promo Code',
     copyCodeCta: 'Copy code',
     copiedLabel: 'Copied',
     bookCta: 'Book {minutes}-min Captains’ Challenge',
     finePrint:
-      'Valid exclusively on the {minutes}-minute Captains’ Challenge flight upon presenting a relevant service, reserve, volunteer, or National Service ID card on arrival. Cannot be combined with other discounts or promotions.',
+      'Valid exclusively on the {minutes}-minute Captains’ Challenge flight. Present a valid service, reserve, volunteer, or National Service ID at check-in (otherwise the standard rate applies). Cannot be combined with other discounts or promotions.',
   },
   ru: {
     badge: 'Салют героям • Скидка {percent}%',

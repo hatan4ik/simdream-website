@@ -19,7 +19,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
         title: 'Ísafjörður & The Deep Aurora Frontier',
         tagline: 'A sheer-walled Icelandic fjord dare, the Arctic Circle runway, and Alaska’s auroral oval.',
         pilotNote:
-          'Let’s be candid up front: real airlines fly Dash-8 turboprops into Ísafjörður’s 1,400 m strip because a Boeing 737 has no business making a 180-degree visual hairpin between 700-metre basalt walls — which is exactly why line pilots sneak into the simulator to try it. From there we fly two genuine 737 winter classics: crossing the Arctic Circle in Rovaniemi, then dropping through -35°C inversions beneath Fairbanks’ green aurora curtains.',
+          'Let’s be candid up front: real airlines fly Dash-8 turboprops into Ísafjörður’s 1,400 m strip because a Boeing 737 has no business making a 180-degree visual hairpin between 700-meter basalt walls — which is exactly why line pilots sneak into the simulator to try it. From there we fly two genuine 737 winter classics: crossing the Arctic Circle in Rovaniemi, then dropping through -35°C inversions beneath Fairbanks’ green aurora curtains.',
         airports: [
           { name: 'Ísafjörður, Iceland', sight: 'The 180° visual hairpin turn inside sheer 700 m fjord basalt walls onto Runway 08' },
           { name: 'Rovaniemi, Finland', sight: 'Arctic Circle winter 737 hub framed by snow-banked runway lights and Lapland pine forests' },
@@ -193,7 +193,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
         title: 'Ancient & Modern Wonders — Petra, Taj Mahal & Chichén Itzá',
         tagline: 'Completing the Seven Wonders from Jordan’s desert plateau to Agra’s marble dome and Mayan jungle.',
         pilotNote:
-          'Paired with Giza and Rio already in our logbook, this trio completes the Wonders of the World. Climb off Amman’s 2,400-foot desert plateau along the Rift corridor north of Petra, fly a genuine commercial jet approach into Agra — respecting the no-fly buffer over the Taj Mahal while its white marble gleams six kilometres off the wing — and finish over Cancún’s emerald jungle toward Chichén Itzá.',
+          'Paired with Giza and Rio already in our logbook, this trio completes the Wonders of the World. Climb off Amman’s 2,400-foot desert plateau along the Rift corridor north of Petra, fly a genuine commercial jet approach into Agra — respecting the no-fly buffer over the Taj Mahal while its white marble gleams six kilometers off the wing — and finish over Cancún’s emerald jungle toward Chichén Itzá.',
         airports: [
           { name: 'Amman Queen Alia, Jordan', sight: 'High desert plateau corridor leading south toward Petra’s rose-red sandstone canyons' },
           { name: 'Agra, India', sight: 'Runway 23 approach over the Yamuna River bend with the white marble Taj Mahal gleaming off the wingtip' },

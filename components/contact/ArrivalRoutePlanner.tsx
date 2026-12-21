@@ -103,6 +103,9 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
                   onClick={() => {
                     setSelectedPresetId(preset.id);
                     setCustomOrigin('');
+                    if (preset.distanceKm > 2 && travelMode === 'walking') {
+                      setTravelMode('transit');
+                    }
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors ${
                     isSelected
@@ -155,19 +158,23 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
           ).map((mode) => {
             const Icon = mode.icon;
             const active = travelMode === mode.id;
+            const disabled = mode.id === 'walking' && !hasCustomOrigin && activeDistanceKm > 2;
             return (
               <button
                 key={mode.id}
                 type="button"
+                disabled={disabled}
                 aria-pressed={active}
                 onClick={() => setTravelMode(mode.id)}
                 className={`p-2.5 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-colors ${
                   active
                     ? 'border-sky-400 bg-sky-500/15 text-white'
+                    : disabled
+                    ? 'border-slate-800 bg-slate-950/70 text-slate-400 opacity-50 cursor-not-allowed'
                     : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:text-white'
                 }`}
               >
-                <Icon aria-hidden="true" className="w-4 h-4 text-sky-400 shrink-0" />
+                <Icon aria-hidden="true" className={`w-4 h-4 shrink-0 ${disabled ? 'text-slate-600' : 'text-sky-400'}`} />
                 <span className="truncate">{mode.label}</span>
               </button>
             );
@@ -186,9 +193,11 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
                 <bdi dir="ltr" className="text-sky-400 font-bold">
                   ~{activeDistanceKm} {language === 'ru' ? 'км' : language === 'he' ? 'ק״מ' : language === 'ar' ? 'كم' : 'km'}
                 </bdi>
-                <bdi dir="ltr" className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
-                  ~{activeEtaMinutes} {language === 'ru' ? 'мин' : language === 'he' ? 'דק׳' : language === 'ar' ? 'دقيقة' : language === 'de' ? 'Min.' : 'min'}
-                </bdi>
+                {!isWalkingLongDistance && (
+                  <bdi dir="ltr" className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
+                    ~{activeEtaMinutes} {language === 'ru' ? 'мин' : language === 'he' ? 'דק׳' : language === 'ar' ? 'دقيقة' : language === 'de' ? 'Min.' : 'min'}
+                  </bdi>
+                )}
               </div>
             )}
           </div>

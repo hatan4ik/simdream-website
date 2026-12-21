@@ -30,13 +30,13 @@ export interface BookingBlueprintCopy {
 /** Shared, localized package-inclusions copy for both booking experiences. */
 export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
   en: {
-    whatIncludedBtn: "See what's included",
-    badge: "FLIGHT PLAN • WHAT'S INCLUDED",
+    whatIncludedBtn: 'See what’s included',
+    badge: 'FLIGHT PLAN • WHAT’S INCLUDED',
     missionArch: 'Your flight, step by step',
     duration: (minutes) => `${minutes}-minute flight`,
-    handsOnPic: "In the Captain's seat:",
+    handsOnPic: 'In the Captain’s seat:',
     handsOnDesc: (minutes) =>
-      `${minutes} minutes flying our 1:1 Boeing 737 MAX from the Captain’s seat with authentic cockpit controls and flight instruments.`,
+      `${minutes}-minute session in our 1:1 Boeing 737 MAX Captain’s seat (pre-flight briefing included), with authentic cockpit controls and flight instruments.`,
     takeoffTitle: 'Takeoff and landing:',
     takeoffDesc: 'Guided takeoff roll, climb-out, visual circuit, and manual landing.',
     worldTitle: 'Airports and flight scenarios:',

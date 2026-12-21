@@ -44,11 +44,11 @@ export const ACCESSIBILITY_COPY: Record<Language, AccessibilityCopy> = {
       {
         id: 'coordinator',
         number: '3',
-        title: 'Accessibility Coordinator & Enquiries',
+        title: 'Accessibility Coordinator & Inquiries',
         items: [
           `For pre-visit accessibility accommodations or to report any digital accessibility issue, contact us by phone at ${PHONE}, via WhatsApp, or by email at ${EMAIL}.`,
           `Operating hours: Sun–Sat ${HOURS} (pre-booking required).`,
-          'Every accessibility enquiry is prioritized and addressed promptly.',
+          'Every accessibility inquiry is prioritized and addressed promptly.',
         ],
       },
     ],

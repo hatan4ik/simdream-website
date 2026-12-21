@@ -47,7 +47,7 @@ test.describe('gift vouchers', () => {
     expect(checkoutRequests).toHaveLength(0);
 
     // Switch back to the default 60-Min package and verify consent gating + 503 resilience.
-    await vouchers.tier(/60-Min Captain's Command/).click();
+    await vouchers.tier(/60-Min Captain for an Hour/).click();
     await expect(vouchers.submit()).toHaveText(ilsPattern(690));
 
     await vouchers.fill({ ...ORDER, recipientEmail: '' }, { acceptConsent: false });
@@ -109,9 +109,9 @@ test.describe('gift vouchers', () => {
     await expect(page.getByText('SIMDREAM FLIGHT GIFT CERTIFICATE')).toBeVisible();
     for (const { pkgId, service, amount } of [
       { pkgId: 'pkg-discovery-30', service: /30-Min Discovery Flight/, amount: 450 },
-      { pkgId: 'pkg-captain-60', service: /60-Min Captain's Command/, amount: 690 },
+      { pkgId: 'pkg-captain-60', service: /60-Min Captain for an Hour/, amount: 690 },
       { pkgId: 'pkg-ultimate-90', service: /90-Min Captains’ Challenge/, amount: 850 },
-      { pkgId: 'pkg-grand-120', service: /120-Min Grand Captain's Odyssey/, amount: 1200 },
+      { pkgId: 'pkg-grand-120', service: /120-Min Grand Captain['’]s Odyssey/, amount: 1200 },
     ]) {
       await expect(vouchers.tier(service)).toContainText(ilsPattern(amount));
       await expect(page.locator(`[data-package-info="${pkgId}"]`)).toBeVisible();
@@ -140,7 +140,7 @@ test.describe('gift vouchers', () => {
     await page.locator('[data-package-info="pkg-grand-120"]').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText(/Grand Captain's Odyssey/i);
+    await expect(dialog).toContainText(/Grand Captain['’]s Odyssey/i);
     await expect(dialog).toContainText(ilsPattern(1200));
 
     await dialog.getByRole('button', { name: ilsPattern(1200) }).click();
@@ -180,7 +180,7 @@ test.describe('gift vouchers', () => {
       ['Dusk Gold', 700],
       ['Pearl', 1000],
     ] as const) {
-      const swatch = page.getByRole('radio', { name: `Choose card colour: ${colour}` });
+      const swatch = page.getByRole('radio', { name: `Choose card color: ${colour}` });
       await swatch.click();
       await expect(swatch).toHaveAttribute('aria-checked', 'true');
       await expect(credit).toHaveText(ilsPattern(amount));
@@ -194,7 +194,7 @@ test.describe('gift vouchers', () => {
     await presets.getByRole('button', { name: ilsPattern(500) }).click();
     await expect(page.locator('[data-gift-card-design-preview="sunset"]')).toBeVisible();
     await presets.getByRole('button', { name: ilsPattern(300) }).click();
-    await expect(page.getByRole('radio', { name: 'Choose card colour: Aurora' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('radio', { name: 'Choose card color: Aurora' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-gift-card-popular]')).toHaveCount(1);
     await expect(presets.getByRole('button', { name: ilsPattern(200) }).locator('[data-gift-card-popular]')).toHaveText('Popular');
 
@@ -246,7 +246,7 @@ test.describe('gift vouchers', () => {
       ['pearl', 'Pearl'],
       ['skyline', 'Skyline Blue'],
     ] as const) {
-      const swatch = page.getByRole('radio', { name: `Choose boarding pass colour: ${colour}` });
+      const swatch = page.getByRole('radio', { name: `Choose boarding pass color: ${colour}` });
       await swatch.click();
       await expect(swatch).toHaveAttribute('aria-checked', 'true');
       await expect(pass).toHaveAttribute('data-boarding-pass-certificate', id);
@@ -254,7 +254,7 @@ test.describe('gift vouchers', () => {
       await expect(vouchers.submit()).toHaveText(ilsPattern(850));
     }
 
-    await page.getByRole('radio', { name: 'Choose boarding pass colour: Dusk Gold' }).click();
+    await page.getByRole('radio', { name: 'Choose boarding pass color: Dusk Gold' }).click();
     const hidePrice = page.getByTestId('gift-hide-price');
     await expect(hidePrice).not.toBeChecked();
     await hidePrice.check();

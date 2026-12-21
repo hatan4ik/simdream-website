@@ -41,7 +41,7 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
   whyUsBadge: 'WHY STUDY WITH US · 20 YEARS OF AVIATION INSTRUCTION',
   whyUsTitle: 'Built From 20 Years of Ground and Flight Instruction',
   whyUsLead:
-    'Many student pilots start ground school the hard way: memorizing disconnected question banks, decoding technical FAA English alone, or paying for flights and hotels abroad just to sit in a classroom. Drawing on 20 years of instruction, we teach you to brief, calculate, and reason through the entire FAA handbook from Day 1 so you walk into the written test and checkride oral genuinely ready.',
+    'Many student pilots start ground school the hard way: memorizing disconnected question banks, decoding technical FAA English alone, or paying for flights and hotels abroad just to sit in a classroom. Drawing on 20 years of instruction, we teach you to brief, calculate, and reason through the entire FAA handbook from Day 1 so you walk into the FAA Knowledge Test and checkride oral genuinely ready.',
   whyUsPillars: [
     {
       title: '20 Years of Instruction: Understanding Over Rote Memorization',
@@ -51,22 +51,22 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
     {
       title: 'Master Aviation English Before Test Day',
       description:
-        'Federal Aviation Regulations, Sectional Chart legends, weather briefings, and FAA test items rely on precise technical English. Over 8 weeks you train directly in official FAA handbook and FAR/AIM terminology until reading and briefing in aviation English feels natural.',
+        'Federal Aviation Regulations, Sectional Chart legends, weather briefings, and FAA test items rely on precise technical English. Throughout your course you train directly in official FAA handbook and FAR/AIM terminology until reading and briefing in aviation English feels natural.',
     },
     {
       title: 'Save Thousands on Travel by Completing Ground School at Home',
       description:
-        'Studying ground school overseas burns budget on airfare, hotels, rental cars, and waiting days before you log a single flight hour. Complete all 60 hours from Israel (Tel Aviv classroom, live online, or hybrid) and save your travel budget for airplane time.',
+        'Studying ground school overseas burns budget on airfare, hotels, rental cars, and waiting days before you log a single flight hour. Complete every classroom hour from Israel (Tel Aviv classroom, live online, or hybrid) and save your travel budget for airplane time.',
     },
     {
-      title: 'Guided FAA Private Pilot Knowledge Test Walkthrough',
+      title: 'Guided FAA Knowledge Test Walkthrough',
       description:
         'We walk step by step through the actual FAA Knowledge Test workflow: cross-checking the Airman Knowledge Testing Supplement, pacing E6B and performance calculations under time pressure, and avoiding common distractor traps.',
     },
     {
-      title: 'Targeted Weak-Spot Diagnostics Across All 16 Lessons',
+      title: 'Targeted Weak-Spot Diagnostics Across Every Lesson',
       description:
-        'Instead of re-reading chapters you already know, your instructor pinpoints your exact gaps across all 17 handbook chapters and closes them with targeted drills, practice exams, and 1-on-1 debriefs before you schedule the test.',
+        'Instead of re-reading chapters you already know, your instructor pinpoints your exact gaps across every handbook topic and closes them with targeted drills, practice exams, and 1-on-1 debriefs before you schedule the test.',
     },
   ],
   overviewBadge: 'CLASSROOM ENVIRONMENT',
@@ -129,7 +129,7 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
     'The Pilot’s Handbook of Aeronautical Knowledge (FAA-H-8083-25C) is the single core textbook for the FAA Private Pilot Knowledge Test. The Airplane Flying Handbook (FAA-H-8083-3C) is referenced separately for flight maneuvers and emergency procedures.',
   audienceBadge: 'WHO SHOULD ATTEND',
   audienceTitle: 'Built for Aspiring Pilots & Active Students',
-  audienceSubtitle: 'No prior flight hours are required. Bring curiosity and commitment to mastering the fundamentals.',
+  audienceSubtitle: 'No prior flight hours are required for PPL (IFR and CPL tracks build on a Private Pilot foundation).',
   audienceItems: [
     {
       title: 'Anyone Planning to Earn a Private Pilot Certificate',
@@ -184,13 +184,13 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
   },
   materialsTierDescriptions: {
     private:
-      'Required and companion publications for Private Pilot Ground School: FAA-H-8083-25C covers all written-test knowledge; FAR/AIM and ACS define rules and standards; the Airplane Flying Handbook supports flight maneuvers.',
+      'Required and companion publications for Private Pilot Ground School: FAA-H-8083-25C covers all Knowledge Test material; FAR/AIM and ACS define rules and standards; the Airplane Flying Handbook supports flight maneuvers.',
     instrument:
       'Used in our Instrument Rating Ground School (not required for Private Pilot): built around the Instrument Flying Handbook (FAA-H-8083-15B) and Instrument Procedures Handbook (FAA-H-8083-16B).',
     commercial:
       'Used in our Commercial Pilot Ground School (not required for Private Pilot): built around the Commercial Pilot ACS (FAA-S-ACS-7B), Part 119 rules, and commercial maneuvers.',
     cfi:
-      'Not required for PPL, IFR, or CPL. Fundamentals of Instructing (FOI) and AC 61-65 endorsements apply strictly to Flight Instructor (CFI) candidates.',
+      'Not required for PPL, IFR, or CPL. Fundamentals of Instructing (FOI) and AC 61-65 instructor endorsement guidance apply specifically to Flight Instructor (CFI) candidates.',
   },
   materialsRoleLabels: {
     primary: 'Core Textbook / Standard',
@@ -326,7 +326,7 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
         {
           weekTag: 'Week 2 · High Altitude & Maneuvers',
           title: 'Pressurization, Oxygen & Commercial Maneuvers',
-          description: 'Cabin pressurization, 14 CFR 91.211 oxygen rules, high-altitude physiology, maneuver speed diagrams, Chandelles, Lazy Eights, and Steep Spirals.',
+          description: 'Cabin pressurization, 14 CFR 91.211 oxygen rules, high-altitude physiology, maneuvering speed (Va) and V-g diagrams, Chandelles, Lazy Eights, and Steep Spirals.',
         },
         {
           weekTag: 'Week 3 · Performance & Upper Weather',

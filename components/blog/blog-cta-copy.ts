@@ -66,7 +66,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
   en: {
     pro: {
       badge: 'Commercial Pilot Assessment',
-      title: 'Preparing for an airline assessment? Train in a Boeing 737 flight deck',
+      title: 'Preparing for an airline assessment? Train in a 1:1 Boeing 737 MAX simulator',
       description: '1-on-1 coaching with active airline captains: V1 engine failures, raw-data hand flying, and single-engine ILS approaches.',
       buttonLabel: 'Explore PRO training',
     },
@@ -85,13 +85,13 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     fear_of_flying: {
       badge: 'Fear of Flying Coaching',
       title: 'Want to board your next flight calm and confident?',
-      description: '1-on-1 cockpit coaching with an airline captain: understand every sound, motion, and safety system until the anxiety fades.',
+      description: 'Calm 1-on-1 cockpit coaching and graduated exposure with an active airline captain: understand every sound, motion, and safety system at your own pace, with optional Licensed CBT Therapist co-lead.',
       buttonLabel: 'Learn about the program',
     },
     ground_school: {
       badge: 'FAA Ground School',
       title: 'Preparing for your FAA Private, Instrument, or Commercial Knowledge Test?',
-      description: 'Live ground instruction in Tel Aviv, online, or hybrid: PPL (60 hrs), IFR (50 hrs), and CPL (40 hrs) led by a certified CFI / CFII / MEI.',
+      description: 'Live ground instruction in Tel Aviv, online, or hybrid: PPL (60 hrs), IFR (50 hrs), and CPL (40 hrs) led by an active FAA CFI / CFII / MEI.',
       buttonLabel: 'View FAA Ground School',
     },
     workshops: {
@@ -102,7 +102,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     },
     general_booking: {
       badge: "Captain's Command",
-      title: 'Fly a full-scale Boeing 737 flight deck in Tel Aviv',
+      title: 'Fly a full-scale Boeing 737 MAX simulator in Tel Aviv',
       description: 'A 60-minute hands-on session with an active airline captain beside you. Zero prior flight experience required.',
       buttonLabel: 'Book your flight',
     },

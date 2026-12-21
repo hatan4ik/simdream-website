@@ -42,9 +42,9 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     ageTitle: 'Simulator Entry: Age 10+',
     ageDesc: 'Participants aged 10–15 require adult supervision. Online booking & payment require age 18+.',
     arrivalBadge: 'Arrival & Punctuality',
-    arrivalTitle: 'Arrive 5 Minutes Before Slot',
+    arrivalTitle: 'Arrive 5 Minutes Before Your Session',
     arrivalDesc:
-      'Delays over 10 minutes may result in a shortened session (without refund for lost time) or rescheduling fees.',
+      'Arriving more than 10 minutes late may result in a shortened session (without refund for lost time) or a rescheduling fee.',
     natureBadge: 'Nature of Service',
     natureTitle: 'Experiential & Training Simulator Facility',
     natureDesc:

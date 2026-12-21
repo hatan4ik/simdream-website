@@ -8,14 +8,14 @@ import {
 
 export const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<PackageFormulaKey, string>> = {
   en: {
-    training: '🎯 Airline Checkride • Raw Data & V1 Failure',
+    training: '🎯 Airline Assessment Prep • Raw Data & V1 Failure',
     fear_of_flying: '🕊️ Captain Coaching & Graduated Exposure • Gentle Pacing',
     30: '🛫 Guided Takeoff, Hands-On Flight & Landing',
-    45: '🌤️ Daytime Flight • 2 Landings (until 18:00)',
+    45: '🌤️ Daytime Special • 2 Landings (Sun–Tue, 10:00–18:00)',
     60: '⭐ Takeoff/Landing + 1 World Trio (3 Airports Included)',
     90: '⚡ Takeoff/Landing + 2 World Trios + Emergencies (1–2 Pilots)',
     120: '👑 Full 2-Hour Odyssey • Up to 2 Trios & Cockpit Modules',
-    default: '✈️ Boeing 737 Flight Session',
+    default: '✈️ Boeing 737 MAX Flight Session',
   },
   he: {
     training: '🎯 הכנה למבדקי חברות תעופה • Raw Data ותקלות V1',

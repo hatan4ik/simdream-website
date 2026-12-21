@@ -72,9 +72,9 @@ export interface ProCopy {
 export const PRO_COPY: LocalizedRecord<ProCopy> = {
   en: {
     heroBadge: 'PROFESSIONAL TRAINING • AIRLINE ASSESSMENT SCREENING',
-    heroTitle: 'Professional Training — Airline Assessment & Pilot Screening Prep',
+    heroTitle: 'Airline Simulator Assessment & Pilot Screening Prep',
     heroSubtitle:
-      'Tailored for licensed commercial pilots (PPL / CPL / ATPL), cadets, and airline applicants preparing for simulator screening evaluations (El Al, Arkia, Israir, Ryanair, Wizz Air & international carriers). Personalized visual and instrument flight training in a 1:1 scale Boeing 737 MAX flight deck.',
+      'Tailored for licensed pilots (PPL / CPL / ATPL), cadets, and airline applicants preparing for simulator screening evaluations (El Al, Arkia, Israir, Ryanair, Wizz Air & international carriers). Personalized visual and instrument flight training in a 1:1 scale Boeing 737 MAX flight deck.',
     heroCtaPrimary: 'Book Airline Assessment Prep (90 PRO)',
     heroCtaSecondary: 'Why Pilots Need Prep ↓',
     trustFMC: '1:1 Scale Boeing 737 MAX Cockpit',
@@ -87,11 +87,11 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       'Airline simulator checkrides are elimination assessments with zero margin for error. A single failed screening often results in a 6-to-12-month re-application freeze. Here is why structured prep in our 1:1 Boeing 737 MAX flight deck gives you the decisive edge:',
     whyCalloutTitle: 'High-Stakes Checkride Reality',
     whyCalloutDesc:
-      'Airline recruiters do not assess your overall logbook hours — they evaluate how you handle 70 tons of swept-wing jet under extreme stress on day one. Pre-interview cockpit practice turns anxiety into automated muscle memory.',
+      'Airline simulator examiners look past logbook totals — they evaluate how you hand-fly a swept-wing jet, manage workload, and hold SOP tolerances under checkride pressure. Pre-assessment rehearsal turns unfamiliarity into disciplined scan and muscle memory.',
     whyPillars: [
       {
         title: 'Raw Data Manual Flight Mastery (FD OFF, A/T OFF)',
-        desc: 'Checkride examiners evaluate how you hand-fly without automation. Master Boeing 737 pitch & power tables, 45° steep turns, and raw-data ILS tracking under strict airline tolerances.',
+        desc: 'Checkride examiners evaluate how you hand-fly without automation. Master Boeing 737 pitch & thrust tables, 45° steep turns, and raw-data ILS tracking within strict airline tolerances.',
       },
       {
         title: 'V1 Cut Engine Failure & QRH Discipline',
@@ -103,10 +103,10 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       },
       {
         title: 'Active Airline Captain Mentorship & PM Coordination',
-        desc: 'Train 1-on-1 with real commercial airline pilots who know current airline assessment profiles. Your instructor can act as Pilot Monitoring (PM) or step aside for your crew partner to rehearse your carrier’s exact MCC profile.',
+        desc: 'Train 1-on-1 with active airline captains who know current airline assessment profiles. Your instructor can act as Pilot Monitoring (PM) or step aside for your crew partner or personal instructor to rehearse your carrier’s exact MCC profile.',
       },
     ],
-    bookDirectTitle: 'Ready to Secure Your Airline Assessment Slot?',
+    bookDirectTitle: 'Ready to Secure Your Airline Assessment Session?',
     bookDirectSubtitle:
       'Choose your preparation duration below to enter the streamlined 2-step airline booking flow with zero add-on distractions.',
     bookDirectCta: 'Book Recommended 90-Minute Rehearsal ({price})',
@@ -121,7 +121,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     interviewGuideBadge: 'ATP / ATPL INTERVIEW PREPARATION',
     interviewGuideTitle: 'Practice for the simulator interview — not just cockpit time',
     interviewGuideDesc:
-      'These PRO packages are built for ATP / ATPL candidates, cadets, and commercial pilots who want to practise the skills commonly explored in airline simulator interviews: manual flying, instrument procedures, abnormal situations, SOP discipline, and crew coordination. Choose the session length that matches the depth of practice you need.',
+      'These PRO packages are built for ATP / ATPL candidates, cadets, and commercial pilots who want to practice the core skills evaluated in airline simulator assessments: manual flying, instrument procedures, non-normal situations, SOP discipline, and crew coordination. Choose the session length that matches the depth of practice you need.',
     sessionFlowLabel: 'Session flow: ',
     interviewPackages: [
       {
@@ -150,7 +150,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       },
     ],
     interviewNote:
-      'Preparation is practical coaching tailored to your goals conducted on the Boeing 737 MAX simulator at Gershon Shatz 36 Tel Aviv with instructor / PM flexibility.',
+      'Practical simulator coaching on our non-certified 3DoF Boeing 737 MAX at 36 Gershon Shatz St, Tel Aviv. Your SimDream captain can serve as Pilot Monitoring (PM) or step aside for your crew partner or personal instructor. Sessions do not grant logged flight hours, a license, a type rating, or an airline-employment guarantee.',
     techSpecsSummary:
       'About SimDream & Boeing 737 MAX Simulator Technical Specifications (Click to Expand)',
     techSpecsVisualsTitle: 'Visual & Cockpit Shell',
@@ -158,7 +158,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       '1:1 scale enclosed Boeing 737 MAX flight deck mounted on a 3DoF motion platform, with dynamic day/dusk/night conditions and authentic spatial sounds.',
     techSpecsControlsTitle: 'Flight Controls & Avionics',
     techSpecsControlsDesc:
-      'Dual mechanically linked control columns, linked rudder pedals, motorized autothrottle quadrant, dual Sismo FMS/CDUs, and CPflight MCP.',
+      'Dual mechanically linked control columns, linked rudder pedals, motorized throttle quadrant (autothrottle), dual Sismo CDUs (FMC), and CPflight MCP.',
     techSpecsLocationTitle: 'Location & Scheduling',
     techSpecsLocationDesc: `Located at ${FACILITY_INFO.address.streetEn} (near Yehudit Light Rail & HaShalom Train Station). Direct contact: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'LOOKING FOR EXPERIENCES OR B2B WORKSHOPS?',
@@ -166,7 +166,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     b2cBtn: 'Flight Experiences & Gifts',
     b2bBtn: 'Corporate CRM Workshops',
     proTracksBadge: 'MULTI-SESSION AIRLINE INTERVIEW PREP',
-    proTracksTitle: 'Rehearse More Than Once Before the Real Assessment',
+    proTracksTitle: 'Multi-Session Prep Tracks Before Checkride Day',
     proTracksDesc:
       'One assessment rehearsal shows you where you stand. Three or five PRO sessions, paid once and booked when it suits you, let an active airline captain fix the weak points before the examiner finds them. The same noise-free PRO sessions, at a lower price per session.',
     proTracksSessionsLabel: 'PRO sessions',
@@ -176,9 +176,9 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksFlexibility: 'one payment · book each session whenever it suits you · no add-ons',
     proTracksCta: 'Start this PRO track',
     proTracksRedirecting: 'Redirecting to payment...',
-    proTracksDispatch: 'Questions? Consult Dispatch',
+    proTracksDispatch: 'Questions? Contact our team',
     proTracksDisclosure:
-      'PRO track coaching is practical simulator preparation on a non-certified 3DoF device. It does not grant logged flight hours, a licence, a type rating, assessment credit, or an airline-employment guarantee.',
+      'PRO track coaching is practical simulator preparation on a non-certified 3DoF device. It does not grant logged flight hours, a license, a type rating, assessment credit, or an airline-employment guarantee.',
   },
   he: {
     heroBadge: 'הדרכה מקצועית לטייסים • הכנה למבדקי חברות תעופה (60 / 90 / 120 דקות)',

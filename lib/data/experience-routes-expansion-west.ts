@@ -17,11 +17,11 @@ export const EXPANSION_ROUTES_WEST: WorldRoute[] = [
     copy: {
       en: {
         title: 'Runways Lost to Time',
-        tagline: 'Three legendary city-centre runways erased from the charts — only the simulator turns back the clock.',
+        tagline: 'Three legendary city-center runways erased from the charts — only the simulator turns back the clock.',
         pilotNote:
-          'No airliner will ever touch down on these three runways again. Every Israeli remembers rolling to a stop in Old Eilat fifty metres from the hotels, and Tempelhof kept an entire city alive with an aircraft landing every ninety seconds. In the flight deck, history is still open for traffic.',
+          'No airliner will ever touch down on these three runways again. Every Israeli remembers rolling to a stop in Old Eilat fifty meters from the hotels, and Tempelhof kept an entire city alive with an aircraft landing every ninety seconds. In the flight deck, history is still open for traffic.',
         airports: [
-          { name: 'Eilat Old City (1949–2019)', sight: 'Down the Arava valley between the Edom mountains and resort rooftops onto a 1,900-metre downtown strip' },
+          { name: 'Eilat Old City (1949–2019)', sight: 'Down the Arava valley between the Edom mountains and resort rooftops onto a 1,900-meter downtown strip' },
           { name: 'Berlin Tempelhof (1923–2008)', sight: 'Heart of the 1948 Berlin Airlift: skimming Neukölln apartment roofs straight toward the curved limestone terminal' },
           { name: 'Athens Ellinikon (1938–2001)', sight: 'Sixty years of Greek aviation along the Saronic Gulf coast, banking past Glyfada onto Runway 33R' },
         ],
@@ -199,7 +199,7 @@ export const EXPANSION_ROUTES_WEST: WorldRoute[] = [
           { name: 'Punta Arenas', sight: 'Wind-scoured Patagonian steppe on the Strait of Magellan where 40-knot crosswinds are routine' },
           { name: 'San Carlos de Bariloche', sight: 'Descent over Lake Nahuel Huapi with snow-dusted Andean ridges and mountain-wave turbulence on final' },
         ],
-        bestFor: ['South America travellers', 'Crosswind challenge', 'Nature photographers'],
+        bestFor: ['South America travelers', 'Crosswind challenge', 'Nature photographers'],
       },
       he: EXPERIENCES_COPY_HE.routes["route-patagonia-end"],
       ru: {

@@ -6,7 +6,7 @@ export type { DashboardVouchersCopy };
 export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   en: {
     giftCardTitle: '₪200 Friend Gift Card',
-    giftCardSubtitle: 'Convert 2,200 Flight Points into an official ₪200 SimDream Gift Card emailed to a friend — unlimited conversions, never expires.',
+    giftCardSubtitle: 'Convert 2,200 Flight Points into an official ₪200 SimDream Gift Card for single flight bookings, emailed to a friend — unlimited conversions, never expires.',
     friendNameLabel: 'Friend’s name (optional)', friendNamePlaceholder: 'e.g. Dana',
     friendEmailLabel: 'Friend’s email (optional — sends official Gift Card)', friendEmailPlaceholder: 'friend@example.com',
     personalMessageLabel: 'Personal note (optional, max 300 chars)', personalMessagePlaceholder: 'Enjoy your Boeing 737 MAX flight in Tel Aviv.',
@@ -42,7 +42,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
     whatsappLabel: 'WhatsApp number (optional)', whatsappPlaceholder: '050-123-4567', whatsappSendCta: 'Send via WhatsApp',
     emailLabel: 'Friend’s email (optional)', emailPlaceholder: 'friend@example.com', emailSendCta: 'Send via Email',
     nativeShareCta: 'Share',
-    inviteMessageTemplate: 'Hey{name}, come fly the Boeing 737 MAX simulator in Tel Aviv — here is {discount} off your first 60m+ flight at SimDream: {url}',
+    inviteMessageTemplate: 'Hey{name}, come fly the Boeing 737 MAX simulator in Tel Aviv — here is {discount} off your first 60-minute (or longer) flight at SimDream: {url}',
     inviteEmailSubject: 'Fly a Boeing 737 MAX in Tel Aviv — ₪50 Wingman Invite',
   },
   he: DASHBOARD_VOUCHERS_COPY_HE,

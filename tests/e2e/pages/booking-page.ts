@@ -150,11 +150,11 @@ class StorefrontView extends BookingFormControls {
   }
 
   slot(startTime: string): Locator {
-    return this.page.getByRole('button', { name: new RegExp(`\\b${startTime}\\b.*(Up to|Booked)`) });
+    return this.page.getByRole('button', { name: new RegExp(`\\b${startTime}\\b.*(Fits up to|Up to|Booked)`) });
   }
 
   departureSlotsLabel(isoDate: string): Locator {
-    return this.page.getByText(new RegExp(`Departure Slots for ${displayDatePattern(isoDate).source}:`));
+    return this.page.getByText(new RegExp(`Departure Times for ${displayDatePattern(isoDate).source}:`));
   }
 
   addToFlight(addonName: string): Locator {

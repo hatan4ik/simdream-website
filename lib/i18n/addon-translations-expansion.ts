@@ -3,15 +3,15 @@ import type { Language } from '@/lib/i18n/languages';
 type AddonCopyMap = Record<string, { name: string; description: string }>;
 
 /**
- * 7-locale names and descriptions for the 8 Chief Pilot World Trio add-ons
- * shown in `/book` Step 2 ("Cockpit Upgrades & Route Add-Ons") and Express Shop.
+ * 7-locale names and descriptions for the 10 Chief Pilot World Trio add-ons
+ * shown in `/book` Step 3 ("Cockpit Upgrades & Route Add-Ons") and Express Shop.
  */
 export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
   en: {
     'addon-lost-runways': {
       name: 'Runways Lost to Time Trio — Old Eilat (LLET), Berlin Tempelhof (EDDI) & Athens Ellinikon (LGAT)',
       description:
-        'Route & Sights (+40 min): Three vanished city-centre runways. Drop between the Edom mountains and resort rooftops into Old Eilat (LLET), skim Neukölln roofs into Berlin Tempelhof (EDDI), and bank along the Saronic coast onto Athens Ellinikon (LGAT).',
+        'Three vanished city-center runways (+40 min). Drop between the Edom mountains and resort rooftops into Old Eilat (LLET), skim Neukölln roofs into Berlin Tempelhof (EDDI), and bank along the Saronic coast onto Athens Ellinikon (LGAT).',
     },
     'addon-italian-volcanoes': {
       name: 'Italian Volcanoes Trio — Reggio Calabria (LICR), Naples (LIRN) & Catania Etna (LICC)',

@@ -137,7 +137,7 @@ test.describe('experience flights route catalog', () => {
     await expect(steps).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
     await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Pilot in Command Details' })).toBeVisible();
-    await expect(page.getByText("Captains' Challenge").first()).toBeVisible();
+    await expect(page.getByText('Captains’ Challenge').first()).toBeVisible();
     await expect(page.getByText('Included in 90m')).toBeVisible();
     await expect(page.locator('[data-open-optional-addons]')).toBeVisible();
 

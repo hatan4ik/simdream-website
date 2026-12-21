@@ -24,7 +24,7 @@ import {
   tabTo,
 } from '../usability/support/page';
 
-const BLUEPRINT_TRIGGER = "See what's included";
+const BLUEPRINT_TRIGGER = 'See what’s included';
 /** Generous bound for focus effects that should be synchronous, so expected failures fail fast. */
 const FOCUS_SETTLE = { timeout: 2_000 };
 
@@ -57,13 +57,13 @@ test.describe('keyboard-only booking journey', () => {
     await ensureStorefrontDateVisible(page, date);
     await tabTo(page, stripDayButton(page, date));
     await selectStorefrontDate(page, date, () => page.keyboard.press('Enter'));
-    const selectedWindow = page.getByText(/^Selected Window: \d{2}:\d{2}–/);
-    const preselected = (await selectedWindow.innerText()).slice('Selected Window: '.length, 'Selected Window: '.length + 5);
+    const selectedWindow = page.getByText(/^Selected Time: \d{2}:\d{2}–/);
+    const preselected = (await selectedWindow.innerText()).slice('Selected Time: '.length, 'Selected Time: '.length + 5);
     const startTime = openStartTimes.find((time) => time !== preselected);
     expect(startTime, 'a second open slot to choose by keyboard').toBeDefined();
-    await tabTo(page, page.getByRole('button', { name: new RegExp(`\\b${startTime}\\b.*Up to`) }));
+    await tabTo(page, page.getByRole('button', { name: new RegExp(`\\b${startTime}\\b.*Fits up to`) }));
     await page.keyboard.press('Enter');
-    await expect(selectedWindow).toHaveText(new RegExp(`^Selected Window: ${startTime}–`));
+    await expect(selectedWindow).toHaveText(new RegExp(`^Selected Time: ${startTime}–`));
 
     await fillPilotByKeyboard(page, {
       name: 'Dana Keyboard',
@@ -82,7 +82,7 @@ test.describe('keyboard-only booking journey', () => {
 
     await tabTo(page, wizardToggle(page));
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Time' })).toBeVisible();
     await ensureStorefrontDateVisible(page, date);
     await tabTo(page, stripDayButton(page, date));
     const slotsLoaded = page.waitForResponse((response) => response.url().includes(`/api/slots?date=${date}`));
@@ -296,7 +296,7 @@ test.describe('Mission Blueprint dialog', () => {
     await tabTo(page, trigger);
     await page.keyboard.press('Enter');
 
-    const dialog = page.getByRole('dialog', { name: /Captain's Command Flight/ });
+    const dialog = page.getByRole('dialog', { name: /Captain for an Hour/ });
     await expect(dialog).toBeVisible();
     await expect(dialog.locator(':focus')).toHaveCount(1, FOCUS_SETTLE);
 

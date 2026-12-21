@@ -168,11 +168,11 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Classical European Hubs',
         tagline: 'The three megahubs every airline pilot knows by heart.',
         pilotNote:
-          'This is my daily office. Heathrow’s 27L over the Thames, the parallel runways at Charles de Gaulle, and Schiphol’s Polderbaan four metres below sea level. You will fly real ILS approaches exactly as the airlines do.',
+          'This is my daily office. Heathrow’s 27L over the Thames, the parallel runways at Charles de Gaulle, and Schiphol’s Polderbaan four meters below sea level. You will fly real ILS approaches exactly as the airlines do.',
         airports: [
           { name: 'London Heathrow', sight: 'ILS RWY 27L over the Thames past Canary Wharf and Central London' },
           { name: 'Paris Charles de Gaulle', sight: 'Parallel-runway operations with the Eiffel Tower on the horizon' },
-          { name: 'Amsterdam Schiphol', sight: 'The Polderbaan: a runway four metres below sea level' },
+          { name: 'Amsterdam Schiphol', sight: 'The Polderbaan: a runway four meters below sea level' },
         ],
         bestFor: ['First-time pilots', 'Frequent flyers', 'Families'],
       },
@@ -342,13 +342,13 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'American Megacity Skylines',
         tagline: 'The three most photographed visual approaches in the United States.',
         pilotNote:
-          'The Expressway Visual into LaGuardia is a hand-flown turn at 1,500 ft with Manhattan filling the windscreen. The River Visual into Washington follows the Potomac between prohibited areas. These are the approaches pilots brag about.',
+          'The Expressway Visual into LaGuardia is a hand-flown turn at 1,500 ft with Manhattan filling the windshield. The River Visual into Washington follows the Potomac between prohibited areas. These are the approaches pilots brag about.',
         airports: [
           { name: 'New York LaGuardia', sight: 'Expressway Visual to Runway 31 past the Empire State Building and the Statue of Liberty' },
           { name: 'Washington National', sight: 'River Visual to Runway 19 down the Potomac past the Monument and the Pentagon' },
           { name: 'San Francisco', sight: 'Descent over the Golden Gate Bridge into the Bay with Alcatraz below' },
         ],
-        bestFor: ['US travellers', 'City lovers', 'Landmark lovers'],
+        bestFor: ['US travelers', 'City lovers', 'Landmark lovers'],
       },
       he: EXPERIENCES_COPY_HE.routes["route-us-megacities"],
       ru: {
@@ -426,7 +426,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
     ],
     copy: {
       en: {
-        title: 'City-Centre & Night Neon',
+        title: 'City-Center & Night Neon',
         tagline: 'Sunset and night landings in three of the brightest cities on Earth.',
         pilotNote:
           'Night flying changes everything: the runway becomes a ribbon of light and the city a carpet of neon. London City’s 5.5° glideslope is too steep and too short for a real-world 737 — which is exactly why we dare it in the simulator — and Tokyo at night is the most beautiful approach I have flown.',
@@ -603,10 +603,10 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Tropical Caribbean & Ocean Runways',
         tagline: 'Turquoise reefs, beach thresholds and strips built in the sea.',
         pilotNote:
-          'Short, wet, hot and humid: ocean runways punish a long flare. Santos Dumont is 1,323 metres with water at both ends, so the touchdown point is everything. I will show you how airline crews land on the numbers.',
+          'Short, wet, hot and humid: ocean runways punish a long flare. Santos Dumont is 1,323 meters with water at both ends, so the touchdown point is everything. I will show you how airline crews land on the numbers.',
         airports: [
           { name: 'St. Maarten Princess Juliana', sight: 'Forty feet over the Maho Beach fence onto Runway 10' },
-          { name: 'Rio de Janeiro Santos Dumont', sight: 'Past Christ the Redeemer and Sugarloaf onto a 1,323-metre bay runway' },
+          { name: 'Rio de Janeiro Santos Dumont', sight: 'Past Christ the Redeemer and Sugarloaf onto a 1,323-meter bay runway' },
           { name: 'Malé Velana', sight: 'A coral-atoll strip surrounded by Indian Ocean lagoon' },
         ],
         bestFor: ['Honeymooners', 'Beach lovers', 'Short-field challenge'],
@@ -696,7 +696,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
           { name: 'Gibraltar', sight: 'Wind rotors off the 1,400-ft Rock onto a runway crossed by Winston Churchill Avenue' },
           { name: 'Larnaca', sight: 'The classic Eastern Mediterranean coastal approach, Israel’s nearest alternate' },
         ],
-        bestFor: ['Gulf travellers', 'History buffs', 'First world trio'],
+        bestFor: ['Gulf travelers', 'History buffs', 'First world trio'],
       },
       he: EXPERIENCES_COPY_HE.routes["route-middle-east-legends"],
       ru: {
@@ -778,7 +778,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Israel Home Skies',
         tagline: 'Take off from Ben Gurion, see your own country from the captain’s seat.',
         pilotNote:
-          'Nothing beats recognising your own street from 3,000 feet. We depart Runway 26 over Tel Aviv, run down the coast and the Dead Sea at 1,400 feet below sea level, and land in the Timna desert at Ramon. Every Israeli should fly this once.',
+          'Nothing beats recognizing your own street from 3,000 feet. We depart Runway 26 over Tel Aviv, run down the coast and the Dead Sea at 1,400 feet below sea level, and land in the Timna desert at Ramon. Every Israeli should fly this once.',
         airports: [
           { name: 'Tel Aviv Ben Gurion', sight: 'Departure over the Tel Aviv shoreline and the Azrieli towers' },
           { name: 'Eilat Ramon', sight: 'Desert valley approach beside the Timna mountains with the Red Sea ahead' },
@@ -1210,11 +1210,11 @@ export const WORLD_ROUTES: WorldRoute[] = [
         pilotNote:
           'Wellington is famous among crews for a reason: a short runway with the sea at both ends and a gusting southerly that never stops. Sydney’s 34L puts the Harbour Bridge and Opera House on your right, and Honolulu’s Reef Runway was built in the ocean.',
         airports: [
-          { name: 'Wellington', sight: 'Gusting crosswind onto a 2,081-metre strip with Cook Strait at both ends' },
+          { name: 'Wellington', sight: 'Gusting crosswind onto a 2,081-meter strip with Cook Strait at both ends' },
           { name: 'Sydney Kingsford Smith', sight: 'Harbour Bridge and Opera House off the wing on Runway 34L' },
           { name: 'Honolulu Daniel K. Inouye', sight: 'Diamond Head and Waikiki before touchdown on the Reef Runway' },
         ],
-        bestFor: ['Far-East travellers', 'Crosswind practice', 'Tropical sunsets'],
+        bestFor: ['Far-East travelers', 'Crosswind practice', 'Tropical sunsets'],
       },
       he: EXPERIENCES_COPY_HE.routes["route-pacific-winds"],
       ru: {
@@ -1294,7 +1294,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Latin American Altitude',
         tagline: 'From a hillside strip in Honduras to the highest international airport on Earth.',
         pilotNote:
-          'La Paz El Alto sits at 13,325 feet: the 737 needs a 4,000-metre runway and still touches down at speeds that feel like take-off. Toncontín is the opposite problem, a short runway tucked behind a ridge. Two extremes of the same aircraft.',
+          'La Paz El Alto sits at 13,325 feet: the 737 needs a 4,000-meter runway and still touches down at speeds that feel like takeoff. Toncontín is the opposite problem, a short runway tucked behind a ridge. Two extremes of the same aircraft.',
         airports: [
           { name: 'Tegucigalpa Toncontín', sight: 'A tight descending turn behind the ridge onto a short hillside runway' },
           { name: 'Quito Mariscal Sucre', sight: 'Approach at 7,900 ft between Andean volcanoes, Cotopaxi on the horizon' },
@@ -1378,7 +1378,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
     copy: {
       en: {
         title: 'North American Wilderness',
-        tagline: 'Glaciers, the Grand Tetons and a mountain-ringed Pacific harbour.',
+        tagline: 'Glaciers, the Grand Tetons and a mountain-ringed Pacific harbor.',
         pilotNote:
           'Jackson Hole is the only US airport inside a national park: the Tetons rise 7,000 feet straight off the runway. Anchorage brings Denali and the Chugach glaciers, and Vancouver’s approach threads between the North Shore mountains and the Strait of Georgia.',
         airports: [
