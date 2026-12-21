@@ -65,21 +65,21 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     changeTimeAction: 'החלפת שעה',
   },
   ru: {
-    promoUpgradeBadge: (minutes) => `ПРОМО-АПГРЕЙД → ${minutes} мин`,
+    promoUpgradeBadge: (minutes) => `СПЕЦЦЕНА → ${minutes} мин`,
     percentOffTierBadge: (percent, minutes) => `-${percent}% → ${minutes} мин`,
     saveAmount: (amount) => `Экономия ${amount}`,
-    maxUpgradesReached: 'В промо-пакет 120 мин входят 2 модуля — удалите один, чтобы заменить',
+    maxUpgradesReached: 'В спецпакет 120 мин входят 2 модуля — удалите один, чтобы заменить',
     includedInPromo: 'Включено',
-    promoUpgradedTitle: (minutes) => `Промо-апгрейд до сессии ${minutes} мин`,
-    grandOdysseyBanner: (percent) => `Одиссея 120 мин • Скидка ${percent}%`,
+    promoUpgradedTitle: (minutes) => `Выгодный переход на сеанс ${minutes} мин`,
+    grandOdysseyBanner: (percent) => `Большой полёт 120 мин • -${percent}%`,
     promoBundledNote: (count, minutes) =>
-      `${count === 1 ? '1 модуль миссии включён' : `${count} модуля миссии включены`} в сессию ${minutes} мин`,
+      `${count === 1 ? '1 опция полёта включена' : `${count} опции полёта включены`} в сеанс ${minutes} мин`,
     promoFooterBadge: (minutes, percent) =>
-      percent >= 15 ? `Промо ${minutes} мин • -${percent}%` : `Промо-апгрейд ${minutes} мин`,
+      percent >= 15 ? `Спеццена ${minutes} мин • -${percent}%` : `Переход на ${minutes} мин`,
     storefrontAddonsSubtitle:
-      'Добавьте до 2 модулей (Трио аэропортов +40 мин, Cold & Dark +30 мин, IFR погода +30 мин) для мгновенного промо-апгрейда',
+      'Добавьте до 2 опций («Мировое трио» +40 мин, Cold & Dark +30 мин, погода IFR +30 мин) для выгодного перехода на более длинный сеанс',
     slotAdjustedNotice: (fromTime, toTime, minutes) =>
-      `Время вылета скорректировано с ${fromTime} на ${toTime} под расписание сессии ${minutes} мин.`,
+      `Время вылета скорректировано с ${fromTime} на ${toTime} под расписание сеанса ${minutes} мин.`,
     changeTimeAction: 'Изменить время',
   },
   fr: {

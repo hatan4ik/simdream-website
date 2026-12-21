@@ -111,7 +111,7 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
     controlsValue: '1:1, моторизованные',
     airports: 'Аэропорты',
     coaching: 'Инструктор',
-    coachingValue: 'Действующий КВС, 1 на 1',
+    coachingValue: 'Действующий командир, 1 на 1',
     cockpit: 'Кабина',
     sessionMinutes: 'Длительность (мин)',
     airlines: 'Авиакомпании',

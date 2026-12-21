@@ -105,7 +105,7 @@ export function OrderSummary({
         <div className="flex justify-between">
           <span className="text-slate-400">{t.bookingSuccess.time}:</span>
           <span className="font-semibold tabular-nums text-sky-400" dir="ltr">
-            {selectedSlot?.startTime} - {effectiveEndTime || selectedSlot?.endTime} ({totalDurationMinutes}m • IST)
+            {selectedSlot?.startTime} - {effectiveEndTime || selectedSlot?.endTime} ({stepCopy.minutesShort(totalDurationMinutes)} • IST)
           </span>
         </div>
         <div className="flex justify-between">

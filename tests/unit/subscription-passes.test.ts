@@ -46,7 +46,7 @@ const LEGACY_TERMS: Record<Language, RegExp[]> = {
 const SUBSCRIPTION_TERMS: Record<Language, RegExp> = {
   en: /subscription/i,
   he: /מנוי/,
-  ru: /абонемент/i,
+  ru: /абонемент|подписк/i,
   fr: /abonnement/i,
   ar: /اشتراك/,
   es: /subscription|suscripci[oó]n/i,

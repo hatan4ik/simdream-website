@@ -127,26 +127,26 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'Кресло командира · Скидка до {birthdayMax}%',
       headline: 'Отметьте по-особенному — займите кресло командира Boeing 737 MAX',
       subline:
-        'Скидка в месяц дня рождения ({birthdayMin}%–{birthdayMax}% на полёты {captainMinutes}–{grandMinutes} мин) и акция «Салют героям» ({salutePercent}% по коду {saluteCode} на {ultimateMinutes} мин).',
+        'Скидка в месяц дня рождения ({birthdayMin}%–{birthdayMax}% на полёты {captainMinutes}–{grandMinutes} мин) и акция «Честь нашим героям» ({salutePercent}% по коду {saluteCode} на {ultimateMinutes} мин).',
       cta: 'Получить скидку',
     },
     'google-reviews': {
       tag: 'Опыт не нужен · {rating} ★ в Google',
-      headline: 'Впервые в кабине? Рейтинг {rating} ★ в Google ({reviewCount})',
+      headline: 'Впервые в кабине? Рейтинг {rating} ★ в Google по {reviewCount} отзывам',
       subline:
         'Действующий командир авиакомпании сидит рядом от взлёта до касания полосы — в SimDream уверенно сажают лайнер даже те, кто в кабине впервые.',
       cta: 'Читать отзывы в Google',
     },
     'world-trios': {
-      tag: 'Полный контроль · {worldTrioCount} маршрутов World Trio',
+      tag: 'Полный контроль · {worldTrioCount} маршрутов «Мировое трио»',
       headline: 'Ваш аэропорт, ваш боковой ветер и ваши руки на штурвале',
       subline:
-        'Выбирайте из {worldTrioCount} «Мировых трио» (World Trio) и 24,000+ аэропортов планеты — садитесь там, куда допущены лишь опытные экипажи. Первое трио включено в сеанс {captainMinutes} мин.',
+        'Выбирайте из {worldTrioCount} маршрутов «Мировое трио» и более 24 000 аэропортов планеты — садитесь там, куда допущены лишь опытные экипажи. Первое трио включено в сеанс {captainMinutes} мин.',
       cta: 'Выбрать маршрут',
     },
     'daytime-special-45': {
       tag: 'Дневной полёт · Вс–Вт за {daytimePrice}',
-      headline: 'Летайте в середине недели — 45 минут на Boeing 737 MAX ({daytimeMinutes} мин)',
+      headline: 'Дневной полёт Вс–Вт — {daytimeMinutes} минут за штурвалом Boeing 737 MAX',
       subline:
         'Вс–Вт, 10:00–18:00 · Две настоящие посадки, подвижная кабина, действующий командир рядом и до {guestSeats} гостей в кабине бесплатно.',
       cta: 'Выбрать дневное время',
@@ -155,26 +155,26 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'SimDream Crew Club · Клуб пилотов',
       headline: 'Летайте на правах члена экипажа — баллы, которые никогда не сгорают',
       subline:
-        '₪1 = {pointsPerIls} балл, двойное начисление ({currencyMultiplier}×) при повторном полёте за {currencyDays} дней и программа «Приведи друга»: {wingmanFriend} другу и карта {wingmanReferrer} вам.',
+        '₪1 = {pointsPerIls} балл, двойное начисление ({currencyMultiplier}×) при повторном полёте в течение {currencyDays} дней и программа «Приведи друга»: {wingmanFriend} другу и карта на {wingmanReferrer} для вас.',
       cta: 'О Клубе пилотов',
     },
     'pro-airline-screening': {
-      tag: 'PRO · Тренинги и подготовка к отбору',
+      tag: 'PRO · Подготовка к тренажёрному отбору',
       headline: 'Отработайте тренажёрный отбор заранее — на полноразмерном Boeing 737 MAX',
       subline:
         'Ключевые элементы отбора: ручное пилотирование без директоров (Raw Data), отказ двигателя на V1 и заход по ILS один на один с действующим КВС · EL AL · Arkia · Ryanair.',
       cta: 'Подготовка PRO',
     },
     'cockpit-blog-story': {
-      tag: 'За дверью кабины · Блог SimDream',
+      tag: 'За дверью кабины · Бортовой журнал SimDream',
       headline: 'Кто на самом деле управляет лайнером в грозу? Отвечают пилоты',
       subline:
         'Командиры SimDream без мифов разбирают, где заканчивается работа автопилота и в какой момент управление полностью переходит в руки пилота.',
       cta: 'Читать статью',
     },
     'gifts-vouchers': {
-      tag: 'Подарок на любой повод · Срок 2–5 лет',
-      headline: 'Дарите эмоции — кресло командира Boeing 737 MAX в подарок',
+      tag: 'Подарок по любому поводу · Срок 2–5 лет',
+      headline: 'Подарок, который запомнится — кресло командира Boeing 737 MAX',
       subline:
         'Именной сертификат на полёт или подарочная карта ({giftMin}–{giftMax}) с мгновенной отправкой на email и {guestSeats} бесплатными местами в кабине для гостей.',
       cta: 'Подарить полёт',
