@@ -84,9 +84,9 @@ export const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
       'Valid exclusively on the {minutes}-minute Captains’ Challenge flight. Present a valid service, reserve, volunteer, or National Service ID at check-in (otherwise the standard rate applies). Cannot be combined with other discounts or promotions.',
   },
   ru: {
-    badge: 'Салют героям • Скидка {percent}%',
-    title: 'Салют героям — скидка {percent}% для сил безопасности и спасательных служб',
-    body: 'Вы отдаёте душу службе — пришло время перевести дыхание и подняться в небо. Команда SimDream отдаёт честь защитникам и спасателям и дарит скидку {percent}% на сеанс «Вызов для капитана» ({minutes} мин, стандартная цена {price}) действующим служащим, резервистам и волонтёрам:',
+    badge: 'Честь нашим героям • Скидка {percent}%',
+    title: 'Честь нашим героям — скидка {percent}% для сил безопасности и спасательных служб',
+    body: 'Тем, кто каждый день защищает и спасает, — пришло время перевести дыхание и подняться в небо. Команда SimDream выражает благодарность защитникам и спасателям и дарит скидку {percent}% на сеанс «Вызов для капитана» ({minutes} мин, стандартная цена {price}) действующим служащим, резервистам и волонтёрам:',
     closing: 'Ваша самоотверженность — это наши крылья. Отключитесь от повседневной рутины и займите кресло командира Boeing 737 MAX.',
     groupsHeading: 'Кто может воспользоваться скидкой:',
     groups: [

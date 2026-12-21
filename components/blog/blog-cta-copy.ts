@@ -117,7 +117,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     experiences: {
       badge: 'Сложные аэропорты мира',
       title: 'Хотите посадить Boeing 737 в Кай-Таке, Инсбруке или Паро?',
-      description: 'Управляйте 70-тонным лайнером среди 24 000+ аэропортов мира с реальной или экстремальной погодой рядом с командиром.',
+      description: 'Управляйте 70-тонным лайнером в любом из 24 000+ аэропортов мира при реальной или сложной погоде — под руководством действующего командира.',
       buttonLabel: 'Выбрать маршруты по миру',
     },
     vouchers: {
@@ -133,7 +133,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       buttonLabel: 'Подробнее о программе',
     },
     ground_school: {
-      badge: 'Наземная школа FAA',
+      badge: 'Наземная подготовка FAA',
       title: 'Готовитесь к теоретическому экзамену FAA в Израиле?',
       description: 'Курсы PPL (60 ч), IFR (50 ч) и CPL (40 ч) очно в Тель-Авиве, онлайн или гибридно под руководством сертифицированного инструктора CFI / CFII / MEI.',
       buttonLabel: 'Смотреть курсы FAA',

@@ -102,7 +102,7 @@ export const CONTACT_COPY: Record<SupportedLanguage, ContactCopy> = {
     saturday: 'Суббота:',
     calcTitle: 'Маршрут до центра в Google Maps',
     calcSubtitle:
-      'Выберите точку отправления или введите адрес для пошаговой навигации к ул. Гершон Шац, 36, Тель-Авив:',
+      'Выберите точку отправления или введите адрес для пошаговой навигации к ул. Гершона Шаца, 36, Тель-Авив:',
     gpsLocating: 'Определение GPS...',
     gpsReady: '✓ GPS активен',
     gpsUse: 'Использовать мой GPS',

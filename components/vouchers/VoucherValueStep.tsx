@@ -149,7 +149,7 @@ export function VoucherValueStep({
                       className="rounded-md bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-[11px] font-mono font-semibold text-sky-300 tabular-nums"
                       dir="ltr"
                     >
-                      {tier.durationMinutes}m
+                      {tier.durationMinutes} {t.booking.minutesShort}
                     </span>
                   </span>
                   <span className="block text-sm text-white font-semibold leading-snug">{tier.label}</span>

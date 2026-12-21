@@ -16,7 +16,7 @@ export const WORLD_TRIO_MODAL_COPY: LocalizedRecord<WorldTrioModalCopy> = {
   ru: {
     whatIsWorldTrio: 'Что такое «Мировое трио»?',
     inspectTrioRoute: '3 аэропорта и заметка командира',
-    browseAllTrios: 'Все маршруты «Мирового трио»',
+    browseAllTrios: 'Все «Мировые трио»',
     openFullGuide: 'Открыть полный каталог маршрутов',
     closeDialogLabel: 'Закрыть окно «Мирового трио»',
     closeBtn: 'Закрыть',

@@ -98,11 +98,12 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
         `/book?package=${DAYTIME_PKG.slug}`, '/crew-club', '/pro', expectedBlogHref, '/gifts',
       ]);
 
-      const expectedAirportsCount = language === 'fr' ? '24 000+' : language === 'de' ? '24.000+' : '24,000+';
+      const expectedAirportsCount = language === 'fr' ? '24 000+' : language === 'ru' ? '24 000' : language === 'de' ? '24.000+' : '24,000+';
+      const expectedWorldTrioLabel = language === 'ru' ? 'Мировое трио' : 'World Trio';
       const slideExpectations: Array<[number, string[], Partial<(typeof copy.slides)[number]>?, RegExp[]?]> = [
         [0, [`${BIRTHDAY_60M_DISCOUNT_PERCENT}%–${BIRTHDAY_DISCOUNT_PERCENT}%`, 'BRAVO15', String(CAPTAIN_PKG.durationMinutes), String(GRAND_PKG.durationMinutes), String(ULTIMATE_PKG.durationMinutes)], { external: false, preLocalized: false }],
         [1, [`${expectedRating} ★`, expectedCount, 'SimDream'], { external: true, accent: 'amber', imageSrc: '/media/cockpit/captain-mentorship.webp' }, [/Google/i]],
-        [2, ['World Trio', String(WORLD_ROUTES_META.length), expectedAirportsCount, String(CAPTAIN_PKG.durationMinutes)], { external: false, imageSrc: '/media/cockpit/alpine-approach.webp' }],
+        [2, [expectedWorldTrioLabel, String(WORLD_ROUTES_META.length), expectedAirportsCount, String(CAPTAIN_PKG.durationMinutes)], { external: false, imageSrc: '/media/cockpit/alpine-approach.webp' }],
         [3, [String(DAYTIME_PKG.durationMinutes), formatWholeIls(DAYTIME_PKG.priceIls), '10:00–18:00', String(DAYTIME_PKG.guestSeats)], { imageSrc: '/media/cockpit/final-approach-poster.webp' }],
         [4, ['SimDream', '₪1', String(POINTS_PER_ILS_SPENT), `${CURRENCY_BONUS_MULTIPLIER}×`, String(CURRENCY_BONUS_DAYS), formatWholeIls(WINGMAN_FRIEND_PROMO_ILS), formatWholeIls(WINGMAN_REFERRER_GIFTCARD_ILS)]],
         [5, ['PRO', 'Raw Data', 'V1', 'ILS', 'EL AL · Arkia · Ryanair']],
