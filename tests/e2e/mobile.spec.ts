@@ -159,7 +159,7 @@ test.describe('mobile affordances', () => {
     await expect(about).toBeVisible();
     await about.locator('summary').tap();
     await expect(about.getByRole('link', { name: 'Правила центра и условия' })).toBeVisible();
-    await expect(about.getByRole('link', { name: 'Политика конфиденциальности и Cookie' })).toBeVisible();
+    await expect(about.getByRole('link', { name: 'Политика конфиденциальности и cookie' })).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(chrome.footer).toBeVisible();
