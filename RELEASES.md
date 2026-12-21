@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.102.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.2) — 2026-12-21
+
+#### Bug Fixes
+
+- **i18n:** complete 17-role native English portal overhaul (#841) (9c98449)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.2).
+
 ### [v1.102.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.1) — 2026-12-21
 
 #### Bug Fixes

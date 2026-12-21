@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.102.2](https://github.com/hatan4ik/simdream-website/compare/v1.102.1...v1.102.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **i18n:** complete 17-role native English portal overhaul ([#841](https://github.com/hatan4ik/simdream-website/issues/841)) ([9c98449](https://github.com/hatan4ik/simdream-website/commit/9c98449345faaac64e13eb9033c4eaf58c475851))
+
 ## [1.102.1](https://github.com/hatan4ik/simdream-website/compare/v1.102.0...v1.102.1) (2026-12-21)
 
 
