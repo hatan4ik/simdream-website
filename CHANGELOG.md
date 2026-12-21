@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.101.0](https://github.com/hatan4ik/simdream-website/compare/v1.100.2...v1.101.0) (2026-12-21)
+
+
+### Features
+
+* **experiences:** add 3 Wave 3 90m World Trios (KTTS, ZKPY, ETOPS) & VIAG RWY 23 ([#833](https://github.com/hatan4ik/simdream-website/issues/833)) ([2fa6d20](https://github.com/hatan4ik/simdream-website/commit/2fa6d20e259b55c21979d83118bdcc2be95347e0))
+
+
+### Bug Fixes
+
+* **reviews:** refresh Google rating to 5.0 (472 reviews) ([#670](https://github.com/hatan4ik/simdream-website/issues/670)) ([9341aaa](https://github.com/hatan4ik/simdream-website/commit/9341aaa998680641e613c2bc9942e6b0fba7c226))
+
 ## [1.100.2](https://github.com/hatan4ik/simdream-website/compare/v1.100.1...v1.100.2) (2026-12-20)
 
 

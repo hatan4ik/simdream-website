@@ -10,6 +10,18 @@
 
 ## Product changes by version
 
+### [v1.101.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.101.0) — 2026-12-21
+
+#### Features
+
+- **experiences:** add 3 Wave 3 90m World Trios (KTTS, ZKPY, ETOPS) & VIAG RWY 23 (#833) (2fa6d20)
+
+#### Bug Fixes
+
+- **reviews:** refresh Google rating to 5.0 (472 reviews) (#670) (9341aaa)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.101.0).
+
 ### [v1.100.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.100.2) — 2026-12-20
 
 #### Bug Fixes
