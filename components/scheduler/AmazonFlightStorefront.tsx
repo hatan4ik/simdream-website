@@ -6,6 +6,7 @@ import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusion
 import { BidiText } from '@/components/ui/BidiText';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { StorefrontAddonsSection } from '@/components/scheduler/StorefrontAddonsSection';
+import { IncludedWorldTrioPicker } from '@/components/booking/IncludedWorldTrioPicker';
 import { StorefrontBuyBox } from '@/components/scheduler/StorefrontBuyBox';
 import { StorefrontDepartureSection } from '@/components/scheduler/StorefrontDepartureSection';
 import { StorefrontPackagesSection } from '@/components/scheduler/StorefrontPackagesSection';
@@ -39,6 +40,8 @@ interface AmazonFlightStorefrontProps {
   onRetrySlots?: () => void;
   addons: FlightAddon[];
   selectedAddons: string[];
+  selectedIncludedRouteId?: string | null;
+  onSelectIncludedRoute?: (routeId: string | null) => void;
   onToggleAddon: (addonId: string) => void;
   onSetAddons: (addonIds: string[]) => void;
   onClearDurationAddons?: () => void;
@@ -84,6 +87,8 @@ export function AmazonFlightStorefront({
   onRetrySlots,
   addons,
   selectedAddons,
+  selectedIncludedRouteId = null,
+  onSelectIncludedRoute,
   onToggleAddon,
   onSetAddons,
   onClearDurationAddons,
@@ -263,7 +268,15 @@ export function AmazonFlightStorefront({
           missionLockedSummary={missionLockedSummary}
         />
 
-        {/* SECTION 3 & 4: QUICK COMBOS & CATEGORIZED ADD-ON MARKETPLACE */}
+        {/* SECTION 3 & 4: INCLUDED WORLD TRIOS, QUICK COMBOS & CATEGORIZED ADD-ON MARKETPLACE */}
+        {onSelectIncludedRoute && selectedPackage.category === 'recreational' && (
+          <IncludedWorldTrioPicker
+            effectiveDurationMinutes={totalDurationMinutes}
+            selectedRouteId={selectedIncludedRouteId}
+            onSelectRoute={onSelectIncludedRoute}
+          />
+        )}
+
         <StorefrontAddonsSection
           quickCombos={expressCopy.quickCombos}
           selectedPackage={selectedPackage}

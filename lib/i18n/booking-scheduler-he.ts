@@ -288,4 +288,17 @@ export const BOOKING_SCHEDULER_COPY_HE: BookingSchedulerNamespaceCopy = {
     reenableLabel: 'החזרת הנחת יום ההולדת',
     suppressedByGiftCertNote: 'הנחת יום ההולדת מושהית אוטומטית בעת מימוש שובר טיסה.',
   },
+  includedTrios: {
+    badge: 'כלול בטיסה • ₪0 תוספת',
+    title: 'בחירת שלישיית שדות עולמית כלולה',
+    subtitle: 'בחרו מסלול מיוחד מתוך {available} השלישיות הזמינות למשך הטיסה שלכם — כולל נמלי חלל, שמיים סגורים, פלאי עולם ומפות IFR — ללא תוספת תשלום.',
+    browseCta: 'לעיון בכל {count} השלישיות הכלולות',
+    hideCta: 'הסתרת רשימת השלישיות',
+    selectedPrefix: 'נבחר:',
+    clearSelection: 'הסרת בחירה',
+    includedTag: 'כלול (₪0)',
+    requires90Tag: 'זמין מ-90 דק׳',
+    requires90Hint: 'בטיסת 60 דק׳ ניתן לבחור מתוך 8 שלישיות; בחירה ב-90 דק׳ (או הוספת שדרוג) פותחת את כל {count} השלישיות.',
+    captainConfirmNote: 'הבקשה נשמרת עם ההזמנה ומאושרת מול הקברניט לפני הטיסה.',
+  },
 };

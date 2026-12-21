@@ -77,6 +77,8 @@ export function BookingStorefrontView({
       onRetrySlots={schedule.reloadSlots}
       addons={selection.scopedAddons}
       selectedAddons={selection.selectedAddons}
+      selectedIncludedRouteId={selection.activeRequestedRoute?.id ?? null}
+      onSelectIncludedRoute={selection.isNoiseFreeBooking ? undefined : selection.handleSelectIncludedRoute}
       onToggleAddon={addonControls.toggleAddon}
       onSetAddons={addonControls.setAddons}
       onClearDurationAddons={addonControls.clearDurationAddons}

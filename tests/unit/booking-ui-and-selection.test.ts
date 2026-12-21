@@ -250,6 +250,49 @@ describe('useBookingSelection ?package= sync on language switch', () => {
     expect(selection.scopedPackages.map((p) => p.durationMinutes)).toEqual([60, 90, 120]);
   });
 
+  it('lets guests pick, toggle, and clear any included World Trio inside /book and clears 90m picks if switching down to 60m', () => {
+    const params = new URLSearchParams({ package: 'ultimate-aviator-90' });
+    hookHarness.beginRender();
+    const intent = useBookingUrlIntent(params);
+    expect(intent.requestedRoute).toBeUndefined();
+
+    hookHarness.reset();
+    hookHarness.active = true;
+    const renderSel = () => {
+      hookHarness.beginRender();
+      const result = useBookingSelection({
+        searchParams: params,
+        intent,
+        localizedPackages: SIMULATOR_PACKAGES,
+        localizedAddons: FLIGHT_ADDONS,
+      });
+      hookHarness.flushChangedEffects();
+      return result;
+    };
+
+    let sel = renderSel();
+    expect(sel.activeRequestedRoute).toBeUndefined();
+
+    sel.handleSelectIncludedRoute('route-spaceports-test-pilots');
+    sel = renderSel();
+    expect(sel.activeRequestedRoute?.id).toBe('route-spaceports-test-pilots');
+
+    // Switching down to 60m automatically clears a 90m-only included pick.
+    const captain60 = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-captain-60')!;
+    sel.handleSelectPackage(captain60);
+    sel = renderSel();
+    sel = renderSel();
+    expect(sel.activeRequestedRoute).toBeUndefined();
+
+    // Selecting a 60m included trio works on 60m and toggles off when clicked again.
+    sel.handleSelectIncludedRoute('route-israel-home-skies');
+    sel = renderSel();
+    expect(sel.activeRequestedRoute?.id).toBe('route-israel-home-skies');
+    sel.handleSelectIncludedRoute('route-israel-home-skies');
+    sel = renderSel();
+    expect(sel.activeRequestedRoute).toBeUndefined();
+  });
+
   it('useBookingVoucher auto-switches SDGC-* from Gift Card tab to coupon, appends duration on not-eligible, and blocks stacking with Birthday/Loyalty', async () => {
     const draftObj = { inputKey: 'k1', cartId: 'cart-1', totalIls: 850 };
     const ensureDraft = vi.fn(async () => draftObj);

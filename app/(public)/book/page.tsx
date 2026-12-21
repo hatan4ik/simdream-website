@@ -181,8 +181,8 @@ function BookContent() {
       <BookingViewSwitcher mode={bookingViewMode} onChange={setBookingViewMode} />
 
       <RouteIntentBanner
-        selectedRoute={intent.selectedRoute}
-        requestedRoute={intent.requestedRoute}
+        selectedRoute={selection.activeRequestedRoute ?? intent.selectedRoute}
+        requestedRoute={selection.activeRequestedRoute}
         selectedAdventure={intent.selectedAdventure}
         experiencesCopy={intent.experiencesCopy}
         selectedRouteAddon={selection.selectedRouteAddon}
@@ -245,6 +245,8 @@ function BookContent() {
               slotAdjustment={schedule.slotAdjustment}
               durationAvailability={schedule.durationAvailability}
               manifest={manifest}
+              selectedIncludedRouteId={selection.activeRequestedRoute?.id ?? null}
+              onSelectIncludedRoute={selection.handleSelectIncludedRoute}
               onToggleAddon={addonControls.toggleAddon}
               onBack={() => setCurrentStep(STEP_DATE_SLOT)}
               onContinue={() => setCurrentStep(STEP_PILOT)}
