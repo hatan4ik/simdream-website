@@ -376,6 +376,9 @@ describe('World Trio explainer modal and triggers', () => {
     expect(html).toContain('data-world-route="route-ifr-torture-test"');
     expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-new-seven-wonders');
     expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-ifr-torture-test');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-spaceports-test-pilots');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-forbidden-edge-runways');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-etops-ocean-lifelines');
     expect(html).toContain(EXPERIENCE_ROUTES_COPY.en.onRequest90Badge);
     expect(html).toContain(EXPERIENCE_ROUTES_COPY.en.requestRoute90Cta);
 

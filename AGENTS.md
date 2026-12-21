@@ -61,7 +61,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 | :--- | :--- |
 | Flight packages, prices, durations, add-ons (22: 21 consumer + 1 FoF CBT), jumpseats | [`lib/catalog/flight-catalog.ts`](lib/catalog/flight-catalog.ts), [`lib/catalog/flight-addons-expansion.ts`](lib/catalog/flight-addons-expansion.ts) |
 | Flight tracks (4 consumer + 2 PRO subscriptions) | [`lib/data/subscription-passes.ts`](lib/data/subscription-passes.ts) |
-| World Trio routes & scenario adventures (36 trios: 18 bookable + 18 on-request [8×60m + 10×90m], 10 adventures) | [`lib/data/experience-routes.ts`](lib/data/experience-routes.ts), [`lib/data/experience-routes-meta.ts`](lib/data/experience-routes-meta.ts) |
+| World Trio routes & scenario adventures (39 trios: 18 bookable + 21 on-request [8×60m + 13×90m], 10 adventures) | [`lib/data/experience-routes.ts`](lib/data/experience-routes.ts), [`lib/data/experience-routes-meta.ts`](lib/data/experience-routes-meta.ts) |
 | Facility address, hours, phone, WhatsApp, socials | [`lib/config/facility-info.ts`](lib/config/facility-info.ts) |
 | Brand colour scales, themes, Cockpit tones, CSS rules | [`app/globals.css`](app/globals.css), [`lib/theme/ui-theme-context.tsx`](lib/theme/ui-theme-context.tsx) |
 | Permanent 301 redirects & Next.js build config | [`next.config.mjs`](next.config.mjs) |
