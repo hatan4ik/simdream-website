@@ -49,11 +49,11 @@ const baseTranslations = {
     },
     hero: {
       badge: 'BOEING 737 MAX 1:1 SIMULATOR • TEL AVIV',
-      titlePart1: 'Try Something New.',
-      titleHighlight: 'Feel the Excitement',
-      titlePart2: 'of Flying!',
+      titlePart1: 'Take the Controls.',
+      titleHighlight: 'Feel the Power',
+      titlePart2: 'of a Real Boeing 737 MAX',
       subtitle:
-        'Take control of your destiny in the sky. Our 3DoF-motion 1:1 Boeing 737 MAX simulator in Tel Aviv delivers the real feel of flight — from iconic approaches across 24,000+ airports to stormy crosswind landings.',
+        'A 1:1 Boeing 737 MAX cockpit on a 3DoF motion platform in central Tel Aviv. Fly into 24,000+ real-world airports in any weather — with an active airline captain beside you from takeoff roll to touchdown.',
       bookFlight: 'Book a Flight',
       cockpitSpecs: 'How a Session Works',
     },
@@ -150,7 +150,7 @@ const baseTranslations = {
       proBridgeBadge: 'COMMERCIAL PILOTS & AIRLINE APPLICANTS',
       proBridgeTitle: 'Looking for Airline Assessment & Screening Preparation?',
       proBridgeDesc:
-        'Professional training packages (60 PRO, 90 PRO, 120 PRO) with active airline captains, Raw Data checkride profiles, and V1 cut procedures are hosted exclusively in our dedicated assessment section.',
+        'Professional training packages (60 PRO, 90 PRO, 120 PRO) with active airline captains, Raw Data assessment profiles, and V1 cut procedures are hosted exclusively in our dedicated assessment section.',
       proBridgeButton: 'Explore Airline Assessment Center',
       minutesTime: 'MINUTES COCKPIT TIME',
       perFlight: '/ flight',
@@ -309,10 +309,6 @@ const baseTranslations = {
         name: 'Extra Cockpit Jumpseat Passenger',
         description: 'Invite an additional friend, partner, or family member to sit in the cockpit observer jumpseats and share the full flight experience with headsets.',
       },
-      'addon-extended-briefing': {
-        name: 'Extended 30-Min Pre-Flight Masterclass',
-        description: 'Deep dive with your instructor into Boeing 737 MAX FMC flight computer setup, route planning, performance V-speeds, and navigation chart reading.',
-      },
       'addon-cbt-therapist': {
         name: 'Licensed CBT Therapist Co-Lead',
         description: 'Add a licensed Cognitive Behavioral Therapy (CBT) therapist to co-lead your 60-minute Fear of Flying session alongside our airline captain — combining evidence-based anxiety grounding with graduated 3DoF cockpit exposure.',
@@ -325,7 +321,7 @@ const baseTranslations = {
       loadingDepartures: 'Loading departures…',
       offlineError: 'You appear to be offline. Check your internet connection and try again. You have not been charged.',
       step1: '1. MISSION',
-      step2: '2. DATE & SLOT',
+      step2: '2. DATE & TIME',
       step3: '3. ADD-ONS',
       step4: '4. PILOT & PAY',
       step1Title: 'Select Your Flight Mission',
@@ -466,7 +462,7 @@ const baseTranslations = {
       goalTeamBonding: 'Executive Team Alignment & High-Impact Offsite',
       additionalNotes: 'Additional Workshop Requirements or Context',
       additionalNotesPlaceholder: 'Tell us about your team dynamics, leadership goals, or preferred schedule...',
-      submitInquiry: 'Submit Workshop Inquiry',
+      submitInquiry: 'Request CRM Proposal',
       submitting: 'Submitting Inquiry...',
       inquirySubmitError: 'Failed to submit inquiry. Please try again.',
       inquiryGenericError: 'Something went wrong. Please try again.',
@@ -520,7 +516,7 @@ const baseTranslations = {
       processing: 'Preparing Your Gift...',
       securePaymentNotice: 'SSL-encrypted checkout. Your digital gift certificate or gift card is emailed immediately once payment is confirmed.',
       formatSectionTitle: 'Choose Your Gift Format',
-      formatSectionSubtitle: 'Choose a Flight Gift Certificate (personalized boarding pass for a specific session) or a Digital Gift Card (open NIS balance)',
+      formatSectionSubtitle: 'Choose a Flight Gift Certificate (personalized boarding pass for a specific session) or a Digital Gift Card (open ₪ balance)',
       certOptionBadge: 'MOST POPULAR FOR SURPRISES',
       certOptionTitle: 'Flight Gift Certificate',
       certOptionDesc: 'Gift a specific Boeing 737 MAX flight session in Tel Aviv with an active airline captain, delivered as a personalized digital boarding pass.',
@@ -529,8 +525,8 @@ const baseTranslations = {
       certOptionPerk3: 'Up to 2 free cockpit jumpseats included',
       cardOptionBadge: 'MAXIMUM FLEXIBILITY',
       cardOptionTitle: 'Digital Gift Card',
-      cardOptionDesc: 'Load one of seven preset NIS balances (₪50–₪1,000). Recipient chooses their own flight package, date, PRO prep, or available cockpit add-ons.',
-      cardOptionPerk1: 'Open NIS Flight Deck Credit',
+      cardOptionDesc: 'Load one of seven preset balances (₪50–₪1,000). Recipient chooses their own flight package, date, PRO prep, or available cockpit add-ons.',
+      cardOptionPerk1: 'Open ₪ Flight Deck Credit',
       cardOptionPerk2: 'Valid Across All Packages & Add-ons',
       cardOptionPerk3: 'Multi-Session Balance Tracking',
       missionPackageLabel: 'FLIGHT MISSION',
@@ -562,7 +558,7 @@ const baseTranslations = {
       certificateBadge: 'GIFT',
       officialGiftCard: 'SIMDREAM FLIGHT DECK GIFT CARD',
       creditBalanceLabel: 'AVAILABLE FLIGHT CREDIT',
-      cardRedeemableNote: 'Prepaid NIS credit valid toward any Boeing 737 MAX flight, cockpit add-on, or PRO session',
+      cardRedeemableNote: 'Prepaid ₪ credit valid toward any Boeing 737 MAX flight, cockpit add-on, or PRO session',
       occasionLabel: 'Quick Greeting Templates by Occasion:',
       occasionBirthday: 'Birthday',
       occasionAnniversary: 'Anniversary / Couple',
@@ -585,7 +581,7 @@ const baseTranslations = {
       balanceCheckTitle: 'Check Gift Certificate or Gift Card Balance & Redeem',
       balanceCheckDesc: 'Enter your gift code below to verify your remaining balance, expiration date, and jump straight to flight booking.',
       balanceInputLabel: 'Gift Certificate or Gift Card Code',
-      balanceInputPlaceholder: 'e.g. SDGC-60-A7K3M9Q2',
+      balanceInputPlaceholder: 'e.g. SDGC-60-A7K3M9Q2 or Gift Card code',
       balanceCheckBtn: 'Check Balance',
       balanceChecking: 'Checking...',
       balanceAvailable: 'Available Balance',
@@ -598,11 +594,11 @@ const baseTranslations = {
       balancePercentOff: '{percent}% off',
     },
     contact: {
-      badge: 'FLIGHT DISPATCH & LOCATION • GERSHON SHATZ 36',
-      title: 'Tel Aviv Location & Flight Dispatch',
+      badge: 'LOCATION & CONTACT • 36 GERSHON SHATZ ST',
+      title: 'Tel Aviv Location & Contact',
       subtitle: 'Our 1:1 scale Boeing 737 MAX flight simulation center is located at 36 Gershon Shatz St, Tel Aviv-Yafo (Montefiore Quarter) — hosting hands-on flight sessions, pilot assessment prep, and corporate CRM workshops. Minimum pilot age: 10+. Advance booking required; please arrive 5 minutes early.',
       addressTitle: 'Facility Address',
-      addressLine1: 'Gershon Shatz St 36',
+      addressLine1: '36 Gershon Shatz St',
       addressLine2: 'Tel Aviv-Yafo, 6701772, Israel',
       addressNote: 'Montefiore Quarter • Near Yehudit Light Rail & HaShalom Train Station',
       hoursTitle: 'Simulator Operating Hours',
@@ -664,7 +660,6 @@ const baseTranslations = {
       cancelTransaction: 'Cancel Transaction',
       companyRegLabel: 'Reg. No.',
       socialChannelsLabel: 'SimDream social channels',
-      minAgeLabel: 'Minimum Pilot Age: 10+',
       rulesDrawerTitle: 'Facility Rules & Terms Summary (simdream.co.il/rules)',
       privacyDrawerTitle: 'Privacy & Cookie Policy Summary (simdream.co.il/privacy-policy)',
       rulesPoint1:
@@ -675,7 +670,7 @@ const baseTranslations = {
         '3. Arrival & Late Policy: Please arrive 5 minutes prior to your scheduled session. Arriving more than 10 minutes late may result in a shortened session without refund.',
       readFullRules: 'Read Full Facility Rules & Terms →',
       privacyPoint1:
-        '1. Data Security: Contact details (name, email, phone) are used strictly for flight dispatch, gift orders, and customer service. Payments are processed via encrypted PCI-DSS gateways.',
+        '1. Data Security: Contact details (name, email, phone) are used strictly for flight bookings, gift orders, and customer service. Payments are processed via encrypted PCI-DSS gateways.',
       privacyPoint2:
         '2. Privacy Rights: Language and display preferences stay in browser local storage; public browsing creates no language cookie. For privacy requests: desk@simdream.co.il.',
       readFullPrivacy: 'Read Full Privacy & Cookie Policy →',
@@ -715,7 +710,7 @@ const baseTranslations = {
         scheduledCount: '{count} scheduled',
         loadingReservations: 'Loading reservations…',
         noUpcoming: 'No future simulator reservations are saved to this member profile.',
-        bookCockpitSlot: 'Book a cockpit slot',
+        bookCockpitSlot: 'Book a Flight',
         historyHeading: 'Previous sessions & purchases',
         verifiedHistoryBadge: 'VERIFIED ACCOUNT HISTORY',
         receiptNotice:
@@ -1071,10 +1066,6 @@ const baseTranslations = {
         name: 'אורח נוסף במושבי משקיפים בתא הטייס (Jumpseat)',
         description: 'הזמינו חבר, בן זוג או בן משפחה נוסף לשבת במושבי משקיפים בתא הטייס ולחוות את הטיסה במלואה עם אוזניות קשר ייעודיות.',
       },
-      'addon-extended-briefing': {
-        name: 'תדריך מקדים מורחב (מאסטר-קלאס 30 דק׳)',
-        description: 'צלילת עומק מקצועית עם המדריך לתכנות מחשב הטיסה (FMC), תכנון נתיב, חישוב מהירויות המראה וקריאת מפות ניווט תעופתיות.',
-      },
       'addon-cbt-therapist': {
         name: 'ליווי משותף של מטפל CBT מוסמך',
         description: 'הוסיפו מטפל מוסמך ב-CBT להובלה משותפת של מפגש פחד הטיסה (60 דקות) לצד קברניט חברת תעופה — שילוב של כלים קוגניטיביים להרגעת חרדה וחשיפה הדרגתית ומבוקרת בתא הטייס ב-3DoF.',
@@ -1426,7 +1417,6 @@ const baseTranslations = {
       cancelTransaction: 'ביטול עסקה',
       companyRegLabel: 'ח.פ.',
       socialChannelsLabel: 'ערוצי הרשתות החברתיות של SimDream',
-      minAgeLabel: 'גיל מינימלי להטסה: 10+',
       rulesDrawerTitle: 'תקנון ותנאי שימוש מרכזיים (simdream.co.il/rules)',
       privacyDrawerTitle: 'מדיניות פרטיות וקובצי Cookie (simdream.co.il/privacy-policy)',
       rulesPoint1:
@@ -1577,7 +1567,7 @@ const baseTranslations = {
       titleHighlight: 'Почувствуйте силу',
       titlePart2: 'живого полёта',
       subtitle:
-        'Подвижная кабина Boeing 737 MAX в масштабе 1:1 в центре Тель-Авива. Более 24 000 аэропортов планеты, любая погода — и действующий командир авиалайнера в правом кресле от разбега до касания полосы.',
+        'Подвижная кабина Boeing 737 MAX в масштабе 1:1 в центре Тель-Авива. Более 24\u00A0000 аэропортов планеты, любая погода — и действующий командир авиалайнера в правом кресле от разбега до касания полосы.',
       bookFlight: 'Забронировать полёт',
       cockpitSpecs: 'Как проходит полёт',
     },
@@ -1833,10 +1823,6 @@ const baseTranslations = {
         name: 'Дополнительное место в кабине',
         description: 'Пригласите ещё одного близкого в кабину на кресло наблюдателя с авиационной гарнитурой.',
       },
-      'addon-extended-briefing': {
-        name: 'Углублённый предполётный брифинг (30 мин)',
-        description: 'Подробная настройка бортового компьютера FMC Boeing 737 MAX, расчёт взлётных скоростей V-speeds и чтение аэронавигационных карт.',
-      },
       'addon-cbt-therapist': {
         name: 'Сопровождение специалиста по КПТ (когнитивно-поведенческая терапия)',
         description: 'Пригласите лицензированного специалиста по когнитивно-поведенческой терапии (КПТ) на 60-минутное занятие с командиром: доказательные методы работы с тревогой и постепенная экспозиция в кабине 3DoF. Платформа остаётся неподвижной, пока вы сами не дадите согласие.',
@@ -1913,7 +1899,7 @@ const baseTranslations = {
       guestCheckoutNotice: 'Забронировать можно без регистрации — вход в личный кабинет не обязателен.',
       signInToSaveBookings: 'Войти, чтобы сохранить полёты',
       paymentStartFailed: 'Не удалось открыть страницу оплаты. Деньги с карты не списаны.',
-      reservationCreateFailed: 'Не удалось создать бронирование. Попробуйте ещё раз.',
+      reservationCreateFailed: 'Не удалось создать бронирование. Попробуйте ещё раз. Деньги с карты не списаны.',
       addonDoesNotFit: 'Нужно ещё {minutes} мин (в {startTime} свободно не более {maxMinutes} мин)',
       baseAndAddons: 'полёт {base} мин + опции {addons} мин',
       minutesShort: 'мин',
@@ -2188,7 +2174,6 @@ const baseTranslations = {
       cancelTransaction: 'Отмена заказа и возврат',
       companyRegLabel: 'Рег. №',
       socialChannelsLabel: 'Соцсети SimDream',
-      minAgeLabel: 'Возраст пилота: от 10 лет',
       rulesDrawerTitle: 'Кратко о правилах (simdream.co.il/rules)',
       privacyDrawerTitle: 'Кратко о конфиденциальности (simdream.co.il/privacy-policy)',
       rulesPoint1:
@@ -2196,7 +2181,7 @@ const baseTranslations = {
       rulesPoint2:
         '2. Возраст: за штурвал допускаются гости от 10 лет; подростки 10–15 лет — в сопровождении взрослого (18+). Онлайн-бронирование и оплата доступны с 18 лет.',
       rulesPoint3:
-        '3. Приход и опоздания: приходите за 5 минут до начала. Опоздание более чем на 10 минут может сократить время полёта без возврата оплаты.',
+        '3. Прибытие и опоздания: приходите за 5 минут до начала. Опоздание более чем на 10 минут может сократить время полёта без возврата оплаты.',
       readFullRules: 'Открыть полные правила →',
       privacyPoint1:
         '1. Защита данных: имя, почта и телефон нужны только для записи на полёт, отправки подарков и связи с вами. Оплата защищена по стандарту PCI-DSS.',
@@ -2596,10 +2581,6 @@ const baseTranslations = {
         name: 'Passager Supplémentaire en Strapontin (Jumpseat)',
         description: 'Invitez un proche, collègue ou membre de votre famille à prendre place sur le siège observateur (jumpseat) avec casque audio dédié.',
       },
-      'addon-extended-briefing': {
-        name: 'Masterclass Pré-Vol Approfondie (30 min)',
-        description: 'Étude technique approfondie avec votre instructeur : programmation du calculateur FMC, calcul des vitesses de décollage V-speeds et lecture des cartes Jeppesen.',
-      },
       'addon-cbt-therapist': {
         name: 'Co-animation par un thérapeute TCC (CBT) diplômé',
         description: 'Ajoutez un thérapeute diplômé en thérapie cognitivo-comportementale (TCC / CBT) aux côtés du commandant de ligne pour votre séance de 60 minutes — alliant outils d’apaisement et exposition graduée en cockpit 3DoF.',
@@ -2951,7 +2932,6 @@ const baseTranslations = {
       cancelTransaction: 'Annuler une commande',
       companyRegLabel: 'N° d’enregistrement',
       socialChannelsLabel: 'Réseaux sociaux SimDream',
-      minAgeLabel: 'Âge minimum : 10+',
       rulesDrawerTitle: 'Résumé du règlement intérieur (simdream.co.il/rules)',
       privacyDrawerTitle: 'Politique de confidentialité (simdream.co.il/privacy-policy)',
       rulesPoint1:
@@ -3358,10 +3338,6 @@ const baseTranslations = {
         name: 'مقعد مرافق إضافي في قمرة القيادة (Jumpseat)',
         description: 'ادعُ صديقاً أو قريباً إضافياً للجلوس في مقاعد المراقبة خلف مقعد القبطان ومشاركة التجربة بالكامل مع سماعات رأس مخصصة.',
       },
-      'addon-extended-briefing': {
-        name: 'جلسة تمهيدية متقدمة (ماستركلاس 30 دقيقة)',
-        description: 'دراسة فنية معمقة مع المدرب لبرمجة كمبيوتر الملاحة FMC وحساب سرعات الإقلاع V-speeds وقراءة الخرائط الملاحية الاحترافية.',
-      },
       'addon-cbt-therapist': {
         name: 'مرافقة معالج معرفي سلوكي (CBT) مرخّص',
         description: 'أضف معالجًا مرخّصًا في العلاج المعرفي السلوكي (CBT) ليشارك القبطان قيادة جلسة الـ 60 دقيقة — دمج أدوات تهدئة القلق مع التعرّض التدريجي المنضبط داخل قمرة 3DoF.',
@@ -3713,7 +3689,6 @@ const baseTranslations = {
       cancelTransaction: 'إلغاء معاملة',
       companyRegLabel: 'رقم التسجيل',
       socialChannelsLabel: 'قنوات SimDream على الشبكات الاجتماعية',
-      minAgeLabel: 'الحد الأدنى للعمر: 10+',
       rulesDrawerTitle: 'ملخص شروط ولوائح المركز (simdream.co.il/rules)',
       privacyDrawerTitle: 'ملخص سياسة الخصوصية (simdream.co.il/privacy-policy)',
       rulesPoint1:
@@ -4110,10 +4085,6 @@ const spanishTranslations = {
       name: 'Pasajero adicional en asiento de observador (Jumpseat)',
       description: 'Invita a un amigo, pareja o familiar adicional a sentarse en los asientos de observador de la cabina y compartir todo el vuelo con auriculares.',
     },
-    'addon-extended-briefing': {
-      name: 'Masterclass previa al vuelo ampliada (30 min)',
-      description: 'Profundiza con tu comandante instructor en la programación del ordenador de vuelo FMC del Boeing 737 MAX, planificación de ruta, velocidades V y lectura de cartas.',
-    },
     'addon-cbt-therapist': {
       name: 'Terapeuta CBT titulado como co-facilitador',
       description: 'Añade un terapeuta cognitivo-conductual (CBT) titulado junto al comandante de aerolínea en tu sesión de 60 minutos — combinando técnicas de regulación de la ansiedad y exposición gradual en cabina 3DoF.',
@@ -4471,7 +4442,6 @@ const spanishTranslations = {
     cancelTransaction: 'Cancelar transacción',
     companyRegLabel: 'Reg. N.º',
     socialChannelsLabel: 'Redes sociales de SimDream',
-    minAgeLabel: 'Edad mínima de piloto: 10+',
     rulesDrawerTitle: 'Resumen de normas y condiciones (simdream.co.il/rules)',
     privacyDrawerTitle: 'Resumen de privacidad y cookies (simdream.co.il/privacy-policy)',
     rulesPoint1:
@@ -4630,6 +4600,7 @@ export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
       'С воскресенья по вторник днём (10:00–18:00)',
       'Два взлёта и две посадки в выбранных аэропортах',
       'До 2 гостей на креслах наблюдателей в кабине бесплатно',
+      'Действующий командир авиалайнера в правом кресле',
     ],
   },
   fr: {

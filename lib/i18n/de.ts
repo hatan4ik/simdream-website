@@ -315,11 +315,6 @@ export const germanTranslations = {
       description:
         'Laden Sie einen weiteren Freund, Partner oder ein Familienmitglied auf die Cockpit-Beobachtersitze ein – inklusive Headset für das volle Flugerlebnis.',
     },
-    'addon-extended-briefing': {
-      name: 'Erweiterte 30-Min.-Pre-Flight-Masterclass',
-      description:
-        'Tiefer Einstieg mit Ihrem Instruktor in die Boeing 737 MAX FMC-Flugcomputerprogrammierung, Routenplanung, V-Geschwindigkeiten und Anflugkarten.',
-    },
     'addon-cbt-therapist': {
       name: 'Approbierter CBT-Therapeut als Co-Begleitung',
       description:
@@ -708,7 +703,6 @@ export const germanTranslations = {
     cancelTransaction: 'Buchung stornieren',
     companyRegLabel: 'Reg.-Nr.',
     socialChannelsLabel: 'Social-Media-Kanäle von SimDream',
-    minAgeLabel: 'Mindestalter: 10+',
     rulesDrawerTitle: 'Kurzübersicht Nutzungsbedingungen & Regeln (simdream.co.il/rules)',
     privacyDrawerTitle: 'Kurzübersicht Datenschutz & Cookies (simdream.co.il/privacy-policy)',
     rulesPoint1:

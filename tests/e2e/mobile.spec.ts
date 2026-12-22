@@ -97,7 +97,7 @@ test.describe('mobile affordances', () => {
 
     await expect(page.getByTestId('booking-mode-guided')).toBeHidden();
     await expect(page.getByTestId('booking-mode-express')).toBeHidden();
-    await expect(booking.wizard.progressStep('DATE & SLOT')).toBeVisible();
+    await expect(booking.wizard.progressStep('DATE & TIME')).toBeVisible();
     await expect(page.locator('#storefront-buy-box')).toHaveCount(0);
 
     // Sticky confirmation bar rests just above the screen edge and stays in view on scroll.

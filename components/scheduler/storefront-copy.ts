@@ -308,7 +308,7 @@ export const STOREFRONT_ADDON_COPY: LocalizedRecord<StorefrontAddonCopy> = {
     noiseFreeDirectDesc: 'Прямая запись с гарантированным временем в кабине.',
     bundlesEyebrow: 'Готовые комбинации',
     bundlesTitle: 'Рекомендуемые комбинации',
-    bundlesHint: 'Включает модули и сам подбирает длительность полёта',
+    bundlesHint: 'Добавляет модули и автоматически подбирает длительность полёта',
     customizeTitle: 'Соберите свой полёт — маршруты «Три аэропорта» и модули кабины',
     filterAll: 'Все', filterWorldBundles: '«Три аэропорта»', filterCockpitOps: 'Кабина и погода', filterGuestExtras: 'Для гостей',
     cbtOptionalBadge: 'Клиническая опция КПТ', cbtAddLabel: 'Добавить специалиста по КПТ', cbtSelectedLabel: 'Специалист по КПТ включён',

@@ -102,14 +102,22 @@ export async function sendGiftCertificateBoardingPassEmails(
     code,
     language: input.language,
   });
+  const isRu = input.language?.trim().toLowerCase() === 'ru';
   const qrPngBase64 = encodeQrPngBase64(qrUrl, { scale: 6, quietZone: 3 });
   const expiryLabel = formatExpiryDate(input.expiresAtIso);
-  const recipientName = input.recipientName.trim() || 'Captain';
-  const senderName = input.senderName.trim() || 'SimDream Guest';
+  const recipientName = input.recipientName.trim() || (isRu ? 'Командир' : 'Captain');
+  const senderName = input.senderName.trim() || (isRu ? 'Гость SimDream' : 'SimDream Guest');
+  const durationUnit = isRu ? 'мин' : 'min';
+  const directLinkLabel = isRu ? 'Прямая ссылка:' : 'Direct link:';
+  const qrAlt = isRu
+    ? `QR-код подарочного сертификата ${code}`
+    : `Scan to redeem Gift Certificate ${code}`;
+  const displayBookUrl = isRu ? 'simdream.co.il/ru/book' : 'simdream.co.il/book';
   const safeRecipient = escapeHtml(recipientName);
   const safeSender = escapeHtml(senderName);
   const safeTitle = escapeHtml(input.packageTitle);
   const safeCode = escapeHtml(code);
+  const safeQrAlt = escapeHtml(qrAlt);
   const safeExpiry = escapeHtml(expiryLabel);
   const safeQrUrl = escapeHtml(qrUrl);
   const safeRedeemUrl = escapeHtml(redeemUrl);
@@ -134,12 +142,12 @@ export async function sendGiftCertificateBoardingPassEmails(
     ...(input.personalMessage?.trim() ? ['', `"${input.personalMessage.trim()}"`] : []),
     '',
     `${copy.receiptCodeLabel} ${code}`,
-    `${input.packageTitle} (${input.durationMinutes} min)`,
+    `${input.packageTitle} (${input.durationMinutes} ${durationUnit})`,
     ...(priceLineText ? [priceLineText.trim()] : []),
     `${copy.receiptValidLabel} ${expiryLabel} (${copy.validUntilSuffix.replace(/^·\s*/, '')})`,
     '',
     `${copy.ctaLabel} ${qrUrl}`,
-    `Direct link: ${redeemUrl}`,
+    `${directLinkLabel} ${redeemUrl}`,
     '',
     `${copy.orderRefLabel} ${input.orderNumber?.trim() || input.orderId.trim()}`,
     copy.venueFooter,
@@ -159,13 +167,13 @@ export async function sendGiftCertificateBoardingPassEmails(
       : []),
     '<div style="margin:20px 0;padding:18px 20px;background:#f0f9ff;border:1px solid #7dd3fc;border-radius:10px;text-align:center">',
     `<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#0369a1;font-weight:700;margin-bottom:6px">${escapeHtml(copy.codeBoxLabel)}</div>`,
-    `<div style="margin:10px auto 12px"><a href="${safeQrUrl}" style="display:inline-block;padding:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px"><img src="cid:${BOARDING_PASS_QR_CID}" width="156" height="156" alt="Scan to redeem Gift Certificate ${safeCode}" style="display:block;border:0;image-rendering:pixelated" /></a></div>`,
+    `<div style="margin:10px auto 12px"><a href="${safeQrUrl}" style="display:inline-block;padding:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px"><img src="cid:${BOARDING_PASS_QR_CID}" width="156" height="156" alt="${safeQrAlt}" style="display:block;border:0;image-rendering:pixelated" /></a></div>`,
     `<div dir="ltr" style="font-size:24px;font-weight:800;letter-spacing:0.08em;color:#0f172a;font-family:monospace">${safeCode}</div>`,
     priceLineHtml,
     `<div style="font-size:12px;color:#475569;margin-top:6px">${escapeHtml(copy.validUntilPrefix)} <strong dir="ltr">${safeExpiry}</strong> ${escapeHtml(copy.validUntilSuffix)}</div>`,
     '</div>',
     `<div style="text-align:center;margin:22px 0"><a href="${safeQrUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px">${escapeHtml(copy.ctaLabel)}</a></div>`,
-    `<p style="font-size:13px;color:#475569">${escapeHtml(copy.preferLaterLead)} <a href="${safeRedeemUrl}" style="color:#0369a1" dir="ltr">simdream.co.il/book</a>, ${escapeHtml(copy.preferLaterMid)} <strong>${safeTitle}</strong>, ${escapeHtml(copy.preferLaterTail)} <strong dir="ltr">${safeCode}</strong>.</p>`,
+    `<p style="font-size:13px;color:#475569">${escapeHtml(copy.preferLaterLead)} <a href="${safeRedeemUrl}" style="color:#0369a1" dir="ltr">${displayBookUrl}</a>, ${escapeHtml(copy.preferLaterMid)} <strong>${safeTitle}</strong>, ${escapeHtml(copy.preferLaterTail)} <strong dir="ltr">${safeCode}</strong>.</p>`,
     `<p style="font-size:11px;color:#64748b;margin-top:20px">${escapeHtml(copy.orderRefLabel)} <span dir="ltr">${safeOrderRef}</span> · ${escapeHtml(copy.venueFooter)}</p>`,
     '</div>',
     '</div>',

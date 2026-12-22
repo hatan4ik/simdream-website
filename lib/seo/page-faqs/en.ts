@@ -132,7 +132,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'Which PRO duration or multi-session track should I choose?',
         answer:
-          `Choose ${F.pro60Min} PRO (${F.pro60Price}) for targeted Raw Data or ILS sharpening, ${F.pro90Min} PRO (${F.pro90Price}) for a full single-checkride rehearsal, or ${F.pro120Min} PRO (${F.pro120Price}) for deeper dual-profile mastery. For upcoming screenings, multi-session tracks offer ${F.proTrack3x90Sessions} × ${F.proTrack3x90Min}m (${F.proTrack3x90Price}, saves ${F.proTrack3x90SavePct}%) and ${F.proTrack5x60Sessions} × ${F.proTrack5x60Min}m (${F.proTrack5x60Price}, saves ${F.proTrack5x60SavePct}%).`,
+          `Choose ${F.pro60Min} PRO (${F.pro60Price}) for targeted Raw Data or ILS sharpening, ${F.pro90Min} PRO (${F.pro90Price}) for a full single-assessment rehearsal, or ${F.pro120Min} PRO (${F.pro120Price}) for deeper dual-profile mastery. For upcoming screenings, multi-session tracks offer ${F.proTrack3x90Sessions} × ${F.proTrack3x90Min}m (${F.proTrack3x90Price}, saves ${F.proTrack3x90SavePct}%) and ${F.proTrack5x60Sessions} × ${F.proTrack5x60Min}m (${F.proTrack5x60Price}, saves ${F.proTrack5x60SavePct}%).`,
       },
       {
         question: 'Are PRO sessions logged as official FAA, EASA, or CAAI simulator hours?',

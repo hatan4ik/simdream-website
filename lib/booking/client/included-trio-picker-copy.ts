@@ -42,7 +42,7 @@ export const INCLUDED_TRIO_PICKER_COPY: Readonly<Record<Language, IncludedTrioPi
   en: {
     badge: 'INCLUDED IN FLIGHT • ₪0 EXTRA',
     title: 'Choose an Included World Trio',
-    subtitle: 'Pick any of {available} curated routes ready for your flight length — including Spaceports, Forbidden Skies, Seven Wonders, and IFR charts — at no extra charge.',
+    subtitle: 'Pick any of {available} routes ready for your flight length — including Spaceports, Forbidden Skies, Seven Wonders, and IFR charts — at no extra charge.',
     browseCta: 'Browse all {count} included World Trios',
     hideCta: 'Hide included trios',
     selectedPrefix: 'Selected:',

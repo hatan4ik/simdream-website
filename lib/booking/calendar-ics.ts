@@ -15,6 +15,8 @@ export interface FlightCalendarInviteInput {
   title?: string;
   /** Optional booking reference (e.g. `SD-737-1042`). */
   bookingReference?: string;
+  /** Optional UI language for localized calendar text (defaults to English). */
+  language?: Language;
 }
 
 interface PendingFlightCalendarPayload {
@@ -76,18 +78,35 @@ export function buildFlightBookingIcs(
   const startUtc = israelWallTimeToUtcDate(input.date, input.startTime);
   if (!startUtc) return null;
 
+  const isRu = input.language === 'ru';
   const endUtc = new Date(startUtc.getTime() + duration * 60_000);
   const summary = input.title?.trim()
     ? `SimDream 737 MAX — ${input.title.trim()}`
-    : `SimDream Boeing 737 MAX (${duration} min)`;
-  const location = `${FACILITY_INFO.address.streetEn}, Tel Aviv-Yafo ${FACILITY_INFO.address.postalCode}, Israel`;
-  const descriptionParts = [
-    input.bookingReference?.trim() ? `Ref: ${input.bookingReference.trim()}` : null,
-    `Arrive ${FACILITY_INFO.requirements.arriveEarlyMinutes} min before departure (>${FACILITY_INFO.requirements.lateThresholdMinutes} min late may shorten flight without refund).`,
-    `Free reschedule up to ${FREE_RESCHEDULE_NOTICE_HOURS}h before departure.`,
-    `Phone: ${FACILITY_INFO.contact.phoneDisplay} | ${FACILITY_INFO.contact.email}`,
-    `Waze: ${FACILITY_INFO.wazeNavigationUrl}`,
-  ].filter((line): line is string => Boolean(line));
+    : isRu
+      ? `SimDream Boeing 737 MAX (${duration} мин)`
+      : `SimDream Boeing 737 MAX (${duration} min)`;
+  const location = isRu
+    ? `ул. Гершона Шаца, 36, Тель-Авив-Яффо ${FACILITY_INFO.address.postalCode}, Израиль`
+    : `${FACILITY_INFO.address.streetEn}, Tel Aviv-Yafo ${FACILITY_INFO.address.postalCode}, Israel`;
+  const descriptionParts = (isRu
+    ? [
+        input.bookingReference?.trim() ? `Номер бронирования: ${input.bookingReference.trim()}` : null,
+        `Приходите за ${FACILITY_INFO.requirements.arriveEarlyMinutes} мин до вылета (опоздание более чем на ${FACILITY_INFO.requirements.lateThresholdMinutes} мин может сократить полёт без возврата оплаты).`,
+        `Бесплатный перенос не позднее чем за ${FREE_RESCHEDULE_NOTICE_HOURS} ч до вылета.`,
+        `Телефон: ${FACILITY_INFO.contact.phoneDisplay} | ${FACILITY_INFO.contact.email}`,
+        `Waze: ${FACILITY_INFO.wazeNavigationUrl}`,
+      ]
+    : [
+        input.bookingReference?.trim() ? `Ref: ${input.bookingReference.trim()}` : null,
+        `Arrive ${FACILITY_INFO.requirements.arriveEarlyMinutes} min before departure (>${FACILITY_INFO.requirements.lateThresholdMinutes} min late may shorten flight without refund).`,
+        `Free reschedule up to ${FREE_RESCHEDULE_NOTICE_HOURS}h before departure.`,
+        `Phone: ${FACILITY_INFO.contact.phoneDisplay} | ${FACILITY_INFO.contact.email}`,
+        `Waze: ${FACILITY_INFO.wazeNavigationUrl}`,
+      ]
+  ).filter((line): line is string => Boolean(line));
+  const alarmDescription = isRu
+    ? `SimDream 737 MAX — приходите за ${FACILITY_INFO.requirements.arriveEarlyMinutes} мин до вылета`
+    : `SimDream 737 MAX — arrive ${FACILITY_INFO.requirements.arriveEarlyMinutes} min early`;
 
   const cleanRef = (input.bookingReference?.trim() || '').replace(/[^A-Za-z0-9_-]/g, '');
   const uidSlug = cleanRef || `${input.date.trim()}-${input.startTime.trim().replace(':', '')}`;
@@ -109,7 +128,7 @@ export function buildFlightBookingIcs(
     'BEGIN:VALARM',
     'TRIGGER:-PT30M',
     'ACTION:DISPLAY',
-    `DESCRIPTION:${escapeIcsText(`SimDream 737 MAX — arrive ${FACILITY_INFO.requirements.arriveEarlyMinutes} min early`)}`,
+    `DESCRIPTION:${escapeIcsText(alarmDescription)}`,
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',

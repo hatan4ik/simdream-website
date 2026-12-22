@@ -100,7 +100,7 @@ function BookingSuccessContent() {
           <div className="flex items-center gap-3">
             <BrandMark className="w-10 h-10 shrink-0" />
             <div>
-              <p className="font-bold text-white text-lg">SIM DREAM LTD</p>
+              <p className="font-bold text-white text-lg">SimDream</p>
               <p className="text-xs font-mono text-sky-400">{t.bookingSuccess.manifestBadge}</p>
             </div>
           </div>
@@ -127,7 +127,7 @@ function BookingSuccessContent() {
               <button
                 type="button"
                 data-testid="booking-success-add-calendar"
-                onClick={() => downloadFlightBookingIcs(calendarInvite)}
+                onClick={() => downloadFlightBookingIcs({ ...calendarInvite, language })}
                 className="inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-mono font-semibold transition-colors cursor-pointer"
               >
                 <CalendarPlus aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />

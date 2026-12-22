@@ -49,14 +49,14 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
     badge: 'FLIGHT GIFT CERTIFICATE',
     inactiveTitle: 'This Gift Certificate Is No Longer Active',
     inactiveBody:
-      'This code has already been redeemed, expired, or cancelled. If you believe this is a mistake, contact our flight desk with your order reference.',
+      'This code has already been redeemed, expired, or canceled. If you believe this is a mistake, contact our team with your order reference.',
     invalidTitle: 'Invalid Redemption Link',
     invalidBody: 'The code in this link is not valid. Check the code on your Boarding Pass email or proceed directly to booking.',
     throttledTitle: 'Too Many Redemption Attempts',
     throttledBody: 'Please wait a moment before scanning this link again, or proceed directly to booking and enter your certificate code at checkout.',
     codeLabel: 'Scanned Code',
     bookCta: 'Book a Flight',
-    contactCta: 'Contact Flight Desk',
+    contactCta: 'Contact Our Team',
   },
   ru: {
     badge: 'ПОДАРОЧНЫЙ СЕРТИФИКАТ',

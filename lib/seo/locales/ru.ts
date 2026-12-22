@@ -10,9 +10,9 @@ const COMMON_RU_KEYWORDS = [
 
 export const SEO_COPY_RU: LocaleSeoDictionary = {
   home: {
-    title: 'SimDream Тель-Авив | Авиасимулятор Boeing 737 MAX — Пилот на один день',
+    title: 'SimDream Тель-Авив | Авиасимулятор Boeing 737 MAX',
     description:
-      `Сядьте за штурвал Boeing 737 MAX в натуральную величину (1:1) на подвижной платформе 3DoF в центре Тель-Авива (ул. Гершона Шаца, 36). Рядом — действующий командир, запись день в день (${F.hoursRange}), опыт не нужен, до ${F.maxGuests} гостей в кабине бесплатно.`,
+      `Пилот на день в кабине Boeing 737 MAX (1:1, 3DoF) в Тель-Авиве (ул. Гершона Шаца, 36). Командир рядом, запись ${F.hoursRange}, до ${F.maxGuests} гостей бесплатно.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'пилот на один день Израиль',
@@ -22,9 +22,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   book: {
-    title: 'Забронировать полёт на Boeing 737 MAX | SimDream Тель-Авив',
+    title: 'Забронировать полёт на Boeing 737 MAX | SimDream',
     description:
-      `Онлайн-запись в кабину авиасимулятора Boeing 737 MAX в Тель-Авиве (ул. Гершона Шаца, 36). Выберите длительность — ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} или ${F.grand120Min} мин — и маршруты по миру с мгновенным подтверждением.`,
+      `Онлайн-запись на симулятор Boeing 737 MAX в Тель-Авиве: ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} или ${F.grand120Min} мин, маршруты по миру и мгновенное подтверждение.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'забронировать авиасимулятор Тель-Авив',
@@ -32,9 +32,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'Программы полётов и цены — авиасимулятор Boeing 737 MAX | SimDream',
+    title: 'Программы полётов и цены Boeing 737 MAX | SimDream',
     description:
-      `Выберите полёт на авиасимуляторе Boeing 737 MAX с посадкой в любом из 24 000+ аэропортов мира: ${F.discovery30Min} мин (${F.discovery30Price}), дневной ${F.promo45Min} мин (${F.promo45Price}), ${F.captain60Min} мин (${F.captain60Price}), ${F.ultimate90Min} мин (${F.ultimate90Price}) и ${F.grand120Min} мин (${F.grand120Price}).`,
+      `Полёты на авиасимуляторе Boeing 737 MAX (24 000+ аэропортов): ${F.discovery30Min} мин ${F.discovery30Price}, ${F.promo45Min} мин ${F.promo45Price}, ${F.captain60Min} мин ${F.captain60Price}, ${F.ultimate90Min} мин ${F.ultimate90Price}, ${F.grand120Min} мин ${F.grand120Price}.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'пилот на один день Тель-Авив',
@@ -43,9 +43,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'Абонементы на 5 и 10 полётов Boeing 737 MAX | SimDream Тель-Авив',
+    title: 'Абонементы на 5 и 10 полётов Boeing 737 | SimDream',
     description:
-      'Оттачивайте мастерство пилотирования за 5 или 10 сеансов с действующим командиром в Тель-Авиве. Разовая оплата, гибкое расписание и экономия 20–30% против разовых полётов.',
+      '5 или 10 сеансов на Boeing 737 MAX с командиром в Тель-Авиве. Разовая оплата, гибкий график и экономия 20–30% по сравнению с разовыми полётами.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'абонемент авиасимулятор Тель-Авив',
@@ -53,9 +53,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'Акции, скидки ко дню рождения и спецпредложения | SimDream Тель-Авив',
+    title: 'Акции и скидки на полёты Boeing 737 | SimDream',
     description:
-      `Честные предложения SimDream в Тель-Авиве: дневной полёт на авиасимуляторе ${F.promo45Min} мин за ${F.promo45Price}, скидка до ${F.birthdayMaxPercent}% в месяц дня рождения (${F.birthday60Percent}% на 60 мин), выгода 20–30% по абонементам и мгновенные подарочные карты.`,
+      `Акции на авиасимулятор в Тель-Авиве: дневной ${F.promo45Min} мин за ${F.promo45Price}, до ${F.birthdayMaxPercent}% на день рождения (${F.birthday60Percent}% на 60 мин), абонементы −20–30% и подарочные карты.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'скидка на день рождения авиасимулятор',
@@ -63,9 +63,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   crewClub: {
-    title: 'SimDream Crew Club — программа лояльности и бонусы за друзей | Тель-Авив',
+    title: 'Клуб пилотов SimDream — баллы и бонусы | Тель-Авив',
     description:
-      'Клуб SimDream Crew Club в Тель-Авиве: копите несгораемые полётные баллы (₪1 = 1 балл, списание 10 баллов = ₪1 или обмен на сертификаты), растите через 4 звания экипажа с двойным начислением 2× за 90 дней и приглашайте друзей — другу промокод на ₪50, вам подарочная карта на ₪100.',
+      'Клуб пилотов SimDream в Тель-Авиве: несгораемые баллы (₪1 = 1 балл, 10 = ₪1), 4 звания, бонус 2× за 90 дней, другу код ₪50, вам карта ₪100.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'SimDream Crew Club',
@@ -74,9 +74,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   blog: {
-    title: 'Бортжурнал SimDream | Статьи о Boeing 737 и гражданской авиации',
+    title: 'Бортжурнал SimDream | Статьи о Boeing 737 и авиации',
     description:
-      'Разборы и заметки действующих командиров гражданской авиации: тренажёрные отборы в авиакомпании, посадки при боковом ветре, системы Boeing 737 MAX, преодоление аэрофобии и идеи подарков.',
+      'Разборы действующих командиров: тренажёрные отборы, посадки при боковом ветре, системы Boeing 737 MAX, преодоление аэрофобии и идеи подарков.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'авиационный блог Израиль',
@@ -84,9 +84,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   about: {
-    title: 'О центре SimDream: как проходит полёт на Boeing 737 MAX | Тель-Авив',
+    title: 'О центре SimDream: полёт на Boeing 737 MAX | Тель-Авив',
     description:
-      `Как устроен полёт в полноразмерной кабине Boeing 737 MAX (1:1) на ул. Гершона Шаца, 36 в Тель-Авиве: брифинг с командиром, более 24 000 аэропортов мира, ручное пилотирование и до ${F.maxGuests} гостей бесплатно.`,
+      `Как проходит полёт в кабине Boeing 737 MAX (1:1) на ул. Гершона Шаца, 36 в Тель-Авиве: брифинг с командиром, 24 000+ аэропортов и ${F.maxGuests} гостя бесплатно.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'о центре SimDream Тель-Авив',
@@ -94,9 +94,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   pro: {
-    title: 'Подготовка к отбору El Al, Arkia, Israir и Wizz Air | SimDream PRO',
+    title: 'Подготовка к отбору El Al и Wizz Air | SimDream PRO',
     description:
-      'Тренажёрная подготовка на Boeing 737 MAX (1:1, ул. Гершона Шаца, 36, Тель-Авив) к отборам El Al, Arkia, Israir, Wizz Air и европейских авиакомпаний. Программы 60, 90 и 120 PRO: Raw Data, отказ на V1, заходы ILS и QRH.',
+      'Подготовка на Boeing 737 MAX в Тель-Авиве к отборам El Al, Arkia, Israir и Wizz Air. Сеансы 60, 90 и 120 PRO: Raw Data, V1, заходы ILS и QRH.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'подготовка к отбору El Al Arkia Israir Wizz Air',
@@ -105,9 +105,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'Наземная подготовка FAA в Израиле — PPL, IFR и CPL | SimDream Тель-Авив',
+    title: 'Наземная подготовка FAA — PPL, IFR и CPL | SimDream',
     description:
-      `Курсы наземной подготовки FAA в Тель-Авиве, онлайн или в смешанном формате: PPL (${F.gsPplWeeks} нед., ${F.gsPplHours} ч, ${F.gsPplPrice}), IFR (${F.gsIfrWeeks} нед., ${F.gsIfrHours} ч, ${F.gsIfrPrice}) и CPL (${F.gsCplWeeks} нед., ${F.gsCplHours} ч, ${F.gsCplPrice}). Подробная программа и онлайн-запись.`,
+      `Теория FAA в Тель-Авиве, онлайн и гибридно: PPL (${F.gsPplWeeks} нед., ${F.gsPplHours} ч, ${F.gsPplPrice}), IFR (${F.gsIfrWeeks} нед., ${F.gsIfrHours} ч, ${F.gsIfrPrice}), CPL (${F.gsCplWeeks} нед., ${F.gsCplHours} ч, ${F.gsCplPrice}). Программа и запись.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'наземная школа FAA Израиль',
@@ -117,9 +117,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   fearOfFlying: {
-    title: 'Преодоление аэрофобии с командиром и опцией КПТ | SimDream Тель-Авив',
+    title: 'Преодоление аэрофобии с командиром и КПТ | SimDream',
     description:
-      `Индивидуальная встреча (${F.fofMin} мин, ${F.fofPrice}) в кабине Boeing 737 MAX (1:1) в Тель-Авиве для преодоления аэрофобии: авиационный разбор и постепенная экспозиция в вашем ритме (не медицинская услуга). По желанию — когнитивно-поведенческая терапия (КПТ) с лицензированным специалистом (доплата ${F.cbtAddonPrice}).`,
+      `Приватная встреча (${F.fofMin} мин, ${F.fofPrice}) в кабине Boeing 737 MAX в Тель-Авиве: авиационный разбор и экспозиция (не лечение). Опция КПТ-терапии (${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'аэрофобия Тель-Авив',
@@ -130,9 +130,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   workshops: {
-    title: 'Корпоративные тренинги CRM в кабине Boeing 737 MAX | SimDream Тель-Авив',
+    title: 'Корпоративные тренинги CRM в Boeing 737 | SimDream',
     description:
-      'Управленческие и командные тренинги Crew Resource Management (CRM) в кабине Boeing 737 MAX (1:1) в центре Тель-Авива: чёткая коммуникация, взвешенные решения под давлением и слаженность команды.',
+      'Тренинги Crew Resource Management (CRM) в кабине Boeing 737 MAX (1:1) в центре Тель-Авива: чёткая коммуникация, решения под давлением и команда.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'корпоратив в Тель-Авиве',
@@ -140,9 +140,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Подарок мужчине, партнёру и семье — полёт на Boeing 737 | SimDream',
+    title: 'Подарок мужчине, партнёру и семье — 737 MAX | SimDream',
     description:
-      `Незабываемый подарок мужчине, супругу, партнёру или всей семье — даже в последний момент, с мгновенной доставкой на email. Сертификаты на полёт в авиасимуляторе Boeing 737 MAX (${F.discovery30Price}–${F.grand120Price}, действуют 2 года) и подарочные карты (${F.giftCardMin}–${F.giftCardMax}, действуют 5 лет).`,
+      `Подарок мужчине, супругу, партнёру или семье с мгновенной доставкой на email. Сертификаты на симулятор (${F.discovery30Price}–${F.grand120Price}, 2 г.) и карты (${F.giftCardMin}–${F.giftCardMax}, 5 лет).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'подарок мужчине Тель-Авив',
@@ -152,9 +152,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   contact: {
-    title: 'SimDream в центре Тель-Авива — ул. Гершона Шаца, 36 | Авиасимулятор',
+    title: 'Контакты и адрес SimDream — ул. Гершона Шаца, 36',
     description:
-      `SimDream в районе Монтефиоре, в центре Тель-Авива (ул. Гершона Шаца, 36): 4 минуты пешком от станции трамвая «Йегудит» и 9 минут от ж/д станции «Ха-Шалом» (Азриэли). Открыты ежедневно ${F.hoursRange}, рядом парковка. Тел. ${F.phoneDisplay}, ${F.email}.`,
+      `SimDream в районе Монтефиоре, Тель-Авив (ул. Гершона Шаца, 36): 4 мин от трамвая «Йегудит», 9 мин от «Ха-Шалом». ${F.hoursRange}, тел. ${F.phoneDisplay}.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'авиасимулятор рядом Тель-Авив',
@@ -167,7 +167,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   rules: {
     title: 'Правила центра и условия бронирования | SimDream',
     description:
-      `Официальные правила ${F.legalNameEn} (рег. № ${F.regNumber}), ул. Гершона Шаца, 36, Тель-Авив: бронирование с ${F.bookingAge} лет, допуск за штурвал с ${F.minAge} лет (${F.adultRange} — со взрослым), прибытие за ${F.arriveEarlyMin} мин, бесплатный перенос за ${F.freeRescheduleHours} ч.`,
+      `Правила ${F.legalNameEn} (${F.regNumber}): бронь с ${F.bookingAge} лет, пилот с ${F.minAge} (${F.adultRange} со взрослым), явка за ${F.arriveEarlyMin} мин, перенос за ${F.freeRescheduleHours} ч.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'правила SimDream',
@@ -175,9 +175,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   privacy: {
-    title: 'Политика конфиденциальности и файлы cookie | SimDream',
+    title: 'Политика конфиденциальности и cookie | SimDream',
     description:
-      `Политика конфиденциальности ${F.legalNameEn} (рег. № ${F.regNumber}): бережная защита данных бронирования, безопасность платежей, использование файлов cookie и права пользователей по законодательству Израиля.`,
+      `Политика конфиденциальности ${F.legalNameEn} (${F.regNumber}): защита данных, безопасность платежей, cookie и права по законам Израиля.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'политика конфиденциальности SimDream',
@@ -186,7 +186,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   accessibility: {
     title: 'Заявление о доступности сайта и центра | SimDream',
     description:
-      `Заявление о доступности ${F.legalNameEn} (рег. № ${F.regNumber}): соответствие стандартам WCAG 2.1 AA и IS 5568, условия физического доступа в центр на ул. Гершона Шаца, 36 в Тель-Авиве, телефон ${F.phoneDisplay}.`,
+      `Доступность ${F.legalNameEn} (${F.regNumber}): WCAG 2.1 AA / IS 5568, доступ на ул. Гершона Шаца, 36, Тель-Авив, ${F.phoneDisplay}.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'доступность сайта SimDream',

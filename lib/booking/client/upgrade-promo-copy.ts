@@ -35,7 +35,7 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     maxUpgradesReached: '2 upgrades included in 120m Promo Pack — remove one to swap',
     includedInPromo: 'Included',
     promoUpgradedTitle: (minutes) => `Promotional Upgrade to ${minutes}m Session`,
-    grandOdysseyBanner: (percent) => `120m Grand Odyssey • ${percent}% OFF`,
+    grandOdysseyBanner: (percent) => `120m Grand Captain’s Odyssey • ${percent}% OFF`,
     promoBundledNote: (count, minutes) =>
       `${count} mission ${count === 1 ? 'upgrade' : 'upgrades'} bundled into a ${minutes}-minute session`,
     promoFooterBadge: (minutes, percent) =>

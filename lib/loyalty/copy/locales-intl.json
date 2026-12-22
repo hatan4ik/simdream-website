@@ -190,7 +190,7 @@
       },
       {
         "question": "How do I earn Flight Points on flights, Flight Tracks, and bonuses?",
-        "answer": "Every ₪1 spent on eligible full-price single flights and Flight Track plans earns 1 Flight Point: 30m (₪450) earns 450 pts, 60m (₪690) earns 690 pts, 90m (₪850) earns 850 pts, 5×60 Track (₪2,750) earns 2,750 pts, and 10×90 Track (₪5,950) earns 5,950 pts (up to 1.5× by Crew Rank or 2× within 90 days on single flights; flat 1× on Flight Tracks). You can also earn +50 pts on sign-up, +50 pts × 3 for social follows, and +150 to +600 birthday bonus points by rank. Discounted or coupon orders earn 0 pts."
+        "answer": "Every ₪1 spent on eligible full-price single flights and Flight Track plans earns 1 Flight Point: 30m (₪450) earns 450 pts, 60m (₪690) earns 690 pts, 90m (₪850) earns 850 pts, 5×60 Track (₪2,750) earns 2,750 pts, and 10×90 Track (₪5,950) earns 5,950 pts (up to 1.5× by Crew Rank or 2× within 90 days on single flights; flat 1× on Flight Tracks). You can also earn +50 pts on sign-up, +50 pts × 3 for social follows, and +150 to +600 birthday bonus points by rank. Discounted or promo-code orders earn 0 pts."
       },
       {
         "question": "Can I combine Flight Points with the Birthday discount or a Promo Code?",
@@ -215,7 +215,7 @@
     "heroTitle": "Клуб пилотов SimDream",
     "heroLead": "Простые и честные полётные баллы для тех, кто возвращается в кабину Boeing 737 MAX: 1 полётный балл за каждый ₪1 на разовых полётах и абонементах по полной цене — плюс бонусы за регистрацию, соцсети и день рождения. Ваши баллы никогда не сгорают.",
     "neverExpireBadge": "Полётные баллы не сгорают",
-    "neverExpireNote": "Ни баллы, ни ваучеры, ни подарочные карты не имеют срока давности.",
+    "neverExpireNote": "Ни баллы, ни ваучеры, ни подарочные карты не имеют срока действия.",
     "bookCta": "Забронировать полёт",
     "dashboardCta": "Личный кабинет пилота",
     "jumpEarn": "Начисление",

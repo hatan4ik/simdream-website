@@ -37,7 +37,7 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     headerKicker: 'SIMDREAM • BOEING 737 MAX • TEL AVIV',
     headingPrefix: 'Flight Gift Certificate —',
     headerSubline: '1:1 Boeing 737 MAX Cockpit · Active Airline Captain · Up to 2 Free Jumpseats',
-    passengerLabel: 'Passenger:',
+    passengerLabel: 'Pilot in Command:',
     giftFromLabel: 'Gift From:',
     codeBoxLabel: 'Gift Certificate Code (Scan QR or Enter at Checkout)',
     priceLockedLabel: 'Price-locked value:',

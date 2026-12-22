@@ -101,7 +101,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       buttonLabel: 'Explore CRM Workshops',
     },
     general_booking: {
-      badge: "Captain's Command",
+      badge: 'Captain’s Seat',
       title: 'Fly a full-scale Boeing 737 MAX simulator in Tel Aviv',
       description: 'A 60-minute hands-on session with an active airline captain beside you. Zero prior flight experience required.',
       buttonLabel: 'Book your flight',

@@ -430,6 +430,15 @@ describe('CBT window, Israel TZ/weekday, consent gate, .ics invite & Tier 1 UI g
     expect(fallbackIcs).toContain('SUMMARY:SimDream Boeing 737 MAX (60 min)\r\n');
     expect(fallbackIcs).toContain('UID:2026-12-20-1000@simdream.co.il\r\n');
 
+    const ruIcs = buildFlightBookingIcs({ date: '2026-12-20', startTime: '18:30', durationMinutes: 60, bookingReference: 'SD-737-2048', language: 'ru' });
+    expect(ruIcs).toContain('SUMMARY:SimDream Boeing 737 MAX (60 мин)\r\n');
+    expect(ruIcs).toContain('ул. Гершона Шаца\\, 36');
+    expect(ruIcs).toContain('Номер бронирования: SD-737-2048');
+    expect(ruIcs).toContain('Бесплатный перенос');
+    const ruNoRefIcs = buildFlightBookingIcs({ date: '2026-12-20', startTime: '18:30', durationMinutes: 90, title: 'Испытание командира', language: 'ru' });
+    expect(ruNoRefIcs).toContain('SUMMARY:SimDream 737 MAX — Испытание командира\r\n');
+    expect(ruNoRefIcs).not.toContain('Номер бронирования:');
+
     for (const lang of ALL_LANGUAGES) {
       expect(CALENDAR_ACTION_COPY[lang].addToCalendar).toContain('.ics');
       expect(CALENDAR_ACTION_COPY[lang].rescheduleOrCancel.length).toBeGreaterThan(4);

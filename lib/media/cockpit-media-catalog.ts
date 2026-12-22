@@ -94,7 +94,7 @@ export const ABOUT_SHOWCASE_MEDIA: readonly ApprovedCockpitMedia[] = [
     caption: {
       he: 'ליווי אישי של קברניט תעופה — ללא צורך בניסיון קודם',
       en: '1-on-1 airline captain mentorship — no prior experience needed',
-      ru: 'Личное сопровождение капитана авиакомпании — опыт не требуется',
+      ru: 'Личное сопровождение командира авиалайнера — опыт не требуется',
       fr: 'Accompagnement individuel par un commandant de bord — sans expérience requise',
       ar: 'إرشاد شخصي من قبطان طيران — لا حاجة لخبرة سابقة',
       es: 'Acompañamiento 1 a 1 con capitán de aerolínea — sin experiencia previa',
@@ -103,7 +103,7 @@ export const ABOUT_SHOWCASE_MEDIA: readonly ApprovedCockpitMedia[] = [
     alt: {
       he: 'טייס צעיר מחייך במושב הקברניט לצד מדריך קברניט במדים בתוך קוקפיט הבואינג 737 MAX בתל אביב',
       en: 'Smiling young guest in the Captain’s seat beside a uniformed airline captain inside the Tel Aviv Boeing 737 MAX cockpit',
-      ru: 'Улыбающийся юный гость в кресле командира рядом с инструктором-капитаном в форме в кабине Boeing 737 MAX',
+      ru: 'Улыбающийся юный гость в кресле командира рядом с командиром-инструктором в форме в кабине Boeing 737 MAX',
       fr: 'Jeune participant souriant au siège commandant aux côtés d’un instructeur en uniforme dans le cockpit Boeing 737 MAX',
       ar: 'ضيف شاب مبتسم في مقعد القبطان بجانب مدرب طيران بالزي الرسمي داخل قمرة بوينغ 737 MAX',
       es: 'Joven visitante sonriendo en el asiento del capitán junto a un instructor uniformado en la cabina Boeing 737 MAX',
@@ -121,7 +121,7 @@ export const FEAR_OF_FLYING_MEDIA: ApprovedCockpitMedia = {
   width: 1200,
   height: 900,
   aspect: 'video',
-  scenarioTag: 'B737 MAX • CALM 1-ON-1',
+  scenarioTag: 'B737 MAX · 1:1',
   caption: {
     he: 'סביבת קוקפיט מוארת ורגועה — בקצב שלכם ועם מדריך צמוד',
     en: 'Bright, calm flight deck — at your own pace with a dedicated pilot instructor',

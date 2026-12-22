@@ -67,6 +67,7 @@ function RatingRow({
       <span data-google-review-count className="shrink-0 whitespace-nowrap text-xs text-slate-400 min-[380px]:text-sm">
         <IntlText>{formattedCount}</IntlText>
         <span className="hidden sm:inline"> {resolveReviewNoun(language, snapshot.totalReviewsCount, nouns)}</span>
+        <span className="hidden md:inline"> · <bdi dir="ltr" translate="no">Google</bdi></span>
       </span>
     </>
   );

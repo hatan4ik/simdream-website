@@ -58,7 +58,7 @@
     "vouchersCta": "See gift options",
     "termsTitle": "The fine print",
     "terms": [
-      "One offer at a time: offers and promo codes do not combine. The birthday discount cannot be stacked with discount coupons, and does not apply to 30-minute Discovery flights, the 45-minute Daytime Special, flights paid with a Flight Track, or gift purchases.",
+      "One offer at a time: offers and promo codes do not combine. The birthday discount cannot be stacked with promo codes, and does not apply to 30-minute Discovery flights, the 45-minute Daytime Special, flights paid with a Flight Track, or gift purchases.",
       "Digital Gift Cards (stored ₪ balance) are a prepaid payment method, not a promotional discount — your birthday discount comes off first, and your Digital Gift Card covers the remaining balance. Specific-service Flight Gift Certificates (SDGC-*) already prepay the flight package itself, so the birthday discount is automatically paused when redeeming one.",
       "The date of birth is the Pilot in Command’s — the person who will fly. Entry to the simulator is from age {minAge}, and the pilot must have reached it by the flight date.",
       "The offer follows the flight date, not the booking date. Only flights inside your birthday window qualify, whenever you book them.",
@@ -85,7 +85,7 @@
     "steps": [
       {
         "title": "Укажите дату рождения",
-        "body": "В разделе «Данные командира (КВС)» при бронировании укажите дату рождения того, кто займёт кресло пилота."
+        "body": "В разделе «Данные пилота (КВС)» при бронировании укажите дату рождения того, кто займёт кресло пилота."
       },
       {
         "title": "Выберите дату полёта",

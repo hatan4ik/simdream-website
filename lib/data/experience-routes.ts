@@ -1206,7 +1206,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
     copy: {
       en: {
         title: 'Pacific Rim & Trade Winds',
-        tagline: 'Harbour bridges, volcanic coasts and the windiest runway in the Pacific.',
+        tagline: 'Harbor bridges, volcanic coasts and the windiest runway in the Pacific.',
         pilotNote:
           'Wellington is famous among crews for a reason: a short runway with the sea at both ends and a gusting southerly that never stops. Sydney’s 34L puts the Harbour Bridge and Opera House on your right, and Honolulu’s Reef Runway was built in the ocean.',
         airports: [
@@ -1696,7 +1696,7 @@ export const ADVENTURES: Adventure[] = [
         title: 'Полёт домой: ваш собственный аэропорт',
         where: 'Любой из 24 000 аэропортов мира',
         description:
-          'Где вы выросли? Где живут ваши родители? Назовите город — и мы загрузим реальный аэропорт, реальный рельеф и сегодняшнюю погоду. Сядьте там, где живёт ваша семья, пока она наблюдает с откидных кресел в кабине.',
+          'Где вы выросли? Где живут ваши родители? Назовите город — и мы загрузим реальный аэропорт, реальный рельеф и сегодняшнюю погоду. Сядьте там, где живёт ваша семья, пока она наблюдает с кресел наблюдателей в кабине.',
       },
       fr: {
         title: 'Rentrer chez soi : votre propre aéroport',

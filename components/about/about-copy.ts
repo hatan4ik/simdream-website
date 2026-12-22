@@ -111,7 +111,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     ageDesc:
       'Pilots aged 10–15 require an accompanying adult (18+). Online booking requires age 18+.',
     locTitle: 'Central Tel Aviv Location',
-    locVal: 'Gershon Shatz St 36, Tel Aviv-Yafo',
+    locVal: '36 Gershon Shatz St, Tel Aviv-Yafo',
     locDesc:
       '4-minute walk from Yehudit Light Rail Station (Red Line) & 9-minute walk from HaShalom Train Station.',
     socialTitle: 'Follow the Next Flight',

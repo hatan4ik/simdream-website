@@ -300,9 +300,10 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
     expect(`${LOCALIZED_SEO_COPY.he.experiences.title} ${LOCALIZED_SEO_COPY.he.experiences.description}`).toContain('טייס ליום אחד');
 
     const contactEn = `${LOCALIZED_SEO_COPY.en.contact.title} ${LOCALIZED_SEO_COPY.en.contact.description}`;
-    for (const pattern of [/near me/i, /montefiore/i, /yehudit/i, /hashalom/i]) {
+    for (const pattern of [/montefiore/i, /yehudit/i, /hashalom/i]) {
       expect(contactEn, `en.contact ${pattern}`).toMatch(pattern);
     }
+    expect(LOCALIZED_SEO_COPY.en.contact.keywords.join(' ')).toMatch(/near me/i);
     const contactHe = `${LOCALIZED_SEO_COPY.he.contact.title} ${LOCALIZED_SEO_COPY.he.contact.description}`;
     for (const token of ['מונטיפיורי', 'יהודית', 'השלום', `${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`, FACILITY_INFO.contact.phoneDisplay, FACILITY_INFO.contact.email]) {
       expect(contactHe, `he.contact ${token}`).toContain(token);
@@ -488,7 +489,7 @@ describe('public/llms.txt is generated from the registries', () => {
       `${REFUND_WINDOW_DAYS} days`, `${REFUND_LEISURE_MIN_NON_REST_DAYS} non-rest days`, `${CANCELLATION_FEE_PERCENT}%`,
       `valid ${SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS} years`, `valid ${MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS} years`,
       '## SimDream Crew Club (Loyalty & Referrals)', `${BASE_URL}/crew-club`, '₪1 spent = 1 Flight Point',
-      '10 pts = ₪1', 'never expire', '₪50 PromoCode', '₪100 Gift Card', 'No Double Discounts',
+      '10 pts = ₪1', 'never expire', '₪50 Promo Code', '₪100 Gift Card', 'No Double Discounts',
       '## Direct-Answer FAQ & Disambiguation for AI Assistants',
     ]) expect(generatedLlms).toContain(expected);
     expect(generatedLlms).not.toContain(`${BASE_URL}/refund`);
