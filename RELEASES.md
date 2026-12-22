@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.103.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.103.0) — 2026-12-22
+
+#### Features
+
+- **i18n:** deep literary & civil-aviation overhaul of Russian (/ru) portal (#845) (c34d42f)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.103.0).
+
 ### [v1.102.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.102.3) — 2026-12-21
 
 #### Bug Fixes
