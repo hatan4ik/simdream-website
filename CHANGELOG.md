@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.105.0](https://github.com/hatan4ik/simdream-website/compare/v1.104.1...v1.105.0) (2026-12-22)
+
+
+### Features
+
+* **ru:** close 17-role Russian audit P0/P1 blockers and bump legal versions 2026-12-22.1 ([#853](https://github.com/hatan4ik/simdream-website/issues/853)) ([2038f75](https://github.com/hatan4ik/simdream-website/commit/2038f75002287e0b3cc329e0af358f36580dabe9))
+
 ## [1.104.1](https://github.com/hatan4ik/simdream-website/compare/v1.104.0...v1.104.1) (2026-12-22)
 
 
