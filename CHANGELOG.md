@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.103.0](https://github.com/hatan4ik/simdream-website/compare/v1.102.3...v1.103.0) (2026-12-22)
+
+
+### Features
+
+* **i18n:** deep literary & civil-aviation overhaul of Russian (/ru) portal ([#845](https://github.com/hatan4ik/simdream-website/issues/845)) ([c34d42f](https://github.com/hatan4ik/simdream-website/commit/c34d42fae900a4fc70ead6df288b8b23a60408b6))
+
 ## [1.102.3](https://github.com/hatan4ik/simdream-website/compare/v1.102.2...v1.102.3) (2026-12-21)
 
 
