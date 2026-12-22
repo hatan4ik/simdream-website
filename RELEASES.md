@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.104.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.104.0) — 2026-12-22
+
+#### Features
+
+- **i18n:** align Russian Aerophobia section with EN/HE Когнитивно-поведенческая терапия (КПТ) (#847) (a112181)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.104.0).
+
 ### [v1.103.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.103.0) — 2026-12-22
 
 #### Features
