@@ -132,7 +132,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
     },
     'google-reviews': {
       tag: 'Опыт не нужен · {rating} ★ в Google',
-      headline: 'Ни разу не держали штурвал? {rating} ★ в Google (оценок: {reviewCount})',
+      headline: 'Ни разу не держали штурвал? {rating} ★ по {reviewCount} отзывам в Google',
       subline:
         'От взлёта до касания полосы рядом сидит действующий командир авиалайнера — в SimDream уверенно сажают самолёт даже с первого раза.',
       cta: 'Читать отзывы в Google',
@@ -153,7 +153,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
     },
     'crew-club-loyalty': {
       tag: 'Клуб пилотов SimDream',
-      headline: 'Летайте как свой в экипаже — полётные баллы не сгорают',
+      headline: 'Станьте своим в экипаже — полётные баллы не сгорают',
       subline:
         '₪1 = {pointsPerIls} полётный балл, двойные баллы ({currencyMultiplier}×) при возвращении за {currencyDays} дней и программа «Ведомый» (Wingman): {wingmanFriend} другу и карта на {wingmanReferrer} вам.',
       cta: 'Вступить в клуб',

@@ -72,7 +72,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
     myVouchersSubtitle: 'Разовые ваучеры и подарочные карты, закреплённые за вашим аккаунтом.',
     emptyVouchers: 'Ваучеров и карт пока нет — все выпущенные коды появятся здесь автоматически.',
     flightVoucherLabel: 'Ваучер на полёт', planVoucherLabel: 'Ваучер на абонемент', otherVoucherLabel: 'Ваучер',
-    statusActive: 'Активен', statusUsed: 'Использован', statusPending: 'Ожидает', statusArchived: 'В архиве',
+    statusActive: 'Действует', statusUsed: 'Использовано', statusPending: 'Ожидает', statusArchived: 'В архиве',
     shareWhatsappCta: 'WhatsApp', shareEmailCta: 'Email', copyCodeCta: 'Копировать', copiedCta: 'Скопировано',
     myGiftCardsTitle: 'Мои подарочные карты',
     balanceRemainingLabel: 'Остаток: {balance} из {initial}',

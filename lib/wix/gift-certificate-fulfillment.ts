@@ -38,6 +38,13 @@ const GIFT_CERT_LEDGER_QUERY_LIMIT = 100;
 const MAX_GIFT_CERT_QUANTITY_PER_LINE = 100;
 const EMAIL_CLAIM_RETRY_COOLDOWN_MS = 60_000;
 const VALID_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RU_GIFT_CERT_PACKAGE_TITLES: Readonly<Record<string, string>> = {
+  'pkg-discovery-30': 'Первый полёт (30 мин)',
+  'pkg-captain-60': 'Час за штурвалом (60 мин)',
+  'pkg-ultimate-90': 'Испытание командира (90 мин)',
+  'pkg-grand-120': 'Большой рейс (120 мин)',
+  'pkg-promo-45': 'Дневной полёт · Вс–Вт (45 мин)',
+};
 
 function shouldRetryExistingBoardingPassEmail(existingNotes: string, nowMs: number): boolean {
   if (parseLedgerNoteTag(existingNotes, 'emailSent') === '1') return false;
@@ -108,9 +115,9 @@ export async function fulfillGiftCertificateOrderPaid(
   );
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
 
-  const recipientName = meta?.recipientName || event.customerName || 'Captain';
+  const recipientName = meta?.recipientName || event.customerName || '';
   const recipientEmail = parseSafeEmail(meta?.recipientEmail);
-  const senderName = meta?.senderName || event.customerName || 'SimDream Guest';
+  const senderName = meta?.senderName || event.customerName || '';
   const senderEmail = parseSafeEmail(event.customerEmail) ?? parseSafeEmail(meta?.senderEmail);
   const targetEmail = recipientEmail || senderEmail;
   const isDirectToRecipient = Boolean(recipientEmail) && recipientEmail !== senderEmail;
@@ -128,7 +135,9 @@ export async function fulfillGiftCertificateOrderPaid(
     sendGiftCertificateBoardingPassEmails({
       code,
       packageId,
-      packageTitle: pkg.title,
+      packageTitle: meta?.language?.trim().toLowerCase() === 'ru'
+        ? (RU_GIFT_CERT_PACKAGE_TITLES[packageId] ?? pkg.title)
+        : pkg.title,
       durationMinutes: pkg.durationMinutes,
       amountIls: giftCertificateAmount(pkg),
       hidePrice: Boolean(meta?.hidePrice),

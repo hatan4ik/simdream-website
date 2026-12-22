@@ -13,6 +13,7 @@ import type { FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
+import { israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import type { SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import type { SlotAdjustment, UpgradePromoCopy } from '@/lib/booking/client';
@@ -136,7 +137,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
           <div className="flex justify-between items-center gap-2">
             <span className="text-slate-400">{expressCopy.runwayWindowLabel}</span>
             <bdi dir="ltr" className="text-sky-400 font-bold">
-              {selectedSlot ? `${selectedSlot.startTime} – ${effectiveEndTime || selectedSlot.endTime} IST` : '—'}
+              {selectedSlot ? `${selectedSlot.startTime} – ${effectiveEndTime || selectedSlot.endTime} ${israelTimeZoneLabel(selectedDate)}` : '—'}
             </bdi>
           </div>
 

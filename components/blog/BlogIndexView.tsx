@@ -19,12 +19,24 @@ interface BlogIndexViewProps {
   initialBlogCopy?: BlogCtaNamespaceCopy;
 }
 
+const BLOG_LOAD_ERROR_COPY: Record<Language, { message: string; retry: string }> = {
+  he: { message: 'לא הצלחנו לטעון את המאמרים בשפה שנבחרה. מוצגת הרשימה הקודמת.', retry: 'נסו שוב' },
+  en: { message: 'Could not load articles in the selected language. Showing the previous list.', retry: 'Try again' },
+  ru: { message: 'Не удалось загрузить статьи на выбранном языке. Показан предыдущий список.', retry: 'Повторить' },
+  fr: { message: 'Impossible de charger les articles dans la langue choisie. Liste précédente affichée.', retry: 'Réessayer' },
+  ar: { message: 'تعذر تحميل المقالات باللغة المختارة. يتم عرض القائمة السابقة.', retry: 'إعادة المحاولة' },
+  es: { message: 'No se pudieron cargar los artículos en el idioma elegido. Se muestra la lista anterior.', retry: 'Reintentar' },
+  de: { message: 'Artikel konnten in der gewählten Sprache nicht geladen werden. Vorherige Liste wird angezeigt.', retry: 'Erneut versuchen' },
+};
+
 export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }: BlogIndexViewProps) {
   const { language, languageResolved } = useLanguage();
   const [posts, setPosts] = useState<readonly BlogIndexPost[]>(initialPosts);
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoadingLanguage, setIsLoadingLanguage] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const urlHydratedRef = useRef(false);
 
   useEffect(() => {
@@ -70,11 +82,15 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
   // unless SSR already provided posts in the active language.
   useEffect(() => {
     if (!languageResolved) return;
-    if (loadedLanguageRef.current === lang) return;
+    if (loadedLanguageRef.current === lang) {
+      setLoadError(false);
+      return;
+    }
 
     const controller = new AbortController();
     let cancelled = false;
     setIsLoadingLanguage(true);
+    setLoadError(false);
 
     fetch(`/api/blog?language=${encodeURIComponent(lang)}`, { signal: controller.signal })
       .then((res) => {
@@ -90,7 +106,7 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
       })
       .catch((err: unknown) => {
         if (err instanceof Error && err.name === 'AbortError') return;
-        // Fallback remains with currently loaded posts
+        if (!cancelled) setLoadError(true);
       })
       .finally(() => {
         if (!cancelled) setIsLoadingLanguage(false);
@@ -100,7 +116,9 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
       cancelled = true;
       controller.abort();
     };
-  }, [lang, languageResolved]);
+  }, [lang, languageResolved, retryNonce]);
+
+  const errorCopy = BLOG_LOAD_ERROR_COPY[lang] ?? BLOG_LOAD_ERROR_COPY.en;
 
   const trimmedSearch = searchQuery.trim();
   const featuredPost = posts[0];
@@ -141,6 +159,21 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
 
       {/* Interactive Blog Catalog */}
       <div className="space-y-12">
+        {loadError && loadedLanguageRef.current !== lang ? (
+          <div
+            role="alert"
+            className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-slate-900/60 px-5 py-3.5 text-sm text-slate-200"
+          >
+            <span>{errorCopy.message}</span>
+            <button
+              type="button"
+              onClick={() => setRetryNonce((n) => n + 1)}
+              className="shrink-0 rounded-xl bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-bold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              {errorCopy.retry}
+            </button>
+          </div>
+        ) : null}
         {/* Featured Spotlight Article */}
       {showFeatured && featuredPost && (
         <section aria-label={copy.featuredBadge}>

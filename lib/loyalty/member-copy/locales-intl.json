@@ -69,7 +69,7 @@
         "captain": "Командир",
         "fleet_captain": "Командир флота"
       },
-      "nextRankProgress": "До следующего звания: {flights} полётов или {spend}",
+      "nextRankProgress": "До следующего звания: полёты {flights} или {spend}",
       "topRankBadge": "Высшее звание экипажа",
       "currencyLabel": "Ускоритель 2× (90 дней)",
       "currencyActive": "Двойные баллы (2×) действуют до {date}",

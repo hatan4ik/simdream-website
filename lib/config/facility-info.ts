@@ -166,7 +166,7 @@ export function formatFacilityStatusSubline(liveStatus: LiveFacilityStatus, lang
     case 'he':
       return liveStatus.statusSublineHe;
     case 'ru':
-      return `В Тель-Авиве ${liveStatus.israelTimeFormatted} · онлайн-запись круглосуточно`;
+      return `В Тель-Авиве ${liveStatus.israelTimeFormatted} (${tz}) · онлайн-запись круглосуточно`;
     case 'fr':
       return `Heure de Tel-Aviv : ${liveStatus.israelTimeFormatted} ${tz} • Réservation en ligne 24/7`;
     case 'ar':

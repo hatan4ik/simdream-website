@@ -16,6 +16,16 @@ import { WhatsAppAction } from './WhatsAppAction';
 
 const GOOGLE_REVIEW_POLICY_URL = 'https://support.google.com/contributionpolicy/answer/7400114';
 
+const LOAD_MORE_FAILED_HINT: Record<Language, string> = {
+  he: 'לא ניתן לטעון כרגע ביקורות נוספות — נסו ללחוץ שוב.',
+  en: 'Could not load more reviews right now — tap to try again.',
+  ru: 'Не удалось загрузить ещё отзывы — нажмите, чтобы повторить.',
+  fr: 'Impossible de charger plus d’avis pour le moment — appuyez pour réessayer.',
+  ar: 'تعذر تحميل المزيد من المراجعات الآن — اضغط لإعادة المحاولة.',
+  es: 'No se pudieron cargar más reseñas ahora — pulsa para reintentar.',
+  de: 'Weitere Bewertungen konnten gerade nicht geladen werden — zum Wiederholen antippen.',
+};
+
 const numberFormatCache = new Map<Language, Intl.NumberFormat>();
 
 function formatReviewCount(language: Language, count: number): string {
@@ -237,7 +247,7 @@ export function LiveMetarBar() {
                             <span className="shrink-0 text-xs text-slate-400">{fillTemplate(copy.review, { current: index + 1, total: dropdownReviews.length })}</span>
                           </div>
                           <blockquote className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-slate-200" lang={shown.language} dir={reviewDirection(shown.language)}>
-                            “{shown.text}”
+                            {language === 'ru' ? `«${shown.text}»` : `“${shown.text}”`}
                           </blockquote>
                           <footer className="mt-2.5 border-t border-slate-800 pt-2.5">
                             <ReviewMeta
@@ -256,7 +266,12 @@ export function LiveMetarBar() {
                 </ol>
 
                 {snapshot.hasMore ? (
-                  <div ref={loadMoreSentinelRef} className="mt-3 flex justify-center">
+                  <div ref={loadMoreSentinelRef} className="mt-3 flex flex-col items-center gap-1.5">
+                    {loadMoreFailed ? (
+                      <p role="status" className="text-xs text-amber-300 text-center">
+                        {LOAD_MORE_FAILED_HINT[language] ?? LOAD_MORE_FAILED_HINT.en}
+                      </p>
+                    ) : null}
                     <button
                       type="button"
                       data-google-reviews-load-more

@@ -79,7 +79,7 @@ describe('navigation model: structure', () => {
       .filter((href) => href !== '/about');
     expect([...flyoutHrefs].sort()).toEqual(links.map((link) => link.href).sort());
     expect(groups.find((group) => group.id === 'visit')?.items.some((item) => item.href === '/about')).toBe(true);
-    expect(about.map((link) => link.href)).toEqual(['/about', '/contact', '/rules', '/privacy-policy']);
+    expect(about.map((link) => link.href)).toEqual(['/about', '/rules', '/privacy-policy']);
   });
 
   it('opens each social channel in a new tab with its own icon', () => {

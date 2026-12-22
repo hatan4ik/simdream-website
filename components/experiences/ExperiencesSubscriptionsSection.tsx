@@ -60,7 +60,10 @@ export function ExperiencesSubscriptionsSection({
   const subscriptionCopy = passesNamespaceCopy.section;
   const cardPageCopy = {
     minutesLabel: minutesTimeLabel,
-    totalMinutesLabel: subscriptionCopy.totalFlightTimeLabel,
+    totalMinutesLabel:
+      language === 'ru' && !subscriptionCopy.totalFlightTimeLabel.startsWith(minutesTimeLabel)
+        ? `${minutesTimeLabel} · ${subscriptionCopy.totalFlightTimeLabel}`
+        : subscriptionCopy.totalFlightTimeLabel,
   };
   const subscriptionPasses = CONSUMER_SUBSCRIPTION_PASSES_META.map((sourcePass) => ({
     sourcePass,

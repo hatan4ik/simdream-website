@@ -5,6 +5,7 @@ import type { FlightAddon, FlightSlot, MissionManifestCalculation } from '@/type
 import { Badge } from '@/components/ui/Badge';
 import { formatBookingTemplate } from '@/lib/booking/client';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
+import { israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -105,7 +106,7 @@ export function OrderSummary({
         <div className="flex justify-between">
           <span className="text-slate-400">{t.bookingSuccess.time}:</span>
           <span className="font-semibold tabular-nums text-sky-400" dir="ltr">
-            {selectedSlot?.startTime} - {effectiveEndTime || selectedSlot?.endTime} ({stepCopy.minutesShort(totalDurationMinutes)} • IST)
+            {selectedSlot?.startTime} - {effectiveEndTime || selectedSlot?.endTime} ({stepCopy.minutesShort(totalDurationMinutes)} • {israelTimeZoneLabel(selectedDate)})
           </span>
         </div>
         <div className="flex justify-between">

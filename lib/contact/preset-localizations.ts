@@ -7,6 +7,7 @@ interface PresetTranslation {
   label: string;
   transit: string;
   driving: string;
+  walking?: string;
 }
 
 type PresetSecondaryLocale = 'ru' | 'fr' | 'ar' | 'es' | 'de';
@@ -54,6 +55,8 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
       label: 'Ж/д станция Тель-Авив «Ха-Шалом»',
       transit:
         'Выход со станции «Ха-Шалом» (Азриэли) на запад к шоссе Менахема Бегина → 8–10 минут пешком на юг через ул. Ицхака Саде до ул. Гершона Шаца, 36. Либо пройдите к станции «Шауль ха-Мелех» и проедьте 1 остановку на трамвае Красной линии до «Йегудит».',
+      walking:
+        'Выход со станции «Ха-Шалом» (Азриэли) на запад к шоссе Менахема Бегина → 8–10 минут пешком на юг через ул. Ицхака Саде до ул. Гершона Шаца, 36.',
       driving:
         'От развязки Азриэли двигайтесь на юг по шоссе Менахема Бегина, поверните налево на ул. Ицхака Саде и сверните на ул. Гершона Шаца (дом 36).',
     },
@@ -61,6 +64,8 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
       label: 'Train — Gare Tel Aviv HaShalom',
       transit:
         'Sortez de la gare HaShalom (Azrieli) vers Derech Begin → 8–10 min à pied vers le sud par Yitzhak Sadeh (ou 1 arrêt en Tramway Ligne Rouge jusqu’à Yehudit) → 36 rue Gershon Shatz.',
+      walking:
+        'Sortez de la gare HaShalom (Azrieli) vers Derech Begin → 8–10 min à pied vers le sud par Yitzhak Sadeh → 36 rue Gershon Shatz.',
       driving:
         'Depuis Azrieli, prenez vers le sud sur Derech Menachem Begin → tournez à gauche rue Yitzhak Sadeh → entrez rue Gershon Shatz 36.',
     },
@@ -68,6 +73,8 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
       label: 'القطار — محطة تل أبيب هشالوم',
       transit:
         'اخرج من محطة قطار هشالوم (عزرائيلي) غرباً نحو طريق بيغن ← مشي 8–10 دقائق جنوباً عبر يتسحاق سديه (أو محطة واحدة بالقطار الخفيف إلى يهوديت) ← الوصول إلى شارع غيرشون شاتس 36.',
+      walking:
+        'اخرج من محطة قطار هشالوم (عزرائيلي) غرباً نحو طريق بيغن ← مشي 8–10 دقائق جنوباً عبر يتسحاق سديه ← الوصول إلى شارع غيرشون شاتس 36.',
       driving:
         'من مفرق عزرائيلي اتجه جنوباً على طريق مناحيم بيغن ← انعطف يساراً إلى شارع يتسحاق سديه ← ادخل شارع غيرشون شاتس 36.',
     },
@@ -75,6 +82,8 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
       label: 'Tren — Estación Tel Aviv HaShalom',
       transit:
         'Sal de la estación HaShalom (Azrieli) hacia Derech Begin → 8–10 min a pie hacia el sur por Yitzhak Sadeh (o 1 parada en la Línea Roja hasta Yehudit) → Gershon Shatz 36.',
+      walking:
+        'Sal de la estación HaShalom (Azrieli) hacia Derech Begin → 8–10 min a pie hacia el sur por Yitzhak Sadeh → Gershon Shatz 36.',
       driving:
         'Desde el enlace de Azrieli dirígete al sur por Derech Menachem Begin → gira a la izquierda en Yitzhak Sadeh → entra en Gershon Shatz 36.',
     },
@@ -82,6 +91,8 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
       label: 'Bahn — Bahnhof Tel Aviv HaShalom',
       transit:
         'Verlassen Sie den Bahnhof HaShalom (Azrieli) Richtung Derech Begin → 8–10 Gehminuten nach Süden über Yitzhak Sadeh (oder 1 Station mit der Roten Linie bis Yehudit) → Gershon Shatz 36.',
+      walking:
+        'Verlassen Sie den Bahnhof HaShalom (Azrieli) Richtung Derech Begin → 8–10 Gehminuten nach Süden über Yitzhak Sadeh → Gershon Shatz 36.',
       driving:
         'Von Azrieli nach Süden auf der Derech Menachem Begin → links in die Yitzhak Sadeh → weiter in die Gershon Shatz 36.',
     },
@@ -208,17 +219,30 @@ export function getPresetLabel(preset: RouteOriginPreset, lang: SupportedLanguag
   return preset.labelEn;
 }
 
+const HASHALOM_WALKING_CORE: Record<'en' | 'he', string> = {
+  en: 'Exit HaShalom Train Station (Azrieli) west toward Begin Rd → Walk 8–10 minutes south via Derech Menachem Begin & Yitzhak Sadeh St → Arrive at 36 Gershon Shatz St.',
+  he: 'צאו מתחנת רכבת השלום (עזריאלי) מערבה לכיוון דרך בגין ← הליכה נוחה של 8–10 דקות דרומה דרך יצחק שדה ← הגעה לגרשון ש"ץ 36.',
+};
+
 export function getPresetSteps(
   preset: RouteOriginPreset,
   lang: SupportedLanguage,
   mode: ContactTravelMode
 ): string {
   if (lang === 'he') {
-    return mode === 'driving' ? preset.drivingStepsHe : preset.transitStepsHe;
+    if (mode === 'driving') return preset.drivingStepsHe;
+    if (mode === 'walking' && preset.id === 'hashalom-train') return HASHALOM_WALKING_CORE.he;
+    return preset.transitStepsHe;
   }
   if (lang !== 'en') {
     const localized = PRESET_LOCALIZATIONS[preset.id]?.[lang];
-    if (localized) return mode === 'driving' ? localized.driving : localized.transit;
+    if (localized) {
+      if (mode === 'driving') return localized.driving;
+      if (mode === 'walking' && localized.walking) return localized.walking;
+      return localized.transit;
+    }
   }
-  return mode === 'driving' ? preset.drivingStepsEn : preset.transitStepsEn;
+  if (mode === 'driving') return preset.drivingStepsEn;
+  if (mode === 'walking' && preset.id === 'hashalom-train') return HASHALOM_WALKING_CORE.en;
+  return preset.transitStepsEn;
 }

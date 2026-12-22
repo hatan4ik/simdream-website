@@ -16,7 +16,8 @@ interface CbtOptionsSectionProps {
 
 export function CbtOptionsSection({ copy }: CbtOptionsSectionProps) {
   const localHref = useLocalizedInternalHref();
-  const contactHref = localHref('/contact');
+  const byotContactHref = localHref('/contact?subject=aerophobia-byot');
+  const trackContactHref = localHref('/contact?subject=aerophobia-track');
 
   return (
     <section id="cbt-options" className="space-y-8 scroll-mt-24">
@@ -66,7 +67,7 @@ export function CbtOptionsSection({ copy }: CbtOptionsSectionProps) {
                 <span>{copy.byotWhatsappCta}</span>
               </a>
               <Link
-                href={contactHref}
+                href={byotContactHref}
                 data-ui-control="button"
                 data-button-variant="ghost"
                 className={buttonClassName('ghost', 'md')}
@@ -125,7 +126,7 @@ export function CbtOptionsSection({ copy }: CbtOptionsSectionProps) {
                 <span>{copy.trackWhatsappCta}</span>
               </a>
               <Link
-                href={contactHref}
+                href={trackContactHref}
                 data-ui-control="button"
                 data-button-variant="ghost"
                 className={buttonClassName('ghost', 'md')}

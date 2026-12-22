@@ -93,7 +93,7 @@ export function buildFlightBookingIcs(
         input.bookingReference?.trim() ? `Номер бронирования: ${input.bookingReference.trim()}` : null,
         `Приходите за ${FACILITY_INFO.requirements.arriveEarlyMinutes} мин до вылета (опоздание более чем на ${FACILITY_INFO.requirements.lateThresholdMinutes} мин может сократить полёт без возврата оплаты).`,
         `Бесплатный перенос не позднее чем за ${FREE_RESCHEDULE_NOTICE_HOURS} ч до вылета.`,
-        `Телефон: ${FACILITY_INFO.contact.phoneDisplay} | ${FACILITY_INFO.contact.email}`,
+        `Телефон: ${FACILITY_INFO.contact.phoneInternational} (${FACILITY_INFO.contact.phoneDisplay}) | ${FACILITY_INFO.contact.email}`,
         `Waze: ${FACILITY_INFO.wazeNavigationUrl}`,
       ]
     : [
@@ -114,7 +114,9 @@ export function buildFlightBookingIcs(
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//SimDream Israel//Boeing 737 MAX Simulator//EN',
+    isRu
+      ? 'PRODID:-//SimDream Israel//Flight Booking//RU'
+      : 'PRODID:-//SimDream Israel//Boeing 737 MAX Simulator//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',

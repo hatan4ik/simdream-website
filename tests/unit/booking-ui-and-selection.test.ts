@@ -327,11 +327,11 @@ describe('useBookingSelection ?package= sync on language switch', () => {
     expect(v.wixCheckoutCodeKind).toBe('coupon');
     expect(v.voucherError).toBe(translations.en.booking.wixCouponVerifyFailed);
 
-    // 2. Wrong-package `not-eligible` appends certificate duration `(90m)`
+    // 2. Wrong-package `not-eligible` appends localized certificate duration `(90 min)`
     vi.spyOn(bookingClient, 'applyCouponToDraft').mockResolvedValueOnce({ kind: 'not-eligible', draft: draftObj });
     await v.verifyVoucher('SDGC-90-WRONGPKG');
     v = renderVoucher();
-    expect(v.voucherError).toBe(`${translations.en.booking.wixCouponNotEligible} (90m)`);
+    expect(v.voucherError).toBe(`${translations.en.booking.wixCouponNotEligible} (90 ${translations.en.booking.minutesShort})`);
 
     // 3. `couponBlockedByOffer` blocks stacking SDGC-* with Birthday OR Loyalty without calling ensureDraft
     for (const offerFlags of [{ birthdayDiscountApplied: true }, { loyaltyDiscountApplied: true }]) {

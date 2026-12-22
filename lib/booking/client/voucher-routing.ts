@@ -27,13 +27,18 @@ export function resolveEffectiveCodeKind(code: string, selectedKind: WixCheckout
 export function resolveCouponNotEligibleResult(
   code: string,
   activePackageId: string | undefined,
-  notEligibleMessage: string
+  notEligibleMessage: string,
+  minutesShort = 'm'
 ): { mismatchPackageId: string | null; errorMessage: string } {
   const certDuration = parseGiftCertificateCodeDuration(code);
   const targetPackageId = certDuration ? giftCertificatePackageIdForDuration(certDuration) : null;
+  const trimmedUnit = minutesShort.trim();
+  const durationSuffix = !trimmedUnit || trimmedUnit === 'm'
+    ? `${certDuration}m`
+    : `${certDuration} ${trimmedUnit}`;
   return {
     mismatchPackageId: targetPackageId && targetPackageId !== activePackageId ? targetPackageId : null,
-    errorMessage: certDuration ? `${notEligibleMessage} (${certDuration}m)` : notEligibleMessage,
+    errorMessage: certDuration ? `${notEligibleMessage} (${durationSuffix})` : notEligibleMessage,
   };
 }
 

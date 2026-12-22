@@ -280,7 +280,7 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
           </div>
 
           {/* Direct Dispatch Contact Form */}
-          <DispatchInquiryForm />
+          <DispatchInquiryForm initialLanguage={initialLanguage} initialCopy={initialCopy} />
         </div>
       </div>
     </div>

@@ -139,7 +139,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     '',
     `${copy.passengerLabel} ${recipientName}`,
     `${copy.giftFromLabel} ${senderName}`,
-    ...(input.personalMessage?.trim() ? ['', `"${input.personalMessage.trim()}"`] : []),
+    ...(input.personalMessage?.trim() ? ['', isRu ? `«${input.personalMessage.trim()}»` : `"${input.personalMessage.trim()}"`] : []),
     '',
     `${copy.receiptCodeLabel} ${code}`,
     `${input.packageTitle} (${input.durationMinutes} ${durationUnit})`,
@@ -163,7 +163,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     '<div style="border:1px solid #cbd5e1;border-top:none;border-radius:0 0 14px 14px;padding:24px;background:#ffffff">',
     `<p style="margin:0 0 8px"><strong>${escapeHtml(copy.passengerLabel)}</strong> ${safeRecipient}<br/><strong>${escapeHtml(copy.giftFromLabel)}</strong> ${safeSender}</p>`,
     ...(safeMessage
-      ? [`<blockquote style="margin:14px 0;padding:12px 16px;background:#f8fafc;${quoteBorderSide}:3px solid #0284c7;color:#334155;font-style:normal">“${safeMessage}”</blockquote>`]
+      ? [`<blockquote style="margin:14px 0;padding:12px 16px;background:#f8fafc;${quoteBorderSide}:3px solid #0284c7;color:#334155;font-style:normal">${isRu ? `«${safeMessage}»` : `“${safeMessage}”`}</blockquote>`]
       : []),
     '<div style="margin:20px 0;padding:18px 20px;background:#f0f9ff;border:1px solid #7dd3fc;border-radius:10px;text-align:center">',
     `<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#0369a1;font-weight:700;margin-bottom:6px">${escapeHtml(copy.codeBoxLabel)}</div>`,
@@ -210,7 +210,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     const receiptText = [
       copy.receiptHi(senderName),
       '',
-      `${copy.receiptSentPrefix} ${recipientName} (${input.packageTitle}).`,
+      `${copy.receiptSentPrefix} ${recipientName} (${copy.receiptSentMid} ${input.packageTitle}).`,
       `${copy.receiptCodeLabel} ${code}`,
       `${copy.receiptValidLabel} ${expiryLabel}`,
       `${copy.orderRefLabel} ${input.orderNumber?.trim() || input.orderId.trim()}`,

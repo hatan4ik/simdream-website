@@ -311,7 +311,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     whyPillars: [
       {
         title: 'Ручное пилотирование по приборам (Raw Data: FD OFF, A/T OFF)',
-        desc: 'На проверке оценивают умение вести 70-тонный лайнер руками без директоров и автомата тяги. Отрабатываем таблицы тангажа и тяги (Pitch & Thrust) Boeing 737, глубокие виражи с креном 45° и выдерживание ILS в строгих допусках авиакомпании.',
+        desc: 'На проверке оценивают умение вести реактивный лайнер Boeing 737 MAX руками без директоров и автомата тяги. Отрабатываем таблицы тангажа и тяги (Pitch & Thrust) Boeing 737, глубокие виражи с креном 45° и выдерживание ILS в строгих допусках авиакомпании.',
       },
       {
         title: 'Отказ двигателя на V1 (V1 Cut) и работа по QRH',
@@ -390,9 +390,9 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDesc:
       'Одна тренировка показывает, где вы находитесь сейчас. Три или пять сессий PRO — с разовой оплатой и свободным выбором дат — позволяют вместе с действующим командиром закрыть слабые места до того, как их заметит экзаменатор. Тот же рабочий формат без отвлечений, но дешевле за каждую сессию.',
     proTracksSessionsLabel: 'сессий PRO',
-    proTracksStandardValueLabel: 'стоимость разовых сессий',
+    proTracksStandardValueLabel: 'по базовой ставке 60 PRO',
     proTracksSavingsLabel: 'ваша экономия',
-    proTracksPerSessionLabel: 'за сессию',
+    proTracksPerSessionLabel: 'сессию',
     proTracksFlexibility: 'одна оплата · свободный выбор дат · ничего лишнего',
     proTracksCta: 'Выбрать эту серию PRO',
     proTracksRedirecting: 'Переход к оплате...',

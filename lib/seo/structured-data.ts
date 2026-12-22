@@ -5,6 +5,11 @@ import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { SimulatorPackage } from '@/types';
 import { siteUrl } from './site-routes';
+import {
+  buildRuAmenities,
+  LOCAL_BUSINESS_NAME_RU,
+  localizePackageOfferRu,
+} from './page-structured-data-ru';
 import { MULTILINGUAL_ALTERNATE_NAMES, STRUCTURED_DATA_COPY } from './structured-data-copy';
 
 /**
@@ -79,10 +84,11 @@ function packageOffer(
   baseUrl: string = FACILITY_INFO.primaryDomain,
   language: Language = 'he'
 ): OfferSchema {
+  const localized = language === 'ru' ? localizePackageOfferRu(pkg) : { name: pkg.title, description: pkg.shortDesc };
   return {
     '@type': 'Offer',
-    name: pkg.title,
-    description: pkg.shortDesc,
+    name: localized.name,
+    description: localized.description,
     price: String(pkg.priceIls),
     priceCurrency: 'ILS',
     availability: 'https://schema.org/InStock',
@@ -140,7 +146,7 @@ export function buildSiteStructuredData(
       {
         '@type': ['LocalBusiness', 'SportsActivityLocation', 'EntertainmentBusiness', 'TouristAttraction'],
         '@id': `${baseUrl}/#localbusiness`,
-        name: LOCAL_BUSINESS_NAME,
+        name: language === 'ru' ? LOCAL_BUSINESS_NAME_RU : LOCAL_BUSINESS_NAME,
         alternateName: [...MULTILINGUAL_ALTERNATE_NAMES],
         legalName: FACILITY_INFO.legalNameEn,
         taxID: FACILITY_INFO.companyRegistrationNumber,
@@ -167,7 +173,7 @@ export function buildSiteStructuredData(
         ],
         knowsAbout: [...TOPICAL_AUTHORITY_TOPICS],
         priceRange: packagePriceRange(),
-        currenciesAccepted: 'ILS, USD, EUR',
+        currenciesAccepted: 'ILS',
         paymentAccepted: 'Credit Card, Apple Pay, Google Pay, Bit, Gift Card',
         knowsLanguage: languageTags,
         areaServed: [
@@ -190,28 +196,37 @@ export function buildSiteStructuredData(
             closes: schemaClosingTime(hours.daily.close),
           },
         ],
-        amenityFeature: [
-          {
-            '@type': 'LocationFeatureSpecification',
-            name: `Minimum Pilot Age ${requirements.minimumAgeYears}+ (Ages ${requirements.adultSupervisionAgeRange} with Adult Supervision)`,
-            value: true,
-          },
-          {
-            '@type': 'LocationFeatureSpecification',
-            name: `Free Cockpit Jumpseat Observers (Up to ${requirements.maxJumpseatGuests} Guests)`,
-            value: true,
-          },
-          {
-            '@type': 'LocationFeatureSpecification',
-            name: `${walkingMinutesFrom('yehudit-lrt')} Minutes Walk from Yehudit Light Rail Station (Red Line)`,
-            value: true,
-          },
-          {
-            '@type': 'LocationFeatureSpecification',
-            name: `${walkingMinutesFrom('hashalom-train')} Minutes Walk from Tel Aviv HaShalom Train Station`,
-            value: true,
-          },
-        ],
+        amenityFeature:
+          language === 'ru'
+            ? buildRuAmenities({
+                minAge: requirements.minimumAgeYears,
+                adultRange: requirements.adultSupervisionAgeRange,
+                maxGuests: requirements.maxJumpseatGuests,
+                yehuditMin: walkingMinutesFrom('yehudit-lrt'),
+                hashalomMin: walkingMinutesFrom('hashalom-train'),
+              })
+            : [
+                {
+                  '@type': 'LocationFeatureSpecification',
+                  name: `Minimum Pilot Age ${requirements.minimumAgeYears}+ (Ages ${requirements.adultSupervisionAgeRange} with Adult Supervision)`,
+                  value: true,
+                },
+                {
+                  '@type': 'LocationFeatureSpecification',
+                  name: `Free Cockpit Jumpseat Observers (Up to ${requirements.maxJumpseatGuests} Guests)`,
+                  value: true,
+                },
+                {
+                  '@type': 'LocationFeatureSpecification',
+                  name: `${walkingMinutesFrom('yehudit-lrt')} Minutes Walk from Yehudit Light Rail Station (Red Line)`,
+                  value: true,
+                },
+                {
+                  '@type': 'LocationFeatureSpecification',
+                  name: `${walkingMinutesFrom('hashalom-train')} Minutes Walk from Tel Aviv HaShalom Train Station`,
+                  value: true,
+                },
+              ],
         hasOfferCatalog: [
           {
             '@type': 'OfferCatalog',

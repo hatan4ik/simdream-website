@@ -5,7 +5,7 @@ const COMMON_RU_KEYWORDS = [
   'Сим Дрим Израиль',
   'авиасимулятор Boeing 737 MAX Тель-Авив',
   'симулятор полёта Израиль',
-  'Гершон Шац 36 Тель-Авив',
+  'ул. Гершона Шаца, 36, Тель-Авив',
 ];
 
 export const SEO_COPY_RU: LocaleSeoDictionary = {
@@ -43,7 +43,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'Абонементы на 5 и 10 полётов Boeing 737 | SimDream',
+    title: 'Абонементы на 5 и 10 полётов Boeing 737 MAX | SimDream',
     description:
       '5 или 10 сеансов на Boeing 737 MAX с командиром в Тель-Авиве. Разовая оплата, гибкий график и экономия 20–30% по сравнению с разовыми полётами.',
     keywords: [
@@ -53,7 +53,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'Акции и скидки на полёты Boeing 737 | SimDream',
+    title: 'Акции и скидки на полёты Boeing 737 MAX | SimDream',
     description:
       `Акции на авиасимулятор в Тель-Авиве: дневной ${F.promo45Min} мин за ${F.promo45Price}, до ${F.birthdayMaxPercent}% на день рождения (${F.birthday60Percent}% на 60 мин), абонементы −20–30% и подарочные карты.`,
     keywords: [
@@ -63,7 +63,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   crewClub: {
-    title: 'Клуб пилотов SimDream — баллы и бонусы | Тель-Авив',
+    title: 'Клуб пилотов SimDream — баллы, звания и бонусы | Тель-Авив',
     description:
       'Клуб пилотов SimDream в Тель-Авиве: несгораемые баллы (₪1 = 1 балл, 10 = ₪1), 4 звания, бонус 2× за 90 дней, другу код ₪50, вам карта ₪100.',
     keywords: [
@@ -119,7 +119,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'Преодоление аэрофобии с командиром и КПТ | SimDream',
     description:
-      `Приватная встреча (${F.fofMin} мин, ${F.fofPrice}) в кабине Boeing 737 MAX в Тель-Авиве: авиационный разбор и экспозиция (не лечение). Опция КПТ-терапии (${F.cbtAddonPrice}).`,
+      `Индивидуальная встреча (${F.fofMin} мин, ${F.fofPrice}) в Boeing 737 MAX в Тель-Авиве: разбор с командиром и экспозиция (не лечение). Опция специалиста по КПТ (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'аэрофобия Тель-Авив',
@@ -130,7 +130,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   workshops: {
-    title: 'Корпоративные тренинги CRM в Boeing 737 | SimDream',
+    title: 'Корпоративные тренинги CRM в Boeing 737 MAX | SimDream',
     description:
       'Тренинги Crew Resource Management (CRM) в кабине Boeing 737 MAX (1:1) в центре Тель-Авива: чёткая коммуникация, решения под давлением и команда.',
     keywords: [
@@ -140,7 +140,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Подарок мужчине, партнёру и семье — 737 MAX | SimDream',
+    title: 'Подарочный сертификат на Boeing 737 MAX | SimDream',
     description:
       `Подарок мужчине, супругу, партнёру или семье с мгновенной доставкой на email. Сертификаты на симулятор (${F.discovery30Price}–${F.grand120Price}, 2 г.) и карты (${F.giftCardMin}–${F.giftCardMax}, 5 лет).`,
     keywords: [

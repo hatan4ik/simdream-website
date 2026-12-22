@@ -603,7 +603,7 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       await expect(renderVoucher().applyGiftCertificateForCheckout(baseDraft, 'SDGC-90-WRONGDUR')).resolves.toBeNull();
       const afterMismatch = renderVoucher();
       expect(afterMismatch.mismatchPackageId).toBe('pkg-ultimate-90');
-      expect(afterMismatch.voucherError).toContain('90m');
+      expect(afterMismatch.voucherError).toContain('90 min');
 
       // 4. Thrown error propagates cleanly from applyGiftCertificateForCheckout
       applyCouponMock.mockRejectedValueOnce(new Error('Wix coupon service 503'));

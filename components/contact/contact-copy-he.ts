@@ -16,9 +16,6 @@ export const CONTACT_COPY_HE: ContactCopy = {
   calcTitle: 'מחשבון מסלול הגעה דינמי (Google Maps)',
   calcSubtitle:
     'בחרו נקודת מוצא או הקלידו כתובת לחישוב מסלול הגעה דינמי אל רחוב גרשון ש"ץ 36, תל אביב:',
-  gpsLocating: 'מאתר מיקום...',
-  gpsReady: '✓ מיקום GPS פעיל',
-  gpsUse: 'השתמש במיקום הנוכחי שלי',
   choosePreset: '1. בחרו נקודת מוצא מהירה או הקלידו כתובת:',
   customSrOnly: 'כתובת מוצא מותאמת אישית',
   customPlaceholder: 'או הקלידו עיר / כתובת מוצא לחישוב מסלול ב-Google Maps...',
@@ -29,4 +26,15 @@ export const CONTACT_COPY_HE: ContactCopy = {
   },
   destinationLabel: 'יעד:',
   launchMaps: 'פתח מסלול ניווט חי ב-Google Maps ↗',
+  shabbatTransitNote:
+    'שימו לב: מערב שישי ועד מוצאי שבת רכבת ישראל והרכבת הקלה (הקו האדום) אינן פועלות — בשעות אלו נוח יותר להגיע ברכב או במונית.',
+  accessibilityTitle: 'נגישות והגעה למרכז',
+  accessibilityDesc:
+    'בבניין יש מעלית לקומת המרכז. העלייה לקוקפיט הבואינג 737 MAX על גבי פלטפורמת התנועה (3DoF) כרוכה במדרגה מוגבהת — צרו עמנו קשר מראש כדי שנוכל לסייע בתיאום ההגעה.',
+  accessibilityLink: 'להצהרת הנגישות המלאה ←',
+  subjectAerophobia: 'חרדת טיסה וליווי CBT',
+  aerophobiaByotPrefill:
+    'שלום, אשמח לתאם מפגש להתמודדות עם חרדת טיסה ולהגיע עם מטפל/ת CBT מטעמי (מושב מלווה ללא עלות).',
+  aerophobiaTrackPrefill:
+    'שלום, אשמח לקבל פרטים ותיאום למסלול ההדרגתי בן 3 מפגשים להתמודדות עם חרדת טיסה.',
 };

@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Car, Compass, Footprints, Navigation, Train } from 'lucide-react';
+import Link from 'next/link';
+import { Accessibility, Car, Compass, Footprints, Navigation, Train } from 'lucide-react';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -22,6 +24,7 @@ interface ArrivalRoutePlannerProps {
 /** Interactive Google Maps Directions route calculator and transit reference cards for `/contact`. */
 export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRoutePlannerProps) {
   const { t, language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const c = useNamespaceCopy(
     'contact',
     initialCopy ? (initialLanguage ?? 'he') : 'he',
@@ -58,6 +61,13 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
   }, [customOrigin, hasCustomOrigin, activePreset, travelMode]);
 
   const activeDistanceKm = activePreset.distanceKm;
+  const formattedDistanceKm = useMemo(
+    () =>
+      new Intl.NumberFormat(language === 'ar' ? 'ar-u-nu-latn' : language, {
+        maximumFractionDigits: 2,
+      }).format(activeDistanceKm),
+    [activeDistanceKm, language]
+  );
   const isWalkingLongDistance = travelMode === 'walking' && activeDistanceKm > 2;
   const activeEtaMinutes =
     travelMode === 'walking'
@@ -191,7 +201,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
             {!hasCustomOrigin && (
               <div className="flex items-center gap-3 tabular-nums" dir="ltr">
                 <bdi dir="ltr" className="text-sky-400 font-bold">
-                  ~{activeDistanceKm} {language === 'ru' ? 'км' : language === 'he' ? 'ק״מ' : language === 'ar' ? 'كم' : 'km'}
+                  ~{formattedDistanceKm} {language === 'ru' ? 'км' : language === 'he' ? 'ק״מ' : language === 'ar' ? 'كم' : 'km'}
                 </bdi>
                 {!isWalkingLongDistance && (
                   <bdi dir="ltr" className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
@@ -205,6 +215,12 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
           {!hasCustomOrigin && !isWalkingLongDistance && (
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
               {getPresetSteps(activePreset, language, travelMode)}
+            </p>
+          )}
+
+          {travelMode === 'transit' && (
+            <p className="text-xs text-amber-300 leading-relaxed border-t border-slate-800/80 pt-2.5">
+              {c.shabbatTransitNote}
             </p>
           )}
 
@@ -257,6 +273,24 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
             <p className="text-slate-300 text-xs leading-relaxed">
               {t.contact.carDesc}
             </p>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-4 sd-card-lift">
+          <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 mt-1">
+            <Accessibility aria-hidden="true" className="w-5 h-5" />
+          </div>
+          <div className="space-y-1.5 text-sm">
+            <h3 className="font-bold text-white">{c.accessibilityTitle}</h3>
+            <p className="text-slate-300 text-xs leading-relaxed">
+              {c.accessibilityDesc}
+            </p>
+            <Link
+              href={localHref('/accessibility')}
+              className="inline-block text-xs font-mono font-semibold text-sky-400 hover:text-sky-300 hover:underline"
+            >
+              {c.accessibilityLink}
+            </Link>
           </div>
         </div>
       </div>
