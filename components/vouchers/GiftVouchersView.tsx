@@ -7,7 +7,8 @@ import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { VoucherDeliverySection } from '@/components/vouchers/VoucherDeliverySection';
 import { VoucherSenderFields } from '@/components/vouchers/VoucherSenderFields';
-import { VoucherBalanceCheckDrawer } from '@/components/vouchers/VoucherBalanceCheckDrawer';
+import { VoucherBalanceCheckDrawer, OPEN_VOUCHER_BALANCE_EVENT } from '@/components/vouchers/VoucherBalanceCheckDrawer';
+import { VOUCHER_BALANCE_JUMP_COPY } from '@/components/vouchers/voucher-balance-jump-copy';
 import { VoucherFormatSwitcher } from '@/components/vouchers/VoucherFormatSwitcher';
 import { VoucherValueStep } from '@/components/vouchers/VoucherValueStep';
 import { VoucherLivePreview } from '@/components/vouchers/VoucherLivePreview';
@@ -85,6 +86,20 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
             {t.vouchers.giftTeaserDesc}
           </p>
+          <div className="mt-5 flex justify-center">
+            <button
+              type="button"
+              data-voucher-balance-jump
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent(OPEN_VOUCHER_BALANCE_EVENT));
+                }
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/70 px-4 py-2 text-xs sm:text-sm font-medium text-sky-300 hover:border-sky-500/50 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer"
+            >
+              <span>{VOUCHER_BALANCE_JUMP_COPY[language] ?? VOUCHER_BALANCE_JUMP_COPY.en}</span>
+            </button>
+          </div>
         </div>
 
         {/* Post-Checkout Return Status Banner */}

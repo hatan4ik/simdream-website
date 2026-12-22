@@ -41,7 +41,7 @@ export function VoucherFormatSwitcher({
         >
           <div className="flex items-center justify-between gap-2 mb-3">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
-              <Award className="w-3.5 h-3.5" />
+              <Award className="w-3.5 h-3.5" aria-hidden="true" />
               {t.vouchers.certOptionBadge}
             </span>
             <div
@@ -50,12 +50,13 @@ export function VoucherFormatSwitcher({
                   ? 'bg-sky-500 border-sky-400 text-slate-950'
                   : 'border-slate-700 text-transparent'
               }`}
+              aria-hidden="true"
             >
-              <Check className="w-3.5 h-3.5" />
+              <Check className="w-3.5 h-3.5" aria-hidden="true" />
             </div>
           </div>
           <h3 className="text-lg font-bold text-white mb-1.5 flex items-center gap-2">
-            <Plane className="w-5 h-5 text-sky-400 shrink-0" />
+            <Plane className="w-5 h-5 text-sky-400 shrink-0" aria-hidden="true" />
             <span>{t.vouchers.certOptionTitle}</span>
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
@@ -63,15 +64,15 @@ export function VoucherFormatSwitcher({
           </p>
           <ul className="space-y-1.5 text-xs text-slate-300">
             <li className="flex items-center gap-2">
-              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>{t.vouchers.certOptionPerk1}</span>
             </li>
             <li className="flex items-center gap-2">
-              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>{t.vouchers.certOptionPerk2}</span>
             </li>
             <li className="flex items-center gap-2">
-              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>{t.vouchers.certOptionPerk3}</span>
             </li>
           </ul>
@@ -91,7 +92,7 @@ export function VoucherFormatSwitcher({
         >
           <div className="flex items-center justify-between gap-2 mb-3">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">
-              <CreditCard className="w-3.5 h-3.5" />
+              <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
               {t.vouchers.cardOptionBadge}
             </span>
             <div
@@ -100,12 +101,13 @@ export function VoucherFormatSwitcher({
                   ? 'bg-sky-500 border-sky-400 text-slate-950'
                   : 'border-slate-700 text-transparent'
               }`}
+              aria-hidden="true"
             >
-              <Check className="w-3.5 h-3.5" />
+              <Check className="w-3.5 h-3.5" aria-hidden="true" />
             </div>
           </div>
           <h3 className="text-lg font-bold text-white mb-1.5 flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-orange-400 shrink-0" />
+            <CreditCard className="w-5 h-5 text-orange-400 shrink-0" aria-hidden="true" />
             <span>{t.vouchers.cardOptionTitle}</span>
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
@@ -113,15 +115,15 @@ export function VoucherFormatSwitcher({
           </p>
           <ul className="space-y-1.5 text-xs text-slate-300">
             <li className="flex items-center gap-2">
-              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>{t.vouchers.cardOptionPerk1}</span>
             </li>
             <li className="flex items-center gap-2">
-              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>{t.vouchers.cardOptionPerk2}</span>
             </li>
             <li className="flex items-center gap-2">
-              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>{t.vouchers.cardOptionPerk3}</span>
             </li>
           </ul>

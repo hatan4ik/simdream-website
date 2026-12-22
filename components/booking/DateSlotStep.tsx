@@ -1,7 +1,8 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import type { FlightAddon, MissionManifestCalculation, SimulatorPackage } from '@/types';
+import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { NoiseFreeAddonsBanner } from '@/components/scheduler/FearOfFlyingCbtToggle';
 import { KantorovichCalendarScheduler } from '@/components/scheduler/KantorovichCalendarScheduler';
@@ -12,6 +13,7 @@ import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { CBT_THERAPIST_ADDON_ID } from '@/lib/scheduler/mission-calculator';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { SUGGESTED_SLOT_COPY } from './suggested-slot-copy';
 import type { BookingSchedule } from './hooks';
 
 interface DateSlotStepProps {
@@ -51,6 +53,41 @@ export function DateSlotStep({
 }: DateSlotStepProps) {
   const { t, language, isRTL } = useLanguage();
   const { addons: addonCopy, getPackageIdentity } = useBookingSchedulerCopy();
+  const suggestedCopy = SUGGESTED_SLOT_COPY[language] ?? SUGGESTED_SLOT_COPY.en;
+  const stickyBarRef = useRef<HTMLDivElement>(null);
+  const [manualSlotKey, setManualSlotKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    const element = stickyBarRef.current;
+    if (!element) return undefined;
+    const root = document.documentElement;
+    const publish = () => {
+      root.style.setProperty('--booking-sticky-bar-offset', `${Math.ceil(element.getBoundingClientRect().height)}px`);
+    };
+    publish();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(publish) : null;
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      root.style.setProperty('--booking-sticky-bar-offset', '0px');
+    };
+  }, []);
+
+  const handleSelectSlot = (slot: FlightSlot) => {
+    setManualSlotKey(`${slot.date}|${slot.id}`);
+    schedule.setSelectedSlot(slot);
+  };
+
+  const handleJumpToSlots = () => {
+    const section = document.getElementById('booking-departure-slots');
+    if (!section) return;
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const target =
+      section.querySelector<HTMLButtonElement>('button[aria-pressed="true"]:not([disabled])') ??
+      section.querySelector<HTMLButtonElement>('button:not([disabled])');
+    target?.focus({ preventScroll: true });
+  };
+
   const cbtAddon =
     selectedPackage.category === 'fear_of_flying'
       ? addons?.find((addon) => addon.id === CBT_THERAPIST_ADDON_ID)
@@ -58,6 +95,8 @@ export function DateSlotStep({
   const { selectedSlot, selectedDate, loadingSlots } = schedule;
   const hasValidSelectedSlot =
     !loadingSlots && Boolean(selectedSlot && selectedSlot.available && selectedSlot.date === selectedDate);
+  const isSuggestedSlot =
+    hasValidSelectedSlot && selectedSlot != null && manualSlotKey !== `${selectedSlot.date}|${selectedSlot.id}`;
   const {
     baseDurationMinutes: baseDuration,
     addonsDurationMinutes: addonsDuration,
@@ -88,7 +127,7 @@ export function DateSlotStep({
         onSelectPackage={onSelectPackage}
         slots={schedule.missionCompatibleSlots}
         selectedSlot={selectedSlot}
-        onSelectSlot={schedule.setSelectedSlot}
+        onSelectSlot={handleSelectSlot}
         durationAvailability={schedule.durationAvailability}
         loading={schedule.loadingSlots}
         slotsLoadFailed={schedule.slotsLoadFailed}
@@ -112,10 +151,14 @@ export function DateSlotStep({
       )}
 
       {/* Sticky Mobile-First Action Bar */}
-      <div className="sticky bottom-safe-area-3 z-30 flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-950/95 p-3.5 shadow-2xl backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:p-4">
+      <div
+        ref={stickyBarRef}
+        data-booking-sticky-bar
+        className="sticky bottom-safe-area-3 z-30 flex flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-950/95 p-2.5 shadow-2xl backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4"
+      >
         <div className="min-w-0">
           {hasValidSelectedSlot && selectedSlot ? (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-xs sm:text-sm font-bold text-white truncate">
                 {missionIdentity.name} · {totalDurationMinutes} {t.booking.minutesShort}
                 {!isPromoActive && addonsDuration > 0
@@ -126,9 +169,25 @@ export function DateSlotStep({
               <span className="text-xs sm:text-sm font-mono font-semibold text-sky-400" dir="ltr">
                 {selectedSlot.startTime}–{effectiveEndTime || selectedSlot.endTime}
               </span>
+              {isSuggestedSlot && (
+                <span
+                  data-booking-suggested-badge
+                  className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold leading-tight text-amber-300"
+                >
+                  {suggestedCopy.suggestedBadge}
+                </span>
+              )}
               <span className="text-xs sm:text-sm font-mono font-bold text-emerald-400">
                 ({formatCurrency(subtotal)})
               </span>
+              <button
+                type="button"
+                data-booking-change-time
+                onClick={handleJumpToSlots}
+                className="inline-flex min-h-[32px] items-center rounded-lg px-2 text-xs font-semibold text-sky-300 underline underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer"
+              >
+                {suggestedCopy.changeTime}
+              </button>
             </div>
           ) : (
             <span className="text-xs text-slate-400">{t.booking.errorSelectSlot}</span>

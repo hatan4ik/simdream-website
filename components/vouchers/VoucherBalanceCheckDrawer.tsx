@@ -11,6 +11,9 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { formatCrewDate } from '@/components/crew-club/format-crew-date';
 import { verifyVoucherOrWixCode, type VerifiedVoucherOrCodeResult } from '@/lib/wix/verify-voucher-or-code';
 
+/** Custom event dispatched by the top-of-page `/gifts` jump link to open, scroll to, and focus the balance drawer. */
+export const OPEN_VOUCHER_BALANCE_EVENT = 'simdream:open-voucher-balance';
+
 /** Builds the `/book` handoff path for a verified code: preserves promo coupons in `?code=`, never bearer Gift Cards. */
 export function buildBalanceBookNowPath(
   verified: Pick<VerifiedVoucherOrCodeResult, 'kind' | 'code' | 'scopedPackageId'> | null,
@@ -36,14 +39,47 @@ export function VoucherBalanceCheckDrawer() {
   const [verifiedVoucher, setVerifiedVoucher] = useState<VerifiedVoucherOrCodeResult | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef(0);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const [focusRequestSeq, setFocusRequestSeq] = useState(0);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return undefined;
+    const openAndFocus = () => {
+      setIsBalanceOpen(true);
+      setFocusRequestSeq((seq) => seq + 1);
+      drawerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     const params = new URLSearchParams(window.location.search);
     if (params.get('check') === '1') {
       setIsBalanceOpen(true);
+    } else if (window.location.hash === '#voucher-balance') {
+      openAndFocus();
     }
+    const handleHashChange = () => {
+      if (window.location.hash === '#voucher-balance') {
+        openAndFocus();
+      }
+    };
+    window.addEventListener(OPEN_VOUCHER_BALANCE_EVENT, openAndFocus);
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener(OPEN_VOUCHER_BALANCE_EVENT, openAndFocus);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!isBalanceOpen || focusRequestSeq === 0) return;
+    const focusInput = () => {
+      const input = document.getElementById('voucher-balance-code');
+      input?.focus({ preventScroll: true });
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(focusInput);
+    } else {
+      focusInput();
+    }
+  }, [isBalanceOpen, focusRequestSeq]);
 
   useEffect(() => () => {
     abortRef.current?.abort();
@@ -82,7 +118,7 @@ export function VoucherBalanceCheckDrawer() {
   const bookNowHref = localHref(buildBalanceBookNowPath(verifiedVoucher, matchedScopedPackage?.slug));
 
   return (
-    <div className="mt-16 max-w-4xl mx-auto" data-voucher-balance-drawer>
+    <div id="voucher-balance" ref={drawerRef} className="mt-16 max-w-4xl mx-auto scroll-mt-28" data-voucher-balance-drawer>
       <div className="rounded-2xl bg-slate-900/70 border border-slate-800 overflow-hidden">
         <h2 className="m-0">
           <button

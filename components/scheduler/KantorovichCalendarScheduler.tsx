@@ -163,7 +163,11 @@ export function KantorovichCalendarScheduler({
       />
 
       {/* SECTION 3: CLEAN DEPARTURE TIME SLOTS */}
-      <div ref={slotsSectionRef} className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-5 shadow-lg">
+      <div
+        id="booking-departure-slots"
+        ref={slotsSectionRef}
+        className="scroll-mt-28 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-5 shadow-lg"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-semibold text-white">

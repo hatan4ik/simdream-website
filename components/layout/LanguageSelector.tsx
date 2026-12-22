@@ -2,7 +2,6 @@
 
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Globe, ChevronDown, Check } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { LANGUAGES, type Language } from '@/lib/i18n/languages';
 import { localizeInternalHref, stripLocalePrefix } from '@/lib/i18n/locale-routing';
@@ -25,7 +24,6 @@ export function LanguageSelector({
   placement?: 'down' | 'up';
 }) {
   const { language, setLanguage, currentLanguageInfo } = useLanguage();
-  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -53,7 +51,13 @@ export function LanguageSelector({
     // Blog articles carry per-language slugs synced by BlogPostLanguageSync; avoid racing it with a stale slug push.
     if (!stripLocalePrefix(window.location.pathname).startsWith('/post/')) {
       const nextHref = localizeInternalHref(currentHref, nextLanguage);
-      if (nextHref !== currentHref) router.push(nextHref);
+      if (nextHref !== currentHref) {
+        // Full document navigation across locale prefixes guarantees server metadata
+        // (`document.title`, canonical, hreflang, JSON-LD) updates cleanly with the route.
+        window.location.assign(nextHref);
+        close();
+        return;
+      }
     }
     close();
   };

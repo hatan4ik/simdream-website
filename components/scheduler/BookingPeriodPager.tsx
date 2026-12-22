@@ -38,7 +38,7 @@ const monthNumber = (year: number, monthIndex: number) => year * 12 + monthIndex
 const monthNumberOfYmd = (ymd: string) => monthNumber(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1);
 
 const PAGER_BUTTON_CLASS =
-  'min-w-[48px] min-h-[48px] p-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-35 flex items-center justify-center touch-manipulation cursor-pointer transition-colors';
+  'shrink-0 min-w-[44px] min-h-[44px] sm:min-w-[48px] sm:min-h-[48px] p-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-35 flex items-center justify-center touch-manipulation cursor-pointer transition-colors';
 
 /**
  * Shared month/week period paging for both booking interfaces.
@@ -105,11 +105,11 @@ export function BookingPeriodPager(props: BookingPeriodPagerProps) {
           <ChevronLeft className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
         {isMonth ? (
-          <span className="text-sm sm:text-base font-semibold text-white text-center">
+          <span className="min-w-0 flex-1 text-sm sm:text-base font-semibold text-white text-center break-words">
             {formatCalendarMonth(props.viewMonthDate, language)}
           </span>
         ) : (
-          <IntlText className="text-xs sm:text-sm font-semibold tabular-nums text-white text-center">
+          <IntlText className="min-w-0 flex-1 text-xs sm:text-sm font-semibold tabular-nums text-white text-center break-words">
             {`${formatCalendarDate(props.weekStartDate, language)} – ${formatCalendarDate(props.weekEndDate, language)}`}
           </IntlText>
         )}
