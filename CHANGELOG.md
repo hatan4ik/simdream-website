@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.104.1](https://github.com/hatan4ik/simdream-website/compare/v1.104.0...v1.104.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **e2e:** ignore WebKit loopback teardown cancel on local /data/i18n JSON fetches ([#849](https://github.com/hatan4ik/simdream-website/issues/849)) ([4fe6490](https://github.com/hatan4ik/simdream-website/commit/4fe6490dba0374aeab5efe1071069989a3cf16a6))
+* **i18n:** close remaining Russian & English P1 SEO, aviation, and UX defects ([#851](https://github.com/hatan4ik/simdream-website/issues/851)) ([ecdeb9d](https://github.com/hatan4ik/simdream-website/commit/ecdeb9d82e16d301fa08fab6f2511e9461f2f92a))
+
 ## [1.104.0](https://github.com/hatan4ik/simdream-website/compare/v1.103.0...v1.104.0) (2026-12-22)
 
 

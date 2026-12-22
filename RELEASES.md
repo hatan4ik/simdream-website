@@ -10,6 +10,15 @@
 
 ## Product changes by version
 
+### [v1.104.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.104.1) — 2026-12-22
+
+#### Bug Fixes
+
+- **e2e:** ignore WebKit loopback teardown cancel on local /data/i18n JSON fetches (#849) (4fe6490)
+- **i18n:** close remaining Russian & English P1 SEO, aviation, and UX defects (#851) (ecdeb9d)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.104.1).
+
 ### [v1.104.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.104.0) — 2026-12-22
 
 #### Features
