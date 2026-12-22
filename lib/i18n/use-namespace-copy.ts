@@ -13,6 +13,41 @@ type NamespaceFallbackResolver = <K extends CopyNamespace>(
 /** Client-side cache of already-seeded or fetched per-namespace JSON bundles. */
 const namespaceCache = new Map<CopyNamespace, Map<Language, unknown>>();
 const inflightNamespaces = new Map<string, Promise<unknown | null>>();
+/** Tracks non-Hebrew namespace loads that failed even after retry so callers can surface recovery UI. */
+const failedNamespaces = new Set<string>();
+const failureListeners = new Set<() => void>();
+const retryListeners = new Set<(key: string) => void>();
+
+function notifyFailureListeners(): void {
+  for (const listener of failureListeners) listener();
+}
+
+function notifyRetryListeners(key: string): void {
+  for (const listener of retryListeners) listener(key);
+}
+
+function subscribeNamespaceFailures(listener: () => void): () => void {
+  failureListeners.add(listener);
+  return () => {
+    failureListeners.delete(listener);
+  };
+}
+
+function getNamespaceLoadFailed(namespace: CopyNamespace, language: Language): boolean {
+  return failedNamespaces.has(`${namespace}:${language}`);
+}
+
+export function retryNamespaceCopy<K extends CopyNamespace>(
+  namespace: K,
+  language: Language
+): Promise<NamespaceCopyMap[K] | null> {
+  const key = `${namespace}:${language}`;
+  if (failedNamespaces.delete(key)) notifyFailureListeners();
+  return fetchNamespaceCopy(namespace, language).then((res) => {
+    if (res !== null) notifyRetryListeners(key);
+    return res;
+  });
+}
 
 /** Test-only synchronous fallback registered by `tests/support/vitest.setup.ts`. */
 let testNamespaceFallbackResolver: NamespaceFallbackResolver | null = null;
@@ -58,14 +93,30 @@ export async function fetchNamespaceCopy<K extends CopyNamespace>(
   const pending = inflightNamespaces.get(key);
   if (pending) return pending as Promise<NamespaceCopyMap[K] | null>;
 
-  const task = fetch(`/data/i18n/ns/${namespace}/${language}.json`)
-    .then(async (res) => {
+  const fetchOnce = async (): Promise<NamespaceCopyMap[K] | null> => {
+    try {
+      const res = await fetch(`/data/i18n/ns/${namespace}/${language}.json`);
       if (!res.ok) return null;
-      const parsed = (await res.json()) as NamespaceCopyMap[K];
-      writeCachedNamespaceCopy(namespace, language, parsed);
-      return parsed;
+      return (await res.json()) as NamespaceCopyMap[K];
+    } catch {
+      return null;
+    }
+  };
+
+  const task = fetchOnce()
+    .then(async (parsed) => parsed ?? (await fetchOnce()))
+    .then((parsed) => {
+      if (parsed !== null) {
+        writeCachedNamespaceCopy(namespace, language, parsed);
+        if (failedNamespaces.delete(key)) notifyFailureListeners();
+        return parsed;
+      }
+      if (language !== 'he' && !failedNamespaces.has(key)) {
+        failedNamespaces.add(key);
+        notifyFailureListeners();
+      }
+      return null;
     })
-    .catch(() => null)
     .finally(() => {
       inflightNamespaces.delete(key);
     });
@@ -104,6 +155,19 @@ function useNamespaceCopyState<K extends CopyNamespace>(
   });
 
   useEffect(() => {
+    const key = `${namespace}:${language}`;
+    const onRetry = (retriedKey: string) => {
+      if (retriedKey !== key) return;
+      const cached = readCachedNamespaceCopy(namespace, language);
+      if (cached !== undefined) setLoaded({ language, copy: cached });
+    };
+    retryListeners.add(onRetry);
+    return () => {
+      retryListeners.delete(onRetry);
+    };
+  }, [language, namespace]);
+
+  useEffect(() => {
     if (initialCopy !== undefined && initialLanguage !== undefined) {
       writeCachedNamespaceCopy(namespace, initialLanguage, initialCopy);
     }
@@ -126,9 +190,17 @@ function useNamespaceCopyState<K extends CopyNamespace>(
     }
 
     let cancelled = false;
-    void fetchNamespaceCopy(namespace, language).then((fetched) => {
-      if (!cancelled && fetched !== null) {
+    void fetchNamespaceCopy(namespace, language).then(async (fetched) => {
+      if (cancelled) return;
+      if (fetched !== null) {
         setLoaded({ language, copy: fetched });
+        return;
+      }
+      if (keepStaleWhileLoading && language !== 'he' && language !== 'en') {
+        const englishFallback = await fetchNamespaceCopy(namespace, 'en');
+        if (!cancelled && englishFallback !== null) {
+          setLoaded({ language: 'en', copy: englishFallback });
+        }
       }
     });
     return () => {
@@ -139,8 +211,27 @@ function useNamespaceCopyState<K extends CopyNamespace>(
   const current = resolveSync(language);
   if (current !== null) return current;
   if (!enabled) return null;
-  if (keepStaleWhileLoading) return loaded?.copy ?? initialCopy ?? null;
+  if (keepStaleWhileLoading) {
+    // Avoid silently presenting stale Hebrew copy as the final state when a non-Hebrew bundle failed.
+    if (loaded?.language === language) return loaded.copy;
+    if (language !== 'he' && getNamespaceLoadFailed(namespace, language)) {
+      return loaded?.language === 'en' ? loaded.copy : loaded?.copy ?? initialCopy ?? null;
+    }
+    return loaded?.copy ?? initialCopy ?? null;
+  }
   return loaded?.language === language ? loaded.copy : null;
+}
+
+/** Reactive failure indicator for a single namespace/locale bundle (true after retry is exhausted). */
+export function useNamespaceLoadFailure(namespace: CopyNamespace, language: Language): boolean {
+  const [failed, setFailed] = useState(() => getNamespaceLoadFailed(namespace, language));
+  useEffect(() => {
+    setFailed(getNamespaceLoadFailed(namespace, language));
+    return subscribeNamespaceFailures(() => {
+      setFailed(getNamespaceLoadFailed(namespace, language));
+    });
+  }, [namespace, language]);
+  return failed;
 }
 
 /**

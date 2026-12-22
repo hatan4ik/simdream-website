@@ -60,7 +60,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'מתנה שאי אפשר לפספס · תוקף 2–5 שנים',
       headline: 'המתנה שלא מפספסים — שימו אותם בפיקוד על Boeing 737 MAX',
       subline:
-        'שובר טיסה אישי או גיפט קארד דיגיטלי ({giftMin}–{giftMax}) במשלוח מיידי, עם {guestSeats} מושבי משקיפים בחינם כדי שתראו אותם נוחתים.',
+        'שובר טיסה אישי ({certMin}–{certMax}) או גיפט קארד דיגיטלי ({giftMin}–{giftMax}) במשלוח מיידי, עם {guestSeats} מושבי משקיפים בחינם כדי שתראו אותם נוחתים.',
       cta: 'להעניק מתנת טיסה',
     },
   },
@@ -118,7 +118,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'Can’t-Miss Gift · Valid 2–5 Years',
       headline: 'The gift you can’t get wrong — put them in command of a Boeing 737 MAX',
       subline:
-        'Instant Flight Gift Certificates or Digital Gift Cards ({giftMin}–{giftMax}) — with {guestSeats} free cockpit jumpseats so you watch them land it.',
+        'Instant Flight Gift Certificates ({certMin}–{certMax}) or Digital Gift Cards ({giftMin}–{giftMax}) — with {guestSeats} free cockpit jumpseats so you watch them land it.',
       cta: 'Gift a Flight',
     },
   },
@@ -176,7 +176,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'Подарок, который запомнят · Срок 2–5 лет',
       headline: 'Подарите левое кресло Boeing 737 MAX',
       subline:
-        'Именной сертификат на полёт или подарочная карта ({giftMin}–{giftMax}) с мгновенной отправкой на почту — и {guestSeats} бесплатных места в кабине, чтобы увидеть посадку своими глазами.',
+        'Именной сертификат на полёт ({certMin}–{certMax}) или подарочная карта ({giftMin}–{giftMax}) с мгновенной отправкой на почту — и {guestSeats} бесплатных места в кабине, чтобы увидеть посадку своими глазами.',
       cta: 'Подарить полёт',
     },
   },

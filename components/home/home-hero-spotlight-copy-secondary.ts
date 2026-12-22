@@ -60,7 +60,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Cadeau infaillible · Valable 2–5 ans',
       headline: 'Le cadeau impossible à rater — offrez les commandes d’un Boeing 737 MAX',
       subline:
-        'Certificats de vol ou cartes cadeaux digitales ({giftMin}–{giftMax}) livrés à l’instant, avec {guestSeats} sièges observateurs offerts pour les voir poser l’avion.',
+        'Certificats de vol ({certMin}–{certMax}) ou cartes cadeaux digitales ({giftMin}–{giftMax}) livrés à l’instant, avec {guestSeats} sièges observateurs offerts pour les voir poser l’avion.',
       cta: 'Offrir un vol',
     },
   },
@@ -118,7 +118,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'هدية لا تُخطئ · صالحة 2–5 سنوات',
       headline: 'الهدية التي لا تخيّب — ضعهم في قيادة Boeing 737 MAX حقيقية',
       subline:
-        'شهادة طيران أو بطاقة هدية رقمية ({giftMin}–{giftMax}) بتسليم فوري، ومع {guestSeats} مقاعد مراقب مجانية لتشاهدهم وهم يهبطون.',
+        'شهادات طيران ({certMin}–{certMax}) أو بطاقات هدايا رقمية ({giftMin}–{giftMax}) بتسليم فوري، ومع {guestSeats} مقاعد مراقب مجانية لتشاهدهم وهم يهبطون.',
       cta: 'أهدِ رحلة طيران',
     },
   },
@@ -176,7 +176,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Regalo infalible · Válido 2–5 años',
       headline: 'El regalo con el que no puedes fallar — ponlos al mando de un Boeing 737 MAX',
       subline:
-        'Certificados de vuelo o tarjetas digitales ({giftMin}–{giftMax}) al instante, con {guestSeats} asientos de observador gratis para verlos aterrizar.',
+        'Certificados de vuelo ({certMin}–{certMax}) o tarjetas digitales ({giftMin}–{giftMax}) al instante, con {guestSeats} asientos de observador gratis para verlos aterrizar.',
       cta: 'Regalar un vuelo',
     },
   },
@@ -234,7 +234,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Treffsicheres Geschenk · 2–5 Jahre gültig',
       headline: 'Das Geschenk, mit dem Sie nicht danebenliegen — am Steuer einer Boeing 737 MAX',
       subline:
-        'Sofort gelieferte Flug-Geschenkzertifikate oder digitale Geschenkkarten ({giftMin}–{giftMax}) — inklusive {guestSeats} Gratis-Jumpseats, um live zuzusehen.',
+        'Sofort gelieferte Flug-Geschenkzertifikate ({certMin}–{certMax}) oder digitale Geschenkkarten ({giftMin}–{giftMax}) — inklusive {guestSeats} Gratis-Jumpseats, um live zuzusehen.',
       cta: 'Flug verschenken',
     },
   },
