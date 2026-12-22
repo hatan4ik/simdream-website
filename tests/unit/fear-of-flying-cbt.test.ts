@@ -285,7 +285,7 @@ describe('Fear of Flying — 7-locale CBT & Exposure copy parity and SSR renderi
     }
   );
 
-  it.each<Language>(['he', 'en'])(
+  it.each<Language>(['he', 'en', 'ru'])(
     'renders FearOfFlyingView SSR with 3 pillars, 5 exposure levels, CBT toggle, BYOT, 3-session track, and Chapter 9 link in %s',
     (lang) => {
       const copy = FEAR_COPY[lang];
