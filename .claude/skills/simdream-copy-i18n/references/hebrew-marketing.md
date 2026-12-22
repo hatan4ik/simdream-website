@@ -16,7 +16,7 @@ Distilled from `skills-il/localization` (`hebrew-ai-text-humanizer` + `bidi.md`)
 
 | AI-Hebrew Tell (Ban) | Why It Fails | Natural Israeli Replacement |
 | :--- | :--- | :--- |
-| `לפרוש כנפיים אל עבר האופק` / `להגשים את חלום התעופה` | Cheesy translated cliché; cheapens a ₪690–₪1,590 cockpit | `תופסים את ההגאים של 737 MAX אמיתי` |
+| `לפרוש כנפיים אל עבר האופק` / `להגשים את חלום התעופה` | Cheesy translated cliché; cheapens a ₪690–₪1,710 cockpit | `תופסים את ההגאים של 737 MAX אמיתי` |
 | `חוויה בלתי נשכחת` / `חוויה עוצרת נשימה` / `חוויה של פעם בחיים` | Empty superlative used on every arcade ad | Name the concrete cockpit detail (`70 טון על המסלול`, `קברניט פעיל לצידכם`, `2 מושבי משקיפים בחינם`) |
 | `לא רק X, אלא Y` / `זה לא עוד X, זה Y` | Classic LLM contrast template | State the direct truth in one crisp sentence |
 | `בעידן של היום` / `בעולם שבו` / `בין אם אתם... ובין אם...` | Throat-clearing English calque | Cut the intro and open on the benefit |
