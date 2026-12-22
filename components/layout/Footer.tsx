@@ -108,8 +108,18 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/book?package=airline-assessment-prep')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.packages['pkg-assessment-prep-120'].title}
+                <Link href={localHref('/book?package=grand-odyssey-120')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
+                  {t.packages['pkg-grand-120'].title}
+                </Link>
+              </li>
+              <li>
+                <Link href={localHref('/experiences')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
+                  {t.nav.experiences}
+                </Link>
+              </li>
+              <li>
+                <Link href={localHref('/subscriptions')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
+                  {t.nav.subscriptions}
                 </Link>
               </li>
               <li>
@@ -150,6 +160,11 @@ export function Footer() {
               <li>
                 <Link href={localHref('/pro')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.nav.simulator}
+                </Link>
+              </li>
+              <li>
+                <Link href={localHref('/ground-school')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
+                  {t.nav.groundSchool}
                 </Link>
               </li>
               <li>

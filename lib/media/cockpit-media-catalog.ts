@@ -125,7 +125,7 @@ export const FEAR_OF_FLYING_MEDIA: ApprovedCockpitMedia = {
   caption: {
     he: 'סביבת קוקפיט מוארת ורגועה — בקצב שלכם ועם מדריך צמוד',
     en: 'Bright, calm flight deck — at your own pace with a dedicated pilot instructor',
-    ru: 'Светлая и спокойная кабина — в вашем темпе рядом с инструктором',
+    ru: 'Светлая и спокойная кабина — в вашем темпе рядом с действующим командиром',
     fr: 'Cockpit lumineux et apaisant — à votre rythme avec un instructeur dédié',
     ar: 'قمرة قيادة مضيئة وهادئة — بالوتيرة التي تناسبك مع مدرب مخصص',
     es: 'Cabina luminosa y tranquila — a tu ritmo con un instructor dedicado',

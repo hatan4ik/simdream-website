@@ -67,7 +67,7 @@ const PRIVACY_EN: PrivacyBody = {
           ],
         },
         {
-          text: 'Other infrastructure providers that host or run our booking system and database for us (for example cloud services), under their own security terms.',
+          text: 'Other infrastructure providers that host or run our booking system, database and transactional email delivery (for example cloud services and SendGrid), under their own security terms.',
           added: true,
         },
       ],
@@ -110,7 +110,7 @@ const PRIVACY_EN: PrivacyBody = {
         },
         {
           term: 'Date of birth:',
-          text: 'If a date of birth is provided to receive the birthday discount, we use it only to decide whether the discount applies. We do not use it for any other purpose, and we keep only the information needed for that purpose.',
+          text: 'A pilot’s date of birth is used strictly to verify minimum participation age (10+) and birthday discount eligibility; we do not use it for any other purpose and retain only the day and month.',
           added: true,
         },
         {

@@ -127,7 +127,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     subtitle:
       'Пять или десять полётов на Boeing 737 с одним командиром — разовая оплата и ваш собственный темп. Спокойная уверенность, лётный расчёт и свободное владение кабиной, которых не даст один полёт.',
     sessionLabel: 'включённых полётов',
-    totalFlightTimeLabel: 'всего времени в кабине',
+    totalFlightTimeLabel: 'мин всего в кабине',
     flexibilityLabel: 'свободный выбор дат · разовая оплата',
     standardValueLabel: 'стоимость разовых полётов',
     savingsLabel: 'ваша экономия',

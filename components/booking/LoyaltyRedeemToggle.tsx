@@ -47,10 +47,11 @@ function LoyaltyRedeemToggleContent({ loyalty }: { loyalty: BookingLoyalty }) {
 
   if (!showRedeemBox && !showEarnPreview) return null;
 
+  const numberLocale = language === 'ru' ? 'ru-RU' : 'en-US';
   const capLabel = `${loyalty.isOffPeak ? REDEEM_CAP_OFFPEAK_PERCENT : REDEEM_CAP_PEAK_PERCENT}%`;
-  const maxAmountLabel = `₪${loyalty.maxRedeemableIls.toLocaleString('en-US')}`;
-  const balanceLabel = `${loyalty.balanceIls.toLocaleString('en-US')} ${ptsUnit}`;
-  const earnLabel = `${loyalty.estimatedEarnIls.toLocaleString('en-US')} ${ptsUnit}`;
+  const maxAmountLabel = `₪${loyalty.maxRedeemableIls.toLocaleString(numberLocale)}`;
+  const balanceLabel = `${loyalty.balanceIls.toLocaleString(numberLocale)} ${ptsUnit}`;
+  const earnLabel = `${loyalty.estimatedEarnIls.toLocaleString(numberLocale)} ${ptsUnit}`;
 
   return (
     <div className="space-y-2 pt-1" data-loyalty-booking-block>

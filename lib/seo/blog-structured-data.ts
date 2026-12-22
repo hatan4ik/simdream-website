@@ -1,6 +1,6 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getBlogAuthor } from '@/lib/data/blog-authors';
-import type { BlogPost } from '@/lib/data/blog-categories';
+import { getBlogCategoryLabel, type BlogPost } from '@/lib/data/blog-categories';
 import { isBlogSeoLang, type BlogSeoLang } from '@/lib/data/blog-short-slugs';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { blogPostPath, siteUrl } from './site-routes';
@@ -24,7 +24,7 @@ const BLOG_LANGUAGE_LOCALES: Record<BlogSeoLang, string> = {
 export const BLOG_BREADCRUMB_LABELS: Record<BlogSeoLang, { home: string; blog: string }> = {
   he: { home: 'ראשי', blog: 'יומן הטיסה' },
   en: { home: 'Home', blog: 'Flight Deck Journal' },
-  ru: { home: 'Главная', blog: 'Бортовой журнал' },
+  ru: { home: 'Главная', blog: 'Бортжурнал' },
   fr: { home: 'Accueil', blog: 'Journal de bord' },
   es: { home: 'Inicio', blog: 'Diario de cabina' },
   ar: { home: 'الرئيسية', blog: 'يومية قمرة القيادة' },
@@ -67,7 +67,9 @@ function countBlogPostWords(nodes: BlogPost['contentNodes']): number {
 /** `Organization` for team collective bylines, `Person` for named human authors; `sameAs` lists only official Sim Dream profiles. */
 function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId' | 'language'>) {
   const author = getBlogAuthor(post.authorId);
-  const isHebrew = resolveLang(post.language) === 'he';
+  const lang = resolveLang(post.language);
+  const isHebrew = lang === 'he';
+  const isRussian = lang === 'ru';
   const organizationRef = {
     '@type': 'Organization',
     '@id': `${BASE_URL}/#localbusiness`,
@@ -76,9 +78,9 @@ function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId' | 'language'>) {
   };
   const shared = {
     '@id': `${author.url}#${author.id}`,
-    name: isHebrew ? author.nameHe : author.nameEn,
-    alternateName: isHebrew ? author.nameEn : author.nameHe,
-    description: isHebrew ? author.roleHe : author.roleEn,
+    name: isHebrew ? author.nameHe : isRussian ? (author.nameRu ?? author.nameEn) : author.nameEn,
+    alternateName: isHebrew ? author.nameEn : isRussian ? author.nameEn : author.nameHe,
+    description: isHebrew ? author.roleHe : isRussian ? (author.roleRu ?? author.roleEn) : author.roleEn,
     url: author.url,
     knowsAbout: [...author.knowsAbout],
     sameAs: [...author.sameAs],
@@ -93,7 +95,7 @@ function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId' | 'language'>) {
   return {
     '@type': 'Person',
     ...shared,
-    jobTitle: author.roleEn,
+    jobTitle: isRussian ? (author.roleRu ?? author.roleEn) : author.roleEn,
     worksFor: organizationRef,
   };
 }
@@ -123,7 +125,7 @@ export function buildBlogPostingJsonLd(post: BlogPost) {
     datePublished: post.datePublished,
     ...(post.dateModified ? { dateModified: post.dateModified } : {}),
     inLanguage,
-    articleSection: BLOG_CATEGORY_SECTION_EN[post.category],
+    articleSection: lang === 'ru' ? getBlogCategoryLabel(post.category, lang) : BLOG_CATEGORY_SECTION_EN[post.category],
     ...(wordCount > 0 ? { wordCount } : {}),
     ...(post.seoKeywords?.length ? { keywords: post.seoKeywords.join(', ') } : {}),
     speakable: {

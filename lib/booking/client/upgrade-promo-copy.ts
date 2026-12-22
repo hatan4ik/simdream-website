@@ -72,8 +72,17 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     includedInPromo: 'Входит в пакет',
     promoUpgradedTitle: (minutes) => `Выгодный переход на полёт ${minutes} мин`,
     grandOdysseyBanner: (percent) => `Большой рейс 120 мин • −${percent}%`,
-    promoBundledNote: (count, minutes) =>
-      `${count === 1 ? '1 опция уже включена' : `${count} опции уже включены`} в полёт на ${minutes} мин`,
+    promoBundledNote: (count, minutes) => {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      const phrase =
+        mod10 === 1 && mod100 !== 11
+          ? `${count} опция уже включена`
+          : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+            ? `${count} опции уже включены`
+            : `${count} опций уже включены`;
+      return `${phrase} в полёт на ${minutes} мин`;
+    },
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `${minutes} мин • −${percent}%` : `Переход на ${minutes} мин`,
     storefrontAddonsSubtitle:

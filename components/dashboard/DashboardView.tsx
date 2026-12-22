@@ -205,7 +205,7 @@ export function DashboardView() {
   const renderBooking = (booking: Booking, showUpcomingActions = false) => {
     const resolvedTitle = packageTitles.get(booking.packageId) ?? booking.packageTitle;
     const refundParams = new URLSearchParams({ ref: booking.bookingReference, intent: 'reschedule', date: booking.bookingDate, time: booking.startTime });
-    const handleAddCalendar = () => downloadFlightBookingIcs({ date: booking.bookingDate, startTime: booking.startTime, durationMinutes: booking.durationMinutes, title: resolvedTitle, bookingReference: booking.bookingReference });
+    const handleAddCalendar = () => downloadFlightBookingIcs({ date: booking.bookingDate, startTime: booking.startTime, durationMinutes: booking.durationMinutes, title: resolvedTitle, bookingReference: booking.bookingReference, language });
     return (
       <article
         key={booking.id}

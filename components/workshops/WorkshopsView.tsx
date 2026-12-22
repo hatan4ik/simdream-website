@@ -1,12 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Users, Shield, Compass, CheckCircle2 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
-import { WorkshopInquiryForm } from '@/components/workshops/WorkshopInquiryForm';
+import { WorkshopInquiryForm, type WorkshopFormatChoice } from '@/components/workshops/WorkshopInquiryForm';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
@@ -26,8 +27,20 @@ interface WorkshopsViewProps {
   relatedGuides?: readonly RelatedGuideCard[];
 }
 
+const FORMAT_CTA_LABEL: Record<Language, string> = {
+  en: 'Request this format',
+  he: 'בקשת הצעה לפורמט זה',
+  ru: 'Запросить этот формат',
+  fr: 'Demander ce format',
+  ar: 'طلب هذا البرنامج',
+  es: 'Solicitar este formato',
+  de: 'Dieses Format anfragen',
+};
+
 export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides }: WorkshopsViewProps) {
   const { t, language } = useLanguage();
+  const [selectedFormat, setSelectedFormat] = useState<WorkshopFormatChoice | null>(null);
+  const [selectionKey, setSelectionKey] = useState(0);
   const pageFaqs = useNamespaceCopy(
     'page-faqs',
     initialPageFaqs ? (initialLanguage ?? 'he') : 'he',
@@ -38,6 +51,11 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
     FACILITY_INFO.primaryDomain,
     localizeInternalHref(PAGE_SEO_PATHS.workshops, language)
   );
+  const formatCtaLabel = FORMAT_CTA_LABEL[language] ?? FORMAT_CTA_LABEL.en;
+  const handleSelectFormat = (format: WorkshopFormatChoice) => {
+    setSelectedFormat(format);
+    setSelectionKey((prev) => prev + 1);
+  };
 
   return (
     <div className="flex-1 w-full min-w-0 py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-20">
@@ -93,54 +111,82 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="space-y-6 sd-card-lift">
-            <div className="flex justify-between items-start">
-              <div>
-                <Badge variant="sky">{t.workshops.mod1Badge}</Badge>
-                <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod1Title}</h3>
-                <p className="text-xs font-mono text-slate-400">{t.workshops.mod1Meta}</p>
+          <Card className="flex flex-col justify-between gap-6 sd-card-lift">
+            <div className="space-y-6">
+              <div className="flex justify-between items-start">
+                <div>
+                  <Badge variant="sky">{t.workshops.mod1Badge}</Badge>
+                  <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod1Title}</h3>
+                  <p className="text-xs font-mono text-slate-400">{t.workshops.mod1Meta}</p>
+                </div>
+                <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">
+                  {formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls)}
+                </span>
               </div>
-              <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">
-                {formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls)}
-              </span>
+
+              <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
+                {t.workshops.mod1Points.map((point, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
-              {t.workshops.mod1Points.map((point, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="pt-4 border-t border-slate-800/80">
+              <a
+                href="#inquiry"
+                onClick={() => handleSelectFormat('half-day')}
+                data-ui-control="button"
+                data-button-variant="outline"
+                className={buttonClassName('outline', 'md', 'w-full justify-center')}
+              >
+                {formatCtaLabel}
+              </a>
+            </div>
           </Card>
 
-          <Card className="space-y-6 sd-card-lift">
-            <div className="flex justify-between items-start">
-              <div>
-                <Badge variant="amber">{t.workshops.mod2Badge}</Badge>
-                <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod2Title}</h3>
-                <p className="text-xs font-mono text-slate-400">{t.workshops.mod2Meta}</p>
+          <Card className="flex flex-col justify-between gap-6 sd-card-lift">
+            <div className="space-y-6">
+              <div className="flex justify-between items-start">
+                <div>
+                  <Badge variant="amber">{t.workshops.mod2Badge}</Badge>
+                  <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod2Title}</h3>
+                  <p className="text-xs font-mono text-slate-400">{t.workshops.mod2Meta}</p>
+                </div>
+                <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">
+                  {formatWholeIls(WORKSHOP_TIERS.fullDay.priceIls)}
+                </span>
               </div>
-              <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">
-                {formatWholeIls(WORKSHOP_TIERS.fullDay.priceIls)}
-              </span>
+
+              <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
+                {t.workshops.mod2Points.map((point, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
-              {t.workshops.mod2Points.map((point, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="pt-4 border-t border-slate-800/80">
+              <a
+                href="#inquiry"
+                onClick={() => handleSelectFormat('full-day')}
+                data-ui-control="button"
+                data-button-variant="outline"
+                className={buttonClassName('outline', 'md', 'w-full justify-center')}
+              >
+                {formatCtaLabel}
+              </a>
+            </div>
           </Card>
         </div>
       </div>
 
       {/* Inquiry Form */}
-      <WorkshopInquiryForm />
+      <WorkshopInquiryForm selectedFormat={selectedFormat} selectionKey={selectionKey} />
 
       <FaqAccordion
         groupName="workshops-faq"

@@ -1,10 +1,8 @@
+import { getProBaseDiscount } from '@/lib/catalog/discount-pitch';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { ROUTE_ORIGIN_PRESETS } from '@/lib/config/facility-info';
 import { WORLD_ROUTES_META } from '@/lib/data/experience-routes-meta';
-import {
-  PRO_SUBSCRIPTION_PASSES_META,
-  getSubscriptionPassMetaFinancials,
-} from '@/lib/data/subscription-passes-meta';
+import { PRO_SUBSCRIPTION_PASSES_META } from '@/lib/data/subscription-passes-meta';
 import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_ORAL_PREP } from '@/lib/ground-school/constants';
 import {
   MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS,
@@ -70,11 +68,17 @@ export const PAGE_FAQ_FACTS = {
   proTrack3x90Sessions: PRO_TRACK_3X90.sessions,
   proTrack3x90Min: PRO_TRACK_3X90.sessionMinutes,
   proTrack3x90Price: formatWholeIls(PRO_TRACK_3X90.priceIls),
-  proTrack3x90SavePct: getSubscriptionPassMetaFinancials(PRO_TRACK_3X90).savingsPercent,
+  proTrack3x90SavePct: getProBaseDiscount(
+    PRO_TRACK_3X90.sessions * PRO_TRACK_3X90.sessionMinutes,
+    PRO_TRACK_3X90.priceIls
+  ).savingsPercent,
   proTrack5x60Sessions: PRO_TRACK_5X60.sessions,
   proTrack5x60Min: PRO_TRACK_5X60.sessionMinutes,
   proTrack5x60Price: formatWholeIls(PRO_TRACK_5X60.priceIls),
-  proTrack5x60SavePct: getSubscriptionPassMetaFinancials(PRO_TRACK_5X60).savingsPercent,
+  proTrack5x60SavePct: getProBaseDiscount(
+    PRO_TRACK_5X60.sessions * PRO_TRACK_5X60.sessionMinutes,
+    PRO_TRACK_5X60.priceIls
+  ).savingsPercent,
   workshopHalfHours: WORKSHOP_TIERS.halfDay.durationHours,
   workshopHalfGuests: WORKSHOP_TIERS.halfDay.maxParticipants,
   workshopHalfPrice: formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls),

@@ -138,6 +138,8 @@ export function BoardingPassCertificate({
                   <div className="truncate text-[11px] mt-1" style={{ color: '#475569' }}>
                     {language === 'he' ? (
                       FACILITY_INFO.address.streetHe
+                    ) : language === 'ru' ? (
+                      t.contact.addressLine1
                     ) : (
                       <bdi dir="ltr">{FACILITY_INFO.address.streetEn}</bdi>
                     )}

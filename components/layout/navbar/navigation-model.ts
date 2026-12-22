@@ -103,7 +103,6 @@ export function buildNavigationGroups(t: Copy, offersLabel: string, crewClubLabe
 export function buildAboutLinks(t: Copy): NavigationLink[] {
   return [
     { name: t.nav.about, href: '/about' },
-    { name: t.nav.contact, href: '/contact' },
     { name: t.footer.termsRules, href: '/rules' },
     { name: t.footer.privacyPolicy, href: '/privacy-policy' },
   ];

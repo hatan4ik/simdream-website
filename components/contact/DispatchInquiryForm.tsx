@@ -5,12 +5,26 @@ import { CheckCircle2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { HoneypotField } from '@/components/ui/HoneypotField';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import type { ContactCopy } from '@/components/contact/contact-copy';
+import { CONTACT_COPY_HE } from '@/components/contact/contact-copy-he';
 import { useDispatchInquiryForm } from '@/components/contact/use-dispatch-inquiry';
 import { useContactUrlPrefill } from '@/components/contact/use-contact-url-prefill';
 
+interface DispatchInquiryFormProps {
+  initialLanguage?: Language;
+  initialCopy?: ContactCopy;
+}
+
 /** Direct Dispatch Contact Form card rendered on `/contact`. */
-export function DispatchInquiryForm() {
+export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchInquiryFormProps = {}) {
   const { t } = useLanguage();
+  const c = useNamespaceCopy(
+    'contact',
+    initialCopy ? (initialLanguage ?? 'he') : 'he',
+    initialCopy ?? CONTACT_COPY_HE
+  );
   const { formData, setFormData, updateFormData, honeypot, setHoneypot, isSubmitting, isSuccess, formError, handleSubmit } =
     useDispatchInquiryForm(t.contact.formDeliveryError);
 
@@ -97,7 +111,7 @@ export function DispatchInquiryForm() {
                 autoComplete="tel"
                 value={formData.phone}
                 onChange={(e) => updateFormData('phone', e.target.value)}
-                placeholder="055-507-1307"
+                placeholder="+972-54-000-0000"
                 dir="ltr"
                 className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
               />
@@ -124,6 +138,7 @@ export function DispatchInquiryForm() {
               <option value="Gift Voucher Support">{t.contact.subjectVoucher}</option>
               <option value="Flight Track Enrollment">{t.contact.subjectSubscription}</option>
               <option value="World Route or Adventure Request">{t.contact.subjectRoute}</option>
+              <option value="Aerophobia & CBT Consultation">{c.subjectAerophobia}</option>
             </select>
           </div>
 

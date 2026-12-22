@@ -7,6 +7,7 @@ import type { BookingAdventureIntent } from './use-booking-url-intent';
 import type { translations } from '@/lib/i18n/translations';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-scheduler-copy';
 import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { extractErrorMessage } from '@/lib/utils';
 import { useBfcacheReset } from '@/lib/ui/use-bfcache-reset';
@@ -109,6 +110,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
     'he',
     CREW_CLUB_MEMBER_COPY_HE
   ).booking.blockedByOtherOffer;
+  const { getPackageIdentity } = useBookingSchedulerCopyForLanguage(language);
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const inFlightRef = useRef<boolean>(false);
@@ -243,7 +245,9 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           durationMinutes: upgradePromo?.isPromoActive
             ? upgradePromo.effectiveDurationMinutes
             : activePackage.durationMinutes,
-          title: activePackage.title,
+          title: upgradePromo?.isPromoActive
+            ? getPackageIdentity(upgradePromo.effectivePackageId, activePackage.title).name
+            : activePackage.title,
         });
         window.location.assign(await getWixCheckoutUrl(draft, language));
         return;

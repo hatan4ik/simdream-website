@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Send,
@@ -19,11 +19,19 @@ import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 
+export type WorkshopFormatChoice = 'half-day' | 'full-day';
+
+interface WorkshopInquiryFormProps {
+  selectedFormat?: WorkshopFormatChoice | null;
+  selectionKey?: number;
+}
+
 /** Corporate Aviation CRM Workshop inquiry form rendered on `/workshops`. */
-export function WorkshopInquiryForm() {
-  const { t } = useLanguage();
+export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopInquiryFormProps = {}) {
+  const { t, language } = useLanguage();
   const fieldId = useId();
   const inFlightRef = useRef(false);
+  const autoPrefillRef = useRef('');
   const [formData, setFormData] = useState({
     companyName: '',
     contactName: '',
@@ -49,6 +57,24 @@ export function WorkshopInquiryForm() {
       phone: current.phone || contact.phone,
     }));
   });
+
+  useEffect(() => {
+    if (!selectedFormat) return;
+    const teamSize = selectedFormat === 'full-day' ? '12' : '10';
+    const formatNote =
+      selectedFormat === 'full-day'
+        ? `${t.workshops.mod2Title} (${t.workshops.mod2Badge})`
+        : `${t.workshops.mod1Title} (${t.workshops.mod1Badge})`;
+    setFormData((current) => {
+      const untouched = current.message === '' || current.message === autoPrefillRef.current;
+      return {
+        ...current,
+        teamSize,
+        message: untouched ? formatNote : current.message,
+      };
+    });
+    autoPrefillRef.current = formatNote;
+  }, [selectedFormat, selectionKey, t.workshops.mod1Badge, t.workshops.mod1Title, t.workshops.mod2Badge, t.workshops.mod2Title]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +111,7 @@ export function WorkshopInquiryForm() {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-8 sm:p-12 space-y-8 max-w-4xl mx-auto shadow-2xl">
+    <div id="inquiry" className="scroll-mt-24 rounded-2xl border border-slate-800 bg-slate-900/80 p-8 sm:p-12 space-y-8 max-w-4xl mx-auto shadow-2xl">
       <div className="text-center space-y-2">
         <Badge variant="emerald">{t.workshops.inquiryBadge}</Badge>
         <h2 className="text-3xl font-bold text-white">{t.workshops.inquiryTitle}</h2>
@@ -179,7 +205,7 @@ export function WorkshopInquiryForm() {
                     setFormData((current) => ({ ...current, email: value }));
                     updateCustomerDraft({ email: value });
                   }}
-                  placeholder="sharon@company.com"
+                  placeholder={language === 'ru' ? 'elena@company.com' : 'sharon@company.com'}
                   dir="ltr"
                   className="w-full rounded-lg bg-slate-950 border border-slate-800 ps-10 pe-4 rtl:pe-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500 text-start"
                 />

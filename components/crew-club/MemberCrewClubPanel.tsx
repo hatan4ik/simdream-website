@@ -201,6 +201,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
   ];
 
   const isRtl = language === 'he' || language === 'ar';
+  const numberLocale = language === 'ru' ? 'ru-RU' : 'en-US';
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex = -1;
     if (event.key === 'ArrowRight') nextIndex = (index + (isRtl ? -1 : 1) + tabs.length) % tabs.length;
@@ -230,14 +231,14 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1.5">
           <span className="text-xs font-semibold text-slate-400">{copy.balanceLabel}</span>
           <p className="text-2xl font-bold text-sky-400 tabular-nums">
-            <bdi dir="ltr">{account.balanceIls.toLocaleString('en-US')}</bdi>{' '}
+            <bdi dir="ltr">{account.balanceIls.toLocaleString(numberLocale)}</bdi>{' '}
             <span className="text-base font-semibold">{shortLabels.ptsUnit}</span>
           </p>
           <p className="text-xs text-slate-300 tabular-nums">
             <BidiText
               text={shortLabels.checkoutValueHint.replace(
                 '{ils}',
-                Math.floor(account.balanceIls / DIRECT_REDEEM_POINTS_PER_ILS).toLocaleString('en-US')
+                Math.floor(account.balanceIls / DIRECT_REDEEM_POINTS_PER_ILS).toLocaleString(numberLocale)
               )}
             />
           </p>
@@ -262,7 +263,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
                 {renderRankProgress(
                   copy.nextRankProgress,
                   `${account.qualifyingFlights24m}/${nextRank.minFlights24m}`,
-                  `₪${account.qualifyingSpendIls24m.toLocaleString('en-US')}/₪${nextRank.minSpendIls24m.toLocaleString('en-US')}`
+                  `₪${account.qualifyingSpendIls24m.toLocaleString(numberLocale)}/₪${nextRank.minSpendIls24m.toLocaleString(numberLocale)}`
                 )}
               </p>
             </div>

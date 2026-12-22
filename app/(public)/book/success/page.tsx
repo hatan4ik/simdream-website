@@ -35,7 +35,7 @@ const ARRIVAL_NOTICE: Record<Language, string> = {
 const VERIFICATION_NOTE: Record<Language, string> = {
   he: 'אישור התשלום והמועד הרשמי נשלח למייל שלכם ומופיע באזור האישי (״הטיסות שלי״). עמוד חזרה זה אינו מהווה אישור תשלום כשלעצמו.',
   en: 'Official payment and slot confirmation is sent by email and displayed in My Bookings. This return page alone does not constitute proof of payment.',
-  ru: 'Официальное подтверждение оплаты и выбранного времени придёт на email и появится в личном кабинете («Мои полёты»). Сама по себе эта страница подтверждением оплаты не служит.',
+  ru: 'Официальное подтверждение оплаты и выбранного времени придёт на email и появится в личном кабинете (раздел «Предстоящие полёты»). Сама по себе эта страница подтверждением оплаты не служит.',
   fr: 'La confirmation officielle du paiement et du créneau est envoyée par e-mail et visible dans « Mes vols ». Cette page de retour seule ne constitue pas une preuve de paiement.',
   es: 'La confirmación oficial del pago y del horario se envía por correo electrónico y figura en «Mis vuelos». Esta página de retorno por sí sola no constituye comprobante de pago.',
   ar: 'يُرسل التأكيد الرسمي للدفع والموعد عبر البريد الإلكتروني ويظهر في «رحلاتي». هذه الصفحة وحدها لا تُعد إثباتاً للدفع.',

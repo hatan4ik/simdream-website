@@ -137,7 +137,7 @@ describe('rules: Chapter 24 (SimDream Crew Club & Wingman Referrals) in seven la
     for (const [num, tokens] of [
       ['24.1', ['24', '90']],
       ['24.2', ['16.2', '16.9']],
-      ['24.3', ['25', '30', '50', '200', '300', '450', '800', '2,500']],
+      ['24.3', ['25', '30', '50', '200', '300', '450', '800', language === 'ru' ? '2 500' : '2,500']],
       ['24.4', ['50', '60', '24', '100', '10']],
       ['24.5', ['/rules#loyalty', '/crew-club', '24']],
     ] as const) {
@@ -485,13 +485,13 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = '31c293214a1f91ec';
-const CONSENT_DIGEST = '8d19532bd83946b0';
+const LEGAL_DOCUMENT_DIGEST = '78696e75e07f4684';
+const CONSENT_DIGEST = '40cf9cabcc8cde64';
 
 describe('legal versions', () => {
   it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-19.1');
-    expect(CONSENT_VERSION).toBe('2026-12-15.1');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-22.1');
+    expect(CONSENT_VERSION).toBe('2026-12-22.1');
     expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
     for (const language of LANGUAGES) {
       const s1 = PRIVACY[language].sections[0]?.clauses[0]?.text ?? '';
@@ -514,7 +514,7 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-19.1', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-22.1', digest: LEGAL_DOCUMENT_DIGEST });
   });
 
   it('fails when the checkout consent or media/consent chapters change without a new CONSENT_VERSION', () => {
@@ -525,6 +525,6 @@ describe('legal versions', () => {
       ])
     );
     const current = digest({ copy: CONSENT_COPY, consentChapters });
-    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-15.1', digest: CONSENT_DIGEST });
+    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-22.1', digest: CONSENT_DIGEST });
   });
 });

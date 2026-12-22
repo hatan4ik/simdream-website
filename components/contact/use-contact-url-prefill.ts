@@ -7,9 +7,10 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { fetchNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 
 /**
- * Reads `/contact?subject=subscription|route` query parameters and prefills the inquiry form
- * using the per-locale JSON namespaces (`subscription-passes`, `experiences`), keeping the
- * 7-locale TypeScript catalogs out of `/contact` and the Worker bundle.
+ * Reads `/contact?subject=subscription|route|aerophobia-byot|aerophobia-track` query parameters
+ * and prefills the inquiry form using the per-locale JSON namespaces (`subscription-passes`,
+ * `experiences`, `contact`), keeping the 7-locale TypeScript catalogs out of `/contact` and the
+ * Worker bundle.
  */
 export function useContactUrlPrefill(
   setFormData: Dispatch<SetStateAction<DispatchInquiryFormData>>
@@ -22,7 +23,14 @@ export function useContactUrlPrefill(
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const subject = params.get('subject');
-    if (subject !== 'subscription' && subject !== 'route') return;
+    if (
+      subject !== 'subscription' &&
+      subject !== 'route' &&
+      subject !== 'aerophobia-byot' &&
+      subject !== 'aerophobia-track'
+    ) {
+      return;
+    }
 
     let cancelled = false;
     void (async () => {
@@ -32,7 +40,7 @@ export function useContactUrlPrefill(
         const passesCopy = planId ? await fetchNamespaceCopy('subscription-passes', language) : null;
         const subscriptionTitle = planId ? passesCopy?.passes[planId as SubscriptionPassId]?.title : undefined;
         prefill = {
-          subject: 'Flight Subscription Enrolment',
+          subject: planId?.startsWith('pro-') ? 'Pilot Assessment Screening' : 'Flight Track Enrollment',
           message: subscriptionTitle
             ? t.contact.subscriptionPlanInquiryPrefill.replace('{{plan}}', subscriptionTitle)
             : t.contact.subscriptionInquiryPrefill,
@@ -50,6 +58,16 @@ export function useContactUrlPrefill(
             message: t.contact.routeInquiryPrefill.replace('{{route}}', title),
           };
         }
+      } else if (subject === 'aerophobia-byot' || subject === 'aerophobia-track') {
+        const contactCopy = await fetchNamespaceCopy('contact', language);
+        const message =
+          subject === 'aerophobia-byot'
+            ? contactCopy?.aerophobiaByotPrefill
+            : contactCopy?.aerophobiaTrackPrefill;
+        prefill = {
+          subject: 'Aerophobia & CBT Consultation',
+          message: message ?? '',
+        };
       }
       if (cancelled || !prefill) return;
       const next = prefill;

@@ -168,7 +168,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     setDraft(application.draft);
     if (application.kind === 'not-eligible') {
       setVoucherDiscount(application.draft.giftCardCreditIls ?? 0);
-      const mismatch = resolveCouponNotEligibleResult(code, activePackageId, copy.wixCouponNotEligible);
+      const mismatch = resolveCouponNotEligibleResult(code, activePackageId, copy.wixCouponNotEligible, copy.minutesShort);
       setMismatchPackageId(mismatch.mismatchPackageId);
       setVoucherError(mismatch.errorMessage);
       return null;

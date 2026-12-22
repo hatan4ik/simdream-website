@@ -184,9 +184,9 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     addedToFlight: 'В плане полёта',
     addToFlight: 'Добавить в полёт',
     quickCombos: [
-      { id: 'combo-eu-captain', badge: 'Выбор гостей', title: 'Запуск Cold & Dark и классическая Европа', subtitle: 'Полные 120 мин: запуск Boeing 737 MAX из обесточенной кабины и заходы в Хитроу, Шарль-де-Голль и Схипхол', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'Для опытных', title: 'Шторм, боковой ветер IFR и экстремальные заходы', subtitle: 'Полные 120 мин: порывистый ветер, заход по ILS в минимуме видимости, а также Паро, гонконгский Кай-Так и Инсбрук', addonIds: EXTREME_ADDONS },
-      { id: 'combo-med-guest', badge: 'Для компании', title: 'Острова Средиземноморья и дополнительный гость', subtitle: 'Продлённый полёт: заходы на Корфу, Скиатос и в Ниццу — плюс ещё один наблюдатель в кабине', addonIds: MED_ADDONS },
+      { id: 'combo-eu-captain', badge: 'Выбор гостей', title: 'Запуск Cold & Dark и классическая Европа', subtitle: 'Полные 120 мин: запуск Boeing 737 MAX из обесточенной кабины (+30 мин) и заходы в Хитроу, Шарль-де-Голль и Схипхол (+40 мин)', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Для опытных', title: 'Шторм, боковой ветер IFR и экстремальные заходы', subtitle: 'Полные 120 мин: порывистый ветер и заход по ILS в минимуме видимости (+30 мин), а также Паро, гонконгский Кай-Так и Инсбрук (+25 мин)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-med-guest', badge: 'Для компании', title: 'Острова Средиземноморья и дополнительный гость', subtitle: 'Продлённый полёт: заходы на Корфу, Скиатос и в Ниццу (+40 мин) — плюс ещё один наблюдатель в кабине', addonIds: MED_ADDONS },
     ],
   },
   fr: {
