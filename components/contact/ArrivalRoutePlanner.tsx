@@ -219,7 +219,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
           )}
 
           {travelMode === 'transit' && (
-            <p className="text-xs text-amber-300/90 leading-relaxed border-t border-slate-800/80 pt-2.5">
+            <p className="text-xs text-amber-300 leading-relaxed border-t border-slate-800/80 pt-2.5">
               {c.shabbatTransitNote}
             </p>
           )}

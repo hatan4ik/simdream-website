@@ -163,6 +163,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href={localHref('/book?package=airline-assessment-prep')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
+                  {t.packages['pkg-assessment-prep-120'].title}
+                </Link>
+              </li>
+              <li>
                 <Link href={localHref('/ground-school')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.nav.groundSchool}
                 </Link>
