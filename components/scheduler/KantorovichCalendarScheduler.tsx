@@ -11,7 +11,12 @@ import { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
-import { type DurationAvailability } from '@/lib/scheduler/availability-view-model';
+import {
+  isPromo45IneligibleDate,
+  nextPromo45DateRecovery,
+  type DurationAvailability,
+} from '@/lib/scheduler/availability-view-model';
+import { getPromo45IneligibleCopy } from '@/lib/scheduler/promo-45-copy';
 
 interface KantorovichCalendarSchedulerProps {
   selectedDate: string;
@@ -101,6 +106,20 @@ export function KantorovichCalendarScheduler({
     addons,
   });
 
+  const promo45Copy = getPromo45IneligibleCopy(language);
+  const promoIneligible = isPromo45IneligibleDate(selectedPackage.id, selectedDate)
+    ? (() => {
+        const target = nextPromo45DateRecovery(selectedDate, calendarTodayYmd);
+        return {
+          title: promo45Copy.ineligibleTitle,
+          hint: promo45Copy.ineligibleHint,
+          jumpLabel: promo45Copy.jumpToNextPromoDay(formatCalendarDate(target.date, language)),
+          targetDate: target.date,
+          beyondHorizon: target.beyondHorizon,
+        };
+      })()
+    : undefined;
+
   return (
     <div className="space-y-6 select-none" style={{ touchAction: 'manipulation' }}>
       {/* SECTION 1: MOBILE-OPTIMIZED CALENDAR PICKER */}
@@ -133,6 +152,7 @@ export function KantorovichCalendarScheduler({
       <PackageSelectorStrip
         options={durationOptions}
         selectedPackage={selectedPackage}
+        selectedDate={selectedDate}
         onSelectPackage={onSelectPackage}
         onOpenBlueprint={setBlueprintModalPackage}
         language={language}
@@ -172,6 +192,7 @@ export function KantorovichCalendarScheduler({
           effectiveSlotPriceIls={effectiveSlotPriceIls}
           recommendedLabel={copy.recommended}
           noSlotsTitle={copy.noSlotsForDuration}
+          promoIneligible={promoIneligible}
           checkNextDayLabel={copy.checkNextDay}
           nextDay={nextDay}
           onSelectDate={handleSelectDate}

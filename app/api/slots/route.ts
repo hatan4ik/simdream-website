@@ -39,14 +39,17 @@ function sanitizeForLog(value: unknown): string {
   return String(value).replace(/[\r\n\x00-\x1F\x7F]/g, ' ');
 }
 
-function offlineSlots(date: string, duration: number): FlightSlot[] {
-  return closeDepartedSlots(generateKantorovichSlots(date, duration, []), new Date());
+function offlineSlots(date: string, duration: number, requiresCbtWindow = false): FlightSlot[] {
+  const slots = closeDepartedSlots(generateKantorovichSlots(date, duration, []), new Date());
+  return requiresCbtWindow
+    ? slots.filter((slot) => isWithinCbtTherapistWindow(date, slot.startTime))
+    : slots;
 }
 
-function offlineDurationAvailability(date: string) {
+function offlineDurationAvailability(date: string, requiresCbtWindow = false) {
   const summary: Record<number, { availableCount: number; minPriceIls: number }> = {};
   for (const duration of SELLABLE_DURATIONS) {
-    summary[duration] = summarizeSlots(offlineSlots(date, duration));
+    summary[duration] = summarizeSlots(offlineSlots(date, duration, requiresCbtWindow));
   }
   return summary;
 }
@@ -89,12 +92,15 @@ async function getWixAdaptedResponse(
   const slots = filterCbtSlots(rawSlots);
 
   // Only key add-on availability under an explicitly requested upgraded duration (never overwrite baseDurationMinutes).
+  // When CBT therapist co-lead is selected (non-duration add-on), reflect the filtered CBT window in baseDurationMinutes.
   const summaryByDuration =
     availabilityAddOnIds.length > 0
       ? explicitDuration !== null && explicitDuration !== baseDurationMinutes
         ? { ...durationAvailability, [explicitDuration]: summarizeSlots(slots) }
         : durationAvailability
-      : { ...durationAvailability, [baseDurationMinutes]: durationAvailability[baseDurationMinutes] ?? summarizeSlots(slots) };
+      : requiresCbtWindow
+        ? { ...durationAvailability, [baseDurationMinutes]: summarizeSlots(slots) }
+        : { ...durationAvailability, [baseDurationMinutes]: durationAvailability[baseDurationMinutes] ?? summarizeSlots(slots) };
 
   return NextResponse.json(
     {
@@ -165,11 +171,12 @@ export async function GET(request: Request) {
     }
 
     // Deterministic pure-scheduler calendar for local dev and offline CI browser suites.
-    const slots = offlineSlots(date, duration);
+    const requiresCbtWindow = addonIds.includes(CBT_THERAPIST_ADDON_ID);
+    const slots = offlineSlots(date, duration, requiresCbtWindow);
     if (includeEfficiency) {
       return NextResponse.json({
         slots,
-        durationAvailability: offlineDurationAvailability(date),
+        durationAvailability: offlineDurationAvailability(date, requiresCbtWindow),
         wixBookingsAuthoritative: false,
       });
     }

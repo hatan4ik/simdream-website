@@ -136,15 +136,16 @@ test.describe('validation and error feedback', () => {
     await expect(voucher.input).toHaveAccessibleDescription(/secure checkout below/);
   });
 
-  test('announces a failed gift voucher purchase in an alert (with and without optional recipient email)', async ({ page }) => {
+  test('announces a failed gift voucher purchase in an alert (direct and sender-only delivery)', async ({ page }) => {
     const vouchers = new GiftVoucherPage(page);
     await gotoSettled(page, '/gifts');
-    await expect(page.getByText(translations.en.vouchers.recipientEmailHint)).toBeVisible();
+    await expect(vouchers.recipientEmail()).toHaveAttribute('required', '');
 
-    for (const recipientEmail of ['gift.recipient@example.com', '']) {
+    for (const mode of ['direct', 'print'] as const) {
+      await page.getByTestId(`gift-delivery-${mode}`).click();
       await vouchers.fill({
         recipientName: 'Gift Recipient',
-        recipientEmail,
+        recipientEmail: mode === 'direct' ? 'gift.recipient@example.com' : '',
         senderName: 'Gift Sender',
         senderEmail: 'gift.sender@example.com',
         senderPhone: '054-555-0102',

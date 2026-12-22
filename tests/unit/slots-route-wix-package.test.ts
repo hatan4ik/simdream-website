@@ -208,4 +208,45 @@ describe('GET /api/slots package-specific Wix authority', () => {
     }
     expect(mocks.getWixCapacityPreservingSlots).not.toHaveBeenCalled();
   });
+
+  it('filters CBT therapist slots by Sun–Thu 10:00–20:00 and >=72h window in both slots list and durationAvailability', async () => {
+    // Pick a Sunday > 30 days ahead so it is guaranteed >=72h away.
+    const sunday = new Date();
+    sunday.setUTCDate(sunday.getUTCDate() + 35);
+    while (sunday.getUTCDay() !== 0) sunday.setUTCDate(sunday.getUTCDate() + 1);
+    const sundayYmd = sunday.toISOString().slice(0, 10);
+    const friday = new Date(sunday);
+    friday.setUTCDate(friday.getUTCDate() + 5);
+    const fridayYmd = friday.toISOString().slice(0, 10);
+
+    mocks.getWixCapacityPreservingSlotsWithSummary.mockResolvedValue({
+      slots: [
+        { id: 'early', startTime: '09:00', available: true, dynamicPriceIls: 850, basePriceIls: 850 },
+        { id: 'valid-1', startTime: '10:00', available: true, dynamicPriceIls: 850, basePriceIls: 850 },
+        { id: 'valid-2', startTime: '20:00', available: true, dynamicPriceIls: 850, basePriceIls: 850 },
+        { id: 'late', startTime: '20:15', available: true, dynamicPriceIls: 850, basePriceIls: 850 },
+      ],
+      durationAvailability: { 60: { availableCount: 4, minPriceIls: 850 } },
+    });
+
+    const sunRes = await GET(
+      new Request(
+        `https://simdream.example.test/api/slots?date=${sundayYmd}&packageId=pkg-fear-of-flying-90&duration=60&addonIds=addon-cbt-therapist&includeEfficiency=true`
+      )
+    );
+    expect(sunRes.status).toBe(200);
+    const sunBody = await sunRes.json();
+    expect(sunBody.slots.map((s: { id: string }) => s.id)).toEqual(['valid-1', 'valid-2']);
+    expect(sunBody.durationAvailability[60]).toEqual({ availableCount: 2, minPriceIls: 850 });
+
+    const friRes = await GET(
+      new Request(
+        `https://simdream.example.test/api/slots?date=${fridayYmd}&packageId=pkg-fear-of-flying-90&duration=60&addonIds=addon-cbt-therapist&includeEfficiency=true`
+      )
+    );
+    expect(friRes.status).toBe(200);
+    const friBody = await friRes.json();
+    expect(friBody.slots).toEqual([]);
+    expect(friBody.durationAvailability[60]).toEqual({ availableCount: 0, minPriceIls: 0 });
+  });
 });

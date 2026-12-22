@@ -1,6 +1,13 @@
 'use client';
 
-import { CONSENT_COPY_HE, CONSENT_LINKS, splitConsentLabel, type ConsentCopy } from '@/lib/legal/consent-copy-he';
+import {
+  CONSENT_COPY_HE,
+  CONSENT_LINKS,
+  GIFT_CONSENT_LINKS,
+  splitConsentLabel,
+  type ConsentCopy,
+  type ConsentRulesBlock,
+} from '@/lib/legal/consent-copy-he';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -11,17 +18,27 @@ import type { BookingConsent } from './hooks';
 
 interface ConsentBlockProps {
   consent: BookingConsent;
+  variant?: 'booking' | 'gift';
   initialLanguage?: Language;
   initialCopy?: ConsentCopy;
   initialOpensInNewTab?: string;
 }
 
 /**
- * The checkout consent checkbox label with its real links (terms, cancellation & refund policy,
- * and privacy policy). Commercial filming consent is strictly separate and optional (Clauses 15.3–15.6).
- * Each link opens in a new tab so the booking draft stays in this tab, and says so to screen readers.
+ * The checkout consent checkbox label with its real links (terms, cancellation & refund policy
+ * or voucher terms, and privacy policy). Commercial filming consent is strictly separate and
+ * optional (Clauses 15.3–15.6). Each link opens in a new tab so the draft stays in this tab,
+ * and says so to screen readers.
  */
-function ConsentRulesLabel({ copy, newTabHint }: { copy: ConsentCopy['rules']; newTabHint: string }) {
+function ConsentRulesLabel({
+  copy,
+  links,
+  newTabHint,
+}: {
+  copy: ConsentRulesBlock;
+  links: typeof CONSENT_LINKS;
+  newTabHint: string;
+}) {
   const localHref = useLocalizedInternalHref();
   return (
     <>
@@ -31,7 +48,7 @@ function ConsentRulesLabel({ copy, newTabHint }: { copy: ConsentCopy['rules']; n
         ) : (
           <a
             key={index}
-            href={localHref(CONSENT_LINKS[part.key])}
+            href={localHref(links[part.key])}
             target="_blank"
             rel="noopener noreferrer"
             data-consent-link={part.key}
@@ -61,7 +78,13 @@ const OPENS_IN_NEW_TAB_FALLBACK: Record<Language, string> = {
   de: 'öffnet in einem neuen Tab',
 };
 
-export function ConsentBlock({ consent, initialLanguage, initialCopy, initialOpensInNewTab }: ConsentBlockProps) {
+export function ConsentBlock({
+  consent,
+  variant = 'booking',
+  initialLanguage,
+  initialCopy,
+  initialOpensInNewTab,
+}: ConsentBlockProps) {
   const { language } = useLanguage();
   const copy = useNamespaceCopy(
     'legal-consent',
@@ -77,18 +100,23 @@ export function ConsentBlock({ consent, initialLanguage, initialCopy, initialOpe
         ? OPENS_IN_NEW_TAB_FALLBACK[activeLanguage]
         : schedulerCopy.extras.opensInNewTab;
 
+  const isGift = variant === 'gift';
+  const block = isGift ? copy.gift : copy.rules;
+  const links = isGift ? GIFT_CONSENT_LINKS : CONSENT_LINKS;
+  const intro = isGift ? copy.gift.intro : copy.intro;
+
   return (
-    <fieldset data-consent-block className="min-w-0 space-y-3 border-0 p-0">
+    <fieldset data-consent-block={variant} className="min-w-0 space-y-3 border-0 p-0">
       <legend className="mb-1 p-0 text-sm font-bold text-white">{copy.heading}</legend>
-      <p className="text-xs leading-relaxed text-slate-300">{copy.intro}</p>
+      <p className="text-xs leading-relaxed text-slate-300">{intro}</p>
 
       <ConsentAgreement
         id={consent.id}
         checked={consent.checked}
         onChange={consent.setRules}
-        label={<ConsentRulesLabel copy={copy.rules} newTabHint={opensInNewTab} />}
-        ariaLabel={copy.rules.ariaLabel}
-        summary={copy.rules.summary}
+        label={<ConsentRulesLabel copy={block} links={links} newTabHint={opensInNewTab} />}
+        ariaLabel={block.ariaLabel}
+        summary={block.summary}
         error={consent.error}
       />
 

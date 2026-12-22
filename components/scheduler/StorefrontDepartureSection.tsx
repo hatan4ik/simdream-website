@@ -11,6 +11,8 @@ import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
+import { isPromo45IneligibleDate, nextPromo45DateRecovery } from '@/lib/scheduler/availability-view-model';
+import { getPromo45IneligibleCopy } from '@/lib/scheduler/promo-45-copy';
 
 interface StorefrontDepartureSectionProps {
   selectedDate: string;
@@ -82,6 +84,19 @@ export function StorefrontDepartureSection({
   } = viewModel;
 
   const hasValidSelectedSlot = !loadingSlots && Boolean(selectedSlot && selectedSlot.date === selectedDate);
+  const promo45Copy = getPromo45IneligibleCopy(language);
+  const promoIneligible = isPromo45IneligibleDate(selectedPackage.id, selectedDate)
+    ? (() => {
+        const target = nextPromo45DateRecovery(selectedDate, calendarTodayYmd);
+        return {
+          title: promo45Copy.ineligibleTitle,
+          hint: promo45Copy.ineligibleHint,
+          jumpLabel: promo45Copy.jumpToNextPromoDay(formatCalendarDate(target.date, language)),
+          targetDate: target.date,
+          beyondHorizon: target.beyondHorizon,
+        };
+      })()
+    : undefined;
 
   return (
     <section
@@ -152,6 +167,7 @@ export function StorefrontDepartureSection({
           formatSlotSubtitle={(slot) => calendarCopy.upToFit(slot.maxAvailableMinutes ?? slot.durationMinutes)}
           noSlotsTitle={calendarCopy.noSlots(cleanPackageTitle, formatCalendarDate(selectedDate, language))}
           noSlotsHint={calendarCopy.noSlotsHint}
+          promoIneligible={promoIneligible}
           checkNextDayLabel={calendarCopy.checkNextDay}
           nextDay={nextDay}
           onSelectDate={selectCalendarDate}

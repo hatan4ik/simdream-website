@@ -125,6 +125,7 @@ export async function listWixGiftCardProducts(): Promise<WixGiftCardProduct[]> {
 
 export interface WixGiftCardCheckoutInput {
   amountIls: number;
+  deliveryMethod?: 'direct' | 'print';
   recipientName: string;
   recipientEmail?: string;
   senderName: string;
@@ -194,6 +195,16 @@ export async function createWixGiftCardCheckout(
   }
 
   const senderPhone = requireWixCheckoutPhone(input.senderPhone);
+  const trimmedCertRecipient = (input.recipientEmail ?? '').trim();
+  if (input.deliveryMethod === 'direct') {
+    if (!trimmedCertRecipient || !z.email().max(254).safeParse(trimmedCertRecipient).success) {
+      throw new CheckoutError(
+        'Enter a valid recipient email for direct delivery.',
+        400,
+        'invalid_recipient_email'
+      );
+    }
+  }
 
   const resolvedAmountIls = matchedPkg ? giftCertificateAmount(matchedPkg) : input.amountIls;
 
@@ -255,12 +266,24 @@ export async function createWixGiftCardCheckout(
   }
 
   // Product 2 — Digital Gift Card (open NIS balance, ₪50–₪1,000): native Wix Gift Cards V1.
+  const trimmedRecipientEmail = (input.recipientEmail ?? '').trim();
+  const isSenderOnly = input.deliveryMethod === 'print';
+  if (!isSenderOnly) {
+    if (!trimmedRecipientEmail || !z.email().max(254).safeParse(trimmedRecipientEmail).success) {
+      throw new CheckoutError(
+        'Enter a valid recipient email for direct delivery.',
+        400,
+        'invalid_recipient_email'
+      );
+    }
+  }
+
   const { productId, variantId } = await resolveWixGiftCardVariant({
     amountIls: resolvedAmountIls,
     giftCardDesignId: input.giftCardDesignId,
   });
 
-  const deliveryEmail = (input.recipientEmail || '').trim() || input.senderEmail.trim();
+  const deliveryEmail = isSenderOnly ? input.senderEmail.trim() : trimmedRecipientEmail;
   const catalogOptions: Record<string, unknown> = {
     ...(variantId ? { variantId } : { customAmount: resolvedAmountIls }),
     recipientEmail: deliveryEmail,

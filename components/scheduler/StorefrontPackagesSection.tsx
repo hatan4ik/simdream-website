@@ -12,6 +12,8 @@ import { formatCurrency } from '@/lib/utils';
 import type { Language } from '@/lib/i18n/languages';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-scheduler-copy';
+import { isPromo45IneligibleDate } from '@/lib/scheduler/availability-view-model';
+import { getPromo45IneligibleCopy } from '@/lib/scheduler/promo-45-copy';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 
 interface StorefrontPackagesSectionProps {
@@ -45,6 +47,7 @@ export function StorefrontPackagesSection({
 }: StorefrontPackagesSectionProps) {
   const [showAllLengths, setShowAllLengths] = useState(false);
   const { step1: stepCopy, getPackageIdentity, getPackageFormulaBadge } = useBookingSchedulerCopyForLanguage(language);
+  const promo45Copy = getPromo45IneligibleCopy(language);
 
   if (missionLockedSummary && !showAllLengths) {
     return (
@@ -163,7 +166,10 @@ export function StorefrontPackagesSection({
                     <div className="text-xs font-mono tabular-nums">
                       {!isAvailable ? (
                         <span className="text-amber-400">
-                          <span aria-hidden="true">●</span> {calendarCopy.noSlotsToday}
+                          <span aria-hidden="true">●</span>{' '}
+                          {isPromo45IneligibleDate(pkg.id, selectedDate)
+                            ? promo45Copy.ineligibleBadge
+                            : calendarCopy.noSlotsToday}
                         </span>
                       ) : (
                         <span className="text-emerald-400">

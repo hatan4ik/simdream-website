@@ -131,8 +131,13 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
       : state.error === 'required'
         ? copy.required
         : copy.errorText(state.error);
-  // A wrong date is reported once the visitor leaves the field; a missing one only after a submit attempt.
-  const visibleError = (state.error === 'required' ? submitted : blurred || submitted) ? errorText : '';
+  // Report `<10` age immediately on entry (via aria-live), other invalid dates on blur/submit,
+  // and missing required DOB only after a submit attempt.
+  const showError =
+    state.error === 'required'
+      ? submitted
+      : state.error === 'pilot_too_young' || blurred || submitted;
+  const visibleError = showError ? errorText : '';
 
   /** Returns the message while the date is missing or unusable, or null. */
   const validate = (moveFocus: boolean): string | null => {

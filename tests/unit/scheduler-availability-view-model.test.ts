@@ -3,8 +3,10 @@ import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog'
 import {
   countOpenSlots,
   groupOpenSlotsByPeriod,
+  isPromo45IneligibleDate,
   listPackageOptions,
   nextDayRecovery,
+  nextPromo45DateRecovery,
   SLOT_PERIODS,
   zeroSlotAlternatives,
   type DurationAvailability,
@@ -226,6 +228,25 @@ describe('zero-slot recovery (AGENTS.md section 4 rule 3)', () => {
     ['never blocks before Israel today is known', '2027-11-15', '', { date: '2027-11-16', beyondHorizon: false }],
   ] as const)('nextDayRecovery %s', (_label, selectedDate, today, expected) => {
     expect(nextDayRecovery(selectedDate, today)).toEqual(expected);
+  });
+
+  it('distinguishes pkg-promo-45 ineligible Wed–Sat dates and jumps straight to the next Sun–Tue day', () => {
+    // 2026-12-23 is Wednesday, 24 Thu, 25 Fri, 26 Sat, 27 Sun, 28 Mon, 29 Tue.
+    expect(isPromo45IneligibleDate('pkg-promo-45', '2026-12-23')).toBe(true);
+    expect(isPromo45IneligibleDate('pkg-promo-45', '2026-12-24')).toBe(true);
+    expect(isPromo45IneligibleDate('pkg-promo-45', '2026-12-25')).toBe(true);
+    expect(isPromo45IneligibleDate('pkg-promo-45', '2026-12-26')).toBe(true);
+    expect(isPromo45IneligibleDate('pkg-promo-45', '2026-12-27')).toBe(false);
+    expect(isPromo45IneligibleDate('pkg-promo-45', '2026-12-28')).toBe(false);
+    expect(isPromo45IneligibleDate('pkg-promo-45', '2026-12-29')).toBe(false);
+    expect(isPromo45IneligibleDate('pkg-captain-60', '2026-12-23')).toBe(false);
+
+    expect(nextPromo45DateRecovery('2026-12-23', '2026-12-22')).toEqual({ date: '2026-12-27', beyondHorizon: false });
+    expect(nextPromo45DateRecovery('2026-12-24', '2026-12-22')).toEqual({ date: '2026-12-27', beyondHorizon: false });
+    expect(nextPromo45DateRecovery('2026-12-25', '2026-12-22')).toEqual({ date: '2026-12-27', beyondHorizon: false });
+    expect(nextPromo45DateRecovery('2026-12-26', '2026-12-22')).toEqual({ date: '2026-12-27', beyondHorizon: false });
+    expect(nextPromo45DateRecovery('2026-12-27', '2026-12-22')).toEqual({ date: '2026-12-28', beyondHorizon: false });
+    expect(nextPromo45DateRecovery('2027-12-22', '2026-12-22').beyondHorizon).toBe(true);
   });
 
   it('computes effective upgraded duration/price with duration add-ons and recovers cleanly via direct or clear-addons fallback', () => {

@@ -27,6 +27,14 @@ interface DepartureSlotGridProps {
   formatSlotSubtitle?: (slot: FlightSlot, slotDuration: number) => string;
   noSlotsTitle: string;
   noSlotsHint?: string;
+  /** Present when `pkg-promo-45` is viewed on an ineligible Wed–Sat date. */
+  promoIneligible?: {
+    title: string;
+    hint: string;
+    jumpLabel: string;
+    targetDate: string;
+    beyondHorizon: boolean;
+  };
   checkNextDayLabel: string;
   nextDay: { date: string; beyondHorizon: boolean };
   onSelectDate: (date: string) => void;
@@ -60,6 +68,7 @@ export function DepartureSlotGrid({
   formatSlotSubtitle,
   noSlotsTitle,
   noSlotsHint,
+  promoIneligible,
   checkNextDayLabel,
   nextDay,
   onSelectDate,
@@ -155,6 +164,40 @@ export function DepartureSlotGrid({
         {formatAlternativeLabel(option)}
       </Button>
     ));
+
+    if (promoIneligible) {
+      return (
+        <div
+          data-promo-ineligible="true"
+          className={
+            isWizard
+              ? 'p-6 rounded-xl bg-slate-950/70 border border-sky-500/30 text-center space-y-4'
+              : 'p-6 rounded-2xl bg-slate-950/90 border border-sky-500/30 text-center space-y-4'
+          }
+        >
+          <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-sky-500/10 text-sky-400 mx-auto">
+            <Clock className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-sm sm:text-base font-bold text-white">{promoIneligible.title}</h3>
+            <p className="text-xs text-slate-400 max-w-md mx-auto">{promoIneligible.hint}</p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              data-testid="promo-jump-next-day"
+              disabled={promoIneligible.beyondHorizon}
+              onClick={() => onSelectDate(promoIneligible.targetDate)}
+            >
+              {promoIneligible.jumpLabel}
+            </Button>
+            {alternativeButtons}
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div

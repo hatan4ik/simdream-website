@@ -40,6 +40,7 @@ export const RULES_EXTRA_SECTION_IDS = ['loyalty'] as const;
 export const LEGAL_PATHS = {
   rules: '/rules',
   refunds: '/rules#changes',
+  vouchers: '/rules#vouchers',
   mediaRelease: '/rules#media-release',
   consent: '/rules#consent',
   loyalty: '/rules#loyalty',
