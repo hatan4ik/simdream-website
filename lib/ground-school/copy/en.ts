@@ -51,7 +51,7 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
     {
       title: 'Master Aviation English Before Test Day',
       description:
-        'Federal Aviation Regulations, Sectional Chart legends, weather briefings, and FAA test items rely on precise technical English. Throughout your course you train directly in official FAA handbook and FAR/AIM terminology until reading and briefing in aviation English feels natural.',
+        'Federal Aviation Regulations, aviation chart legends, weather briefings, and FAA test items rely on precise technical English. Throughout your course you train directly in official FAA handbook and FAR/AIM terminology until reading and briefing in aviation English feels natural.',
     },
     {
       title: 'Save Thousands on Travel by Completing Ground School at Home',
@@ -72,10 +72,10 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
   overviewBadge: 'CLASSROOM ENVIRONMENT',
   overviewTitle: 'Structured Ground Instruction Taught by Active Pilots',
   overview:
-    'Our instructors bring official FAA handbooks off the page through live classroom discussions, Sectional Chart labs, and real cockpit scenarios. Attend in Tel Aviv, live online, or hybrid without relocating abroad for ground school.',
+    'Our instructors bring official FAA handbooks off the page through live classroom discussions, Sectional and IFR chart labs, and real cockpit scenarios. Attend in Tel Aviv, live online, or hybrid without relocating abroad for ground school.',
   classroomTitle: 'Interactive Sessions With Fellow Student Pilots',
   classroomDescription:
-    'Every class leaves time to ask questions, plot cross-country legs on Sectional Charts, work E6B wind problems, and decode live METARs and TAFs so good cockpit habits start before your first flight lesson.',
+    'Every class leaves time to ask questions, brief Sectional and IFR charts, work E6B and performance problems, and decode live METARs and TAFs so sharp cockpit habits start before you step into the aircraft.',
   instructorCardBadge: 'LEAD FLIGHT INSTRUCTOR',
   instructorCardDescription:
     'Active FAA flight instructor guiding student pilots week by week through every handbook chapter, from aerodynamics and airspace to cross-country planning, ADM, and checkride oral readiness.',

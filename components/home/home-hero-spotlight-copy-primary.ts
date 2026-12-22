@@ -91,7 +91,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       headline: 'Taking off midweek — more flight time, almost the same price ({daytimeMinutes}m)',
       subline:
         'Sun–Tue, 10:00–18:00 · Two real landings, live cockpit motion, active captain, and up to {guestSeats} friends watching free from the jumpseats.',
-      cta: 'Pick a Daytime Time',
+      cta: 'Pick a Midweek Time',
     },
     'crew-club-loyalty': {
       tag: 'SimDream Crew Club · Insider Access',
@@ -101,7 +101,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       cta: 'Join Crew Club',
     },
     'pro-airline-screening': {
-      tag: 'PRO · Zero Guesswork on Checkride Day',
+      tag: 'PRO · Zero Guesswork on Assessment Day',
       headline: 'Don’t leave your airline sim-check to chance — fly it before the assessor watches',
       subline:
         'Drill the exact maneuvers candidates miss: Raw Data, V1 Engine-Out, and ILS 1-on-1 with active captains · EL AL · Arkia · Ryanair.',
@@ -132,7 +132,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
     },
     'google-reviews': {
       tag: 'Опыт не нужен · {rating} ★ в Google',
-      headline: 'Ни разу не держали штурвал? {rating} ★ в Google по {reviewCount} отзывам',
+      headline: 'Ни разу не держали штурвал? {rating} ★ в Google (оценок: {reviewCount})',
       subline:
         'От взлёта до касания полосы рядом сидит действующий командир авиалайнера — в SimDream уверенно сажают самолёт даже с первого раза.',
       cta: 'Читать отзывы в Google',

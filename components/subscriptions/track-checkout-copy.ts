@@ -45,7 +45,7 @@ export const TRACK_CHECKOUT_UI_COPY: Readonly<Record<Language, TrackCheckoutUiCo
     scopeBadge: 'RECREATIONAL TRACKS (NON-PRO)',
     scopeTitle: 'Built for aviation enthusiasts — not valid for airline screening prep',
     scopeBody:
-      'Consumer Flight Tracks cover guided recreational coaching with a SimDream captain only. They do not cover airline assessment profiles (El Al, Arkia, Israir, Ryanair, Wizz Air), Raw Data checkride grading, or external instructor right-seat access. Requesting PRO assessment training on arrival requires paying the per-session PRO price difference (Terms Clauses 7.11 & 8.7).',
+      'Consumer Flight Tracks cover guided recreational coaching with a SimDream captain only. They do not cover airline assessment profiles (El Al, Arkia, Israir, Ryanair, Wizz Air), Raw Data assessment grading, or external instructor right-seat access. Requesting PRO assessment training on arrival requires paying the per-session PRO price difference (Terms Clauses 7.11 & 8.7).',
     scopeProCta: 'Preparing for an airline assessment? View PRO Tracks',
   },
   ru: {

@@ -9,7 +9,7 @@ const PRIMARY_NAV = [
   { link: 'Professional Training', path: '/pro', heading: /^Airline Simulator Assessment & Pilot Screening Prep/ },
   { link: 'Corporate CRM', path: '/workshops', heading: 'Crew Resource Management in the Cockpit' },
   { link: 'Gifts & Gift Cards', path: '/gifts', heading: 'Give the Ultimate Flight Experience' },
-  { link: 'Location & Contact', path: '/contact', heading: 'Tel Aviv Location & Flight Dispatch' },
+  { link: 'Location & Contact', path: '/contact', heading: 'Tel Aviv Location & Contact' },
 ] as const;
 
 const FOOTER_NAV = [
@@ -86,7 +86,7 @@ test.describe('primary navigation', () => {
       } else if (target.path === '/workshops') {
         await follow(chrome.homeLink(), '/');
         await expect(page).toHaveURL('/');
-        await expect(page.getByRole('heading', { level: 1, name: /Try Something New\.\s*Feel the Excitement\s*of Flying!/ })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: /Take the Controls\.\s*Feel the Power\s*of a Real Boeing 737 MAX/ })).toBeVisible();
       }
     }
   });

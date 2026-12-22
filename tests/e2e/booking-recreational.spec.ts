@@ -44,7 +44,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
 
     await booking.goto('?package=discovery-30', { view: 'wizard' });
     const wizard = await booking.openWizard();
-    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. ADD-ONS', '3. PILOT & PAY']);
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & TIME', '2. ADD-ONS', '3. PILOT & PAY']);
 
     // Step 1: date, package and slot.
     await booking.selectDate(date);
@@ -195,7 +195,7 @@ async function expectNoUpsells(booking: BookingPage): Promise<void> {
 async function expectTwoStepWizard(booking: BookingPage, schedule: ScheduleApi, duration: number): Promise<void> {
   const { date, slot } = await schedule.findOpenSlot({ duration });
   const wizard = await booking.openWizard();
-  await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+  await expect(wizard.progressSteps()).toHaveText(['1. DATE & TIME', '2. PILOT & PAY']);
 
   await booking.selectDate(date);
   await wizard.slot(slot.startTime).click();
@@ -212,7 +212,7 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
     await follow(page.getByRole('link', { name: /^Book Airline Interview Prep 90 PRO/ }), /\/book\?package=airline-prep-90-pro$/);
 
     const wizard = await booking.openWizard();
-    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & TIME', '2. PILOT & PAY']);
     await expect(wizard.durationPill(90)).toHaveAttribute('aria-pressed', 'true');
     await expectNoUpsells(booking);
 
@@ -241,7 +241,7 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
 
     await expect(page.getByRole('heading', { level: 2, name: 'Airline Interview Prep 60 PRO' })).toBeVisible();
     await expect(wizard.submit()).toHaveText(ilsPattern(PRO_60_PRICE_ILS));
-    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & TIME', '2. PILOT & PAY']);
 
     await wizard.fillPilot({
       name: 'Capt. Avi Screening',
@@ -296,7 +296,7 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
 
     const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
     const wizard = await booking.openWizard();
-    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & TIME', '2. PILOT & PAY']);
     await expect(page.getByTestId('booking-cbt-toggle')).toHaveAttribute('data-cbt-selected', 'true');
 
     await booking.selectDate(date);

@@ -55,7 +55,7 @@ export class BookingPage {
         await guided.click();
       }
     }
-    await expect(this.wizard.progressStep('DATE & SLOT')).toBeVisible();
+    await expect(this.wizard.progressStep('DATE & TIME')).toBeVisible();
     return this.wizard;
   }
 

@@ -84,14 +84,14 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     whyBadge: 'CRITICAL SCREENING PREPARATION',
     whyHeading: 'Why Commercial Pilots Need Simulator Assessment Preparation',
     whySubtitle:
-      'Airline simulator checkrides are elimination assessments with zero margin for error. A single failed screening often results in a 6-to-12-month re-application freeze. Here is why structured prep in our 1:1 Boeing 737 MAX flight deck gives you the decisive edge:',
-    whyCalloutTitle: 'High-Stakes Checkride Reality',
+      'Airline simulator assessments are elimination evaluations with zero margin for error. A single failed screening often results in a 6-to-12-month re-application freeze. Here is why structured prep in our 1:1 Boeing 737 MAX flight deck gives you the decisive edge:',
+    whyCalloutTitle: 'High-Stakes Assessment Reality',
     whyCalloutDesc:
-      'Airline simulator examiners look past logbook totals — they evaluate how you hand-fly a swept-wing jet, manage workload, and hold SOP tolerances under checkride pressure. Pre-assessment rehearsal turns unfamiliarity into disciplined scan and muscle memory.',
+      'Airline simulator examiners look past logbook totals — they evaluate how you hand-fly a swept-wing jet, manage workload, and hold SOP tolerances under assessment pressure. Pre-assessment rehearsal turns unfamiliarity into disciplined scan and muscle memory.',
     whyPillars: [
       {
         title: 'Raw Data Manual Flight Mastery (FD OFF, A/T OFF)',
-        desc: 'Checkride examiners evaluate how you hand-fly without automation. Master Boeing 737 pitch & thrust tables, 45° steep turns, and raw-data ILS tracking within strict airline tolerances.',
+        desc: 'Assessment examiners evaluate how you hand-fly without automation. Master Boeing 737 pitch & thrust tables, 45° steep turns, and raw-data ILS tracking within strict airline tolerances.',
       },
       {
         title: 'V1 Cut Engine Failure & QRH Discipline',
@@ -166,7 +166,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     b2cBtn: 'Flight Experiences & Gifts',
     b2bBtn: 'Corporate CRM Workshops',
     proTracksBadge: 'MULTI-SESSION AIRLINE INTERVIEW PREP',
-    proTracksTitle: 'Multi-Session Prep Tracks Before Checkride Day',
+    proTracksTitle: 'Multi-Session Prep Tracks Before Assessment Day',
     proTracksDesc:
       'One assessment rehearsal shows you where you stand. Three or five PRO sessions, paid once and booked when it suits you, let an active airline captain fix the weak points before the examiner finds them. The same noise-free PRO sessions, at a lower price per session.',
     proTracksSessionsLabel: 'PRO sessions',
@@ -307,7 +307,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       'Тренажёрная проверка — самый жёсткий фильтр при приёме в авиакомпанию. Неудачная попытка нередко закрывает повторную подачу на 6–12 месяцев. Целенаправленная тренировка в кабине Boeing 737 MAX снимает фактор новизны и даёт весомое преимущество:',
     whyCalloutTitle: 'Как на самом деле проходит отбор',
     whyCalloutDesc:
-      'Экзаменатор смотрит не на цифры в лётной книжке, а на то, как вы держите тяжёлый реактивный лайнер руками, распределяете внимание и соблюдаете SOP под давлением. Предварительный налёт в кабине убирает суету — остаются точный расчёт и выверенный навык.',
+      'Экзаменатор смотрит не на цифры в лётной книжке, а на то, как вы держите тяжёлый реактивный лайнер руками, распределяете внимание и соблюдаете SOP под давлением. Предварительная практика в кабине убирает суету — остаются точный расчёт и выверенный навык.',
     whyPillars: [
       {
         title: 'Ручное пилотирование по приборам (Raw Data: FD OFF, A/T OFF)',

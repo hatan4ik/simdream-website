@@ -92,7 +92,7 @@ const SERVICE_HUB_LABELS: Record<SupportedLanguage, Record<BlogServiceHubKey, st
     fearOfFlying: 'Преодоление аэрофобии',
     subscriptions: 'Абонементы на полёты (5 и 10 сеансов)',
     workshops: 'Корпоративные тренинги CRM',
-    crewClub: 'Клуб SimDream Crew Club',
+    crewClub: 'Клуб пилотов SimDream',
   },
   fr: {
     book: 'Réserver un vol en ligne',

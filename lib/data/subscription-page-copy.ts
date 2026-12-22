@@ -104,7 +104,7 @@ export interface SubscriptionPageCopy {
 
 export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
   en: {
-    eyebrow: "SIMDREAM CAPTAIN'S CLUB · FLIGHT TRACKS",
+    eyebrow: 'SIMDREAM CREW CLUB · FLIGHT TRACKS',
     heroTitle: 'By Your Fifth Flight, You Fly the 737 Yourself.',
     heroSubtitle:
       'One flight is a memory. A track of five or ten captain-led flights turns it into a skill: you program the FMC, fly the pattern by hand and land in a crosswind, with an airline captain beside you every time. Pay once, fly at your own pace, and save up to ₪2,550 against single flights.',
@@ -157,7 +157,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         stage: 'Stage 01',
         title: 'Primary Flight Controls & Cockpit Flows',
         description:
-          'Master manual pitch-and-power handling, electric trim, flight director cues, takeoff rotation, and manual visual pattern flying.',
+          'Master manual pitch-and-thrust handling, electric trim, flight director cues, takeoff rotation, and manual visual pattern flying.',
       },
       {
         stage: 'Stage 02',

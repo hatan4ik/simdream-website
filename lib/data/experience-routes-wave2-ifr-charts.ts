@@ -278,15 +278,15 @@ export const WAVE2_ROUTES_IFR_CHARTS: WorldRoute[] = [
     copy: {
       en: {
         title: 'Captain’s IFR Torture Test — Offset LDA, 4.46° Steep ILS & High-Gradient Missed',
-        tagline: 'Three respected real-world Boeing 737 Jeppesen checkride plates where raw instrument discipline rules.',
+        tagline: 'Three respected real-world Boeing 737 Jeppesen assessment plates where raw instrument discipline rules.',
         pilotNote:
-          'No scenic detours here — just three of the most respected Boeing 737 instrument plates on Earth. Between Eagle’s 3-degree offset LDA and cold-temperature altitude corrections in the Rockies, Chambéry’s 4.46-degree dive at Flaps 40 requiring an early 40-to-50-foot flare, and Burbank’s short-runway energy discipline with a steep missed climb, you’ll know exactly what an airline simulator checkride feels like.',
+          'No scenic detours here — just three of the most respected Boeing 737 instrument plates on Earth. Between Eagle’s 3-degree offset LDA and cold-temperature altitude corrections in the Rockies, Chambéry’s 4.46-degree dive at Flaps 40 requiring an early 40-to-50-foot flare, and Burbank’s short-runway energy discipline with a steep missed climb, you’ll know exactly what an airline simulator assessment feels like.',
         airports: [
           { name: 'Eagle County / Vail, Colorado', sight: 'LDA/DME RWY 25: 3° offset localizer, 3.80° slope at 6,547 ft MSL, and cold-temp corrections below -19°C' },
           { name: 'Chambéry-Savoie, France', sight: 'Special-qualification 4.46° steep ILS RWY 18 down a tight Alpine valley over Lac du Bourget' },
           { name: 'Hollywood Burbank, California', sight: 'ILS Z / LOC Z RWY 08 onto a short 1,768 m (5,802 ft) strip beneath the Verdugo Hills with steep missed climb' },
         ],
-        bestFor: ['Instrument-rated pilots', 'Flight-sim veterans', 'Authentic airline checkride'],
+        bestFor: ['Instrument-rated pilots', 'Flight-sim veterans', 'Authentic airline assessment'],
       },
       he: EXPERIENCES_COPY_HE.routes['route-ifr-torture-test'],
       ru: {

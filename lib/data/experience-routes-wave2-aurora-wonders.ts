@@ -286,7 +286,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
           { name: 'Kangerlussuaq, Greenland', sight: '170 km Arctic fjord carved beside the Greenland Ice Sheet with sharp katabatic winds' },
           { name: 'Bodø, Norway', sight: 'North of the Arctic Circle facing the jagged Lofoten granite wall in Norwegian Sea snow squalls' },
         ],
-        bestFor: ['Returning captains', 'RNP & mountain flight fans', 'Authentic checkride challenge'],
+        bestFor: ['Returning captains', 'RNP & mountain flight fans', 'Authentic assessment challenge'],
       },
       he: EXPERIENCES_COPY_HE.routes['route-glacier-fjords'],
       ru: {

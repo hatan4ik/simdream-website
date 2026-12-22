@@ -134,7 +134,7 @@ test.describe('experience flights route catalog', () => {
 
     // Focused 2-step fast-track: Step 1 (Date & Slot) -> Step 2 (Pilot & Pay), with opt-in to extra upgrades.
     const steps = page.getByRole('button', { name: /^\d\. [A-Z& -]+$/ });
-    await expect(steps).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+    await expect(steps).toHaveText(['1. DATE & TIME', '2. PILOT & PAY']);
     await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Pilot in Command Details' })).toBeVisible();
     await expect(page.getByText('Captains’ Challenge').first()).toBeVisible();

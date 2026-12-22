@@ -330,7 +330,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Setting up the 737 the way the crew does: route, fuel and performance',
           'Instrument approaches, missed approach choices and threat awareness',
           'Weather, windshear and crosswind scenario management',
-          'Abnormal-situation communication and calm decision-making',
+          'Non-normal situation communication and calm decision-making',
           'A multi-leg command mission with captain feedback',
         ],
       },
@@ -504,10 +504,10 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       en: {
         title: 'Captains’ Course · 10 × 90 min',
         summary:
-          'Our most complete progression: ten 90-minute missions that take you from the right seat to planning, flying and debriefing a full mission yourself, with a captain beside you every time.',
+          'Our most complete progression: ten 90-minute missions that take you from the left seat to planning, flying and debriefing a full mission yourself, with a captain beside you every time.',
         curriculum: [
           'Captain’s flows: who does what, and when, in a two-person cockpit',
-          'Flying by hand on instruments: pitch, power and recovering from a bad approach',
+          'Flying by hand on instruments: pitch, thrust and recovering from a bad approach',
           'Weather days: crosswind, low visibility and the go-around decision',
           'When something breaks: engine failure and the checklist, calmly',
           'Graduation mission: your own route, your own landing, captain’s debrief',
@@ -604,7 +604,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Rehearsal 1: the full screening profile under exam conditions, FMS setup to single-engine ILS',
           'Scored debrief against airline tolerances with a written list of priorities',
           'Rehearsal 2: raw-data airwork, V1 cut and go-around rebuilt around your weak points',
-          'Rehearsal 3: the complete checkride once more, timed, with PM callouts and QRH discipline',
+          'Rehearsal 3: the complete assessment once more, timed, with PM callouts and QRH discipline',
           'Final grading sheet and interview-day briefing from an active airline captain',
         ],
       },
@@ -696,7 +696,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
         summary:
           'Five focused 60-minute blocks that take one skill each to airline standard: raw data, steep turns and stalls, instrument procedures, single-engine work and the full profile.',
         curriculum: [
-          'Raw-data manual flight (FD OFF, A/T OFF): pitch and power tables, trim and scan',
+          'Raw-data manual flight (FD OFF, A/T OFF): pitch and thrust tables, trim and scan',
           'Steep turns, stalls and unusual attitudes flown to assessment tolerances',
           'Precision and non-precision approaches: ILS, LOC/DME and RNAV with holding entries',
           'Single-engine work: V1 cut, engine-out ILS, go-around and the QRH flow',
