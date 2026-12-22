@@ -294,13 +294,15 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
 
     await follow(fofCta, /(\/en)?\/book\?package=fear-of-flying-course&addons=addon-cbt-therapist$/);
 
-    const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
+    const { date } = await schedule.findOpenSlot({ duration: 60 });
     const wizard = await booking.openWizard();
     await expect(wizard.progressSteps()).toHaveText(['1. DATE & TIME', '2. PILOT & PAY']);
     await expect(page.getByTestId('booking-cbt-toggle')).toHaveAttribute('data-cbt-selected', 'true');
 
     await booking.selectDate(date);
-    await wizard.slot(slot.startTime).click();
+    // CBT Co-Lead requires Sun–Thu 10:00–20:00; 09:00 must be excluded by NEW-01.
+    await expect(wizard.slot('09:00')).toHaveCount(0);
+    await page.getByRole('button', { name: /^(Best Match )?1[0-9]:\d{2} / }).first().click();
     await expect(wizard.actionBar()).toContainText(ilsPattern(1040));
     await expect(wizard.continueToAddons()).toHaveCount(0);
     await wizard.continueToPilot().click();
@@ -502,14 +504,14 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', (
       await booking.selectDate(saturday);
 
       await expect(store.departureSlotsLabel(saturday)).toBeVisible();
-      await expect(page.getByRole('heading', { level: 3, name: new RegExp(`^No open departure times for Daytime Special on ${displayDatePattern(saturday).source}$`) })).toBeVisible();
-      await expect(store.packageCard(45)).toContainText('No times open today');
+      await expect(page.locator('[data-promo-ineligible="true"]')).toBeVisible();
+      await expect(store.packageCard(45)).toContainText(/Sun–Tue only|No times on this date/);
       await expect(store.packageCard(45)).toContainText('Selected');
 
       for (const minutes of open) await expect(page.getByRole('button', { name: tryButton(minutes) })).toBeVisible();
       for (const minutes of soldOut) await expect(page.getByRole('button', { name: tryButton(minutes) })).toHaveCount(0);
 
-      await store.nextDay().click();
+      await page.getByTestId('promo-jump-next-day').click();
       await expect(store.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
       await expect(store.packageCard(45)).toContainText('Selected');
 
@@ -528,15 +530,15 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', (
     if (width >= 640) await wizard.chooseDuration(45);
     await expect(wizard.departureHeading(saturday)).toBeVisible();
     await expect(page.getByText('0 times available', { exact: true })).toBeVisible();
-    await expect(page.getByText('No open times for this mission on the selected date.')).toBeVisible();
+    await expect(page.locator('[data-promo-ineligible="true"]')).toBeVisible();
     await expect(wizard.durationPill(45)).toBeVisible();
     await expect(wizard.durationPill(45)).toHaveAttribute('aria-pressed', 'true');
-    await expect(wizard.durationPill(45)).toContainText('0 times today');
+    await expect(wizard.durationPill(45)).toContainText(/Sun–Tue only|0 available/);
     await expect(page.locator('[data-wizard-try-duration="60"]')).toBeVisible();
     await expect(page.locator('[data-wizard-try-duration="30"]')).toBeVisible();
     await expect(page.locator('[data-wizard-try-duration="45"]')).toHaveCount(0);
 
-    await wizard.nextDay().click();
+    await page.getByTestId('promo-jump-next-day').click();
     await expect(wizard.departureHeading(addDays(saturday, 1))).toBeVisible();
 
     await booking.selectDate(saturday);
@@ -553,7 +555,7 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', (
       await booking.goto(PROMO_45);
       await booking.selectDate(saturday);
       await expect(booking.storefront.departureSlotsLabel(saturday)).toBeVisible();
-      await booking.storefront.nextDay().click();
+      await page.getByTestId('promo-jump-next-day').click();
       await expect(booking.storefront.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
     });
   });
