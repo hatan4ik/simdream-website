@@ -49,6 +49,16 @@ export function isCancelledLocalReviewsFetch(message: string): boolean {
 }
 
 /**
+ * Same WebKit loopback teardown quirk for background `/data/i18n/*.json` locale
+ * bundle fetches cancelled mid-flight by a hard `page.goto()` or test teardown.
+ */
+export function isCancelledLocalI18nFetch(message: string): boolean {
+  return /^\/127\.0\.0\.1:\d+\/data\/i18n\/(?:ns\/[a-z0-9-]+\/)?(?:he|en|ru|fr|ar|es|de)\.json due to access control checks\.$/.test(
+    message
+  );
+}
+
+/**
  * Base test with an automatic guard: any uncaught exception thrown in the page
  * fails the test, so a journey cannot pass while the UI is silently broken.
  */
@@ -72,7 +82,11 @@ export const test = base.extend<{ pageErrors: string[] }>({
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => {
-        if (!isCancelledLocalRscPrefetch(error.message) && !isCancelledLocalReviewsFetch(error.message)) {
+        if (
+          !isCancelledLocalRscPrefetch(error.message) &&
+          !isCancelledLocalReviewsFetch(error.message) &&
+          !isCancelledLocalI18nFetch(error.message)
+        ) {
           errors.push(error.message);
         }
       });
