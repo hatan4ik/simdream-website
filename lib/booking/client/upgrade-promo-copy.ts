@@ -66,21 +66,21 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
   },
   ru: {
     promoUpgradeBadge: (minutes) => `СПЕЦЦЕНА → ${minutes} мин`,
-    percentOffTierBadge: (percent, minutes) => `-${percent}% → ${minutes} мин`,
-    saveAmount: (amount) => `Экономия ${amount}`,
-    maxUpgradesReached: 'В спецпакет 120 мин входят 2 модуля — удалите один, чтобы заменить',
-    includedInPromo: 'Включено',
-    promoUpgradedTitle: (minutes) => `Выгодный переход на сеанс ${minutes} мин`,
-    grandOdysseyBanner: (percent) => `Большой полёт 120 мин • -${percent}%`,
+    percentOffTierBadge: (percent, minutes) => `−${percent}% → ${minutes} мин`,
+    saveAmount: (amount) => `Выгода ${amount}`,
+    maxUpgradesReached: 'В пакет 120 мин уже входят 2 модуля — уберите один, чтобы заменить',
+    includedInPromo: 'Входит в пакет',
+    promoUpgradedTitle: (minutes) => `Выгодный переход на полёт ${minutes} мин`,
+    grandOdysseyBanner: (percent) => `Большой рейс 120 мин • −${percent}%`,
     promoBundledNote: (count, minutes) =>
-      `${count === 1 ? '1 опция полёта включена' : `${count} опции полёта включены`} в сеанс ${minutes} мин`,
+      `${count === 1 ? '1 опция уже включена' : `${count} опции уже включены`} в полёт на ${minutes} мин`,
     promoFooterBadge: (minutes, percent) =>
-      percent >= 15 ? `Спеццена ${minutes} мин • -${percent}%` : `Переход на ${minutes} мин`,
+      percent >= 15 ? `${minutes} мин • −${percent}%` : `Переход на ${minutes} мин`,
     storefrontAddonsSubtitle:
-      'Добавьте до 2 опций («Мировое трио» +40 мин, Cold & Dark +30 мин, погода IFR +30 мин) для выгодного перехода на более длинный сеанс',
+      'Добавьте до 2 опций (маршрут «Три аэропорта» +40 мин, Cold & Dark +30 мин, погода IFR +30 мин) — и сразу перейдёте на более длинный полёт по спеццене',
     slotAdjustedNotice: (fromTime, toTime, minutes) =>
-      `Время вылета скорректировано с ${fromTime} на ${toTime} под расписание сеанса ${minutes} мин.`,
-    changeTimeAction: 'Изменить время',
+      `Время вылета сдвинулось с ${fromTime} на ${toTime}, чтобы полёт на ${minutes} мин поместился в расписание.`,
+    changeTimeAction: 'Выбрать другое время',
   },
   fr: {
     promoUpgradeBadge: (minutes) => `OFFRE UPGRADE → ${minutes} min`,

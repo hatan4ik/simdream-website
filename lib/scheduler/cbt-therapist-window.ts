@@ -11,7 +11,7 @@ const CBT_THERAPIST_LAST_START_MINUTES = 20 * 60;
 export const CBT_WINDOW_NOTE: Readonly<Record<Language, string>> = {
   he: `תיאום מטפל/ת CBT זמין בימים א׳–ה׳ 10:00–20:00 · התראה מראש של ${CBT_THERAPIST_MIN_LEAD_HOURS} שעות לפחות`,
   en: `CBT therapist co-lead available Sun–Thu 10:00–20:00 · min. ${CBT_THERAPIST_MIN_LEAD_HOURS}h advance notice`,
-  ru: `Сопровождение КПТ-психотерапевта: Вс–Чт 10:00–20:00 · запись минимум за ${CBT_THERAPIST_MIN_LEAD_HOURS} ч`,
+  ru: `Участие КПТ-психотерапевта: Вс–Чт 10:00–20:00 · запись минимум за ${CBT_THERAPIST_MIN_LEAD_HOURS} ч`,
   fr: `Co-animation thérapeute TCC : dim.–jeu. 10:00–20:00 · préavis min. ${CBT_THERAPIST_MIN_LEAD_HOURS} h`,
   ar: `مرافقة معالج CBT متاحة الأحد–الخميس 10:00–20:00 · إشعار مسبق لا يقل عن ${CBT_THERAPIST_MIN_LEAD_HOURS} ساعة`,
   es: `Co-guía con terapeuta TCC: dom.–jue. 10:00–20:00 · aviso mínimo de ${CBT_THERAPIST_MIN_LEAD_HOURS} h`,

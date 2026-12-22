@@ -68,7 +68,7 @@ export const HERO_MICRO_TRUST: Record<Language, HeroMicroTrustCopy> = {
 export const CHECKOUT_OPS_REMINDER: Record<Language, string> = {
   he: `הגעה ${ARRIVE_EARLY} דק׳ מראש · איחור מעל ${LATE_THRESHOLD} דק׳ עלול לקצר טיסה ללא החזר · שינוי מועד חינם עד ${FREE_RESCHEDULE_H} שעות · עד ${MAX_GUESTS} אורחים חינם`,
   en: `Arrive ${ARRIVE_EARLY} min early · >${LATE_THRESHOLD} min late may shorten flight without refund · Free reschedule up to ${FREE_RESCHEDULE_H}h prior · Up to ${MAX_GUESTS} free guests`,
-  ru: `Прибытие за ${ARRIVE_EARLY} мин · опоздание >${LATE_THRESHOLD} мин может сократить полёт без возврата · бесплатный перенос за ${FREE_RESCHEDULE_H} ч · до ${MAX_GUESTS} гостей бесплатно`,
+  ru: `Прибытие за ${ARRIVE_EARLY} мин · опоздание более ${LATE_THRESHOLD} мин может сократить время в кабине без возврата оплаты · бесплатный перенос за ${FREE_RESCHEDULE_H} ч · до ${MAX_GUESTS} гостей бесплатно`,
   fr: `Arrivée ${ARRIVE_EARLY} min avant · retard >${LATE_THRESHOLD} min pouvant réduire le vol sans remboursement · report gratuit jusqu’à ${FREE_RESCHEDULE_H} h · jusqu’à ${MAX_GUESTS} invités gratuits`,
   ar: `الوصول قبل ${ARRIVE_EARLY} دقائق · التأخير لأكثر من ${LATE_THRESHOLD} دقائق قد يقلّص الرحلة دون استرداد · إعادة جدولة مجانية قبل ${FREE_RESCHEDULE_H} ساعة · حتى ${MAX_GUESTS} ضيوف مجاناً`,
   es: `Llega ${ARRIVE_EARLY} min antes · >${LATE_THRESHOLD} min de retraso puede acortar el vuelo sin reembolso · cambio gratis hasta ${FREE_RESCHEDULE_H} h antes · hasta ${MAX_GUESTS} acompañantes gratis`,

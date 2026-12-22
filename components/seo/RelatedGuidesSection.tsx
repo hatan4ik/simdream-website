@@ -14,7 +14,7 @@ interface RelatedGuidesCopy {
 const RELATED_GUIDES_COPY: Readonly<Record<Language, RelatedGuidesCopy>> = {
   he: { eyebrow: 'יומן הטיסה', heading: 'מדריכים מומלצים מיומן הטיסה', readGuide: 'קריאת המדריך' },
   en: { eyebrow: 'Flight Deck Journal', heading: 'Related Cockpit Guides', readGuide: 'Read guide' },
-  ru: { eyebrow: 'Бортовой журнал', heading: 'Полезные статьи и руководства', readGuide: 'Читать статью' },
+  ru: { eyebrow: 'Бортжурнал', heading: 'Читайте в Бортжурнале', readGuide: 'Читать статью' },
   fr: { eyebrow: 'Journal de bord', heading: 'Guides recommandés du journal de bord', readGuide: 'Lire le guide' },
   ar: { eyebrow: 'سجل قمرة القيادة', heading: 'أدلة ذات صلة من سجل قمرة القيادة', readGuide: 'اقرأ الدليل' },
   es: { eyebrow: 'Diario de vuelo', heading: 'Guías relacionadas del diario de vuelo', readGuide: 'Leer la guía' },

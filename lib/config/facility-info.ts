@@ -145,8 +145,8 @@ export function formatFacilityStatusHeadline(liveStatus: LiveFacilityStatus, lan
       return liveStatus.statusHeadlineHe;
     case 'ru':
       return liveStatus.isOpen
-        ? `ОТКРЫТО • Сегодня ${liveStatus.currentDayRange} (по записи)`
-        : 'ЗАКРЫТО • Откроется сегодня в 09:00';
+        ? `ОТКРЫТО ПО ЗАПИСИ · Сегодня ${liveStatus.currentDayRange}`
+        : 'СЕЙЧАС ЗАКРЫТО · Откроемся в 09:00';
     case 'fr':
       return liveStatus.isOpen ? 'OUVERT • Sur réservation préalable' : 'FERMÉ • Réservation en ligne 24/7';
     case 'ar':
@@ -166,7 +166,7 @@ export function formatFacilityStatusSubline(liveStatus: LiveFacilityStatus, lang
     case 'he':
       return liveStatus.statusSublineHe;
     case 'ru':
-      return `Время в Тель-Авиве: ${liveStatus.israelTimeFormatted} • Онлайн-бронирование 24/7`;
+      return `В Тель-Авиве ${liveStatus.israelTimeFormatted} · онлайн-запись круглосуточно`;
     case 'fr':
       return `Heure de Tel-Aviv : ${liveStatus.israelTimeFormatted} ${tz} • Réservation en ligne 24/7`;
     case 'ar':

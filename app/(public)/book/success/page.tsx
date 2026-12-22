@@ -25,7 +25,7 @@ const LATE_THRESHOLD_MINUTES = FACILITY_INFO.requirements.lateThresholdMinutes;
 const ARRIVAL_NOTICE: Record<Language, string> = {
   he: `גרשון ש"ץ 36, תל אביב-יפו. נא להגיע ${ARRIVE_EARLY_MINUTES} דקות לפני שעת ההמראה (איחור מעל ${LATE_THRESHOLD_MINUTES} דקות עלול לקצר את משך הטיסה ללא החזר).`,
   en: `Gershon Shatz St 36, Tel Aviv-Yafo. Please arrive ${ARRIVE_EARLY_MINUTES} minutes before departure (arriving more than ${LATE_THRESHOLD_MINUTES} minutes late may shorten flight time without refund).`,
-  ru: `ул. Гершона Шаца, 36, Тель-Авив-Яффо. Пожалуйста, приходите за ${ARRIVE_EARLY_MINUTES} минут до вылета (опоздание более чем на ${LATE_THRESHOLD_MINUTES} минут может сократить время полёта без возврата средств).`,
+  ru: `ул. Гершона Шаца, 36, Тель-Авив-Яффо. Просим прибыть за ${ARRIVE_EARLY_MINUTES} минут до вылета (опоздание более чем на ${LATE_THRESHOLD_MINUTES} минут может сократить время в кабине без возврата оплаты).`,
   fr: `36 rue Gershon Shatz, Tel-Aviv-Jaffa. Merci d'arriver ${ARRIVE_EARLY_MINUTES} minutes avant le départ (un retard de plus de ${LATE_THRESHOLD_MINUTES} minutes peut réduire la durée du vol sans remboursement).`,
   es: `Calle Gershon Shatz 36, Tel Aviv-Yafo. Llega ${ARRIVE_EARLY_MINUTES} minutos antes de la salida (llegar más de ${LATE_THRESHOLD_MINUTES} minutos tarde puede acortar el vuelo sin reembolso).`,
   ar: `شارع غرشون شاتس 36، تل أبيب-يافا. يُرجى الوصول قبل ${ARRIVE_EARLY_MINUTES} دقائق من موعد الإقلاع (التأخير لأكثر من ${LATE_THRESHOLD_MINUTES} دقائق قد يقلّص مدة الرحلة دون استرداد).`,
@@ -35,7 +35,7 @@ const ARRIVAL_NOTICE: Record<Language, string> = {
 const VERIFICATION_NOTE: Record<Language, string> = {
   he: 'אישור התשלום והמועד הרשמי נשלח למייל שלכם ומופיע באזור האישי (״הטיסות שלי״). עמוד חזרה זה אינו מהווה אישור תשלום כשלעצמו.',
   en: 'Official payment and slot confirmation is sent by email and displayed in My Bookings. This return page alone does not constitute proof of payment.',
-  ru: 'Официальное подтверждение оплаты и времени отправляется на email и отображается в личном кабинете. Сама по себе эта страница не является подтверждением оплаты.',
+  ru: 'Официальное подтверждение оплаты и выбранного времени придёт на email и появится в личном кабинете («Мои полёты»). Сама по себе эта страница подтверждением оплаты не служит.',
   fr: 'La confirmation officielle du paiement et du créneau est envoyée par e-mail et visible dans « Mes vols ». Cette page de retour seule ne constitue pas une preuve de paiement.',
   es: 'La confirmación oficial del pago y del horario se envía por correo electrónico y figura en «Mis vuelos». Esta página de retorno por sí sola no constituye comprobante de pago.',
   ar: 'يُرسل التأكيد الرسمي للدفع والموعد عبر البريد الإلكتروني ويظهر في «رحلاتي». هذه الصفحة وحدها لا تُعد إثباتاً للدفع.',
