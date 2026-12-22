@@ -155,11 +155,11 @@ test.describe('mobile affordances', () => {
     await chrome.switchLanguage('ru');
     await chrome.openMenu('tap');
 
-    const about = chrome.navbar.locator('details').filter({ hasText: 'О центре' });
+    const about = chrome.navbar.locator('details').filter({ hasText: 'О нас' });
     await expect(about).toBeVisible();
     await about.locator('summary').tap();
-    await expect(about.getByRole('link', { name: 'Правила центра и условия' })).toBeVisible();
-    await expect(about.getByRole('link', { name: 'Политика конфиденциальности и файлы cookie' })).toBeVisible();
+    await expect(about.getByRole('link', { name: 'Правила и условия' })).toBeVisible();
+    await expect(about.getByRole('link', { name: 'Конфиденциальность и cookie' })).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(chrome.footer).toBeVisible();

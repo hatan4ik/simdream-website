@@ -39,11 +39,11 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
   ru: {
     websiteName: 'SimDream Израиль | Авиасимулятор Boeing 737 MAX Тель-Авив',
     businessDescription:
-      `Полноразмерный авиасимулятор Boeing 737 MAX 1:1 в центре Тель-Авива (${streetEn}) с действующими пилотами авиакомпаний. ` +
-      `Подходит от ${minAge} лет без опыта, для семей, подарков, преодоления страха полётов и подготовки пилотов, до ${maxGuests} гостей в кабине бесплатно.`,
-    consumerCatalogName: 'Пакеты полётов на симуляторе Boeing 737 MAX',
-    proCatalogName: 'Профессиональная подготовка пилотов и ассессмент (PRO)',
-    corporateCatalogName: 'Корпоративные CRM-воркшопы для команд',
+      `Полноразмерный авиасимулятор Boeing 737 MAX 1:1 в центре Тель-Авива (${streetEn}) с действующими командирами авиалайнеров. ` +
+      `Подходит от ${minAge} лет без опыта, для семей, подарков, преодоления аэрофобии и подготовки пилотов, до ${maxGuests} гостей в кабине бесплатно.`,
+    consumerCatalogName: 'Программы полётов на симуляторе Boeing 737 MAX',
+    proCatalogName: 'Профессиональная подготовка пилотов к отбору в авиакомпании (PRO)',
+    corporateCatalogName: 'Корпоративные тренинги CRM для руководителей и команд',
   },
   fr: {
     websiteName: 'SimDream Israël | Simulateur de vol Boeing 737 MAX Tel-Aviv',

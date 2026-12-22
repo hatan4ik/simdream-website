@@ -99,7 +99,7 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
       ]);
 
       const expectedAirportsCount = language === 'fr' ? '24 000+' : language === 'ru' ? '24 000' : language === 'de' ? '24.000+' : '24,000+';
-      const expectedWorldTrioLabel = language === 'ru' ? 'Мировое трио' : 'World Trio';
+      const expectedWorldTrioLabel = language === 'ru' ? 'Три аэропорта' : 'World Trio';
       const slideExpectations: Array<[number, string[], Partial<(typeof copy.slides)[number]>?, RegExp[]?]> = [
         [0, [`${BIRTHDAY_60M_DISCOUNT_PERCENT}%–${BIRTHDAY_DISCOUNT_PERCENT}%`, 'BRAVO15', String(CAPTAIN_PKG.durationMinutes), String(GRAND_PKG.durationMinutes), String(ULTIMATE_PKG.durationMinutes)], { external: false, preLocalized: false }],
         [1, [`${expectedRating} ★`, expectedCount, 'SimDream'], { external: true, accent: 'amber', imageSrc: '/media/cockpit/captain-mentorship.webp' }, [/Google/i]],
