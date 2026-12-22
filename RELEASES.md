@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.105.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.105.0) — 2026-12-22
+
+#### Features
+
+- **ru:** close 17-role Russian audit P0/P1 blockers and bump legal versions 2026-12-22.1 (#853) (2038f75)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.105.0).
+
 ### [v1.104.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.104.1) — 2026-12-22
 
 #### Bug Fixes
