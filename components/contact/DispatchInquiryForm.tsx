@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { CheckCircle2, Send } from 'lucide-react';
+import { BidiText } from '@/components/ui/BidiText';
 import { Button } from '@/components/ui/Button';
 import { HoneypotField } from '@/components/ui/HoneypotField';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -17,7 +18,7 @@ interface DispatchInquiryFormProps {
   initialCopy?: ContactCopy;
 }
 
-/** Direct Dispatch Contact Form card rendered on `/contact`. */
+/** Direct Contact Form card rendered on `/contact`. */
 export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchInquiryFormProps = {}) {
   const { t } = useLanguage();
   const c = useNamespaceCopy(
@@ -31,10 +32,17 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
   useContactUrlPrefill(setFormData);
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 shadow-2xl space-y-6">
+    <div
+      id="contact-inquiry-form"
+      className="scroll-mt-24 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 shadow-2xl space-y-6"
+    >
       <div className="space-y-1">
-        <h2 className="text-xl font-bold text-white">{t.contact.messageTitle}</h2>
-        <p className="text-xs text-slate-400">{t.contact.messageSubtitle}</p>
+        <h2 id="contact-form-heading" className="text-xl font-bold text-white">
+          {t.contact.messageTitle}
+        </h2>
+        <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+          <BidiText text={t.contact.messageSubtitle} />
+        </p>
       </div>
 
       {isSuccess ? (
@@ -45,15 +53,14 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
         >
           <CheckCircle2 aria-hidden="true" className="w-10 h-10 text-emerald-400 mx-auto" />
           <h3 className="text-lg font-bold text-white">{t.contact.formSuccessTitle}</h3>
-          <p className="text-xs text-slate-300">{t.contact.formSuccessDesc}</p>
+          <p className="text-xs sm:text-sm text-slate-300">
+            <BidiText text={t.contact.formSuccessDesc} />
+          </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmit} aria-labelledby="contact-form-heading" className="space-y-4 text-sm">
           <div className="space-y-1.5">
-            <label
-              htmlFor="contact-name"
-              className="block font-mono text-slate-300 font-semibold"
-            >
+            <label htmlFor="contact-name" className="block text-xs text-slate-300 font-semibold">
               {t.contact.formName}
             </label>
             <input
@@ -63,19 +70,17 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
               type="text"
               required
               autoComplete="name"
+              enterKeyHint="next"
               value={formData.name}
               onChange={(e) => updateFormData('name', e.target.value)}
               placeholder={t.contact.formNamePlaceholder}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
+              className="w-full min-h-11 rounded-lg bg-slate-950 border border-slate-800 px-3 py-2.5 text-base text-white focus:outline-none focus:border-sky-500"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label
-                htmlFor="contact-email"
-                className="block font-mono text-slate-300 font-semibold"
-              >
+              <label htmlFor="contact-email" className="block text-xs text-slate-300 font-semibold">
                 {t.contact.formEmail}
               </label>
               <input
@@ -88,19 +93,17 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
                 autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck={false}
+                enterKeyHint="next"
                 value={formData.email}
                 onChange={(e) => updateFormData('email', e.target.value)}
                 placeholder={t.contact.formEmailPlaceholder}
                 dir="ltr"
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
+                className="w-full min-h-11 rounded-lg bg-slate-950 border border-slate-800 px-3 py-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label
-                htmlFor="contact-phone"
-                className="block font-mono text-slate-300 font-semibold"
-              >
+              <label htmlFor="contact-phone" className="block text-xs text-slate-300 font-semibold">
                 {t.contact.formPhone}
               </label>
               <input
@@ -109,20 +112,18 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
                 data-testid="contact-phone"
                 type="tel"
                 autoComplete="tel"
+                enterKeyHint="next"
                 value={formData.phone}
                 onChange={(e) => updateFormData('phone', e.target.value)}
                 placeholder="+972-54-000-0000"
                 dir="ltr"
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
+                className="w-full min-h-11 rounded-lg bg-slate-950 border border-slate-800 px-3 py-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="contact-subject"
-              className="block font-mono text-slate-300 font-semibold"
-            >
+            <label htmlFor="contact-subject" className="block text-xs text-slate-300 font-semibold">
               {t.contact.formSubject}
             </label>
             <select
@@ -130,7 +131,7 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
               name="subject"
               value={formData.subject}
               onChange={(e) => updateFormData('subject', e.target.value)}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
+              className="w-full min-h-11 rounded-lg bg-slate-950 border border-slate-800 px-3 py-2.5 text-base text-white focus:outline-none focus:border-sky-500"
             >
               <option value="General Question">{t.contact.subjectGeneral}</option>
               <option value="Pilot Assessment Screening">{t.contact.subjectTraining}</option>
@@ -143,10 +144,7 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
           </div>
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="contact-message"
-              className="block font-mono text-slate-300 font-semibold"
-            >
+            <label htmlFor="contact-message" className="block text-xs text-slate-300 font-semibold">
               {t.contact.formMessage}
             </label>
             <textarea
@@ -158,7 +156,7 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
               value={formData.message}
               onChange={(e) => updateFormData('message', e.target.value)}
               placeholder={t.contact.formMessagePlaceholder}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 p-3 text-base text-white focus:outline-none focus:border-sky-500"
             />
           </div>
 

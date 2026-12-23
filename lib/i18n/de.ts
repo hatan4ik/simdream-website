@@ -627,28 +627,28 @@ export const germanTranslations = {
     balancePercentOff: '{percent} % Rabatt',
   },
   contact: {
-    badge: 'FLUGDISPOSITION & STANDORT • GERSHON SHATZ 36',
+    badge: 'STANDORT & KONTAKT • GERSHON SHATZ 36',
     title: 'Besuchen Sie uns in Tel Aviv',
     subtitle:
-      'Israels führendes kommerzielles Flugsimulationszentrum in der Gershon Shatz St 36, Tel Aviv-Yafo. Authentische Boeing 737 MAX Flugerlebnisse im Maßstab 1:1, Piloten-Assessment-Vorbereitung und Business-CRM-Workshops. Mindestalter: 10+ (Voranmeldung erforderlich).',
+      'Israels führendes kommerzielles Flugsimulationszentrum in der Gershon Shatz 36, Tel Aviv-Yafo. Authentische Boeing 737 MAX Flugerlebnisse im Maßstab 1:1, Piloten-Assessment-Vorbereitung und Business-CRM-Workshops. Mindestalter: 10+ (Voranmeldung erforderlich).',
     addressTitle: 'Standortadresse',
-    addressLine1: 'Gershon Shatz St 36',
+    addressLine1: 'Gershon Shatz 36',
     addressLine2: 'Tel Aviv-Yafo, 6701772, Israel',
     addressNote: 'Viertel Montefiore • Nahe Stadtbahn Yehudit & Bahnhof HaShalom',
     hoursTitle: 'Simulator-Betriebszeiten',
-    dispatchTitle: 'Direkte Disposition & WhatsApp',
+    dispatchTitle: 'Direkter Kontakt & WhatsApp',
     chatWhatsApp: 'Auf WhatsApp chatten (055-507-1307)',
     directionsTitle: 'Anfahrt mit ÖPNV, Parken & Zugang',
     trainTitle: 'Israel Railways (Bahnhof Tel Aviv HaShalom)',
     trainDesc:
-      'Verlassen Sie den Bahnhof Tel Aviv HaShalom (Azrieli) und gehen Sie 8–10 Minuten (~750 m) südwestlich über Derech Menachem Begin und Yitzhak Sadeh St direkt zur Gershon Shatz St 36.',
+      'Verlassen Sie den Bahnhof Tel Aviv HaShalom (Azrieli) und gehen Sie 8–10 Minuten (~750 m) südwestlich über Derech Menachem Begin und Yitzhak Sadeh direkt zur Gershon Shatz 36.',
     carTitle: 'Mit dem Auto & Parkmöglichkeiten',
     carDesc:
       'Kostenpflichtiges Straßenparken (Blau-Weiß-Markierung via Pango/Cello) in der Gershon Shatz und den umliegenden Montefiore-Straßen oder nahegelegene private Parkhäuser entlang Yitzhak Sadeh und HaMasger.',
     lightRailTitle: 'Stadtbahn — Rote Linie (Station Yehudit)',
     lightRailDesc:
-      'Fahren Sie mit der Roten Linie bis zur U-Bahn-Station Yehudit – nur 4 Minuten Fußweg (~350 m) entlang der Yitzhak Sadeh / Gershon Shatz St bis zu unserem Eingang bei Nr. 36.',
-    messageTitle: 'Direkte Anfrage an die Disposition senden',
+      'Fahren Sie mit der Roten Linie bis zur U-Bahn-Station Yehudit – nur 4 Minuten Fußweg (~350 m) entlang der Yitzhak Sadeh / Gershon Shatz bis zu unserem Eingang bei Nr. 36.',
+    messageTitle: 'Direkte Anfrage senden',
     messageSubtitle:
       'Fragen zu Flugpaketen, Mindestalter (10+) oder Terminen? Schreiben Sie an desk@simdream.co.il oder nutzen Sie das Formular.',
     formName: 'Vollständiger Name *',
@@ -675,7 +675,7 @@ export const germanTranslations = {
     formSending: 'Wird gesendet...',
     formDeliveryError:
       'Ihre Nachricht konnte nicht zugestellt werden. Bitte versuchen Sie es erneut oder kontaktieren Sie uns telefonisch bzw. per WhatsApp.',
-    formSuccessTitle: 'Nachricht bei der Disposition eingegangen',
+    formSuccessTitle: 'Nachricht eingegangen',
     formSuccessDesc:
       'Vielen Dank für Ihre Kontaktaufnahme mit SimDream (desk@simdream.co.il). Unser Flight-Operations-Team antwortet Ihnen umgehend.',
   },

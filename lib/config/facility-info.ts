@@ -236,7 +236,7 @@ export const ROUTE_ORIGIN_PRESETS: RouteOriginPreset[] = [
     transitStepsEn:
       'Exit HaShalom Train Station (Azrieli) west toward Begin Rd → Walk 8–10 minutes south via Derech Menachem Begin & Yitzhak Sadeh St (or walk to Sha’ul HaMelekh Station and ride 1 stop south on the Red Line Light Rail to Yehudit Station) → Arrive at 36 Gershon Shatz St.',
     transitStepsHe:
-      'צאו מתחנת רכבת השלום (עזריאלי) מערבה לכיוון דרך בגין ← הליכה נוחה של 8–10 דקות דרומה דרך יצחק שדה (או תחנה אחת ברכבת הקלה לתחנת יהודית) ← הגעה לגרשון ש"ץ 36.',
+      'צאו מתחנת רכבת השלום (עזריאלי) מערבה לכיוון דרך בגין ← הליכה נוחה של 8–10 דקות דרומה דרך יצחק שדה עד גרשון ש"ץ 36 (או הליכה קצרה צפונה לתחנת "שאול המלך" ותחנה אחת בקו האדום עד "יהודית").',
     drivingStepsEn:
       'Head south on Derech Menachem Begin from Azrieli Junction → Turn left onto Yitzhak Sadeh St → Turn onto Gershon Shatz St and continue to No. 36.',
     drivingStepsHe:
@@ -274,7 +274,7 @@ export const ROUTE_ORIGIN_PRESETS: RouteOriginPreset[] = [
     transitStepsEn:
       'Take Israel Railways south from Herzliya or Tel Aviv University Station to Tel Aviv HaShalom Station → 9-minute walk southwest via Derech Menachem Begin and Yitzhak Sadeh St to 36 Gershon Shatz St.',
     transitStepsHe:
-      'רכבת ישראל דרומה לתחנת השלום או הקו האדום של הרכבת הקלה לתחנת יהודית ← הליכה קצרה לגרשון ש"ץ 36.',
+      'קחו רכבת ישראל דרומה מהרצליה או מתחנת תל אביב אוניברסיטה אל תחנת תל אביב השלום ← 9 דקות הליכה דרך דרך מנחם בגין ורחוב יצחק שדה עד גרשון ש"ץ 36.',
     drivingStepsEn:
       'Take Ayalon South (Route 20) → Exit at HaShalom → Continue to Yitzhak Sadeh St and turn onto Gershon Shatz St to No. 36.',
     drivingStepsHe:
@@ -293,7 +293,7 @@ export const ROUTE_ORIGIN_PRESETS: RouteOriginPreset[] = [
     transitStepsEn:
       'From Bat Yam, ride the Red Line Light Rail directly to Yehudit Station (4-minute walk to 36 Gershon Shatz St); from Rishon LeZion, take Israel Railways to Tel Aviv HaShalom Station (9-minute walk).',
     transitStepsHe:
-      'סעו ישירות בקו האדום של הרכבת הקלה עד תחנת "יהודית" (4 דקות הליכה לגרשון ש"ץ 36) או ברכבת ישראל לתחנת השלום.',
+      'מבת ים — בקו האדום של הרכבת הקלה ישירות עד תחנת "יהודית" (4 דקות הליכה אל גרשון ש"ץ 36); מראשון לציון ומהדרום — ברכבת ישראל עד תחנת תל אביב השלום (9 דקות הליכה).',
     drivingStepsEn:
       'Take Ayalon North (Route 20) → Exit at La Guardia / Yitzhak Sadeh St → Turn onto Gershon Shatz St and continue to No. 36.',
     drivingStepsHe:

@@ -152,7 +152,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   contact: {
-    title: 'محاكي طيران قريب مني في تل أبيب — Gershon Shatz 36 | SimDream',
+    title: 'الموقع وساعات العمل والمواقف في تل أبيب — غيرشون شاتس 36 | SimDream',
     description:
       `زُر SimDream في حي مونتيفيوري وسط تل أبيب (${F.streetEn}): 4 دقائق سيراً من محطة يهوديت للقطار الخفيف و9 دقائق من قطار هشالوم / عزرائيلي. الساعات: الأحد–السبت ${F.hoursRange}، مواقف، هاتف ${F.phoneDisplay}، ${F.email}.`,
     keywords: [

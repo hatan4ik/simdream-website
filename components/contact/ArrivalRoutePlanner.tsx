@@ -2,7 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Accessibility, Car, Compass, Footprints, Navigation, Train } from 'lucide-react';
+import { Accessibility, Car, Compass, ExternalLink, Footprints, Navigation, Train } from 'lucide-react';
+import { BidiText } from '@/components/ui/BidiText';
+import { buttonClassName } from '@/components/ui/Button';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
@@ -19,6 +21,12 @@ import { CONTACT_COPY_HE } from '@/components/contact/contact-copy-he';
 interface ArrivalRoutePlannerProps {
   initialLanguage?: Language;
   initialCopy?: ContactCopy;
+}
+
+function formatMinuteUnit(minutes: number, copy: ContactCopy): string {
+  // Arabic 3–10 takes plural (دقائق); 11+ takes singular accusative (دقيقة).
+  if (copy.unitMinFew && minutes >= 3 && minutes <= 10) return copy.unitMinFew;
+  return copy.unitMin;
 }
 
 /** Interactive Google Maps Directions route calculator and transit reference cards for `/contact`. */
@@ -82,7 +90,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
       <div className="space-y-1">
         <h2 className="text-2xl font-bold text-white">{t.contact.directionsTitle}</h2>
         <p className="text-xs sm:text-sm text-slate-400">
-          {c.calcSubtitle}
+          <BidiText text={c.calcSubtitle} />
         </p>
       </div>
 
@@ -90,19 +98,19 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
       <div className="p-5 sm:p-6 rounded-2xl border border-sky-500/30 bg-slate-900/90 space-y-5 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
           <div className="flex items-center gap-2">
-            <Compass aria-hidden="true" className="w-5 h-5 text-sky-400" />
-            <span className="text-sm font-bold text-white font-mono">
+            <Compass aria-hidden="true" className="w-5 h-5 text-sky-400 shrink-0" />
+            <h3 className="text-sm sm:text-base font-bold text-white">
               {c.calcTitle}
-            </span>
+            </h3>
           </div>
         </div>
 
         {/* Quick Starting Point Pills */}
-        <div className="space-y-2">
-          <span className="block text-xs text-slate-400 font-semibold">
+        <div className="space-y-2.5">
+          <span className="block text-xs text-slate-300 font-medium">
             {c.choosePreset}
           </span>
-          <div role="group" aria-label={c.choosePreset} className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label={c.choosePreset} className="flex flex-wrap gap-2">
             {ROUTE_ORIGIN_PRESETS.map((preset) => {
               const isSelected = selectedPresetId === preset.id && !hasCustomOrigin;
               return (
@@ -117,10 +125,10 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
                       setTravelMode('transit');
                     }
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors ${
+                  className={`min-h-9 px-3.5 py-1.5 rounded-[980px] border text-xs transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-amber-400 text-slate-950 font-bold shadow-sm'
-                      : 'bg-slate-950 border border-slate-800 text-slate-300 hover:border-slate-700'
+                      ? 'bg-sky-400 border-sky-400 text-slate-950 font-semibold'
+                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-sky-500/50 hover:text-white'
                   }`}
                 >
                   {getPresetLabel(preset, language)}
@@ -137,10 +145,11 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
               id="custom-origin-input"
               name="customOrigin"
               type="text"
+              autoComplete="street-address"
               value={customOrigin}
               onChange={(e) => setCustomOrigin(e.target.value)}
               placeholder={c.customPlaceholder}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
+              className="w-full min-h-11 rounded-lg bg-slate-950 border border-slate-800 px-3.5 py-2 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
             />
           </div>
         </div>
@@ -149,21 +158,9 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
         <div role="group" aria-label={t.contact.directionsTitle} className="grid grid-cols-3 gap-2">
           {(
             [
-              {
-                id: 'transit',
-                label: c.modes.transit,
-                icon: Train,
-              },
-              {
-                id: 'driving',
-                label: c.modes.driving,
-                icon: Car,
-              },
-              {
-                id: 'walking',
-                label: c.modes.walking,
-                icon: Footprints,
-              },
+              { id: 'transit', label: c.modes.transit, icon: Train },
+              { id: 'driving', label: c.modes.driving, icon: Car },
+              { id: 'walking', label: c.modes.walking, icon: Footprints },
             ] as const
           ).map((mode) => {
             const Icon = mode.icon;
@@ -176,12 +173,12 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
                 disabled={disabled}
                 aria-pressed={active}
                 onClick={() => setTravelMode(mode.id)}
-                className={`p-2.5 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                className={`min-h-11 px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${
                   active
                     ? 'border-sky-400 bg-sky-500/15 text-white'
                     : disabled
                     ? 'border-slate-800 bg-slate-950/70 text-slate-400 opacity-50 cursor-not-allowed'
-                    : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:text-white'
+                    : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:text-white cursor-pointer'
                 }`}
               >
                 <Icon aria-hidden="true" className={`w-4 h-4 shrink-0 ${disabled ? 'text-slate-600' : 'text-sky-400'}`} />
@@ -193,19 +190,19 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
 
         {/* Computed ETA, Distance & Step-by-Step Instructions */}
         <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5 font-mono text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5 text-xs">
             <span className="text-slate-400">
               {c.destinationLabel}{' '}
-              <strong className="text-white">{t.contact.addressLine1}</strong>
+              <strong className="text-white"><BidiText text={t.contact.addressLine1} /></strong>
             </span>
             {!hasCustomOrigin && (
-              <div className="flex items-center gap-3 tabular-nums" dir="ltr">
+              <div className="flex items-center gap-2.5 font-mono tabular-nums" dir="ltr">
                 <bdi dir="ltr" className="text-sky-400 font-bold">
-                  ~{formattedDistanceKm} {language === 'ru' ? 'км' : language === 'he' ? 'ק״מ' : language === 'ar' ? 'كم' : 'km'}
+                  ~{formattedDistanceKm} {c.unitKm}
                 </bdi>
                 {!isWalkingLongDistance && (
                   <bdi dir="ltr" className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
-                    ~{activeEtaMinutes} {language === 'ru' ? 'мин' : language === 'he' ? 'דק׳' : language === 'ar' ? 'دقيقة' : language === 'de' ? 'Min.' : 'min'}
+                    ~{activeEtaMinutes} {formatMinuteUnit(activeEtaMinutes, c)}
                   </bdi>
                 )}
               </div>
@@ -214,13 +211,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
 
           {!hasCustomOrigin && !isWalkingLongDistance && (
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-              {getPresetSteps(activePreset, language, travelMode)}
-            </p>
-          )}
-
-          {travelMode === 'transit' && (
-            <p className="text-xs text-amber-300 leading-relaxed border-t border-slate-800/80 pt-2.5">
-              {c.shabbatTransitNote}
+              <BidiText text={getPresetSteps(activePreset, language, travelMode)} />
             </p>
           )}
 
@@ -229,69 +220,72 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
               href={dynamicGoogleMapsDirectionsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-xs font-bold transition-colors shadow-md"
+              data-ui-control="button"
+              data-button-variant="primary"
+              className={buttonClassName('primary', 'sm')}
             >
               <Navigation aria-hidden="true" className="w-3.5 h-3.5" />
               <span>{c.launchMaps}</span>
+              <ExternalLink aria-hidden="true" className="w-3.5 h-3.5 rtl:-scale-x-100" />
             </a>
           </div>
         </div>
+
+        {/* Always-visible Shabbat transit note so Fri/Sat visitors see it in every travel mode */}
+        <p className="text-xs text-amber-300 leading-relaxed border-t border-slate-800/80 pt-3">
+          {c.shabbatTransitNote}
+        </p>
       </div>
 
-      {/* Static Reference Cards for Light Rail (Yehudit), Israel Railways (HaShalom), and Street/Private Parking */}
-      <div className="space-y-3">
-        <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-4 sd-card-lift">
-          <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 mt-1">
-            <Navigation aria-hidden="true" className="w-5 h-5" />
+      {/* Compact Arrival Reference Grid (Light Rail, Train, Parking) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 space-y-1.5 sd-card-lift">
+          <div className="flex items-center gap-2">
+            <Navigation aria-hidden="true" className="w-4 h-4 text-sky-400 shrink-0" />
+            <h3 className="font-bold text-white text-xs sm:text-sm">{t.contact.lightRailTitle}</h3>
           </div>
-          <div className="space-y-1 text-sm">
-            <h3 className="font-bold text-white">{t.contact.lightRailTitle}</h3>
-            <p className="text-slate-300 text-xs leading-relaxed">
-              {t.contact.lightRailDesc}
-            </p>
-          </div>
+          <p className="text-slate-300 text-xs leading-relaxed">
+            <BidiText text={t.contact.lightRailDesc} />
+          </p>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-4 sd-card-lift">
-          <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 mt-1">
-            <Train aria-hidden="true" className="w-5 h-5" />
+        <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 space-y-1.5 sd-card-lift">
+          <div className="flex items-center gap-2">
+            <Train aria-hidden="true" className="w-4 h-4 text-sky-400 shrink-0" />
+            <h3 className="font-bold text-white text-xs sm:text-sm">{t.contact.trainTitle}</h3>
           </div>
-          <div className="space-y-1 text-sm">
-            <h3 className="font-bold text-white">{t.contact.trainTitle}</h3>
-            <p className="text-slate-300 text-xs leading-relaxed">
-              {t.contact.trainDesc}
-            </p>
-          </div>
+          <p className="text-slate-300 text-xs leading-relaxed">
+            <BidiText text={t.contact.trainDesc} />
+          </p>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-4 sd-card-lift">
-          <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 mt-1">
-            <Car aria-hidden="true" className="w-5 h-5" />
+        <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 space-y-1.5 sd-card-lift">
+          <div className="flex items-center gap-2">
+            <Car aria-hidden="true" className="w-4 h-4 text-emerald-400 shrink-0" />
+            <h3 className="font-bold text-white text-xs sm:text-sm">{t.contact.carTitle}</h3>
           </div>
-          <div className="space-y-1 text-sm">
-            <h3 className="font-bold text-white">{t.contact.carTitle}</h3>
-            <p className="text-slate-300 text-xs leading-relaxed">
-              {t.contact.carDesc}
-            </p>
-          </div>
+          <p className="text-slate-300 text-xs leading-relaxed">
+            <BidiText text={t.contact.carDesc} />
+          </p>
         </div>
+      </div>
 
-        <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-4 sd-card-lift">
-          <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 mt-1">
-            <Accessibility aria-hidden="true" className="w-5 h-5" />
-          </div>
-          <div className="space-y-1.5 text-sm">
-            <h3 className="font-bold text-white">{c.accessibilityTitle}</h3>
-            <p className="text-slate-300 text-xs leading-relaxed">
-              {c.accessibilityDesc}
-            </p>
-            <Link
-              href={localHref('/accessibility')}
-              className="inline-block text-xs font-mono font-semibold text-sky-400 hover:text-sky-300 hover:underline"
-            >
-              {c.accessibilityLink}
-            </Link>
-          </div>
+      {/* Accessibility & Arrival Card */}
+      <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-3.5 sd-card-lift">
+        <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+          <Accessibility aria-hidden="true" className="w-5 h-5" />
+        </div>
+        <div className="space-y-1.5 text-sm">
+          <h3 className="font-bold text-white">{c.accessibilityTitle}</h3>
+          <p className="text-slate-300 text-xs leading-relaxed">
+            <BidiText text={c.accessibilityDesc} />
+          </p>
+          <Link
+            href={localHref('/accessibility')}
+            className="inline-block text-xs font-semibold text-sky-400 hover:text-sky-300 hover:underline"
+          >
+            {c.accessibilityLink}
+          </Link>
         </div>
       </div>
     </div>

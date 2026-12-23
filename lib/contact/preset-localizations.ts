@@ -63,7 +63,7 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
     fr: {
       label: 'Train — Gare Tel Aviv HaShalom',
       transit:
-        'Sortez de la gare HaShalom (Azrieli) vers Derech Begin → 8–10 min à pied vers le sud par Yitzhak Sadeh (ou 1 arrêt en Tramway Ligne Rouge jusqu’à Yehudit) → 36 rue Gershon Shatz.',
+        'Sortez de la gare HaShalom (Azrieli) vers Derech Begin → 8–10 min à pied vers le sud par Yitzhak Sadeh jusqu’au 36 rue Gershon Shatz (ou marchez jusqu’à la station Sha’ul HaMelekh pour prendre 1 arrêt de la Ligne Rouge jusqu’à Yehudit).',
       walking:
         'Sortez de la gare HaShalom (Azrieli) vers Derech Begin → 8–10 min à pied vers le sud par Yitzhak Sadeh → 36 rue Gershon Shatz.',
       driving:
@@ -72,7 +72,7 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
     ar: {
       label: 'القطار — محطة تل أبيب هشالوم',
       transit:
-        'اخرج من محطة قطار هشالوم (عزرائيلي) غرباً نحو طريق بيغن ← مشي 8–10 دقائق جنوباً عبر يتسحاق سديه (أو محطة واحدة بالقطار الخفيف إلى يهوديت) ← الوصول إلى شارع غيرشون شاتس 36.',
+        'اخرج من محطة قطار هشالوم (عزرائيلي) غرباً نحو طريق بيغن ← مشي 8–10 دقائق جنوباً عبر يتسحاق سديه حتى شارع غيرشون شاتس 36 (أو امشِ إلى محطة شاؤول هميلخ واستقل الخط الأحمر محطة واحدة إلى يهوديت).',
       walking:
         'اخرج من محطة قطار هشالوم (عزرائيلي) غرباً نحو طريق بيغن ← مشي 8–10 دقائق جنوباً عبر يتسحاق سديه ← الوصول إلى شارع غيرشون شاتس 36.',
       driving:
@@ -81,7 +81,7 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
     es: {
       label: 'Tren — Estación Tel Aviv HaShalom',
       transit:
-        'Sal de la estación HaShalom (Azrieli) hacia Derech Begin → 8–10 min a pie hacia el sur por Yitzhak Sadeh (o 1 parada en la Línea Roja hasta Yehudit) → Gershon Shatz 36.',
+        'Sal de la estación HaShalom (Azrieli) hacia Derech Begin → 8–10 min a pie hacia el sur por Yitzhak Sadeh hasta Gershon Shatz 36 (o camina hasta la estación Sha’ul HaMelekh para tomar 1 parada de la Línea Roja hasta Yehudit).',
       walking:
         'Sal de la estación HaShalom (Azrieli) hacia Derech Begin → 8–10 min a pie hacia el sur por Yitzhak Sadeh → Gershon Shatz 36.',
       driving:
@@ -90,7 +90,7 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
     de: {
       label: 'Bahn — Bahnhof Tel Aviv HaShalom',
       transit:
-        'Verlassen Sie den Bahnhof HaShalom (Azrieli) Richtung Derech Begin → 8–10 Gehminuten nach Süden über Yitzhak Sadeh (oder 1 Station mit der Roten Linie bis Yehudit) → Gershon Shatz 36.',
+        'Verlassen Sie den Bahnhof HaShalom (Azrieli) Richtung Derech Begin → 8–10 Gehminuten nach Süden über Yitzhak Sadeh bis Gershon Shatz 36 (oder kurzer Fußweg zur Station Sha’ul HaMelekh und 1 Station mit der Roten Linie bis Yehudit).',
       walking:
         'Verlassen Sie den Bahnhof HaShalom (Azrieli) Richtung Derech Begin → 8–10 Gehminuten nach Süden über Yitzhak Sadeh → Gershon Shatz 36.',
       driving:
@@ -145,28 +145,28 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
     fr: {
       label: 'Herzliya / Nord de Tel-Aviv',
       transit:
-        'Train vers le sud jusqu’à HaShalom ou Ligne Rouge du Tramway jusqu’à Yehudit → courte marche jusqu’au 36 rue Gershon Shatz.',
+        'Prenez le train Israel Railways vers le sud depuis Herzliya ou la gare Tel Aviv University jusqu’à Tel Aviv HaShalom → 9 min à pied via Derech Menachem Begin et Yitzhak Sadeh jusqu’au 36 rue Gershon Shatz.',
       driving:
         'Ayalon Sud (Route 20) → Sortie HaShalom → continuez sur Yitzhak Sadeh et tournez rue Gershon Shatz 36.',
     },
     ar: {
       label: 'هرتسليا / شمال تل أبيب',
       transit:
-        'قطار إسرائيل جنوباً إلى محطة تل أبيب هشالوم أو الخط الأحمر للقطار الخفيف إلى محطة يهوديت ← مشي قصير إلى شارع غيرشون شاتس 36.',
+        'استقل قطار إسرائيل جنوباً من هرتسليا أو محطة جامعة تل أبيب إلى محطة تل أبيب هشالوم ← 9 دقائق سيراً عبر طريق مناحيم بيغن وشارع يتسحاق سديه إلى شارع غيرشون شاتس 36.',
       driving:
         'اسلك أيالون جنوباً (طريق 20) ← اخرج عند مفرق هشالوم ← تابع إلى شارع يتسحاق سديه وانعطف إلى شارع غيرشون شاتس 36.',
     },
     es: {
       label: 'Herzliya / Norte de Tel Aviv',
       transit:
-        'Tren hacia el sur hasta Tel Aviv HaShalom o Línea Roja del tren ligero hasta Yehudit → breve paseo hasta Gershon Shatz 36.',
+        'Toma el tren de Israel Railways hacia el sur desde Herzliya o la estación Tel Aviv University hasta Tel Aviv HaShalom → 9 min a pie por Derech Menachem Begin y Yitzhak Sadeh hasta Gershon Shatz 36.',
       driving:
         'Ayalon Sur (Ruta 20) → salida HaShalom → continúa hacia Yitzhak Sadeh y gira en Gershon Shatz 36.',
     },
     de: {
       label: 'Herzlia / Nord-Tel-Aviv',
       transit:
-        'Mit dem Zug nach Süden bis Tel Aviv HaShalom oder mit der Roten Linie bis Yehudit → kurzer Fußweg bis Gershon Shatz 36.',
+        'Nehmen Sie den Zug der Israel Railways ab Herzlia oder Tel Aviv University nach Süden bis Tel Aviv HaShalom → 9 Gehminuten über Derech Menachem Begin und Yitzhak Sadeh bis Gershon Shatz 36.',
       driving:
         'Ayalon Süd (Route 20) → Ausfahrt HaShalom → weiter über Yitzhak Sadeh und abbiegen in die Gershon Shatz 36.',
     },
@@ -182,28 +182,28 @@ export const PRESET_LOCALIZATIONS: Record<string, Record<PresetSecondaryLocale, 
     fr: {
       label: 'Rishon LeZion / Bat Yam / Sud',
       transit:
-        'Ligne Rouge du Tramway vers le nord directement jusqu’à Yehudit (direct) → 4 minutes à pied jusqu’au 36 rue Gershon Shatz.',
+        'Depuis Bat Yam, prenez la Ligne Rouge du tramway directement jusqu’à Yehudit (4 min à pied) ; depuis Rishon LeZion et le sud, prenez le train Israel Railways jusqu’à Tel Aviv HaShalom (9 min à pied jusqu’au 36 rue Gershon Shatz).',
       driving:
         'Ayalon Nord (Route 20) → Sortie La Guardia vers Yitzhak Sadeh → tournez rue Gershon Shatz 36.',
     },
     ar: {
       label: 'ريشون لتسيون / بات يام / الجنوب',
       transit:
-        'الخط الأحمر للقطار الخفيف شمالاً مباشرة إلى محطة يهوديت (مباشر) ← 4 دقائق مشي إلى شارع غيرشون شاتس 36.',
+        'من بات يام: استقل الخط الأحمر للقطار الخفيف مباشرة إلى محطة يهوديت (4 دقائق مشي)؛ ومن ريشون لتسيون والجنوب: استقل قطار إسرائيل إلى محطة تل أبيب هشالوم (9 دقائق مشي إلى شارع غيرشون شاتس 36).',
       driving:
         'اسلك أيالون شمالاً (طريق 20) ← اخرج عند مفرق لاغوارديا باتجاه شارع يتسحاق سديه ← انعطف إلى شارع غيرشون شاتس 36.',
     },
     es: {
       label: 'Rishón LeTzión / Bat Yam / Sur',
       transit:
-        'Línea Roja del tren ligero hacia el norte directo hasta la estación Yehudit (sin transbordos) → 4 minutos a pie hasta Gershon Shatz 36.',
+        'Desde Bat Yam, toma la Línea Roja del tren ligero directo hasta Yehudit (4 min a pie); desde Rishón LeTzión y el sur, toma el tren de Israel Railways hasta Tel Aviv HaShalom (9 min a pie hasta Gershon Shatz 36).',
       driving:
         'Ayalon Norte (Ruta 20) → salida La Guardia hacia Yitzhak Sadeh → gira en Gershon Shatz 36.',
     },
     de: {
       label: 'Rischon LeZion / Bat Jam / Süden',
       transit:
-        'Mit der Roten Linie nach Norden direkt bis zur Station Yehudit (ohne Umstieg) → 4 Gehminuten bis Gershon Shatz 36.',
+        'Ab Bat Jam direkt mit der Roten Linie bis Yehudit (4 Gehminuten); ab Rischon LeZion und dem Süden mit dem Zug der Israel Railways bis Tel Aviv HaShalom (9 Gehminuten bis Gershon Shatz 36).',
       driving:
         'Ayalon Nord (Route 20) → Ausfahrt La Guardia Richtung Yitzhak Sadeh → abbiegen in die Gershon Shatz 36.',
     },

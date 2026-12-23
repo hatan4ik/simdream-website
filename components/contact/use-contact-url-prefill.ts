@@ -18,6 +18,7 @@ export function useContactUrlPrefill(
   const { t, language } = useLanguage();
   /** The last message this page prefilled itself, so a language change can replace it safely. */
   const autoPrefillRef = useRef('');
+  const scrolledRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -78,6 +79,14 @@ export function useContactUrlPrefill(
         return { ...current, subject: next.subject, message: untouched ? next.message : current.message };
       });
       autoPrefillRef.current = next.message;
+      if (!scrolledRef.current) {
+        scrolledRef.current = true;
+        const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        document.getElementById('contact-inquiry-form')?.scrollIntoView({
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
     })();
     return () => {
       cancelled = true;
