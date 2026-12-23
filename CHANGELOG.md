@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.106.1](https://github.com/hatan4ik/simdream-website/compare/v1.106.0...v1.106.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **contact:** overhaul transit truth, 7-locale copy, brand pills, and RTL layout ([#864](https://github.com/hatan4ik/simdream-website/issues/864)) ([4fac8d9](https://github.com/hatan4ik/simdream-website/commit/4fac8d9b9c9ef2df8b9bc272bf45563a5fb62930))
+
 ## [1.106.0](https://github.com/hatan4ik/simdream-website/compare/v1.105.3...v1.106.0) (2026-12-23)
 
 
