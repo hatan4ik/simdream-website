@@ -27,11 +27,7 @@ import type { Booking } from '@/types';
 import { formatDate } from '@/lib/utils';
 
 /** Keys of `t.member.dashboard.errors`. Errors are held as keys so they re-render in the active language. */
-type DashboardErrorKey =
-  | 'loadFailed'
-  | 'emailNotConfirmed'
-  | 'authRequired'
-  | 'bookingDataUnavailable';
+type DashboardErrorKey = 'loadFailed' | 'emailNotConfirmed' | 'authRequired' | 'bookingDataUnavailable';
 
 /** Keys of `t.member.dashboard.status`. */
 type BookingStatusKey = 'cancelled' | 'refunded' | 'paymentPending' | 'completed' | 'confirmed';
@@ -39,8 +35,9 @@ type BookingStatusKey = 'cancelled' | 'refunded' | 'paymentPending' | 'completed
 const INITIAL_VISIBLE_BOOKINGS = 5;
 export const DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS = 10_000;
 
-export function shouldAutoRefreshBookings(lastLoadedAtMs: number, nowMs: number, isLoading: boolean): boolean {
-  return !isLoading && lastLoadedAtMs > 0 && nowMs - lastLoadedAtMs >= DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS;
+export function shouldAutoRefreshBookings(lastLoadedAtMs: number, nowMs: number, isLoading: boolean, lastAttemptAtMs = 0): boolean {
+  const refMs = lastLoadedAtMs > 0 ? lastLoadedAtMs : lastAttemptAtMs;
+  return !isLoading && refMs > 0 && nowMs - refMs >= DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS;
 }
 
 export function partitionDashboardBookings(bookings: readonly Booking[], today: string) {
@@ -110,6 +107,7 @@ export function DashboardView() {
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const lastLoadedAtRef = useRef(0);
+  const lastAttemptAtRef = useRef(0);
   const inFlightRef = useRef(false);
   const activeAbortRef = useRef<AbortController | null>(null);
 
@@ -122,6 +120,7 @@ export function DashboardView() {
     activeAbortRef.current?.abort();
     if (!user?.id) {
       lastLoadedAtRef.current = 0;
+      lastAttemptAtRef.current = 0;
       setBookings([]);
       setLoading(false);
       setRefreshing(false);
@@ -131,6 +130,7 @@ export function DashboardView() {
     const controller = new AbortController();
     activeAbortRef.current = controller;
     inFlightRef.current = true;
+    lastAttemptAtRef.current = Date.now();
     if (background) setRefreshing(true);
     else setLoading(true);
     setLoadError(null);
@@ -182,8 +182,8 @@ export function DashboardView() {
   useEffect(() => {
     if (!user?.id) return;
     const refreshIfStale = () => {
-      if (document.visibilityState === 'visible' && shouldAutoRefreshBookings(lastLoadedAtRef.current, Date.now(), inFlightRef.current)) {
-        void loadUserData(true);
+      if (document.visibilityState === 'visible' && shouldAutoRefreshBookings(lastLoadedAtRef.current, Date.now(), inFlightRef.current, lastAttemptAtRef.current)) {
+        void loadUserData(lastLoadedAtRef.current > 0);
       }
     };
     window.addEventListener('focus', refreshIfStale);

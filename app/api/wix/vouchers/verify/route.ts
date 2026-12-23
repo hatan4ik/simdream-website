@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { throttleRequest } from '@/lib/security/throttle';
@@ -9,7 +10,6 @@ export const dynamic = 'force-dynamic';
 
 /** One gift-card or coupon code is well under 1 KiB. */
 const VOUCHER_VERIFY_MAX_BODY_BYTES = 4 * 1024;
-const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 const verifyCodeSchema = z.object({
   code: z.string().trim().min(2).max(64),
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   const parsed = verifyCodeSchema.safeParse(read.body);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Enter a valid Gift Card or Coupon code.' }, { status: 400, headers: NO_STORE });
+    return NextResponse.json({ error: 'Enter a valid Gift Card or Coupon code.' }, { status: 400, headers: PRIVATE_NO_STORE });
   }
 
   const limited = await throttleRequest(request, 'wix-voucher-verify-ip', {
@@ -44,17 +44,17 @@ export async function POST(request: Request) {
     if (!result) {
       return NextResponse.json(
         { error: 'Invalid Gift Card, Coupon, or Voucher code. Check the code and try again.' },
-        { status: 404, headers: NO_STORE }
+        { status: 404, headers: PRIVATE_NO_STORE }
       );
     }
-    return NextResponse.json(result, { headers: NO_STORE });
+    return NextResponse.json(result, { headers: PRIVATE_NO_STORE });
   } catch (error) {
     if (!(error instanceof WixVoucherVerifyUnavailableError)) {
       console.error('Wix voucher verification failed', error instanceof Error ? error.name : 'unknown');
     }
     return NextResponse.json(
       { error: 'Code verification is temporarily unavailable. You can still apply your code directly at checkout.' },
-      { status: 503, headers: NO_STORE }
+      { status: 503, headers: PRIVATE_NO_STORE }
     );
   }
 }

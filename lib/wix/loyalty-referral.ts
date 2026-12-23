@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
-import { sha256Hex } from '@/lib/security/web-crypto';
+import { hmacSha256Hex, sha256Hex } from '@/lib/security/web-crypto';
 import {
   WELCOME_JUMPSEAT_MIN_ORDER_ILS, WINGMAN_ANNUAL_CAP, WINGMAN_FRIEND_PROMO_ILS,
   WINGMAN_REFERRAL_MIN_DURATION_MINUTES, WINGMAN_REFERRER_GIFTCARD_ILS, WINGMAN_SETTLEMENT_DELAY_HOURS,
@@ -27,7 +27,7 @@ import {
 import { deriveWingmanCouponCode, issueWingmanReferralCode, verifyWingmanReferralCode } from './loyalty-referral-token';
 import { eqOrIn, findWixReferralContactsByPhone, upsertWixWingmanFriendContact } from './loyalty-referral-contacts';
 import { getOrCreateWixReferringCustomer, isWixNativeReferralCode, lookupWixReferringCustomerByCode, registerWixReferredFriend, WixReferralProgramError } from './wix-referral-program';
-import { fetchManagedWixJson, getManagedWixAppCredentials } from './managed-app-auth';
+import { fetchManagedWixJson } from './managed-app-auth';
 import {
   buildReferralPhoneQueryCandidates, canonicalizeReferralEmail, canonicalPhoneDigits,
   createWixWingmanCoupon, extractReferrerContactId, fetchWixReferralContact,
@@ -210,19 +210,28 @@ export async function claimWingmanFriendCoupon(input: {
   } catch { throw new WingmanReferralError('upstream', 503, 'Could not verify pilot flight history.'); }
   if (hasPriorBooking) throw new WingmanReferralError('existing-customer', 409);
 
-  const emailTag = await sha256Hex(canonicalFriendEmail, 12);
+  const hmacSecret = input.secret?.trim() || getWixLoyaltyReferralSecret();
+  if (!hmacSecret) throw new WingmanReferralError('upstream', 503, 'Wingman referral service is temporarily unavailable.');
   const canonicalPhone = canonicalPhoneDigits(input.friendPhone);
-  const phoneTag = canonicalPhone ? await sha256Hex(canonicalPhone, 12) : '';
-  const legacyCode = `WINGMAN-${emailTag.slice(0, 8).toUpperCase()}`;
-  const hmacSecret = input.secret?.trim() || getWixLoyaltyReferralSecret() || getManagedWixAppCredentials()?.clientSecret;
-  const code = hmacSecret ? await deriveWingmanCouponCode(canonicalFriendEmail, hmacSecret) : legacyCode;
+  const [emailTagHex, phoneTagHex, legacyUnkeyedTag, code] = await Promise.all([
+    hmacSha256Hex(hmacSecret, `wingman-friend:${canonicalFriendEmail}`),
+    canonicalPhone ? hmacSha256Hex(hmacSecret, `wingman-phone:${canonicalPhone}`) : Promise.resolve(''),
+    sha256Hex(canonicalFriendEmail, 8),
+    deriveWingmanCouponCode(canonicalFriendEmail, hmacSecret),
+  ]);
+  const emailTag = emailTagHex.slice(0, 12);
+  const phoneTag = phoneTagHex.slice(0, 12);
+  const legacyHmacCode = code.slice(0, 16);
+  const legacyUnkeyedCode = `WINGMAN-${legacyUnkeyedTag.toUpperCase()}`;
+  const legacyCodes = [...new Set([legacyHmacCode, legacyUnkeyedCode].filter((c) => c !== code))];
   const couponName = `Wingman ref:${referrerContactId}`.slice(0, WINGMAN_COUPON_NAME_MAX_LEN);
   let referrerPayouts: { issuedOrderIds: Set<string>; annualCount: number }, hasCurrentCoupon: boolean, hasLegacyCoupon: boolean, pendingReferrerCoupons: number;
   try {
+    const legacyChecks = Promise.all(legacyCodes.map((c) => hasExistingWingmanCoupon(c))).then((flags) => flags.some(Boolean));
     [referrerPayouts, hasCurrentCoupon, hasLegacyCoupon, pendingReferrerCoupons] = await Promise.all([
       fetchReferrerWingmanPayoutsCached({ referrerContactId, emails: referrerContact.emails, currentYear: now.getUTCFullYear(), strict: true, onError: upstreamError }),
       hasExistingWingmanCoupon(code),
-      legacyCode !== code ? hasExistingWingmanCoupon(legacyCode) : Promise.resolve(false),
+      legacyChecks,
       countPendingWingmanCouponsForReferrer(couponName, now.getTime() - WINGMAN_COUPON_TTL_MS, now.getTime(), upstreamError),
     ]);
   } catch (error) {

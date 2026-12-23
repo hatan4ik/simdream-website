@@ -138,7 +138,7 @@ describe('GET /api/slots package-specific Wix authority', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(mocks.getAvailableSlots).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'Wix Bookings Reader unavailable');
+    expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'Error');
     error.mockRestore();
   });
 
@@ -149,18 +149,18 @@ describe('GET /api/slots package-specific Wix authority', () => {
     const response = await GET(request('packageId=pkg-captain-60&duration=60'));
 
     expect(response.status).toBe(503);
-    expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'unknown error');
+    expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'unknown');
     error.mockRestore();
   });
 
-  it('keeps an upstream availability error on one log line', async () => {
-    mocks.getWixCapacityPreservingSlots.mockRejectedValue(new Error('Wix reader unavailable\r\nforged log entry'));
+  it('logs only error.name on upstream availability failures (no message or CRLF)', async () => {
+    mocks.getWixCapacityPreservingSlots.mockRejectedValue(new TypeError('Wix reader unavailable\r\nforged log entry'));
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const response = await GET(request('packageId=pkg-captain-60&duration=60'));
 
     expect(response.status).toBe(503);
-    expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'Wix reader unavailable  forged log entry');
+    expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'TypeError');
     error.mockRestore();
   });
 
@@ -199,6 +199,7 @@ describe('GET /api/slots package-specific Wix authority', () => {
     mocks.getWixCapacityPreservingSlots.mockClear();
     for (const query of [
       'packageId=pkg-captain-60&duration=60&addonIds=addon-cbt-therapist',
+      'packageId=pkg-captain-60&duration=90&addonIds=addon-extra-seat',
       'packageId=pkg-fear-of-flying-90&duration=60&addonIds=addon-cold-dark',
       'packageId=pkg-pro-60&duration=60&addonIds=addon-cbt-therapist',
       'packageId=pkg-pro-60&duration=60&addonIds=addon-cold-dark',

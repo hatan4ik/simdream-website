@@ -233,7 +233,7 @@ describe('refund service, concurrency, rate-limit ceilings & authoritative Wix o
     const { POST } = await import('@/app/api/refund-requests/route');
     const conflict = await POST(new Request('https://simdream.co.il/api/refund-requests', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://simdream.co.il', 'x-forwarded-for': '203.0.113.44' }, body: JSON.stringify(submission) }));
     expect(conflict.status).toBe(409);
-    expect([conflict.headers.get('cache-control'), conflict.headers.get('retry-after')]).toEqual(['no-store', '5']);
+    expect([conflict.headers.get('cache-control'), conflict.headers.get('retry-after')]).toEqual(['private, no-store', '5']);
 
     releaseStaffMail(false);
     await expect(first).rejects.toThrow('Email delivery is unavailable');
@@ -410,7 +410,7 @@ describe('Israel clock, statutory holidays, subscription refund, /refund SEO & v
     const robotsText = JSON.stringify(robots().rules);
     expect(robotsText).not.toMatch(/refund/);
     expect(robotsText).toContain('/api');
-    expect(readRepoFile('app/api/refund-requests/route.ts')).toContain("'Cache-Control': 'no-store'");
+    expect(readRepoFile('app/api/refund-requests/route.ts')).toContain("'Cache-Control': 'private, no-store'");
 
     const linkers = sourceFiles('app', 'components', 'lib')
       .map((f) => path.relative(REPO_ROOT, f))

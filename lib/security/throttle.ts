@@ -29,6 +29,7 @@ const SCOPE_LIMITS: Record<string, ScopeLimitSpec> = {
   'subscription-checkout-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
   'wix-gift-card-checkout-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
   'wix-voucher-verify-ip': { perAddress: 20, shared: 120, windowSeconds: TEN_MINUTES },
+  'gift-cert-redeem-ip': { perAddress: 20, shared: 120, windowSeconds: TEN_MINUTES },
   'wix-slots-read-ip': {
     perAddress: 120,
     shared: 600,
@@ -60,6 +61,7 @@ export type ThrottleScope =
   | 'subscription-checkout-ip'
   | 'wix-gift-card-checkout-ip'
   | 'wix-voucher-verify-ip'
+  | 'gift-cert-redeem-ip'
   | 'wix-slots-read-ip'
   | 'wix-my-bookings-ip'
   | 'wix-loyalty-account-ip'

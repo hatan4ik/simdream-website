@@ -1133,13 +1133,13 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     });
     expect(inactiveRouter.callsFor('/gift-cards/v1/gift-cards/search')).toHaveLength(0);
 
-    // Upstream read outage falls through cleanly for SDGC-*
+    // Upstream read outage renders a retryable unavailable state instead of redirecting unverified SDGC-*
     createWixMockRouter({
       fallback: () => jsonResponse({ error: 'wix down' }, 503),
     });
     expect(await resolveGiftCertificateRedeemRedirect('SDGC-60-FALLBACK', 'he')).toEqual({
-      action: 'redirect',
-      href: '/book?package=captains-command-60&code=SDGC-60-FALLBACK',
+      action: 'unavailable',
+      code: 'SDGC-60-FALLBACK',
     });
   });
 
