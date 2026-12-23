@@ -170,6 +170,7 @@ export async function fetchManagedWixApi(
       method: options.method,
       headers: { ...authHeaders, ...(options.headers ?? {}) },
       body: options.body,
+      cache: 'no-store',
       timeoutMs: effectiveTimeoutMs,
     });
   } catch (error) {

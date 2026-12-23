@@ -78,8 +78,10 @@ interface DashboardState {
 }
 
 // Derived states via useMemo (using israelToday() in Asia/Jerusalem):
-// 1. upcomingBookings: bookingDate >= today && status !== 'cancelled' && status !== 'completed' (sorted ascending)
-// 2. historyBookings: all remaining bookings (sorted descending by date/time)
+// 0. activeBookings: bookings with status !== 'cancelled' (canceled flights are removed from both API and dashboard lists)
+// 1. upcomingBookings: active bookings with bookingDate >= today && status !== 'completed' (sorted ascending)
+// 2. historyBookings: remaining active past/completed bookings (sorted descending by date/time)
+// Live refresh: auto-revalidates on window focus / visibilitychange (throttled >= 10s) plus a manual Refresh button.
 ```
 
 ### C. Security Invariants (Fail-Closed & Verified Wix Member Identity)
