@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.106.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.2) — 2026-12-23
+
+#### Bug Fixes
+
+- **hours,catalog:** update weekly operating hours and 90m price to 890 ILS (#866) (4a4aa75)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.2).
+
 ### [v1.106.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.1) — 2026-12-23
 
 #### Bug Fixes
