@@ -45,9 +45,13 @@ const queryCouponsResponseSchema = z
               .object({
                 code: z.string().optional(),
                 tags: z.array(z.string()).optional(),
+                active: z.boolean().optional(),
+                usageLimit: z.number().optional(),
+                limitPerCustomer: z.number().optional(),
               })
               .loose()
               .optional(),
+            numberOfUsages: z.number().optional(),
           })
           .loose()
       )
@@ -208,4 +212,60 @@ export async function deactivateWixGiftCertificateCoupon(couponId: string): Prom
       response.status
     );
   }
+}
+
+export type RestoreWixCouponResult = 'restored' | 'not-found' | 'inactive' | 'not-limited' | 'still-available';
+
+/**
+ * Restores one use on an exhausted, active, usage-limited Wix Coupon V2 when the flight order
+ * that redeemed it is canceled/refunded (`numberOfUsages` is read-only in Wix, so we bump
+ * `usageLimit` — and `limitPerCustomer` when set — by 1 above `numberOfUsages` via `fieldMask`).
+ * Never resurrects manually deactivated (`active: false`) coupons.
+ */
+export async function restoreUsedWixCouponByCode(code: string): Promise<RestoreWixCouponResult> {
+  const normalized = code.trim().toUpperCase();
+  if (!normalized || !getManagedWixAppCredentials()) return 'not-found';
+
+  const parsed = await fetchManagedWixJson(WIX_COUPONS_QUERY_URL, {
+    method: 'POST',
+    body: { query: { filter: JSON.stringify({ 'specification.code': { $eq: normalized } }), paging: { limit: 5 } } },
+    readOnly: true,
+    onError: (status, message) => new WixUpstreamError(message, status),
+    operation: 'Wix coupon restore lookup',
+    parse: queryCouponsResponseSchema,
+  });
+
+  const matched = parsed.coupons.find(
+    (entry) => (entry.specification?.code ?? '').trim().toUpperCase() === normalized
+  );
+  const couponId = (matched?.id ?? matched?._id ?? '').trim();
+  const spec = matched?.specification;
+  if (!matched || !couponId || !spec) return 'not-found';
+  if (spec.active === false) return 'inactive';
+  if (typeof spec.usageLimit !== 'number' || spec.usageLimit <= 0) return 'not-limited';
+  const usedCount = typeof matched.numberOfUsages === 'number' && Number.isFinite(matched.numberOfUsages) ? matched.numberOfUsages : 0;
+  if (usedCount < spec.usageLimit) return 'still-available';
+
+  const hasPerCustomer = typeof spec.limitPerCustomer === 'number' && spec.limitPerCustomer > 0;
+  const fieldPaths = hasPerCustomer ? ['active', 'usageLimit', 'limitPerCustomer'] : ['active', 'usageLimit'];
+  const response = await fetchManagedWixApi(
+    `${WIX_COUPONS_BASE_URL}/${encodeURIComponent(couponId)}`,
+    {
+      method: 'PATCH',
+      body: {
+        fieldMask: { paths: fieldPaths },
+        specification: {
+          active: true,
+          usageLimit: usedCount + 1,
+          ...(hasPerCustomer ? { limitPerCustomer: (spec.limitPerCustomer ?? 0) + 1 } : {}),
+        },
+      },
+      readOnly: false,
+    }
+  );
+  await cancelResponseBody(response);
+  if (!response.ok) {
+    throw new WixUpstreamError(`Wix coupon restore returned HTTP ${response.status}.`, response.status);
+  }
+  return 'restored';
 }

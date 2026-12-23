@@ -2,6 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import type { VerifiedPromotionClaim } from './birthday-pricing-claim';
+import { restoreUsedWixCouponByCode } from './gift-certificate-coupons';
 import type { WixOrderWebhookAppliedCoupon, WixOrderWebhookEvent } from './loyalty-webhooks';
 import { fetchManagedWixJson, getManagedWixAppCredentials } from './managed-app-auth';
 import {
@@ -32,31 +33,18 @@ const GIFT_CERTIFICATE_NAME_RE = /^Gift Cert \d+m/i;
 const LOYALTY_VOUCHER_CODE_RE = /^CREW-/i;
 const LOYALTY_VOUCHER_NAME_RE = /crew club|loyalty|voucher/i;
 
-const giftCardDetailsSchema = z
-  .object({
-    giftCardPaymentId: z.string().optional(),
-    giftCardId: z.string().optional(),
-    appId: z.string().optional(),
-    voided: z.boolean().optional(),
-    obfuscatedCode: z.string().optional(),
-  })
-  .loose();
-
-const orderPaymentSchema = z
-  .object({
-    status: z.string().optional(),
-    amount: z.object({ amount: numericLike.optional() }).loose().optional(),
-    giftcardPaymentDetails: giftCardDetailsSchema.optional(),
-    giftCardPaymentDetails: giftCardDetailsSchema.optional(),
-  })
-  .loose();
-
-const orderPaymentsResponseSchema = z
-  .object({
-    orderTransactions: z.object({ payments: z.array(orderPaymentSchema).default([]) }).loose().optional(),
-    payments: z.array(orderPaymentSchema).optional(),
-  })
-  .loose();
+const giftCardDetailsSchema = z.object({
+  giftCardPaymentId: z.string().optional(), giftCardId: z.string().optional(),
+  appId: z.string().optional(), voided: z.boolean().optional(), obfuscatedCode: z.string().optional(),
+}).loose();
+const orderPaymentSchema = z.object({
+  status: z.string().optional(), amount: z.object({ amount: numericLike.optional() }).loose().optional(),
+  giftcardPaymentDetails: giftCardDetailsSchema.optional(), giftCardPaymentDetails: giftCardDetailsSchema.optional(),
+}).loose();
+const orderPaymentsResponseSchema = z.object({
+  orderTransactions: z.object({ payments: z.array(orderPaymentSchema).default([]) }).loose().optional(),
+  payments: z.array(orderPaymentSchema).optional(),
+}).loose();
 
 /**
  * Fetches approved, non-voided Gift Card payments on a Wix eCom order via Order Transactions V1.
@@ -241,6 +229,7 @@ export async function recordOrderPaidTraceability(input: {
       }
     }
 
+    const giftCardStampLabels: string[] = [];
     for (let idx = 0; idx < giftCardPayments.length; idx += 1) {
       const gc = giftCardPayments[idx]!;
       const maskedCode = maskGiftCardCode(gc.obfuscatedCode);
@@ -251,10 +240,14 @@ export async function recordOrderPaidTraceability(input: {
         ...(gc.giftCardPaymentId ? { giftCardPaymentId: gc.giftCardPaymentId } : {}),
         ...(gc.giftCardId ? { giftCardId: gc.giftCardId, notes: `giftCardId:${gc.giftCardId}` } : {}),
       });
-      if (!contactStamp.lastGiftCardUsed) {
-        const meta = [gc.amountIls > 0 ? `₪${gc.amountIls}` : '', event.orderNumber ? `#${event.orderNumber}` : ''].filter(Boolean).join(', ');
-        contactStamp.lastGiftCardUsed = meta ? `${maskedCode} (${meta})` : maskedCode;
-      }
+      giftCardStampLabels.push(gc.amountIls > 0 ? `${maskedCode} (₪${gc.amountIls})` : maskedCode);
+    }
+    if (giftCardStampLabels.length === 1) {
+      const gc = giftCardPayments[0]!;
+      const meta = [gc.amountIls > 0 ? `₪${gc.amountIls}` : '', event.orderNumber ? `#${event.orderNumber}` : ''].filter(Boolean).join(', ');
+      contactStamp.lastGiftCardUsed = meta ? `${maskGiftCardCode(gc.obfuscatedCode)} (${meta})` : maskGiftCardCode(gc.obfuscatedCode);
+    } else if (giftCardStampLabels.length > 1) {
+      contactStamp.lastGiftCardUsed = `${giftCardStampLabels.join(', ')}${orderSuffix}`;
     }
 
     if (contactId && Object.keys(contactStamp).length > 0) {
@@ -265,30 +258,66 @@ export async function recordOrderPaidTraceability(input: {
   }
 }
 
+const RESTORABLE_COUPON_KINDS = new Set<string>(['WINGMAN_REFERRAL', 'LOYALTY_VOUCHER', 'PROMO_COUPON']);
+
 /**
  * Best-effort Wix Dashboard traceability for canceled/refunded orders:
- * marks matching `PromoAndReferralLedger` rows for `orderId` as `REVERSED` and updates
- * `Wingman Status` on the Contact when a Wingman referral was involved. Never throws.
+ * marks matching `PromoAndReferralLedger` rows for `orderId` as `REVERSED`, restores one use on
+ * exhausted single-use coupons redeemed by this flight (`restoredForOrder:<orderId>` idempotency),
+ * and updates `Wingman Status` on the Contact when a Wingman referral was involved. Never throws.
  */
 export async function recordOrderReversedTraceability(event: WixOrderWebhookEvent, now: Date = new Date()): Promise<void> {
   if (!getManagedWixAppCredentials()) return;
   const reversedAt = now.toISOString();
   const orderSuffix = formatOrderRefSuffix(event.orderNumber);
+  const restoredNote = `restoredForOrder:${event.orderId}`;
+  const tryRestoreCoupon = async (code: string): Promise<boolean> => {
+    try { return (await restoreUsedWixCouponByCode(code)) === 'restored'; }
+    catch (error) { console.warn('Coupon restore on order reversal failed', error instanceof Error ? error.name : 'unknown'); return false; }
+  };
   try {
     const existingRows = await queryPromoLedgerItems({ orderId: { $eq: event.orderId } }, 10);
     let isWingman = event.appliedCouponCodes.some((code) => WINGMAN_CODE_RE.test(code));
     let ledgerContactId: string | undefined;
 
     for (const row of existingRows) {
-      if (row.data.instrumentKind === 'GIFT_CERTIFICATE') continue;
-      if (row.data.instrumentKind === 'WINGMAN_REFERRAL') isWingman = true;
+      const kind = typeof row.data.instrumentKind === 'string' ? row.data.instrumentKind : '';
+      if (kind === 'GIFT_CERTIFICATE') continue;
+      if (kind === 'WINGMAN_REFERRAL') isWingman = true;
       if (!ledgerContactId && typeof row.data.customerContactId === 'string' && row.data.customerContactId.trim()) {
         ledgerContactId = row.data.customerContactId.trim();
       }
+      const rowStatus = typeof row.data.status === 'string' ? row.data.status.toUpperCase() : '';
+      const rowCode = typeof row.data.code === 'string' ? row.data.code.trim() : '';
+      const rowNotes = typeof row.data.notes === 'string' ? row.data.notes : '';
+      const alreadyRestored = rowNotes.includes(restoredNote);
+      if (alreadyRestored && (kind === 'LOYALTY_VOUCHER' || kind === 'WINGMAN_REFERRAL')) continue;
+      const shouldRestore = RESTORABLE_COUPON_KINDS.has(kind) && rowStatus === 'REDEEMED' && rowCode && !alreadyRestored;
+      const restored = shouldRestore ? await tryRestoreCoupon(rowCode) : false;
+      const keepIssued = restored && (kind === 'LOYALTY_VOUCHER' || kind === 'WINGMAN_REFERRAL');
       await upsertPromoLedgerEntry({
-        status: 'REVERSED', orderId: event.orderId, reversedAt, existingItem: row,
+        status: keepIssued ? 'ISSUED' : 'REVERSED', orderId: event.orderId, reversedAt, existingItem: row,
         ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}),
+        ...(restored ? { notes: restoredNote } : {}),
       });
+    }
+    // Restore any SDGC-* Flight Gift Certificate coupon redeemed on this canceled flight order
+    // (purchase orders are handled exclusively by revokeGiftCertificateOrderReversed).
+    for (const rawCode of event.appliedCouponCodes) {
+      if (!GIFT_CERTIFICATE_CODE_RE.test(rawCode)) continue;
+      const certRows = await queryPromoLedgerItems({ code: { $eq: rawCode.trim() }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }, 5);
+      const certRow = certRows[0];
+      if (!certRow) continue;
+      const certStatus = String(certRow.data.status ?? '').toUpperCase();
+      const certNotes = String(certRow.data.notes ?? '');
+      if (certRow.data.orderId === event.orderId || certStatus !== 'REDEEMED') continue;
+      if (!certNotes.includes(`redeemedOrder:${event.orderId}`) || certNotes.includes(restoredNote)) continue;
+      if (await tryRestoreCoupon(rawCode)) {
+        await upsertPromoLedgerEntry({
+          existingItem: certRow, code: rawCode.trim(), instrumentKind: 'GIFT_CERTIFICATE',
+          status: 'ISSUED', reversedAt, notes: restoredNote,
+        });
+      }
     }
     const contactId = event.contactId?.trim() || ledgerContactId;
     if (isWingman && contactId) {
