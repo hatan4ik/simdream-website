@@ -202,12 +202,12 @@ export function resolveMissionUpgradePromo(
       effectivePackageId = CAPTAIN_60_PACKAGE_ID;
       effectiveDurationMinutes = 60;
       effectiveTierPriceIls = CAPTAIN_60_PRICE_ILS;
-      tierAnchorIls = Math.max(basePriceIls + addonPrice, CAPTAIN_60_PRICE_ILS + addonPrice);
+      tierAnchorIls = basePriceIls + addonPrice;
     } else if (pkg.durationMinutes === 45) {
       effectivePackageId = ULTIMATE_90_PACKAGE_ID;
       effectiveDurationMinutes = 90;
       effectiveTierPriceIls = ULTIMATE_90_PRICE_ILS;
-      tierAnchorIls = ULTIMATE_90_PRICE_ILS + addonPrice;
+      tierAnchorIls = basePriceIls + addonPrice;
     } else if (pkg.durationMinutes === 60) {
       effectivePackageId = ULTIMATE_90_PACKAGE_ID;
       effectiveDurationMinutes = 90;

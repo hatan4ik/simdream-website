@@ -107,7 +107,7 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
         currentDayRange,
         statusHeadlineEn: `OPEN BY APPOINTMENT • Today ${currentDayRange}`,
         statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} ${zoneAbbr} • Advance booking required (Closes in ${remTextEn})`,
-        statusHeadlineHe: `פתוח כעת • היום ${currentDayRange}`,
+        statusHeadlineHe: `פתוח בתיאום מראש • היום ${currentDayRange}`,
         statusSublineHe: `שעון תל אביב: ${israelTimeFormatted} (נסגר בעוד ${remTextHe})`,
       };
     }

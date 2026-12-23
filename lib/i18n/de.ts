@@ -388,7 +388,7 @@ export const germanTranslations = {
     wixGiftCardApplyFirst:
       'Wenden Sie die Geschenkkarte an, um vor dem Checkout den bestätigten Gesamtbetrag zu sehen.',
     wixBookingAuthorityRequired:
-      'Dieser Live-Kalender wird über unser Online-Buchungssystem verwaltet. Schließen Sie den Basisflug im sicheren Checkout ab; Extras und Routenwünsche folgen, sobald sie im Buchungskatalog verknüpft sind.',
+      'Buchen Sie Ihren Basisflug über den sicheren Checkout unten. Extras und Routenwünsche können Sie vorab oder beim Briefing mit Ihrem Kapitän abstimmen.',
     errorSelectSlot: 'Bitte wählen Sie ein verfügbares Zeitfenster für Ihren Flug.',
     errorFillFields: 'Bitte füllen Sie alle Pflichtfelder des Piloten aus.',
     errorFullNameRequired: 'Bitte geben Sie Ihren Vor- und Nachnamen ein, um fortzufahren.',

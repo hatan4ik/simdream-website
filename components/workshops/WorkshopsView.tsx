@@ -37,6 +37,26 @@ const FORMAT_CTA_LABEL: Record<Language, string> = {
   de: 'Dieses Format anfragen',
 };
 
+const PRICE_UNIT_LABEL: Record<Language, string> = {
+  en: 'per workshop',
+  he: 'לסדנה',
+  ru: 'за тренинг',
+  fr: 'par atelier',
+  ar: 'للورشة',
+  es: 'por taller',
+  de: 'pro Workshop',
+};
+
+const CUSTOM_QUOTE_NOTE: Record<Language, string> = {
+  en: 'Groups of 13+ participants and custom full-day corporate programs are quoted individually via the inquiry form below.',
+  he: 'לקבוצות של 13+ משתתפים ולסדנאות יום מלא מותאמות אישית תישלח הצעת מחיר פרטנית דרך טופס הפנייה למטה.',
+  ru: 'Для групп от 13 участников и индивидуальных программ на полный день стоимость рассчитывается персонально по заявке ниже.',
+  fr: 'Pour les groupes de 13+ participants et les journées complètes sur mesure, un devis personnalisé est établi via le formulaire ci-dessous.',
+  ar: 'للمجموعات من 13 مشاركاً فأكثر وبرامج اليوم الكامل المخصصة، يُقدَّم عرض سعر فردي عبر نموذج الطلب أدناه.',
+  es: 'Para grupos de 13+ participantes y jornadas completas a medida, se elabora un presupuesto personalizado mediante el formulario inferior.',
+  de: 'Für Gruppen ab 13 Teilnehmenden und individuelle Ganztagesprogramme erstellen wir ein persönliches Angebot über das Formular unten.',
+};
+
 export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides }: WorkshopsViewProps) {
   const { t, language } = useLanguage();
   const [selectedFormat, setSelectedFormat] = useState<WorkshopFormatChoice | null>(null);
@@ -52,6 +72,8 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
     localizeInternalHref(PAGE_SEO_PATHS.workshops, language)
   );
   const formatCtaLabel = FORMAT_CTA_LABEL[language] ?? FORMAT_CTA_LABEL.en;
+  const priceUnitLabel = PRICE_UNIT_LABEL[language] ?? PRICE_UNIT_LABEL.en;
+  const customQuoteNote = CUSTOM_QUOTE_NOTE[language] ?? CUSTOM_QUOTE_NOTE.en;
   const handleSelectFormat = (format: WorkshopFormatChoice) => {
     setSelectedFormat(format);
     setSelectionKey((prev) => prev + 1);
@@ -119,9 +141,12 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
                   <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod1Title}</h3>
                   <p className="text-xs font-mono text-slate-400">{t.workshops.mod1Meta}</p>
                 </div>
-                <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">
-                  {formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls)}
-                </span>
+                <div className="text-end shrink-0">
+                  <span className="text-2xl font-bold text-white font-mono tabular-nums block" dir="ltr">
+                    {formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls)}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-400">{priceUnitLabel}</span>
+                </div>
               </div>
 
               <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
@@ -155,9 +180,12 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
                   <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod2Title}</h3>
                   <p className="text-xs font-mono text-slate-400">{t.workshops.mod2Meta}</p>
                 </div>
-                <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">
-                  {formatWholeIls(WORKSHOP_TIERS.fullDay.priceIls)}
-                </span>
+                <div className="text-end shrink-0">
+                  <span className="text-2xl font-bold text-white font-mono tabular-nums block" dir="ltr">
+                    {formatWholeIls(WORKSHOP_TIERS.fullDay.priceIls)}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-400">{priceUnitLabel}</span>
+                </div>
               </div>
 
               <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
@@ -183,6 +211,10 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
             </div>
           </Card>
         </div>
+
+        <p className="text-center text-xs sm:text-sm text-slate-400 max-w-3xl mx-auto">
+          {customQuoteNote}
+        </p>
       </div>
 
       {/* Inquiry Form */}

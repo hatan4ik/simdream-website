@@ -516,7 +516,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       he: {
         title: 'קורס הקברניטים · 10 × 90 דקות',
         summary:
-          'המסלול המקיף ביותר שלנו: עשר משימות של 90 דקות שמובילות אתכם מהמושב הימני לתכנון, הטסה ותחקיר של משימה מלאה בעצמכם, עם קברניט לצידכם בכל טיסה.',
+          'המסלול המקיף ביותר שלנו: עשר משימות של 90 דקות שמובילות אתכם מהמושב השמאלי לתכנון, הטסה ותחקיר של משימה מלאה בעצמכם, עם קברניט לצידכם בכל טיסה.',
         curriculum: [
           'זרימות הקברניט: מי עושה מה, ומתי, בתא טייס של שני אנשים',
           'הטסה ידנית לפי מכשירים: זווית, כוח והתאוששות מגישה לא טובה',
@@ -540,7 +540,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       fr: {
         title: 'Cours des commandants · 10 × 90 min',
         summary:
-          'Notre progression la plus complète : dix missions de 90 minutes qui vous mènent du siège droit à la préparation, au vol et au débriefing d’une mission complète par vous-même, avec un commandant à vos côtés à chaque vol.',
+          'Notre progression la plus complète : dix missions de 90 minutes qui vous mènent du siège gauche à la préparation, au vol et au débriefing d’une mission complète par vous-même, avec un commandant à vos côtés à chaque vol.',
         curriculum: [
           'Flux du commandant : qui fait quoi, et quand, dans un cockpit à deux',
           'Pilotage manuel aux instruments : assiette, puissance et rattrapage d’une approche ratée',
@@ -552,7 +552,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       ar: {
         title: 'دورة الكباتن · 10 × 90 دقيقة',
         summary:
-          'أكمل مسار لدينا: عشر مهام مدة كل منها 90 دقيقة تنقلكم من المقعد الأيمن إلى تخطيط مهمة كاملة وتنفيذها واستخلاص دروسها بأنفسكم، مع كابتن بجانبكم في كل رحلة.',
+          'أكمل مسار لدينا: عشر مهام مدة كل منها 90 دقيقة تنقلكم من المقعد الأيسر إلى تخطيط مهمة كاملة وتنفيذها واستخلاص دروسها بأنفسكم، مع كابتن بجانبكم في كل رحلة.',
         curriculum: [
           'تسلسلات الكابتن: من يفعل ماذا ومتى في قمرة قيادة لشخصين',
           'الطيران اليدوي بالأجهزة: الزاوية والقوة والتعافي من اقتراب غير جيد',
@@ -564,7 +564,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       es: {
         title: 'Curso de Comandantes · 10 × 90 min',
         summary:
-          'Nuestra progresión más completa: diez misiones de 90 minutos que te llevan desde el asiento derecho hasta planificar, volar y analizar una misión completa por ti mismo, con un comandante a tu lado en cada vuelo.',
+          'Nuestra progresión más completa: diez misiones de 90 minutos que te llevan desde el asiento izquierdo hasta planificar, volar y analizar una misión completa por ti mismo, con un comandante a tu lado en cada vuelo.',
         curriculum: [
           'Flujos de comandante: quién hace qué y cuándo en una cabina de dos pilotos',
           'Vuelo manual por instrumentos: actitud, potencia y recuperación de una aproximación desestabilizada',

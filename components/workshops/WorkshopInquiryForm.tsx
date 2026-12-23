@@ -17,6 +17,7 @@ import { CorporateGoal } from '@/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import { israelToday } from '@/lib/scheduler/israel-clock';
+import { useClientValue } from '@/lib/ui/use-client-value';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 
 export type WorkshopFormatChoice = 'half-day' | 'full-day';
@@ -29,6 +30,7 @@ interface WorkshopInquiryFormProps {
 /** Corporate Aviation CRM Workshop inquiry form rendered on `/workshops`. */
 export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopInquiryFormProps = {}) {
   const { t, language } = useLanguage();
+  const minTargetDate = useClientValue(() => israelToday());
   const fieldId = useId();
   const inFlightRef = useRef(false);
   const autoPrefillRef = useRef('');
@@ -264,7 +266,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                 <input
                   id={`${fieldId}-target-date`}
                   type="date"
-                  min={israelToday()}
+                  min={minTargetDate ?? undefined}
                   value={formData.targetDate}
                   onChange={(e) => setFormData({ ...formData, targetDate: e.target.value })}
                   className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"

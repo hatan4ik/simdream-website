@@ -87,12 +87,12 @@ describe('Smart Promotional Tier Bump-Up engine', () => {
   });
 
   it.each([
-    ['pkg-discovery-30', 'addon-cold-dark', 'pkg-captain-60', 60, 690, 890, 200],
-    ['pkg-discovery-30', 'addon-xwind-ifr', 'pkg-captain-60', 60, 690, 940, 250],
-    ['pkg-discovery-30', 'addon-classical-eu', 'pkg-captain-60', 60, 690, 1140, 450],
-    ['pkg-promo-45', 'addon-cold-dark', 'pkg-ultimate-90', 90, 850, 1050, 200],
-    ['pkg-promo-45', 'addon-xwind-ifr', 'pkg-ultimate-90', 90, 850, 1100, 250],
-    ['pkg-promo-45', 'addon-classical-eu', 'pkg-ultimate-90', 90, 850, 1300, 450],
+    ['pkg-discovery-30', 'addon-cold-dark', 'pkg-captain-60', 60, 690, 650, 0],
+    ['pkg-discovery-30', 'addon-xwind-ifr', 'pkg-captain-60', 60, 690, 700, 10],
+    ['pkg-discovery-30', 'addon-classical-eu', 'pkg-captain-60', 60, 690, 900, 210],
+    ['pkg-promo-45', 'addon-cold-dark', 'pkg-ultimate-90', 90, 850, 690, 0],
+    ['pkg-promo-45', 'addon-xwind-ifr', 'pkg-ultimate-90', 90, 850, 740, 0],
+    ['pkg-promo-45', 'addon-classical-eu', 'pkg-ultimate-90', 90, 850, 940, 90],
     ['pkg-captain-60', 'addon-cold-dark', 'pkg-ultimate-90', 90, 850, 890, 40],
     ['pkg-captain-60', 'addon-xwind-ifr', 'pkg-ultimate-90', 90, 850, 940, 90],
     ['pkg-captain-60', 'addon-classical-eu', 'pkg-ultimate-90', 90, 850, 1140, 290],

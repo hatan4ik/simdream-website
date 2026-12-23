@@ -151,7 +151,7 @@ test.describe('/book when the slots API fails', () => {
       await failed.getByRole('button', { name: 'Try again' }).click();
       await recovered;
       await expect(failed).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60m\)$/ }).first()).toBeVisible();
+      await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60 min\)$/ }).first()).toBeVisible();
     });
   }
 
@@ -284,7 +284,7 @@ test.describe('/book when the slots API is slow', () => {
       },
       { view: 'wizard' }
     );
-    await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60m\)$/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60 min\)$/ }).first()).toBeVisible();
 
     const weekDates = await advanceToNextWeekDates(page);
     const current = await selectedCalendarDate(page);
@@ -305,7 +305,7 @@ test.describe('/book when the slots API is slow', () => {
     await settleFrames(page);
 
     await expect(page.locator(`[data-calendar-date="${secondCandidate}"][aria-pressed="true"]`)).toBeVisible();
-    await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60m\)$/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60 min\)$/ }).first()).toBeVisible();
   });
 });
 
