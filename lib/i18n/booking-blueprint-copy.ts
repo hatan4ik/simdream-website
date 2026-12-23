@@ -42,7 +42,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldTitle: 'Airports and flight scenarios:',
     world45: 'Sun–Tue daytime special (10:00–18:00): two takeoffs and landings at airports of your choice, with custom weather.',
     world60:
-      'Takeoff & Landing plus one of 8 curated 60-minute World Trio routes included at ₪0 extra. Upgrade to 90m / ₪850 for all 39 routes incl. St. Maarten, Kai Tak, and Innsbruck.',
+      'Takeoff & Landing plus one of 8 curated 60-minute World Trio routes included at ₪0 extra. Upgrade to 90m / ₪890 for all 39 routes incl. St. Maarten, Kai Tak, and Innsbruck.',
     world90:
       'Takeoff & Landing, up to two World Trio routes (4–6 international landings), plus Cold & Dark startup or a V1 engine-out scenario. Two pilots can take turns.',
     world120:
@@ -113,7 +113,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     world45:
       'Дневное предложение (Вс–Вт, 10:00–18:00): два взлёта и две посадки в выбранных аэропортах с любой погодой.',
     world60:
-      'Взлёт и посадка плюс один из 8 маршрутов «Три аэропорта» на 60 мин без доплаты (₪0). Переход на 90 мин / ₪850 открывает все 39 маршрутов, включая Сен-Мартен, Кай-Так и Инсбрук.',
+      'Взлёт и посадка плюс один из 8 маршрутов «Три аэропорта» на 60 мин без доплаты (₪0). Переход на 90 мин / ₪890 открывает все 39 маршрутов, включая Сен-Мартен, Кай-Так и Инсбрук.',
     world90:
       'Взлёт и посадка, до двух маршрутов «Три аэропорта» (4–6 международных посадок), запуск из Cold & Dark или отказ двигателя на V1. Два пилота могут меняться за штурвалом.',
     world120:

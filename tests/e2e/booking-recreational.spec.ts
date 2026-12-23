@@ -13,7 +13,7 @@ import type { ScheduleApi } from './pages/schedule-api';
 import { expect, recordRequests, test } from './fixtures';
 
 const CAPTAIN_60_PRICE = 690;
-const PROMO_90_PRICE = 850;
+const PROMO_90_PRICE = 890;
 const PRO_60_PRICE_ILS = SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-pro-60')!.priceIls;
 const WIX_REQUIRED_MESSAGE = translations.en.booking.wixBookingAuthorityRequired;
 const XWIND = { name: 'X-Wind / Live METAR / IFR Instrument Conditions', minutes: 30, price: 250 } as const;
@@ -56,7 +56,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await expect(wizard.actionBar()).toContainText(ilsPattern(basePrice));
     await wizard.continueToAddons().click();
 
-    // Step 2: adding X-Wind/IFR bumps the 60m flight to the 90m promotional tier (₪850).
+    // Step 2: adding X-Wind/IFR bumps the 60m flight to the 90m promotional tier (₪890).
     await expect(page.getByRole('heading', { level: 1, name: 'Cockpit Upgrades & Route Add-Ons' })).toBeVisible();
     await expect(wizard.actionBar()).toContainText(`60 min • ${slot.startTime}–${endWithoutAddon}`);
     await wizard.addonCard(XWIND.name).click();

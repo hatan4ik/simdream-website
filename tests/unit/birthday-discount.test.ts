@@ -217,7 +217,7 @@ const findPackage = (id: string) => SIMULATOR_PACKAGES.find((item) => item.id ==
 describe('resolveBookingBirthday', () => {
   it.each([
     ['pkg-captain-60', 690, 69, 621, 10],
-    ['pkg-ultimate-90', 850, 128, 722, 15],
+    ['pkg-ultimate-90', 890, 134, 756, 15],
     ['pkg-grand-120', 1200, 180, 1020, 15],
   ])('tier arithmetic %s: subtotal %i -> -%i = %i (%i%%)', (packageId, subtotalIls, discountIls, totalIls, percent) => {
     expect(findPackage(packageId).priceIls).toBe(subtotalIls);
@@ -235,15 +235,15 @@ describe('resolveBookingBirthday', () => {
       discountIls: 94, totalIls: 846,
     });
     expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-ultimate-90', subtotalIls: findPackage('pkg-ultimate-90').priceIls + 90 }))).toMatchObject({
-      discountIls: 141, totalIls: 799,
+      discountIls: 147, totalIls: 833,
     });
 
     const customPolicy = { ...DEFAULT_BIRTHDAY_POLICY, percent: 20 };
     expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-captain-60', subtotalIls: 690, policy: customPolicy }))).toMatchObject({
       ok: true, applied: true, percent: 20, discountIls: 138, totalIls: 552,
     });
-    expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-ultimate-90', subtotalIls: 850, policy: customPolicy }))).toMatchObject({
-      ok: true, applied: true, percent: 20, discountIls: 170, totalIls: 680,
+    expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-ultimate-90', subtotalIls: 890, policy: customPolicy }))).toMatchObject({
+      ok: true, applied: true, percent: 20, discountIls: 178, totalIls: 712,
     });
   });
 

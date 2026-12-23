@@ -346,8 +346,8 @@ describe('GET /api/slots', () => {
   });
 
   it.each([
-    [60, '15:15', { available: true, reservedEndTime: '16:30' }],
-    [30, '15:45', { available: true, smartRecommendation: null, blockPeriod: 'afternoon', reservedEndTime: '16:30' }],
+    [60, '15:45', { available: true, reservedEndTime: '17:00' }],
+    [30, '16:15', { available: true, smartRecommendation: 'zero_waste_fit', blockPeriod: 'afternoon', reservedEndTime: '17:00' }],
   ] as const)('keeps Friday %im closing departure %s open in the extended window', async (duration, startTime, expected) => {
     const app = await loadApp({ reuseModules: true });
     const closer = (await getSlots(app, EMPTY_DAY.friday, duration)).find((slot) => slot.startTime === startTime);

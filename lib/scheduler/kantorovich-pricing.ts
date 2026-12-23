@@ -11,7 +11,7 @@ const DURATION_PRICES_ILS = new Map<number, number>([
   [30, 450],
   [45, 490],
   [60, 690],
-  [90, 850],
+  [90, 890],
   [120, 1200],
 ]);
 
@@ -20,7 +20,7 @@ const DURATION_PRICES_ILS = new Map<number, number>([
  * - 30 min (45m reserved): 450 ILS (10.00 ILS/min)
  * - 45 min Promo (60m reserved): 490 ILS (8.17 ILS/min) - Departures 10:00-18:00 only
  * - 60 min Standard (75m reserved): 690 ILS (9.20 ILS/min)
- * - 90 min Long (105m reserved): 850 ILS flat all day (8.10 ILS/min)
+ * - 90 min Long (105m reserved): 890 ILS flat all day (8.48 ILS/min)
  * - 120 min Grand Consumer (150m reserved): 1200 ILS (8.00 ILS/min)
  */
 export function getKantorovichPricing(

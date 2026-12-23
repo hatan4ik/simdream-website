@@ -12,7 +12,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   home: {
     title: 'SimDream Тель-Авив | Авиасимулятор Boeing 737 MAX',
     description:
-      `Пилот на день в кабине Boeing 737 MAX (1:1, 3DoF) в Тель-Авиве (ул. Гершона Шаца, 36). Командир рядом, запись ${F.hoursRange}, до ${F.maxGuests} гостей бесплатно.`,
+      `Пилот на день в кабине Boeing 737 MAX (1:1, 3DoF) в Тель-Авиве (ул. Гершона Шаца, 36). Командир рядом, Вс–Чт ${F.sunThuRange}, Пт ${F.fridayRange}, Сб ${F.saturdayRange}, до ${F.maxGuests} гостей бесплатно.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'пилот на один день Израиль',
@@ -154,7 +154,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   contact: {
     title: 'Контакты и адрес SimDream — ул. Гершона Шаца, 36',
     description:
-      `SimDream в районе Монтефиоре, Тель-Авив (ул. Гершона Шаца, 36): 4 мин от трамвая «Йегудит», 9 мин от «Ха-Шалом». ${F.hoursRange}, тел. ${F.phoneDisplay}.`,
+      `SimDream в районе Монтефиоре, Тель-Авив (ул. Гершона Шаца, 36): 4 мин от трамвая «Йегудит», 9 мин от «Ха-Шалом». Вс–Чт ${F.sunThuRange}, Пт ${F.fridayRange}, Сб ${F.saturdayRange}, тел. ${F.phoneDisplay}.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'авиасимулятор рядом Тель-Авив',

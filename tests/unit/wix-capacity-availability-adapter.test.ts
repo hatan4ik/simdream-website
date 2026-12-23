@@ -198,9 +198,9 @@ describe('Wix capacity-preserving adapter', () => {
   });
 
   it('computes exact Wix clearance without 15m close-of-day undercount and clamps to dayClose and open intervals', () => {
-    // 2099-05-10 is Sunday (open 09:00-24:00, closeMinutes = 1440).
+    // 2099-05-10 is Sunday (open 10:00-22:00, closeMinutes = 1320).
     expect(
-      computeWixMaxAvailableMinutes('2099-05-10', { startMinutes: 22 * 60, endMinutes: 23 * 60, durationMinutes: 60 }, [])
+      computeWixMaxAvailableMinutes('2099-05-10', { startMinutes: 20 * 60, endMinutes: 21 * 60, durationMinutes: 60 }, [])
     ).toBe(120);
     // Slot 10:00-11:00 with next booking at 12:15 (735m) -> 735 - 15 - 600 = 120m clearance.
     expect(

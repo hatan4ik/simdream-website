@@ -139,7 +139,7 @@ describe('package catalog', () => {
     const certificates = orderGiftCertificatePackages(SIMULATOR_PACKAGES);
     expect(certificates.map((pkg) => pkg.id)).toEqual(GIFT_CERTIFICATE_PACKAGE_IDS);
     expect(certificates.map((pkg) => pkg.durationMinutes)).toEqual([30, 60, 90, 120]);
-    expect(certificates.map(giftCertificateAmount)).toEqual([450, 690, 850, 1200]);
+    expect(certificates.map(giftCertificateAmount)).toEqual([450, 690, 890, 1200]);
   });
 
   it('marks only the 45-minute promo as daytime-only', () => {

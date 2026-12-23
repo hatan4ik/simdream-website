@@ -41,7 +41,7 @@ export const SERVICE_PRICING: Readonly<Record<string, PackagePricingSpec>> = {
   },
   '97b47c8c-c7a5-4c3c-9596-8e5cf77e9e77': {
     packageId: 'pkg-ultimate-90',
-    priceIls: 850,
+    priceIls: 890,
     birthdayEligible: true,
     birthdayPercent: 15,
     loyaltyEligible: true,
@@ -104,7 +104,7 @@ export const REDEEM_CAP_OFFPEAK_PERCENT = 50;
 
 export const UPGRADE_RETAIL_MIN_ILS: Readonly<Record<OffPeakUpgradeId, { retailMinIls: number; offPeakOnly: boolean }>> = {
   extra_jumpseat: { retailMinIls: 90, offPeakOnly: false },
-  offpeak_plus_30m: { retailMinIls: 160, offPeakOnly: true },
+  offpeak_plus_30m: { retailMinIls: 200, offPeakOnly: true },
   offpeak_module: { retailMinIls: 200, offPeakOnly: true },
 };
 

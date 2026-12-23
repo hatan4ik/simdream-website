@@ -133,8 +133,8 @@ describe.each(TZ_ZONES)('callers of the shared clock with the server clock in %s
   it.each(MIDNIGHT_AROUND_DST)('show the Israel time and opening state at %s', (_label, iso, _date, minutes) => {
     const status = getLiveFacilityStatus(new Date(iso));
     expect(status.israelTimeFormatted).toBe(hhmm(minutes));
-    // Open 09:00 to 24:00 every day, so midnight and 23:59 sit on either side of the close.
-    expect(status.isOpen).toBe(minutes >= 9 * 60);
+    // Facility closes at 22:00 Sun–Thu, 17:00 Fri, and 23:00 Sat, so both 23:59 and 00:00 are closed.
+    expect(status.isOpen).toBe(false);
   });
 
   it('show the fixed-offset Israel time on the facility status for arbitrary instants', () => {
@@ -278,12 +278,12 @@ describe('closeDepartedSlots', () => {
 
   it('keeps the original reason of a past slot that was already closed', () => {
     const date = WEEKDAY_DATES.sunday;
-    const bookings = [makeBooking({ bookingDate: date, startTime: '11:30', endTime: '12:30', durationMinutes: 60 })];
+    const bookings = [makeBooking({ bookingDate: date, startTime: '11:15', endTime: '12:15', durationMinutes: 60 })];
     const before = generateKantorovichSlots(date, 60, bookings);
-    expect(before.find((slot) => slot.startTime === '11:30')).toMatchObject({ available: false, disabledReason: 'booked' });
+    expect(before.find((slot) => slot.startTime === '11:15')).toMatchObject({ available: false, disabledReason: 'booked' });
 
     const after = closeDepartedSlots(before, at1400(date));
-    expect(after.find((slot) => slot.startTime === '11:30')).toEqual(before.find((slot) => slot.startTime === '11:30'));
+    expect(after.find((slot) => slot.startTime === '11:15')).toEqual(before.find((slot) => slot.startTime === '11:15'));
   });
 
   it('leaves every slot of a later date unchanged', () => {

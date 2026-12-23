@@ -770,7 +770,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       }
 
       const expText = JSON.stringify(dict.experiences);
-      for (const token of ['₪450', '₪490', '09:00', '24:00', '10', '2', '36']) {
+      for (const token of ['₪450', '₪490', '10:00', '22:00', '09:00', '17:00', '19:00', '23:00', '10', '2', '36']) {
         expect(expText, `pageFaqs.${lang}.experiences ${token}`).toContain(token);
       }
       expect(expText, `pageFaqs.${lang}.experiences 24000`).toMatch(/24[,. \u00A0\u202F]?000/);

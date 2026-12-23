@@ -220,7 +220,7 @@ describe('lib/wix/loyalty-rank-history & loyalty-hold-reconcile', () => {
         ],
       },
     });
-    expect(await fetchMember24mRankHistory('contact-rank-1', NOW, { memberId: 'mem-rank-1' })).toEqual({ qualifyingFlights24m: 2, qualifyingSpendIls24m: 690 + 850 + 2750 + 5950, hasFivePackTrack: true, hasTenPackTrack: true });
+    expect(await fetchMember24mRankHistory('contact-rank-1', NOW, { memberId: 'mem-rank-1' })).toEqual({ qualifyingFlights24m: 2, qualifyingSpendIls24m: 690 + 890 + 2750 + 5950, hasFivePackTrack: true, hasTenPackTrack: true });
     expect(plansCalls).toBe(2);
 
     createWixMockRouter({
@@ -546,8 +546,8 @@ describe('lib/wix/loyalty-settlement', () => {
 
   it('covers bookingId resolution, OCC/409/503, reschedule/zero-delta holds, unapplied/addon claims, unset plan fallback, and 4-page snapshot', async () => {
     const BOOKING_ID = '99999999-aaaa-4bbb-8ccc-dddddddddddd';
-    const rBk = await runSettle({ existingAccount: { id: 'acc-bk', balance: 100 }, extendedBookings: (c) => ({ extendedBookings: 'booking.id' in (c.body as { query: { filter: Record<string, unknown> } }).query.filter ? [bk({ id: BOOKING_ID, serviceId: ULTIMATE_90_SERVICE_ID })] : [] }) }, { orderId: 'ord-booking-id-1', lineItems: [{ serviceId: BOOKING_ID, quantity: 1, priceIls: 850 }] });
-    expect(rBk.res).toEqual({ action: 'earned', earnedIls: 850, newBalanceIls: 950, accountId: 'acc-bk' });
+    const rBk = await runSettle({ existingAccount: { id: 'acc-bk', balance: 100 }, extendedBookings: (c) => ({ extendedBookings: 'booking.id' in (c.body as { query: { filter: Record<string, unknown> } }).query.filter ? [bk({ id: BOOKING_ID, serviceId: ULTIMATE_90_SERVICE_ID })] : [] }) }, { orderId: 'ord-booking-id-1', lineItems: [{ serviceId: BOOKING_ID, quantity: 1, priceIls: 890 }] });
+    expect(rBk.res).toEqual({ action: 'earned', earnedIls: 890, newBalanceIls: 990, accountId: 'acc-bk' });
     expect(rBk.wix.bodiesFor<{ query: { filter: unknown } }>('/extended-bookings/query')[0]?.query.filter).toEqual({ 'booking.id': { $in: [BOOKING_ID] } });
 
     const tokNoDbl = await mkLoyaltyClaim({ holdId: 'hold-no-dbl-1' });
@@ -642,7 +642,7 @@ describe('lib/wix/loyalty-settlement', () => {
     const jumpseatToken = await mkLoyaltyClaim({ holdId: 'hold-jumpseat-ok', flightDate: '2026-11-21', discountIls: 90, upgradeId: 'extra_jumpseat', now: new Date(holdCreatedMs), ttlSeconds: 600 });
     const rB27 = await mountHoldReconcile({
       id: 'acc-b27', bal: 100, rev: '5', env: claimEnv,
-      bookings: [bk({ startDate: '2026-11-20T10:00:00.000Z', createdDate: threeMinLaterIso, paidAmount: '690', claimToken: directFullToken }), bk({ startDate: '2026-11-21T10:00:00.000Z', createdDate: threeMinLaterIso, paidAmount: '690', claimToken: jumpseatToken }), bk({ serviceId: ULTIMATE_90_SERVICE_ID, startDate: '2026-11-22T10:00:00.000Z', createdDate: threeMinLaterIso, wixPayAmount: '850' })],
+      bookings: [bk({ startDate: '2026-11-20T10:00:00.000Z', createdDate: threeMinLaterIso, paidAmount: '690', claimToken: directFullToken }), bk({ startDate: '2026-11-21T10:00:00.000Z', createdDate: threeMinLaterIso, paidAmount: '690', claimToken: jumpseatToken }), bk({ serviceId: ULTIMATE_90_SERVICE_ID, startDate: '2026-11-22T10:00:00.000Z', createdDate: threeMinLaterIso, wixPayAmount: '890' })],
       txs: [holdTx('t-u', 'pkg-captain-60', '2026-11-20', 'hold-unapplied-full', -1500, holdCreatedIso), holdTx('t-j', 'pkg-captain-60', '2026-11-21', 'hold-jumpseat-ok', -500, holdCreatedIso), holdTx('t-c', 'pkg-ultimate-90', '2026-11-22', 'hold-claimless-full', -1000, holdCreatedIso)],
     });
     expect(rB27.res).toMatchObject({ releasedCount: 2, releasedIls: 2500 });
@@ -728,13 +728,13 @@ describe('lib/wix/loyalty-settlement', () => {
       mkLoyaltyClaim({ holdId: 'hold-direct-addon', flightDate: '2026-11-20', discountIls: 150, now: new Date(hMs), ttlSeconds: 600 }),
       mkLoyaltyClaim({ holdId: 'hold-jumpseat-unapplied', flightDate: '2026-11-21', discountIls: 90, upgradeId: 'extra_jumpseat', now: new Date(hMs), ttlSeconds: 600 }),
       mkLoyaltyClaim({ holdId: 'hold-jumpseat-applied', flightDate: '2026-11-22', discountIls: 90, upgradeId: 'extra_jumpseat', now: new Date(hMs), ttlSeconds: 600 }),
-      mkLoyaltyClaim({ holdId: 'hold-plus30-unapplied', flightDate: '2026-11-23', discountIls: 160, packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, upgradeId: 'offpeak_plus_30m', now: new Date(hMs), ttlSeconds: 600 }),
+      mkLoyaltyClaim({ holdId: 'hold-plus30-unapplied', flightDate: '2026-11-23', discountIls: 200, packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, upgradeId: 'offpeak_plus_30m', now: new Date(hMs), ttlSeconds: 600 }),
       mkLoyaltyClaim({ holdId: 'hold-module-unapplied', flightDate: '2026-11-24', discountIls: 200, upgradeId: 'offpeak_module', now: new Date(hMs), ttlSeconds: 600 }),
       mkLoyaltyClaim({ holdId: 'hold-unknown-addon', flightDate: '2026-11-25', discountIls: 150, now: new Date(hMs), ttlSeconds: 600 }),
     ]);
     const rF2Rec = await mountHoldReconcile({
       id: 'acc-f2', bal: 100, rev: '10', env: claimEnv,
-      bookings: [bk({ startDate: '2026-11-20T10:00:00.000Z', bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], claimToken: tDirectAddon, bookingPrice: '780' }), bk({ startDate: '2026-11-21T10:00:00.000Z', bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], claimToken: tJsUnapp, bookingPrice: '780' }), bk({ startDate: '2026-11-22T10:00:00.000Z', bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], claimToken: tJsApp, bookingPrice: '690' }), bk({ serviceId: ULTIMATE_90_SERVICE_ID, startDate: '2026-11-23T10:00:00.000Z', claimToken: tPlus30Unapp, bookingPrice: '850' }), bk({ startDate: '2026-11-24T10:00:00.000Z', bookedAddOns: [{ id: COLD_DARK_WIX_ID }], claimToken: tModUnapp, bookingPrice: '890' }), bk({ startDate: '2026-11-25T10:00:00.000Z', bookedAddOns: [{ id: 'unknown-addon-guid' }], claimToken: tUnknownAddon, bookingPrice: '780' })],
+      bookings: [bk({ startDate: '2026-11-20T10:00:00.000Z', bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], claimToken: tDirectAddon, bookingPrice: '780' }), bk({ startDate: '2026-11-21T10:00:00.000Z', bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], claimToken: tJsUnapp, bookingPrice: '780' }), bk({ startDate: '2026-11-22T10:00:00.000Z', bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], claimToken: tJsApp, bookingPrice: '690' }), bk({ serviceId: ULTIMATE_90_SERVICE_ID, startDate: '2026-11-23T10:00:00.000Z', bookedAddOns: [], claimToken: tPlus30Unapp, bookingPrice: '890' }), bk({ startDate: '2026-11-24T10:00:00.000Z', bookedAddOns: [{ id: COLD_DARK_WIX_ID }], claimToken: tModUnapp, bookingPrice: '890' }), bk({ startDate: '2026-11-25T10:00:00.000Z', bookedAddOns: [{ id: 'unknown-addon-guid' }], claimToken: tUnknownAddon, bookingPrice: '780' })],
       txs: [holdTx('t1', 'pkg-captain-60', '2026-11-20', 'hold-direct-addon', -1500, hIso), holdTx('t2', 'pkg-captain-60', '2026-11-21', 'hold-jumpseat-unapplied', -450, hIso), holdTx('t3', 'pkg-captain-60', '2026-11-22', 'hold-jumpseat-applied', -450, hIso), holdTx('t4', 'pkg-ultimate-90', '2026-11-23', 'hold-plus30-unapplied', -900, hIso), holdTx('t5', 'pkg-captain-60', '2026-11-24', 'hold-module-unapplied', -1100, hIso), holdTx('t6', 'pkg-captain-60', '2026-11-25', 'hold-unknown-addon', -1500, hIso)],
     });
     expect(rF2Rec.res).toMatchObject({ releasedCount: 4, releasedIls: 1500 + 450 + 900 + 1100 });
@@ -746,13 +746,13 @@ describe('lib/wix/loyalty-settlement', () => {
       extendedBookings: (c) => {
         const ids = ((c.body as { query: { filter: { 'booking.id'?: { $in?: string[] } } } }).query.filter['booking.id']?.$in) ?? [];
         if (ids.includes(BK_UNAPP_JS)) return { extendedBookings: [bk({ id: BK_UNAPP_JS, bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], claimToken: tJsUnapp, bookingPrice: '780' })] };
-        if (ids.includes(BK_UNAPP_P30)) return { extendedBookings: [bk({ id: BK_UNAPP_P30, serviceId: ULTIMATE_90_SERVICE_ID, claimToken: tPlus30Unapp, bookingPrice: '850' })] };
+        if (ids.includes(BK_UNAPP_P30)) return { extendedBookings: [bk({ id: BK_UNAPP_P30, serviceId: ULTIMATE_90_SERVICE_ID, bookedAddOns: [], claimToken: tPlus30Unapp, bookingPrice: '890' })] };
         return { extendedBookings: [] };
       },
       extra: { orderPayments: { orderTransactions: { payments: [] } } },
     });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-f2-js-full', orderTotalIls: 780, lineItems: [{ serviceId: BK_UNAPP_JS, quantity: 1, priceIls: 780 }] }), claimOpts)).toMatchObject({ action: 'earned', earnedIls: 780 });
-    expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-f2-plus30-full', orderTotalIls: 850, lineItems: [{ serviceId: BK_UNAPP_P30, quantity: 1, priceIls: 850 }] }), claimOpts)).toMatchObject({ action: 'earned', earnedIls: 850 });
+    expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-f2-plus30-full', orderTotalIls: 890, lineItems: [{ serviceId: BK_UNAPP_P30, quantity: 1, priceIls: 890 }] }), claimOpts)).toMatchObject({ action: 'earned', earnedIls: 890 });
 
     resetManagedWixAppAuthForTests();
     const wF10 = createWixMockRouter({

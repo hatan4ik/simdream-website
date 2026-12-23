@@ -14,7 +14,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
   home: {
     title: 'סימדרים ישראל | טייס ליום אחד בסימולטור בואינג 737 MAX בתל אביב',
     description:
-      `היו טייס ליום אחד בסימולטור בואינג 737 MAX בקנה מידה 1:1 על פלטפורמת תנועה 3DoF ב-${F.streetHe}, תל אביב. הדרכה אישית 1-על-1 עם קברניט פעיל, הזמנה לאותו היום (${F.hoursRange}), ללא ניסיון קודם ועד ${F.maxGuests} אורחים חינם בקוקפיט.`,
+      `היו טייס ליום אחד בסימולטור בואינג 737 MAX בקנה מידה 1:1 על פלטפורמת תנועה 3DoF ב-${F.streetHe}, תל אביב. הדרכה אישית 1-על-1 עם קברניט פעיל, הזמנה לאותו היום (א׳–ה׳ ${F.sunThuRange}, שישי ${F.fridayRange}, שבת ${F.saturdayRange}), ללא ניסיון קודם ועד ${F.maxGuests} אורחים חינם בקוקפיט.`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'טייס ליום אחד',
@@ -170,7 +170,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
   contact: {
     title: 'מיקום, שעות פעילות וחניה — גרשון ש"ץ 36, תל אביב | סימדרים',
     description:
-      `סימולטור טיסה במרכז תל אביב ב-${F.streetHe}, שכונת מונטיפיורי (4 דקות מרכבת קלה יהודית, 9 דקות מרכבת השלום / עזריאלי). פתוח א׳–ש׳ ${F.hoursRange}, חניה בסביבה, טלפון ${F.phoneDisplay} ו-${F.email}.`,
+      `סימולטור טיסה במרכז תל אביב ב-${F.streetHe}, שכונת מונטיפיורי (4 דקות מרכבת קלה יהודית, 9 דקות מרכבת השלום / עזריאלי). פתוח א׳–ה׳ ${F.sunThuRange}, שישי ${F.fridayRange}, שבת ${F.saturdayRange}. טלפון ${F.phoneDisplay} ו-${F.email}.`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'סימולטור טיסה קרוב אליי',

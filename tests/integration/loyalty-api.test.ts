@@ -465,9 +465,9 @@ describe('POST /api/loyalty/convert-coupon & POST /api/wix/loyalty/claim', () =>
     await app.resetRateLimits();
     const wixUpg = mountMemberLoyalty({ adjustPoints: (c) => ({ account: { id: 'acc-upg', revision: 6, points: { balance: 1200 + (c.body as { amount: number }).amount } } }) }, { id: 'acc-upg', revision: '5', balance: 1200 });
     const upgOk = await postLoyalty(P, VALID_UPGRADE_CLAIM, 'tok-captain');
-    expect(upgOk).toMatchObject({ status: 200, body: { applied: true, fieldId: CLAIM_FIELD_ID, discountIls: 160, creditsChargedIls: 900, upgradeId: 'offpeak_plus_30m', remainingBalanceIls: 300 } });
+    expect(upgOk).toMatchObject({ status: 200, body: { applied: true, fieldId: CLAIM_FIELD_ID, discountIls: 200, creditsChargedIls: 900, upgradeId: 'offpeak_plus_30m', remainingBalanceIls: 300 } });
     expect(wixUpg.bodiesFor<{ amount: number }>('/adjust-points').map((b) => b.amount)).toEqual([-900]);
-    expect(await verifyPromotionClaim(String(upgOk.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'))).toMatchObject({ promoKind: 'loyalty', packageId: 'pkg-ultimate-90', discountIls: 160, upgradeId: 'offpeak_plus_30m' });
+    expect(await verifyPromotionClaim(String(upgOk.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'))).toMatchObject({ promoKind: 'loyalty', packageId: 'pkg-ultimate-90', discountIls: 200, upgradeId: 'offpeak_plus_30m' });
 
     expect((await postLoyalty(P, { ...VALID_UPGRADE_CLAIM, flightDate: '2026-11-18', startTime: '19:00' }, 'tok-captain')).status).toBe(400);
     expect((await postLoyalty(P, { ...VALID_UPGRADE_CLAIM, packageId: 'pkg-captain-60' }, 'tok-captain')).status).toBe(400);

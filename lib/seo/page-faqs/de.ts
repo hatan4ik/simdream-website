@@ -14,7 +14,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Welches Paket ist am günstigsten und kann ich am selben Tag buchen?',
         answer:
-          `Am günstigsten ist der ${F.discovery30Min}-Minuten-Schnupperflug für ${F.discovery30Price}, gefolgt vom ${F.promo45Min}-Minuten-Tages-Special für ${F.promo45Price} (Sonntag–Dienstag, 10:00–18:00). SimDream ist ein fest installiertes Simulatorzentrum und verkauft keine kommerziellen Flugtickets. Wir öffnen täglich von ${F.openTime} bis ${F.closeTime}, mit Sofortbuchung am selben Tag.`,
+          `Am günstigsten ist der ${F.discovery30Min}-Minuten-Schnupperflug für ${F.discovery30Price}, gefolgt vom ${F.promo45Min}-Minuten-Tages-Special für ${F.promo45Price} (Sonntag–Dienstag, 10:00–18:00). SimDream ist ein fest installiertes Simulatorzentrum und verkauft keine kommerziellen Flugtickets. Unsere Öffnungszeiten sind So–Do ${F.sunThuRange}, Fr ${F.fridayRange} und Sa ${F.saturdayRange}, mit Sofortbuchung am selben Tag.`,
       },
       {
         question: 'Dürfen Partner, Kinder oder Freunde mit ins Cockpit?',
@@ -56,7 +56,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Muss der Termin sofort gewählt werden und darf der Empfänger Ziele wählen?',
         answer:
-          `Beim Kauf ist kein Termin nötig. Der Empfänger bucht später online einen freien Termin bis zu ein Jahr im Voraus innerhalb unserer Öffnungszeiten (${F.hoursRange}). Vor dem Start wählt er gemeinsam mit dem Kapitän Flughäfen, Wetter und Tageszeit — ganz ohne Vorkenntnisse.`,
+          `Beim Kauf ist kein Termin nötig. Der Empfänger bucht später online einen freien Termin bis zu ein Jahr im Voraus innerhalb unserer Öffnungszeiten (So–Do ${F.sunThuRange}, Fr ${F.fridayRange}, Sa ${F.saturdayRange}). Vor dem Start wählt er gemeinsam mit dem Kapitän Flughäfen, Wetter und Tageszeit — ganz ohne Vorkenntnisse.`,
       },
     ],
   },

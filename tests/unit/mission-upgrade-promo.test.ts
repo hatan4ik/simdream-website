@@ -38,13 +38,13 @@ describe('catalog & tariff updates', () => {
     expect(addonById('addon-xwind-ifr')).toMatchObject({ durationMinutes: 30, priceIls: 250 });
   });
 
-  it('unifies 90-minute consumer package to flat ₪850 all day (daytime, evening & Saturday)', () => {
+  it('unifies 90-minute consumer package to flat ₪890 all day (daytime, evening & Saturday)', () => {
     const ultimate90 = pkgById('pkg-ultimate-90');
-    expect(ultimate90.priceIls).toBe(850);
+    expect(ultimate90.priceIls).toBe(890);
     expect(ultimate90.primeTimePriceIls).toBeUndefined();
-    expect(getKantorovichPricing(90, timeToMinutes('10:00'), false).dynamicPriceIls).toBe(850);
-    expect(getKantorovichPricing(90, timeToMinutes('19:30'), false).dynamicPriceIls).toBe(850);
-    expect(getKantorovichPricing(90, timeToMinutes('14:00'), true).dynamicPriceIls).toBe(850);
+    expect(getKantorovichPricing(90, timeToMinutes('10:00'), false).dynamicPriceIls).toBe(890);
+    expect(getKantorovichPricing(90, timeToMinutes('19:30'), false).dynamicPriceIls).toBe(890);
+    expect(getKantorovichPricing(90, timeToMinutes('14:00'), true).dynamicPriceIls).toBe(890);
   });
 
   it('adds pkg-grand-120 at 120m / ₪1,200 alongside pkg-assessment-prep-120 PRO at ₪1,710', () => {
@@ -90,12 +90,12 @@ describe('Smart Promotional Tier Bump-Up engine', () => {
     ['pkg-discovery-30', 'addon-cold-dark', 'pkg-captain-60', 60, 690, 650, 0],
     ['pkg-discovery-30', 'addon-xwind-ifr', 'pkg-captain-60', 60, 690, 700, 10],
     ['pkg-discovery-30', 'addon-classical-eu', 'pkg-captain-60', 60, 690, 900, 210],
-    ['pkg-promo-45', 'addon-cold-dark', 'pkg-ultimate-90', 90, 850, 690, 0],
-    ['pkg-promo-45', 'addon-xwind-ifr', 'pkg-ultimate-90', 90, 850, 740, 0],
-    ['pkg-promo-45', 'addon-classical-eu', 'pkg-ultimate-90', 90, 850, 940, 90],
-    ['pkg-captain-60', 'addon-cold-dark', 'pkg-ultimate-90', 90, 850, 890, 40],
-    ['pkg-captain-60', 'addon-xwind-ifr', 'pkg-ultimate-90', 90, 850, 940, 90],
-    ['pkg-captain-60', 'addon-classical-eu', 'pkg-ultimate-90', 90, 850, 1140, 290],
+    ['pkg-promo-45', 'addon-cold-dark', 'pkg-ultimate-90', 90, 890, 690, 0],
+    ['pkg-promo-45', 'addon-xwind-ifr', 'pkg-ultimate-90', 90, 890, 740, 0],
+    ['pkg-promo-45', 'addon-classical-eu', 'pkg-ultimate-90', 90, 890, 940, 50],
+    ['pkg-captain-60', 'addon-cold-dark', 'pkg-ultimate-90', 90, 890, 890, 0],
+    ['pkg-captain-60', 'addon-xwind-ifr', 'pkg-ultimate-90', 90, 890, 940, 50],
+    ['pkg-captain-60', 'addon-classical-eu', 'pkg-ultimate-90', 90, 890, 1140, 250],
     ['pkg-ultimate-90', 'addon-cold-dark', 'pkg-grand-120', 120, 1200, 1412, 212],
     ['pkg-ultimate-90', 'addon-xwind-ifr', 'pkg-grand-120', 120, 1200, 1412, 212],
     ['pkg-ultimate-90', 'addon-classical-eu', 'pkg-grand-120', 120, 1200, 1412, 212],
@@ -130,7 +130,7 @@ describe('Smart Promotional Tier Bump-Up engine', () => {
     ['pkg-discovery-30', ['addon-cold-dark', 'addon-xwind-ifr'], 1412, 15],
     ['pkg-promo-45', ['addon-cold-dark', 'addon-classical-eu'], 1412, 15],
     ['pkg-captain-60', ['addon-classical-eu', 'addon-med-islands'], 1590, 25],
-    ['pkg-ultimate-90', ['addon-classical-eu', 'addon-med-islands'], 1750, 31],
+    ['pkg-ultimate-90', ['addon-classical-eu', 'addon-med-islands'], 1790, 33],
     ['pkg-grand-120', ['addon-classical-eu', 'addon-med-islands'], 2100, 43],
   ])(
     '2 mission add-ons from %s -> pkg-grand-120 (120m, ₪1,200, anchor ₪%i, %i%% OFF)',
@@ -392,9 +392,9 @@ describe('7-language copy friction removal & promo copy completeness', () => {
   it('keeps resolveWorldTrioOffer and resolveWixBookingTarget consistent', () => {
     expect(resolveWorldTrioOffer('addon-extreme-airports')).toMatchObject({
       totalMinutes: 90,
-      totalIls: 850,
-      upgradeDeltaIls: 160,
-      savingsIls: 290,
+      totalIls: 890,
+      upgradeDeltaIls: 200,
+      savingsIls: 250,
     });
     expect(resolveWorldTrioOffer('addon-extra-seat')).toMatchObject({
       totalMinutes: 60,
@@ -531,7 +531,7 @@ describe('calculateMissionManifest', () => {
     };
     const dedup = calculateMissionManifest({ pkg: captain60, slot, selectedAddonIds: ['addon-cold-dark', 'addon-cold-dark'], availableAddons: FLIGHT_ADDONS });
     expect(dedup.selectedAddonItems).toHaveLength(1);
-    expect([dedup.totalDurationMinutes, dedup.subtotalIls]).toEqual([90, 850]);
+    expect([dedup.totalDurationMinutes, dedup.subtotalIls]).toEqual([90, 890]);
   });
 });
 

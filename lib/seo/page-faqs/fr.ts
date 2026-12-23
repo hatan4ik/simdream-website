@@ -14,7 +14,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Quelle est la formule la plus accessible et puis-je réserver le jour même ?',
         answer:
-          `L’option la plus abordable est le vol Découverte de ${F.discovery30Min} min à ${F.discovery30Price}, suivi de l’offre de journée de ${F.promo45Min} min à ${F.promo45Price} (dimanche–mardi, 10:00–18:00). SimDream est un centre de simulation, pas une agence de billets d’avion. Nous ouvrons tous les jours de ${F.openTime} à ${F.closeTime}, avec réservation en ligne le jour même.`,
+          `L’option la plus abordable est le vol Découverte de ${F.discovery30Min} min à ${F.discovery30Price}, suivi de l’offre de journée de ${F.promo45Min} min à ${F.promo45Price} (dimanche–mardi, 10:00–18:00). SimDream est un centre de simulation, pas une agence de billets d’avion. Nous ouvrons dim–jeu ${F.sunThuRange}, ven ${F.fridayRange} et sam ${F.saturdayRange}, avec réservation en ligne le jour même.`,
       },
       {
         question: 'Mon conjoint, mes enfants ou mes amis peuvent-ils entrer dans le cockpit ?',
@@ -56,7 +56,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Faut-il choisir la date dès l’achat et le destinataire choisit-il ses escales ?',
         answer:
-          `Aucune date n’est requise à l’achat. Le destinataire réserve en ligne le créneau de son choix jusqu’à un an à l’avance, tous les jours de ${F.openTime} à ${F.closeTime}. Avant le décollage, il sélectionne ses aéroports, sa météo et son ambiance lumineuse avec le commandant.`,
+          `Aucune date n’est requise à l’achat. Le destinataire réserve en ligne le créneau de son choix jusqu’à un an à l’avance (dim–jeu ${F.sunThuRange}, ven ${F.fridayRange}, sam ${F.saturdayRange}). Avant le décollage, il sélectionne ses aéroports, sa météo et son ambiance lumineuse avec le commandant.`,
       },
     ],
   },

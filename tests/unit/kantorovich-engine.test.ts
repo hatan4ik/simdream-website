@@ -50,10 +50,9 @@ const bk = (
   extra: Partial<Parameters<typeof makeBooking>[0]> = {}
 ) => makeBooking({ bookingDate, startTime, durationMinutes, ...extra });
 
-const SIXTY_MIN_FULL_DAY = ['09:00', '10:15', '11:30', '12:45', '14:00', '15:15', '16:30', '17:45', '19:00', '20:15', '21:30', '22:45'];
-const THIRTY_MIN_FULL_DAY = [
-  '09:00', '09:45', '10:30', '11:15', '12:00', '12:45', '13:30', '14:15', '15:00', '15:45',
-  '16:30', '17:15', '18:00', '18:45', '19:30', '20:15', '21:00', '21:45', '22:30', '23:15',
+const SIXTY_MIN_SUN_THU = ['10:00', '11:15', '12:30', '13:45', '15:00', '16:15', '17:30', '18:45', '20:00', '20:45'];
+const THIRTY_MIN_FRIDAY = [
+  '09:00', '09:45', '10:30', '11:15', '12:00', '12:45', '13:30', '14:15', '15:00', '16:15',
 ];
 
 describe('time helpers & reserved minutes', () => {
@@ -93,14 +92,19 @@ describe('time helpers & reserved minutes', () => {
 
 describe('getDayOperatingConfig', () => {
   it.each([
-    ['sunday', 0], ['monday', 1], ['tuesday', 2], ['wednesday', 3],
-    ['thursday', 4], ['friday', 5], ['saturday', 6],
-  ] as const)('opens %s (day %i) 09:00–24:00 (900m)', (day, dayOfWeek) => {
+    ['sunday', 0, '10:00', '22:00', 720],
+    ['monday', 1, '10:00', '22:00', 720],
+    ['tuesday', 2, '10:00', '22:00', 720],
+    ['wednesday', 3, '10:00', '22:00', 720],
+    ['thursday', 4, '10:00', '22:00', 720],
+    ['friday', 5, '09:00', '17:00', 480],
+    ['saturday', 6, '19:00', '23:00', 240],
+  ] as const)('opens %s (day %i) %s–%s (%im)', (day, dayOfWeek, open, close, totalFundMinutes) => {
     expect(getDayOperatingConfig(WEEKDAY_DATES[day])).toMatchObject({
       dayOfWeek,
-      openMinutes: timeToMinutes('09:00'),
-      closeMinutes: timeToMinutes('24:00'),
-      totalFundMinutes: 900,
+      openMinutes: timeToMinutes(open),
+      closeMinutes: timeToMinutes(close),
+      totalFundMinutes,
       isFriday: dayOfWeek === 5,
       isSaturday: dayOfWeek === 6,
     });
@@ -162,7 +166,7 @@ describe('canTileIntervalZeroWaste', () => {
 describe('getKantorovichPricing', () => {
   const startMinutes = fc.integer({ min: 0, max: 24 * 60 - 1 });
 
-  it.each([[30, 450], [45, 490], [60, 690], [90, 850], [120, 1200]])(
+  it.each([[30, 450], [45, 490], [60, 690], [90, 890], [120, 1200]])(
     'charges the documented daytime tariff for a %i-minute flight (₪%i)',
     (duration, price) => {
       expect(getKantorovichPricing(duration, timeToMinutes('10:00'), false)).toMatchObject({
@@ -180,7 +184,7 @@ describe('getKantorovichPricing', () => {
         const expectedPrime = isSaturday || start >= PRIME_TIME_START;
         expect(pricing.isPrimeTime).toBe(expectedPrime);
         expect(pricing.dynamicPriceIls).toBe(pricing.basePriceIls);
-        if (duration === 90) expect(pricing.basePriceIls).toBe(850);
+        if (duration === 90) expect(pricing.basePriceIls).toBe(890);
         expect(pricing).toEqual({
           ...getKantorovichPricing(duration, timeToMinutes('10:00'), false),
           isPrimeTime: expectedPrime,
@@ -301,15 +305,14 @@ describe('daytime promo (45 minutes)', () => {
     expect(outside).toBeGreaterThan(MIN_OUTSIDE_CHECKED);
 
     const sunSlots = slotsFor(WEEKDAY_DATES.sunday, 45);
-    for (const time of ['09:00', '19:00', '20:00', '21:00', '22:00']) {
+    for (const time of ['19:00', '20:00', '21:00']) {
       expect(slotAt(sunSlots, time)).toMatchObject({ available: false, disabledReason: 'daytime_only_promo' });
     }
   });
 
-  it('offers the promo on its 60m cadence, rejecting 10:00 on an empty day to avoid an unfillable 09:00–10:00 gap', () => {
+  it('offers the promo on its 60m cadence across the full 10:00–18:00 Sun–Tue window', () => {
     const slots = slotsFor(WEEKDAY_DATES.tuesday, 45);
-    expect(availableStarts(slots)).toEqual(['11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00']);
-    expect(slotAt(slots, '10:00')).toMatchObject({ available: false, disabledReason: 'orphan_gap' });
+    expect(availableStarts(slots)).toEqual(['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00']);
     expect(slotAt(slots, '16:00')?.smartRecommendation).toBe('daytime_promo_fit');
     expect(slotAt(slots, '13:00')?.totalReservedMinutes).toBe(60);
   });
@@ -323,30 +326,29 @@ describe('daytime promo (45 minutes)', () => {
 
 describe('weekday, Friday, and Saturday operating windows', () => {
   it.each<[keyof typeof WEEKDAY_DATES, number, string[]]>([
-    ['friday', 30, THIRTY_MIN_FULL_DAY],
-    ['friday', 60, SIXTY_MIN_FULL_DAY],
-    ['friday', 90, ['09:00', '10:45', '12:30', '14:15', '16:00', '17:45', '19:30', '22:15']],
-    ['friday', 120, ['09:00', '11:30', '14:00', '16:30', '19:00', '21:30']],
-    ['saturday', 60, SIXTY_MIN_FULL_DAY],
-    ['sunday', 60, SIXTY_MIN_FULL_DAY],
-  ])('offers exact %s %im departures closing cleanly by 24:00', (day, duration, expected) => {
+    ['friday', 30, THIRTY_MIN_FRIDAY],
+    ['friday', 60, ['09:00', '10:15', '11:30', '12:45', '14:00', '15:45']],
+    ['friday', 90, ['09:00', '10:45', '12:30', '15:15']],
+    ['friday', 120, ['09:00', '11:30', '14:30']],
+    ['saturday', 60, ['19:00', '20:15', '21:45']],
+    ['sunday', 60, SIXTY_MIN_SUN_THU],
+  ])('offers exact %s %im departures closing cleanly inside its operating window', (day, duration, expected) => {
     expect(availableStarts(slotsFor(WEEKDAY_DATES[day], duration))).toEqual(expected);
   });
 
-  it('preserves Friday duration cadences, Sunday prime-time split, and flat ₪850 Saturday 90m tariff', () => {
+  it('preserves Friday duration cadences, Sunday prime-time split, and flat ₪890 Saturday 90m tariff', () => {
     const fri30 = slotsFor(WEEKDAY_DATES.friday, 30);
-    expect(slotAt(fri30, '15:45')).toMatchObject({ available: true, reservedEndTime: '16:30', blockPeriod: 'afternoon' });
-    for (const d of [45, 60, 90, 120]) expect(slotAt(slotsFor(WEEKDAY_DATES.friday, d), '15:45')).toBeUndefined();
-    expect(slotAt(slotsFor(WEEKDAY_DATES.friday, 60), '15:15')).toMatchObject({ available: true, reservedEndTime: '16:30' });
+    expect(slotAt(fri30, '16:15')).toMatchObject({ available: true, reservedEndTime: '17:00', blockPeriod: 'afternoon' });
+    expect(slotAt(slotsFor(WEEKDAY_DATES.friday, 60), '15:45')).toMatchObject({ available: true, reservedEndTime: '17:00' });
 
     const sun60 = slotsFor(WEEKDAY_DATES.sunday, 60);
-    expect(sun60.filter((s) => s.available && s.isPrimeTime).map((s) => s.startTime)).toEqual(['19:00', '20:15', '21:30', '22:45']);
-    expect(slotAt(sun60, '09:00')).toMatchObject({ available: true, totalReservedMinutes: 75 });
-    expect(slotAt(sun60, '22:45')).toMatchObject({ available: true, reservedEndTime: '24:00' });
+    expect(sun60.filter((s) => s.available && s.isPrimeTime).map((s) => s.startTime)).toEqual(['18:45', '20:00', '20:45']);
+    expect(slotAt(sun60, '10:00')).toMatchObject({ available: true, totalReservedMinutes: 75 });
+    expect(slotAt(sun60, '20:45')).toMatchObject({ available: true, reservedEndTime: '22:00' });
 
     const sat90 = slotsFor(WEEKDAY_DATES.saturday, 90);
     expect(sat90.length).toBeGreaterThan(0);
-    expect(new Set(sat90.map((s) => s.dynamicPriceIls))).toEqual(new Set([850]));
+    expect(new Set(sat90.map((s) => s.dynamicPriceIls))).toEqual(new Set([890]));
   });
 
   it.each<[string, number, boolean]>([
@@ -378,8 +380,8 @@ describe('weekday, Friday, and Saturday operating windows', () => {
 
   it('marks booked slots unavailable and frees them once cancelled', () => {
     const mon = WEEKDAY_DATES.monday;
-    expect(slotAt(slotsFor(mon, 60, [bk(mon, '10:15', 60)]), '10:15')).toMatchObject({ available: false, disabledReason: 'booked' });
-    expect(slotAt(slotsFor(mon, 60, [bk(mon, '10:15', 60, { status: 'cancelled' })]), '10:15')?.available).toBe(true);
+    expect(slotAt(slotsFor(mon, 60, [bk(mon, '10:00', 60)]), '10:00')).toMatchObject({ available: false, disabledReason: 'booked' });
+    expect(slotAt(slotsFor(mon, 60, [bk(mon, '10:00', 60, { status: 'cancelled' })]), '10:00')?.available).toBe(true);
   });
 });
 
@@ -387,9 +389,9 @@ describe('scheduler known defects (UNIT-2 & UNIT-3)', () => {
   const sunday = WEEKDAY_DATES.sunday;
 
   it('reconnects the package cadence immediately after a completed turnaround', () => {
-    const afterEntry = [bk(sunday, '10:15', 30)];
-    expect(slotAt(slotsFor(sunday, 30, afterEntry), '11:00')?.available).toBe(true);
-    expect(countOrphanGapMinutes(sunday, [...afterEntry, bk(sunday, '11:45', 30)])).toBe(0);
+    const afterEntry = [bk(sunday, '10:00', 30)];
+    expect(slotAt(slotsFor(sunday, 30, afterEntry), '10:45')?.available).toBe(true);
+    expect(countOrphanGapMinutes(sunday, [...afterEntry, bk(sunday, '11:30', 30)])).toBe(0);
   });
 
   it('never offers a departure that leaves an unsellable prime-time window (UNIT-2)', () => {

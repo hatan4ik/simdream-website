@@ -14,7 +14,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   home: {
     title: 'Pilot for a Day — Boeing 737 MAX Simulator | SimDream',
     description:
-      `Be a pilot for a day in a 3DoF 1:1 Boeing 737 MAX simulator at ${F.streetEn}, Tel Aviv. 1-on-1 airline captain, ${F.hoursRange} daily, ${F.maxGuests} free guests.`,
+      `Be a pilot for a day in a 3DoF 1:1 Boeing 737 MAX simulator at ${F.streetEn}, Tel Aviv. 1-on-1 airline captain, ${F.hoursWindowEn}, ${F.maxGuests} free guests.`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'pilot for a day Tel Aviv',
@@ -172,7 +172,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   contact: {
     title: 'Location, Hours & Parking — Gershon Shatz 36 | SimDream',
     description:
-      `${F.streetEn}, Montefiore, Tel Aviv — 4 min to Yehudit Light Rail, 9 min to HaShalom. Open ${F.openTime}-${F.closeTime} daily. ${F.phoneDisplay} · ${F.email}.`,
+      `${F.streetEn}, Montefiore, Tel Aviv — 4 min to Yehudit Light Rail, 9 min to HaShalom. ${F.hoursWindowEn}. ${F.phoneDisplay} · ${F.email}.`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'flight simulator near me Tel Aviv',

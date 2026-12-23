@@ -14,7 +14,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Cuál es el paquete más económico y puedo reservar el mismo día?',
         answer:
-          `La opción más accesible es el vuelo Descubrimiento de ${F.discovery30Min} min por ${F.discovery30Price}, seguido del Especial de día de ${F.promo45Min} min por ${F.promo45Price} (domingo–martes, 10:00–18:00). SimDream es un centro de simulación, no vende billetes de avión comerciales. Abrimos a diario de ${F.openTime} a ${F.closeTime}, con reserva online en el día.`,
+          `La opción más accesible es el vuelo Descubrimiento de ${F.discovery30Min} min por ${F.discovery30Price}, seguido del Especial de día de ${F.promo45Min} min por ${F.promo45Price} (domingo–martes, 10:00–18:00). SimDream es un centro de simulación, no vende billetes de avión comerciales. Abrimos dom–jue ${F.sunThuRange}, vie ${F.fridayRange} y sáb ${F.saturdayRange}, con reserva online en el día.`,
       },
       {
         question: '¿Pueden entrar mi pareja, hijos o amigos conmigo en la cabina?',
@@ -56,7 +56,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Hay que elegir la fecha ahora y puede el destinatario elegir sus aeropuertos?',
         answer:
-          `No hace falta elegir fecha al comprar. El destinatario reserva online cualquier horario disponible hasta con un año de antelación dentro del horario diario ${F.hoursRange}. Antes de despegar elige aeropuertos, meteorología y hora del día junto al comandante, sin necesitar experiencia previa.`,
+          `No hace falta elegir fecha al comprar. El destinatario reserva online cualquier horario disponible hasta con un año de antelación (dom–jue ${F.sunThuRange}, vie ${F.fridayRange}, sáb ${F.saturdayRange}). Antes de despegar elige aeropuertos, meteorología y hora del día junto al comandante, sin necesitar experiencia previa.`,
       },
     ],
   },

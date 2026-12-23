@@ -267,7 +267,7 @@ describe('zero-slot recovery (AGENTS.md section 4 rule 3)', () => {
 
     const opt60 = options.find((o) => o.pkg.id === 'pkg-captain-60')!;
     expect(opt60.effectiveDurationMinutes).toBe(90);
-    expect(opt60.fromPriceIls).toBe(850);
+    expect(opt60.fromPriceIls).toBe(890);
     expect(opt60.isSoldOut).toBe(true);
 
     const opt30 = options.find((o) => o.pkg.id === 'pkg-discovery-30')!;

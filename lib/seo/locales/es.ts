@@ -13,7 +13,7 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
   home: {
     title: 'SimDream Israel | Piloto por un día — Boeing 737 MAX en Tel Aviv',
     description:
-      `Sé piloto por un día en nuestro simulador Boeing 737 MAX 1:1 con movimiento 3DoF en ${F.streetEn}, Tel Aviv. Guía 1 a 1 con capitán activo, reserva el mismo día (${F.hoursRange}), sin experiencia y hasta ${F.maxGuests} acompañantes gratis.`,
+      `Sé piloto por un día en nuestro simulador Boeing 737 MAX 1:1 con movimiento 3DoF en ${F.streetEn}, Tel Aviv. Guía 1 a 1 con capitán activo, dom–jue ${F.sunThuRange}, vie ${F.fridayRange}, sáb ${F.saturdayRange}, sin experiencia y hasta ${F.maxGuests} acompañantes gratis.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'piloto por un día Tel Aviv',
@@ -152,7 +152,7 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
   contact: {
     title: 'Ubicación, horario y aparcamiento en Tel Aviv — Gershon Shatz 36 | SimDream',
     description:
-      `SimDream en Montefiore, centro de Tel Aviv (${F.streetEn}): 4 min a pie del tren ligero Yehudit y 9 min de HaShalom / Azrieli. Horario: dom–sáb ${F.hoursRange}, aparcamiento cercano, tel. ${F.phoneDisplay}, ${F.email}.`,
+      `SimDream en Montefiore, centro de Tel Aviv (${F.streetEn}): 4 min a pie del tren ligero Yehudit y 9 min de HaShalom / Azrieli. Horario: dom–jue ${F.sunThuRange}, vie ${F.fridayRange}, sáb ${F.saturdayRange}. Tel. ${F.phoneDisplay}, ${F.email}.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'simulador de vuelo cerca de mí Tel Aviv',

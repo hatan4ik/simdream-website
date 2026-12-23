@@ -111,7 +111,7 @@ describe('Wix birthday pricing claim & calculator', () => {
 
   it.each([
     { packageId: 'pkg-captain-60', flightDate: '2026-11-13', startDate: '2026-11-13T08:15:00.000Z', basePrice: 690, discounted: 621 },
-    { packageId: 'pkg-ultimate-90', flightDate: '2026-11-14', startDate: '2026-11-14T17:30:00.000Z', basePrice: 850, discounted: 722 },
+    { packageId: 'pkg-ultimate-90', flightDate: '2026-11-14', startDate: '2026-11-14T17:30:00.000Z', basePrice: 890, discounted: 756 },
     { packageId: 'pkg-grand-120', flightDate: '2026-11-14', startDate: '2026-11-14T09:30:00.000Z', basePrice: 1200, discounted: 1020 },
   ])('prices $packageId at standard ₪$basePrice and ₪$discounted with birthday claim', async ({ packageId, flightDate, startDate, basePrice, discounted }) => {
     await expect(priceBooking({ packageId, startDate, timezone: 'Asia/Jerusalem' })).resolves.toEqual({ ok: true, calculatedPrice: basePrice, birthdayApplied: false });
@@ -188,21 +188,21 @@ describe('Wix pricing provider Israel clock, auth & grid enforcement', () => {
   it.each(['Asia/Jerusalem', 'UTC', 'Pacific/Honolulu', 'Pacific/Kiritimati'])('prices consistently under timezone %s', async (timezone) => {
     const [sameDayToken, dayBeforeToken] = await Promise.all([mintClaim('pkg-ultimate-90', '2026-11-10'), mintClaim('pkg-ultimate-90', '2026-11-09')]);
     const base = { serviceId: ODYSSEY_90, startDate: INSTANT, timezone, contact: PILOT_CONTACT };
-    await expect(priceBooking(base)).resolves.toEqual({ ok: true, calculatedPrice: 850, birthdayApplied: false });
-    await expect(priceBooking({ ...base, token: sameDayToken })).resolves.toEqual({ ok: true, calculatedPrice: 722, birthdayApplied: true });
+    await expect(priceBooking(base)).resolves.toEqual({ ok: true, calculatedPrice: 890, birthdayApplied: false });
+    await expect(priceBooking({ ...base, token: sameDayToken })).resolves.toEqual({ ok: true, calculatedPrice: 756, birthdayApplied: true });
     await expect(priceBooking({ ...base, token: dayBeforeToken })).resolves.toEqual({ ok: false, code: 'invalid-birthday-claim' });
   });
 
   it('prices flat 90m winter/summer tariffs and rejects unparseable startDate', async () => {
     for (const startDate of ['2026-11-10T15:45:00.000Z', '2026-11-10T17:30:00.000Z', '2026-11-14T08:45:00.000Z']) {
-      await expect(priceBooking({ serviceId: ODYSSEY_90, startDate, contact: PILOT_CONTACT })).resolves.toEqual({ ok: true, calculatedPrice: 850, birthdayApplied: false });
+      await expect(priceBooking({ serviceId: ODYSSEY_90, startDate, contact: PILOT_CONTACT })).resolves.toEqual({ ok: true, calculatedPrice: 890, birthdayApplied: false });
     }
     vi.setSystemTime(new Date('2026-07-01T06:00:00Z'));
     for (const startDate of ['2026-07-14T07:45:00.000Z', '2026-07-14T10:45:00+03:00', '2026-07-14T16:30:00.000Z']) {
-      await expect(priceBooking({ serviceId: ODYSSEY_90, startDate, contact: PILOT_CONTACT })).resolves.toEqual({ ok: true, calculatedPrice: 850, birthdayApplied: false });
+      await expect(priceBooking({ serviceId: ODYSSEY_90, startDate, contact: PILOT_CONTACT })).resolves.toEqual({ ok: true, calculatedPrice: 890, birthdayApplied: false });
     }
     const julyToken = await mintClaim('pkg-ultimate-90', '2026-07-14', 7, 25);
-    await expect(priceBooking({ serviceId: ODYSSEY_90, startDate: '2026-07-14T07:45:00.000Z', token: julyToken, contact: PILOT_CONTACT })).resolves.toEqual({ ok: true, calculatedPrice: 722, birthdayApplied: true });
+    await expect(priceBooking({ serviceId: ODYSSEY_90, startDate: '2026-07-14T07:45:00.000Z', token: julyToken, contact: PILOT_CONTACT })).resolves.toEqual({ ok: true, calculatedPrice: 756, birthdayApplied: true });
 
     for (const startDate of [undefined, '', 'not-a-date', '2026-13-45T10:00:00Z']) {
       await expect(priceBooking({ serviceId: ODYSSEY_90, startDate, contact: PILOT_CONTACT }, { full: true })).resolves.toEqual({ ok: false, code: 'invalid-flight-date' });

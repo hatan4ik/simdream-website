@@ -194,9 +194,25 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
 
             <h2 className="text-lg font-bold text-white">{t.contact.hoursTitle}</h2>
 
-            <div className="text-slate-200 text-xs sm:text-sm bg-slate-950/70 px-3.5 py-3 rounded-xl border border-slate-800/80 flex items-center justify-between gap-2">
-              <span className="text-slate-300 font-medium">{c.dailyHoursLabel}</span>
-              <span className="font-mono font-bold text-white tabular-nums" dir="ltr">09:00 – 24:00</span>
+            <div className="text-slate-200 text-xs sm:text-sm bg-slate-950/70 px-3.5 py-3 rounded-xl border border-slate-800/80 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-300 font-medium">{c.sunThu}</span>
+                <span className="font-mono font-bold text-white tabular-nums" dir="ltr">
+                  {FACILITY_INFO.hours.sunThu.open} – {FACILITY_INFO.hours.sunThu.close}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-300 font-medium">{c.friday}</span>
+                <span className="font-mono font-bold text-white tabular-nums" dir="ltr">
+                  {FACILITY_INFO.hours.friday.open} – {FACILITY_INFO.hours.friday.close}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-300 font-medium">{c.saturday}</span>
+                <span className="font-mono font-bold text-white tabular-nums" dir="ltr">
+                  {FACILITY_INFO.hours.saturday.open} – {FACILITY_INFO.hours.saturday.close}
+                </span>
+              </div>
             </div>
           </div>
 

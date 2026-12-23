@@ -46,5 +46,5 @@ export const MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS = 5;
 export const SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS = {
   30: 450,
   60: 690,
-  90: 850,
+  90: 890,
 } as const;

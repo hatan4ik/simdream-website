@@ -100,7 +100,7 @@ describe('rules: 2026.12.2 23-chapter Terms in all seven languages', () => {
     expect(RESCHEDULE_FEE_ILS).toBe(150);
     expect(SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS).toBe(2);
     expect(MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS).toBe(5);
-    expect(SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS).toEqual({ 30: 450, 60: 690, 90: 850 });
+    expect(SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS).toEqual({ 30: 450, 60: 690, 90: 890 });
 
     for (const language of LANGUAGES) {
       const core = RULES_CORE[language];

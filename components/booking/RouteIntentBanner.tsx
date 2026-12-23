@@ -28,11 +28,11 @@ interface RouteIntentBannerProps {
   hasSelectedRouteAddon: boolean;
   /** Noise-free flows (PRO, Fear of Flying) never show route intent. */
   isNoiseFreeBooking: boolean;
-  /** Active promotional tier bump-up so the banner shows the real 90m / ₪850 deal, never raw +₪450. */
+  /** Active promotional tier bump-up so the banner shows the real 90m / ₪890 deal, never raw +₪450. */
   upgradePromo?: MissionUpgradePromo;
   /** Effective mission duration in minutes (e.g. 90). */
   totalDurationMinutes?: number;
-  /** Effective pre-voucher subtotal in ILS (e.g. 850). */
+  /** Effective pre-voucher subtotal in ILS (e.g. 890). */
   subtotalIls?: number;
 }
 

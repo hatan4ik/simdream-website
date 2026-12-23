@@ -14,7 +14,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'What is the most affordable flight package, and can I book same-day?',
         answer:
-          `Our lowest-priced option is the ${F.discovery30Min}-minute Discovery Flight at ${F.discovery30Price}, followed by the ${F.promo45Min}-minute Daytime Special at ${F.promo45Price} (Sunday–Tuesday, 10:00–18:00). SimDream is a fixed-location simulator center, not a seller of commercial airline tickets. We operate daily from ${F.openTime} to ${F.closeTime}, and open times can be booked online the same day with instant confirmation.`,
+          `Our lowest-priced option is the ${F.discovery30Min}-minute Discovery Flight at ${F.discovery30Price}, followed by the ${F.promo45Min}-minute Daytime Special at ${F.promo45Price} (Sunday–Tuesday, 10:00–18:00). SimDream is a fixed-location simulator center, not a seller of commercial airline tickets. We operate ${F.hoursWindowEn}, and open times can be booked online the same day with instant confirmation.`,
       },
       {
         question: 'Can my spouse, kids, or friends join me inside the cockpit?',
@@ -56,7 +56,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'Does the recipient need to pick a date now, and can they choose their airports?',
         answer:
-          `No date is required at checkout. After receiving their gift, the recipient books any open time online up to one year ahead across our ${F.hoursRange} daily schedule. Before takeoff, they choose their preferred airports, weather, and day-or-night visuals with their airline captain, with zero prior experience needed.`,
+          `No date is required at checkout. After receiving their gift, the recipient books any open time online up to one year ahead across our schedule (${F.hoursWindowEn}). Before takeoff, they choose their preferred airports, weather, and day-or-night visuals with their airline captain, with zero prior experience needed.`,
       },
     ],
   },

@@ -175,11 +175,11 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     expect(mocks.listAvailabilityTimeSlots).not.toHaveBeenCalled();
 
     // PENDING re-pricing skips live availability while still enforcing holdId replay
-    const holdClaim = await mkLoyaltyClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountIls: 160, holdId: 'hold-pending-1', upgradeId: 'offpeak_plus_30m' });
+    const holdClaim = await mkLoyaltyClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountIls: 200, holdId: 'hold-pending-1', upgradeId: 'offpeak_plus_30m' });
     mockSlots(9 * 60, [[10 * 60 + 45, 12 * 60 + 15]]);
     mocks.queryExtendedBookings.mockClear();
     mocks.listAvailabilityTimeSlots.mockClear();
-    await expectPrice(mkBooking({ _id: 'pending-plain', status: 'PENDING', slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 } }), 850);
+    await expectPrice(mkBooking({ _id: 'pending-plain', status: 'PENDING', slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 } }), 890);
     expect(mocks.listAvailabilityTimeSlots).not.toHaveBeenCalled();
     expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
 
@@ -192,7 +192,7 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     mocks.queryExtendedBookings.mockResolvedValue({
       extendedBookings: [mkPeer('booking-pending-self', 'PENDING', T.sun1045, T.sun1215, holdClaim), mkPeer('peer-confirmed-hold', 'CONFIRMED', T.sun0900, T.sun1030, holdClaim)],
     });
-    await expectPrice(pendingWithHold, 850);
+    await expectPrice(pendingWithHold, 890);
     expect(mocks.listAvailabilityTimeSlots).not.toHaveBeenCalled();
 
     // pkg-promo-45 Sun–Tue 10:00–18:00 window + 18:00 extended add-on ending 19:15
@@ -249,7 +249,7 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     expect(mocks.listAvailabilityTimeSlots).toHaveBeenCalledTimes(5);
 
     // Live availability after 09:00 + Blocked Time on 60m->90m upgrades
-    const upgradeClaim = await mkLoyaltyClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountIls: 160, upgradeId: 'offpeak_plus_30m' });
+    const upgradeClaim = await mkLoyaltyClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountIls: 200, upgradeId: 'offpeak_plus_30m' });
     const upgradeBooking = (startDate: string) => mkBooking({ slot: { serviceId: ULTIMATE_90_ID, startDate }, claim: upgradeClaim });
 
     mockSlots(10 * 60 + 30, [[11 * 60 + 45, 12 * 60 + 30]]);
@@ -285,7 +285,7 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     for (const [booking, expectedPrice] of [
       [mkBooking({ claim: bday10 }), 621],
       [mkBooking({ contactDetails: { email: 'stranger@example.com' }, claim: bday10 }), 690],
-      [mkBooking({ slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 }, claim: bday15 }), 722],
+      [mkBooking({ slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 }, claim: bday15 }), 756],
       [mkBooking({ slot: { startDate: T.sun1900 }, claim: peakClaim }), 483],
       [mkBooking({ slot: { startDate: T.sun1015 }, claim: timedClaim }), 490],
       [mkBooking({ slot: { startDate: T.sun1900 }, claim: timedClaim }), 690],
@@ -298,18 +298,18 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     ] as const) await expectPrice(booking, expectedPrice);
 
     // holdId replay blocked on peer CONFIRMED/PENDING only
-    const holdBase = { packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountIls: 160, holdId: 'hold-replay-99', upgradeId: 'offpeak_plus_30m' as const };
+    const holdBase = { packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountIls: 200, holdId: 'hold-replay-99', upgradeId: 'offpeak_plus_30m' as const };
     const holdClaim = await mkLoyaltyClaim(holdBase);
     const past = { now: new Date(Date.now() - 3_600_000), ttlSeconds: 60 };
     const expiredPeerClaim = await mkLoyaltyClaim({ ...holdBase, ...past });
     const holdBooking = () => mkBooking({ _id: 'booking-new', slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 }, claim: holdClaim });
 
     mocks.queryExtendedBookings.mockClear().mockResolvedValue({ extendedBookings: [mkPeer('peer-confirmed', 'CONFIRMED', T.sun0900, T.sun1030, expiredPeerClaim)] });
-    await expectPrice(holdBooking(), 850);
+    await expectPrice(holdBooking(), 890);
     expect(mocks.queryExtendedBookings).toHaveBeenCalledTimes(1);
 
     for (const [peers, expected] of [
-      [[mkPeer('peer-pending', 'PENDING', T.sun0900, T.sun1030, holdClaim)], 850],
+      [[mkPeer('peer-pending', 'PENDING', T.sun0900, T.sun1030, holdClaim)], 890],
       [['CREATED', 'CANCELED', 'CANCELLED', 'DECLINED'].map((s, i) => mkPeer(`peer-${i}`, s, T.sun0900, T.sun1030, holdClaim)), 690],
       [[mkPeer('booking-new', 'PENDING', T.sun1045, T.sun1215, holdClaim)], 690],
     ] as const) {

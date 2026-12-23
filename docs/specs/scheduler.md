@@ -33,11 +33,13 @@ The single authoritative catalog registry lives in `lib/catalog/flight-catalog.t
 
 | Day | Operating window | Capacity |
 | --- | --- | ---: |
-| Sunday–Saturday | 09:00–24:00 | 900 min |
+| Sunday–Thursday | 10:00–22:00 | 720 min |
+| Friday | 09:00–17:00 | 480 min |
+| Saturday (evening) | 19:00–23:00 | 240 min |
 
 The engine generates candidate starts at the selected package's **reserved duration** from each real capacity boundary (the operating-day opening, the end of a live reservation, and the latest fitting close-aligned start). It then rejects a candidate when it collides with a non-cancelled booking, closes after the operating window, violates the 45-minute Discounted Promotion rule (Sunday–Tuesday only, departures 10:00–18:00 inclusive), or leaves a non-tileable gap.
 
-This means the customer-visible cadence is duration-true: a 30-minute flight reserves 45 minutes and begins at `09:00`, `09:45`, `10:30` … on an empty day; 45m begins every 60 minutes; 60m every 75; and 90m every 105. A close-aligned departure may be additionally offered where it is the only zero-waste way to finish the operating day.
+This means the customer-visible cadence is duration-true: a 30-minute flight reserves 45 minutes and begins at `10:00`, `10:45`, `11:30` … on an empty Sun–Thu day (`09:00` on Friday, `19:00` on Saturday); 45m begins every 60 minutes; 60m every 75; and 90m every 105. A close-aligned departure may be additionally offered where it is the only zero-waste way to finish the operating day.
 
 ### Gap tiling and availability
 

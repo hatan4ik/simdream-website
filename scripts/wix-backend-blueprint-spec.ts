@@ -86,9 +86,9 @@ export interface WixBackendBlueprint {
     currency: 'ILS';
     operatingWindow: {
       days: readonly ('SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT')[];
-      openTime: '09:00';
-      closeTime: '24:00';
-      totalMinutesPerDay: 900;
+      openTime: '10:00';
+      closeTime: '22:00';
+      totalMinutesPerDay: 720;
     };
   };
   sharedResourcePool: {
@@ -178,9 +178,9 @@ export const WIX_BACKEND_BLUEPRINT: WixBackendBlueprint = {
     currency: 'ILS',
     operatingWindow: {
       days: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'],
-      openTime: '09:00',
-      closeTime: '24:00',
-      totalMinutesPerDay: 900,
+      openTime: '10:00',
+      closeTime: '22:00',
+      totalMinutesPerDay: 720,
     },
   },
   sharedResourcePool: {

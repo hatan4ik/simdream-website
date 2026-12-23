@@ -11,7 +11,7 @@ const CAPTAIN_60_PACKAGE_ID = 'pkg-captain-60';
 const CAPTAIN_60_PRICE_ILS = 690;
 
 const ULTIMATE_90_PACKAGE_ID = 'pkg-ultimate-90';
-const ULTIMATE_90_PRICE_ILS = 850;
+const ULTIMATE_90_PRICE_ILS = 890;
 
 export const GRAND_120_PACKAGE_ID = 'pkg-grand-120';
 export const GRAND_120_PRICE_ILS = 1200;
