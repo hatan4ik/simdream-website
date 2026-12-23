@@ -67,6 +67,14 @@ export function isCalendarDate(value: string): boolean {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
+const BASIC_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Lightweight client-safe email format check (trimmed, ≤254 chars, `local@domain.tld`). */
+export function isBasicEmailAddress(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 254 && BASIC_EMAIL_RE.test(trimmed);
+}
+
 /** Fills `{name}` placeholders; unknown placeholders remain visible so gaps show up in tests. */
 export function fillTemplate(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>

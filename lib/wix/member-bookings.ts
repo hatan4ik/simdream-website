@@ -107,22 +107,23 @@ function normalizeWixBookingStatus(raw: unknown): Booking['status'] | null {
 interface ReaderBookingsResult {
   bookings: Booking[];
   activeEventIds: Set<string>;
+  cancelledIds: Set<string>;
   cancelledEventIds: Set<string>;
-  cancelledSlotKeys: Set<string>;
   ok: boolean;
 }
+
+const emptyReaderResult = (ok = false): ReaderBookingsResult => ({
+  bookings: [],
+  activeEventIds: new Set(),
+  cancelledIds: new Set(),
+  cancelledEventIds: new Set(),
+  ok,
+});
 
 const slotKeyOf = (bookingDate: string, startTime: string, endTime: string): string =>
   `${bookingDate}|${startTime}|${endTime}`;
 
 async function listMemberExtendedBookings(member: WixMemberBookingScope): Promise<ReaderBookingsResult> {
-  const emptyResult = (ok: boolean): ReaderBookingsResult => ({
-    bookings: [],
-    activeEventIds: new Set(),
-    cancelledEventIds: new Set(),
-    cancelledSlotKeys: new Set(),
-    ok,
-  });
   const withNonDraftFilter = (predicate: Record<string, unknown>): Record<string, unknown> => ({
     $and: [predicate, { 'booking.status': { $ne: 'CREATED' } }],
   });
@@ -141,23 +142,22 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
   if (member.id) {
     filters.push(withNonDraftFilter({ 'booking.createdBy.memberId': { $eq: member.id } }));
   }
-  if (filters.length === 0) return emptyResult(false);
+  if (filters.length === 0) return emptyReaderResult(false);
 
   try {
     await warmBookingsReaderAuth();
   } catch (error) {
     console.warn('Wix member bookings reader auth warm-up failed', error instanceof Error ? error.name : 'unknown');
-    return emptyResult(false);
+    return emptyReaderResult(false);
   }
   const settled = await Promise.allSettled(filters.map((filter) => queryWixExtendedBookings(filter, 100)));
   const packages = packageByServiceId();
   const seen = new Set<string>();
   const activeEventIds = new Set<string>();
+  const cancelledIds = new Set<string>();
   const cancelledEventIds = new Set<string>();
-  const cancelledSlotKeys = new Set<string>();
   const bookings: Booking[] = [];
   let allSucceeded = true;
-  let anySucceeded = false;
 
   for (const result of settled) {
     if (result.status !== 'fulfilled') {
@@ -165,7 +165,6 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
       console.warn('Wix member bookings reader filter failed', result.reason instanceof Error ? result.reason.name : 'unknown');
       continue;
     }
-    anySucceeded = true;
     const payload = result.value as WixExtendedBookingsResponse | null;
     const items = Array.isArray(payload?.extendedBookings) ? payload.extendedBookings : [];
     for (const item of items) {
@@ -184,11 +183,11 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
       seen.add(id);
 
       const eventId = typeof booking.bookedEntity?.slot?.eventId === 'string' ? booking.bookedEntity.slot.eventId.trim() : '';
-      // Track canceled bookings so a lagging Calendar V3 event can never resurrect them,
-      // then omit canceled flights from the pilot dashboard projection.
+      // Track canceled booking/event IDs so a lagging Calendar V3 event for the same booking
+      // can never resurrect it, without suppressing a brand-new rebooking on the same slot.
       if (normalizedStatus === 'cancelled') {
+        cancelledIds.add(id);
         if (eventId) cancelledEventIds.add(eventId);
-        cancelledSlotKeys.add(slotKeyOf(start.date, start.time, end.time));
         continue;
       }
       if (eventId) activeEventIds.add(eventId);
@@ -226,9 +225,9 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
   return {
     bookings,
     activeEventIds,
+    cancelledIds,
     cancelledEventIds,
-    cancelledSlotKeys,
-    ok: allSucceeded || anySucceeded,
+    ok: allSucceeded,
   };
 }
 
@@ -320,15 +319,8 @@ export async function listWixMemberBookings(
   member?: WixMemberBookingScope
 ): Promise<Booking[]> {
   const canQueryReader = Boolean(member?.emailVerified && hasWixBookingsReaderCredentials());
-  const emptyReader: ReaderBookingsResult = {
-    bookings: [],
-    activeEventIds: new Set(),
-    cancelledEventIds: new Set(),
-    cancelledSlotKeys: new Set(),
-    ok: false,
-  };
   const [readerResult, calendarResult] = await Promise.all([
-    canQueryReader && member ? listMemberExtendedBookings(member) : Promise.resolve(emptyReader),
+    canQueryReader && member ? listMemberExtendedBookings(member) : Promise.resolve(emptyReaderResult(false)),
     listCalendarMemberBookings(accessToken, now).then(
       (bookings) => ({ bookings, ok: true as const }),
       (error: unknown) => ({ bookings: [] as Booking[], ok: false as const, error })
@@ -339,8 +331,8 @@ export async function listWixMemberBookings(
     throw calendarResult.error instanceof Error ? calendarResult.error : new Error('Wix member calendar is unavailable.');
   }
 
-  const seenIds = new Set<string>([...readerResult.activeEventIds, ...readerResult.cancelledEventIds]);
-  const seenReaderSlots = new Set<string>(readerResult.cancelledSlotKeys);
+  const seenIds = new Set<string>([...readerResult.activeEventIds, ...readerResult.cancelledIds, ...readerResult.cancelledEventIds]);
+  const seenReaderSlots = new Set<string>();
   const merged: Booking[] = [];
   // Keep every distinct active booking ID from Bookings Reader V2 so a canceled
   // booking can never hide a later confirmed rebooking on the same date and time.

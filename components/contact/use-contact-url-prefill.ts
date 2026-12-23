@@ -65,10 +65,12 @@ export function useContactUrlPrefill(
           subject === 'aerophobia-byot'
             ? contactCopy?.aerophobiaByotPrefill
             : contactCopy?.aerophobiaTrackPrefill;
-        prefill = {
-          subject: 'Aerophobia & CBT Consultation',
-          message: message ?? '',
-        };
+        if (message) {
+          prefill = {
+            subject: 'Aerophobia & CBT Consultation',
+            message,
+          };
+        }
       }
       if (cancelled || !prefill) return;
       const next = prefill;

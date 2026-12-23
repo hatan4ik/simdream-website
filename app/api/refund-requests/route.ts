@@ -14,7 +14,7 @@ import {
 
 export const runtime = 'nodejs';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
+const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 /**
  * Public refund request endpoint. Answers 201 only when delivered to the operations inbox

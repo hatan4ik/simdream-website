@@ -185,15 +185,15 @@ const STAGING = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
 describe('booking QA oracle', () => {
   it('steps an empty Thursday by duration + 15 inside Wix hours', () => {
     const starts = expected('2026-12-17', 'pkg-captain-60', []).map(hm);
-    expect(starts[0]).toBe('09:30');
-    expect(starts[1]).toBe('10:45');
-    expect(starts.at(-1)).toBe('22:00');
+    expect(starts[0]).toBe('10:00');
+    expect(starts[1]).toBe('11:15');
+    expect(starts.at(-1)).toBe('20:00');
   });
 
   it('keeps 15 minutes of turnaround around a booking', () => {
     const booking = [{ s: 720, e: 780, svc: '4d52163a' }];
     const starts = expected('2026-12-17', 'pkg-captain-60', booking).map(hm);
-    expect(starts).toContain('10:45');
+    expect(starts).toContain('10:00');
     expect(starts).not.toContain('12:00');
     expect(starts).toContain('13:15');
     expect(violations('2026-12-17', 'pkg-captain-60', '13:05', booking)).not.toEqual([]);

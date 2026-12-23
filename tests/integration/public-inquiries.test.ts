@@ -124,12 +124,12 @@ describe.each(INQUIRY_ENDPOINTS)('$label shared handlePublicInquiry guards', (en
     { name: 'no content type', headers: {} },
     { name: 'text/plain', headers: { 'content-type': 'text/plain' } },
     { name: 'a form encoding', headers: { 'content-type': 'application/x-www-form-urlencoded' } },
-  ])('answers 415 no-store to a body sent with $name', async ({ headers }) => {
+  ])('answers 415 private, no-store to a body sent with $name', async ({ headers }) => {
     const app = await loadApp({ reuseModules: true });
     const response = await postRaw(endpoint, app, { rawBody: JSON.stringify(endpoint.body()), headers });
 
     expect(response.status).toBe(415);
-    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(expectContract(errorBody, response.body).error).toBe('Send the request as application/json.');
   });
 
@@ -583,7 +583,7 @@ describe.each(CAPPED_ROUTES)('$label body cap ($maxBytes bytes)', (route) => {
       await readJson(await handler(capReq(route, '{}', { 'content-length': String(route.maxBytes + 1) }))),
     ]) {
       expect(response.status).toBe(413);
-      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
       expect(expectContract(errorBody, response.body)).toEqual(TOO_LARGE);
     }
 

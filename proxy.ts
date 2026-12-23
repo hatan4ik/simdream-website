@@ -58,16 +58,19 @@ function applyContentSecurityPolicy(
   response: NextResponse,
   nonce: string,
   noIndexPreview: boolean,
-  isRedeemPath: boolean
+  isRedeemPath: boolean,
+  hasBookCodeParam: boolean
 ): NextResponse {
   response.headers.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
   response.headers.set('X-SimDream-Release', `v${packageJson.version}`);
   if (noIndexPreview) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   }
-  if (isRedeemPath) {
+  if (isRedeemPath || hasBookCodeParam) {
     response.headers.set('Cache-Control', 'private, no-store');
     response.headers.set('Referrer-Policy', 'no-referrer');
+  }
+  if (isRedeemPath) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   }
   return response;
@@ -101,13 +104,15 @@ export async function proxy(request: NextRequest) {
   }
 
   const isRedeemPath = resolvedPathname === '/r' || resolvedPathname.startsWith('/r/');
+  const hasBookCodeParam = resolvedPathname === '/book' && request.nextUrl.searchParams.has('code');
 
   if (!prefixLanguage) {
     return applyContentSecurityPolicy(
       NextResponse.next({ request: { headers: requestHeaders } }),
       nonce,
       noIndexPreview,
-      isRedeemPath
+      isRedeemPath,
+      hasBookCodeParam
     );
   }
 
@@ -117,7 +122,8 @@ export async function proxy(request: NextRequest) {
     NextResponse.rewrite(destination, { request: { headers: requestHeaders } }),
     nonce,
     noIndexPreview,
-    isRedeemPath
+    isRedeemPath,
+    hasBookCodeParam
   );
 }
 

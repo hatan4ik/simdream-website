@@ -417,9 +417,9 @@ describe('honeypot, readJsonBody & request-auth guards', () => {
   });
 
   it('readJsonBody enforces Content-Type, byte-exact/UTF-8/chunked caps, stream cancellation, split UTF-8, and error mapping', async () => {
-    const tooLarge = { status: 413, cacheControl: 'no-store', body: { error: 'Request body is too large.' } };
-    const invalidJson = { status: 400, cacheControl: 'no-store', body: { error: 'Invalid JSON request body.' } };
-    const wrongType = { status: 415, cacheControl: 'no-store', body: { error: 'Send the request as application/json.' } };
+    const tooLarge = { status: 413, cacheControl: 'private, no-store', body: { error: 'Request body is too large.' } };
+    const invalidJson = { status: 400, cacheControl: 'private, no-store', body: { error: 'Invalid JSON request body.' } };
+    const wrongType = { status: 415, cacheControl: 'private, no-store', body: { error: 'Send the request as application/json.' } };
     const encoder = new TextEncoder();
 
     for (const [raw, expected] of [['{"a":1,"b":["x"]}', { a: 1, b: ['x'] }], ['null', null], ['[1,2]', [1, 2]]] as const) {

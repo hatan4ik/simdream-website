@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import type { FlightAddon, SimulatorPackage } from '@/types';
+import { createClientJsonInflightCache } from './client-json-cache';
 import { LANGUAGES, type Language, type LanguageInfo, type SupportedLanguage } from './languages';
 import {
   localizeAddonsWithBundle,
@@ -35,7 +36,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 /** Client-side cache of already-fetched per-language JSON bundles (`public/data/i18n/<lang>.json`). */
 const clientBundleCache = new Map<Language, LocaleBundle>();
-const inflightBundles = new Map<Language, Promise<LocaleBundle | null>>();
+const inflightBundles = createClientJsonInflightCache();
 
 /** Test-only synchronous fallback registered by `tests/support/vitest.setup.ts` for unit tests that mount LanguageProvider without `initialBundle`. */
 let testFallbackBundleResolver: ((lang: Language) => LocaleBundle) | null = null;
@@ -52,22 +53,9 @@ export function resetClientLocaleCacheForTests(): void {
 async function fetchLocaleBundle(lang: Language): Promise<LocaleBundle | null> {
   const cached = clientBundleCache.get(lang);
   if (cached) return cached;
-  const pending = inflightBundles.get(lang);
-  if (pending) return pending;
-
-  const task = fetch(`/data/i18n/${lang}.json`)
-    .then(async (res) => {
-      if (!res.ok) return null;
-      const parsed = (await res.json()) as LocaleBundle;
-      clientBundleCache.set(lang, parsed);
-      return parsed;
-    })
-    .catch(() => null)
-    .finally(() => {
-      inflightBundles.delete(lang);
-    });
-  inflightBundles.set(lang, task);
-  return task;
+  const parsed = await inflightBundles.getOrFetch<LocaleBundle>(lang, `/data/i18n/${lang}.json`);
+  if (parsed) clientBundleCache.set(lang, parsed);
+  return parsed;
 }
 
 function applyDocumentLanguage(lang: Language) {

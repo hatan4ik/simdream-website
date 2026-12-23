@@ -298,8 +298,9 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
     const rebooked = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, { id: 'm-1', contactId: 'c-1', email: 'hatan4ik@gmail.com', emailVerified: true });
     expect(rebooked.map((b) => [b.id, b.status])).toEqual([['booking-confirmed-rebook', 'confirmed']]);
 
-    // Stale Calendar V3 event (lagging CONFIRMED or omitted status) MUST NOT resurrect a booking canceled in Reader V2
-    // — matched either by bookedEntity.slot.eventId or by the same canceled slot window when no active rebooking exists.
+    // Stale Calendar V3 event matching a canceled booking's eventId or booking id stays suppressed,
+    // while a brand-new Calendar V3 event with a distinct ID on the same slot as a canceled booking
+    // without eventId is NOT blindly suppressed.
     const canceledWithEventId = {
       booking: {
         id: 'booking-canceled-with-event',
@@ -336,8 +337,16 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
             end: { localDate: '2026-12-24T13:00:00', utcDate: '2026-12-24T11:00:00Z' },
           },
           {
-            id: 'evt-stale-canceled-2',
+            id: 'booking-canceled-no-event',
             scheduleName: 'Ultimate 90',
+            status: 'CONFIRMED',
+            start: { localDate: '2026-12-25T12:30:00', utcDate: '2026-12-25T10:30:00Z' },
+            end: { localDate: '2026-12-25T14:00:00', utcDate: '2026-12-25T12:00:00Z' },
+          },
+          {
+            id: 'evt-fresh-rebook-2',
+            scheduleName: 'Ultimate 90',
+            status: 'CONFIRMED',
             start: { localDate: '2026-12-25T12:30:00', utcDate: '2026-12-25T10:30:00Z' },
             end: { localDate: '2026-12-25T14:00:00', utcDate: '2026-12-25T12:00:00Z' },
           },
@@ -345,7 +354,7 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
       }),
     });
     const noResurrection = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, { id: 'm-1', contactId: 'c-1', email: 'hatan4ik@gmail.com', emailVerified: true });
-    expect(noResurrection).toEqual([]);
+    expect(noResurrection.map((b) => b.id)).toEqual(['evt-fresh-rebook-2']);
 
     const pagedWix = createWixMockRouter({
       extendedBookings: (c) => {
@@ -421,6 +430,8 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
     expect(result.activeCount).toBe(3);
 
     expect(shouldAutoRefreshBookings(0, 5_000, false)).toBe(false);
+    expect(shouldAutoRefreshBookings(0, 14_999, false, 5_000)).toBe(false);
+    expect(shouldAutoRefreshBookings(0, 15_000, false, 5_000)).toBe(true);
     expect(shouldAutoRefreshBookings(10_000, 10_000 + DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS - 1, false)).toBe(false);
     expect(shouldAutoRefreshBookings(10_000, 10_000 + DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS, true)).toBe(false);
     expect(shouldAutoRefreshBookings(10_000, 10_000 + DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS, false)).toBe(true);
@@ -449,7 +460,8 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
     expect(afterWarmupFail.map((b) => b.id)).toEqual(['cal-fallback-1']);
     expect(warnSpy).toHaveBeenCalledWith('Wix member bookings reader auth warm-up failed', 'WixBookingsReaderError');
 
-    // (b) One Bookings Reader filter fails in Promise.allSettled while another succeeds
+    // (b) One Bookings Reader filter fails in Promise.allSettled while another succeeds:
+    // fails closed if Calendar is also down, and merges available rows if Calendar succeeds.
     vi.unstubAllEnvs();
     stubReaderEnv();
     let readerCall = 0;
@@ -460,11 +472,24 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
           : { extendedBookings: [makeExtendedBooking({ id: 'booking-partial-ok', startDate: '2026-12-16T10:00:00.000Z', endDate: '2026-12-16T11:00:00.000Z', contactDetails: { contactId: 'c-1', email: 'pilot@example.com' } })] },
       fallback: () => jsonResponse({ error: 'calendar down' }, 500),
     });
-    const partial = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, {
+    await expect(listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, {
+      id: 'm-1', contactId: 'c-1', email: 'pilot@example.com', emailVerified: true,
+    })).rejects.toThrow('Wix member calendar is unavailable.');
+    expect(warnSpy).toHaveBeenCalledWith('Wix member bookings reader filter failed', expect.any(String));
+
+    let readerCall2 = 0;
+    let calSeqPartial = 0;
+    createWixMockRouter({
+      extendedBookings: () =>
+        readerCall2++ === 0
+          ? jsonResponse({ error: 'filter timeout' }, 500)
+          : { extendedBookings: [makeExtendedBooking({ id: 'booking-partial-ok', startDate: '2026-12-16T10:00:00.000Z', endDate: '2026-12-16T11:00:00.000Z', contactDetails: { contactId: 'c-1', email: 'pilot@example.com' } })] },
+      fallback: () => jsonResponse({ events: [[calEvent], [], []][calSeqPartial++] ?? [] }),
+    });
+    const partialWithCal = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, {
       id: 'm-1', contactId: 'c-1', email: 'pilot@example.com', emailVerified: true,
     });
-    expect(partial.map((b) => b.id)).toEqual(['booking-partial-ok']);
-    expect(warnSpy).toHaveBeenCalledWith('Wix member bookings reader filter failed', expect.any(String));
+    expect(partialWithCal.map((b) => b.id)).toEqual(['cal-fallback-1', 'booking-partial-ok']);
 
     // (c) Calendar V3 HTTP 500 AND Bookings Reader failing/unconfigured -> GET /api/my-bookings returns 503 + private, no-store
     vi.unstubAllEnvs();
