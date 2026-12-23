@@ -911,7 +911,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
 
   it('handles revocation skips (REDEEMED/REVERSED), PATCH 404 tolerance, PATCH 500 preserving ISSUED, and failed ledger save', async () => {
     stubManagedWixEnv();
-    // Only REDEEMED/REVERSED rows -> 0 PATCH calls
+    // Only REDEEMED/REVERSED rows -> 0 PATCH calls; REDEEMED row gets purchaseRefunded:1 stamped
     const skipWix = createWixMockRouter({
       inMemoryCms: [
         { id: 'r-redeemed', data: { orderId: 'ord-rev-1', instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED', code: 'SDGC-60-11111111', notes: 'couponId:c1' } },
@@ -920,6 +920,8 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     });
     expect(await revokeGiftCertificateOrderReversed(makeCertEvent({ orderId: 'ord-rev-1' }))).toBe(0);
     expect(skipWix.callsFor('/stores/v2/coupons/', 'PATCH')).toHaveLength(0);
+    expect(skipWix.cmsStore.find((r) => r.id === 'r-redeemed')?.data.status).toBe('REDEEMED');
+    expect(String(skipWix.cmsStore.find((r) => r.id === 'r-redeemed')?.data.notes)).toContain('purchaseRefunded:1');
 
     // PATCH 404 still marks ledger REVERSED
     const wix404 = createWixMockRouter({

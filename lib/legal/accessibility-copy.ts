@@ -6,7 +6,10 @@ const REG = FACILITY_INFO.companyRegistrationNumber;
 const PHONE = FACILITY_INFO.contact.phoneDisplay;
 const EMAIL = FACILITY_INFO.contact.email;
 const STREET_EN = FACILITY_INFO.address.streetEn;
-const HOURS = `${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`;
+const fmtRange = (w: { readonly open: string; readonly close: string }) => `${w.open}–${w.close}`;
+const SUN_THU = fmtRange(FACILITY_INFO.hours.sunThu);
+const FRI = fmtRange(FACILITY_INFO.hours.friday);
+const SAT = fmtRange(FACILITY_INFO.hours.saturday);
 
 export const ACCESSIBILITY_COPY: Record<Language, AccessibilityCopy> = {
   he: ACCESSIBILITY_COPY_HE,
@@ -47,7 +50,7 @@ export const ACCESSIBILITY_COPY: Record<Language, AccessibilityCopy> = {
         title: 'Accessibility Coordinator & Inquiries',
         items: [
           `For pre-visit accessibility accommodations or to report any digital accessibility issue, contact us by phone at ${PHONE}, via WhatsApp, or by email at ${EMAIL}.`,
-          `Operating hours: Sun–Sat ${HOURS} (pre-booking required).`,
+          `Operating hours: Sun–Thu ${SUN_THU} · Fri ${FRI} · Sat ${SAT} (pre-booking required).`,
           'Every accessibility inquiry is prioritized and addressed promptly.',
         ],
       },
@@ -92,7 +95,7 @@ export const ACCESSIBILITY_COPY: Record<Language, AccessibilityCopy> = {
         title: 'Координатор по вопросам доступности',
         items: [
           `Чтобы заранее согласовать необходимые условия визита или сообщить о трудности на сайте, свяжитесь с нами по телефону ${PHONE}, в WhatsApp или по почте ${EMAIL}.`,
-          `Часы работы: ежедневно ${HOURS} (по предварительной записи).`,
+          `Часы работы: вс–чт ${SUN_THU} · пт ${FRI} · сб ${SAT} (по предварительной записи).`,
           'Каждое обращение по вопросам доступности рассматривается в приоритетном порядке.',
         ],
       },
@@ -137,7 +140,7 @@ export const ACCESSIBILITY_COPY: Record<Language, AccessibilityCopy> = {
         title: 'Référent accessibilité et demandes',
         items: [
           `Pour préparer un aménagement avant votre séance ou signaler un problème d’accessibilité, appelez le ${PHONE}, écrivez sur WhatsApp ou envoyez un e-mail à ${EMAIL}.`,
-          `Horaires : dim.–sam. ${HOURS} (sur réservation).`,
+          `Horaires : dim.–jeu. ${SUN_THU} · ven. ${FRI} · sam. ${SAT} (sur réservation).`,
           'Chaque demande est traitée en priorité dans les meilleurs délais.',
         ],
       },
@@ -182,7 +185,7 @@ export const ACCESSIBILITY_COPY: Record<Language, AccessibilityCopy> = {
         title: 'منسّق إمكانية الوصول والتواصل',
         items: [
           `لطلب أي ترتيبات وصول قبل الزيارة أو للإبلاغ عن مشكلة في إمكانية الوصول بالموقع، تواصل معنا عبر الهاتف ${PHONE} أو WhatsApp أو البريد الإلكتروني ${EMAIL}.`,
-          `ساعات العمل: الأحد–السبت ${HOURS} (بحجز مسبق).`,
+          `ساعات العمل: الأحد–الخميس ${SUN_THU} · الجمعة ${FRI} · السبت ${SAT} (بحجز مسبق).`,
           'نتعامل مع جميع طلبات إمكانية الوصول بأولوية وسرعة.',
         ],
       },
@@ -227,7 +230,7 @@ export const ACCESSIBILITY_COPY: Record<Language, AccessibilityCopy> = {
         title: 'Coordinación de accesibilidad y contacto',
         items: [
           `Para solicitar ajustes previos a tu visita o informar una incidencia de accesibilidad web, contáctanos por teléfono al ${PHONE}, por WhatsApp o por correo a ${EMAIL}.`,
-          `Horario: dom.–sáb. ${HOURS} (con reserva previa).`,
+          `Horario: dom.–jue. ${SUN_THU} · vie. ${FRI} · sáb. ${SAT} (con reserva previa).`,
           'Revisamos cada consulta de accesibilidad con prioridad.',
         ],
       },
@@ -272,7 +275,7 @@ export const ACCESSIBILITY_COPY: Record<Language, AccessibilityCopy> = {
         title: 'Ansprechpartner für Barrierefreiheit',
         items: [
           `Für individuelle Anpassungen vor Ihrem Besuch oder Rückmeldungen zur Barrierefreiheit erreichen Sie uns telefonisch unter ${PHONE}, per WhatsApp oder per E-Mail an ${EMAIL}.`,
-          `Öffnungszeiten: So–Sa ${HOURS} (mit vorheriger Buchung).`,
+          `Öffnungszeiten: So–Do ${SUN_THU} · Fr ${FRI} · Sa ${SAT} (mit vorheriger Buchung).`,
           'Wir bearbeiten jede Anfrage zur Barrierefreiheit zeitnah und vorrangig.',
         ],
       },

@@ -134,11 +134,24 @@ describe('Wix CLI Custom App — duration parity & grid edge cases', () => {
       [{ startDate: T.sun1035, activeBookings: tightPeers }, false],
       [{ startDate: T.sun0900, endDate: T.sun0930 }, false],
       [{ startDate: '2026-12-27T07:00:30.000Z' }, false],
-      [{ startDate: '2026-10-25T07:00:00.000Z', flightDate: '2026-10-25', activeBookings: dstPeer }, true],
+      [{ startDate: '2026-10-25T08:00:00.000Z', flightDate: '2026-10-25', activeBookings: dstPeer }, true],
       [{ startDate: T.sun1015, activeBookings: peerMissingEnd }, false],
       [{ startDate: '2026-12-27T09:15:00.000Z', activeBookings: peerMissingEnd }, true],
       [{ startDate: '2026-12-27T08:20:00.000Z', activeBookings: rightSidePeers }, true],
       [{ startDate: '2026-12-27T08:25:00.000Z', activeBookings: rightSidePeers }, false],
+      // Weekday operating-hours parity (Sun–Thu 10:00–22:00, Fri 09:00–17:00, Sat 19:00–23:00 IST=UTC+2)
+      [{ flightDate: '2026-12-27', startDate: '2026-12-27T07:45:00.000Z' }, false], // Sun 09:45
+      [{ flightDate: '2026-12-27', startDate: '2026-12-27T08:00:00.000Z' }, true],  // Sun 10:00
+      [{ flightDate: '2026-12-27', startDate: '2026-12-27T18:00:00.000Z' }, true],  // Sun 20:00–21:00
+      [{ flightDate: '2026-12-27', startDate: '2026-12-27T19:15:00.000Z' }, false], // Sun 21:15–22:15
+      [{ flightDate: '2026-12-25', startDate: '2026-12-25T06:45:00.000Z' }, false], // Fri 08:45
+      [{ flightDate: '2026-12-25', startDate: '2026-12-25T07:00:00.000Z' }, true],  // Fri 09:00
+      [{ flightDate: '2026-12-25', startDate: '2026-12-25T13:15:00.000Z' }, true],  // Fri 15:15–16:15
+      [{ flightDate: '2026-12-25', startDate: '2026-12-25T14:15:00.000Z' }, false], // Fri 16:15–17:15
+      [{ flightDate: '2026-12-26', startDate: '2026-12-26T16:45:00.000Z' }, false], // Sat 18:45
+      [{ flightDate: '2026-12-26', startDate: '2026-12-26T17:00:00.000Z' }, true],  // Sat 19:00
+      [{ flightDate: '2026-12-26', startDate: '2026-12-26T19:30:00.000Z' }, true],  // Sat 21:30–22:30
+      [{ flightDate: '2026-12-26', startDate: '2026-12-26T20:15:00.000Z' }, false], // Sat 22:15–23:15
     ] as const) expect(onGrid(opts)).toBe(expected);
 
     const fullWindow = [{ startMinutes: 540, endMinutes: 900, leftBooking: { startMinutes: 480, endMinutes: 530 }, rightBooking: { startMinutes: 910, endMinutes: 970 } }];
@@ -157,10 +170,10 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     await expectPrice(undefined, 690);
     expect(mocks.queryExtendedBookings).toHaveBeenCalledTimes(1);
 
-    for (const slot of [{ startDate: T.sun1005 }, { startDate: T.sun1000 }, { startDate: T.sun1015, endDate: T.sun1145 }]) {
+    for (const slot of [{ startDate: T.sun1005 }, { startDate: T.sun1015 }, { startDate: T.sun1045, endDate: T.sun1215 }]) {
       await expect(priceOf(mkBooking({ slot }))).rejects.toThrow(/Off-grid departure start time/);
     }
-    await expectPrice(mkBooking({ slot: { startDate: T.sun1045, endDate: T.sun1215 } }), 690);
+    await expectPrice(mkBooking({ slot: { startDate: T.sun1000, endDate: T.sun1130 } }), 690);
 
     mocks.queryExtendedBookings.mockResolvedValue({
       extendedBookings: [mkPeer('peer-1', 'CONFIRMED', T.sun0900, T.sun1000), mkPeer('peer-2', 'PENDING', T.sun1045, T.sun1215)],
@@ -176,21 +189,21 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
 
     // PENDING re-pricing skips live availability while still enforcing holdId replay
     const holdClaim = await mkLoyaltyClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountIls: 200, holdId: 'hold-pending-1', upgradeId: 'offpeak_plus_30m' });
-    mockSlots(9 * 60, [[10 * 60 + 45, 12 * 60 + 15]]);
+    mockSlots(10 * 60, [[10 * 60 + 45, 12 * 60 + 15]]);
     mocks.queryExtendedBookings.mockClear();
     mocks.listAvailabilityTimeSlots.mockClear();
-    await expectPrice(mkBooking({ _id: 'pending-plain', status: 'PENDING', slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 } }), 890);
+    await expectPrice(mkBooking({ _id: 'pending-plain', status: 'PENDING', slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1000 } }), 890);
     expect(mocks.listAvailabilityTimeSlots).not.toHaveBeenCalled();
     expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
 
-    const pendingWithHold = mkBooking({ _id: 'booking-pending-self', status: 'PENDING', slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 }, claim: holdClaim });
-    mocks.queryExtendedBookings.mockResolvedValue({ extendedBookings: [mkPeer('booking-pending-self', 'PENDING', T.sun1045, T.sun1215, holdClaim)] });
+    const pendingWithHold = mkBooking({ _id: 'booking-pending-self', status: 'PENDING', slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1000 }, claim: holdClaim });
+    mocks.queryExtendedBookings.mockResolvedValue({ extendedBookings: [mkPeer('booking-pending-self', 'PENDING', T.sun1000, T.sun1130, holdClaim)] });
     await expectPrice(pendingWithHold, 690);
     expect(mocks.listAvailabilityTimeSlots).not.toHaveBeenCalled();
     expect(mocks.queryExtendedBookings).toHaveBeenCalledTimes(1);
 
     mocks.queryExtendedBookings.mockResolvedValue({
-      extendedBookings: [mkPeer('booking-pending-self', 'PENDING', T.sun1045, T.sun1215, holdClaim), mkPeer('peer-confirmed-hold', 'CONFIRMED', T.sun0900, T.sun1030, holdClaim)],
+      extendedBookings: [mkPeer('booking-pending-self', 'PENDING', T.sun1000, T.sun1130, holdClaim), mkPeer('peer-confirmed-hold', 'CONFIRMED', T.sun1230, T.sun1400, holdClaim)],
     });
     await expectPrice(pendingWithHold, 890);
     expect(mocks.listAvailabilityTimeSlots).not.toHaveBeenCalled();
@@ -248,7 +261,7 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     await expect(priceOf()).rejects.toThrow(/exceeded 5-page limit/);
     expect(mocks.listAvailabilityTimeSlots).toHaveBeenCalledTimes(5);
 
-    // Live availability after 09:00 + Blocked Time on 60m->90m upgrades
+    // Live availability after 10:00 + Blocked Time on 60m->90m upgrades
     const upgradeClaim = await mkLoyaltyClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountIls: 200, upgradeId: 'offpeak_plus_30m' });
     const upgradeBooking = (startDate: string) => mkBooking({ slot: { serviceId: ULTIMATE_90_ID, startDate }, claim: upgradeClaim });
 
@@ -258,26 +271,26 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     await expect(priceOf(upgradeBooking(T.sun1030))).rejects.toThrow(/Off-grid departure/);
     await expectPrice(upgradeBooking(T.sun1230), 690);
 
-    mockSlots(9 * 60, [[11 * 60 + 45, 12 * 60 + 30]]);
-    await expect(priceOf(upgradeBooking(T.sun1045))).rejects.toThrow(/Off-grid departure/);
-    await expect(priceOf(mkBooking({ slot: { startDate: T.sun1045, endDate: T.sun1215 } }))).rejects.toThrow(/Off-grid departure/);
-    await expectPrice(upgradeBooking(T.sun1230), 690);
+    mockSlots(10 * 60, [[11 * 60, 11 * 60 + 45]]);
+    await expect(priceOf(upgradeBooking(T.sun1000))).rejects.toThrow(/Off-grid departure/);
+    await expect(priceOf(mkBooking({ slot: { startDate: T.sun1000, endDate: T.sun1130 } }))).rejects.toThrow(/Off-grid departure/);
+    await expectPrice(upgradeBooking(T.sun1145), 690);
 
-    mockSlots(9 * 60);
-    await expectPrice(upgradeBooking(T.sun1045), 690);
-    await expectPrice(mkBooking({ slot: { startDate: T.sun1045, endDate: T.sun1215 } }), 690);
+    mockSlots(10 * 60);
+    await expectPrice(upgradeBooking(T.sun1000), 690);
+    await expectPrice(mkBooking({ slot: { startDate: T.sun1000, endDate: T.sun1130 } }), 690);
 
     mocks.listAvailabilityTimeSlots.mockResolvedValueOnce({ timeSlots: [] });
-    await expect(priceOf(upgradeBooking(T.sun1045))).rejects.toThrow(/Off-grid departure/);
+    await expect(priceOf(upgradeBooking(T.sun1000))).rejects.toThrow(/Off-grid departure/);
     mocks.listAvailabilityTimeSlots.mockRejectedValueOnce(new Error('Wix availability 503'));
-    await expect(priceOf(upgradeBooking(T.sun1045))).rejects.toThrow(/Wix availability 503/);
+    await expect(priceOf(upgradeBooking(T.sun1000))).rejects.toThrow(/Wix availability 503/);
   });
 
   it('applies birthday/loyalty claims, blocks holdId replay, allows expired CONFIRMED/PENDING claims (#1), and validates malformed inputs (#6)', async () => {
     const bday10 = await mkBirthdayClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountPercent: 10 });
     const bday15 = await mkBirthdayClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountPercent: 15 });
     const peakClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountIls: 250 });
-    const timedClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, startTime: '10:15', discountIls: 200 });
+    const timedClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, startTime: '10:00', discountIls: 200 });
     const offPeakClaim = await mkLoyaltyClaim({ packageId: 'pkg-discovery-30', serviceId: DISCOVERY_30_ID, discountIls: 250 });
     const jumpseatClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountIls: 90, upgradeId: 'extra_jumpseat' });
     const moduleClaim = await mkLoyaltyClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountIls: 200, upgradeId: 'offpeak_module' });
@@ -285,14 +298,14 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     for (const [booking, expectedPrice] of [
       [mkBooking({ claim: bday10 }), 621],
       [mkBooking({ contactDetails: { email: 'stranger@example.com' }, claim: bday10 }), 690],
-      [mkBooking({ slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 }, claim: bday15 }), 756],
-      [mkBooking({ slot: { startDate: T.sun1900 }, claim: peakClaim }), 483],
-      [mkBooking({ slot: { startDate: T.sun1015 }, claim: timedClaim }), 490],
-      [mkBooking({ slot: { startDate: T.sun1900 }, claim: timedClaim }), 690],
-      [mkBooking({ slot: { serviceId: DISCOVERY_30_ID, startDate: T.sun1030 }, claim: offPeakClaim }), 225],
+      [mkBooking({ slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1000 }, claim: bday15 }), 756],
+      [mkBooking({ slot: { startDate: T.sun1845 }, claim: peakClaim }), 483],
+      [mkBooking({ slot: { startDate: T.sun1000 }, claim: timedClaim }), 490],
+      [mkBooking({ slot: { startDate: T.sun1845 }, claim: timedClaim }), 690],
+      [mkBooking({ slot: { serviceId: DISCOVERY_30_ID, startDate: T.sun1000 }, claim: offPeakClaim }), 225],
       [mkBooking({ bookedAddOns: [{ id: JUMPSEAT_ADDON_ID }], claim: jumpseatClaim }), 600],
       [mkBooking({ bookedAddOns: [{ id: COLD_DARK_ADDON_ID }], claim: moduleClaim }), 490],
-      [mkBooking({ slot: { serviceId: DISCOVERY_30_ID, startDate: T.sun1030 }, claim: await mkBirthdayClaim({ packageId: 'pkg-discovery-30', serviceId: DISCOVERY_30_ID, discountPercent: 15 }) }), 450],
+      [mkBooking({ slot: { serviceId: DISCOVERY_30_ID, startDate: T.sun1000 }, claim: await mkBirthdayClaim({ packageId: 'pkg-discovery-30', serviceId: DISCOVERY_30_ID, discountPercent: 15 }) }), 450],
       [mkBooking({ slot: { serviceId: PROMO_45_ID, startDate: T.sun1000 }, claim: await mkBirthdayClaim({ packageId: 'pkg-promo-45', serviceId: PROMO_45_ID, discountPercent: 15 }) }), 490],
       [mkBooking({ claim: await mkBirthdayClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountPercent: 15 }) }), 621],
     ] as const) await expectPrice(booking, expectedPrice);
@@ -302,16 +315,16 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     const holdClaim = await mkLoyaltyClaim(holdBase);
     const past = { now: new Date(Date.now() - 3_600_000), ttlSeconds: 60 };
     const expiredPeerClaim = await mkLoyaltyClaim({ ...holdBase, ...past });
-    const holdBooking = () => mkBooking({ _id: 'booking-new', slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1045 }, claim: holdClaim });
+    const holdBooking = () => mkBooking({ _id: 'booking-new', slot: { serviceId: ULTIMATE_90_ID, startDate: T.sun1000 }, claim: holdClaim });
 
-    mocks.queryExtendedBookings.mockClear().mockResolvedValue({ extendedBookings: [mkPeer('peer-confirmed', 'CONFIRMED', T.sun0900, T.sun1030, expiredPeerClaim)] });
+    mocks.queryExtendedBookings.mockClear().mockResolvedValue({ extendedBookings: [mkPeer('peer-confirmed', 'CONFIRMED', T.sun1230, T.sun1400, expiredPeerClaim)] });
     await expectPrice(holdBooking(), 890);
     expect(mocks.queryExtendedBookings).toHaveBeenCalledTimes(1);
 
     for (const [peers, expected] of [
-      [[mkPeer('peer-pending', 'PENDING', T.sun0900, T.sun1030, holdClaim)], 890],
-      [['CREATED', 'CANCELED', 'CANCELLED', 'DECLINED'].map((s, i) => mkPeer(`peer-${i}`, s, T.sun0900, T.sun1030, holdClaim)), 690],
-      [[mkPeer('booking-new', 'PENDING', T.sun1045, T.sun1215, holdClaim)], 690],
+      [[mkPeer('peer-pending', 'PENDING', T.sun1230, T.sun1400, holdClaim)], 890],
+      [['CREATED', 'CANCELED', 'CANCELLED', 'DECLINED'].map((s, i) => mkPeer(`peer-${i}`, s, T.sun1230, T.sun1400, holdClaim)), 690],
+      [[mkPeer('booking-new', 'PENDING', T.sun1000, T.sun1130, holdClaim)], 690],
     ] as const) {
       mocks.queryExtendedBookings.mockResolvedValue({ extendedBookings: peers });
       await expectPrice(holdBooking(), expected);

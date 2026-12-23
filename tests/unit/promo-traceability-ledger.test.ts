@@ -406,6 +406,7 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
   it('updates issued GIFT_CERTIFICATE rows in place on redemption, skips REDEEMED & failed-500 ISSUED GIFT_CERTIFICATE rows on reversal, and supports strict query mode', async () => {
     const wix = mountTraceability({
       contactExtendedFields: [],
+      couponsQuery: [],
       inMemoryCms: [
         cmsRow('giftcert_ord-buy-1_0_0', { orderId: 'ord-buy-1', orderNumber: '10400', code: 'SDGC-60-9K4M7X2P', instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', discountIls: 690, orderTotalIls: 690, notes: 'couponId:cpn-gc-1;pkg:pkg-captain-60;dur:60;emailSent:1' }),
         cmsRow('giftcert_ord-buy-1_0_1', { orderId: 'ord-buy-1', orderNumber: '10400', code: 'SDGC-60-FAIL5001', instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', discountIls: 690, orderTotalIls: 690, notes: 'couponId:cpn-gc-fail500;pkg:pkg-captain-60;dur:60;emailSent:1' }),

@@ -590,6 +590,7 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
           data: { orderId: 'ord-gc-flag-off-1', instrumentKind: 'PROMO_COUPON', status: 'REDEEMED', code: 'SAVE15' },
         },
       ],
+      couponsQuery: [],
       couponsCreate: { id: 'cpn-gc-flag-off-1' },
       routes: [{ match: '/stores/v2/coupons/cpn-gc-flag-off-1', method: 'PATCH', handle: {} }],
     });

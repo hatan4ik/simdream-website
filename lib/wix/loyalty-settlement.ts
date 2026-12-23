@@ -47,7 +47,7 @@ const bookingServiceSchema = extendedBookingWithOrderSchema;
 type BookingAdditionalFields = Array<z.infer<typeof bookingAdditionalFieldSchema>>;
 
 interface ResolvedBookingSettlementInfo { serviceId?: string; paidWithPlan: boolean; paidPriceIls?: number; bookedAddOns?: readonly unknown[]; additionalFields?: BookingAdditionalFields; }
-interface LoyaltySettlementOptions { claimSecret?: string; claimFieldId?: string; now?: Date; }
+interface LoyaltySettlementOptions { claimSecret?: string; claimFieldId?: string; now?: Date; strictTraceability?: boolean; }
 
 type LoyaltyPaidSettlementResult =
   | { action: 'ignored-no-contact' | 'ineligible-discounted' | 'ineligible-package' | 'zero-earn'; earnedIls: 0 }
@@ -330,11 +330,12 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
 export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: LoyaltySettlementOptions = {}): Promise<LoyaltyReverseSettlementResult> {
   // Revoke any unredeemed Flight Gift Certificate coupons minted for this refunded/cancelled order first.
   await revokeGiftCertificateOrderReversed(event, options.now);
+  const traceabilityOpts = options.strictTraceability ? { strict: true } : undefined;
   const contactId = event.contactId?.trim();
-  if (!contactId) { await recordOrderReversedTraceability(event, options.now); return { action: 'ignored-no-contact', restoredIls: 0, revokedIls: 0 }; }
+  if (!contactId) { await recordOrderReversedTraceability(event, options.now, traceabilityOpts); return { action: 'ignored-no-contact', restoredIls: 0, revokedIls: 0 }; }
 
   const account = await getWixLoyaltyAccountByContactId(contactId, { strict: true, maxPages: 10 });
-  if (!account) { await recordOrderReversedTraceability(event, options.now); return { action: 'ignored-no-account', restoredIls: 0, revokedIls: 0 }; }
+  if (!account) { await recordOrderReversedTraceability(event, options.now, traceabilityOpts); return { action: 'ignored-no-account', restoredIls: 0, revokedIls: 0 }; }
 
   let currentRevision = await ensureWixLoyaltyAccountRevision(account.accountId, account.revision);
   const candidateIds = hasUsableClaimSecret(options.claimSecret) ? candidateBookingIdsFromLineItems(event.lineItems) : [];
@@ -394,6 +395,6 @@ export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: 
       currentBalance = revoked.newBalanceIls;
     }
   }
-  await recordOrderReversedTraceability(event, options.now);
+  await recordOrderReversedTraceability(event, options.now, traceabilityOpts);
   return { action: 'reversed', restoredIls, revokedIls, newBalanceIls: currentBalance };
 }

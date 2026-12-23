@@ -27,6 +27,7 @@ interface PromoLedgerEntryInput {
   giftCardCode?: string; giftCardId?: string; giftCardPaymentId?: string; discountIls?: number; giftCardPaidIls?: number;
   orderTotalIls?: number; payoutGiftCardId?: string; claimedAt?: string; redeemedAt?: string;
   settledAt?: string; reversedAt?: string; notes?: string; existingItem?: PromoLedgerItem;
+  preloadedOrderItems?: readonly PromoLedgerItem[];
   deterministicId?: string;
 }
 
@@ -309,7 +310,10 @@ export async function upsertPromoLedgerEntry(entry: PromoLedgerEntryInput): Prom
       const orderId = entry.orderId?.trim();
       const code = entry.code?.trim() ? (entry.instrumentKind === 'GIFT_CARD' ? maskGiftCardCode(entry.code) : entry.code.trim()) : undefined;
       const lookupEntry = code && code !== entry.code ? { ...entry, code } : entry;
-      if (orderId) existing = selectMatchingLedgerItem(await queryPromoLedgerItems({ orderId: { $eq: orderId } }, ORDER_LEDGER_LOOKUP_LIMIT), lookupEntry);
+      if (orderId) {
+        const orderCandidates = entry.preloadedOrderItems ?? await queryPromoLedgerItems({ orderId: { $eq: orderId } }, ORDER_LEDGER_LOOKUP_LIMIT);
+        existing = selectMatchingLedgerItem(orderCandidates, lookupEntry);
+      }
       if (!existing && code) existing = selectMatchingLedgerItem(await queryPromoLedgerItems({ code: { $eq: code } }, 10), lookupEntry);
     }
     const itemId = existing?.id || sanitizeLedgerItemId(entry.deterministicId);

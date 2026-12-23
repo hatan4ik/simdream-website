@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { POST as orderReversedPost } from '@/app/api/wix/loyalty/webhooks/order-reversed/route';
 import { restoreUsedWixCouponByCode } from '@/lib/wix/gift-certificate-coupons';
+import { revokeGiftCertificateOrderReversed } from '@/lib/wix/gift-certificate-fulfillment';
+import { WixUpstreamError } from '@/lib/wix/managed-app-auth';
 import { PROMO_CONTACT_FIELD_NAMES } from '@/lib/wix/promo-traceability-ledger';
 import {
   recordOrderPaidTraceability,
@@ -10,10 +13,12 @@ import {
   jsonResponse,
   makeOrderEvent,
   resetLoyaltyTestCaches,
+  signCliOrderWebhook,
   stubManagedWixEnv,
 } from './_support/wix-mock-harness';
 
 const NOW = new Date('2026-12-22T20:00:00.000Z');
+const WEBHOOK_SECRET = 'coupon-restore-webhook-secret-at-least-32-bytes';
 
 beforeEach(() => {
   resetLoyaltyTestCaches();
@@ -63,20 +68,20 @@ describe('restoreUsedWixCouponByCode', () => {
     ]);
   });
 
-  it('omits limitPerCustomer when unset and skips inactive, unlimited, or still-available coupons', async () => {
+  it('omits limitPerCustomer when unset, returns not-found/inactive/not-limited/still-available, and throws WixUpstreamError on non-OK PATCH', async () => {
     const patches: unknown[] = [];
-    let currentCoupon: Record<string, unknown> = {
-      id: 'cpn-2',
-      numberOfUsages: 1,
-      specification: { code: 'CREW-100', active: true, usageLimit: 1 },
-    };
+    let currentCoupons: Array<Record<string, unknown>> = [
+      { id: 'cpn-2', numberOfUsages: 1, specification: { code: 'CREW-100', active: true, usageLimit: 1 } },
+    ];
+    let patchStatus = 200;
     createWixMockRouter({
       oauthToken: 'tok',
       fallback: (ctx) => {
         if (ctx.pathname.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [currentCoupon] });
+          return jsonResponse({ coupons: currentCoupons });
         }
         if (ctx.method === 'PATCH' && ctx.pathname.includes('/stores/v2/coupons/')) {
+          if (patchStatus !== 200) return jsonResponse({ error: 'upstream error' }, patchStatus);
           patches.push(ctx.body);
           return jsonResponse({});
         }
@@ -90,15 +95,24 @@ describe('restoreUsedWixCouponByCode', () => {
     ]);
 
     patches.length = 0;
-    currentCoupon = { id: 'cpn-2', numberOfUsages: 1, specification: { code: 'CREW-100', active: false, usageLimit: 1 } };
+    currentCoupons = [];
+    expect(await restoreUsedWixCouponByCode('CREW-100')).toBe('not-found');
+    expect(await restoreUsedWixCouponByCode('   ')).toBe('not-found');
+
+    currentCoupons = [{ id: 'cpn-2', numberOfUsages: 1, specification: { code: 'CREW-100', active: false, usageLimit: 1 } }];
     expect(await restoreUsedWixCouponByCode('CREW-100')).toBe('inactive');
 
-    currentCoupon = { id: 'cpn-2', numberOfUsages: 5, specification: { code: 'CREW-100', active: true } };
+    currentCoupons = [{ id: 'cpn-2', numberOfUsages: 5, specification: { code: 'CREW-100', active: true } }];
     expect(await restoreUsedWixCouponByCode('CREW-100')).toBe('not-limited');
 
-    currentCoupon = { id: 'cpn-2', numberOfUsages: 0, specification: { code: 'CREW-100', active: true, usageLimit: 1 } };
+    currentCoupons = [{ id: 'cpn-2', numberOfUsages: 0, specification: { code: 'CREW-100', active: true, usageLimit: 1 } }];
     expect(await restoreUsedWixCouponByCode('CREW-100')).toBe('still-available');
     expect(patches).toHaveLength(0);
+
+    currentCoupons = [{ id: 'cpn-2', numberOfUsages: 1, specification: { code: 'CREW-100', active: true, usageLimit: 1 } }];
+    patchStatus = 502;
+    await expect(restoreUsedWixCouponByCode('CREW-100')).rejects.toMatchObject({ name: 'WixUpstreamError', status: 502 });
+    await expect(restoreUsedWixCouponByCode('CREW-100')).rejects.toBeInstanceOf(WixUpstreamError);
   });
 });
 
@@ -136,14 +150,16 @@ describe('multi-gift-card Contact stamp & coupon restoration on canceled flight'
     });
   });
 
-  it('restores single-use SDGC-* and LOYALTY_VOUCHER coupons on canceled flight idempotently and skips PAYOUT_SENT', async () => {
+  it('restores lowercase SDGC-* and LOYALTY_VOUCHER coupons idempotently, skips duplicate PROMO_COUPON, and preserves PAYOUT_SENT reversal', async () => {
     const patchPaths: string[] = [];
+    const queriedCertCodes: string[] = [];
     const wix = createWixMockRouter({
       oauthToken: 'tok',
       contactExtendedFields: [],
       inMemoryCms: [
         { id: 'giftcert_buy_1', data: { code: 'SDGC-60-AAAABBBB', instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED', orderId: 'ord-buy-gc', notes: 'couponId:c-gc;redeemedOrder:ord-flight-1' } },
         { id: 'lv_1', data: { code: 'CREW-100', instrumentKind: 'LOYALTY_VOUCHER', status: 'REDEEMED', orderId: 'ord-flight-1', notes: '' } },
+        { id: 'promo_1', data: { code: 'SAVE10', instrumentKind: 'PROMO_COUPON', status: 'REDEEMED', orderId: 'ord-flight-1', notes: '' } },
         { id: 'wm_paid', data: { code: 'WINGMAN-PAID', instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', orderId: 'ord-flight-1', notes: '' } },
       ],
       fallback: (ctx) => {
@@ -151,12 +167,10 @@ describe('multi-gift-card Contact stamp & coupon restoration on canceled flight'
           const body = ctx.body as { query?: { filter?: string } };
           const filter = JSON.parse(body.query?.filter ?? '{}') as { 'specification.code'?: { $eq?: string } };
           const code = filter['specification.code']?.$eq;
-          if (code === 'SDGC-60-AAAABBBB') {
-            return jsonResponse({ coupons: [{ id: 'c-gc', numberOfUsages: 1, specification: { code, active: true, usageLimit: 1 } }] });
-          }
-          if (code === 'CREW-100') {
-            return jsonResponse({ coupons: [{ id: 'c-lv', numberOfUsages: 1, specification: { code, active: true, usageLimit: 1, limitPerCustomer: 1 } }] });
-          }
+          if (code?.startsWith('SDGC-')) queriedCertCodes.push(code);
+          if (code === 'SDGC-60-AAAABBBB') return jsonResponse({ coupons: [{ id: 'c-gc', numberOfUsages: 1, specification: { code, active: true, usageLimit: 1 } }] });
+          if (code === 'CREW-100') return jsonResponse({ coupons: [{ id: 'c-lv', numberOfUsages: 1, specification: { code, active: true, usageLimit: 1, limitPerCustomer: 1 } }] });
+          if (code === 'SAVE10') return jsonResponse({ coupons: [{ id: 'c-promo', numberOfUsages: 1, specification: { code, active: true, usageLimit: 1 } }] });
           return jsonResponse({ coupons: [] });
         }
         if (ctx.method === 'PATCH' && ctx.pathname.includes('/stores/v2/coupons/')) {
@@ -170,19 +184,115 @@ describe('multi-gift-card Contact stamp & coupon restoration on canceled flight'
     const canceledFlight = makeOrderEvent({
       eventType: 'order_canceled',
       orderId: 'ord-flight-1',
-      appliedCouponCodes: ['SDGC-60-AAAABBBB', 'CREW-100'],
+      appliedCouponCodes: ['sdgc-60-aaaabbbb', 'CREW-100', 'SAVE10'],
     });
     await recordOrderReversedTraceability(canceledFlight, NOW);
-    // Repeat webhook must be strictly idempotent (no second PATCH!).
+    const idSavesAfterFirst = (id: string) =>
+      wix.callsFor('/wix-data/v2/items/save').filter((c) => (c.body as { dataItem?: { id?: string } })?.dataItem?.id === id).length;
+    expect([idSavesAfterFirst('giftcert_buy_1'), idSavesAfterFirst('lv_1'), idSavesAfterFirst('promo_1')]).toEqual([1, 1, 1]);
+    // Repeat webhook must be strictly idempotent (no second PATCH or redundant PROMO_COUPON/LV/GC save!).
     await recordOrderReversedTraceability(canceledFlight, NOW);
 
-    expect(patchPaths).toEqual([
-      '/stores/v2/coupons/c-lv',
-      '/stores/v2/coupons/c-gc',
-    ]);
+    expect(queriedCertCodes).toEqual(['SDGC-60-AAAABBBB']);
+    expect(patchPaths).toEqual(['/stores/v2/coupons/c-lv', '/stores/v2/coupons/c-promo', '/stores/v2/coupons/c-gc']);
+    expect([idSavesAfterFirst('giftcert_buy_1'), idSavesAfterFirst('lv_1'), idSavesAfterFirst('promo_1')]).toEqual([1, 1, 1]);
     expect(wix.cmsStore.find((r) => r.id === 'giftcert_buy_1')?.data).toMatchObject({ status: 'ISSUED', orderId: 'ord-buy-gc' });
     expect(String(wix.cmsStore.find((r) => r.id === 'giftcert_buy_1')?.data.notes)).toContain('restoredForOrder:ord-flight-1');
     expect(wix.cmsStore.find((r) => r.id === 'lv_1')?.data.status).toBe('ISSUED');
+    expect(wix.cmsStore.find((r) => r.id === 'promo_1')?.data.status).toBe('REVERSED');
     expect(wix.cmsStore.find((r) => r.id === 'wm_paid')?.data.status).toBe('REVERSED');
+  });
+
+  it('keeps still-available LOYALTY_VOUCHER/WINGMAN_REFERRAL as ISSUED across duplicate webhooks and blocks resurrecting purchaseRefunded SDGC-* rows', async () => {
+    const patchPaths: string[] = [];
+    const wix = createWixMockRouter({
+      oauthToken: 'tok',
+      contactExtendedFields: [],
+      inMemoryCms: [
+        { id: 'gc_refunded', data: { code: 'SDGC-60-REFUNDED', instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED', orderId: 'ord-buy-ref', notes: 'couponId:c-ref;redeemedOrder:ord-flight-2' } },
+        { id: 'lv_live', data: { code: 'CREW-LIVE', instrumentKind: 'LOYALTY_VOUCHER', status: 'REDEEMED', orderId: 'ord-flight-2', notes: '' } },
+        { id: 'wm_live', data: { code: 'WINGMAN-LIVE', instrumentKind: 'WINGMAN_REFERRAL', status: 'REDEEMED', orderId: 'ord-flight-2', notes: '' } },
+      ],
+      fallback: (ctx) => {
+        if (ctx.pathname.endsWith('/stores/v2/coupons/query')) {
+          const body = ctx.body as { query?: { filter?: string } };
+          const code = (JSON.parse(body.query?.filter ?? '{}') as { 'specification.code'?: { $eq?: string } })['specification.code']?.$eq;
+          if (code === 'CREW-LIVE' || code === 'WINGMAN-LIVE') {
+            return jsonResponse({ coupons: [{ id: `c-${code}`, numberOfUsages: 1, specification: { code, active: true, usageLimit: 2 } }] });
+          }
+          return jsonResponse({ coupons: [{ id: 'c-ref', numberOfUsages: 1, specification: { code, active: true, usageLimit: 1 } }] });
+        }
+        if (ctx.method === 'PATCH' && ctx.pathname.includes('/stores/v2/coupons/')) {
+          patchPaths.push(ctx.pathname);
+          return jsonResponse({});
+        }
+        return jsonResponse({ error: 'unexpected' }, 404);
+      },
+    });
+
+    // Refunding the Gift Certificate purchase order stamps purchaseRefunded:1 without disabling the already-redeemed coupon
+    expect(await revokeGiftCertificateOrderReversed(makeOrderEvent({ eventType: 'order_refunded', orderId: 'ord-buy-ref' }), NOW)).toBe(0);
+    expect(patchPaths).toEqual([]);
+    expect(wix.cmsStore.find((r) => r.id === 'gc_refunded')?.data.status).toBe('REDEEMED');
+    expect(String(wix.cmsStore.find((r) => r.id === 'gc_refunded')?.data.notes)).toContain('purchaseRefunded:1');
+
+    // Canceling the flight order must refuse to restore the purchaseRefunded SDGC-* coupon,
+    // and duplicate webhooks must keep still-available LOYALTY_VOUCHER / WINGMAN_REFERRAL as ISSUED.
+    const canceledFlight = makeOrderEvent({
+      eventType: 'order_canceled',
+      orderId: 'ord-flight-2',
+      appliedCouponCodes: ['SDGC-60-REFUNDED', 'CREW-LIVE', 'WINGMAN-LIVE'],
+    });
+    await recordOrderReversedTraceability(canceledFlight, NOW);
+    await recordOrderReversedTraceability(canceledFlight, NOW);
+
+    expect(patchPaths).toEqual([]);
+    expect(wix.cmsStore.find((r) => r.id === 'gc_refunded')?.data.status).toBe('REDEEMED');
+    expect(wix.cmsStore.find((r) => r.id === 'lv_live')?.data.status).toBe('ISSUED');
+    expect(String(wix.cmsStore.find((r) => r.id === 'lv_live')?.data.notes)).toContain('restoredForOrder:ord-flight-2');
+    expect(wix.cmsStore.find((r) => r.id === 'wm_live')?.data.status).toBe('ISSUED');
+    expect(String(wix.cmsStore.find((r) => r.id === 'wm_live')?.data.notes)).toContain('restoredForOrder:ord-flight-2');
+  });
+
+  it('returns HTTP 503 on transient coupon restore failure in strict webhook mode while keeping REDEEMED for retry and non-throwing by default', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', WEBHOOK_SECRET);
+    vi.stubEnv('WIX_LOYALTY_ENABLED', 'false');
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'e03e8493-b29e-4681-9a76-30685ff52096');
+
+    const wix = createWixMockRouter({
+      oauthToken: 'tok',
+      contactExtendedFields: [],
+      inMemoryCms: [
+        { id: 'lv_503', data: { code: 'CREW-RETRY', instrumentKind: 'LOYALTY_VOUCHER', status: 'REDEEMED', orderId: 'ord-retry-503', notes: '' } },
+      ],
+      fallback: (ctx) => {
+        if (ctx.pathname.endsWith('/stores/v2/coupons/query')) return jsonResponse({ error: 'rate limited' }, 429);
+        return jsonResponse({ error: 'unexpected' }, 404);
+      },
+    });
+
+    const event = makeOrderEvent({ eventType: 'order_canceled', orderId: 'ord-retry-503', appliedCouponCodes: ['CREW-RETRY'] });
+    await expect(recordOrderReversedTraceability(event, NOW)).resolves.toBeUndefined();
+    expect(wix.cmsStore.find((r) => r.id === 'lv_503')?.data.status).toBe('REDEEMED');
+
+    await expect(recordOrderReversedTraceability(event, NOW, { strict: true })).rejects.toMatchObject({ status: 429 });
+    expect(wix.cmsStore.find((r) => r.id === 'lv_503')?.data.status).toBe('REDEEMED');
+
+    const rawBody = JSON.stringify({
+      eventType: 'ORDER_CANCELED',
+      order: { id: 'ord-retry-503', status: 'CANCELED', appliedDiscounts: [{ coupon: { code: 'CREW-RETRY' } }] },
+    });
+    const headers = await signCliOrderWebhook(rawBody, WEBHOOK_SECRET, Math.floor(Date.now() / 1_000));
+    const res = await orderReversedPost(new Request('https://simdream.co.il/api/wix/loyalty/webhooks/order-reversed', {
+      method: 'POST',
+      headers,
+      body: rawBody,
+    }));
+    expect(res.status).toBe(503);
+    expect(wix.cmsStore.find((r) => r.id === 'lv_503')?.data.status).toBe('REDEEMED');
+    expect(warnSpy).toHaveBeenCalled();
+    expect(errSpy).toHaveBeenCalled();
   });
 });
