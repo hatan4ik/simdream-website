@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.105.2](https://github.com/hatan4ik/simdream-website/compare/v1.105.1...v1.105.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **dashboard:** auto-refresh bookings on focus, remove canceled flights, and deduplicate by eventId ([#858](https://github.com/hatan4ik/simdream-website/issues/858)) ([e96fe6d](https://github.com/hatan4ik/simdream-website/commit/e96fe6d36982563d7923c16084f9ce970f1760d6))
+
 ## [1.105.1](https://github.com/hatan4ik/simdream-website/compare/v1.105.0...v1.105.1) (2026-12-23)
 
 
