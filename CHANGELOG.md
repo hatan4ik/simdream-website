@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.106.2](https://github.com/hatan4ik/simdream-website/compare/v1.106.1...v1.106.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **hours,catalog:** update weekly operating hours and 90m price to 890 ILS ([#866](https://github.com/hatan4ik/simdream-website/issues/866)) ([4a4aa75](https://github.com/hatan4ik/simdream-website/commit/4a4aa7534a20ce4f4d35c0316e7f0afd2c7178e4))
+
 ## [1.106.1](https://github.com/hatan4ik/simdream-website/compare/v1.106.0...v1.106.1) (2026-12-23)
 
 
