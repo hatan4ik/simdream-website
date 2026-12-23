@@ -4,7 +4,7 @@ import { validityOf, type VoucherOrder } from './pages/forms';
 import { ilsPattern } from '../support/booking-harness';
 import { expect, recordRequests, test } from './fixtures';
 
-const ORDER: VoucherOrder = {
+const ORDER: VoucherOrder & { recipientEmail: string } = {
   recipientName: 'Aviad Journey',
   recipientEmail: 'aviad.journey@example.com',
   senderName: 'Danielle Journey',
@@ -51,22 +51,24 @@ test.describe('gift vouchers', () => {
     await expect(vouchers.submit()).toHaveText(ilsPattern(690));
 
     await vouchers.fill({ ...ORDER, recipientEmail: '' }, { acceptConsent: false });
+    await page.getByTestId('gift-delivery-print').click();
     await vouchers.submit().click();
-    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.gift.error })).toBeVisible();
     await expect(vouchers.consentCheckbox()).toBeFocused();
     expect(checkoutRequests).toHaveLength(0);
 
     await vouchers.consentCheckbox().check();
-    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.gift.error })).toHaveCount(0);
 
-    // Optional recipient email omitted (E2E-2): reaches the payment gate cleanly without validation error.
+    // Sender-only mode hides recipient email and reaches the payment gate cleanly without validation error.
     const withoutEmailResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await vouchers.submit().click();
     expect((await withoutEmailResponse).status()).toBe(503);
     await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE })).toBeVisible();
     await expect(page.getByText('Invalid request.')).toHaveCount(0);
 
-    // Add recipient email and re-submit: full payload + consent stamps are preserved.
+    // Switch back to direct mode, add recipient email and re-submit: full payload + consent stamps are preserved.
+    await page.getByTestId('gift-delivery-direct').click();
     await vouchers.recipientEmail().fill(ORDER.recipientEmail);
     const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await vouchers.submit().click();

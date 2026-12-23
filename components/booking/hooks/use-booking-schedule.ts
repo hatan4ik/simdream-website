@@ -7,6 +7,7 @@ import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { clampToBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
+import { CBT_THERAPIST_ADDON_ID } from '@/lib/scheduler/mission-calculator';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { useClientValue } from '@/lib/ui/use-client-value';
 import { useServerIsraelToday } from '../ServerIsraelToday';
@@ -86,7 +87,11 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
   );
   const queryPackageId = wixTarget.packageId;
   const queryAddonIdsKey = wixTarget.addonIds
-    .filter((id) => (FLIGHT_ADDONS.find((addon) => addon.id === id)?.durationMinutes ?? 0) > 0)
+    .filter(
+      (id) =>
+        id === CBT_THERAPIST_ADDON_ID ||
+        (FLIGHT_ADDONS.find((addon) => addon.id === id)?.durationMinutes ?? 0) > 0
+    )
     .join(',');
 
   const [loadedGrid, setLoadedGrid] = useState<{ date: string; duration: number; slots: FlightSlot[] }>({

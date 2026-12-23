@@ -186,11 +186,11 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       },
     });
 
-    // Custom amount + omitted recipientEmail falls back to senderEmail (print mode)
+    // Custom amount + explicit sender-only (`print`) delivery routes confirmation to senderEmail
     vi.restoreAllMocks();
     resetWixGiftCardProductsCacheForTests();
     const { wixPostSpy: customPost, fetchWithAuthMock: customPatch, mockClient: customClient } = mockGiftCardClient('cart-custom-400');
-    expect(await createWixGiftCardCheckout({ ...BASE_GC, amountIls: 400, giftCardDesignId: undefined, recipientEmail: '', senderPhone: '054-123-4567' })).toMatchObject({ variantId: null, amountIls: 400 });
+    expect(await createWixGiftCardCheckout({ ...BASE_GC, amountIls: 400, giftCardDesignId: undefined, deliveryMethod: 'print', recipientEmail: '', senderPhone: '054-123-4567' })).toMatchObject({ variantId: null, amountIls: 400 });
     expect(customPost).toHaveBeenCalledWith(
       'https://www.wixapis.com/ecom/v2/carts',
       {
@@ -266,12 +266,18 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       [{ consent: { ...validConsentBody('en'), legalVersion: '2025-01-01', consentVersion: '2025-01-01.1' } }, 400, { fields: { 'consent.legalVersion': expect.any(String), 'consent.consentVersion': expect.any(String) } }],
       [{ senderPhone: '123456' }, 400, { code: 'invalid_phone' }],
       [{ amountIls: 500, packageId: 'pkg-does-not-exist' }, 400, {}],
+      [{ deliveryMethod: 'direct', recipientEmail: '' }, 400, { fields: { recipientEmail: expect.any(String) } }],
+      [{ deliveryMethod: 'direct', recipientEmail: 'not-an-email' }, 400, { fields: { recipientEmail: expect.any(String) } }],
     ] as const) {
       const res = await checkoutPost(voucherReq(overrides));
       expect(res.status).toBe(expectedStatus);
       expect(res.headers.get('cache-control')).toBe('private, no-store');
       await expect(res.json()).resolves.toMatchObject(expectedMatch);
     }
+    await expect(createWixGiftCardCheckout({ ...BASE_GC, deliveryMethod: 'direct', recipientEmail: '' })).rejects.toMatchObject({ status: 400, code: 'invalid_recipient_email' });
+    await expect(createWixGiftCardCheckout({ ...BASE_GC, deliveryMethod: 'direct', recipientEmail: 'bad' })).rejects.toMatchObject({ status: 400, code: 'invalid_recipient_email' });
+    await expect(createWixGiftCardCheckout({ ...BASE_GC, recipientEmail: '' })).rejects.toMatchObject({ status: 400, code: 'invalid_recipient_email' });
+    await expect(createWixGiftCardCheckout({ ...BASE_GC, packageId: 'pkg-captain-60', amountIls: 690, deliveryMethod: 'direct', recipientEmail: '' })).rejects.toMatchObject({ status: 400, code: 'invalid_recipient_email' });
     await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 300, senderPhone: '12345' })).rejects.toMatchObject({ status: 400, code: 'invalid_phone' });
     await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 690, packageId: 'pkg-not-a-gift-certificate' })).rejects.toBeInstanceOf(CheckoutError);
     const bookingRefused = await checkoutPost(new Request('http://localhost:3000/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'booking' }) }));

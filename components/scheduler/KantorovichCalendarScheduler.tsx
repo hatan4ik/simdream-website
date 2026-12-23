@@ -11,7 +11,12 @@ import { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
-import { type DurationAvailability } from '@/lib/scheduler/availability-view-model';
+import {
+  isPromo45IneligibleDate,
+  nextPromo45DateRecovery,
+  type DurationAvailability,
+} from '@/lib/scheduler/availability-view-model';
+import { getPromo45IneligibleCopy } from '@/lib/scheduler/promo-45-copy';
 
 interface KantorovichCalendarSchedulerProps {
   selectedDate: string;
@@ -101,6 +106,20 @@ export function KantorovichCalendarScheduler({
     addons,
   });
 
+  const promo45Copy = getPromo45IneligibleCopy(language);
+  const promoIneligible = isPromo45IneligibleDate(selectedPackage.id, selectedDate)
+    ? (() => {
+        const target = nextPromo45DateRecovery(selectedDate, calendarTodayYmd);
+        return {
+          title: promo45Copy.ineligibleTitle,
+          hint: promo45Copy.ineligibleHint,
+          jumpLabel: promo45Copy.jumpToNextPromoDay(formatCalendarDate(target.date, language)),
+          targetDate: target.date,
+          beyondHorizon: target.beyondHorizon,
+        };
+      })()
+    : undefined;
+
   return (
     <div className="space-y-6 select-none" style={{ touchAction: 'manipulation' }}>
       {/* SECTION 1: MOBILE-OPTIMIZED CALENDAR PICKER */}
@@ -133,6 +152,7 @@ export function KantorovichCalendarScheduler({
       <PackageSelectorStrip
         options={durationOptions}
         selectedPackage={selectedPackage}
+        selectedDate={selectedDate}
         onSelectPackage={onSelectPackage}
         onOpenBlueprint={setBlueprintModalPackage}
         language={language}
@@ -143,7 +163,11 @@ export function KantorovichCalendarScheduler({
       />
 
       {/* SECTION 3: CLEAN DEPARTURE TIME SLOTS */}
-      <div ref={slotsSectionRef} className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-5 shadow-lg">
+      <div
+        id="booking-departure-slots"
+        ref={slotsSectionRef}
+        className="scroll-mt-28 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-5 shadow-lg"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-semibold text-white">
@@ -172,6 +196,7 @@ export function KantorovichCalendarScheduler({
           effectiveSlotPriceIls={effectiveSlotPriceIls}
           recommendedLabel={copy.recommended}
           noSlotsTitle={copy.noSlotsForDuration}
+          promoIneligible={promoIneligible}
           checkNextDayLabel={copy.checkNextDay}
           nextDay={nextDay}
           onSelectDate={handleSelectDate}

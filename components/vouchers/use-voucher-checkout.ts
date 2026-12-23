@@ -22,6 +22,11 @@ import {
   giftCardDesignForAmount,
   type GiftCardDesignId,
 } from '@/lib/catalog/gift-card-designs';
+import {
+  VOUCHER_DELIVERY_COPY,
+  validateVoucherRecipientEmail,
+  type VoucherRecipientEmailError,
+} from './voucher-delivery-copy';
 
 export type GiftFormatMode = 'certificate' | 'card';
 
@@ -80,7 +85,7 @@ export function useVoucherCheckout() {
   const [selectedCertificateAmount, setSelectedCertificateAmount] = useState<number>(
     DEFAULT_GIFT_CERTIFICATE_AMOUNT
   );
-  const [deliveryMethod, setDeliveryMethod] = useState<'direct' | 'print'>('direct');
+  const [deliveryMethod, setDeliveryMethodState] = useState<'direct' | 'print'>('direct');
   const [certificateDesignId, setCertificateDesignId] = useState<GiftCardDesignId>(
     DEFAULT_CERTIFICATE_DESIGN_ID
   );
@@ -89,7 +94,34 @@ export function useVoucherCheckout() {
 
   // Real names are the buyer's to type; the preview shows a labelled sample until they do (never a pre-filled value).
   const [recipientName, setRecipientName] = useState('');
-  const [recipientEmail, setRecipientEmail] = useState('');
+  const [recipientEmail, setRecipientEmailState] = useState('');
+  const [recipientEmailError, setRecipientEmailError] = useState<VoucherRecipientEmailError>(null);
+  const [recipientEmailTouched, setRecipientEmailTouched] = useState(false);
+
+  const setDeliveryMethod = (method: 'direct' | 'print') => {
+    setDeliveryMethodState(method);
+    if (method === 'print') {
+      // Clear stale/malformed recipient email when switching to sender-only mode.
+      setRecipientEmailState('');
+      setRecipientEmailError(null);
+      setRecipientEmailTouched(false);
+      setCheckoutError(null);
+    }
+  };
+
+  const setRecipientEmail = (value: string) => {
+    setRecipientEmailState(value);
+    if (recipientEmailTouched || recipientEmailError) {
+      setRecipientEmailError(validateVoucherRecipientEmail(deliveryMethod, value));
+    }
+  };
+
+  const handleRecipientEmailBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    syncAriaInvalid(event);
+    if (deliveryMethod !== 'direct') return;
+    setRecipientEmailTouched(true);
+    setRecipientEmailError(validateVoucherRecipientEmail('direct', event.currentTarget.value));
+  };
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [senderPhone, setSenderPhone] = useState('');
@@ -106,7 +138,7 @@ export function useVoucherCheckout() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [returnBanner, setReturnBanner] = useState<'processing' | 'cancelled' | null>(null);
 
-  const rawConsent = useBookingConsent();
+  const rawConsent = useBookingConsent('gift');
   const consent = useMemo(
     () => ({
       ...rawConsent,
@@ -191,6 +223,22 @@ export function useVoucherCheckout() {
     e.preventDefault();
     if (inFlightRef.current) return;
 
+    const emailValidation = validateVoucherRecipientEmail(deliveryMethod, recipientEmail);
+    if (emailValidation) {
+      setRecipientEmailTouched(true);
+      setRecipientEmailError(emailValidation);
+      const deliveryCopy = VOUCHER_DELIVERY_COPY[language] ?? VOUCHER_DELIVERY_COPY.en;
+      setCheckoutError(
+        emailValidation === 'required'
+          ? deliveryCopy.recipientEmailRequiredError
+          : deliveryCopy.recipientEmailInvalidError
+      );
+      if (typeof document !== 'undefined') {
+        document.getElementById('voucher-recipient-email')?.focus();
+      }
+      return;
+    }
+
     const consentError = consent.validate(true);
     if (consentError) {
       setCheckoutError(consentError);
@@ -204,9 +252,10 @@ export function useVoucherCheckout() {
     try {
       const payload: Record<string, unknown> = {
         kind: 'voucher',
+        deliveryMethod,
         amountIls: activeAmount,
         recipientName,
-        recipientEmail: deliveryMethod === 'print' ? '' : recipientEmail,
+        recipientEmail: deliveryMethod === 'print' ? '' : recipientEmail.trim(),
         senderName,
         senderEmail,
         senderPhone,
@@ -288,6 +337,8 @@ export function useVoucherCheckout() {
     setRecipientName,
     recipientEmail,
     setRecipientEmail,
+    recipientEmailError,
+    handleRecipientEmailBlur,
     senderName,
     setSenderName,
     senderEmail,

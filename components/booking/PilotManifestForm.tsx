@@ -1,8 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { Info } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { PilotDetails } from './hooks';
+import { MINOR_GUIDANCE_COPY } from './minor-guidance-copy';
 import {
   FIELD_CONTROL,
   FIELD_LABEL,
@@ -47,8 +49,19 @@ export function PilotManifestForm({
   extraFields,
   afterExtraFields,
 }: PilotManifestFormProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { pilotName, setPilotName, pilotEmail, setPilotEmail, pilotPhone, setPilotPhone, notes, setNotes } = pilot;
+  const minorGuidance = MINOR_GUIDANCE_COPY[language] ?? MINOR_GUIDANCE_COPY.en;
+
+  const preContactNotice = !isWixSubscriptionRedemption ? (
+    <p
+      data-testid="booking-pre-contact-age-notice"
+      className="flex items-start gap-2 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-xs leading-relaxed text-slate-300"
+    >
+      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" aria-hidden="true" />
+      <span>{minorGuidance.preContactNotice}</span>
+    </p>
+  ) : null;
 
   const labelCls = compact ? STOREFRONT_FIELD_LABEL : FIELD_LABEL;
   const inputCls = compact ? COMPACT_INPUT_CLS : FIELD_CONTROL;
@@ -142,6 +155,7 @@ export function PilotManifestForm({
     return (
       <fieldset className="space-y-3 pt-3 border-t border-slate-800">
         {legend && <legend className="text-xs text-sky-400 font-semibold mb-1">{legend}</legend>}
+        {preContactNotice}
         {nameField}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
           {emailField}
@@ -160,6 +174,8 @@ export function PilotManifestForm({
         <h1 tabIndex={-1} className="text-2xl font-bold text-white focus:outline-none">{t.booking.step4Title}</h1>
         <p className="text-xs text-slate-400">{t.booking.step4Subtitle}</p>
       </div>
+
+      {preContactNotice}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {nameField}

@@ -1,6 +1,7 @@
 import type { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
 import { addDaysToYmd } from '@/lib/utils';
 import { isBeyondBookingHorizon } from './booking-horizon';
+import { is45MinutePromoDay } from './kantorovich-engine';
 import { packageFromPriceIls } from './mission-calculator';
 import { resolveMissionUpgradePromo } from './mission-upgrade-promo';
 
@@ -170,4 +171,25 @@ export function zeroSlotAlternatives(options: readonly PackageOption[]): Package
 export function nextDayRecovery(selectedDate: string, calendarTodayYmd: string): { date: string; beyondHorizon: boolean } {
   const date = addDaysToYmd(selectedDate, 1);
   return { date, beyondHorizon: isBeyondBookingHorizon(date, calendarTodayYmd) };
+}
+
+/** True when `pkg-promo-45` (Sun–Tue 10:00–18:00 only) is viewed on an ineligible Wed–Sat date. */
+export function isPromo45IneligibleDate(packageId: string, selectedDate: string): boolean {
+  return packageId === 'pkg-promo-45' && Boolean(selectedDate) && !is45MinutePromoDay(selectedDate);
+}
+
+/**
+ * Finds the next eligible Sun–Tue date for `pkg-promo-45` after `selectedDate` (up to 7 days),
+ * honoring the one-year booking horizon.
+ */
+export function nextPromo45DateRecovery(
+  selectedDate: string,
+  calendarTodayYmd: string
+): { date: string; beyondHorizon: boolean } {
+  let candidate = selectedDate;
+  for (let offset = 1; offset <= 7; offset += 1) {
+    candidate = addDaysToYmd(selectedDate, offset);
+    if (is45MinutePromoDay(candidate)) break;
+  }
+  return { date: candidate, beyondHorizon: isBeyondBookingHorizon(candidate, calendarTodayYmd) };
 }

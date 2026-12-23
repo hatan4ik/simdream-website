@@ -61,7 +61,7 @@ export async function showZeroSlotState(page: Page): Promise<void> {
   await page.locator('[data-booking-package-card="45"]').click();
   const saturdayButton = await ensureStorefrontDateVisible(page, nextIsraelWeekday(6));
   await saturdayButton.click();
-  await expect(zeroSlotHeading(page)).toBeVisible();
+  await expect(zeroSlotHeading(page).or(page.locator('[data-promo-ineligible="true"]'))).toBeVisible();
 }
 
 export async function openWizardStep(page: Page, step: 1 | 2 | 3, opts: { skipGoto?: boolean } = {}): Promise<void> {

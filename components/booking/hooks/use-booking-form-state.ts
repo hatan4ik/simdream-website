@@ -120,22 +120,23 @@ export type PilotDetails = ReturnType<typeof usePilotDetails>;
  * tries to submit; a failed `validate()` shows it, moves focus to the checkbox and returns the
  * localized message for the page's live region.
  */
-export function useBookingConsent() {
+export function useBookingConsent(variant: 'booking' | 'gift' = 'booking') {
   const baseId = useId();
   const id = `${baseId}-consent-rules`;
   const [checked, setChecked] = useState(false);
   const checkedRef = useRef(false);
   const [showError, setShowError] = useState(false);
   const copy = useNamespaceCopy('legal-consent', 'he', CONSENT_COPY_HE);
+  const errorMessage = variant === 'gift' ? copy.gift.error : copy.rules.error;
 
-  const error = showError && !checked ? copy.rules.error : '';
+  const error = showError && !checked ? errorMessage : '';
 
   /** Returns the localized error message if confirmation is missing, or null when accepted. */
   const validate = (moveFocus: boolean): string | null => {
     if (checkedRef.current) return null;
     setShowError(true);
     if (moveFocus && typeof document !== 'undefined') document.getElementById(id)?.focus();
-    return copy.rules.error;
+    return errorMessage;
   };
 
   const setRules = useCallback((nextChecked: boolean) => {

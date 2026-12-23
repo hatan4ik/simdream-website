@@ -15,4 +15,4 @@
  */
 export const LEGAL_DOCUMENT_VERSION = '2026-12-22.1';
 
-export const CONSENT_VERSION = '2026-12-22.1';
+export const CONSENT_VERSION = '2026-12-22.2';

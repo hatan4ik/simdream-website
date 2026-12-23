@@ -49,9 +49,10 @@ export type VoucherCheckoutConsent = z.infer<typeof voucherConsentSchema>;
 
 export const voucherCheckoutSchema = z.object({
   kind: z.literal('voucher'),
+  deliveryMethod: z.enum(['direct', 'print']).optional(),
   amountIls: money.min(MIN_GIFT_VOUCHER_AMOUNT_ILS),
   recipientName: safeText(120),
-  // Optional: left blank, the voucher is emailed to the buyer to print and present.
+  // Required when deliveryMethod is 'direct'; blank in sender-only ('print') mode.
   recipientEmail: z.preprocess(
     (value) => (typeof value === 'string' ? value.trim() : value),
     z.union([z.literal(''), z.email().max(254)]).optional()
@@ -72,7 +73,13 @@ export const voucherCheckoutSchema = z.object({
   // A named certificate takes its price from the catalogue; a Gift Card must be one of the preset balances.
   path: ['amountIls'],
   message: 'Choose one of the Gift Card balances.',
-});
+}).refine(
+  (command) => command.deliveryMethod !== 'direct' || Boolean(command.recipientEmail?.trim()),
+  {
+    path: ['recipientEmail'],
+    message: 'Enter a valid recipient email for direct delivery.',
+  }
+);
 
 export const workshopInquirySchema = z.object({
   companyName: safeText(160),

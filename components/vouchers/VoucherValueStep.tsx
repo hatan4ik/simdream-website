@@ -140,7 +140,7 @@ export function VoucherValueStep({
                 aria-pressed={isSelected}
                 className="flex-1 w-full p-4 text-start flex flex-col justify-between gap-2.5 rounded-xl cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
-                <span className="block space-y-1.5 pe-10">
+                <span className="block space-y-1.5 pe-12 sm:pe-10">
                   <span className="flex flex-wrap items-baseline gap-2">
                     <span className="text-xl font-bold text-white tabular-nums" dir="ltr">
                       {formatCurrency(tier.amount)}
@@ -168,7 +168,7 @@ export function VoucherValueStep({
                 data-package-info={tier.packageId}
                 onClick={() => onOpenTierInfo(tier.pkg)}
                 aria-label={`${whatIncludedLabel}: ${tier.pkg.title}`}
-                className={`absolute top-2.5 end-2.5 z-10 inline-flex size-9 items-center justify-center rounded-lg border transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                className={`absolute top-2.5 end-2.5 z-10 inline-flex size-11 sm:size-9 items-center justify-center rounded-lg border transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   isSelected
                     ? 'border-sky-400/40 bg-slate-950/70 text-sky-200 hover:border-sky-300 hover:text-white'
                     : 'border-slate-700 bg-slate-900/80 text-sky-300 hover:border-sky-400/60 hover:text-white'

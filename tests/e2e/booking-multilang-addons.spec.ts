@@ -171,7 +171,11 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       await waitUntilInteractive(nameInputs.first());
       await nameInputs.nth(0).fill('Aviad Tester');
       await nameInputs.nth(1).fill('Nat Nat');
-      await page.locator('input[type="email"]:visible').last().fill(`nat.${lang}.voucher@example.com`);
+      const emailInputs = page.locator('input[type="email"]:visible');
+      if ((await emailInputs.count()) > 1) {
+        await emailInputs.first().fill(`recipient.${lang}.voucher@example.com`);
+      }
+      await emailInputs.last().fill(`nat.${lang}.voucher@example.com`);
       await page.locator('input[type="tel"]:visible').first().fill('+972547773074');
 
       const boxes = page.locator('[data-consent-agreement] input[type="checkbox"]:visible');

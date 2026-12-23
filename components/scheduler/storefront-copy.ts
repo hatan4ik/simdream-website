@@ -118,7 +118,7 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     chooseTrainingDuration: 'Choose Training Duration ↓', reviewFlightDetails: 'Review Flight Details ↓',
     basePackagePrice: 'Base package price', selectPackageTitle: 'Choose your flight package and duration',
     edition: 'Selected duration', minutes: (minutes) => `${minutes} min`,
-    noSlotsToday: 'No times open today', slotsOpenToday: formatEnOpenSlots,
+    noSlotsToday: 'No times on this date', slotsOpenToday: formatEnOpenSlots,
     selected: 'Selected', select: 'Choose',
   },
   he: {
@@ -140,7 +140,7 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     chooseTrainingDuration: 'בחירת משך אימון ↓', reviewFlightDetails: 'לפרטי הטיסה ↓',
     basePackagePrice: 'מחיר החבילה הבסיסית', selectPackageTitle: 'בחירת חבילת הטיסה ומשך הטיסה',
     edition: 'משך שנבחר', minutes: (minutes) => `${minutes} דק׳`,
-    noSlotsToday: 'אין משבצות פנויות היום', slotsOpenToday: formatHeOpenSlots,
+    noSlotsToday: 'אין זמינות בתאריך זה', slotsOpenToday: formatHeOpenSlots,
     selected: 'נבחרה', select: 'לבחירה',
   },
   ru: {
@@ -162,7 +162,7 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     chooseTrainingDuration: 'Выбрать блок подготовки ↓', reviewFlightDetails: 'Детали полёта ↓',
     basePackagePrice: 'Стоимость программы', selectPackageTitle: 'Выберите программу и длительность полёта',
     edition: 'Выбранная длительность', minutes: (minutes) => `${minutes} мин`,
-    noSlotsToday: 'Сегодня нет свободного времени', slotsOpenToday: formatRuOpenSlots,
+    noSlotsToday: 'На эту дату нет окон', slotsOpenToday: formatRuOpenSlots,
     selected: 'Выбрано', select: 'Выбрать',
   },
   fr: {
@@ -184,7 +184,7 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     chooseTrainingDuration: 'Choisir la durée de préparation ↓', reviewFlightDetails: 'Voir les détails du vol ↓',
     basePackagePrice: 'Prix de la formule de base', selectPackageTitle: 'Choisir votre formule et sa durée',
     edition: 'Durée sélectionnée', minutes: (minutes) => `${minutes} min`,
-    noSlotsToday: 'Aucun créneau libre aujourd’hui', slotsOpenToday: formatFrOpenSlots,
+    noSlotsToday: 'Aucun créneau à cette date', slotsOpenToday: formatFrOpenSlots,
     selected: 'Sélectionné', select: 'Choisir',
   },
   ar: {
@@ -206,7 +206,7 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     chooseTrainingDuration: 'اختيار مدة التدريب ↓', reviewFlightDetails: 'مراجعة تفاصيل الرحلة ↓',
     basePackagePrice: 'سعر الباقة الأساسية', selectPackageTitle: 'اختر باقة الرحلة ومدتها',
     edition: 'المدة المختارة', minutes: (minutes) => `${minutes} دقيقة`,
-    noSlotsToday: 'لا توجد مواعيد متاحة اليوم', slotsOpenToday: formatArOpenSlots,
+    noSlotsToday: 'لا مواعيد في هذا التاريخ', slotsOpenToday: formatArOpenSlots,
     selected: 'تم الاختيار', select: 'اختيار',
   },
   es: {
@@ -228,7 +228,7 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     chooseTrainingDuration: 'Elegir duración del entrenamiento ↓', reviewFlightDetails: 'Revisar detalles del vuelo ↓',
     basePackagePrice: 'Precio del paquete base', selectPackageTitle: 'Elige tu paquete de vuelo y duración',
     edition: 'Duración seleccionada', minutes: (minutes) => `${minutes} min`,
-    noSlotsToday: 'Sin horarios disponibles hoy', slotsOpenToday: formatEsOpenSlots,
+    noSlotsToday: 'Sin horarios en esta fecha', slotsOpenToday: formatEsOpenSlots,
     selected: 'Seleccionado', select: 'Elegir',
   },
   de: {
@@ -250,7 +250,7 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     chooseTrainingDuration: 'Trainingsdauer wählen ↓', reviewFlightDetails: 'Flugdetails prüfen ↓',
     basePackagePrice: 'Basis-Paketpreis', selectPackageTitle: 'Flugpaket und Dauer wählen',
     edition: 'Gewählte Dauer', minutes: (minutes) => `${minutes} Min.`,
-    noSlotsToday: 'Heute keine freien Slots', slotsOpenToday: formatDeOpenSlots,
+    noSlotsToday: 'Keine Slots an diesem Tag', slotsOpenToday: formatDeOpenSlots,
     selected: 'Ausgewählt', select: 'Wählen',
   },
 };

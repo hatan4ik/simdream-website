@@ -7,6 +7,8 @@ import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import type { SimulatorPackage } from '@/types';
 import type { Language } from '@/lib/i18n/languages';
 import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-scheduler-copy';
+import { isPromo45IneligibleDate } from '@/lib/scheduler/availability-view-model';
+import { getPromo45IneligibleCopy } from '@/lib/scheduler/promo-45-copy';
 import type { SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency } from '@/lib/utils';
 import { MissionLockedBanner, PackageFlagPill, type MissionLockedSummary } from './MissionLockedBanner';
@@ -24,6 +26,7 @@ interface PackageOptionItem {
 interface PackageSelectorStripProps {
   options: PackageOptionItem[];
   selectedPackage: SimulatorPackage;
+  selectedDate?: string;
   onSelectPackage: (pkg: SimulatorPackage) => void;
   onOpenBlueprint: (pkg: SimulatorPackage) => void;
   language: Language;
@@ -42,6 +45,7 @@ interface PackageSelectorStripProps {
 export function PackageSelectorStrip({
   options,
   selectedPackage,
+  selectedDate = '',
   onSelectPackage,
   onOpenBlueprint,
   language,
@@ -52,6 +56,7 @@ export function PackageSelectorStrip({
 }: PackageSelectorStripProps) {
   const [showAllLengths, setShowAllLengths] = useState(false);
   const { getPackageIdentity, getPackageFormulaBadge } = useBookingSchedulerCopyForLanguage(language);
+  const promo45Copy = getPromo45IneligibleCopy(language);
   const heading = selectedPackage.category === 'training' ? copy.selectProBlock : copy.selectMission;
   const formulaBadge = getPackageFormulaBadge(selectedPackage.durationMinutes, selectedPackage.category);
 
@@ -122,7 +127,7 @@ export function PackageSelectorStrip({
                   isSelected ? 'pb-2 sm:pb-3' : ''
                 }`}
               >
-                <div className="space-y-1 w-full pe-11">
+                <div className="space-y-1 w-full pe-12 sm:pe-11">
                   {identity.flag && <PackageFlagPill flag={identity.flag} isBestValue={isBestValue} />}
                   <div className="text-sm font-semibold text-white leading-snug">{identity.name}</div>
                   {identity.hook && (
@@ -133,7 +138,9 @@ export function PackageSelectorStrip({
                 <div className="pt-2 border-t border-slate-800/80 w-full flex items-center justify-between gap-2">
                   {isSoldOut ? (
                     <span className="text-xs text-amber-400 font-semibold">
-                      {copy.zeroSlotsToday}
+                      {isPromo45IneligibleDate(pkg.id, selectedDate)
+                        ? promo45Copy.ineligibleBadge
+                        : copy.zeroSlotsToday}
                     </span>
                   ) : (
                     <bdi dir="ltr" className="text-xs font-mono text-slate-300 tabular-nums">
@@ -156,7 +163,7 @@ export function PackageSelectorStrip({
                 data-package-info={pkg.id}
                 onClick={() => onOpenBlueprint(pkg)}
                 aria-label={`${whatIncludedBtn}: ${identity.name}`}
-                className={`absolute top-1.5 end-1.5 z-10 inline-flex size-10 sm:size-9 items-center justify-center rounded-lg border transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                className={`absolute top-1.5 end-1.5 z-10 inline-flex size-11 sm:size-9 items-center justify-center rounded-lg border transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   isSelected
                     ? 'border-sky-400/40 bg-slate-950/70 text-sky-200 hover:border-sky-300 hover:text-white'
                     : 'border-slate-700 bg-slate-900/80 text-sky-300 hover:border-sky-400/60 hover:text-white'

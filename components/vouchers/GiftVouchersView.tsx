@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Gift, ShieldCheck, Mail, User, CreditCard, Printer } from 'lucide-react';
+import { Gift, ShieldCheck, CreditCard } from 'lucide-react';
 import type { SimulatorPackage } from '@/types';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
+import { VoucherDeliverySection } from '@/components/vouchers/VoucherDeliverySection';
 import { VoucherSenderFields } from '@/components/vouchers/VoucherSenderFields';
-import { VoucherBalanceCheckDrawer } from '@/components/vouchers/VoucherBalanceCheckDrawer';
+import { VoucherBalanceCheckDrawer, OPEN_VOUCHER_BALANCE_EVENT } from '@/components/vouchers/VoucherBalanceCheckDrawer';
+import { VOUCHER_BALANCE_JUMP_COPY } from '@/components/vouchers/voucher-balance-jump-copy';
 import { VoucherFormatSwitcher } from '@/components/vouchers/VoucherFormatSwitcher';
 import { VoucherValueStep } from '@/components/vouchers/VoucherValueStep';
 import { VoucherLivePreview } from '@/components/vouchers/VoucherLivePreview';
@@ -55,6 +57,7 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
     t, isRTL, voucherTiers, giftMode, selectedCertificateAmount, selectedGiftCardAmount,
     deliveryMethod, setDeliveryMethod, certificateDesignId, hidePrice, setHidePrice, giftCardDesignId,
     recipientName, setRecipientName, recipientEmail, setRecipientEmail,
+    recipientEmailError, handleRecipientEmailBlur,
     senderName, setSenderName, senderEmail, setSenderEmail, senderPhone, setSenderPhone,
     personalMessage, setPersonalMessage, updateCustomerDraft,
     isSubmitting, checkoutError, returnBanner, syncAriaInvalid, activeAmount, activeTierObj,
@@ -83,6 +86,20 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
             {t.vouchers.giftTeaserDesc}
           </p>
+          <div className="mt-5 flex justify-center">
+            <button
+              type="button"
+              data-voucher-balance-jump
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent(OPEN_VOUCHER_BALANCE_EVENT));
+                }
+              }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/70 px-4 py-2 text-xs sm:text-sm font-medium text-sky-300 hover:border-sky-500/50 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer"
+            >
+              <span>{VOUCHER_BALANCE_JUMP_COPY[language] ?? VOUCHER_BALANCE_JUMP_COPY.en}</span>
+            </button>
+          </div>
         </div>
 
         {/* Post-Checkout Return Status Banner */}
@@ -146,94 +163,18 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
                 </div>
               </div>
 
-              {/* Delivery Method Cards */}
-              <div>
-                <p className="text-xs font-medium text-slate-300 mb-2">{t.vouchers.deliveryModeLabel}</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryMethod('direct')}
-                    aria-pressed={deliveryMethod === 'direct'}
-                    className={`p-3.5 rounded-xl border text-start transition-colors ${
-                      deliveryMethod === 'direct'
-                        ? 'bg-sky-500/15 border-sky-500 text-white'
-                        : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 font-bold text-xs mb-1">
-                      <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
-                      <span>{t.vouchers.deliveryDirectTitle}</span>
-                    </span>
-                    <span className="block text-xs leading-relaxed text-slate-400">{t.vouchers.deliveryDirectDesc}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryMethod('print')}
-                    aria-pressed={deliveryMethod === 'print'}
-                    className={`p-3.5 rounded-xl border text-start transition-colors ${
-                      deliveryMethod === 'print'
-                        ? 'bg-sky-500/15 border-sky-500 text-white'
-                        : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 font-bold text-xs mb-1">
-                      <Printer className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
-                      <span>{t.vouchers.deliveryPrintTitle}</span>
-                    </span>
-                    <span className="block text-xs leading-relaxed text-slate-400">{t.vouchers.deliveryPrintDesc}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="voucher-recipient-name" className="block text-xs font-medium text-slate-300 mb-1.5">
-                    {t.vouchers.recipientNameLabel}
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                    <input
-                      id="voucher-recipient-name"
-                      name="recipientName"
-                      data-testid="gift-recipient-name"
-                      type="text"
-                      required
-                      autoComplete="section-recipient name"
-                      value={recipientName}
-                      onChange={(e) => setRecipientName(e.target.value)}
-                      onBlur={syncAriaInvalid}
-                      placeholder={t.vouchers.recipientNamePlaceholder}
-                      className="w-full max-sm:min-h-11 ps-10 pe-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="voucher-recipient-email" className="block text-xs font-medium text-slate-300 mb-1.5">
-                    {t.vouchers.recipientEmailLabel}
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                    <input
-                      id="voucher-recipient-email"
-                      name="recipientEmail"
-                      data-testid="gift-recipient-email"
-                      type="email"
-                      autoComplete="section-recipient email"
-                      autoCorrect="off"
-                      autoCapitalize="off"
-                      spellCheck={false}
-                      value={recipientEmail}
-                      onChange={(e) => setRecipientEmail(e.target.value)}
-                      onBlur={syncAriaInvalid}
-                      placeholder={t.vouchers.recipientEmailPlaceholder}
-                      className="w-full max-sm:min-h-11 ps-10 pe-4 rtl:pe-10 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 text-start"
-                      dir="ltr"
-                    />
-                  </div>
-                  <p className="text-xs leading-relaxed text-slate-400 mt-1">{t.vouchers.recipientEmailHint}</p>
-                </div>
-              </div>
+              <VoucherDeliverySection
+                deliveryMethod={deliveryMethod}
+                onSelectDeliveryMethod={setDeliveryMethod}
+                recipientName={recipientName}
+                onRecipientNameChange={setRecipientName}
+                recipientEmail={recipientEmail}
+                onRecipientEmailChange={setRecipientEmail}
+                recipientEmailError={recipientEmailError}
+                onRecipientEmailBlur={handleRecipientEmailBlur}
+                senderEmail={senderEmail}
+                onFieldBlur={syncAriaInvalid}
+              />
 
               <VoucherSenderFields
                 senderName={senderName}
@@ -300,6 +241,7 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
 
             <div className={`${formBlockSpan} rounded-2xl bg-slate-900/70 border border-slate-800 p-6 sm:p-8`}>
               <ConsentBlock
+                variant="gift"
                 consent={consent}
                 initialLanguage={initialLanguage}
                 initialCopy={initialConsentCopy}

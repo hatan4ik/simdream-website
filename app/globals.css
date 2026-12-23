@@ -273,7 +273,11 @@ html[data-look="studio"] {
 html {
   overflow-x: clip;
   scroll-padding-top: var(--site-chrome-offset, 7.25rem);
-  scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px), var(--consent-banner-offset, 0px));
+  scroll-padding-bottom: calc(
+    max(1rem, env(safe-area-inset-bottom, 0px), var(--consent-banner-offset, 0px))
+    + var(--booking-sticky-bar-offset, 0px)
+    + 1rem
+  );
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }

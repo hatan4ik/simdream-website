@@ -9,7 +9,7 @@ import { RulesHeader, RulesHighlights, RulesNotice, RulesSections, RulesToc } fr
 import { LegalContactBox } from '@/components/legal/shared/LegalPagePrimitives';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { LEGAL_PATHS, RULES_EXTRA_SECTION_IDS, RULES_SECTIONS } from '@/lib/legal/anchors';
-import { CONSENT_COPY, CONSENT_LINKS, splitConsentLabel } from '@/lib/legal/consent-copy';
+import { CONSENT_COPY, CONSENT_LINKS, GIFT_CONSENT_LINKS, splitConsentLabel } from '@/lib/legal/consent-copy';
 import {
   loadPrivacyHe,
   loadRulesCoreHe,
@@ -189,6 +189,7 @@ describe('headings, anchors, page copy & checkout consent (zero media bundling)'
   it('never bundles {media} into checkout consent and splits the 3 mandatory tokens across all 7 languages', () => {
     expect(Object.keys(CONSENT_LINKS).sort()).toEqual(['privacy', 'refunds', 'rules']);
     expect(CONSENT_LINKS.refunds).toBe('/rules#changes');
+    expect(GIFT_CONSENT_LINKS.refunds).toBe('/rules#vouchers');
     for (const language of LANGUAGES) {
       const copy = CONSENT_COPY[language].rules;
       expect(copy.label, language).not.toContain('{media}');
@@ -199,6 +200,16 @@ describe('headings, anchors, page copy & checkout consent (zero media bundling)'
       expect(copy.summary, language).toContain('15.4');
       expect(copy.summary, language).toContain('4.21');
       expect(copy.summary, language).toContain('055-507-1307');
+
+      const gift = CONSENT_COPY[language].gift;
+      expect(gift.label, `gift.${language}`).not.toContain('{media}');
+      const giftKeys = splitConsentLabel(gift)
+        .filter((part): part is { type: 'link'; key: 'rules' | 'refunds' | 'privacy'; text: string } => part.type === 'link')
+        .map((part) => part.key);
+      expect(giftKeys, `gift.${language}`).toEqual(['rules', 'refunds', 'privacy']);
+      for (const token of ['4.2', '4.4', '6', '2', '5', '15.4', '4.21', '055-507-1307']) {
+        expect(gift.summary, `gift.${language} missing ${token}`).toContain(token);
+      }
     }
   });
 });
@@ -486,12 +497,12 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
 const LEGAL_DOCUMENT_DIGEST = '78696e75e07f4684';
-const CONSENT_DIGEST = '40cf9cabcc8cde64';
+const CONSENT_DIGEST = 'd94a7b0dcfe58f13';
 
 describe('legal versions', () => {
   it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
     expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-22.1');
-    expect(CONSENT_VERSION).toBe('2026-12-22.1');
+    expect(CONSENT_VERSION).toBe('2026-12-22.2');
     expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
     for (const language of LANGUAGES) {
       const s1 = PRIVACY[language].sections[0]?.clauses[0]?.text ?? '';
@@ -525,6 +536,6 @@ describe('legal versions', () => {
       ])
     );
     const current = digest({ copy: CONSENT_COPY, consentChapters });
-    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-22.1', digest: CONSENT_DIGEST });
+    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-22.2', digest: CONSENT_DIGEST });
   });
 });
