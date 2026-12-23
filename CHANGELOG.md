@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.106.3](https://github.com/hatan4ik/simdream-website/compare/v1.106.2...v1.106.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **audit:** wave C UI bugs, namespace loader, hours docs/blog/skills, lean & tests ([#868](https://github.com/hatan4ik/simdream-website/issues/868)) ([5db4517](https://github.com/hatan4ik/simdream-website/commit/5db4517d34b32be174234305153dc46e28a1dcf2))
+* **ci:** send current consent versions in smoke & staging subscription checkout checks ([#872](https://github.com/hatan4ik/simdream-website/issues/872)) ([294028e](https://github.com/hatan4ik/simdream-website/commit/294028e7842e669381cc5d8ae0884e6862d43b14))
+* **security:** wave B referral HMAC, checkout consent/GET, dashboard retry, /r throttle & headers ([#869](https://github.com/hatan4ik/simdream-website/issues/869)) ([77b1825](https://github.com/hatan4ik/simdream-website/commit/77b182599f3bcdc63b0d31ef79874f5ad83a26c9))
+* **wix:** wave A CLI app hours, coupon restore hardening, /accessibility hours & deps ([#870](https://github.com/hatan4ik/simdream-website/issues/870)) ([98633e2](https://github.com/hatan4ik/simdream-website/commit/98633e23c72cfe1cf374dcc3bf746f48148ea53c))
+
 ## [1.106.2](https://github.com/hatan4ik/simdream-website/compare/v1.106.1...v1.106.2) (2026-12-23)
 
 
