@@ -106,15 +106,17 @@ export function getFeaturedSpotlightBlogHref(language: SupportedLanguage): strin
 }
 
 const DAYTIME_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-promo-45');
+const DISCOVERY_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-discovery-30');
 const CAPTAIN_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-captain-60');
 const ULTIMATE_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-ultimate-90');
 const GRAND_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-grand-120');
 
-if (!DAYTIME_PKG || !CAPTAIN_PKG || !ULTIMATE_PKG || !GRAND_PKG) {
+if (!DISCOVERY_PKG || !DAYTIME_PKG || !CAPTAIN_PKG || !ULTIMATE_PKG || !GRAND_PKG) {
   throw new Error('HomeHeroSpotlight: required SIMULATOR_PACKAGES entries are missing.');
 }
 
 const GIFT_AMOUNTS = GIFT_CARD_DESIGNS.map((design) => design.amountIls);
+const CERT_AMOUNTS = [DISCOVERY_PKG.priceIls, CAPTAIN_PKG.priceIls, ULTIMATE_PKG.priceIls, GRAND_PKG.priceIls];
 
 /** Lightweight client-safe registry tokens interpolated into the active locale of the Hero Spotlight. */
 const HERO_SPOTLIGHT_REGISTRY_TOKENS: Readonly<Record<string, string | number>> = {
@@ -133,6 +135,8 @@ const HERO_SPOTLIGHT_REGISTRY_TOKENS: Readonly<Record<string, string | number>> 
   currencyDays: CURRENCY_BONUS_DAYS,
   wingmanFriend: formatWholeIls(WINGMAN_FRIEND_PROMO_ILS),
   wingmanReferrer: formatWholeIls(WINGMAN_REFERRER_GIFTCARD_ILS),
+  certMin: formatWholeIls(Math.min(...CERT_AMOUNTS)),
+  certMax: formatWholeIls(Math.max(...CERT_AMOUNTS)),
   giftMin: formatWholeIls(Math.min(...GIFT_AMOUNTS)),
   giftMax: formatWholeIls(Math.max(...GIFT_AMOUNTS)),
   guestSeats: DAYTIME_PKG.guestSeats,

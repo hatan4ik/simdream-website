@@ -12,7 +12,11 @@ import {
 } from '@/lib/data/experience-routes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
-import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import {
+  retryNamespaceCopy,
+  useNamespaceLoadFailure,
+  useOptionalNamespaceCopy,
+} from '@/lib/i18n/use-namespace-copy';
 
 const INCLUDED_WORLD_ROUTES = WORLD_ROUTES_META.filter((route) => !route.addonId);
 
@@ -36,13 +40,14 @@ export function IncludedWorldTrioPicker({
   selectedRouteId,
   onSelectRoute,
 }: IncludedWorldTrioPickerProps) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { includedTrios: copy } = useBookingSchedulerCopy();
   const [isOpen, setIsOpen] = useState(false);
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
 
   const shouldLoadCopy = isOpen || Boolean(selectedRouteId);
   const experiencesCopy = useOptionalNamespaceCopy('experiences', language, shouldLoadCopy);
+  const experiencesLoadFailed = useNamespaceLoadFailure('experiences', language);
   const routesCopy = useMemo(
     () => (experiencesCopy ? hydrateExperienceRoutesCopy(experiencesCopy.section) : null),
     [experiencesCopy]
@@ -143,10 +148,26 @@ export function IncludedWorldTrioPicker({
           )}
 
           {!experiencesCopy || !routesCopy ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" aria-busy="true">
-              <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
-              <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
-            </div>
+            experiencesLoadFailed ? (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-950/30 px-3.5 py-2.5 text-xs text-red-200"
+              >
+                <span>{t.booking.slotsLoadErrorHint}</span>
+                <button
+                  type="button"
+                  onClick={() => void retryNamespaceCopy('experiences', language)}
+                  className="shrink-0 rounded-lg border border-red-400/50 px-2.5 py-1 font-semibold text-white hover:bg-red-500/20 cursor-pointer"
+                >
+                  {t.booking.retryLoad}
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" aria-busy="true">
+                <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
+                <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
+              </div>
+            )
           ) : (
             <>
               <RouteRegionFilter region={region} onSelectRegion={setRegion} copy={routesCopy} compact />

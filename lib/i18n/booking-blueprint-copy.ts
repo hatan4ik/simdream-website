@@ -42,7 +42,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldTitle: 'Airports and flight scenarios:',
     world45: 'Sun–Tue daytime special (10:00–18:00): two takeoffs and landings at airports of your choice, with custom weather.',
     world60:
-      'Takeoff & Landing plus one World Trio route of your choice: three iconic airports, Mediterranean islands, or the Innsbruck Alps.',
+      'Takeoff & Landing plus one of 8 curated 60-minute World Trio routes included at ₪0 extra. Upgrade to 90m / ₪850 for all 39 routes incl. St. Maarten, Kai Tak, and Innsbruck.',
     world90:
       'Takeoff & Landing, up to two World Trio routes (4–6 international landings), plus Cold & Dark startup or a V1 engine-out scenario. Two pilots can take turns.',
     world120:
@@ -71,17 +71,17 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     duration: (minutes) => `טיסה של ${minutes} דקות`,
     handsOnPic: 'במושב הקברניט:',
     handsOnDesc: (minutes) =>
-      `${minutes} דקות הטסה מלאות במושב הקברניט של ה-Boeing 737 MAX בקנה מידה 1:1 עם הגאי טיסה ומכשור תא טייס אותנטיים.`,
+      `${minutes} דקות במושב הקברניט של ה-Boeing 737 MAX בקנה מידה 1:1 (כולל תדריך מקדים ותחקיר), עם הגאי טיסה ומכשור תא טייס אותנטיים.`,
     takeoffTitle: 'המראה ונחיתה:',
     takeoffDesc: 'ריצת המראה מודרכת, טיפוס, הקפה חזותית ונחיתה ידנית.',
     worldTitle: 'שדות תעופה ותרחישי טיסה:',
     world45: 'מבצע צהריים בימים א׳–ג׳ (10:00–18:00): שתי המראות ונחיתות בשדות תעופה לבחירתכם עם מזג אוויר מותאם.',
     world60:
-      'תרגול המראה ונחיתה ועוד מסלול World Trio אחד לבחירתכם: שלושה שדות תעופה איקוניים, איי הים התיכון או האלפים באינסברוק.',
+      'תרגול המראה ונחיתה ועוד מסלול World Trio אחד מתוך 8 המסלולים הכלולים ל-60 דק׳ (₪0 תוספת). שדרוג ל-90 דק׳ פותח את כל 39 המסלולים, כולל סנט מארטן, קאי טאק ואינסברוק.',
     world90:
       'המראה ונחיתה, עד שני מסלולי World Trio (4–6 נחיתות בינלאומיות) והתנעה קרה (Cold & Dark) או תרחיש כשל מנוע ב-V1. שני טייסים יכולים להתחלף במושב הקברניט.',
     world120:
-      'שעתיים מלאות בתא הטייס: המראה ונחיתה עם עד שני מסלולי World Trio, או התנעה קרה (Cold & Dark) וגישות מכשירים ב-IFR בסערה. מתאים לטייס אחד או לשניים מתחלפים.',
+      'שעתיים בתא הטייס (כולל תדריך ותחקיר): המראה ונחיתה עם עד שני מסלולי World Trio, או התנעה קרה (Cold & Dark) וגישות מכשירים ב-IFR בסערה. מתאים לטייס אחד או לשניים מתחלפים.',
     worldPro:
       'טיסה ידנית ללא Flight Director (Raw Data), פניות 45°, כשל מנוע ב-V1 Cut, גישת ILS במנוע בודד ונוהלי QRH.',
     worldFearOfFlying:
@@ -113,7 +113,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     world45:
       'Дневное предложение (Вс–Вт, 10:00–18:00): два взлёта и две посадки в выбранных аэропортах с любой погодой.',
     world60:
-      'Взлёт и посадка плюс один маршрут «Три аэропорта» на выбор: три знаменитых аэропорта, острова Средиземноморья или Альпы Инсбрука.',
+      'Взлёт и посадка плюс один из 8 маршрутов «Три аэропорта» на 60 мин без доплаты (₪0). Переход на 90 мин / ₪850 открывает все 39 маршрутов, включая Сен-Мартен, Кай-Так и Инсбрук.',
     world90:
       'Взлёт и посадка, до двух маршрутов «Три аэропорта» (4–6 международных посадок), запуск из Cold & Dark или отказ двигателя на V1. Два пилота могут меняться за штурвалом.',
     world120:
