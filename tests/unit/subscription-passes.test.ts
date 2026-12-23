@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { GET, POST } from '@/app/api/subscriptions/checkout/route';
 import { getServiceHubLinksForCategory } from '@/components/blog/blog-article-ui';
 import { TRACK_CHECKOUT_UI_COPY } from '@/components/subscriptions/track-checkout-copy';
@@ -322,6 +323,16 @@ describe('flight track copy never leads with a deadline', () => {
 
 const BASE_URL = 'https://simdream.co.il/api/subscriptions/checkout';
 const CANONICAL_WIX_HOST = 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+const VALID_CONSENT = {
+  consentAccepted: true,
+  legalDocumentVersion: LEGAL_DOCUMENT_VERSION,
+  consentVersion: CONSENT_VERSION,
+};
+const VALID_CONSENT_FORM = {
+  consentAccepted: 'true',
+  legalDocumentVersion: LEGAL_DOCUMENT_VERSION,
+  consentVersion: CONSENT_VERSION,
+};
 
 function postCheckout(
   body?: unknown,
@@ -357,8 +368,8 @@ describe('/api/subscriptions/checkout API Route', () => {
     vi.restoreAllMocks();
   });
 
-  it('rejects unknown/missing plan IDs with 400 and sets private, no-store on GET JSON/error responses', async () => {
-    const unknown = await postCheckout({ planId: 'unknown-id-123' });
+  it('rejects unknown/missing plan IDs and missing consent with 400, and redirects GET safely to /subscriptions with private, no-store', async () => {
+    const unknown = await postCheckout({ planId: 'unknown-id-123', ...VALID_CONSENT });
     expect(unknown.status).toBe(400);
     const unknownBody = await unknown.json();
     expect(unknownBody).toEqual({ error: 'Unknown or invalid subscription pass id' });
@@ -366,13 +377,27 @@ describe('/api/subscriptions/checkout API Route', () => {
 
     const emptyForm = await postCheckout(undefined, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      rawBody: new URLSearchParams({ note: 'no pass here' }).toString(),
+      rawBody: new URLSearchParams({ note: 'no pass here', ...VALID_CONSENT_FORM }).toString(),
     });
     expect(emptyForm.status).toBe(400);
 
-    const emptyGet = await getCheckout();
-    expect(emptyGet.status).toBe(400);
-    expect(await emptyGet.json()).toEqual({ error: 'Unknown or invalid subscription pass id' });
+    const missingConsentJson = await postCheckout({ planId: 'flight-foundations-5x60' });
+    expect(missingConsentJson.status).toBe(400);
+    expect(missingConsentJson.headers.get('cache-control')).toBe('private, no-store');
+
+    const missingConsentForm = await postCheckout(undefined, {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      rawBody: new URLSearchParams({ planId: 'flight-foundations-5x60' }).toString(),
+    });
+    expect(missingConsentForm.status).toBe(400);
+
+    const malformedJson = await postCheckout(undefined, {
+      url: `${BASE_URL}?plan=atpl-concepts-10x60`,
+      headers: { 'Content-Type': 'application/json' },
+      rawBody: '{not json',
+    });
+    expect(malformedJson.status).toBe(400);
+    expect(malformedJson.headers.get('cache-control')).toBe('private, no-store');
 
     const nullJson = await postCheckout(undefined, {
       headers: { 'Content-Type': 'application/json', Origin: 'https://simdream.co.il' },
@@ -380,18 +405,23 @@ describe('/api/subscriptions/checkout API Route', () => {
     });
     expect(nullJson.status).toBe(400);
 
-    vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValue(null);
-    const jsonRes = await getCheckout('plan=pack-5-60');
-    expect(jsonRes.headers.get('cache-control')).toBe('private, no-store');
-    const badRes = await getCheckout('plan=invalid');
-    expect(badRes.status).toBe(400);
-    expect(badRes.headers.get('cache-control')).toBe('private, no-store');
+    const planSpy = vi.spyOn(wixModule, 'resolveWixPlanId');
+    const urlSpy = vi.spyOn(wixModule, 'createPlanCheckoutUrl');
+    const getRes = await getCheckout('plan=pack-5-60');
+    expect(getRes.status).toBe(303);
+    expect(getRes.headers.get('location')).toMatch(/^https:\/\/simdream\.co\.il\/subscriptions$/);
+    expect(getRes.headers.get('cache-control')).toBe('private, no-store');
+    const getEnRes = await getCheckout('plan=pack-5-60&language=en');
+    expect(getEnRes.status).toBe(303);
+    expect(getEnRes.headers.get('location')).toMatch(/^https:\/\/simdream\.co\.il\/en\/subscriptions$/);
+    expect(planSpy).not.toHaveBeenCalled();
+    expect(urlSpy).not.toHaveBeenCalled();
   });
 
   it('returns Wix checkout redirect URL, signed-in member planId without redirect, or Dispatch fallback', async () => {
     vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValueOnce('wix-plan-guid-123');
     vi.spyOn(wixModule, 'createPlanCheckoutUrl').mockResolvedValueOnce('https://checkout.wix.com/hosted-payment-plan');
-    const hosted = await postCheckout({ planId: 'flight-foundations-5x60' });
+    const hosted = await postCheckout({ planId: 'flight-foundations-5x60', ...VALID_CONSENT });
     expect(hosted.status).toBe(200);
     expect(await hosted.json()).toMatchObject({
       checkoutUrl: 'https://checkout.wix.com/hosted-payment-plan',
@@ -401,7 +431,7 @@ describe('/api/subscriptions/checkout API Route', () => {
 
     const redirectSpy = vi.spyOn(wixModule, 'createPlanCheckoutUrl').mockClear();
     vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValueOnce('wix-plan-guid-member');
-    const member = await postCheckout({ planId: 'advanced-captain-5x90', wixMemberCheckout: true });
+    const member = await postCheckout({ planId: 'advanced-captain-5x90', wixMemberCheckout: true, ...VALID_CONSENT });
     expect(member.status).toBe(200);
     expect(await member.json()).toMatchObject({
       planId: 'advanced-captain-5x90',
@@ -412,7 +442,7 @@ describe('/api/subscriptions/checkout API Route', () => {
     expect(redirectSpy).not.toHaveBeenCalled();
 
     vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValueOnce(null);
-    const fallback = await postCheckout({ planId: 'advanced-captain-5x90' });
+    const fallback = await postCheckout({ planId: 'advanced-captain-5x90', ...VALID_CONSENT });
     expect(fallback.status).toBe(200);
     expect(await fallback.json()).toMatchObject({
       checkoutUrl: expect.stringContaining('/contact?subject=subscription&plan=advanced-captain-5x90'),
@@ -422,7 +452,7 @@ describe('/api/subscriptions/checkout API Route', () => {
     vi.spyOn(wixModule, 'resolveWixPlanId')
       .mockRejectedValueOnce(new Error('Wix 503'))
       .mockRejectedValueOnce('non-error-failure');
-    const failed = await getCheckout('planId=advanced-captain-5x90', { headers: { Accept: 'application/json' } });
+    const failed = await postCheckout({ planId: 'advanced-captain-5x90', ...VALID_CONSENT }, { headers: { Accept: 'application/json' } });
     expect(failed.status).toBe(200);
     expect(await failed.json()).toMatchObject({
       wixConnected: false,
@@ -432,43 +462,23 @@ describe('/api/subscriptions/checkout API Route', () => {
       '[subscriptions:checkout] Wix Pricing Plans redirect generation failed:',
       'Error'
     );
-    expect((await getCheckout('planId=advanced-captain-5x90', { headers: { Accept: 'application/json' } })).status).toBe(200);
+    expect((await postCheckout({ planId: 'advanced-captain-5x90', ...VALID_CONSENT }, { headers: { Accept: 'application/json' } })).status).toBe(200);
     expect(console.warn).toHaveBeenCalledWith(
       '[subscriptions:checkout] Wix Pricing Plans redirect generation failed:',
       'unknown'
     );
   });
 
-  it.each([
-    {
-      label: 'HTML GET fallback to Dispatch',
-      wixUrl: null as string | null,
-      run: () => getCheckout('planId=atpl-concepts-10x60', { headers: { Accept: 'text/html' } }),
-      expectedLoc: '/contact?subject=subscription&plan=atpl-concepts-10x60',
-    },
-    {
-      label: 'HTML GET redirect to Wix checkout',
-      wixUrl: 'https://checkout.wix.com/plan-789',
-      run: () => getCheckout('planId=flight-foundations-5x60', { headers: { Accept: 'text/html,application/xhtml+xml' } }),
-      expectedLoc: 'https://checkout.wix.com/plan-789',
-    },
-    {
-      label: 'classic HTML form POST redirect to Wix checkout',
-      wixUrl: 'https://checkout.wix.com/plan-456',
-      run: () =>
-        postCheckout(undefined, {
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/html' },
-          rawBody: new URLSearchParams({ passId: 'flight-foundations-5x60' }).toString(),
-        }),
-      expectedLoc: 'https://checkout.wix.com/plan-456',
-    },
-  ])('redirects with 303 for $label', async ({ wixUrl, run, expectedLoc }) => {
-    vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValueOnce(wixUrl ? 'wix-plan-guid' : null);
-    if (wixUrl) vi.spyOn(wixModule, 'createPlanCheckoutUrl').mockResolvedValueOnce(wixUrl);
+  it('redirects with 303 for classic HTML form POST redirect to Wix checkout', async () => {
+    vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValueOnce('wix-plan-guid');
+    vi.spyOn(wixModule, 'createPlanCheckoutUrl').mockResolvedValueOnce('https://checkout.wix.com/plan-456');
 
-    const res = await run();
+    const res = await postCheckout(undefined, {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/html' },
+      rawBody: new URLSearchParams({ passId: 'flight-foundations-5x60', ...VALID_CONSENT_FORM }).toString(),
+    });
     expect(res.status).toBe(303);
-    expect(res.headers.get('location')).toContain(expectedLoc);
+    expect(res.headers.get('location')).toContain('https://checkout.wix.com/plan-456');
   });
 
   it.each([
@@ -477,52 +487,21 @@ describe('/api/subscriptions/checkout API Route', () => {
       run: () =>
         postCheckout(undefined, {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-          rawBody: new URLSearchParams({ planId: 'advanced-captain-5x90' }).toString(),
+          rawBody: new URLSearchParams({ planId: 'advanced-captain-5x90', ...VALID_CONSENT_FORM }).toString(),
         }),
       expectedPlan: 'advanced-captain-5x90',
-    },
-    {
-      label: 'malformed JSON falling back to ?plan=',
-      run: () =>
-        postCheckout(undefined, {
-          url: `${BASE_URL}?plan=atpl-concepts-10x60`,
-          headers: { 'Content-Type': 'application/json' },
-          rawBody: '{not json',
-        }),
-      expectedPlan: 'atpl-concepts-10x60',
     },
     {
       label: 'passId alias in JSON body',
-      run: () => postCheckout({ passId: ' flight-foundations-5x60 ' }),
+      run: () => postCheckout({ passId: ' flight-foundations-5x60 ', ...VALID_CONSENT }),
       expectedPlan: 'flight-foundations-5x60',
-    },
-    {
-      label: 'POST without Content-Type reading query string',
-      run: () => postCheckout(undefined, { url: `${BASE_URL}?planId=flight-foundations-5x60` }),
-      expectedPlan: 'flight-foundations-5x60',
-    },
-    {
-      label: 'text/plain POST reading query string',
-      run: () =>
-        postCheckout(undefined, {
-          url: `${BASE_URL}?planId=advanced-captain-5x90`,
-          headers: { 'Content-Type': 'text/plain' },
-          rawBody: 'planId=ignored',
-        }),
-      expectedPlan: 'advanced-captain-5x90',
-    },
-    {
-      label: 'GET preserving language=en',
-      run: () => getCheckout('planId=flight-foundations-5x60&language=en', { headers: { Accept: 'application/json' } }),
-      expectedPlan: 'flight-foundations-5x60',
-      expectedUrlPart: '/en/contact?',
     },
     {
       label: 'form POST preserving language=ru',
       run: () =>
         postCheckout(undefined, {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', Origin: 'https://simdream.co.il' },
-          rawBody: new URLSearchParams({ planId: 'flight-foundations-5x60', language: 'ru' }).toString(),
+          rawBody: new URLSearchParams({ planId: 'flight-foundations-5x60', language: 'ru', ...VALID_CONSENT_FORM }).toString(),
         }),
       expectedPlan: 'flight-foundations-5x60',
       expectedUrlPart: '/ru/contact?',
@@ -532,7 +511,7 @@ describe('/api/subscriptions/checkout API Route', () => {
       run: () =>
         postCheckout(undefined, {
           headers: { 'Content-Type': 'Application/JSON; Charset=UTF-8', Accept: 'text/html, application/json', Origin: 'https://simdream.co.il' },
-          rawBody: JSON.stringify({ planId: 'flight-foundations-5x60', language: 'en' }),
+          rawBody: JSON.stringify({ planId: 'flight-foundations-5x60', language: 'en', ...VALID_CONSENT }),
         }),
       expectedPlan: 'flight-foundations-5x60',
       expectedUrlPart: '/en/contact?',
@@ -542,7 +521,7 @@ describe('/api/subscriptions/checkout API Route', () => {
       run: () =>
         postCheckout(undefined, {
           headers: { 'Content-Type': 'APPLICATION/X-WWW-FORM-URLENCODED; CHARSET=UTF-8', Accept: 'application/json', Origin: 'https://simdream.co.il' },
-          rawBody: new URLSearchParams({ planId: 'flight-foundations-5x60', language: 'fr' }).toString(),
+          rawBody: new URLSearchParams({ planId: 'flight-foundations-5x60', language: 'fr', ...VALID_CONSENT_FORM }).toString(),
         }),
       expectedPlan: 'flight-foundations-5x60',
       expectedUrlPart: '/fr/contact?',
@@ -556,15 +535,15 @@ describe('/api/subscriptions/checkout API Route', () => {
     if (expectedUrlPart) expect(data.checkoutUrl).toContain(expectedUrlPart);
   });
 
-  it('falls back to query string when form body stream is already consumed, and caps huge form bodies at 413', async () => {
+  it('rejects POST without consent body and caps huge form bodies at 413', async () => {
     vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValue(null);
     const consumed = new NextRequest(`${BASE_URL}?passId=advanced-captain-5x90`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'planId=ignored',
+      body: new URLSearchParams({ planId: 'ignored', ...VALID_CONSENT_FORM }).toString(),
     });
     await consumed.text();
-    expect((await (await POST(consumed)).json()).planId).toBe('advanced-captain-5x90');
+    expect((await POST(consumed)).status).toBe(400);
 
     const hugeForm = await postCheckout(undefined, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://simdream.co.il' },
@@ -579,7 +558,7 @@ describe('/api/subscriptions/checkout API Route', () => {
 
     for (const extra of [{}, { 'x-forwarded-proto': 'http', 'x-forwarded-host': '' }] as Array<Record<string, string>>) {
       const res = await postCheckout(
-        { planId: 'pro-interview-3x90', language: 'en' },
+        { planId: 'pro-interview-3x90', language: 'en', ...VALID_CONSENT },
         {
           url: `http://${CANONICAL_WIX_HOST}/api/subscriptions/checkout`,
           headers: { host: CANONICAL_WIX_HOST, origin: `https://${CANONICAL_WIX_HOST}`, 'sec-fetch-site': 'same-origin', ...extra },
@@ -590,7 +569,7 @@ describe('/api/subscriptions/checkout API Route', () => {
     }
 
     const previewRes = await postCheckout(
-      { planId: 'pro-interview-3x90', language: 'en' },
+      { planId: 'pro-interview-3x90', language: 'en', ...VALID_CONSENT },
       {
         url: `https://${CANONICAL_WIX_HOST}/api/subscriptions/checkout`,
         headers: { host: CANONICAL_WIX_HOST, origin: `https://9prbxd-${CANONICAL_WIX_HOST}`, 'sec-fetch-site': 'same-origin' },
@@ -605,13 +584,12 @@ describe('/api/subscriptions/checkout API Route', () => {
     expect(crossSiteGet.status).toBe(403);
 
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://simdream.co.il');
-    vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValueOnce(null);
     const evilHostGet = await getCheckout('planId=flight-foundations-5x60', {
       url: 'https://evil.example/api/subscriptions/checkout',
       headers: { accept: 'text/html' },
     });
     expect(evilHostGet.status).toBe(303);
-    expect(evilHostGet.headers.get('location')).toMatch(/^https:\/\/simdream\.co\.il\//);
+    expect(evilHostGet.headers.get('location')).toBe('https://simdream.co.il/subscriptions');
   });
 
   it.each([
@@ -641,7 +619,7 @@ describe('/api/subscriptions/checkout API Route', () => {
         new NextRequest(url, {
           method: 'POST',
           headers: { 'content-type': 'application/json', ...headers },
-          body: JSON.stringify({ planId: 'pro-interview-3x90', language: 'en' }),
+          body: JSON.stringify({ planId: 'pro-interview-3x90', language: 'en', ...VALID_CONSENT }),
         })
       );
 

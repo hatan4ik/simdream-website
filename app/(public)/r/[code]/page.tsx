@@ -24,6 +24,9 @@ interface RedeemStatusCopy {
   inactiveBody: string;
   invalidTitle: string;
   invalidBody: string;
+  unavailableTitle: string;
+  unavailableBody: string;
+  retryCta: string;
   throttledTitle: string;
   throttledBody: string;
   codeLabel: string;
@@ -39,6 +42,9 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
       'קוד זה כבר מומש, פג תוקפו או בוטל. אם לדעתכם מדובר בטעות, צרו איתנו קשר עם מספר ההזמנה ונשמח לבדוק מייד.',
     invalidTitle: 'קישור מימוש לא תקין',
     invalidBody: 'הקוד בקישור אינו תקין. בדקו את קוד השובר במייל שקיבלתם או עברו ישירות להזמנת טיסה.',
+    unavailableTitle: 'אימות השובר אינו זמין כרגע',
+    unavailableBody: 'מערכת אימות השוברים עמוסה או שאינה זמינה זמנית. נסו שוב בעוד רגע לפני בחירת מועד טיסה.',
+    retryCta: 'נסו שוב',
     throttledTitle: 'יותר מדי ניסיונות בדיקה',
     throttledBody: 'המתינו רגע קצר לפני סריקה נוספת של הקישור, או עברו ישירות להזמנת טיסה והזינו את קוד השובר בקופה.',
     codeLabel: 'קוד שנסרק',
@@ -52,6 +58,9 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
       'This code has already been redeemed, expired, or canceled. If you believe this is a mistake, contact our team with your order reference.',
     invalidTitle: 'Invalid Redemption Link',
     invalidBody: 'The code in this link is not valid. Check the code on your Boarding Pass email or proceed directly to booking.',
+    unavailableTitle: 'Verification Temporarily Unavailable',
+    unavailableBody: 'We could not verify this gift certificate right now. Please wait a moment and try again.',
+    retryCta: 'Try Again',
     throttledTitle: 'Too Many Redemption Attempts',
     throttledBody: 'Please wait a moment before scanning this link again, or proceed directly to booking and enter your certificate code at checkout.',
     codeLabel: 'Scanned Code',
@@ -65,6 +74,9 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
       'Этот код уже использован, истёк или был отменён. Если вы считаете, что произошла ошибка, свяжитесь с нами и укажите номер заказа.',
     invalidTitle: 'Некорректная ссылка активации',
     invalidBody: 'Код в ссылке указан неверно. Проверьте код в письме с посадочным талоном или перейдите к бронированию.',
+    unavailableTitle: 'Проверка временно недоступна',
+    unavailableBody: 'Не удалось проверить подарочный сертификат прямо сейчас. Пожалуйста, повторите попытку через минуту.',
+    retryCta: 'Повторить попытку',
     throttledTitle: 'Слишком много попыток проверки',
     throttledBody: 'Подождите немного перед повторным сканированием ссылки или перейдите к бронированию и введите код сертификата при оформлении.',
     codeLabel: 'Отсканированный код',
@@ -78,6 +90,9 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
       'Ce code a déjà été utilisé, a expiré ou a été annulé. En cas de doute, contactez notre équipe avec votre référence de commande.',
     invalidTitle: 'Lien d’utilisation invalide',
     invalidBody: 'Le code contenu dans ce lien est invalide. Vérifiez votre email de carte d’embarquement ou réservez directement.',
+    unavailableTitle: 'Vérification temporairement indisponible',
+    unavailableBody: 'Nous ne pouvons pas vérifier ce certificat cadeau pour le moment. Veuillez réessayer dans un instant.',
+    retryCta: 'Réessayer',
     throttledTitle: 'Trop de tentatives de vérification',
     throttledBody: 'Veuillez patienter un instant avant de scanner à nouveau ce lien, ou réservez directement en saisissant votre code au paiement.',
     codeLabel: 'Code scanné',
@@ -91,6 +106,9 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
       'تم استخدام هذا الرمز مسبقاً أو انتهت صلاحيته أو تم إلغاؤه. إذا كنتم تعتقدون أن هناك خطأ، تواصلوا معنا مع رقم الطلب.',
     invalidTitle: 'رابط استرداد غير صالح',
     invalidBody: 'الرمز في هذا الرابط غير صالح. تحققوا من الرمز في رسالة بطاقة الصعود أو انتقلوا مباشرة إلى الحجز.',
+    unavailableTitle: 'التحقق غير متاح مؤقتاً',
+    unavailableBody: 'تعذر التحقق من شهادة الهدية في الوقت الحالي. يرجى الانتظار قليلاً والمحاولة مرة أخرى.',
+    retryCta: 'أعد المحاولة',
     throttledTitle: 'محاولات تحقق كثيرة جداً',
     throttledBody: 'يرجى الانتظار قليلاً قبل إعادة مسح هذا الرابط، أو الانتقال مباشرةً إلى الحجز وإدخال رمز الشهادة عند الدفع.',
     codeLabel: 'الرمز الممسوح',
@@ -104,6 +122,9 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
       'Este código ya fue canjeado, venció o fue cancelado. Si crees que es un error, contáctanos con tu referencia de pedido.',
     invalidTitle: 'Enlace de canje no válido',
     invalidBody: 'El código de este enlace no es válido. Revisa tu tarjeta de embarque o ve directamente a reservar.',
+    unavailableTitle: 'Verificación no disponible temporalmente',
+    unavailableBody: 'No pudimos verificar este certificado de regalo ahora mismo. Espera un momento y vuelve a intentarlo.',
+    retryCta: 'Reintentar',
     throttledTitle: 'Demasiados intentos de verificación',
     throttledBody: 'Espera un momento antes de volver a escanear este enlace, o ve directamente a reservar e introduce tu código al pagar.',
     codeLabel: 'Código escaneado',
@@ -117,6 +138,9 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
       'Dieser Code wurde bereits eingelöst, ist abgelaufen oder wurde storniert. Bei Fragen melden Sie sich bitte mit Ihrer Bestellnummer bei uns.',
     invalidTitle: 'Ungültiger Einlöse-Link',
     invalidBody: 'Der Code in diesem Link ist ungültig. Prüfen Sie Ihre Bordkarten-E-Mail oder wechseln Sie direkt zur Buchung.',
+    unavailableTitle: 'Prüfung vorübergehend nicht verfügbar',
+    unavailableBody: 'Dieses Geschenkzertifikat konnte gerade nicht geprüft werden. Bitte versuchen Sie es in einem Moment erneut.',
+    retryCta: 'Erneut versuchen',
     throttledTitle: 'Zu viele Einlöseversuche',
     throttledBody: 'Bitte warten Sie einen kurzen Moment, bevor Sie diesen Link erneut scannen, oder buchen Sie direkt und geben Sie den Code an der Kasse ein.',
     codeLabel: 'Gescannter Code',
@@ -131,12 +155,14 @@ function RedeemStatusCard({
   title,
   body,
   scannedCode,
+  retryHref,
 }: {
   language: Language;
   copy: RedeemStatusCopy;
   title: string;
   body: string;
   scannedCode?: string;
+  retryHref?: string;
 }) {
   return (
     <div className="min-h-[70dvh] bg-slate-950 py-16 px-4 sm:px-6 flex items-center justify-center">
@@ -161,12 +187,12 @@ function RedeemStatusCard({
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
-            href={localizeInternalHref('/book', language)}
+            href={retryHref ?? localizeInternalHref('/book', language)}
             data-ui-control="button"
             data-button-variant="primary"
             className={buttonClassName('primary', 'md')}
           >
-            {copy.bookCta}
+            {retryHref ? copy.retryCta : copy.bookCta}
           </Link>
           <Link
             href={localizeInternalHref('/contact', language)}
@@ -190,7 +216,7 @@ export default async function GiftCertificateRedeemPage({
   const { code: rawCode } = await params;
   const language = await resolveRequestLanguage();
   const requestHeaders = await headers();
-  const rateLimit = await checkRateLimitScope({ headers: requestHeaders }, 'wix-voucher-verify-ip');
+  const rateLimit = await checkRateLimitScope({ headers: requestHeaders }, 'gift-cert-redeem-ip');
   const copy = REDEEM_STATUS_COPY[language];
 
   if (!rateLimit.allowed) {
@@ -218,14 +244,16 @@ export default async function GiftCertificateRedeemPage({
   }
 
   const isInactive = resolution.action === 'inactive';
+  const isUnavailable = resolution.action === 'unavailable';
 
   return (
     <RedeemStatusCard
       language={language}
       copy={copy}
-      title={isInactive ? copy.inactiveTitle : copy.invalidTitle}
-      body={isInactive ? copy.inactiveBody : copy.invalidBody}
-      scannedCode={isInactive ? resolution.code : undefined}
+      title={isUnavailable ? copy.unavailableTitle : isInactive ? copy.inactiveTitle : copy.invalidTitle}
+      body={isUnavailable ? copy.unavailableBody : isInactive ? copy.inactiveBody : copy.invalidBody}
+      scannedCode={isInactive || isUnavailable ? resolution.code : undefined}
+      retryHref={isUnavailable ? localizeInternalHref(`/r/${encodeURIComponent(resolution.code)}`, language) : undefined}
     />
   );
 }

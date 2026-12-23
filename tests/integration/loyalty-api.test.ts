@@ -682,7 +682,7 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     createWixMockRouter({ contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } }, contactsQuery: [], extendedBookings: [], giftCardsGet: [], couponsQuery: [], couponsCreate: { id: 'cpn-wm-1' } });
     const claimOk = await postLoyalty(C, { referralCode, friendEmail: 'fresh.friend@pilots.test', friendPhone: '052-999-8877' });
     expect(claimOk).toMatchObject({ status: 200, body: { discountIls: 50, minOrderIls: 690 } });
-    expect(String(claimOk.body.code)).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    expect(String(claimOk.body.code)).toMatch(/^WINGMAN-[0-9A-F]{12}$/);
 
     await resetLoyaltyTestCachesDynamic();
     createWixMockRouter({ oauthToken: jsonResponse({ error: 'down' }, 500) });
@@ -690,6 +690,16 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
 
     await app.resetRateLimits();
     await loadLoyaltyApp({ WIX_LOYALTY_REFERRAL_SECRET: '', WIX_BIRTHDAY_CLAIM_SECRET: '' });
+    const nativeFailClosed = createWixMockRouter({
+      referrals: { referringCustomer: { id: 'rc-native-1', contactId: 'contact-native-ref', referralCode: 'zu9EAVVQPYDi' } },
+      contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } },
+      contactsQuery: [], extendedBookings: [], couponsCreate: { id: 'must-not-create' },
+    });
+    expect((await postLoyalty(C, { referralCode: 'zu9EAVVQPYDi', friendName: 'Noa Levi', friendEmail: 'native.friend@pilots.test', friendPhone: '052-777-8899' }, 'mem-friend-tok')).status).toBe(503);
+    expect(nativeFailClosed.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(0);
+
+    await app.resetRateLimits();
+    await loadLoyaltyApp({ WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET });
     const wixNative = createWixMockRouter({
       referrals: (c) => (c.pathname.endsWith('/code/zu9EAVVQPYDi') ? { referringCustomer: { id: 'rc-native-1', contactId: 'contact-native-ref', referralCode: 'zu9EAVVQPYDi' } } : { referredFriend: { id: 'rf-1' } }),
       contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } },
@@ -698,7 +708,7 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     });
     const nativeOk = await postLoyalty(C, { referralCode: 'zu9EAVVQPYDi', friendName: 'Noa Levi', friendEmail: 'native.friend@pilots.test', friendPhone: '052-777-8899' }, 'mem-friend-tok');
     expect(nativeOk.status).toBe(200);
-    expect(String(nativeOk.body.code)).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    expect(String(nativeOk.body.code)).toMatch(/^WINGMAN-[0-9A-F]{12}$/);
     expect(wixNative.bodiesFor<{ info?: { name?: { first?: string }; emails?: { items?: Array<{ email?: string }> } } }>(/\/contacts\/v4\/contacts$/, 'POST')[0]?.info).toMatchObject({ name: { first: 'Noa' }, emails: { items: [{ email: 'native.friend@pilots.test' }] } });
     expect(wixNative.callsFor('/referred-friends')[0]).toMatchObject({ headers: { authorization: 'Bearer mem-friend-tok' }, body: { referralCode: 'zu9EAVVQPYDi' } });
   });

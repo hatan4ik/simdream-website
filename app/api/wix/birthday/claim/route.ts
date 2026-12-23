@@ -8,6 +8,7 @@ import {
   parseWixBirthdayClaimRequest,
 } from '@/lib/wix/birthday-pricing-server';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { throttleRequest } from '@/lib/security/throttle';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
@@ -18,7 +19,6 @@ export const dynamic = 'force-dynamic';
 const INVALID_REQUEST_MESSAGE = 'Use a valid birthday, flight selection and email.';
 /** The browser sends a few hundred bytes of JSON; anything far larger is refused unread. */
 const MAX_BODY_BYTES = 8 * 1024;
-const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 /**
  * Issues the opaque proof consumed by the Wix pricing provider, bound to the pilot's email (and
@@ -31,13 +31,13 @@ export async function POST(request: Request) {
 
   const config = getWixBirthdayPricingProviderConfig();
   if (!config) {
-    return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503, headers: NO_STORE });
+    return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503, headers: PRIVATE_NO_STORE });
   }
 
   const body = await readJsonBody(request, { maxBytes: MAX_BODY_BYTES, requireJsonContentType: true });
   if (!body.ok) return body.response;
   const claimRequest = parseWixBirthdayClaimRequest(body.body);
-  if (!claimRequest) return NextResponse.json({ error: INVALID_REQUEST_MESSAGE }, { status: 400, headers: NO_STORE });
+  if (!claimRequest) return NextResponse.json({ error: INVALID_REQUEST_MESSAGE }, { status: 400, headers: PRIVATE_NO_STORE });
 
   const refusal = await throttleRequest(request, 'birthday-claim-ip', {
     tooManyMessage: 'Too many birthday pricing requests. Please wait and try again.',
@@ -52,10 +52,10 @@ export async function POST(request: Request) {
   try {
     const result = await issueWixBirthdayPricingClaim(claimRequest, { config });
     if (!result.ok) {
-      return NextResponse.json({ error: INVALID_REQUEST_MESSAGE }, { status: 400, headers: NO_STORE });
+      return NextResponse.json({ error: INVALID_REQUEST_MESSAGE }, { status: 400, headers: PRIVATE_NO_STORE });
     }
     if (!result.applied) {
-      return NextResponse.json({ applied: false }, { headers: NO_STORE });
+      return NextResponse.json({ applied: false }, { headers: PRIVATE_NO_STORE });
     }
     return NextResponse.json(
       {
@@ -63,10 +63,10 @@ export async function POST(request: Request) {
         fieldId: result.fieldId,
         token: result.token,
       },
-      { headers: NO_STORE }
+      { headers: PRIVATE_NO_STORE }
     );
   } catch (error) {
     console.error('Wix birthday claim failed', error instanceof Error ? error.name : 'unknown');
-    return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503, headers: NO_STORE });
+    return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503, headers: PRIVATE_NO_STORE });
   }
 }

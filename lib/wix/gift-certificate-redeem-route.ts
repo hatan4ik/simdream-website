@@ -15,6 +15,7 @@ const VALID_REDEEM_CODE_RE = /^[A-Z0-9-]{4,32}$/;
 type GiftRedeemResolution =
   | { action: 'redirect'; href: string }
   | { action: 'inactive'; code: string }
+  | { action: 'unavailable'; code: string }
   | { action: 'invalid' };
 
 function packageSlugForId(packageId: string | null | undefined): string | undefined {
@@ -36,8 +37,7 @@ function buildBookingTargetHref(code: string, packageId: string | null | undefin
  * Gift Card codes never reach Wix APIs via `/r/[code]`.
  * - Active certificate → redirects straight to `/{lang}/book?package=<slug>&code=<CODE>`.
  * - Redeemed / expired / revoked / unknown → renders a clear status screen before slot picking.
- * - Transient upstream outage → falls through to `/book` with package inferred from `SDGC-<DUR>-*`
- *   so checkout's own authoritative Wix validation still runs.
+ * - Transient upstream outage → renders a retryable unavailable screen instead of redirecting unverified codes.
  */
 export async function resolveGiftCertificateRedeemRedirect(
   rawCode: string,
@@ -62,11 +62,6 @@ export async function resolveGiftCertificateRedeemRedirect(
       href: buildBookingTargetHref(code, resolvedPackageId, language),
     };
   } catch {
-    // Graceful fallback during temporary Wix read outage: carry SDGC-* coupon codes into /book
-    // where cart-level Wix validation remains authoritative.
-    return {
-      action: 'redirect',
-      href: buildBookingTargetHref(code, inferredPackageId, language),
-    };
+    return { action: 'unavailable', code };
   }
 }

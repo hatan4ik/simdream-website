@@ -35,10 +35,6 @@ function selectedAddonIds(raw: string | null): string[] | null {
   return ids.every((id) => FLIGHT_ADDONS.some((addon) => addon.id === id)) ? ids : null;
 }
 
-function sanitizeForLog(value: unknown): string {
-  return String(value).replace(/[\r\n\x00-\x1F\x7F]/g, ' ');
-}
-
 function offlineSlots(date: string, duration: number, requiresCbtWindow = false): FlightSlot[] {
   const slots = closeDepartedSlots(generateKantorovichSlots(date, duration, []), new Date());
   return requiresCbtWindow
@@ -66,10 +62,10 @@ async function getWixAdaptedResponse(
   packageId: string,
   baseDurationMinutes: number,
   addonIds: readonly string[],
+  availabilityAddOnIds: string[],
   explicitDuration: number | null,
   includeEfficiency: boolean
 ) {
-  const availabilityAddOnIds = wixAvailabilityAddOnIds(packageId, addonIds);
   const queryOptions =
     availabilityAddOnIds.length > 0
       ? { selectedAvailabilityAddOnIds: availabilityAddOnIds, useCache: true }
@@ -148,7 +144,8 @@ export async function GET(request: Request) {
       if (addonIds.some((id) => !isAddonAllowedForPackage(id, selectedPkg))) {
         return errorJson('Add-ons are not available for this package.', 400);
       }
-      if (rawDuration !== null && addonIds.length === 0 && duration !== selectedPkg.durationMinutes) {
+      const availabilityAddOnIds = wixAvailabilityAddOnIds(selectedPkg.id, addonIds);
+      if (rawDuration !== null && availabilityAddOnIds.length === 0 && duration !== selectedPkg.durationMinutes) {
         return errorJson('Duration must match the selected package.', 400);
       }
       const limited = await throttleRequest(request, 'wix-slots-read-ip', {
@@ -160,6 +157,7 @@ export async function GET(request: Request) {
         selectedPkg.id,
         selectedPkg.durationMinutes,
         addonIds,
+        availabilityAddOnIds,
         rawDuration !== null ? duration : null,
         includeEfficiency
       );
@@ -183,8 +181,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(slots);
   } catch (error) {
-    const safeErrorMessage = sanitizeForLog(error instanceof Error ? error.message : 'unknown error');
-    console.error('Slot availability lookup failed', safeErrorMessage);
+    console.error('Slot availability lookup failed', error instanceof Error ? error.name : 'unknown');
     return errorJson('Availability is temporarily unavailable.', 503);
   }
 }

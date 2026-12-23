@@ -18,7 +18,7 @@ import {
 
 export const runtime = 'nodejs';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
+const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 const refundLookupSchema = z.object({
   orderReference: z

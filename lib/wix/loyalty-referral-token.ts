@@ -84,8 +84,8 @@ export async function verifyWingmanReferralCode(
   }
 }
 
-/** Derives a keyed HMAC-SHA-256 Wingman friend coupon code (`WINGMAN-<8-HEX>`). */
+/** Derives a keyed HMAC-SHA-256 Wingman friend coupon code (`WINGMAN-<12-HEX>`, 20 chars exact). */
 export async function deriveWingmanCouponCode(canonicalFriendEmail: string, secret: string): Promise<string> {
   const hex = await hmacSha256Hex(secret, `wingman-coupon:${canonicalFriendEmail}`);
-  return `WINGMAN-${hex.slice(0, 8).toUpperCase()}`;
+  return `WINGMAN-${hex.slice(0, 12).toUpperCase()}`;
 }

@@ -84,7 +84,7 @@ describe('POST /api/refund-requests', () => {
     const response = await api.post(submission());
 
     expect(response.status).toBe(201);
-    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(response.body.reference).toMatch(REFERENCE);
     expect(response.body).toMatchObject({
       duplicate: false,
@@ -196,7 +196,7 @@ describe('POST /api/refund-requests', () => {
       const response = await api.post(submission({ [HONEYPOT_FIELD]: 'https://spam.example' }));
 
       expect(response.status).toBe(400);
-      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
       expect(response.body.error).toBe('Invalid request.');
       expect(response.body.fields).toBeUndefined();
       expect(JSON.stringify(response.body)).not.toContain(HONEYPOT_FIELD);
@@ -357,7 +357,7 @@ describe('POST /api/refund-requests when the service fails', () => {
     );
     expect(response.status).toBe(503);
     expect(response.body.contact).toBeTruthy();
-    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
     if (checkErrorText) expect(response.body.error).toContain('Nothing was sent');
     expect(logged).toEqual(expectedLog);
     expect(JSON.stringify(logged)).not.toContain('dana@pilots.test');
@@ -387,7 +387,7 @@ describe('POST /api/refund-requests/lookup', () => {
 
     const ok = await lookupPost({ orderReference: '#10042', orderDate: '2026-11-01', email: 'dana@pilots.test' });
     expect(ok.status).toBe(200);
-    expect(ok.headers.get('cache-control')).toBe('no-store');
+    expect(ok.headers.get('cache-control')).toBe('private, no-store');
     expect(ok.body).toEqual({ status: 'unavailable' });
   });
 

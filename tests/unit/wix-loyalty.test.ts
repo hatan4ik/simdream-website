@@ -643,13 +643,19 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     const wix = createWixMockRouter({ oauthToken: () => ({ access_token: `tok-${couponAttempt}`, expires_in: 3600 }), contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } }, contactsQuery: [], extendedBookings: [], giftCardsGet: [], giftCardsQuery: jsonResponse({ error: 'must not scan all gift cards' }, 500), couponsQuery: [], couponsCreate: () => (++couponAttempt === 1 ? jsonResponse({ error: 'expired' }, 401) : { id: 'cpn-wingman-1' }) });
     const res = await claimWingmanFriendCoupon({ referralCode, friendEmail: 'new.friend@pilots.test', friendPhone: '052-999-8877', secret: REFERRAL_SECRET, now: P2_NOW });
     expect(wix.callsFor('/gift-cards/v1/gift-cards/query')).toHaveLength(0);
-    expect(res.code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    expect(res.code).toMatch(/^WINGMAN-[0-9A-F]{12}$/);
+    expect(res.code).toHaveLength(20);
     const legacyUnkeyedCode = `WINGMAN-${(await sha256Hex('new.friend@pilots.test', 12)).slice(0, 8).toUpperCase()}`;
     expect(res.code).not.toBe(legacyUnkeyedCode);
     expect(res.code).toBe(await deriveWingmanCouponCode('new.friend@pilots.test', REFERRAL_SECRET));
     expect(res.code).not.toBe(await deriveWingmanCouponCode('new.friend@pilots.test', OTHER_SECRET));
-    expect(res).toMatchObject({ discountIls: WINGMAN_FRIEND_PROMO_ILS, minOrderIls: WELCOME_JUMPSEAT_MIN_ORDER_ILS });
     const spec = wix.bodiesFor<{ specification: Record<string, unknown> }>(/\/stores\/v2\/coupons$/, 'POST')[0]?.specification;
+    const rawTags = spec?.tags as string[];
+    const unkeyedEmailTag = await sha256Hex('new.friend@pilots.test', 12);
+    const unkeyedPhoneTag = await sha256Hex('972529998877', 12);
+    expect(rawTags).not.toContain(`friend:${unkeyedEmailTag}`);
+    expect(rawTags).not.toContain(`phone:${unkeyedPhoneTag}`);
+    expect(res).toMatchObject({ discountIls: WINGMAN_FRIEND_PROMO_ILS, minOrderIls: WELCOME_JUMPSEAT_MIN_ORDER_ILS });
     expect(spec).toMatchObject({ code: res.code, moneyOffAmount: 50, minimumSubtotal: 690, usageLimit: 1, limitPerCustomer: 1, limitedToOneItem: true, active: true, name: 'Wingman ref:contact-referrer-1' });
     expect(spec).not.toHaveProperty('scope');
 
@@ -734,6 +740,12 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     await expect(claimWingmanFriendCoupon({ referralCode: codeA4, friendEmail: 'legacy.friend@example.com', friendPhone: '054-888-9999', secret: REFERRAL_SECRET, now: P2_NOW })).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
     expect(dedupeWix.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(createCountBeforeLegacy);
 
+    // Pre-widening legacy 8-hex HMAC coupon holder is STILL blocked from claiming a second coupon
+    const legacyHmac8Code = (await deriveWingmanCouponCode('hmac8.friend@example.com', REFERRAL_SECRET)).slice(0, 16);
+    createdCoupons.push({ code: legacyHmac8Code, name: 'Wingman ref:contact-ref-a4' });
+    await expect(claimWingmanFriendCoupon({ referralCode: codeA4, friendEmail: 'hmac8.friend@example.com', friendPhone: '054-888-9998', secret: REFERRAL_SECRET, now: P2_NOW })).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    expect(dedupeWix.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(createCountBeforeLegacy);
+
     // Native Wix referral code without explicit `secret` arg uses env WIX_LOYALTY_REFERRAL_SECRET for HMAC derivation
     createWixMockRouter({
       referrals: { referringCustomer: { id: 'rc-env', contactId: 'contact-ref-a4', referralCode: 'NativeCode99' } },
@@ -742,6 +754,12 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     });
     const nativeEnvClaim = await claimWingmanFriendCoupon({ referralCode: 'NativeCode99', friendEmail: 'env.secret.friend@example.com', friendPhone: '054-777-1122', now: P2_NOW });
     expect(nativeEnvClaim.code).toBe(await deriveWingmanCouponCode('env.secret.friend@example.com', REFERRAL_SECRET));
+
+    // Fails closed (503) instead of falling back to clientSecret or unkeyed SHA-256 when referral secret is unset
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, '');
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
+    await expect(claimWingmanFriendCoupon({ referralCode: 'NativeCode99', friendEmail: 'no.secret.friend@example.com', friendPhone: '054-777-1123', now: P2_NOW })).rejects.toMatchObject({ code: 'upstream', status: 503 });
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
 
     // Wingman referral settlement (60m+ >=24h, cap, failure isolation, emails, bookingId, anti-fraud, Jan 1 rollover, batching & starvation)
     const over24h = '2026-11-14T10:00:00.000Z';

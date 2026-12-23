@@ -42,6 +42,7 @@ vi.mock('@/lib/wix/plans', async (original) => ({
   createPlanCheckoutUrl: throttleMocks.createPlanCheckoutUrl,
 }));
 
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { GET as subscriptionCheckoutGet, POST as subscriptionCheckoutPost } from '@/app/api/subscriptions/checkout/route';
 import { POST as bookingCheckoutPost } from '@/app/api/wix/bookings/checkout/route';
 import { checkRateLimitScope } from '@/lib/security/throttle';
@@ -243,7 +244,7 @@ const subscriptionJson = (headers: Record<string, string> = {}, planId = 'flight
   new NextRequest(`${THROTTLE_ORIGIN}/api/subscriptions/checkout`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers },
-    body: JSON.stringify({ planId }),
+    body: JSON.stringify({ planId, consentAccepted: true, legalDocumentVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION }),
   });
 
 const subscriptionPage = (headers: Record<string, string> = {}) =>
@@ -403,11 +404,11 @@ describe('Wix checkout start throttling', () => {
 
     const formPost = new NextRequest(`${THROTTLE_ORIGIN}/api/subscriptions/checkout`, {
       method: 'POST', headers: { accept: 'text/html', 'content-type': 'application/x-www-form-urlencoded', ...ADDRESS_A },
-      body: 'planId=flight-foundations-5x60',
+      body: new URLSearchParams({ planId: 'flight-foundations-5x60', consentAccepted: 'true', legalDocumentVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION }).toString(),
     });
     const memberCall = new NextRequest(`${THROTTLE_ORIGIN}/api/subscriptions/checkout`, {
       method: 'POST', headers: { 'content-type': 'application/json', ...ADDRESS_A },
-      body: JSON.stringify({ planId: 'flight-foundations-5x60', wixMemberCheckout: true }),
+      body: JSON.stringify({ planId: 'flight-foundations-5x60', wixMemberCheckout: true, consentAccepted: true, legalDocumentVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION }),
     });
     const pageRes = await subscriptionCheckoutPost(formPost);
     expect(pageRes.status).toBe(303);
@@ -415,10 +416,11 @@ describe('Wix checkout start throttling', () => {
     expect((await subscriptionCheckoutPost(memberCall)).status).toBe(429);
 
     resetInMemoryRateLimitsForTests();
-    for (let i = 0; i < 10; i += 1) expect((await subscriptionCheckoutGet(subscriptionPage(ADDRESS_A))).headers.get('location')).toBe('https://checkout.wix.com/plan');
-    const throttledGet = await subscriptionCheckoutGet(subscriptionPage(ADDRESS_A));
-    expect(throttledGet.status).toBe(303);
-    expect(throttledGet.headers.get('location')).toContain('/contact?subject=subscription&plan=flight-foundations-5x60');
+    throttleMocks.createPlanCheckoutUrl.mockClear();
+    const getRes = await subscriptionCheckoutGet(subscriptionPage(ADDRESS_A));
+    expect(getRes.status).toBe(303);
+    expect(getRes.headers.get('location')).toBe(`${THROTTLE_ORIGIN}/subscriptions`);
+    expect(throttleMocks.createPlanCheckoutUrl).not.toHaveBeenCalled();
 
     resetInMemoryRateLimitsForTests();
     await repeatStatus(20, () => subscriptionCheckoutPost(subscriptionJson(ADDRESS_A, 'no-such-plan')), 400);
