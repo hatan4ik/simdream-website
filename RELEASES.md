@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.106.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.1) — 2026-12-23
+
+#### Bug Fixes
+
+- **contact:** overhaul transit truth, 7-locale copy, brand pills, and RTL layout (#864) (4fac8d9)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.1).
+
 ### [v1.106.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.0) — 2026-12-23
 
 #### Features
