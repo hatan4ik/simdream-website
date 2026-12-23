@@ -95,10 +95,10 @@ afterEach(() => {
 describe('POST /api/wix/birthday/claim', () => {
   it.each<{ name: string; setup?: () => void; req: () => Request; status: number; body: Record<string, unknown>; cacheControl?: string; expectNotIssued?: boolean }>([
     { name: 'unconfigured provider (503)', setup: () => { pricing.getConfig.mockReturnValue(null); }, req: () => apiRequest('/api/wix/birthday/claim', { body: {} }), status: 503, body: { error: 'Birthday pricing is temporarily unavailable.' }, cacheControl: 'private, no-store', expectNotIssued: true },
-    { name: 'missing content-type (415)', req: () => apiRequest('/api/wix/birthday/claim', { rawBody: JSON.stringify(CLAIM_REQUEST) }), status: 415, body: { error: 'Send the request as application/json.' }, cacheControl: 'no-store', expectNotIssued: true },
-    { name: 'text/plain body (415)', req: () => apiRequest('/api/wix/birthday/claim', { rawBody: JSON.stringify(CLAIM_REQUEST), headers: { 'content-type': 'text/plain' } }), status: 415, body: { error: 'Send the request as application/json.' }, cacheControl: 'no-store', expectNotIssued: true },
-    { name: 'oversized body (413)', req: () => claimRequest({ ...CLAIM_REQUEST, padding: 'x'.repeat(8 * 1024) }), status: 413, body: { error: 'Request body is too large.' }, cacheControl: 'no-store', expectNotIssued: true },
-    { name: 'malformed JSON (400)', req: () => apiRequest('/api/wix/birthday/claim', { rawBody: '{', headers: { 'content-type': 'application/json' } }), status: 400, body: { error: 'Invalid JSON request body.' }, cacheControl: 'no-store', expectNotIssued: true },
+    { name: 'missing content-type (415)', req: () => apiRequest('/api/wix/birthday/claim', { rawBody: JSON.stringify(CLAIM_REQUEST) }), status: 415, body: { error: 'Send the request as application/json.' }, cacheControl: 'private, no-store', expectNotIssued: true },
+    { name: 'text/plain body (415)', req: () => apiRequest('/api/wix/birthday/claim', { rawBody: JSON.stringify(CLAIM_REQUEST), headers: { 'content-type': 'text/plain' } }), status: 415, body: { error: 'Send the request as application/json.' }, cacheControl: 'private, no-store', expectNotIssued: true },
+    { name: 'oversized body (413)', req: () => claimRequest({ ...CLAIM_REQUEST, padding: 'x'.repeat(8 * 1024) }), status: 413, body: { error: 'Request body is too large.' }, cacheControl: 'private, no-store', expectNotIssued: true },
+    { name: 'malformed JSON (400)', req: () => apiRequest('/api/wix/birthday/claim', { rawBody: '{', headers: { 'content-type': 'application/json' } }), status: 400, body: { error: 'Invalid JSON request body.' }, cacheControl: 'private, no-store', expectNotIssued: true },
     { name: 'missing email (400)', req: () => { const { email: _e, ...rest } = CLAIM_REQUEST; return claimRequest(rest); }, status: 400, body: { error: 'Use a valid birthday, flight selection and email.' }, expectNotIssued: true },
     { name: 'invalid email (400)', req: () => claimRequest({ ...CLAIM_REQUEST, email: 'not-an-email' }), status: 400, body: { error: 'Use a valid birthday, flight selection and email.' }, expectNotIssued: true },
     { name: 'blank packageId (400)', req: () => claimRequest({ ...CLAIM_REQUEST, packageId: '' }), status: 400, body: { error: 'Use a valid birthday, flight selection and email.' }, expectNotIssued: true },
@@ -342,14 +342,14 @@ describe('POST /api/wix/birthday-pricing/v1/calculate-price', () => {
     expect(response.body.calculatedPrice).toBeUndefined();
   });
 
-  it('returns 413 with Cache-Control: no-store on oversized raw body and 403 on cross-origin claim', async () => {
+  it('returns 413 with Cache-Control: private, no-store on oversized raw body and 403 on cross-origin claim', async () => {
     const res = await calculatePrice(
       new Request('https://simdream.co.il/api/wix/birthday-pricing/v1/calculate-price', {
         method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'x'.repeat(70 * 1024),
       })
     );
     expect(res.status).toBe(413);
-    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(pricing.verifyBooking).not.toHaveBeenCalled();
 
     const crossOrigin = await issueClaim(
