@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Calendar, CalendarPlus, CheckCircle2, Clock, Plane, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Calendar, CalendarPlus, CheckCircle2, Clock, Plane, RefreshCw, RotateCcw, ShieldCheck } from 'lucide-react';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -37,6 +37,23 @@ type DashboardErrorKey =
 type BookingStatusKey = 'cancelled' | 'refunded' | 'paymentPending' | 'completed' | 'confirmed';
 
 const INITIAL_VISIBLE_BOOKINGS = 5;
+export const DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS = 10_000;
+
+export function shouldAutoRefreshBookings(lastLoadedAtMs: number, nowMs: number, isLoading: boolean): boolean {
+  return !isLoading && lastLoadedAtMs > 0 && nowMs - lastLoadedAtMs >= DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS;
+}
+
+export function partitionDashboardBookings(bookings: readonly Booking[], today: string) {
+  const active = bookings.filter((booking) => booking.status !== 'cancelled');
+  const upcomingBookings = active
+    .filter((booking) => booking.bookingDate >= today && booking.status !== 'completed')
+    .sort((a, b) => `${a.bookingDate}${a.startTime}`.localeCompare(`${b.bookingDate}${b.startTime}`));
+  const upcomingIds = new Set(upcomingBookings.map((booking) => booking.id));
+  const historyBookings = active
+    .filter((booking) => !upcomingIds.has(booking.id))
+    .sort((a, b) => `${b.bookingDate}${b.startTime}`.localeCompare(`${a.bookingDate}${a.startTime}`));
+  return { upcomingBookings, historyBookings, activeCount: active.length };
+}
 
 /**
  * The exact English messages returned by `/api/my-bookings`, mapped to localized copy. An unknown or
@@ -88,96 +105,99 @@ export function DashboardView() {
   const listCopy = useNamespaceCopy('dashboard-vouchers', 'he', DASHBOARD_VOUCHERS_COPY_HE);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<DashboardErrorKey | null>(null);
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
+  const lastLoadedAtRef = useRef(0);
+  const inFlightRef = useRef(false);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
   const packageTitles = useMemo(
     () => new Map(localizedPackages.map((pkg) => [pkg.id, sanitizePackageTitle(pkg.title)])),
     [localizedPackages]
   );
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
+  const loadUserData = useCallback(async (background = false) => {
+    activeAbortRef.current?.abort();
+    if (!user?.id) {
+      lastLoadedAtRef.current = 0;
+      setBookings([]);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
 
-    async function loadUserData() {
-      if (!user) {
-        if (active) {
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+    inFlightRef.current = true;
+    if (background) setRefreshing(true);
+    else setLoading(true);
+    setLoadError(null);
+    try {
+      const headers = await getWixMemberAuthHeaders();
+      if (controller.signal.aborted) return;
+      if (isWixBrowserClientConfigured() && !headers.Authorization) {
+        if (!hasStoredWixMemberSession()) {
+          const { notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
+          notifyWixMemberSessionChanged();
           setBookings([]);
-          setLoading(false);
+          setLoadError('authRequired');
+        } else {
+          setBookings([]);
+          setLoadError('bookingDataUnavailable');
         }
         return;
       }
 
-      setLoading(true);
-      setLoadError(null);
-      try {
-        const headers = await getWixMemberAuthHeaders();
-        if (!active || controller.signal.aborted) return;
-        if (isWixBrowserClientConfigured() && !headers.Authorization) {
-          if (!hasStoredWixMemberSession()) {
-            const { notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
-            notifyWixMemberSessionChanged();
-            if (active) {
-              setBookings([]);
-              setLoadError('authRequired');
-            }
-          } else if (active) {
-            setBookings([]);
-            setLoadError('bookingDataUnavailable');
-          }
-          return;
-        }
-
-        const response = await fetch('/api/my-bookings', {
-          headers,
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        const data = await response.json().catch(() => null);
-        if (!active || controller.signal.aborted) return;
-        if (!response.ok) {
-          if (response.status === 401) {
-            await clearUnauthorizedWixSession();
-          }
-          if (active) {
-            setBookings([]);
-            setLoadError(apiErrorKey(BOOKINGS_API_ERRORS, data, 'loadFailed'));
-          }
-          return;
-        }
-        if (active) setBookings(Array.isArray(data) ? data : []);
-      } catch (err: unknown) {
-        if (err instanceof Error && err.name === 'AbortError') return;
-        // Network or session failure: browser error text is not localizable, so show the generic message.
-        if (active) {
-          setBookings([]);
-          setLoadError('loadFailed');
-        }
-      } finally {
-        if (active) setLoading(false);
+      const response = await fetch('/api/my-bookings', { headers, cache: 'no-store', signal: controller.signal });
+      const data = await response.json().catch(() => null);
+      if (controller.signal.aborted) return;
+      if (!response.ok) {
+        if (response.status === 401) await clearUnauthorizedWixSession();
+        if (!background) setBookings([]);
+        setLoadError(apiErrorKey(BOOKINGS_API_ERRORS, data, 'loadFailed'));
+        return;
+      }
+      setBookings(Array.isArray(data) ? data : []);
+      lastLoadedAtRef.current = Date.now();
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      if (!background) setBookings([]);
+      setLoadError('loadFailed');
+    } finally {
+      if (activeAbortRef.current === controller) {
+        inFlightRef.current = false;
+        setLoading(false);
+        setRefreshing(false);
       }
     }
-
-    void loadUserData();
-    return () => {
-      active = false;
-      controller.abort();
-    };
   }, [user?.id]);
 
-  const { upcomingBookings, historyBookings } = useMemo(() => {
-    const today = israelToday();
-    const upcoming = bookings
-      .filter((booking) => booking.bookingDate >= today && booking.status !== 'cancelled' && booking.status !== 'completed')
-      .sort((a, b) => `${a.bookingDate}${a.startTime}`.localeCompare(`${b.bookingDate}${b.startTime}`));
-    const upcomingIds = new Set(upcoming.map((booking) => booking.id));
-    const history = bookings
-      .filter((booking) => !upcomingIds.has(booking.id))
-      .sort((a, b) => `${b.bookingDate}${b.startTime}`.localeCompare(`${a.bookingDate}${a.startTime}`));
-    return { upcomingBookings: upcoming, historyBookings: history };
-  }, [bookings]);
+  useEffect(() => {
+    void loadUserData(false);
+    return () => { activeAbortRef.current?.abort(); };
+  }, [loadUserData]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const refreshIfStale = () => {
+      if (document.visibilityState === 'visible' && shouldAutoRefreshBookings(lastLoadedAtRef.current, Date.now(), inFlightRef.current)) {
+        void loadUserData(true);
+      }
+    };
+    window.addEventListener('focus', refreshIfStale);
+    document.addEventListener('visibilitychange', refreshIfStale);
+    return () => {
+      window.removeEventListener('focus', refreshIfStale);
+      document.removeEventListener('visibilitychange', refreshIfStale);
+    };
+  }, [user?.id, loadUserData]);
+
+  const { upcomingBookings, historyBookings, activeCount } = useMemo(
+    () => partitionDashboardBookings(bookings, israelToday()),
+    [bookings]
+  );
 
   if (!authLoading && !user) {
     return (
@@ -267,7 +287,7 @@ export function DashboardView() {
               <span>{copy.stats.upcomingLabel}</span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-950/60 px-3 py-1 text-xs text-slate-300">
-              <span className="font-mono font-bold text-white tabular-nums">{bookings.length}</span>
+              <span className="font-mono font-bold text-white tabular-nums">{activeCount}</span>
               <span>{copy.stats.recordsLabel}</span>
             </span>
           </div>
@@ -284,12 +304,23 @@ export function DashboardView() {
       </header>
 
       <section aria-labelledby="upcoming-missions-heading" className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="upcoming-missions-heading" className="text-lg font-bold text-white flex items-center gap-2">
             <Calendar className="w-5 h-5 text-sky-400 shrink-0" aria-hidden="true" />
             <span>{copy.upcomingHeading}</span>
           </h2>
-          <span className="text-xs text-slate-400 tabular-nums">{copy.scheduledCount.replace('{count}', String(upcomingBookings.length))}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-400 tabular-nums">{copy.scheduledCount.replace('{count}', String(upcomingBookings.length))}</span>
+            <button
+              type="button"
+              onClick={() => void loadUserData(true)}
+              disabled={loading || refreshing}
+              className="inline-flex min-h-11 sm:min-h-8 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:text-sky-400 hover:border-sky-500/40 disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>{listCopy.refreshBookingsLabel}</span>
+            </button>
+          </div>
         </div>
         {loadError && (
           <div role="alert" className="p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-sm">{copy.errors[loadError]}</div>

@@ -1,7 +1,12 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET as myBookingsGet } from '@/app/api/my-bookings/route';
+import { dynamic as myBookingsDynamic, GET as myBookingsGet } from '@/app/api/my-bookings/route';
+import {
+  DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS,
+  partitionDashboardBookings,
+  shouldAutoRefreshBookings,
+} from '@/components/dashboard/DashboardView';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
@@ -263,12 +268,10 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
     const cancelled = { id: 'calendar-event-cancelled', status: 'CANCELLED', start: { localDate: '2026-11-12T10:00:00' }, end: { localDate: '2026-11-12T10:30:00' } };
     let seq2 = 0;
     createWixMockRouter({ fallback: () => jsonResponse({ events: [[{ id: 'missing-start' }, cancelled], [cancelled], []][seq2++] ?? [] }) });
-    await expect(listWixMemberBookings(VALID_MEMBER_TOKEN, new Date('2026-11-10T12:00:00Z'))).resolves.toEqual([
-      expect.objectContaining({ id: 'calendar-event-cancelled', packageTitle: 'Sim Dream flight session', status: 'cancelled', durationMinutes: 30 }),
-    ]);
+    await expect(listWixMemberBookings(VALID_MEMBER_TOKEN, new Date('2026-11-10T12:00:00Z'))).resolves.toEqual([]);
   });
 
-  it('merges Bookings Reader V2 records, skips CREATED drafts/unowned records, keeps rebookings, paginates cursors, and filters statuses', async () => {
+  it('merges Bookings Reader V2 records, skips CREATED drafts/unowned/cancelled records, prevents stale Calendar V3 resurrection, keeps rebookings, paginates cursors, and filters statuses', async () => {
     stubReaderEnv();
     const captain60ServiceId = wixServiceIdFor('pkg-captain-60')!;
 
@@ -284,6 +287,7 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
     expect(merged).toHaveLength(1);
     expect(merged[0]).toMatchObject({ id: 'booking-confirmed-60', source: 'wix', bookingReference: 'SD-BOOKING-', packageId: 'pkg-captain-60', bookingDate: '2026-12-10', startTime: '12:00', endTime: '13:00', durationMinutes: 60, status: 'confirmed' });
 
+    // Canceled booking in Reader V2 must stay hidden while a newer confirmed rebooking on the same slot stays visible.
     createWixMockRouter({
       extendedBookings: [
         makeExtendedBooking({ id: 'booking-cancelled-old', status: 'CANCELED', startDate: '2026-12-10T10:00:00.000Z', endDate: '2026-12-10T11:00:00.000Z', contactDetails: { contactId: 'c-1', email: 'hatan4ik@gmail.com' } }),
@@ -292,7 +296,56 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
       fallback: () => jsonResponse({ events: [] }),
     });
     const rebooked = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, { id: 'm-1', contactId: 'c-1', email: 'hatan4ik@gmail.com', emailVerified: true });
-    expect(rebooked.map((b) => [b.id, b.status])).toEqual([['booking-cancelled-old', 'cancelled'], ['booking-confirmed-rebook', 'confirmed']]);
+    expect(rebooked.map((b) => [b.id, b.status])).toEqual([['booking-confirmed-rebook', 'confirmed']]);
+
+    // Stale Calendar V3 event (lagging CONFIRMED or omitted status) MUST NOT resurrect a booking canceled in Reader V2
+    // — matched either by bookedEntity.slot.eventId or by the same canceled slot window when no active rebooking exists.
+    const canceledWithEventId = {
+      booking: {
+        id: 'booking-canceled-with-event',
+        status: 'CANCELED',
+        startDate: '2026-12-24T10:00:00.000Z',
+        endDate: '2026-12-24T11:00:00.000Z',
+        contactDetails: { contactId: 'c-1', email: 'hatan4ik@gmail.com' },
+        bookedEntity: {
+          title: 'Captain 60',
+          slot: {
+            eventId: 'evt-stale-canceled-1',
+            startDate: '2026-12-24T10:00:00.000Z',
+            endDate: '2026-12-24T11:00:00.000Z',
+          },
+        },
+      },
+    };
+    const canceledWithoutEventId = makeExtendedBooking({
+      id: 'booking-canceled-no-event',
+      status: 'CANCELED',
+      startDate: '2026-12-25T10:30:00.000Z',
+      endDate: '2026-12-25T12:00:00.000Z',
+      contactDetails: { contactId: 'c-1', email: 'hatan4ik@gmail.com' },
+    });
+    createWixMockRouter({
+      extendedBookings: [canceledWithEventId, canceledWithoutEventId],
+      fallback: () => jsonResponse({
+        events: [
+          {
+            id: 'evt-stale-canceled-1',
+            scheduleName: 'Captain 60',
+            status: 'CONFIRMED',
+            start: { localDate: '2026-12-24T12:00:00', utcDate: '2026-12-24T10:00:00Z' },
+            end: { localDate: '2026-12-24T13:00:00', utcDate: '2026-12-24T11:00:00Z' },
+          },
+          {
+            id: 'evt-stale-canceled-2',
+            scheduleName: 'Ultimate 90',
+            start: { localDate: '2026-12-25T12:30:00', utcDate: '2026-12-25T10:30:00Z' },
+            end: { localDate: '2026-12-25T14:00:00', utcDate: '2026-12-25T12:00:00Z' },
+          },
+        ],
+      }),
+    });
+    const noResurrection = await listWixMemberBookings(VALID_MEMBER_TOKEN, NOW_DEC, { id: 'm-1', contactId: 'c-1', email: 'hatan4ik@gmail.com', emailVerified: true });
+    expect(noResurrection).toEqual([]);
 
     const pagedWix = createWixMockRouter({
       extendedBookings: (c) => {
@@ -330,6 +383,47 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
     const throttled = await myBookingsGet(new Request('https://simdream.co.il/api/my-bookings', { headers }));
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get('cache-control')).toBe('no-store');
+    expect(myBookingsDynamic).toBe('force-dynamic');
+  });
+
+  it('excludes cancelled bookings from both upcoming and history partitions and throttles tab-focus auto-refresh', () => {
+    const base = {
+      source: 'wix' as const,
+      packageId: 'pkg-captain-60',
+      packageTitle: 'Captain 60',
+      durationMinutes: 60,
+      startTime: '10:00',
+      endTime: '11:00',
+      pilotName: 'Pilot',
+      pilotEmail: '',
+      pilotPhone: '',
+      experienceLevel: 'beginner' as const,
+      addons: [],
+      subtotalIls: 0,
+      discountIls: 0,
+      totalIls: 0,
+      paymentStatus: 'pending' as const,
+      paymentMethod: 'desk' as const,
+      createdAt: '2026-12-01T08:00:00Z',
+    };
+    const result = partitionDashboardBookings(
+      [
+        { ...base, id: 'future-confirmed', bookingReference: 'SD-1', bookingDate: '2027-01-10', status: 'confirmed' },
+        { ...base, id: 'future-cancelled', bookingReference: 'SD-2', bookingDate: '2027-01-06', status: 'cancelled' },
+        { ...base, id: 'past-confirmed', bookingReference: 'SD-3', bookingDate: '2026-12-10', status: 'confirmed' },
+        { ...base, id: 'past-cancelled', bookingReference: 'SD-4', bookingDate: '2026-12-09', status: 'cancelled' },
+        { ...base, id: 'today-completed', bookingReference: 'SD-5', bookingDate: '2026-12-23', status: 'completed' },
+      ],
+      '2026-12-23'
+    );
+    expect(result.upcomingBookings.map((b) => b.id)).toEqual(['future-confirmed']);
+    expect(result.historyBookings.map((b) => b.id)).toEqual(['today-completed', 'past-confirmed']);
+    expect(result.activeCount).toBe(3);
+
+    expect(shouldAutoRefreshBookings(0, 5_000, false)).toBe(false);
+    expect(shouldAutoRefreshBookings(10_000, 10_000 + DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS - 1, false)).toBe(false);
+    expect(shouldAutoRefreshBookings(10_000, 10_000 + DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS, true)).toBe(false);
+    expect(shouldAutoRefreshBookings(10_000, 10_000 + DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS, false)).toBe(true);
   });
 
   it('degrades gracefully on reader auth warm-up or partial filter failure, skips reader for unverified members, and fails closed 503 on double outage', async () => {

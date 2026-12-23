@@ -4,6 +4,8 @@ import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { throttleRequest } from '@/lib/security/throttle';
 import { listWixMemberBookings } from '@/lib/wix/member-bookings';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: Request) {
   const limited = await throttleRequest(request, 'wix-my-bookings-ip', {
     tooManyMessage: 'Too many booking lookups. Please wait and try again.',
