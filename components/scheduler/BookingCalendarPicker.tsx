@@ -65,15 +65,15 @@ export function BookingCalendarPicker({
     <div
       className={
         isWizard
-          ? 'inline-flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800'
-          : 'inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800'
+          ? 'inline-flex flex-wrap max-w-full items-center bg-slate-950 p-1 rounded-xl border border-slate-800'
+          : 'inline-flex flex-wrap max-w-full rounded-xl bg-slate-950 p-1 border border-slate-800'
       }
     >
       {(['week', 'month'] as const).map((mode) => {
         const active = calendarMode === mode;
         const label = mode === 'week' ? viewWeekLabel : viewMonthLabel;
         const className = isWizard
-          ? `px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+          ? `min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors touch-manipulation ${
               active ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
             }`
           : `min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
@@ -98,7 +98,7 @@ export function BookingCalendarPicker({
     const isSelected = cell.dateStr === selectedDate;
     const isDisabled = cell.isPast || cell.isBeyondHorizon;
     const cellClassName = isWizard
-      ? `scroll-mb-56 min-h-[48px] min-w-[48px] h-12 w-12 rounded-xl border text-center font-semibold text-sm tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none ${
+      ? `scroll-mb-56 w-full min-w-0 aspect-square min-h-[36px] sm:aspect-auto sm:h-12 sm:min-h-[48px] rounded-xl border text-center font-semibold text-xs sm:text-sm tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none ${
           isDisabled
             ? 'opacity-25 border-transparent text-slate-600 cursor-not-allowed'
             : isSelected
@@ -107,7 +107,7 @@ export function BookingCalendarPicker({
             ? 'border-slate-800/80 bg-slate-950/70 text-white hover:border-slate-700 cursor-pointer'
             : 'border-slate-800/50 bg-slate-950/60 text-slate-400 hover:border-slate-700 cursor-pointer'
         }`
-      : `min-h-[48px] min-w-[48px] h-12 w-12 rounded-xl border font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+      : `w-full min-w-0 aspect-square min-h-[36px] sm:aspect-auto sm:h-12 sm:min-h-[48px] rounded-xl border font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
           isDisabled
             ? 'border-transparent text-slate-700 opacity-35 cursor-not-allowed'
             : isSelected
@@ -136,8 +136,8 @@ export function BookingCalendarPicker({
   const content = (
     <>
       {isWizard ? (
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2 min-w-0">
             <CalendarIcon className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
             <span>{title}</span>
           </h2>
@@ -258,25 +258,25 @@ export function BookingCalendarPicker({
             role="region"
             aria-label={title}
             tabIndex={0}
-            className="overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="w-full pb-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             {isWizard ? (
               <>
-                <div className="grid min-w-[384px] grid-cols-7 gap-2 text-center text-xs font-medium text-slate-400">
+                <div className="grid w-full grid-cols-7 gap-1 sm:gap-1.5 text-center text-xs font-medium text-slate-400">
                   {weekdayNames.map((dName, idx) => (
-                    <div key={idx} className="py-1">
+                    <div key={idx} className="min-w-0 truncate py-1">
                       {dName}
                     </div>
                   ))}
                 </div>
-                <div className="grid min-w-[384px] grid-cols-7 gap-2">
+                <div className="grid w-full grid-cols-7 gap-1 sm:gap-1.5">
                   {monthGridDays.map(renderMonthCell)}
                 </div>
               </>
             ) : (
-              <div className="grid min-w-[384px] grid-cols-7 gap-2 text-center">
+              <div className="grid w-full grid-cols-7 gap-1 sm:gap-1.5 text-center">
                 {weekdayNames.map((d, idx) => (
-                  <div key={`${idx}-${d}`} className="text-xs font-medium text-slate-400 py-1">
+                  <div key={`${idx}-${d}`} className="min-w-0 truncate text-xs font-medium text-slate-400 py-1">
                     <IntlText>{d}</IntlText>
                   </div>
                 ))}
@@ -285,20 +285,20 @@ export function BookingCalendarPicker({
             )}
           </div>
 
-          <div className="lg:hidden pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
-            <div className="text-xs font-mono text-slate-300 flex items-center gap-1.5 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
-              <IntlText className="font-bold text-white truncate">{formatCalendarDate(selectedDate, language)}</IntlText>
+          <div className="lg:hidden pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-mono text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
+                <IntlText className="font-bold text-white">{formatCalendarDate(selectedDate, language)}</IntlText>
+              </span>
               {mobileStatusCountLabel && (
-                <span className="text-emerald-400 shrink-0">
-                  <span aria-hidden="true">•</span> {mobileStatusCountLabel}
-                </span>
+                <span className="text-emerald-400">{mobileStatusCountLabel}</span>
               )}
             </div>
             <button
               type="button"
               onClick={onJumpToSlots}
-              className="shrink-0 px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-mono font-bold hover:bg-sky-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer"
+              className="shrink-0 min-h-[36px] px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-mono font-bold hover:bg-sky-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer"
             >
               {mobileJumpLabel}
             </button>
@@ -310,7 +310,7 @@ export function BookingCalendarPicker({
 
   if (isWizard) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-4 shadow-lg">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-3 sm:p-6 space-y-4 shadow-lg">
         {content}
       </div>
     );

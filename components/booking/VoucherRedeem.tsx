@@ -94,7 +94,7 @@ export function VoucherRedeem({
             type="button"
             disabled={isVerifyingVoucher}
             onClick={() => removeVoucher()}
-            className="text-xs font-mono text-red-400 hover:text-red-300 underline font-bold shrink-0 disabled:opacity-50"
+            className="inline-flex min-h-7 items-center justify-center rounded-md px-2 py-1 text-xs font-mono text-red-400 hover:text-red-300 underline font-bold shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 disabled:opacity-50"
           >
             {t.booking.removeVoucher}
           </button>
