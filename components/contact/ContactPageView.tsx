@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   MapPin,
   Phone,
@@ -14,11 +15,14 @@ import {
   Compass,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { BidiText } from '@/components/ui/BidiText';
+import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ArrivalRoutePlanner } from '@/components/contact/ArrivalRoutePlanner';
 import { DispatchInquiryForm } from '@/components/contact/DispatchInquiryForm';
 import type { ContactCopy } from '@/components/contact/contact-copy';
 import { CONTACT_COPY_HE } from '@/components/contact/contact-copy-he';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -36,6 +40,7 @@ interface ContactPageViewProps {
 
 export function ContactPageView({ initialLanguage, initialCopy }: ContactPageViewProps) {
   const { t, language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const c = useNamespaceCopy(
     'contact',
     initialCopy ? (initialLanguage ?? 'he') : 'he',
@@ -49,7 +54,7 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
   const liveStatusSubline = liveStatus ? formatFacilityStatusSubline(liveStatus, language) : '';
 
   return (
-    <div className="flex-1 w-full min-w-0 py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-14">
+    <div className="flex-1 w-full min-w-0 py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
       {/* 1. HEADER */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <Badge variant="sky">{t.contact.badge}</Badge>
@@ -57,50 +62,62 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
           {t.contact.title}
         </h1>
         <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
-          {t.contact.subtitle}
+          <BidiText text={t.contact.subtitle} />
         </p>
       </div>
 
-      {/* 2. KEY FACILITY RULES & MINIMUM AGE RIBBON (10+) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 sm:p-5 rounded-2xl border border-slate-800 bg-slate-900/80 sd-panel-lift">
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0">
+      {/* 2. KEY FACILITY RULES & MINIMUM AGE RIBBON */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 p-5 rounded-2xl border border-slate-800 bg-slate-900/80 sd-panel-lift">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/40 text-orange-400 flex items-center justify-center shrink-0 mt-0.5">
             <UserCheck aria-hidden="true" className="w-5 h-5" />
           </div>
-          <div>
-            <div className="text-xs font-mono text-amber-400 font-bold">
+          <div className="space-y-0.5">
+            <div className="text-xs font-semibold tracking-wide text-orange-400">
               {c.minAgeLabel}
             </div>
             <div className="text-sm sm:text-base font-bold text-white">
-              {c.minAgeValue}
+              <BidiText text={c.minAgeValue} />
             </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              <BidiText text={c.minAgeNote} />
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-400 flex items-center justify-center shrink-0">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
             <ShieldCheck aria-hidden="true" className="w-5 h-5" />
           </div>
-          <div>
-            <div className="text-xs font-mono text-sky-400 font-bold">
+          <div className="space-y-0.5">
+            <div className="text-xs font-semibold tracking-wide text-sky-400">
               {c.reservationPolicyLabel}
             </div>
             <div className="text-sm font-bold text-white">
-              {c.reservationPolicyValue}
+              <BidiText text={c.reservationPolicyValue} />
             </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              <BidiText text={c.lateArrivalNote} />{' '}
+              <Link
+                href={localHref('/book')}
+                className="text-sky-400 hover:text-sky-300 font-semibold underline-offset-2 hover:underline whitespace-nowrap"
+              >
+                {c.bookOnlineLink}
+              </Link>
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
             <Compass aria-hidden="true" className="w-5 h-5" />
           </div>
-          <div>
-            <div className="text-xs font-mono text-emerald-400 font-bold">
+          <div className="space-y-0.5">
+            <div className="text-xs font-semibold tracking-wide text-emerald-400">
               {c.cockpitJumpseatsLabel}
             </div>
             <div className="text-sm font-bold text-white">
-              {c.cockpitJumpseatsValue}
+              <BidiText text={c.cockpitJumpseatsValue} />
             </div>
           </div>
         </div>
@@ -118,8 +135,8 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
             </div>
             <h2 className="text-lg font-bold text-white">{t.contact.addressTitle}</h2>
             <div className="text-slate-200 text-sm font-semibold space-y-0.5">
-              <p>{t.contact.addressLine1}</p>
-              <p className="text-slate-400 font-normal">{t.contact.addressLine2}</p>
+              <p><BidiText text={t.contact.addressLine1} /></p>
+              <p className="text-slate-400 font-normal"><BidiText text={t.contact.addressLine2} /></p>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">{t.contact.addressNote}</p>
           </div>
@@ -129,16 +146,20 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
               href={FACILITY_INFO.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-mono font-bold transition-colors"
+              data-ui-control="button"
+              data-button-variant="outline"
+              className={buttonClassName('outline', 'sm', 'flex-1')}
             >
               <span>Google Maps</span>
-              <ExternalLink aria-hidden="true" className="w-3.5 h-3.5" />
+              <ExternalLink aria-hidden="true" className="w-3.5 h-3.5 rtl:-scale-x-100" />
             </a>
             <a
               href={FACILITY_INFO.wazeNavigationUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-mono font-bold transition-colors"
+              data-ui-control="button"
+              data-button-variant="secondary"
+              className={buttonClassName('secondary', 'sm', 'flex-1')}
             >
               <span>Waze</span>
               <Navigation aria-hidden="true" className="w-3.5 h-3.5 text-sky-400" />
@@ -149,20 +170,20 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
         {/* Card 2: Dynamic Operating Hours & Real-Time IST Status */}
         <Card className="space-y-4 flex flex-col justify-between sd-card-lift" borderAccent="emerald">
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+            <div className="flex items-center justify-between gap-2">
+              <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
                 <Clock aria-hidden="true" className="w-5 h-5" />
               </div>
               {liveStatus && (
                 <span
-                  className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-full font-bold border ${
+                  className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
                     liveStatus.isOpen
                       ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                       : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
                   }`}
                 >
                   <span
-                    className={`w-1.5 h-1.5 rounded-full ${
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                       liveStatus.isOpen ? 'bg-emerald-400' : 'bg-amber-400'
                     }`}
                   />
@@ -173,37 +194,27 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
 
             <h2 className="text-lg font-bold text-white">{t.contact.hoursTitle}</h2>
 
-            <div className="text-slate-200 text-xs font-mono space-y-1.5 bg-slate-950/70 p-3 rounded-xl border border-slate-800/80">
-              <div className="flex justify-between">
-                <span className="text-slate-400">{c.sunThu}</span>
-                <span className="font-bold text-white tabular-nums" dir="ltr">09:00 – 24:00</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">{c.friday}</span>
-                <span className="font-bold text-white tabular-nums" dir="ltr">09:00 – 24:00</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">{c.saturday}</span>
-                <span className="font-bold text-white tabular-nums" dir="ltr">09:00 – 24:00</span>
-              </div>
+            <div className="text-slate-200 text-xs sm:text-sm bg-slate-950/70 px-3.5 py-3 rounded-xl border border-slate-800/80 flex items-center justify-between gap-2">
+              <span className="text-slate-300 font-medium">{c.dailyHoursLabel}</span>
+              <span className="font-mono font-bold text-white tabular-nums" dir="ltr">09:00 – 24:00</span>
             </div>
           </div>
 
           <div className="pt-3 border-t border-slate-800/80 space-y-0.5 text-xs leading-relaxed min-h-12">
-            <p className={liveStatus?.isOpen ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
-              {liveStatusHeadline}
+            <p className={liveStatus?.isOpen ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}>
+              <BidiText text={liveStatusHeadline} />
             </p>
             <p className="text-slate-400">
-              {liveStatusSubline}
+              <BidiText text={liveStatusSubline} />
             </p>
           </div>
         </Card>
 
-        {/* Card 3: Direct Dispatch Phone, WhatsApp & Email */}
-        <Card className="space-y-4 flex flex-col justify-between sd-card-lift" borderAccent="amber">
+        {/* Card 3: Direct Phone, WhatsApp & Email */}
+        <Card className="space-y-4 flex flex-col justify-between sd-card-lift" borderAccent="orange">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-orange-500/10 border border-orange-500/30 text-orange-400 flex items-center justify-center">
                 <Phone aria-hidden="true" className="w-5 h-5" />
               </div>
             </div>
@@ -214,7 +225,7 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
               <a
                 href={FACILITY_INFO.contact.phoneHref}
                 dir="ltr"
-                className="flex items-center gap-2 text-white hover:text-sky-400 font-bold transition-colors"
+                className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-white hover:text-sky-400 font-bold transition-colors"
               >
                 <Phone aria-hidden="true" className="w-4 h-4 text-sky-400 shrink-0" />
                 <span>{FACILITY_INFO.contact.phoneDisplay}</span>
@@ -226,9 +237,9 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
               <a
                 href={FACILITY_INFO.contact.emailHref}
                 dir="ltr"
-                className="flex items-center gap-2 text-slate-200 hover:text-sky-400 transition-colors"
+                className="flex items-center gap-2 text-slate-200 hover:text-sky-400 transition-colors break-all"
               >
-                <Mail aria-hidden="true" className="w-4 h-4 text-amber-400 shrink-0" />
+                <Mail aria-hidden="true" className="w-4 h-4 text-orange-400 shrink-0" />
                 <span>{FACILITY_INFO.contact.email}</span>
               </a>
             </div>
@@ -239,36 +250,28 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
               href={FACILITY_INFO.contact.whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-mono font-bold transition-colors"
+              className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[980px] bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-sm font-medium transition-colors"
             >
-              <MessageCircle aria-hidden="true" className="w-4 h-4" />
-              <span>{t.contact.chatWhatsApp}</span>
+              <MessageCircle aria-hidden="true" className="w-4 h-4 shrink-0" />
+              <BidiText text={t.contact.chatWhatsApp} />
             </a>
           </div>
         </Card>
       </div>
 
-      {/* 4. DYNAMIC GOOGLE MAPS ARRIVAL ROUTE PLANNER & TRANSIT CARDS */}
+      {/* 4. DYNAMIC GOOGLE MAPS ARRIVAL ROUTE PLANNER & DIRECT INQUIRY FORM */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <ArrivalRoutePlanner initialLanguage={initialLanguage} initialCopy={initialCopy} />
 
-        {/* Right 5 Columns: Live Google Map Embed + Direct Inquiry Form */}
+        {/* Right 5 Columns: Direct Inquiry Form + Live Google Map Embed */}
         <div className="lg:col-span-5 space-y-6">
+          <DispatchInquiryForm initialLanguage={initialLanguage} initialCopy={initialCopy} />
+
           {/* Interactive Google Maps Embed for Gershon Shatz 36 */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-3 shadow-2xl space-y-2">
-            <div className="flex items-center justify-between px-1 text-xs font-mono text-slate-300">
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin aria-hidden="true" className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                <span>{t.contact.addressLine1}</span>
-              </span>
-              <a
-                href={FACILITY_INFO.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sky-400 hover:underline"
-              >
-                Google Maps ↗
-              </a>
+            <div className="flex items-center gap-1.5 px-1 text-xs font-medium text-slate-300">
+              <MapPin aria-hidden="true" className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <BidiText text={t.contact.addressLine1} />
             </div>
             <iframe
               title={`${t.contact.addressTitle} — ${t.contact.addressLine1}`}
@@ -278,9 +281,6 @@ export function ContactPageView({ initialLanguage, initialCopy }: ContactPageVie
               referrerPolicy="no-referrer-when-downgrade"
             />
           </div>
-
-          {/* Direct Dispatch Contact Form */}
-          <DispatchInquiryForm initialLanguage={initialLanguage} initialCopy={initialCopy} />
         </div>
       </div>
     </div>

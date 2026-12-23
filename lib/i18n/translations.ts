@@ -1345,7 +1345,7 @@ const baseTranslations = {
       balancePercentOff: 'הנחה של {percent}%',
     },
     contact: {
-      badge: 'מבצעי טיסה ומיקום • גרשון ש"ץ 36 תל אביב',
+      badge: 'מיקום ויצירת קשר • גרשון ש"ץ 36, תל אביב',
       title: 'בקרו אותנו בתל אביב',
       subtitle: 'מרכז סימולטור הטיסה בואינג 737 MAX המוביל בישראל ברחוב גרשון ש"ץ 36, תל אביב-יפו. חוויות טיסה בסימולטור ביחס 1:1, הכנה למבדקים תעופתיים ואימון רגוע להתמודדות עם חרדת טיסה. גיל מינימלי להטסה: 10+ (בתיאום והזמנה מראש).',
       addressTitle: 'כתובת המרכז',
@@ -1378,7 +1378,7 @@ const baseTranslations = {
       subscriptionInquiryPrefill:
         'אשמח לעזרה בבחירת מנוי טיסות. אנא צרו איתי קשר לגבי זמינות ותנאי הצטרפות.',
       subscriptionPlanInquiryPrefill:
-        'אשמח לתכנן הצטרפות אל {{plan}}. אנא אשרו זמינות, זכאות ותנאי המנוי.',
+        'אשמח להצטרף אל {{plan}}. אנא אשרו זמינות, זכאות ותנאי המנוי.',
       subjectRoute: 'בקשה למסלול עולמי או הרפתקת טיסה',
       routeInquiryPrefill:
         'אשמח לטוס במפגש שלי את המסלול או ההרפתקה הבאים: {{route}}. אנא אשרו את התדריך ואת אורך המפגש המתאים ביותר.',
@@ -2113,7 +2113,7 @@ const baseTranslations = {
       trainTitle: 'Поездом до станции Тель-Авив «Ха-Шалом»',
       trainDesc: '8–10 минут пешком (~750 м) от станции «Ха-Шалом» (Азриэли) по шоссе Менахема Бегина и ул. Ицхака Саде до ул. Гершона Шаца, 36.',
       carTitle: 'На автомобиле: маршрут и парковка',
-      carDesc: 'Наберите в Waze или Google Maps «SimDream» либо «Gershon Shatz 36». Рядом есть городская парковка с сине-белой разметкой (Pango / Cello) и частные платные паркинги на ул. Ицхака Саде и Ха-Масгер; в здании работает лифт.',
+      carDesc: 'Наберите в Waze или Google Maps «SimDream» либо «Gershon Shatz 36». Рядом есть городская парковка с сине-белой разметкой (Pango / Cello) и частные платные паркинги на ул. Ицхака Саде и Ха-Масгер.',
       lightRailTitle: 'Трамвай Красной линии — станция «Йегудит»',
       lightRailDesc: 'От подземной станции «Йегудит» (Красная линия) всего 4 минуты пешком (~350 м) до входа в центр на ул. Гершона Шаца, 36.',
       messageTitle: 'Напишите нам',
@@ -2854,7 +2854,7 @@ const baseTranslations = {
       balancePercentOff: '{percent} % de réduction',
     },
     contact: {
-      badge: 'DISPATCH & LOCALISATION • GERSHON SHATZ 36',
+      badge: 'ACCÈS & CONTACT • 36 RUE GERSHON SHATZ',
       title: 'Visitez notre centre à Tel Aviv',
       subtitle: 'Premier centre de simulation Boeing 737 MAX échelle 1:1 au 36 rue Gershon Shatz, Tel Aviv-Yafo. Âge minimum : 10 ans et plus (Sur réservation uniquement).',
       addressTitle: 'Adresse du Centre',
@@ -2862,7 +2862,7 @@ const baseTranslations = {
       addressLine2: 'Tel Aviv-Yafo, 6701772, Israël',
       addressNote: 'Quartier Montefiore • Près du tramway Yehudit & de la gare HaShalom',
       hoursTitle: 'Horaires du Simulateur',
-      dispatchTitle: 'Dispatch Direct & WhatsApp',
+      dispatchTitle: 'Contact direct & WhatsApp',
       chatWhatsApp: 'Échanger sur WhatsApp (055-507-1307)',
       directionsTitle: 'Accès, Transports & Stationnement',
       trainTitle: 'Train Israel Railways (Gare Tel Aviv HaShalom)',
@@ -2871,7 +2871,7 @@ const baseTranslations = {
       carDesc: 'Stationnement payant sur voirie (marquage bleu et blanc Pango/Cello) rue Gershon Shatz et rues adjacentes, ou parkings privés payants à proximité (Yitzhak Sadeh / HaMasger).',
       lightRailTitle: 'Tramway — Ligne Rouge (Station Yehudit)',
       lightRailDesc: 'La station souterraine Yehudit (Ligne Rouge) se trouve à seulement 4 minutes à pied (~350 m) de notre entrée au 36 rue Gershon Shatz.',
-      messageTitle: 'Envoyer un message au Dispatch',
+      messageTitle: 'Envoyer un message direct',
       messageSubtitle: 'Une question sur nos formules, l’âge minimum (10+) ou nos disponibilités ? Contactez desk@simdream.co.il.',
       formName: 'Nom et prénom *',
       formNamePlaceholder: 'ex. Julien Cohen',
@@ -2887,7 +2887,7 @@ const baseTranslations = {
       subscriptionInquiryPrefill:
         'Je souhaite être accompagné pour choisir un abonnement de vol. Merci de me contacter pour la disponibilité et les conditions d’inscription.',
       subscriptionPlanInquiryPrefill:
-        'Je souhaite préparer mon inscription à {{plan}}. Merci de confirmer la disponibilité, l’éligibilité et les conditions de l’abonnement.',
+        'Je souhaite m’inscrire à {{plan}}. Merci de confirmer la disponibilité, l’éligibilité et les conditions de l’abonnement.',
       subjectRoute: 'Demande de route mondiale ou d’aventure',
       routeInquiryPrefill:
         'Je souhaite voler la route ou l’aventure suivante pendant ma séance : {{route}}. Merci de confirmer le briefing et la durée de séance la plus adaptée.',
@@ -2896,7 +2896,7 @@ const baseTranslations = {
       formSubmit: 'Transmettre le message',
       formSending: 'Transmission...',
       formDeliveryError: 'Nous n’avons pas pu envoyer votre message. Réessayez ou contactez-nous par téléphone ou WhatsApp.',
-      formSuccessTitle: 'Message bien reçu au Dispatch',
+      formSuccessTitle: 'Message bien reçu',
       formSuccessDesc: 'Merci d’avoir contacté SimDream (desk@simdream.co.il). Notre équipe vous répondra rapidement.',
     },
     cta: {
@@ -3618,7 +3618,7 @@ const baseTranslations = {
       hoursTitle: 'أوقات عمل جهاز المحاكاة',
       dispatchTitle: 'مكتب الحجوزات و WhatsApp',
       chatWhatsApp: 'محادثة عبر WhatsApp (055-507-1307)',
-      directionsTitle: 'إرشادات الوصول الديناميكية والمواصلات والمواقف',
+      directionsTitle: 'الوصول والمواصلات ومواقف السيارات',
       trainTitle: 'قطار إسرائيل (محطة تل أبيب هشالوم)',
       trainDesc: 'مسافة 8–10 دقائق سيراً على الأقدام (~750 متر) من محطة قطار تل أبيب هشالوم عبر طريق مناحيم بيغن وشارع يتسحاق ساديه مباشرة إلى شارع غيرشون شاتس 36.',
       carTitle: 'بالسيارة وخيارات المواقف',
@@ -3641,7 +3641,7 @@ const baseTranslations = {
       subscriptionInquiryPrefill:
         'أرغب في مساعدة لاختيار اشتراك طيران. يرجى التواصل معي بخصوص التوفر وشروط التسجيل.',
       subscriptionPlanInquiryPrefill:
-        'أرغب في التخطيط للتسجيل في {{plan}}. يرجى تأكيد التوفر والأهلية وشروط الاشتراك.',
+        'أرغب في التسجيل في {{plan}}. يرجى تأكيد التوفر والأهلية وشروط الاشتراك.',
       subjectRoute: 'طلب مسار عالمي أو مغامرة طيران',
       routeInquiryPrefill:
         'أرغب في الطيران في جلستي بالمسار أو المغامرة التالية: {{route}}. يرجى تأكيد الإحاطة وأفضل مدة للجلسة.',
@@ -4353,28 +4353,28 @@ const spanishTranslations = {
     honeypotLabel: 'Deje este campo vacío',
   },
   contact: {
-    badge: 'DESPACHO Y UBICACIÓN • GERSHON SHATZ 36',
+    badge: 'UBICACIÓN Y CONTACTO • GERSHON SHATZ 36',
     title: 'Visítanos en Tel Aviv',
     subtitle:
-      'El centro de simulación de vuelo comercial de referencia en Israel, en Gershon Shatz St 36, Tel Aviv-Yafo. Experiencias en Boeing 737 MAX a escala 1:1, preparación de evaluaciones de pilotos y talleres CRM corporativos. Edad mínima de piloto: 10+ (se requiere reserva previa).',
+      'El centro de simulación de vuelo comercial de referencia en Israel, en Gershon Shatz 36, Tel Aviv-Yafo. Experiencias en Boeing 737 MAX a escala 1:1, preparación de evaluaciones de pilotos y talleres CRM corporativos. Edad mínima de piloto: 10+ (se requiere reserva previa).',
     addressTitle: 'Dirección del centro',
-    addressLine1: 'Gershon Shatz St 36',
+    addressLine1: 'Gershon Shatz 36',
     addressLine2: 'Tel Aviv-Yafo, 6701772, Israel',
     addressNote: 'Barrio Montefiore • Cerca del tren ligero Yehudit y la estación HaShalom',
     hoursTitle: 'Horario del simulador',
-    dispatchTitle: 'Despacho directo y WhatsApp',
+    dispatchTitle: 'Contacto directo y WhatsApp',
     chatWhatsApp: 'Escribir por WhatsApp (055-507-1307)',
     directionsTitle: 'Transporte, aparcamiento e indicaciones de llegada',
     trainTitle: 'Ferrocarriles de Israel (Estación Tel Aviv HaShalom)',
     trainDesc:
-      'Sal de la estación de tren Tel Aviv HaShalom (Azrieli) y camina 8–10 minutos (~750 m) hacia el suroeste por Derech Menachem Begin y la calle Yitzhak Sadeh hasta Gershon Shatz St 36.',
+      'Sal de la estación de tren Tel Aviv HaShalom (Azrieli) y camina 8–10 minutos (~750 m) hacia el suroeste por Derech Menachem Begin y la calle Yitzhak Sadeh hasta Gershon Shatz 36.',
     carTitle: 'En coche y opciones de aparcamiento',
     carDesc:
       'Aparcamiento municipal de pago en la calle (zona azul y blanca mediante Pango/Cello) en Gershon Shatz y calles cercanas de Montefiore, o aparcamientos privados de pago en Yitzhak Sadeh y HaMasger.',
     lightRailTitle: 'Tren ligero — Línea Roja (Estación Yehudit)',
     lightRailDesc:
-      'Toma la Línea Roja del tren ligero hasta la estación subterránea Yehudit: a solo 4 minutos a pie (~350 m) por Yitzhak Sadeh / Gershon Shatz St hasta nuestra entrada en el n.º 36.',
-    messageTitle: 'Enviar consulta directa a Despacho',
+      'Toma la Línea Roja del tren ligero hasta la estación subterránea Yehudit: a solo 4 minutos a pie (~350 m) por Yitzhak Sadeh y Gershon Shatz hasta nuestra entrada en el n.º 36.',
+    messageTitle: 'Enviar consulta directa',
     messageSubtitle:
       '¿Tienes dudas sobre paquetes de vuelo, edad mínima (10+) o disponibilidad? Escribe a desk@simdream.co.il o envíanos un mensaje abajo.',
     formName: 'Nombre completo *',
@@ -4391,7 +4391,7 @@ const spanishTranslations = {
     subscriptionInquiryPrefill:
       'Me gustaría recibir ayuda para elegir un programa de vuelos. Por favor, contáctenme con disponibilidad y condiciones de inscripción.',
     subscriptionPlanInquiryPrefill:
-      'Me gustaría planificar mi inscripción en {{plan}}. Por favor, confirmen disponibilidad, requisitos y condiciones del programa.',
+      'Me gustaría inscribirme en {{plan}}. Por favor, confirmen disponibilidad, requisitos y condiciones del programa.',
     subjectRoute: 'Solicitud de ruta mundial o aventura',
     routeInquiryPrefill:
       'Me gustaría volar la siguiente ruta o aventura en mi sesión: {{route}}. Por favor, confirmen el briefing y la duración más adecuada.',
@@ -4400,7 +4400,7 @@ const spanishTranslations = {
     formSubmit: 'Enviar mensaje',
     formSending: 'Enviando...',
     formDeliveryError: 'No pudimos enviar tu mensaje. Inténtalo de nuevo o contáctanos por teléfono o WhatsApp.',
-    formSuccessTitle: 'Mensaje recibido por Despacho',
+    formSuccessTitle: 'Mensaje recibido',
     formSuccessDesc:
       'Gracias por contactar con SimDream (desk@simdream.co.il). Un coordinador de operaciones de vuelo te responderá a la mayor brevedad.',
   },

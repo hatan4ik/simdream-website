@@ -811,7 +811,11 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     expect(FEAR_COPY.he.badge).not.toContain('טיפול בחשיפה');
     expect(FEAR_COPY.he.pillars[2].title).not.toContain('טיפול בחשיפה');
     expect(SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-fear-of-flying-90')?.badge).not.toBe('Life Changing');
+    expect(CONTACT_COPY_HE).toEqual(CONTACT_COPY.he);
     expect(CONTACT_COPY_HE.saturday).toBe('שבת:');
+    expect(CONTACT_COPY_HE.minAgeValue).not.toContain('10+ ומעלה');
+    expect(translations.he.contact.badge).not.toContain('מבצעי טיסה');
+    expect(CONTACT_COPY.ar.unitMinFew).toBe('دقائق');
     expect(CONTACT_COPY_HE.reservationPolicyValue).toContain(String(FACILITY_INFO.requirements.arriveEarlyMinutes));
     expect(CALENDAR_LOCALES.ar).toBe('ar-IL-u-nu-latn');
     expect(EASTERN_ARABIC_DIGITS.test(formatCalendarDayNumber(15, 'ar'))).toBe(false);
@@ -837,6 +841,15 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(CONTACT_COPY[lang].saturday, lang).not.toMatch(/מוצ״ש|evening|вечер|soir|مساءً|noche|Abend/i);
       expect(CONTACT_COPY[lang].reservationPolicyValue, lang).toContain(String(FACILITY_INFO.requirements.arriveEarlyMinutes));
       expect(CONTACT_COPY[lang].calcSubtitle, lang).not.toMatch(/GPS/i);
+      expect(CONTACT_COPY[lang].choosePreset, lang).not.toMatch(/^1\./);
+      expect(CONTACT_COPY[lang].openNow, lang).toMatch(/appointment|תיאום|запис|réservation|حجز|reserva|Buchung/i);
+      expect(CONTACT_COPY[lang].minAgeNote, lang).toContain('10–15');
+      expect(CONTACT_COPY[lang].minAgeNote, lang).toContain('18');
+      expect(CONTACT_COPY[lang].lateArrivalNote, lang).toContain(String(FACILITY_INFO.requirements.lateThresholdMinutes));
+      const herzliyaSteps = getPresetSteps(ROUTE_ORIGIN_PRESETS.find((p) => p.id === 'herzliya-north')!, lang, 'transit');
+      expect(herzliyaSteps, `${lang} herzliya no Red Line`).not.toMatch(/הקו האדום|Red Line|Ligne Rouge|الخط الأحمر|Línea Roja|Rote Linie|Красн/i);
+      const rishonSteps = getPresetSteps(ROUTE_ORIGIN_PRESETS.find((p) => p.id === 'rishon-south')!, lang, 'transit');
+      expect(rishonSteps, `${lang} rishon mentions HaShalom`).toMatch(/השלום|HaShalom|Ха-Шалом|هشالوم/i);
       expect(GIFT_CERT_EMAIL_COPY[lang].venueFooter, lang).toContain(FACILITY_INFO.contact.phoneDisplay);
 
       const a11y = ACCESSIBILITY_COPY[lang];

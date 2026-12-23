@@ -150,7 +150,7 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
     ],
   },
   contact: {
-    title: 'Simulateur de vol près de moi à Tel-Aviv — Gershon Shatz 36 | SimDream',
+    title: 'Accès, horaires & parking à Tel-Aviv — Gershon Shatz 36 | SimDream',
     description:
       `SimDream à Montefiore, centre de Tel-Aviv (${F.streetEn}) : 4 min à pied du tramway Yehudit, 9 min de la gare HaShalom / Azrieli. Horaires : dim–sam ${F.hoursRange}, parking, tél. ${F.phoneDisplay}, ${F.email}.`,
     keywords: [

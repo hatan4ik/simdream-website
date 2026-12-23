@@ -1009,6 +1009,9 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
       );
       expect(contactHtml).toContain('MINIMUM PILOT AGE');
       expect(contactHtml).toContain('Interactive Arrival &amp; Directions Planner');
+      expect(contactHtml).toContain('data-ui-control="button"');
+      expect(contactHtml).not.toContain('bg-amber-400');
+      expect(contactHtml).not.toContain('Google Maps ↗');
       expect(contactHtml).not.toMatch(HEBREW_RE);
 
       // home-readouts & legal-pages SSR parity (#16)
