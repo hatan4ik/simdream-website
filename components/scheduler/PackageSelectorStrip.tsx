@@ -127,7 +127,7 @@ export function PackageSelectorStrip({
                   isSelected ? 'pb-2 sm:pb-3' : ''
                 }`}
               >
-                <div className="space-y-1 w-full pe-11">
+                <div className="space-y-1 w-full pe-12 sm:pe-11">
                   {identity.flag && <PackageFlagPill flag={identity.flag} isBestValue={isBestValue} />}
                   <div className="text-sm font-semibold text-white leading-snug">{identity.name}</div>
                   {identity.hook && (
@@ -163,7 +163,7 @@ export function PackageSelectorStrip({
                 data-package-info={pkg.id}
                 onClick={() => onOpenBlueprint(pkg)}
                 aria-label={`${whatIncludedBtn}: ${identity.name}`}
-                className={`absolute top-1.5 end-1.5 z-10 inline-flex size-10 sm:size-9 items-center justify-center rounded-lg border transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                className={`absolute top-1.5 end-1.5 z-10 inline-flex size-11 sm:size-9 items-center justify-center rounded-lg border transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   isSelected
                     ? 'border-sky-400/40 bg-slate-950/70 text-sky-200 hover:border-sky-300 hover:text-white'
                     : 'border-slate-700 bg-slate-900/80 text-sky-300 hover:border-sky-400/60 hover:text-white'
