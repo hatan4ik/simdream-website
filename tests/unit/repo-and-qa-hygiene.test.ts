@@ -338,6 +338,7 @@ describe('release origin guards, security headers & cutover workflows', () => {
     const smokePath = path.join(REPO_ROOT, 'scripts/wix-deploy-smoke.sh');
     expect(spawnSync('bash', ['-n', smokePath], { encoding: 'utf8' }).status).toBe(0);
     const smoke = readFileSync(smokePath, 'utf8');
+    expect(smoke).toContain('consentAccepted: true');
     expect(smoke).toContain('/api/offers/capabilities');
     expect(smoke).toContain('birthdayDiscountEnforceable');
 

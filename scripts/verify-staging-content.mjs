@@ -22,7 +22,7 @@
  * requires `STAGING_BASE_URL` + `ALLOW_PROD_VERIFY=1` (or `--allow-prod`), and all other hosts are refused.
  * Requests are paced (staging answers HTTP 429 when pushed) and the run stops at the first 429.
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import {
@@ -262,15 +262,15 @@ async function checkServedHtml(base, context) {
 }
 
 async function checkSameOriginCheckout(base, context) {
+  const verSrc = readFileSync(new URL('../lib/legal/versions.ts', import.meta.url), 'utf8');
+  const readVer = (key) => verSrc.match(new RegExp(`${key}\\s*=\\s*['"]([^'"]+)['"]`))?.[1] ?? '';
+  const consent = { consentAccepted: true, legalDocumentVersion: readVer('LEGAL_DOCUMENT_VERSION'), consentVersion: readVer('CONSENT_VERSION') };
+  if (!consent.legalDocumentVersion || !consent.consentVersion) throw new Error('Missing legal/consent versions in lib/legal/versions.ts');
   for (const planId of ['pro-interview-3x90', 'flight-foundations-5x60']) {
     await sleep(PAUSE_MS);
     const response = await requestPost(context, `${base}/api/subscriptions/checkout`, {
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: base,
-        'Sec-Fetch-Site': 'same-origin',
-      },
-      data: { planId, language: 'en' },
+      headers: { 'Content-Type': 'application/json', Origin: base, 'Sec-Fetch-Site': 'same-origin' },
+      data: { planId, language: 'en', ...consent },
     });
     const body = await response.json().catch(() => ({}));
     const cc = response.headers()['cache-control'] ?? '';
