@@ -44,7 +44,7 @@
       "sectionTitle": "Or redeem for a cockpit perk",
       "cashModeLabel": "Flight Points offset (10 pts = ₪1)",
       "extraJumpseatLabel": "Extra Jumpseat (450 pts → ₪90)",
-      "plus30mLabel": "+30m Off-Peak Upgrade (900 pts → ₪160 · Sun–Tue 10:00–18:00)",
+      "plus30mLabel": "+30m Off-Peak Upgrade (900 pts → ₪200 · Sun–Tue 10:00–18:00)",
       "moduleLabel": "Cold & Dark / X-Wind/IFR Module (1,100 pts → ₪200–₪250 · Sun–Tue 10:00–18:00)",
       "offPeakOnlyHint": "Choose a Sun–Tue 10:00–18:00 departure to enable +30m and Cockpit Module upgrades."
     },
@@ -101,7 +101,7 @@
       "sectionTitle": "Или выберите привилегию в кабине",
       "cashModeLabel": "Списание полётных баллов (10 б. = ₪1)",
       "extraJumpseatLabel": "Доп. кресло наблюдателя (450 б. → ₪90)",
-      "plus30mLabel": "Дневное продление +30 мин (900 б. → ₪160 · вс–вт 10:00–18:00)",
+      "plus30mLabel": "Дневное продление +30 мин (900 б. → ₪200 · вс–вт 10:00–18:00)",
       "moduleLabel": "Модуль Cold & Dark или боковой ветер и IFR (1 100 б. → ₪200–₪250 · вс–вт 10:00–18:00)",
       "offPeakOnlyHint": "Выберите время на вс–вт (10:00–18:00), чтобы стали доступны продление +30 мин и модули кабины."
     },
@@ -158,7 +158,7 @@
       "sectionTitle": "Ou échangez contre un avantage cockpit",
       "cashModeLabel": "Déduction Flight Points (10 pts = ₪1)",
       "extraJumpseatLabel": "Siège observateur (jumpseat) supplémentaire (450 pts → ₪90)",
-      "plus30mLabel": "Extension +30 min en heures creuses (900 pts → ₪160 · dim.–mar. 10h00–18h00)",
+      "plus30mLabel": "Extension +30 min en heures creuses (900 pts → ₪200 · dim.–mar. 10h00–18h00)",
       "moduleLabel": "Module Cold & Dark ou X-Wind/IFR (1 100 pts → ₪200–₪250 · dim.–mar. 10h00–18h00)",
       "offPeakOnlyHint": "Choisissez un créneau en heures creuses (dim.–mar. 10h00–18h00) pour débloquer l’extension +30 min et les modules cockpit."
     },
@@ -215,7 +215,7 @@
       "sectionTitle": "أو استبدل بميزة أو ترقية في القمرة",
       "cashModeLabel": "خصم نقاط الطيران (10 نقاط = ₪1)",
       "extraJumpseatLabel": "مقعد مراقب إضافي (450 نقطة → ₪90)",
-      "plus30mLabel": "ترقية نهارية +30m (900 نقطة → ₪160 · الأحد–الثلاثاء 10:00–18:00)",
+      "plus30mLabel": "ترقية نهارية +30m (900 نقطة → ₪200 · الأحد–الثلاثاء 10:00–18:00)",
       "moduleLabel": "وحدة Cold & Dark أو X-Wind/IFR (1,100 نقطة → ₪200–₪250 · الأحد–الثلاثاء 10:00–18:00)",
       "offPeakOnlyHint": "اختر موعداً من الأحد إلى الثلاثاء 10:00–18:00 لفتح ترقية +30m ووحدات القمرة."
     },
@@ -272,7 +272,7 @@
       "sectionTitle": "O canjea por una ventaja de cabina",
       "cashModeLabel": "Descuento con Flight Points (10 pts = ₪1)",
       "extraJumpseatLabel": "Asiento observador extra (450 pts → ₪90)",
-      "plus30mLabel": "Ampliación +30m horario valle (900 pts → ₪160 · dom.–mar. 10:00–18:00)",
+      "plus30mLabel": "Ampliación +30m horario valle (900 pts → ₪200 · dom.–mar. 10:00–18:00)",
       "moduleLabel": "Módulo Cold & Dark / X-Wind/IFR (1,100 pts → ₪200–₪250 · dom.–mar. 10:00–18:00)",
       "offPeakOnlyHint": "Elige un horario dom.–mar. 10:00–18:00 para desbloquear la ampliación +30m y los módulos de cabina."
     },
@@ -329,7 +329,7 @@
       "sectionTitle": "Oder gegen ein Cockpit-Upgrade einlösen",
       "cashModeLabel": "Flight-Points-Abzug (10 Pkt. = ₪1)",
       "extraJumpseatLabel": "Zusätzlicher Jumpseat (450 Pkt. → ₪90)",
-      "plus30mLabel": "+30m Off-Peak-Upgrade (900 Pkt. → ₪160 · So–Di 10:00–18:00)",
+      "plus30mLabel": "+30m Off-Peak-Upgrade (900 Pkt. → ₪200 · So–Di 10:00–18:00)",
       "moduleLabel": "Cold & Dark / X-Wind/IFR Modul (1,100 Pkt. → ₪200–₪250 · So–Di 10:00–18:00)",
       "offPeakOnlyHint": "Wählen Sie einen Slot So–Di 10:00–18:00, um +30m und Cockpit-Modul-Upgrades freizuschalten."
     },

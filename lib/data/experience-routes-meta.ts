@@ -114,7 +114,7 @@ export interface ExperienceRoutesCopy {
   bookableBadge: (minutes: number) => string;
   onRequestBadge: string;
   onRequest90Badge: string;
-  /** Registry-derived upgrade summary: e.g. "90 min total · +₪160 vs 60m (Save ₪290)". */
+  /** Registry-derived upgrade summary: e.g. "90 min total · +₪200 vs 60m (Save ₪250)". */
   extraMinutes: (totalMinutes: number, upgradeDeltaFormatted?: string, savingsFormatted?: string) => string;
   difficultyLabel: string;
   difficultyLevels: Record<1 | 2 | 3 | 4 | 5, string>;
@@ -260,7 +260,7 @@ export function hydrateExperienceRoutesCopy(t: ExperienceRoutesSectionTemplates)
     bookableBadge: (minutes) => t.bookableBadgeTemplate.replace('{minutes}', String(minutes)),
     onRequestBadge: t.onRequestBadge,
     onRequest90Badge: t.onRequest90Badge,
-    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
+    extraMinutes: (totalMinutes, upgradeDelta = '₪200', savings = '₪250') =>
       t.extraMinutesTemplate
         .replace('{minutes}', String(totalMinutes))
         .replace('{upgradeDelta}', upgradeDelta)
@@ -269,7 +269,7 @@ export function hydrateExperienceRoutesCopy(t: ExperienceRoutesSectionTemplates)
     difficultyLevels: t.difficultyLevels,
     pilotNoteLabel: t.pilotNoteLabel,
     bestForLabel: t.bestForLabel,
-    bookTrioCta: (minutes, total = '₪850') =>
+    bookTrioCta: (minutes, total = '₪890') =>
       t.bookTrioCtaTemplate.replace('{minutes}', String(minutes)).replace('{total}', total),
     requestRouteCta: t.requestRouteCta,
     requestRoute90Cta: t.requestRoute90Cta,
@@ -293,7 +293,7 @@ export function hydrateExperienceRoutesCopy(t: ExperienceRoutesSectionTemplates)
     howItWorksSubtitle: t.howItWorksSubtitle,
     includedPillarTitle: t.includedPillarTitle,
     includedPillarDesc: (count) => t.includedPillarDescTemplate.replace('{count}', String(count)),
-    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
+    extendedPillarTitle: (minutes, upgradeDelta = '₪200', total = '₪890') =>
       t.extendedPillarTitleTemplate
         .replace('{minutes}', String(minutes))
         .replace('{upgradeDelta}', upgradeDelta)

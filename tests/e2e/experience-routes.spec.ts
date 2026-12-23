@@ -104,13 +104,13 @@ test.describe('experience flights route catalog', () => {
     await expect(page.locator('[data-booking-duration="60"]')).toBeVisible();
   });
 
-  test('fast-tracks Extreme World Airports from /experiences straight to a focused 2-step 90m/₪850 checkout', async ({
+  test('fast-tracks Extreme World Airports from /experiences straight to a focused 2-step 90m/₪890 checkout', async ({
     page,
   }) => {
     await page.goto('/experiences');
     const card = page.locator('[data-world-route="route-extreme-airports"]');
     await expect(card).toContainText('90');
-    await expect(card).toContainText(ilsPattern(850));
+    await expect(card).toContainText(ilsPattern(890));
     await expect(card).not.toContainText('100 min');
 
     await follow(
@@ -122,7 +122,7 @@ test.describe('experience flights route catalog', () => {
     await expect(banner).toContainText('Extreme World Airports');
     await expect(banner).toContainText('VQPR · VHHX · LOWI');
     await expect(banner).toContainText('90 min');
-    await expect(banner).toContainText(ilsPattern(850));
+    await expect(banner).toContainText(ilsPattern(890));
     await expect(page.locator('[data-mission-locked-selector]')).toBeVisible();
     await expect(page.locator('[data-slots-state]')).toHaveAttribute('data-slots-state', 'ready');
 

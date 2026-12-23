@@ -31,7 +31,9 @@ test.describe('contact page', () => {
       await expect(page.locator('a[href="https://wa.me/972555071307"]').first()).toBeVisible();
 
       const hours = page.getByRole('heading', { level: 2, name: 'שעות פעילות הסימולטור' }).locator('..');
-      await expect(hours).toContainText('09:00 – 24:00');
+      await expect(hours).toContainText('10:00 – 22:00');
+      await expect(hours).toContainText('09:00 – 17:00');
+      await expect(hours).toContainText('19:00 – 23:00');
     });
   });
 
@@ -67,8 +69,8 @@ test.describe('contact page', () => {
     });
 
     await page.goto('/contact');
-    // This clock reading only appears once React has rendered on the client.
-    await expect(page.getByText('Tel Aviv Time: 14:07 IST • Advance booking required (Closes in 9h 53m)')).toBeVisible();
+    // This clock reading only appears once React has rendered on the client (Monday closes 22:00).
+    await expect(page.getByText('Tel Aviv Time: 14:07 IST • Advance booking required (Closes in 7h 53m)')).toBeVisible();
     expect(errors).toEqual([]);
 
     await page.getByTestId('contact-name').fill('Dana Probe');

@@ -150,7 +150,7 @@ describe('flight sessions: timing rules, cutoffs, presenter & invariants', () =>
     expect(flight({ requestedAt: at('2026-12-12'), sessionDateTime: '2026-12-09T18:00', reason: 'other' })).toMatchObject({ outcome: 'manual_review', clauses: ['4.16', '4.7', '4.8'], coverage: 'partial' });
 
     const bare = flight({ requestedAt: at('2026-12-07'), sessionDateTime: '2026-12-17' });
-    expect(bare.facts).toMatchObject({ sessionDate: '2026-12-17', sessionTime: '09:00', sessionTimeAssumed: true });
+    expect(bare.facts).toMatchObject({ sessionDate: '2026-12-17', sessionTime: '10:00', sessionTimeAssumed: true });
     expect(bare.staff.flags).toContain('session_time_assumed');
     const fromOffset = flight({ requestedAt: at('2026-12-07'), sessionDateTime: '2026-12-17T08:00:00.000Z' });
     expect(fromOffset.facts).toMatchObject({ sessionDate: '2026-12-17', sessionTime: '10:00', sessionTimeAssumed: false });
@@ -160,7 +160,7 @@ describe('flight sessions: timing rules, cutoffs, presenter & invariants', () =>
     expect(flight({ requestedAt: at('2026-12-07'), reason: 'illness' }).staff.flags).toContain('illness');
 
     for (const requestedAt of [at('2026-12-07'), at('2026-12-09', '19:00')]) expect(flight({ requestedAt, reason: 'centre_fault', sessionDateTime: '2026-12-09T18:00' })).toMatchObject({ outcome: 'centre_fault_review', clauses: ['4.11', '13.4'], amounts: { refundPercent: 100 } });
-    expect(evaluateRefundEligibility({ productKind: 'subscription', reason: 'subscription', requestedAt: at('2026-12-07'), subscription: { paidIls: 4_000, usedSessions: { 60: 1, 90: 1 } } })).toMatchObject({ outcome: 'subscription_prorata', clauses: ['7.3', '7.4', '7.5', '7.7'], amounts: { subscription: { usedValueIls: 1_540, refundIls: 2_460 } } });
+    expect(evaluateRefundEligibility({ productKind: 'subscription', reason: 'subscription', requestedAt: at('2026-12-07'), subscription: { paidIls: 4_000, usedSessions: { 60: 1, 90: 1 } } })).toMatchObject({ outcome: 'subscription_prorata', clauses: ['7.3', '7.4', '7.5', '7.7'], amounts: { subscription: { usedValueIls: 1_580, refundIls: 2_420 } } });
     expect(evaluateRefundEligibility({ productKind: 'subscription', reason: 'subscription', requestedAt: at('2026-12-07') })).toMatchObject({ outcome: 'subscription_prorata', amounts: {} });
     expect(evaluateRefundEligibility({ productKind: 'voucher', reason: 'gift_voucher', orderDate: '2026-12-01', requestedAt: at('2026-12-20') })).toMatchObject({ outcome: 'voucher_valid_no_refund', clauses: ['4.2', '6.3', '6.7'], refundBlockers: ['order_older_than_14_days'] });
     for (const [vbInput, expectedOutcome] of [
@@ -379,10 +379,10 @@ describe('Israel clock, statutory holidays, subscription refund, /refund SEO & v
     expect(['2031-04-08', '2031-04-29', '2031-09-27', '2032-04-15', '2032-04-17'].map(isIsraelStatutoryHoliday)).toEqual([true, true, true, true, false]);
 
     for (const [input, expected] of [
-      [{ paidIls: 4_000, usedSessions: { 60: 2, 90: 1 } }, { usedValueIls: 2_230, refundIls: 1_770 }],
+      [{ paidIls: 4_000, usedSessions: { 60: 2, 90: 1 } }, { usedValueIls: 2_270, refundIls: 1_730 }],
       [{ paidIls: 2_000, usedSessions: { 30: 1 } }, { usedValueIls: 450, refundIls: 1_550 }],
       [{ paidIls: 1_000, usedSessions: {} }, { usedValueIls: 0, refundIls: 1_000 }],
-      [{ paidIls: 500, usedSessions: { 90: 1 } }, { usedValueIls: 850, refundIls: 0 }],
+      [{ paidIls: 500, usedSessions: { 90: 1 } }, { usedValueIls: 890, refundIls: 0 }],
       [{ paidIls: 5_000, usedSessions: { 60: 1, 90: 1 }, audience: 'pro' as const }, { usedValueIls: 2_235, refundIls: 2_765 }],
       [{ paidIls: 3_500, usedSessions: { 90: 2 }, packageId: 'pkg-pro-interview-3x90' }, { usedValueIls: 2_570, refundIls: 930 }],
       [{ paidIls: 2_000, usedSessions: { 30: 1 }, audience: 'pro' as const }, null],
@@ -393,11 +393,11 @@ describe('Israel clock, statutory holidays, subscription refund, /refund SEO & v
     expect(REFUND_POLICY).toMatchObject({
       rulesPath: '/rules#changes', freeReschedule: { clause: '4.12', minHoursBeforeSession: 24 }, rescheduleFee: { clause: '4.13', amountIls: 150 },
       fullRefund: { clause: '4.3', proClause: '4.5', maxDaysSinceOrder: 14, leisureMinNonRestDays: 7, minBusinessDaysBeforeSession: 2, cancellationFeePercent: 5, cancellationFeeCapIls: 100, extendedWindowMonths: 4 },
-      businessWeek: { weekendDays: [6] }, noRefund: { clause: '4.16' }, subscription: { clause: '7.4', fullSessionPriceIls: { 30: 450, 60: 690, 90: 850 } },
+      businessWeek: { weekendDays: [6] }, noRefund: { clause: '4.16' }, subscription: { clause: '7.4', fullSessionPriceIls: { 30: 450, 60: 690, 90: 890 } },
       centreFault: { clauses: ['4.11', '13.4'], refundPercent: 100 }, response: { clause: '4.23', days: 14, inPersonBusinessDays: 7 },
     });
     const price = (m: number) => SIMULATOR_PACKAGES.find((p) => p.durationMinutes === m && !p.id.includes('pro') && !p.id.includes('fear'))?.priceIls;
-    expect([price(30), price(60), price(90)]).toEqual([450, 690, 850]);
+    expect([price(30), price(60), price(90)]).toEqual([450, 690, 890]);
   });
 
   it('enforces /refund noindex/unlisted SEO contract, copy cache, and all field validators', async () => {

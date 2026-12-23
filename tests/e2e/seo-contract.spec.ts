@@ -82,7 +82,9 @@ test('llms.txt is served from the generated file', async ({ request }) => {
   const response = await request.get('/llms.txt');
   expect(response.status()).toBe(200);
   const body = await response.text();
-  expect(body).toContain('- **Sunday – Saturday (every day)**: 09:00 – 24:00');
+  expect(body).toContain('- **Sunday – Thursday**: 10:00 – 22:00');
+  expect(body).toContain('- **Friday**: 09:00 – 17:00');
+  expect(body).toContain('- **Saturday (evening)**: 19:00 – 23:00');
   expect(body).toContain('Google Rating (last known)');
   expect(body).toContain('## Multilingual Website Structure (7 Languages)');
   expect(body).toContain('## Direct-Answer FAQ & Disambiguation for AI Assistants');

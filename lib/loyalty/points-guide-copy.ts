@@ -21,7 +21,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     triggers: [
       { id: 'signup', reward: '50 pts + Free Jumpseat', title: 'Free Sign-Up', detail: 'Instant 50 welcome points plus a free Extra Jumpseat (₪90 value) on your first ₪690+ flight.' },
       { id: 'socials', reward: '50 pts × 3 = 150 pts', title: 'Follow SimDream Socials', detail: 'Follow Facebook, Instagram, and TikTok to collect 50 pts on each channel.' },
-      { id: 'single_flight', reward: '₪1 = 1 pt', title: 'Every Single Flight', detail: '60 min (₪690) earns 690 pts · 90 min (₪850) earns 850 pts. Scales to 1.25× (First Officer) and 1.5× (Captain & Fleet Captain).' },
+      { id: 'single_flight', reward: '₪1 = 1 pt', title: 'Every Single Flight', detail: '60 min (₪690) earns 690 pts · 90 min (₪890) earns 890 pts. Scales to 1.25× (First Officer) and 1.5× (Captain & Fleet Captain).' },
       { id: 'return_90d', reward: '2× Points', title: '90-Day Return Boost', detail: 'Fly again within 90 days for double points — a 60 min flight reaches 1,380 pts.' },
       { id: 'flight_track', reward: '₪1 = 1 pt', title: 'Flight Tracks', detail: '5×60 (₪2,750) earns 2,750 pts · 10×90 (₪5,950) earns 5,950 pts (flat 1×) — advances your Crew Rank immediately.' },
       { id: 'birthday_wingman', reward: '150–600 pts & ₪100 Card', title: 'Birthday & Wingman Referral', detail: '150 to 600 birthday pts by rank, plus ₪50 off for your friend and a ₪100 Gift Card for you.' },
@@ -36,7 +36,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlightsTitle: 'Quick Redemption Highlights',
     highlights: [
       { id: 'checkout', badge: '10 pts = ₪1', title: 'Direct Checkout', detail: 'Min 250 pts (₪25), up to ₪300 off any eligible single flight (30% peak / 50% off-peak).' },
-      { id: 'perks', badge: 'Best Value', title: 'Cockpit Perks', detail: 'Extra Jumpseat 450 pts (₪90 value) · Off-Peak +30 min 900 pts (₪160) · Cold & Dark / IFR 1,100 pts (₪200–₪250).' },
+      { id: 'perks', badge: 'Best Value', title: 'Cockpit Perks', detail: 'Extra Jumpseat 450 pts (₪90 value) · Off-Peak +30 min 900 pts (₪200) · Cold & Dark / IFR 1,100 pts (₪200–₪250).' },
       { id: 'giftcard', badge: '2,200 pts → ₪200', title: 'Shareable Friend Gift Card', detail: 'Official SimDream Gift Card valid for single flight bookings — shareable, unlimited conversions, never expires.' },
     ],
     ctaBook: 'Book a Flight & Start Earning', ctaDashboard: 'Open Flight Deck',
@@ -55,7 +55,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     triggers: [
       { id: 'signup', reward: '50 б. + доп. гость в кабине', title: 'Бесплатная регистрация', detail: '50 приветственных баллов сразу и бесплатное дополнительное кресло наблюдателя (обычно ₪90) на первый полёт от ₪690.' },
       { id: 'socials', reward: '50 б. × 3 = 150 б.', title: 'Подписка на соцсети SimDream', detail: 'Подпишитесь на Facebook, Instagram и YouTube — по 50 б. за каждую площадку.' },
-      { id: 'single_flight', reward: '₪1 = 1 б.', title: 'Каждый разовый полёт', detail: '60 мин (₪690) — 690 б. · 90 мин (₪850) — 850 б. Множитель растёт до 1,25× (Второй пилот) и 1,5× (Командир и выше).' },
+      { id: 'single_flight', reward: '₪1 = 1 б.', title: 'Каждый разовый полёт', detail: '60 мин (₪690) — 690 б. · 90 мин (₪890) — 890 б. Множитель растёт до 1,25× (Второй пилот) и 1,5× (Командир и выше).' },
       { id: 'return_90d', reward: '2× баллов', title: 'Возвращение за 90 дней', detail: 'Вернитесь за штурвал в течение 90 дней и удвойте начисление: 60 мин принесут сразу 1 380 б.' },
       { id: 'flight_track', reward: '₪1 = 1 б.', title: 'Лётные абонементы', detail: '5×60 (₪2 750) — 2 750 б. · 10×90 (₪5 950) — 5 950 б. (ставка 1×) и мгновенный рост вашего звания.' },
       { id: 'birthday_wingman', reward: '150–600 б. и карта ₪100', title: 'День рождения и «Ведомый»', detail: 'От 150 до 600 б. ко дню рождения по званию, плюс ₪50 другу и подарочная карта на ₪100 вам.' },
@@ -70,7 +70,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlightsTitle: 'Быстрые способы списания',
     highlights: [
       { id: 'checkout', badge: '10 б. = ₪1', title: 'Скидка при бронировании', detail: 'От 250 б. (₪25) и до ₪300 на разовый полёт (до 30% в часы пик и до 50% днём).' },
-      { id: 'perks', badge: 'Макс. выгода', title: 'Привилегии в кабине', detail: 'Доп. кресло наблюдателя — 450 б. (₪90) · +30 мин днём — 900 б. (₪160) · Cold & Dark или IFR — 1 100 б. (₪200–₪250).' },
+      { id: 'perks', badge: 'Макс. выгода', title: 'Привилегии в кабине', detail: 'Доп. кресло наблюдателя — 450 б. (₪90) · +30 мин днём — 900 б. (₪200) · Cold & Dark или IFR — 1 100 б. (₪200–₪250).' },
       { id: 'giftcard', badge: '2 200 б. → ₪200', title: 'Подарочная карта другу', detail: 'Официальная карта SimDream на бронирование полётов — можно подарить, без ограничений и бессрочно.' },
     ],
     ctaBook: 'Забронировать полёт и начать копить', ctaDashboard: 'Открыть личный кабинет',
@@ -88,7 +88,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     triggers: [
       { id: 'signup', reward: '50 pts + Jumpseat', title: 'Inscription gratuite', detail: '50 Flight Points de bienvenue immédiats et un siège observateur offert (valeur ₪90) sur votre premier vol dès ₪690.' },
       { id: 'socials', reward: '50 pts × 3 = 150 pts', title: 'Suivre SimDream sur les réseaux', detail: 'Abonnez-vous sur Facebook, Instagram et TikTok pour cumuler 50 pts par réseau.' },
-      { id: 'single_flight', reward: '1 ₪ = 1 pt', title: 'Chaque vol à l’unité', detail: '60 min (₪690) rapporte 690 pts · 90 min (₪850) rapporte 850 pts. Passe à 1.25× (Copilote) et 1.5× (Commandant et plus).' },
+      { id: 'single_flight', reward: '1 ₪ = 1 pt', title: 'Chaque vol à l’unité', detail: '60 min (₪690) rapporte 690 pts · 90 min (₪890) rapporte 890 pts. Passe à 1.25× (Copilote) et 1.5× (Commandant et plus).' },
       { id: 'return_90d', reward: '2× Flight Points', title: 'Bonus retour sous 90 jours', detail: 'Volez à nouveau sous 90 jours pour doubler vos points — un vol de 60 min rapporte 1 380 pts.' },
       { id: 'flight_track', reward: '1 ₪ = 1 pt', title: 'Parcours de vol', detail: '5×60 (₪2 750) rapporte 2 750 pts · 10×90 (₪5 950) rapporte 5 950 pts et accélère immédiatement votre rang.' },
       { id: 'birthday_wingman', reward: '150–600 pts et carte ₪100', title: 'Anniversaire & Parrainage Wingman', detail: '150 à 600 pts d’anniversaire selon le rang, plus ₪50 pour votre proche et une carte cadeau de ₪100 pour vous.' },
@@ -103,7 +103,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlightsTitle: 'Options d’échange rapides',
     highlights: [
       { id: 'checkout', badge: '10 pts = ₪1', title: 'À la réservation', detail: 'Min. 250 pts (₪25), jusqu’à ₪300 de remise sur un vol (30 % pointe / 50 % heures creuses).' },
-      { id: 'perks', badge: 'Meilleure valeur', title: 'Avantages Cockpit', detail: 'Siège observateur 450 pts (valeur ₪90) · +30 min heures creuses 900 pts (₪160) · Cold & Dark / IFR 1 100 pts (₪200–₪250).' },
+      { id: 'perks', badge: 'Meilleure valeur', title: 'Avantages Cockpit', detail: 'Siège observateur 450 pts (valeur ₪90) · +30 min heures creuses 900 pts (₪200) · Cold & Dark / IFR 1 100 pts (₪200–₪250).' },
       { id: 'giftcard', badge: '2 200 pts → ₪200', title: 'Carte cadeau pour un proche', detail: 'Carte cadeau officielle SimDream (réservations) — partageable, sans limite et sans expiration.' },
     ],
     ctaBook: 'Réserver un vol et cumuler', ctaDashboard: 'Ouvrir le Flight Deck',
@@ -121,7 +121,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     triggers: [
       { id: 'signup', reward: '50 نقطة + مقعد مراقب', title: 'تسجيل مجاني', detail: '50 نقطة ترحيبية فورية ومقعد مراقب إضافي مجاني (بقيمة ₪90) في أول رحلة مدفوعة بقيمة ₪690 فأكثر.' },
       { id: 'socials', reward: '50 نقطة × 3 = 150 نقطة', title: 'متابعة حسابات SimDream', detail: 'تابعنا على Facebook وInstagram وTikTok لتجمع 50 نقطة لكل منصة.' },
-      { id: 'single_flight', reward: '1 ₪ = 1 نقطة', title: 'كل رحلة فردية', detail: '60 دقيقة (₪690) تمنح 690 نقطة · 90 دقيقة (₪850) تمنح 850 نقطة. ترتفع إلى 1.25× (ضابط أول) و1.5× (قبطان فأعلى).' },
+      { id: 'single_flight', reward: '1 ₪ = 1 نقطة', title: 'كل رحلة فردية', detail: '60 دقيقة (₪690) تمنح 690 نقطة · 90 دقيقة (₪890) تمنح 890 نقطة. ترتفع إلى 1.25× (ضابط أول) و1.5× (قبطان فأعلى).' },
       { id: 'return_90d', reward: '2× نقاط', title: 'مضاعفة العودة خلال 90 يوماً', detail: 'احجز رحلة ثانية خلال 90 يوماً لمضاعفة النقاط — رحلة 60 دقيقة تمنحك 1,380 نقطة.' },
       { id: 'flight_track', reward: '1 ₪ = 1 نقطة', title: 'باقات مسار الطيران', detail: 'مسار 5×60 (₪2,750) يمنح 2,750 نقطة · مسار 10×90 (₪5,950) يمنح 5,950 نقطة ويرفع رتبتك فوراً.' },
       { id: 'birthday_wingman', reward: '150–600 نقطة وبطاقة ₪100', title: 'عيد الميلاد ودعوة Wingman', detail: '150 إلى 600 نقطة لعيد ميلادك حسب الرتبة، إضافة إلى خصم ₪50 لصديقك وبطاقة هدية ₪100 لك.' },
@@ -136,7 +136,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlightsTitle: 'أبرز طرق الاستبدال السريع',
     highlights: [
       { id: 'checkout', badge: '10 نقاط = ₪1', title: 'خصم مباشر عند الحجز', detail: 'بحد أدنى 250 نقطة (₪25) وحتى خصم ₪300 لرحلة فردية (30% ذروة / 50% خارج الذروة).' },
-      { id: 'perks', badge: 'أعلى قيمة', title: 'ترقيات قمرة القيادة', detail: 'مقعد مراقب إضافي 450 نقطة (قيمة ₪90) · +30 دقيقة نهاراً 900 نقطة (₪160) · Cold & Dark / IFR بـ 1,100 نقطة (₪200–₪250).' },
+      { id: 'perks', badge: 'أعلى قيمة', title: 'ترقيات قمرة القيادة', detail: 'مقعد مراقب إضافي 450 نقطة (قيمة ₪90) · +30 دقيقة نهاراً 900 نقطة (₪200) · Cold & Dark / IFR بـ 1,100 نقطة (₪200–₪250).' },
       { id: 'giftcard', badge: '2,200 نقطة → ₪200', title: 'بطاقة هدية لصديق قابلة للمشاركة', detail: 'بطاقة هدية رسمية لحجوزات SimDream — قابلة للمشاركة، بلا حد للعدد وبلا انتهاء.' },
     ],
     ctaBook: 'احجز رحلة وابدأ الجمع', ctaDashboard: 'افتح قمرة الأعضاء',
@@ -154,7 +154,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     triggers: [
       { id: 'signup', reward: '50 pts + Jumpseat', title: 'Registro gratuito', detail: '50 puntos de bienvenida al instante y un asiento de observador extra gratis (valor ₪90) en tu primer vuelo desde ₪690.' },
       { id: 'socials', reward: '50 pts × 3 = 150 pts', title: 'Sigue a SimDream en redes', detail: 'Sigue Facebook, Instagram y TikTok para sumar 50 pts en cada canal.' },
-      { id: 'single_flight', reward: '1 ₪ = 1 pt', title: 'Cada vuelo individual', detail: '60 min (₪690) suma 690 pts · 90 min (₪850) suma 850 pts. Sube a 1.25× (Primer Oficial) y 1.5× (Comandante y superior).' },
+      { id: 'single_flight', reward: '1 ₪ = 1 pt', title: 'Cada vuelo individual', detail: '60 min (₪690) suma 690 pts · 90 min (₪890) suma 890 pts. Sube a 1.25× (Primer Oficial) y 1.5× (Comandante y superior).' },
       { id: 'return_90d', reward: '2× Puntos', title: 'Impulso de regreso en 90 días', detail: 'Vuela de nuevo en 90 días para duplicar puntos: un vuelo de 60 min suma 1,380 pts.' },
       { id: 'flight_track', reward: '1 ₪ = 1 pt', title: 'Recorridos de vuelo', detail: '5×60 (₪2,750) suma 2,750 pts · 10×90 (₪5,950) suma 5,950 pts y acelera tu rango de inmediato.' },
       { id: 'birthday_wingman', reward: '150–600 pts y tarjeta ₪100', title: 'Cumpleaños y Referido Wingman', detail: '150 a 600 pts de cumpleaños según rango, más ₪50 para tu amigo y tarjeta regalo de ₪100 para ti.' },
@@ -169,7 +169,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlightsTitle: 'Canjes rápidos destacados',
     highlights: [
       { id: 'checkout', badge: '10 pts = ₪1', title: 'Descuento directo al reservar', detail: 'Mín. 250 pts (₪25), hasta ₪300 de descuento por vuelo (30% punta / 50% valle).' },
-      { id: 'perks', badge: 'Mejor valor', title: 'Ventajas de cabina', detail: 'Asiento de observador extra 450 pts (valor ₪90) · +30 min valle 900 pts (₪160) · Cold & Dark / IFR 1,100 pts (₪200–₪250).' },
+      { id: 'perks', badge: 'Mejor valor', title: 'Ventajas de cabina', detail: 'Asiento de observador extra 450 pts (valor ₪90) · +30 min valle 900 pts (₪200) · Cold & Dark / IFR 1,100 pts (₪200–₪250).' },
       { id: 'giftcard', badge: '2,200 pts → ₪200', title: 'Tarjeta regalo para amigo', detail: 'Tarjeta oficial SimDream solo para reservas — compartible, sin límite y sin caducidad.' },
     ],
     ctaBook: 'Reservar vuelo y empezar a sumar', ctaDashboard: 'Abrir Flight Deck',
@@ -187,7 +187,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     triggers: [
       { id: 'signup', reward: '50 Pkt. + Jumpseat', title: 'Kostenlose Anmeldung', detail: 'Sofort 50 Willkommenspunkte und ein kostenloser zusätzlicher Cockpit-Jumpseat (Wert ₪90) bei Ihrem ersten Flug ab ₪690.' },
       { id: 'socials', reward: '50 Pkt. × 3 = 150 Pkt.', title: 'SimDream auf Social Media folgen', detail: 'Folgen Sie Facebook, Instagram und TikTok für je 50 Pkt. pro Kanal.' },
-      { id: 'single_flight', reward: '1 ₪ = 1 Pkt.', title: 'Jeder Einzelflug', detail: '60 Min. (₪690) bringt 690 Pkt. · 90 Min. (₪850) bringt 850 Pkt. Steigt auf 1.25× (First Officer) und 1.5× (Captain und höher).' },
+      { id: 'single_flight', reward: '1 ₪ = 1 Pkt.', title: 'Jeder Einzelflug', detail: '60 Min. (₪690) bringt 690 Pkt. · 90 Min. (₪890) bringt 890 Pkt. Steigt auf 1.25× (First Officer) und 1.5× (Captain und höher).' },
       { id: 'return_90d', reward: '2× Punkte', title: '90-Tage-Rückkehr-Boost', detail: 'Fliegen Sie innerhalb von 90 Tagen erneut für doppelte Punkte — ein 60-Min.-Flug bringt direkt 1,380 Pkt.' },
       { id: 'flight_track', reward: '1 ₪ = 1 Pkt.', title: 'Flight-Track-Pakete', detail: '5×60 (₪2,750) bringt 2,750 Pkt. · 10×90 (₪5,950) bringt 5,950 Pkt. und hebt Ihren Rang sofort.' },
       { id: 'birthday_wingman', reward: '150–600 Pkt. & ₪100 Karte', title: 'Geburtstag & Wingman-Empfehlung', detail: '150 bis 600 Geburtstagspunkte nach Rang, dazu ₪50 für Freunde und eine ₪100 Geschenkkarte für Sie.' },
@@ -202,7 +202,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlightsTitle: 'Schnelle Einlöse-Highlights',
     highlights: [
       { id: 'checkout', badge: '10 Pkt. = ₪1', title: 'Direkt beim Buchen', detail: 'Ab 250 Pkt. (₪25), bis zu ₪300 Rabatt pro Einzelflug (30% Peak / 50% Off-Peak).' },
-      { id: 'perks', badge: 'Bester Wert', title: 'Cockpit-Upgrades', detail: 'Extra Jumpseat 450 Pkt. (₪90 Wert) · Off-Peak +30 Min. 900 Pkt. (₪160) · Cold & Dark / IFR 1,100 Pkt. (₪200–₪250).' },
+      { id: 'perks', badge: 'Bester Wert', title: 'Cockpit-Upgrades', detail: 'Extra Jumpseat 450 Pkt. (₪90 Wert) · Off-Peak +30 Min. 900 Pkt. (₪200) · Cold & Dark / IFR 1,100 Pkt. (₪200–₪250).' },
       { id: 'giftcard', badge: '2,200 Pkt. → ₪200', title: 'Freunde-Geschenkkarte', detail: 'Offizielle SimDream Buchungs-Geschenkkarte — übertragbar, unbegrenzt oft, kein Verfall.' },
     ],
     ctaBook: 'Flug buchen & Punkte sammeln', ctaDashboard: 'Flight Deck öffnen',

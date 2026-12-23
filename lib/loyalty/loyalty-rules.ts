@@ -145,8 +145,8 @@ export const OFFPEAK_UPGRADES: readonly OffPeakUpgradeSpec[] = [
   {
     id: 'offpeak_plus_30m',
     creditsCostIls: 900,
-    retailValueMinIls: 160,
-    retailValueMaxIls: 160,
+    retailValueMinIls: 200,
+    retailValueMaxIls: 200,
     offPeakOnly: true,
   },
   {

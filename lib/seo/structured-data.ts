@@ -191,9 +191,21 @@ export function buildSiteStructuredData(
         openingHoursSpecification: [
           {
             '@type': 'OpeningHoursSpecification',
-            dayOfWeek: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-            opens: hours.daily.open,
-            closes: schemaClosingTime(hours.daily.close),
+            dayOfWeek: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+            opens: hours.sunThu.open,
+            closes: schemaClosingTime(hours.sunThu.close),
+          },
+          {
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: ['Friday'],
+            opens: hours.friday.open,
+            closes: schemaClosingTime(hours.friday.close),
+          },
+          {
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: ['Saturday'],
+            opens: hours.saturday.open,
+            closes: schemaClosingTime(hours.saturday.close),
           },
         ],
         amenityFeature:

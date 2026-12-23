@@ -3,7 +3,14 @@
  * Synchronized with Google Business Profile (Place ID: ChIJAyYTsyJLHRURRrWPGuNnmn4)
  */
 
-import { israelMinutesNow, israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';
+import { israelMinutesNow, israelTimeZoneLabel, israelToday, weekdayOf } from '@/lib/scheduler/israel-clock';
+
+export interface DailyHoursWindow {
+  readonly open: string;
+  readonly close: string;
+  readonly openMin: number;
+  readonly closeMin: number;
+}
 
 export const FACILITY_INFO = {
   brandName: 'SimDream Flight Center',
@@ -57,18 +64,30 @@ export const FACILITY_INFO = {
   },
   hours: {
     /**
-     * Mirrors the native Wix Bookings business and Nathanel staff schedules.
-     * The customer-facing zero-waste grid must remain inside this window.
+     * Authoritative weekly operating schedule (Israel local time, Asia/Jerusalem).
+     * Mirrors the simulator facility schedule across /contact, footer, JSON-LD, and scheduler.
      */
-    daily: { open: '09:00', close: '24:00', openMin: 540, closeMin: 1440 },
+    sunThu: { open: '10:00', close: '22:00', openMin: 600, closeMin: 1320 },
+    friday: { open: '09:00', close: '17:00', openMin: 540, closeMin: 1020 },
+    saturday: { open: '19:00', close: '23:00', openMin: 1140, closeMin: 1380 },
+    /** Default Sun–Thu weekday window kept for callers referencing the primary operating window. */
+    daily: { open: '10:00', close: '22:00', openMin: 600, closeMin: 1320 },
   },
 } as const;
+
+/** Returns the facility operating hours window for a calendar weekday (0 = Sun ... 5 = Fri, 6 = Sat). */
+export function getHoursForDayOfWeek(dayOfWeek: number): DailyHoursWindow {
+  if (dayOfWeek === 5) return FACILITY_INFO.hours.friday;
+  if (dayOfWeek === 6) return FACILITY_INFO.hours.saturday;
+  return FACILITY_INFO.hours.sunThu;
+}
 
 export interface LiveFacilityStatus {
   isOpen: boolean;
   israelTimeFormatted: string;
   zoneAbbr?: 'IST' | 'IDT';
   currentDayRange: string;
+  nextOpenTime?: string;
   statusHeadlineEn: string;
   statusSublineEn: string;
   statusHeadlineHe: string;
@@ -78,7 +97,9 @@ export interface LiveFacilityStatus {
 /**
  * Dynamically calculates whether SimDream Tel Aviv is currently OPEN or CLOSED
  * in Israel Standard/Daylight Time (Asia/Jerusalem) against the official schedule:
- * - Sun–Sat: 09:00 – 24:00
+ * - Sun–Thu: 10:00 – 22:00
+ * - Friday:  09:00 – 17:00
+ * - Saturday: 19:00 – 23:00
  */
 export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatus {
   try {
@@ -87,8 +108,11 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
     const minute = currentMin % 60;
     const israelTimeFormatted = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
     const zoneAbbr = israelTimeZoneLabel(now);
+    const todayDow = weekdayOf(israelToday(now));
+    const todayHours = getHoursForDayOfWeek(todayDow);
+    const tomorrowHours = getHoursForDayOfWeek((todayDow + 1) % 7);
 
-    const { open: openLabel, close: closeLabel, openMin, closeMin } = FACILITY_INFO.hours.daily;
+    const { open: openLabel, close: closeLabel, openMin, closeMin } = todayHours;
 
     const isOpen = currentMin >= openMin && currentMin < closeMin;
     const currentDayRange = `${openLabel} – ${closeLabel}`;
@@ -112,14 +136,17 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
       };
     }
 
-    const nextOpenEn = currentMin >= closeMin ? `Tomorrow at ${openLabel}` : `Today at ${openLabel}`;
-    const nextOpenHe = `היום ב-${openLabel}`;
+    const opensTomorrow = currentMin >= closeMin;
+    const nextOpenTime = opensTomorrow ? tomorrowHours.open : openLabel;
+    const nextOpenEn = opensTomorrow ? `Tomorrow at ${nextOpenTime}` : `Today at ${nextOpenTime}`;
+    const nextOpenHe = opensTomorrow ? `מחר ב-${nextOpenTime}` : `היום ב-${nextOpenTime}`;
 
     return {
       isOpen: false,
       israelTimeFormatted,
       zoneAbbr,
       currentDayRange,
+      nextOpenTime,
       statusHeadlineEn: `CLOSED • Opens ${nextOpenEn}`,
       statusSublineEn: `Tel Aviv Time: ${israelTimeFormatted} ${zoneAbbr} • Advance Booking Open 24/7`,
       statusHeadlineHe: `סגור כעת • נפתח ${nextOpenHe}`,
@@ -130,11 +157,11 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
       isOpen: true,
       israelTimeFormatted: '12:00',
       zoneAbbr: 'IST',
-      currentDayRange: '09:00 – 24:00',
-      statusHeadlineEn: 'OPEN BY APPOINTMENT • Daily 09:00–24:00',
-      statusSublineEn: 'Sun–Sat 09:00–24:00 • Advance booking required',
+      currentDayRange: '10:00 – 22:00',
+      statusHeadlineEn: 'OPEN BY APPOINTMENT • Sun–Thu 10:00–22:00',
+      statusSublineEn: 'Sun–Thu 10:00–22:00 · Fri 09:00–17:00 · Sat 19:00–23:00',
       statusHeadlineHe: 'פתוח ופעיל • בתיאום והזמנה מראש',
-      statusSublineHe: 'א׳–ש׳ 09:00–24:00',
+      statusSublineHe: 'א׳–ה׳ 10:00–22:00 · שישי 09:00–17:00 · שבת 19:00–23:00',
     };
   }
 }
@@ -146,7 +173,7 @@ export function formatFacilityStatusHeadline(liveStatus: LiveFacilityStatus, lan
     case 'ru':
       return liveStatus.isOpen
         ? `ОТКРЫТО ПО ЗАПИСИ · Сегодня ${liveStatus.currentDayRange}`
-        : 'СЕЙЧАС ЗАКРЫТО · Откроемся в 09:00';
+        : `СЕЙЧАС ЗАКРЫТО · Откроемся в ${liveStatus.nextOpenTime ?? FACILITY_INFO.hours.sunThu.open}`;
     case 'fr':
       return liveStatus.isOpen ? 'OUVERT • Sur réservation préalable' : 'FERMÉ • Réservation en ligne 24/7';
     case 'ar':

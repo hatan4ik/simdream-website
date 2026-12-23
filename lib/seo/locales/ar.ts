@@ -13,7 +13,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   home: {
     title: 'SimDream إسرائيل | طيار ليوم واحد — محاكي Boeing 737 MAX تل أبيب',
     description:
-      `عش تجربة طيار ليوم واحد في محاكي Boeing 737 MAX بمقياس 1:1 على منصة حركة 3DoF في ${F.streetEn}، تل أبيب. إرشاد فردي مع قبطان طيران نشط، حجز في نفس اليوم (${F.hoursRange})، دون خبرة سابقة ومع حتى ${F.maxGuests} ضيوف مجاناً.`,
+      `عش تجربة طيار ليوم واحد في محاكي Boeing 737 MAX بمقياس 1:1 على منصة حركة 3DoF في ${F.streetEn}، تل أبيب. إرشاد فردي مع قبطان طيران نشط، الأحد–الخميس ${F.sunThuRange}، الجمعة ${F.fridayRange}، السبت ${F.saturdayRange}، دون خبرة سابقة ومع حتى ${F.maxGuests} ضيوف مجاناً.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'طيار ليوم واحد تل أبيب',
@@ -154,7 +154,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   contact: {
     title: 'الموقع وساعات العمل والمواقف في تل أبيب — غيرشون شاتس 36 | SimDream',
     description:
-      `زُر SimDream في حي مونتيفيوري وسط تل أبيب (${F.streetEn}): 4 دقائق سيراً من محطة يهوديت للقطار الخفيف و9 دقائق من قطار هشالوم / عزرائيلي. الساعات: الأحد–السبت ${F.hoursRange}، مواقف، هاتف ${F.phoneDisplay}، ${F.email}.`,
+      `زُر SimDream في حي مونتيفيوري وسط تل أبيب (${F.streetEn}): 4 دقائق سيراً من محطة يهوديت للقطار الخفيف و9 دقائق من قطار هشالوم / عزرائيلي. الأحد–الخميس ${F.sunThuRange}، الجمعة ${F.fridayRange}، السبت ${F.saturdayRange}. هاتف ${F.phoneDisplay}، ${F.email}.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'محاكي طيران قريب مني تل أبيب',

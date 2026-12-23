@@ -411,7 +411,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
 describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
   it('locks the 4 recreational packages, SDGC helpers, canonical 1-click redeem URLs, and multilingual buyerNote budgets', () => {
     expect(GIFT_CERTIFICATE_PACKAGE_IDS).toEqual(['pkg-discovery-30', 'pkg-captain-60', 'pkg-ultimate-90', 'pkg-grand-120']);
-    expect(GIFT_CERTIFICATE_PACKAGE_IDS.map((id) => giftCertificateAmount(giftCertificatePackageById(id)!))).toEqual([450, 690, 850, 1200]);
+    expect(GIFT_CERTIFICATE_PACKAGE_IDS.map((id) => giftCertificateAmount(giftCertificatePackageById(id)!))).toEqual([450, 690, 890, 1200]);
     expect([giftCertificatePreviewCode(30), giftCertificatePreviewCode(120), giftCertificatePreviewCode(undefined)]).toEqual([
       'SDGC-30-PREVIEW', 'SDGC-120-PREVIEW', 'SDGC-60-PREVIEW',
     ]);

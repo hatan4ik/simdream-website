@@ -32,8 +32,8 @@
         "packageHint": "Captain for an Hour / PRO 60m (950 pts) / Fear of Flying"
       },
       {
-        "durationLabel": "90m (₪850)",
-        "creditsLabel": "850 pts",
+        "durationLabel": "90m (₪890)",
+        "creditsLabel": "890 pts",
         "currencyCreditsLabel": "1,700 pts",
         "packageHint": "Captains’ Challenge 90m / PRO 90m (1,285 pts)"
       },
@@ -127,7 +127,7 @@
         "summary": "Get the highest value per point by redeeming for an Extra Jumpseat passenger on any recreational session or daytime Sun–Tue 10:00–18:00 cockpit upgrades.",
         "highlights": [
           "Extra Jumpseat Passenger for 450 pts (₪90 retail value — any recreational session)",
-          "Off-Peak +30m Upgrade (60m→90m) for 900 pts (₪160 retail value · Sun–Tue 10:00–18:00)",
+          "Off-Peak +30m Upgrade (60m→90m) for 900 pts (₪200 retail value · Sun–Tue 10:00–18:00)",
           "Off-Peak Cold & Dark or X-Wind/IFR Module for 1,100 pts (₪200–₪250 value · Sun–Tue 10:00–18:00)"
         ]
       }
@@ -147,7 +147,7 @@
       {
         "id": "offpeak_plus_30m",
         "title": "Off-Peak +30m Upgrade (60m→90m)",
-        "valueLabel": "₪160",
+        "valueLabel": "₪200",
         "windowLabel": "Sun–Tue 10:00–18:00"
       },
       {
@@ -190,7 +190,7 @@
       },
       {
         "question": "How do I earn Flight Points on flights, Flight Tracks, and bonuses?",
-        "answer": "Every ₪1 spent on eligible full-price single flights and Flight Track plans earns 1 Flight Point: 30m (₪450) earns 450 pts, 60m (₪690) earns 690 pts, 90m (₪850) earns 850 pts, 5×60 Track (₪2,750) earns 2,750 pts, and 10×90 Track (₪5,950) earns 5,950 pts (up to 1.5× by Crew Rank or 2× within 90 days on single flights; flat 1× on Flight Tracks). You can also earn +50 pts on sign-up, +50 pts × 3 for social follows, and +150 to +600 birthday bonus points by rank. Discounted or promo-code orders earn 0 pts."
+        "answer": "Every ₪1 spent on eligible full-price single flights and Flight Track plans earns 1 Flight Point: 30m (₪450) earns 450 pts, 60m (₪690) earns 690 pts, 90m (₪890) earns 890 pts, 5×60 Track (₪2,750) earns 2,750 pts, and 10×90 Track (₪5,950) earns 5,950 pts (up to 1.5× by Crew Rank or 2× within 90 days on single flights; flat 1× on Flight Tracks). You can also earn +50 pts on sign-up, +50 pts × 3 for social follows, and +150 to +600 birthday bonus points by rank. Discounted or promo-code orders earn 0 pts."
       },
       {
         "question": "Can I combine Flight Points with the Birthday discount or a Promo Code?",
@@ -243,8 +243,8 @@
         "packageHint": "Час за штурвалом 60 мин / PRO 60 (950 б.) / Аэрофобия"
       },
       {
-        "durationLabel": "90 мин (₪850)",
-        "creditsLabel": "850 б.",
+        "durationLabel": "90 мин (₪890)",
+        "creditsLabel": "890 б.",
         "currencyCreditsLabel": "1 700 б.",
         "packageHint": "«Испытание командира» (90 мин) / PRO 90 (1 285 б.)"
       },
@@ -338,7 +338,7 @@
         "summary": "Наивысший курс обмена: дополнительное кресло наблюдателя в кабине на любой любительский полёт или дневные опции в кабине по вс–вт (10:00–18:00).",
         "highlights": [
           "Дополнительное кресло наблюдателя в кабине за 450 б. (обычная цена ₪90 — любой любительский полёт)",
-          "Дневное продление +30 мин (60 → 90 мин) за 900 б. (цена ₪160 · вс–вт 10:00–18:00)",
+          "Дневное продление +30 мин (60 → 90 мин) за 900 б. (цена ₪200 · вс–вт 10:00–18:00)",
           "Модуль Cold & Dark или боковой ветер и IFR за 1 100 б. (цена ₪200–₪250 · вс–вт 10:00–18:00)"
         ]
       }
@@ -358,7 +358,7 @@
       {
         "id": "offpeak_plus_30m",
         "title": "Дневное продление +30 мин (60 → 90 мин)",
-        "valueLabel": "₪160",
+        "valueLabel": "₪200",
         "windowLabel": "Вс–вт 10:00–18:00"
       },
       {
@@ -401,7 +401,7 @@
       },
       {
         "question": "Как начисляются полётные баллы?",
-        "answer": "За каждый ₪1 на разовых полётах и лётных абонементах по полной цене начисляется 1 полётный балл: 30 мин (₪450) — 450 б., 60 мин (₪690) — 690 б., 90 мин (₪850) — 850 б., абонемент 5×60 (₪2 750) — 2 750 б., 10×90 (₪5 950) — 5 950 б. (на разовых полётах до 1,5× по званию или 2× при возвращении за 90 дней; на абонементах — 1×). Дополнительно начисляются 50 б. за регистрацию, по 50 б. за подписку в Instagram, Facebook и YouTube и 150–600 б. ко дню рождения. Заказы со скидкой или промокодом приносят 0 б."
+        "answer": "За каждый ₪1 на разовых полётах и лётных абонементах по полной цене начисляется 1 полётный балл: 30 мин (₪450) — 450 б., 60 мин (₪690) — 690 б., 90 мин (₪890) — 890 б., абонемент 5×60 (₪2 750) — 2 750 б., 10×90 (₪5 950) — 5 950 б. (на разовых полётах до 1,5× по званию или 2× при возвращении за 90 дней; на абонементах — 1×). Дополнительно начисляются 50 б. за регистрацию, по 50 б. за подписку в Instagram, Facebook и YouTube и 150–600 б. ко дню рождения. Заказы со скидкой или промокодом приносят 0 б."
       },
       {
         "question": "Можно ли объединить полётные баллы со скидкой ко дню рождения или промокодом?",
@@ -454,8 +454,8 @@
         "packageHint": "Vol Commandant / PRO 60 (950 pts) / Peur de l’avion"
       },
       {
-        "durationLabel": "90 min (₪850)",
-        "creditsLabel": "850 pts",
+        "durationLabel": "90 min (₪890)",
+        "creditsLabel": "890 pts",
         "currencyCreditsLabel": "1 700 pts",
         "packageHint": "Défi des Commandants 90 min / PRO 90 (1 285 pts)"
       },
@@ -549,7 +549,7 @@
         "summary": "Tirez le meilleur parti de chaque point avec un siège observateur (jumpseat) supplémentaire sur tout vol loisir ou des surclassements cockpit du dimanche au mardi de 10h00 à 18h00.",
         "highlights": [
           "Siège observateur (jumpseat) supplémentaire pour 450 pts (valeur ₪90 — tout vol loisir)",
-          "Extension +30 min en heures creuses (60 → 90 min) pour 900 pts (valeur ₪160 · dim.–mar. 10h00–18h00)",
+          "Extension +30 min en heures creuses (60 → 90 min) pour 900 pts (valeur ₪200 · dim.–mar. 10h00–18h00)",
           "Module démarrage Cold & Dark ou X-Wind/IFR pour 1 100 pts (valeur ₪200–₪250 · dim.–mar. 10h00–18h00)"
         ]
       }
@@ -569,7 +569,7 @@
       {
         "id": "offpeak_plus_30m",
         "title": "Extension +30 min en heures creuses (60 → 90 min)",
-        "valueLabel": "₪160",
+        "valueLabel": "₪200",
         "windowLabel": "Dim.–mar. 10h00–18h00"
       },
       {
@@ -612,7 +612,7 @@
       },
       {
         "question": "Comment cumuler des Flight Points sur les vols, parcours et bonus ?",
-        "answer": "Chaque ₪1 dépensé sur un vol individuel ou un parcours de vol éligible au plein tarif rapporte 1 Flight Point : 30 min (₪450) → 450 pts, 60 min (₪690) → 690 pts, 90 min (₪850) → 850 pts, parcours 5×60 (₪2 750) → 2 750 pts et parcours 10×90 (₪5 950) → 5 950 pts (jusqu’à 1,5× par rang ou 2× sous 90 jours sur les vols individuels ; fixe 1× sur les parcours). Ajoutez 50 pts à l’inscription, 50 pts par réseau suivi sur Instagram, Facebook et TikTok et 150 à 600 pts d’anniversaire selon votre rang. Les commandes remisées ou avec coupon rapportent 0 pt."
+        "answer": "Chaque ₪1 dépensé sur un vol individuel ou un parcours de vol éligible au plein tarif rapporte 1 Flight Point : 30 min (₪450) → 450 pts, 60 min (₪690) → 690 pts, 90 min (₪890) → 890 pts, parcours 5×60 (₪2 750) → 2 750 pts et parcours 10×90 (₪5 950) → 5 950 pts (jusqu’à 1,5× par rang ou 2× sous 90 jours sur les vols individuels ; fixe 1× sur les parcours). Ajoutez 50 pts à l’inscription, 50 pts par réseau suivi sur Instagram, Facebook et TikTok et 150 à 600 pts d’anniversaire selon votre rang. Les commandes remisées ou avec coupon rapportent 0 pt."
       },
       {
         "question": "Puis-je cumuler les Flight Points avec l’offre anniversaire ou un code promo ?",
@@ -665,8 +665,8 @@
         "packageHint": "قيادة القبطان / PRO (950 نقطة) / طيران هادئ"
       },
       {
-        "durationLabel": "90m (₪850)",
-        "creditsLabel": "850 نقطة",
+        "durationLabel": "90m (₪890)",
+        "creditsLabel": "890 نقطة",
         "currencyCreditsLabel": "1,700 نقطة",
         "packageHint": "تحدي القباطنة 90m / PRO 90m (1,285 نقطة)"
       },
@@ -760,7 +760,7 @@
         "summary": "احصل على أعلى قيمة لكل نقطة عبر استبدالها بمقعد مراقب إضافي في أي موعد ترفيهي أو بترقيات القمرة النهارية من الأحد إلى الثلاثاء بين 10:00–18:00.",
         "highlights": [
           "مقعد مراقب إضافي في القمرة مقابل 450 نقطة (القيمة ₪90 — أي موعد ترفيهي)",
-          "ترقية نهارية +30 دقيقة (60m→90m) مقابل 900 نقطة (القيمة ₪160 · الأحد–الثلاثاء 10:00–18:00)",
+          "ترقية نهارية +30 دقيقة (60m→90m) مقابل 900 نقطة (القيمة ₪200 · الأحد–الثلاثاء 10:00–18:00)",
           "وحدة تشغيل Cold & Dark أو X-Wind/IFR مقابل 1,100 نقطة (القيمة ₪200–₪250 · الأحد–الثلاثاء 10:00–18:00)"
         ]
       }
@@ -780,7 +780,7 @@
       {
         "id": "offpeak_plus_30m",
         "title": "ترقية نهارية +30 دقيقة (60m→90m)",
-        "valueLabel": "₪160",
+        "valueLabel": "₪200",
         "windowLabel": "الأحد–الثلاثاء 10:00–18:00"
       },
       {
@@ -823,7 +823,7 @@
       },
       {
         "question": "كيف أكسب نقاط الطيران في الرحلات ومسارات الطيران والمكافآت؟",
-        "answer": "كل ₪1 مدفوع في الرحلات الفردية المؤهلة ومسارات الطيران بالسعر الكامل يمنحك نقطة طيران واحدة: 30m (₪450) تمنح 450 نقطة، و60m (₪690) تمنح 690 نقطة، و90m (₪850) تمنح 850 نقطة، ومسار 5×60 (₪2,750) يمنح 2,750 نقطة، ومسار 10×90 (₪5,950) يمنح 5,950 نقطة (حتى 1.5× حسب الرتبة أو 2× خلال 90 يوماً للرحلات الفردية؛ ثابت 1× للمسارات). كما تحصل على +50 نقطة عند التسجيل، و+50 نقطة × 3 لمتابعة الشبكات الاجتماعية، ومن +150 إلى +600 نقطة في عيد ميلادك حسب الرتبة. الطلبات المخفّضة أو بكوبون تكسب 0 نقطة."
+        "answer": "كل ₪1 مدفوع في الرحلات الفردية المؤهلة ومسارات الطيران بالسعر الكامل يمنحك نقطة طيران واحدة: 30m (₪450) تمنح 450 نقطة، و60m (₪690) تمنح 690 نقطة، و90m (₪890) تمنح 890 نقطة، ومسار 5×60 (₪2,750) يمنح 2,750 نقطة، ومسار 10×90 (₪5,950) يمنح 5,950 نقطة (حتى 1.5× حسب الرتبة أو 2× خلال 90 يوماً للرحلات الفردية؛ ثابت 1× للمسارات). كما تحصل على +50 نقطة عند التسجيل، و+50 نقطة × 3 لمتابعة الشبكات الاجتماعية، ومن +150 إلى +600 نقطة في عيد ميلادك حسب الرتبة. الطلبات المخفّضة أو بكوبون تكسب 0 نقطة."
       },
       {
         "question": "هل يمكنني دمج نقاط الطيران مع خصم عيد الميلاد أو رمز ترويجي؟",
@@ -876,8 +876,8 @@
         "packageHint": "Mando del Comandante / PRO (950 pts) / Vuelo Tranquilo"
       },
       {
-        "durationLabel": "90 min (₪850)",
-        "creditsLabel": "850 pts",
+        "durationLabel": "90 min (₪890)",
+        "creditsLabel": "890 pts",
         "currencyCreditsLabel": "1,700 pts",
         "packageHint": "Desafío de Comandantes 90 min / PRO 90 min (1,285 pts)"
       },
@@ -971,7 +971,7 @@
         "summary": "Obtén el máximo rendimiento de cada punto canjeándolo por un asiento de observador extra en cualquier horario recreativo o mejoras diurnas de domingo a martes entre 10:00–18:00.",
         "highlights": [
           "Asiento de observador (jumpseat) extra por 450 pts (valor ₪90 — cualquier horario recreativo)",
-          "Ampliación +30m en horario valle (60m→90m) por 900 pts (valor ₪160 · dom.–mar. 10:00–18:00)",
+          "Ampliación +30m en horario valle (60m→90m) por 900 pts (valor ₪200 · dom.–mar. 10:00–18:00)",
           "Módulo de arranque Cold & Dark o X-Wind/IFR por 1,100 pts (valor ₪200–₪250 · dom.–mar. 10:00–18:00)"
         ]
       }
@@ -991,7 +991,7 @@
       {
         "id": "offpeak_plus_30m",
         "title": "Ampliación +30m horario valle (60m→90m)",
-        "valueLabel": "₪160",
+        "valueLabel": "₪200",
         "windowLabel": "Dom.–mar. 10:00–18:00"
       },
       {
@@ -1034,7 +1034,7 @@
       },
       {
         "question": "¿Cómo sumo Flight Points en vuelos, recorridos y bonos?",
-        "answer": "Cada ₪1 gastado en vuelos individuales elegibles y recorridos a precio completo suma 1 Flight Point: 30m (₪450) → 450 pts, 60m (₪690) → 690 pts, 90m (₪850) → 850 pts, pack 5×60 (₪2,750) → 2,750 pts y pack 10×90 (₪5,950) → 5,950 pts (hasta 1.5× según rango o 2× en 90 días en vuelos individuales; 1× fijo en recorridos). Además sumas 50 pts al registrarte, 50 pts × 3 por seguir nuestras redes y de 150 a 600 pts por cumpleaños según tu rango. Los pedidos con descuento o cupón suman 0 pts."
+        "answer": "Cada ₪1 gastado en vuelos individuales elegibles y recorridos a precio completo suma 1 Flight Point: 30m (₪450) → 450 pts, 60m (₪690) → 690 pts, 90m (₪890) → 890 pts, pack 5×60 (₪2,750) → 2,750 pts y pack 10×90 (₪5,950) → 5,950 pts (hasta 1.5× según rango o 2× en 90 días en vuelos individuales; 1× fijo en recorridos). Además sumas 50 pts al registrarte, 50 pts × 3 por seguir nuestras redes y de 150 a 600 pts por cumpleaños según tu rango. Los pedidos con descuento o cupón suman 0 pts."
       },
       {
         "question": "¿Puedo combinar Flight Points con el descuento de cumpleaños o un código promocional?",
@@ -1087,8 +1087,8 @@
         "packageHint": "Kapitäns-Kommando / PRO (950 pts) / Flugangst"
       },
       {
-        "durationLabel": "90 Min. (₪850)",
-        "creditsLabel": "850 pts",
+        "durationLabel": "90 Min. (₪890)",
+        "creditsLabel": "890 pts",
         "currencyCreditsLabel": "1,700 pts",
         "packageHint": "Kapitäns-Challenge 90 Min. / PRO 90 Min. (1,285 pts)"
       },
@@ -1182,7 +1182,7 @@
         "summary": "Holen Sie den höchsten Gegenwert aus Ihren Punkten — mit einem zusätzlichen Cockpit-Jumpseat auf jedem Erlebnis-Slot oder Off-Peak-Upgrades von Sonntag bis Dienstag zwischen 10:00–18:00.",
         "highlights": [
           "Zusätzlicher Cockpit-Jumpseat für 450 pts (Wert ₪90 — jeder Erlebnis-Slot)",
-          "Tages-Upgrade +30 Min. (60→90 Min.) für 900 pts (Wert ₪160 · So–Di 10:00–18:00)",
+          "Tages-Upgrade +30 Min. (60→90 Min.) für 900 pts (Wert ₪200 · So–Di 10:00–18:00)",
           "Cold & Dark-Start oder X-Wind/IFR-Modul für 1,100 pts (Wert ₪200–₪250 · So–Di 10:00–18:00)"
         ]
       }
@@ -1202,7 +1202,7 @@
       {
         "id": "offpeak_plus_30m",
         "title": "Tages-Upgrade +30 Min. (60→90 Min.)",
-        "valueLabel": "₪160",
+        "valueLabel": "₪200",
         "windowLabel": "So–Di 10:00–18:00"
       },
       {
@@ -1245,7 +1245,7 @@
       },
       {
         "question": "Wie sammle ich Flight Points bei Flügen, Flugpaketen und Boni?",
-        "answer": "Jeder bezahlte ₪1 bei berechtigten regulären Einzelflügen und Flugpaketen bringt 1 Flight Point: 30m (₪450) → 450 pts, 60m (₪690) → 690 pts, 90m (₪850) → 850 pts, 5×60 Track (₪2,750) → 2,750 pts und 10×90 Track (₪5,950) → 5,950 pts (bis zu 1.5× nach Crew-Rang oder 2× innerhalb von 90 Tagen bei Einzelflügen; pauschal 1× bei Paketen). Dazu kommen +50 pts bei Registrierung, +50 pts × 3 für Social-Follows und +150 bis +600 Geburtstagspunkte nach Rang. Rabattierte oder Coupon-Bestellungen bringen 0 pts."
+        "answer": "Jeder bezahlte ₪1 bei berechtigten regulären Einzelflügen und Flugpaketen bringt 1 Flight Point: 30m (₪450) → 450 pts, 60m (₪690) → 690 pts, 90m (₪890) → 890 pts, 5×60 Track (₪2,750) → 2,750 pts und 10×90 Track (₪5,950) → 5,950 pts (bis zu 1.5× nach Crew-Rang oder 2× innerhalb von 90 Tagen bei Einzelflügen; pauschal 1× bei Paketen). Dazu kommen +50 pts bei Registrierung, +50 pts × 3 für Social-Follows und +150 bis +600 Geburtstagspunkte nach Rang. Rabattierte oder Coupon-Bestellungen bringen 0 pts."
       },
       {
         "question": "Kann ich Flight Points mit dem Geburtstagsrabatt oder einem PromoCode kombinieren?",

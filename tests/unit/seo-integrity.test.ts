@@ -148,12 +148,23 @@ describe('site-wide JSON-LD graph', () => {
     const prices = SIMULATOR_PACKAGES.map((pkg) => pkg.priceIls);
     expect(localBusiness.priceRange).toBe(`₪${Math.min(...prices).toLocaleString('en-US')} - ₪${Math.max(...prices).toLocaleString('en-US')}`);
 
-    const [spec] = localBusiness.openingHoursSpecification as JsonObject[];
-    expect(localBusiness.openingHoursSpecification).toHaveLength(1);
-    expect(spec.dayOfWeek).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
-    expect(timeToMinutes(spec.opens as string)).toBe(FACILITY_INFO.hours.daily.openMin);
-    const closeMin = timeToMinutes(spec.closes as string);
-    expect(FACILITY_INFO.hours.daily.closeMin === 1440 ? closeMin + 1 : closeMin).toBe(FACILITY_INFO.hours.daily.closeMin);
+    const specs = localBusiness.openingHoursSpecification as JsonObject[];
+    expect(specs).toHaveLength(3);
+    expect(specs[0]).toMatchObject({
+      dayOfWeek: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+      opens: FACILITY_INFO.hours.sunThu.open,
+      closes: schemaClosingTime(FACILITY_INFO.hours.sunThu.close),
+    });
+    expect(specs[1]).toMatchObject({
+      dayOfWeek: ['Friday'],
+      opens: FACILITY_INFO.hours.friday.open,
+      closes: schemaClosingTime(FACILITY_INFO.hours.friday.close),
+    });
+    expect(specs[2]).toMatchObject({
+      dayOfWeek: ['Saturday'],
+      opens: FACILITY_INFO.hours.saturday.open,
+      closes: schemaClosingTime(FACILITY_INFO.hours.saturday.close),
+    });
     expect([schemaClosingTime('24:00'), schemaClosingTime('22:30')]).toEqual(['23:59', '22:30']);
 
     expect(localBusiness.sameAs).toEqual(expect.arrayContaining([
@@ -317,7 +328,13 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
     for (const amount of quoted) expect(registryPrices, `₪${amount}`).toContain(amount);
 
     const contactDesc = PAGE_SEO_DEFINITIONS.contact.description;
-    for (const fact of [`${FACILITY_INFO.hours.daily.open}-${FACILITY_INFO.hours.daily.close}`, FACILITY_INFO.contact.phoneDisplay, FACILITY_INFO.contact.email]) {
+    for (const fact of [
+      `${FACILITY_INFO.hours.sunThu.open}–${FACILITY_INFO.hours.sunThu.close}`,
+      `${FACILITY_INFO.hours.friday.open}–${FACILITY_INFO.hours.friday.close}`,
+      `${FACILITY_INFO.hours.saturday.open}–${FACILITY_INFO.hours.saturday.close}`,
+      FACILITY_INFO.contact.phoneDisplay,
+      FACILITY_INFO.contact.email,
+    ]) {
       expect(contactDesc).toContain(fact);
     }
 
@@ -428,9 +445,11 @@ describe('public/llms.txt is generated from the registries', () => {
     expect(buildLlmsTxt()).toBe(generatedLlms);
     expect(generatedLlms).not.toMatch(/\b20\d\d-\d\d-\d\dT\d\d:/);
 
-    const { open, close } = FACILITY_INFO.hours.daily;
-    expect(generatedLlms).toContain(`- **Sunday – Saturday (every day)**: ${open} – ${close}`);
-    expect(generatedLlms).not.toMatch(/10:00 – 23:00|09:00 – 16:00|19:00 – 24:00|4\.9 \/ 5|390\+/);
+    const { sunThu, friday, saturday } = FACILITY_INFO.hours;
+    expect(generatedLlms).toContain(`- **Sunday – Thursday**: ${sunThu.open} – ${sunThu.close}`);
+    expect(generatedLlms).toContain(`- **Friday**: ${friday.open} – ${friday.close}`);
+    expect(generatedLlms).toContain(`- **Saturday (evening)**: ${saturday.open} – ${saturday.close}`);
+    expect(generatedLlms).not.toMatch(/09:00 – 24:00|10:00 – 23:00|09:00 – 16:00|19:00 – 24:00|4\.9 \/ 5|390\+/);
 
     const ratingLine = generatedLlms.split('\n').find((l) => l.startsWith('- **Google Rating'));
     expect(ratingLine).toBeDefined();
@@ -805,7 +824,7 @@ describe('route-level BreadcrumbList and Course/Service/Offer JSON-LD', () => {
 
     const giftsGraph = buildPageGraphStructuredData('vouchers', 'en');
     const giftOffers = nodesOfType(giftsGraph, 'Offer');
-    expect(giftOffers.map((o) => o.price)).toEqual(['450', '690', '850', '1200']);
+    expect(giftOffers.map((o) => o.price)).toEqual(['450', '690', '890', '1200']);
     const giftCards = nodesOfType(giftsGraph, 'AggregateOffer');
     expect(giftCards[0]).toMatchObject({ lowPrice: '50', highPrice: '1000', priceCurrency: 'ILS' });
 

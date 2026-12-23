@@ -1,5 +1,5 @@
 import type { Booking, FlightSlot, SlotBlockPeriod } from '@/types';
-import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { getHoursForDayOfWeek } from '@/lib/config/facility-info';
 import { hasDeparted } from './israel-clock';
 import { getKantorovichPricing } from './kantorovich-pricing';
 import { isWithin45MinutePromoWindow } from './promo-45-window';
@@ -52,9 +52,9 @@ interface DayOperatingConfig {
 export function getDayOperatingConfig(dateString: string): DayOperatingConfig {
   const [year, month, day] = dateString.split('-').map(Number);
   const dayOfWeek = new Date(Date.UTC(year, (month || 1) - 1, day || 1)).getUTCDay();
-  const { open, close, openMin, closeMin } = FACILITY_INFO.hours.daily;
+  const { open, close, openMin, closeMin } = getHoursForDayOfWeek(dayOfWeek);
 
-  // Every day mirrors Wix's configured business and Nathanel staff availability.
+  // Sun–Thu 10:00–22:00, Fri 09:00–17:00, Sat 19:00–23:00 (Israel local time).
   // Saturday keeps its prime-time pricing semantics; Sun–Tue promo stays disabled on Saturday.
   return {
     dayOfWeek,
@@ -118,10 +118,14 @@ export function canTileIntervalZeroWaste(
 }
 
 function getBlockMetadata(startMinutes: number, config: DayOperatingConfig): { period: SlotBlockPeriod; label: string } {
-  if (config.isSaturday) return { period: 'saturday_prime', label: 'Saturday Operations (09:00–24:00)' };
-  if (startMinutes < 15 * 60) return { period: 'morning', label: 'Morning Operations (09:00–15:00)' };
+  if (config.isSaturday) return { period: 'saturday_prime', label: 'Saturday Operations (19:00–23:00)' };
+  if (config.isFriday) {
+    if (startMinutes < 15 * 60) return { period: 'morning', label: 'Morning Operations (09:00–15:00)' };
+    return { period: 'afternoon', label: 'Afternoon Operations (15:00–17:00)' };
+  }
+  if (startMinutes < 15 * 60) return { period: 'morning', label: 'Morning Operations (10:00–15:00)' };
   if (startMinutes < 18 * 60) return { period: 'afternoon', label: 'Afternoon Operations (15:00–18:00)' };
-  return { period: 'evening', label: 'Evening Prime-Time Operations (18:00–24:00)' };
+  return { period: 'evening', label: 'Evening Prime-Time Operations (18:00–22:00)' };
 }
 
 function getConstructor150Blocks(config: Pick<DayOperatingConfig, 'openMinutes' | 'closeMinutes'>) {
@@ -164,9 +168,9 @@ type ReservedBooking = Pick<Booking, 'bookingDate' | 'startTime' | 'endTime' | '
  * - T_reserved = T_play + 15 min
  * - Package-specific departure cadence: 30m -> 45m, 45m -> 60m, 60m -> 75m, 90m -> 105m, 120m -> 150m
  * - Cadence reconnection at each booked interval and at the operating-day close
- * - 09:00-24:00 operating window, Sunday through Saturday
+ * - Operating windows: Sun–Thu 10:00–22:00, Fri 09:00–17:00, Sat 19:00–23:00
  * - 150-minute block Smart Pairing & Anti-Gap Zero-Waste protection
- * - Discounted Promotion: 45m departs Sunday–Tuesday 10:00-18:00; 90m is a flat 850 ILS
+ * - Discounted Promotion: 45m departs Sunday–Tuesday 10:00-18:00; 90m is a flat 890 ILS
  */
 export function generateKantorovichSlots(
   dateString: string,

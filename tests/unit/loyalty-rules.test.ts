@@ -117,7 +117,7 @@ describe('SimDream Crew Club — authoritative constants', () => {
     ]);
     expect(OFFPEAK_UPGRADES).toEqual([
       { id: 'extra_jumpseat', creditsCostIls: 450, retailValueMinIls: 90, retailValueMaxIls: 90, offPeakOnly: false },
-      { id: 'offpeak_plus_30m', creditsCostIls: 900, retailValueMinIls: 160, retailValueMaxIls: 160, offPeakOnly: true },
+      { id: 'offpeak_plus_30m', creditsCostIls: 900, retailValueMinIls: 200, retailValueMaxIls: 200, offPeakOnly: true },
       { id: 'offpeak_module', creditsCostIls: 1100, retailValueMinIls: 200, retailValueMaxIls: 250, offPeakOnly: true },
     ]);
   });

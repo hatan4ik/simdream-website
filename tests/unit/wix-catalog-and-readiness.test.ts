@@ -110,7 +110,7 @@ describe('reconcileCatalog & physical capacity', () => {
 
   it('passes on exact, varied-min, and decimal prices; flags missing and drifted fields; verifies shared resource type', () => {
     expect(reconcileCatalog(allLive())).toEqual([]);
-    expect(reconcileCatalog(allLive((id) => id === 'pkg-ultimate-90' ? { payment: { rateType: 'VARIED', varied: { minPrice: { value: '850' }, maxPrice: { value: '950' } } } } : undefined))).toEqual([]);
+    expect(reconcileCatalog(allLive((id) => id === 'pkg-ultimate-90' ? { payment: { rateType: 'VARIED', varied: { minPrice: { value: '890' }, maxPrice: { value: '950' } } } } : undefined))).toEqual([]);
     expect(
       reconcileCatalog(allLive((id) => ({ payment: { rateType: 'FIXED', fixed: { price: { value: `${SIMULATOR_PACKAGES.find((p) => p.id === id)!.priceIls}.00`, currency: 'ILS' } } } })))
         .filter((m) => m.field === 'price')

@@ -234,7 +234,7 @@
       },
       "facts": {
         "session": "Session: {date} at {time}",
-        "assumedTime": "Using an estimated 09:00 start time. Enter your exact session time for an accurate result.",
+        "assumedTime": "Using an estimated 10:00 start time. Enter your exact session time for an accurate result.",
         "orderAge": "Days since purchase: {days}",
         "freeUntil": "Free to move until {until}",
         "fullRefundUntil": "Last day for statutory cancellation (subject to {feePct}% / ₪{feeCap} fee): {deadline}",
@@ -586,7 +586,7 @@
       },
       "facts": {
         "session": "Сеанс: {date} в {time}",
-        "assumedTime": "Расчёт выполнен на условное время 09:00. Укажите точное время сеанса для корректного результата.",
+        "assumedTime": "Расчёт выполнен на условное время 10:00. Укажите точное время сеанса для корректного результата.",
         "orderAge": "Дней с даты покупки: {days}",
         "freeUntil": "Бесплатный перенос до {until}",
         "fullRefundUntil": "Крайний день для отмены по закону (сбор {feePct}% или ₪{feeCap}, меньшая из сумм): {deadline}",

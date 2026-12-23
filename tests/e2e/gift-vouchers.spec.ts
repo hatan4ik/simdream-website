@@ -39,7 +39,7 @@ test.describe('gift vouchers', () => {
     await vouchers.recipientName().fill(ORDER.recipientName);
     await vouchers.senderName().fill(ORDER.senderName);
     await expect(page.locator('[data-voucher-preview-sample]')).toHaveCount(0);
-    await expect(vouchers.submit()).toHaveText(ilsPattern(850));
+    await expect(vouchers.submit()).toHaveText(ilsPattern(890));
     await expect(page.getByText(ORDER.recipientName, { exact: true })).toBeVisible();
     await expect(page.getByText(ORDER.senderName, { exact: true })).toBeVisible();
 
@@ -112,7 +112,7 @@ test.describe('gift vouchers', () => {
     for (const { pkgId, service, amount } of [
       { pkgId: 'pkg-discovery-30', service: /30-Min Discovery Flight/, amount: 450 },
       { pkgId: 'pkg-captain-60', service: /60-Min Captain for an Hour/, amount: 690 },
-      { pkgId: 'pkg-ultimate-90', service: /90-Min Captains’ Challenge/, amount: 850 },
+      { pkgId: 'pkg-ultimate-90', service: /90-Min Captains’ Challenge/, amount: 890 },
       { pkgId: 'pkg-grand-120', service: /120-Min Grand Captain['’]s Odyssey/, amount: 1200 },
     ]) {
       await expect(vouchers.tier(service)).toContainText(ilsPattern(amount));
@@ -237,7 +237,7 @@ test.describe('gift vouchers', () => {
 
     const pass = page.locator('[data-boarding-pass-certificate]');
     await expect(pass).toHaveAttribute('data-boarding-pass-certificate', 'skyline');
-    await expect(pass.locator('[data-certificate-value]')).toContainText(ilsPattern(850));
+    await expect(pass.locator('[data-certificate-value]')).toContainText(ilsPattern(890));
 
     for (const [id, colour] of [
       ['ivory', 'Ivory'],
@@ -253,7 +253,7 @@ test.describe('gift vouchers', () => {
       await expect(swatch).toHaveAttribute('aria-checked', 'true');
       await expect(pass).toHaveAttribute('data-boarding-pass-certificate', id);
       // Unlike monetary gift cards, picking a boarding pass palette never changes the flight package price.
-      await expect(vouchers.submit()).toHaveText(ilsPattern(850));
+      await expect(vouchers.submit()).toHaveText(ilsPattern(890));
     }
 
     await page.getByRole('radio', { name: 'Choose boarding pass color: Dusk Gold' }).click();
@@ -264,14 +264,14 @@ test.describe('gift vouchers', () => {
     await expect(pass).toHaveAttribute('data-hide-price', 'true');
     await expect(pass.locator('[data-certificate-value]')).toHaveCount(0);
     await expect(pass.locator('[data-certificate-value-hidden]')).toContainText(/All-Inclusive/i);
-    await expect(vouchers.submit()).toHaveText(ilsPattern(850));
+    await expect(vouchers.submit()).toHaveText(ilsPattern(890));
 
     const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await vouchers.submit().click();
     const body = (await checkoutResponse).request().postDataJSON();
     expect(body).toMatchObject({
       kind: 'voucher',
-      amountIls: 850,
+      amountIls: 890,
       packageId: 'pkg-ultimate-90',
       certificateDesignId: 'dusk',
       hidePrice: true,
