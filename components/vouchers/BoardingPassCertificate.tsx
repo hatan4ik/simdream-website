@@ -68,7 +68,7 @@ export function BoardingPassCertificate({
           <div className="flex min-w-0 flex-col" style={{ backgroundColor: '#ffffff', color: '#0f172a' }}>
             {/* Top Dark Aviation Header Bar */}
             <div
-              className="flex items-center justify-between gap-3 px-5 py-3.5"
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-5 py-3.5"
               style={{
                 backgroundColor: palette.headerBg,
                 color: palette.headerInk,
@@ -81,15 +81,15 @@ export function BoardingPassCertificate({
               <div dir="ltr" className="flex items-center shrink-0">
                 <BrandLogo className="h-4 sm:h-5 w-auto" />
               </div>
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex flex-wrap items-center justify-end gap-2 min-w-0">
                 <span
-                  className="truncate text-[11px] font-mono font-semibold uppercase tracking-wider"
+                  className="text-[11px] font-mono font-semibold uppercase tracking-wider rtl:tracking-normal leading-tight"
                   style={{ color: palette.headerInk, opacity: 0.92 }}
                 >
                   {t.vouchers.boardingPassLabel}
                 </span>
                 <span
-                  className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                  className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide rtl:tracking-normal"
                   style={{
                     backgroundColor: palette.badgeBg,
                     color: palette.badgeInk,

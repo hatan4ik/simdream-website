@@ -88,7 +88,7 @@ test.describe('keyboard-only booking journey', () => {
     const slotsLoaded = page.waitForResponse((response) => response.url().includes(`/api/slots?date=${date}`));
     await page.keyboard.press('Enter');
     await slotsLoaded;
-    const wizardSlot = page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60m\)$/ }).last();
+    const wizardSlot = page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60 min\)$/ }).last();
     await tabTo(page, wizardSlot);
     await page.keyboard.press('Enter');
     const continueToAddons = page.getByRole('button', { name: 'Continue to Add-ons' });

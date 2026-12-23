@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import type { FlightSlot, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { SLOT_PERIODS, type PackageOption, type SlotPeriod } from '@/lib/scheduler/availability-view-model';
 import { addMinutesToTime, packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
 
@@ -79,6 +80,7 @@ export function DepartureSlotGrid({
   footer,
 }: DepartureSlotGridProps) {
   const { t } = useLanguage();
+  const { step1: stepCopy } = useBookingSchedulerCopy();
   const isWizard = variant === 'wizard';
 
   if (loading) {
@@ -333,8 +335,11 @@ export function DepartureSlotGrid({
                         {formatSlotSubtitle(slot, slotDuration)}
                       </div>
                     ) : (
-                      <span className="text-xs font-mono tabular-nums text-slate-400" dir="ltr">
-                        {slot.startTime} – {addMinutesToTime(slot.startTime, slotDuration)} ({slotDuration}m)
+                      <span className="text-xs font-mono tabular-nums text-slate-400">
+                        <bdi dir="ltr">
+                          {slot.startTime} – {addMinutesToTime(slot.startTime, slotDuration)}
+                        </bdi>{' '}
+                        <span>({stepCopy.minutesShort(slotDuration)})</span>
                       </span>
                     )}
                   </button>

@@ -84,7 +84,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     whyBadge: 'CRITICAL SCREENING PREPARATION',
     whyHeading: 'Why Commercial Pilots Need Simulator Assessment Preparation',
     whySubtitle:
-      'Airline simulator assessments are elimination evaluations with zero margin for error. A single failed screening often results in a 6-to-12-month re-application freeze. Here is why structured prep in our 1:1 Boeing 737 MAX flight deck gives you the decisive edge:',
+      'Airline simulator assessments are demanding elimination evaluations. An unsuccessful screening can delay your next opportunity by months. Here is why structured prep in our 1:1 Boeing 737 MAX flight deck gives you the decisive edge:',
     whyCalloutTitle: 'High-Stakes Assessment Reality',
     whyCalloutDesc:
       'Airline simulator examiners look past logbook totals — they evaluate how you hand-fly a swept-wing jet, manage workload, and hold SOP tolerances under assessment pressure. Pre-assessment rehearsal turns unfamiliarity into disciplined scan and muscle memory.',
@@ -150,7 +150,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       },
     ],
     interviewNote:
-      'Practical simulator coaching on our non-certified 3DoF Boeing 737 MAX at 36 Gershon Shatz St, Tel Aviv. Your SimDream captain can serve as Pilot Monitoring (PM) or step aside for your crew partner or personal instructor. Sessions do not grant logged flight hours, a license, a type rating, or an airline-employment guarantee.',
+      'Practical simulator coaching on our non-certified 3DoF Boeing 737 MAX at 36 Gershon Shatz St, Tel Aviv (session duration includes pre-flight briefing and debrief). Your SimDream captain can serve as Pilot Monitoring (PM) or step aside for your crew partner or personal instructor. SimDream is independent and not affiliated with or endorsed by any named airline. Sessions do not grant logged flight hours, a license, a type rating, or an airline-employment guarantee.',
     techSpecsSummary:
       'About SimDream & Boeing 737 MAX Simulator Technical Specifications (Click to Expand)',
     techSpecsVisualsTitle: 'Visual & Cockpit Shell',
@@ -170,7 +170,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDesc:
       'One assessment rehearsal shows you where you stand. Three or five PRO sessions, paid once and booked when it suits you, let an active airline captain fix the weak points before the examiner finds them. The same noise-free PRO sessions, at a lower price per session.',
     proTracksSessionsLabel: 'PRO sessions',
-    proTracksStandardValueLabel: 'single-session value',
+    proTracksStandardValueLabel: '60 PRO base-rate value',
     proTracksSavingsLabel: 'you save',
     proTracksPerSessionLabel: 'per session',
     proTracksFlexibility: 'one payment · book each session whenever it suits you · no add-ons',
@@ -194,7 +194,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     whyBadge: 'חשיבות ההכנה למבדק',
     whyHeading: 'למה טייסים מסחריים וקדטים חייבים הכנה מקצועית לסימולטור?',
     whySubtitle:
-      'מבדקי סימולטור בחברות תעופה הם שלב סינון קריטי ללא פשרות. כישלון במבדק מוביל לרוב להקפאת מועמדות של 6 עד 12 חודשים. אימון ממוקד בסימולטור הבואינג 737 MAX מסייע להגיע מוכנים, חדים ומדויקים ליום המבדק:',
+      'מבדקי סימולטור בחברות תעופה הם שלב סינון קריטי. כישלון במבדק עלול לעכב את האפשרות להיבחן שוב בחודשים ארוכים. אימון ממוקד בסימולטור הבואינג 737 MAX מסייע להגיע מוכנים, חדים ומדויקים ליום המבדק:',
     whyCalloutTitle: 'המציאות של מבדקי סימולטור',
     whyCalloutDesc:
       'בוחני חברות התעופה לא בודקים כמה שעות צברתם בסך הכל — הם בודקים כיצד אתם מתפעלים מטוס סילון כבד תחת עומס קיצוני ביום המבחן. אימון מקדים הופך לחץ לזיכרון שריר מדויק.',
@@ -260,7 +260,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       },
     ],
     interviewNote:
-      'ההכנה היא אימון מעשי בסימולטור לא מוסמך (3DoF) ברחוב גרשון שץ 36 תל אביב עם אפשרות לצוות שני או מדריך אישי. האימון אינו מקנה שעות טיסה רשמיות, רישיון, הגדר סוג או הבטחת קבלה לחברת תעופה.',
+      'ההכנה היא אימון מעשי בסימולטור לא מוסמך (3DoF) ברחוב גרשון שץ 36 תל אביב (משך הסשן כולל תדריך מקדים ותחקיר), עם אפשרות לצוות שני או מדריך אישי. SimDream פועל באופן עצמאי ואינו קשור לחברות התעופה המוזכרות או מאושר מטעמן. האימון אינו מקנה שעות טיסה רשמיות, רישיון, הגדר סוג או הבטחת קבלה לחברת תעופה.',
     techSpecsSummary:
       'אודות מרכז הסימולטור ומפרט טכני של תא הטייס בואינג 737 MAX (לחצו לצפייה)',
     techSpecsVisualsTitle: 'תצוגה פנורמית ומבנה',
@@ -280,7 +280,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDesc:
       'אימון מבדק אחד מראה לכם איפה אתם עומדים. שלושה או חמישה אימוני PRO, בתשלום אחד ובתיאום כשמתאים לכם, נותנים לקברניט פעיל בחברת תעופה לתקן את נקודות התורפה לפני שהבוחן מוצא אותן. אותם אימוני PRO נקיים מרעש, במחיר נמוך יותר לאימון.',
     proTracksSessionsLabel: 'אימוני PRO',
-    proTracksStandardValueLabel: 'שווי באימונים בודדים',
+    proTracksStandardValueLabel: 'שווי לפי תעריף בסיס 60 PRO',
     proTracksSavingsLabel: 'אתם חוסכים',
     proTracksPerSessionLabel: 'לאימון',
     proTracksFlexibility: 'תשלום אחד · מתאמים כל אימון כשמתאים לכם · ללא תוספות',
@@ -304,7 +304,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     whyBadge: 'ЗАЧЕМ НУЖНА ПОДГОТОВКА',
     whyHeading: 'Зачем коммерческому пилоту предварительная тренировка на тренажёре',
     whySubtitle:
-      'Тренажёрная проверка — самый жёсткий фильтр при приёме в авиакомпанию. Неудачная попытка нередко закрывает повторную подачу на 6–12 месяцев. Целенаправленная тренировка в кабине Boeing 737 MAX снимает фактор новизны и даёт весомое преимущество:',
+      'Тренажёрная проверка — один из самых серьёзных фильтров при приёме в авиакомпанию. Неудачная попытка может надолго отложить повторное приглашение на отбор. Целенаправленная тренировка в кабине Boeing 737 MAX снимает фактор новизны и даёт весомое преимущество:',
     whyCalloutTitle: 'Как на самом деле проходит отбор',
     whyCalloutDesc:
       'Экзаменатор смотрит не на цифры в лётной книжке, а на то, как вы держите тяжёлый реактивный лайнер руками, распределяете внимание и соблюдаете SOP под давлением. Предварительная практика в кабине убирает суету — остаются точный расчёт и выверенный навык.',
@@ -370,7 +370,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       },
     ],
     interviewNote:
-      'Практическая подготовка на несертифицированном тренажёре Boeing 737 MAX (3DoF) в Тель-Авиве (ул. Гершона Шаца, 36). Инструктор SimDream работает с вами как Pilot Monitoring (PM) или уступает правое кресло вашему напарнику либо личному инструктору. Занятия не засчитываются в официальный налёт и не дают свидетельства пилота, допуска к типу ВС (Type Rating) или гарантии приёма в авиакомпанию.',
+      'Практическая подготовка на несертифицированном тренажёре Boeing 737 MAX (3DoF) в Тель-Авиве (ул. Гершона Шаца, 36; длительность сессии включает брифинг и разбор). Инструктор SimDream работает с вами как Pilot Monitoring (PM) или уступает правое кресло вашему напарнику либо личному инструктору. SimDream — независимый центр, не аффилированный ни с одной из упомянутых авиакомпаний. Занятия не засчитываются в официальный налёт и не дают свидетельства пилота, допуска к типу ВС (Type Rating) или гарантии приёма в авиакомпанию.',
     techSpecsSummary:
       'О центре SimDream и характеристики тренажёра Boeing 737 MAX (развернуть)',
     techSpecsVisualsTitle: 'Визуальная система и кабина',
@@ -392,7 +392,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksSessionsLabel: 'сессий PRO',
     proTracksStandardValueLabel: 'по базовой ставке 60 PRO',
     proTracksSavingsLabel: 'ваша экономия',
-    proTracksPerSessionLabel: 'сессию',
+    proTracksPerSessionLabel: 'сессия',
     proTracksFlexibility: 'одна оплата · свободный выбор дат · ничего лишнего',
     proTracksCta: 'Выбрать эту серию PRO',
     proTracksRedirecting: 'Переход к оплате...',

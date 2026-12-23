@@ -13,6 +13,7 @@ import { PACKAGE_FORMULA_COPY } from '@/lib/scheduler/package-presentation';
 import { PACKAGE_IDENTITIES, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 
 const N1 = 77771;
+const N_MANY = 77772;
 const N2 = 88882;
 const sub1 = (value: string, token: string) => value.replaceAll(String(N1), `{${token}}`);
 const sub2 = (value: string, t1: string, t2: string) =>
@@ -198,7 +199,10 @@ function buildBookingSchedulerNamespaceFor(language: Language): BookingScheduler
       promoUpgradedTitle: sub1(u.promoUpgradedTitle(N1), 'minutes'),
       grandOdysseyBanner: sub1(u.grandOdysseyBanner(N1), 'percent'),
       promoBundledNoteOne: sub1(u.promoBundledNote(1, N1), 'minutes'),
-      promoBundledNoteMany: sub2(u.promoBundledNote(N1, N2), 'count', 'minutes'),
+      promoBundledNoteMany: u
+        .promoBundledNote(N_MANY, N2)
+        .replaceAll(String(N_MANY), '{count}')
+        .replaceAll(String(N2), '{minutes}'),
       promoFooterBadgeDiscount: sub2(u.promoFooterBadge(N1, N2), 'minutes', 'percent'),
       promoFooterBadgeUpgrade: sub1(u.promoFooterBadge(N1, 10), 'minutes'),
       storefrontAddonsSubtitle: u.storefrontAddonsSubtitle,

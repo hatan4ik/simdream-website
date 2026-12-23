@@ -41,7 +41,7 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `${minutes}m Promo • ${percent}% OFF` : `${minutes}m Promo Upgrade`,
     storefrontAddonsSubtitle:
-      'Add up to 2 upgrades (3-airport Trios +40m, Cold & Dark +30m, IFR weather +30m) for an instant promotional tier upgrade',
+      'Add up to 2 upgrades (World Trio routes, Cold & Dark, or IFR weather) to jump straight to 90m or 120m at a promo rate',
     slotAdjustedNotice: (fromTime, toTime, minutes) =>
       `Departure adjusted from ${fromTime} to ${toTime} to fit your ${minutes}-minute mission schedule.`,
     changeTimeAction: 'Change time',
@@ -59,7 +59,7 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `מבצע ${minutes} דק׳ • ${percent}% הנחה` : `שדרוג מבצע ל-${minutes} דק׳`,
     storefrontAddonsSubtitle:
-      'בחרו עד 2 שדרוגים (שלישיות שדות תעופה +40 דק׳, Cold & Dark +30 דק׳, מזג אוויר IFR +30 דק׳) לשדרוג אוטומטי במחיר מבצע',
+      'בחרו עד 2 שדרוגים (שלישיית שדות עולמית, Cold & Dark או מזג אוויר IFR) לשדרוג אוטומטי ל-90 או 120 דק׳ במחיר מבצע',
     slotAdjustedNotice: (fromTime, toTime, minutes) =>
       `שעת ההמראה הותאמה מ-${fromTime} ל-${toTime} כדי להתאים ללוח הזמנים של משימת ${minutes} הדקות.`,
     changeTimeAction: 'החלפת שעה',
@@ -86,7 +86,7 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `${minutes} мин • −${percent}%` : `Переход на ${minutes} мин`,
     storefrontAddonsSubtitle:
-      'Добавьте до 2 опций (маршрут «Три аэропорта» +40 мин, Cold & Dark +30 мин, погода IFR +30 мин) — и сразу перейдёте на более длинный полёт по спеццене',
+      'Добавьте до 2 опций (маршрут «Три аэропорта», Cold & Dark или погода IFR) — полёт расширится до 90 или 120 мин по спеццене',
     slotAdjustedNotice: (fromTime, toTime, minutes) =>
       `Время вылета сдвинулось с ${fromTime} на ${toTime}, чтобы полёт на ${minutes} мин поместился в расписание.`,
     changeTimeAction: 'Выбрать другое время',
@@ -104,7 +104,7 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `Promo ${minutes} min • -${percent}%` : `Upgrade promo ${minutes} min`,
     storefrontAddonsSubtitle:
-      'Ajoutez jusqu’à 2 modules (Trios +40 min, Cold & Dark +30 min, météo IFR +30 min) pour un surclassement promo instantané',
+      'Ajoutez jusqu’à 2 modules (Trios mondiaux, Cold & Dark ou météo IFR) pour passer directement à 90 ou 120 min au tarif promo',
     slotAdjustedNotice: (fromTime, toTime, minutes) =>
       `Départ ajusté de ${fromTime} à ${toTime} pour correspondre à la grille de ${minutes} min.`,
     changeTimeAction: 'Changer l’horaire',
@@ -122,7 +122,7 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `عرض ${minutes} د • خصم ${percent}%` : `ترقية عرض ${minutes} د`,
     storefrontAddonsSubtitle:
-      'اختر حتى ترقيتين (ثلاثيات المطارات +40 د، Cold & Dark +30 د، طقس IFR +30 د) للحصول على ترقية فورية بسعر العرض',
+      'اختر حتى ترقيتين (ثلاثيات المطارات أو Cold & Dark أو طقس IFR) للانتقال مباشرة إلى 90 أو 120 دقيقة بسعر العرض',
     slotAdjustedNotice: (fromTime, toTime, minutes) =>
       `تم تعديل وقت الإقلاع من ${fromTime} إلى ${toTime} ليتناسب مع جدول جلسة ${minutes} دقيقة.`,
     changeTimeAction: 'تغيير الوقت',
@@ -140,7 +140,7 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `Promo ${minutes}m • ${percent}% DTO` : `Mejora promo ${minutes}m`,
     storefrontAddonsSubtitle:
-      'Elige hasta 2 mejoras (Tríos +40m, Cold & Dark +30m, clima IFR +30m) para subir de nivel con precio promocional',
+      'Elige hasta 2 mejoras (Tríos mundiales, Cold & Dark o clima IFR) para pasar directamente a 90 o 120 min con precio promocional',
     slotAdjustedNotice: (fromTime, toTime, minutes) =>
       `Salida ajustada de ${fromTime} a ${toTime} para encajar en el horario de ${minutes} min.`,
     changeTimeAction: 'Cambiar hora',
@@ -158,7 +158,7 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `${minutes} Min. Promo • ${percent}% RABATT` : `${minutes} Min. Promo-Upgrade`,
     storefrontAddonsSubtitle:
-      'Wählen Sie bis zu 2 Upgrades (3-Flughafen-Trios +40 Min., Cold & Dark +30 Min., IFR-Wetter +30 Min.) für ein sofortiges Promo-Upgrade',
+      'Wählen Sie bis zu 2 Upgrades (Welt-Trios, Cold & Dark oder IFR-Wetter) für den direkten Wechsel auf 90 oder 120 Min. zum Promo-Preis',
     slotAdjustedNotice: (fromTime, toTime, minutes) =>
       `Startzeit von ${fromTime} auf ${toTime} angepasst, passend zum ${minutes}-Min.-Zeitplan.`,
     changeTimeAction: 'Zeit ändern',
