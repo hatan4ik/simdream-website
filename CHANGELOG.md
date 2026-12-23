@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.105.1](https://github.com/hatan4ik/simdream-website/compare/v1.105.0...v1.105.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **i18n:** Wave 3 copy parity, briefing accuracy, pricing anchors & hydration safety ([#855](https://github.com/hatan4ik/simdream-website/issues/855)) ([3a8ba3b](https://github.com/hatan4ik/simdream-website/commit/3a8ba3bf4a94359a2ae63a5c30e649f1d6d9ce0c))
+
 ## [1.105.0](https://github.com/hatan4ik/simdream-website/compare/v1.104.1...v1.105.0) (2026-12-22)
 
 
