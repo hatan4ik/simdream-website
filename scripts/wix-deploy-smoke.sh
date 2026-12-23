@@ -54,9 +54,19 @@ test "$slots_ok" = true || {
 }
 
 # 5. Same-origin POST through TLS-terminated proxy + Wix Pricing Plans resolution.
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+sub_payload="$(node -e '
+  const fs = require("node:fs");
+  const src = fs.readFileSync(process.argv[1], "utf8");
+  const read = (k) => src.match(new RegExp(k + "\\s*=\\s*[\x27\"]([^\x27\"]+)[\x27\"]"))?.[1];
+  const legalDocumentVersion = read("LEGAL_DOCUMENT_VERSION");
+  const consentVersion = read("CONSENT_VERSION");
+  if (!legalDocumentVersion || !consentVersion) process.exit(1);
+  process.stdout.write(JSON.stringify({ planId: "pro-interview-3x90", language: "en", consentAccepted: true, legalDocumentVersion, consentVersion }));
+' "${script_dir}/../lib/legal/versions.ts")"
 curl --fail --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error \
   -X POST -H 'Content-Type: application/json' -H "Origin: ${SITE_URL}" -H 'Sec-Fetch-Site: same-origin' \
-  -d '{"planId":"pro-interview-3x90","language":"en"}' "${SITE_URL}/api/subscriptions/checkout" > "$sub_tmp"
+  -d "$sub_payload" "${SITE_URL}/api/subscriptions/checkout" > "$sub_tmp"
 grep -q '"wixConnected":true' "$sub_tmp" || {
   echo 'Live same-origin POST /api/subscriptions/checkout failed to resolve Wix plan.' >&2
   exit 1
