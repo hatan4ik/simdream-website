@@ -550,7 +550,7 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', (
   test.describe('for a visitor browsing from New York', () => {
     test.use({ timezoneId: 'America/New_York' });
 
-    test('still advances to the next day with "Check Next Day" (E2E-5)', async ({ booking }) => {
+    test('still advances to the next day with "Check Next Day" (E2E-5)', async ({ page, booking }) => {
       const saturday = nextSaturday();
       await booking.goto(PROMO_45);
       await booking.selectDate(saturday);
