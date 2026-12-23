@@ -40,7 +40,7 @@ export function hours(date, pkg) {
   const d = dow(date);
   if (pkg === 'pkg-fear-of-flying-90') return d <= 4 ? [600, 1200] : null;
   if (pkg === 'pkg-promo-45' && d > 2) return null;
-  return d <= 4 ? [570, 1410] : d === 5 ? [540, 990] : [1080, 1440];
+  return d <= 4 ? [600, 1320] : d === 5 ? [540, 1020] : [1140, 1380];
 }
 export function bookingsOf(file) {
   const out = {};

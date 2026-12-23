@@ -7,6 +7,7 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy/types';
 import type { ConverterShortLabels } from '@/lib/loyalty/points-unit';
+import { isBasicEmailAddress } from '@/lib/utils';
 
 export type VoucherScope = 'flight' | 'plan';
 
@@ -132,10 +133,8 @@ export function resolveCoupon409Error(
     : copy.insufficientBalanceError;
 }
 
-const BASIC_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export function isValidEmail(raw: string): boolean {
-  return BASIC_EMAIL_PATTERN.test(raw.trim());
+  return isBasicEmailAddress(raw);
 }
 
 export function formatPointsLabel(pts: number, ptsUnit: string): string {

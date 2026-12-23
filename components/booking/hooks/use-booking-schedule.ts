@@ -261,19 +261,20 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
   // Reconcile when mission minutes change within the already-loaded duration grid (e.g. non-recreational add-on).
   useEffect(() => {
     if (loadedGrid.date !== selectedDate || loadedGrid.duration !== scheduleDurationMinutes) return;
-    setSelectedSlotState((prev) => {
-      const next = selectDepartureAfterLoad(loadedGrid.slots, {
-        selectedDate,
-        previous: prev,
-        requiredMissionMinutes,
-      });
-      selectedSlotRef.current = next;
-      return next;
+    const next = selectDepartureAfterLoad(loadedGrid.slots, {
+      selectedDate,
+      previous: selectedSlotRef.current,
+      requiredMissionMinutes,
     });
+    if (next === selectedSlotRef.current) return;
+    selectedSlotRef.current = next;
+    setSelectedSlotState(next);
   }, [loadedGrid, requiredMissionMinutes, scheduleDurationMinutes, selectedDate]);
 
   const isSwitchingGrid =
-    loadingSlots || (loadedGrid.duration > 0 && loadedGrid.duration !== scheduleDurationMinutes);
+    loadingSlots ||
+    (loadedGrid.date !== '' && loadedGrid.date !== selectedDate) ||
+    (loadedGrid.duration > 0 && loadedGrid.duration !== scheduleDurationMinutes);
 
   const missionCompatibleSlots = useMemo(
     () => filterMissionCompatibleSlots(availableSlots, requiredMissionMinutes),

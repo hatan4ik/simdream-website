@@ -1,7 +1,7 @@
 import type { Language } from '@/lib/i18n/languages';
 import { fillTemplate } from '@/lib/utils';
 
-export interface Promo45IneligibleCopy {
+interface Promo45IneligibleCopy {
   ineligibleBadge: string;
   ineligibleTitle: string;
   ineligibleHint: string;

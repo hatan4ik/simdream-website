@@ -5,7 +5,7 @@
 
 import { israelMinutesNow, israelTimeZoneLabel, israelToday, weekdayOf } from '@/lib/scheduler/israel-clock';
 
-export interface DailyHoursWindow {
+interface DailyHoursWindow {
   readonly open: string;
   readonly close: string;
   readonly openMin: number;

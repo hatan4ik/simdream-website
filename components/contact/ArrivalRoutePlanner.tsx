@@ -147,7 +147,13 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
               type="text"
               autoComplete="street-address"
               value={customOrigin}
-              onChange={(e) => setCustomOrigin(e.target.value)}
+              onChange={(e) => {
+                const nextOrigin = e.target.value;
+                setCustomOrigin(nextOrigin);
+                if (!nextOrigin.trim() && activeDistanceKm > 2 && travelMode === 'walking') {
+                  setTravelMode('transit');
+                }
+              }}
               placeholder={c.customPlaceholder}
               className="w-full min-h-11 rounded-lg bg-slate-950 border border-slate-800 px-3.5 py-2 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
             />
