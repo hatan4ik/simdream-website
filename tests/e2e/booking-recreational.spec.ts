@@ -264,7 +264,6 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
     page,
     chrome,
     booking,
-    schedule,
   }) => {
     // Hebrew render check via real language switcher
     await page.goto('/fear-of-flying');
@@ -294,13 +293,13 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
 
     await follow(fofCta, /(\/en)?\/book\?package=fear-of-flying-course&addons=addon-cbt-therapist$/);
 
-    const { date } = await schedule.findOpenSlot({ duration: 60 });
+    // CBT Co-Lead requires Sun–Thu 10:00–20:00 with >=72h lead time (NEW-01).
+    const date = nextWeekdayAfter(addDays(israelDate(), 4), 0);
     const wizard = await booking.openWizard();
     await expect(wizard.progressSteps()).toHaveText(['1. DATE & TIME', '2. PILOT & PAY']);
     await expect(page.getByTestId('booking-cbt-toggle')).toHaveAttribute('data-cbt-selected', 'true');
 
     await booking.selectDate(date);
-    // CBT Co-Lead requires Sun–Thu 10:00–20:00; 09:00 must be excluded by NEW-01.
     await expect(wizard.slot('09:00')).toHaveCount(0);
     await page.getByRole('button', { name: /^(Best Match )?1[0-9]:\d{2} / }).first().click();
     await expect(wizard.actionBar()).toContainText(ilsPattern(1040));
