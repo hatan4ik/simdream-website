@@ -145,7 +145,7 @@ test.describe('validation and error feedback', () => {
       await page.getByTestId(`gift-delivery-${mode}`).click();
       await vouchers.fill({
         recipientName: 'Gift Recipient',
-        recipientEmail: mode === 'direct' ? 'gift.recipient@example.com' : '',
+        recipientEmail: mode === 'direct' ? 'gift.recipient@example.com' : undefined,
         senderName: 'Gift Sender',
         senderEmail: 'gift.sender@example.com',
         senderPhone: '054-555-0102',

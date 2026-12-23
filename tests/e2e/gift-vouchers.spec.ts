@@ -4,7 +4,7 @@ import { validityOf, type VoucherOrder } from './pages/forms';
 import { ilsPattern } from '../support/booking-harness';
 import { expect, recordRequests, test } from './fixtures';
 
-const ORDER: VoucherOrder = {
+const ORDER: VoucherOrder & { recipientEmail: string } = {
   recipientName: 'Aviad Journey',
   recipientEmail: 'aviad.journey@example.com',
   senderName: 'Danielle Journey',

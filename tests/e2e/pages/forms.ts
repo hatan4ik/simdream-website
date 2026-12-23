@@ -10,7 +10,7 @@ import { waitUntilInteractive } from './hydration';
 
 export interface VoucherOrder {
   recipientName: string;
-  recipientEmail: string;
+  recipientEmail?: string;
   senderName: string;
   senderEmail: string;
   senderPhone: string;
@@ -67,7 +67,9 @@ export class GiftVoucherPage {
 
   async fill(order: VoucherOrder, options?: { acceptConsent?: boolean }): Promise<void> {
     await this.recipientName().fill(order.recipientName);
-    await this.recipientEmail().fill(order.recipientEmail);
+    if (order.recipientEmail !== undefined) {
+      await this.recipientEmail().fill(order.recipientEmail);
+    }
     await this.senderName().fill(order.senderName);
     await this.senderEmail().fill(order.senderEmail);
     await this.senderPhone().fill(order.senderPhone);

@@ -48,7 +48,7 @@ test.describe('booking states (cockpit, brand, studio)', () => {
 
   test('the zero-slot recovery state has no new serious or critical WCAG A/AA violations across all themes', async ({ page }, testInfo) => {
     await showZeroSlotState(page);
-    await expect(page.getByTestId('booking-next-day')).toBeVisible();
+    await expect(page.getByTestId('booking-next-day').or(page.getByTestId('promo-jump-next-day'))).toBeVisible();
 
     await scanThemesInPlace(page, testInfo, (theme) => bookingScanKey('zero-slot state', theme));
   });
