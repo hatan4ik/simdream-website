@@ -214,7 +214,7 @@ export async function deactivateWixGiftCertificateCoupon(couponId: string): Prom
   }
 }
 
-export type RestoreWixCouponResult = 'restored' | 'not-found' | 'inactive' | 'not-limited' | 'still-available';
+type RestoreWixCouponResult = 'restored' | 'not-found' | 'inactive' | 'not-limited' | 'still-available';
 
 /**
  * Restores one use on an exhausted, active, usage-limited Wix Coupon V2 when the flight order

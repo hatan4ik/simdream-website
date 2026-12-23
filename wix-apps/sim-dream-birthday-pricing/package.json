@@ -13,7 +13,6 @@
     "wix": "wix"
   },
   "dependencies": {
-    "@wix/astro": "^3.1.4",
     "@wix/bookings": "^1.0.1787",
     "@wix/ecom": "^1.0.2675",
     "@wix/essentials": "^1.0.15"

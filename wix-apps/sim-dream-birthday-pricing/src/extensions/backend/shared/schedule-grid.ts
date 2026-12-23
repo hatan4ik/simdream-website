@@ -12,8 +12,17 @@ import { servicePricingFor } from './birthday-claim';
 
 export type { AvailabilityTimeSlotRecord };
 
-export const OPERATING_OPEN_MINUTES = 9 * 60; // 09:00 Israel time (Sun–Sat)
-export const OPERATING_CLOSE_MINUTES = 24 * 60; // 24:00 Israel time (Sun–Sat)
+const HOURS_SUN_THU = { openMinutes: 10 * 60, closeMinutes: 22 * 60 }; // 10:00–22:00 Israel time (Sun–Thu)
+const HOURS_FRIDAY = { openMinutes: 9 * 60, closeMinutes: 17 * 60 }; // 09:00–17:00 Israel time (Fri)
+const HOURS_SATURDAY = { openMinutes: 19 * 60, closeMinutes: 23 * 60 }; // 19:00–23:00 Israel time (Sat)
+
+/** Mirrors `getHoursForDayOfWeek()` in `lib/config/facility-info.ts`. */
+export function operatingHoursForWeekday(weekday: string): { openMinutes: number; closeMinutes: number } {
+  if (weekday === 'Fri') return HOURS_FRIDAY;
+  if (weekday === 'Sat') return HOURS_SATURDAY;
+  return HOURS_SUN_THU;
+}
+
 export const NORMAL_CLEARANCE_MINUTES = 15;
 export const SHORT_SESSION_CLEARANCE_MINUTES = 5;
 
@@ -108,7 +117,8 @@ function israelClockParts(ms: number): IsraelClockParts | null {
 function projectPeerBookingsOnDate(
   flightDate: string,
   activeBookings: readonly DayBookingRecord[],
-  currentBookingId: string | undefined
+  currentBookingId: string | undefined,
+  dayCloseMinutes: number
 ): CapacityInterval[] {
   const intervals: CapacityInterval[] = [];
   for (const peer of activeBookings) {
@@ -142,7 +152,7 @@ function projectPeerBookingsOnDate(
     if (endMinutes <= startMinutes) {
       endMinutes = startMinutes + Math.max(1, Math.round((endMs - startMs) / 60_000));
     }
-    if (endMinutes > 0 && startMinutes < OPERATING_CLOSE_MINUTES) {
+    if (endMinutes > 0 && startMinutes < dayCloseMinutes) {
       intervals.push({ startMinutes, endMinutes });
     }
   }
@@ -287,9 +297,10 @@ export function isOnCapacityPreservingGrid(input: {
     if (durationMinutes < baseDuration) return false;
   }
 
+  const { openMinutes: operatingOpen, closeMinutes: operatingClose } = operatingHoursForWeekday(startClock.weekday);
   const startMinutes = startClock.minutes;
   const endMinutes = startMinutes + durationMinutes;
-  if (startMinutes < OPERATING_OPEN_MINUTES || endMinutes > OPERATING_CLOSE_MINUTES) return false;
+  if (startMinutes < operatingOpen || endMinutes > operatingClose) return false;
 
   if (input.packageId === PROMO_45_PACKAGE_ID) {
     const isSunToTue = startClock.weekday === 'Sun' || startClock.weekday === 'Mon' || startClock.weekday === 'Tue';
@@ -298,7 +309,7 @@ export function isOnCapacityPreservingGrid(input: {
     }
   }
 
-  const peerIntervals = projectPeerBookingsOnDate(input.flightDate, input.activeBookings, input.currentBookingId);
+  const peerIntervals = projectPeerBookingsOnDate(input.flightDate, input.activeBookings, input.currentBookingId, operatingClose);
   if (peerIntervals.some((b) => startMinutes < b.endMinutes && b.startMinutes < endMinutes)) return false;
 
   let windows: FreeWindow[];
@@ -307,8 +318,8 @@ export function isOnCapacityPreservingGrid(input: {
     const rawSlots = normalizeAvailabilitySlots(
       input.flightDate,
       input.availableTimeSlots,
-      OPERATING_OPEN_MINUTES,
-      OPERATING_CLOSE_MINUTES
+      operatingOpen,
+      operatingClose
     );
     const sellableSlots =
       input.packageId === PROMO_45_PACKAGE_ID
@@ -322,7 +333,7 @@ export function isOnCapacityPreservingGrid(input: {
     for (const slot of sellableSlots) {
       if (seen.has(slot.startMinutes)) continue;
       const projEnd = slot.startMinutes + durationMinutes;
-      if (projEnd > OPERATING_CLOSE_MINUTES || !fitsOpen(slot.startMinutes, projEnd)) continue;
+      if (projEnd > operatingClose || !fitsOpen(slot.startMinutes, projEnd)) continue;
       if (peerIntervals.some((b) => slot.startMinutes < b.endMinutes && b.startMinutes < projEnd)) continue;
       seen.add(slot.startMinutes);
       projected.push(slot.startMinutes);
@@ -333,8 +344,8 @@ export function isOnCapacityPreservingGrid(input: {
     const dayClose = projected[projected.length - 1] + durationMinutes;
     windows = splitWindowsByNonBookingBlocks(partitionFreeWindows(dayOpen, dayClose, peerIntervals), openIntervals);
   } else {
-    const dayOpen = input.packageId === PROMO_45_PACKAGE_ID ? PROMO_45_OPEN_MINUTES : OPERATING_OPEN_MINUTES;
-    windows = partitionFreeWindows(dayOpen, OPERATING_CLOSE_MINUTES, peerIntervals);
+    const dayOpen = input.packageId === PROMO_45_PACKAGE_ID ? Math.max(PROMO_45_OPEN_MINUTES, operatingOpen) : operatingOpen;
+    windows = partitionFreeWindows(dayOpen, operatingClose, peerIntervals);
   }
 
   const enclosing = windows.find((w) => startMinutes >= w.startMinutes && endMinutes <= w.endMinutes);

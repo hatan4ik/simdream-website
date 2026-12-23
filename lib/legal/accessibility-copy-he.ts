@@ -25,7 +25,10 @@ const REG = FACILITY_INFO.companyRegistrationNumber;
 const PHONE = FACILITY_INFO.contact.phoneDisplay;
 const EMAIL = FACILITY_INFO.contact.email;
 const STREET_HE = FACILITY_INFO.address.streetHe;
-const HOURS = `${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`;
+const fmtRange = (w: { readonly open: string; readonly close: string }) => `${w.open}–${w.close}`;
+const SUN_THU = fmtRange(FACILITY_INFO.hours.sunThu);
+const FRI = fmtRange(FACILITY_INFO.hours.friday);
+const SAT = fmtRange(FACILITY_INFO.hours.saturday);
 
 export const ACCESSIBILITY_COPY_HE: AccessibilityCopy = {
   badge: 'נגישות האתר והמרכז · תקן ת״י 5568 / WCAG 2.1 AA',
@@ -64,7 +67,7 @@ export const ACCESSIBILITY_COPY_HE: AccessibilityCopy = {
       title: 'רכז נגישות, פניות ותיאום התאמות',
       items: [
         `לכל בקשה להתאמת נגישות לפני הביקור, שאלה או דיווח על תקלת נגישות באתר, ניתן לפנות אלינו ישירות בטלפון ${PHONE}, ב-WhatsApp או בדוא״ל ${EMAIL}.`,
-        `שעות הפעילות והמענה: ימים א׳–ש׳, ${HOURS} (בתיאום מראש).`,
+        `שעות הפעילות והמענה: א׳–ה׳ ${SUN_THU} · שישי ${FRI} · שבת ${SAT} (בתיאום מראש).`,
         'אנו בוחנים כל פנייה בהקדם ופועלים למתן מענה ותיקון מהיר ככל האפשר.',
       ],
     },

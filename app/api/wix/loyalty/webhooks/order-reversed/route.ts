@@ -20,10 +20,10 @@ export function POST(request: Request) {
     handle: async (event, opts) => {
       if (!opts.loyaltyEnabled) {
         await revokeGiftCertificateOrderReversed(event);
-        await recordOrderReversedTraceability(event);
+        await recordOrderReversedTraceability(event, undefined, { strict: true });
         return { action: 'loyalty-disabled', restoredIls: 0, revokedIls: 0 };
       }
-      return reverseOrderLoyalty(event, opts);
+      return reverseOrderLoyalty(event, { ...opts, strictTraceability: true });
     },
   });
 }

@@ -310,25 +310,19 @@ export async function revokeGiftCertificateOrderReversed(
 
   for (const row of rows) {
     const status = String(row.data.status ?? '').toUpperCase();
-    if (status === 'REDEEMED' || status === 'REVERSED') continue;
+    if (status === 'REVERSED') continue;
     const notes = String(row.data.notes ?? '');
+    const code = String(row.data.code ?? '').trim() || undefined;
+    if (status === 'REDEEMED') {
+      if (parseLedgerNoteTag(notes, 'purchaseRefunded') === '1') continue;
+      const stamped = await upsertPromoLedgerEntry({ existingItem: row, code, instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED', orderId: event.orderId, notes: 'purchaseRefunded:1' });
+      if (!stamped) throw new WixUpstreamError('Failed to stamp purchaseRefunded on redeemed Gift Certificate.', 503);
+      continue;
+    }
     const couponId = parseLedgerNoteTag(notes, 'couponId');
-    if (couponId) {
-      await deactivateWixGiftCertificateCoupon(couponId);
-    }
-
-    const saved = await upsertPromoLedgerEntry({
-      existingItem: row,
-      code: String(row.data.code ?? '').trim() || undefined,
-      instrumentKind: 'GIFT_CERTIFICATE',
-      status: 'REVERSED',
-      orderId: event.orderId,
-      reversedAt: now.toISOString(),
-      notes: 'revokedByOrderReversal',
-    });
-    if (!saved) {
-      throw new WixUpstreamError('Failed to persist Gift Certificate reversal in ledger.', 503);
-    }
+    if (couponId) await deactivateWixGiftCertificateCoupon(couponId);
+    const saved = await upsertPromoLedgerEntry({ existingItem: row, code, instrumentKind: 'GIFT_CERTIFICATE', status: 'REVERSED', orderId: event.orderId, reversedAt: now.toISOString(), notes: 'revokedByOrderReversal' });
+    if (!saved) throw new WixUpstreamError('Failed to persist Gift Certificate reversal in ledger.', 503);
     revokedCount += 1;
   }
 
