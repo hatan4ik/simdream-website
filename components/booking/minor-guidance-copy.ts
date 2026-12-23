@@ -1,7 +1,7 @@
 import type { Language } from '@/lib/i18n/languages';
 import { compareCivil, daysInMonth, parseIsoDate } from '@/lib/discounts/birthday/civil-date';
 
-export interface MinorGuidanceCopy {
+interface MinorGuidanceCopy {
   preContactNotice: string;
   minorAccompanimentReminder: string;
 }

@@ -36,7 +36,7 @@ Audit every edited section side-by-side across all 7 locales (`he`, `en`, `ru`, 
 - **Briefing Inclusion (`/rules` Clause 1.4):** never claim "pure / net / נטו / чистого flight time"; session duration includes the pre-flight cockpit briefing.
 - **Minimum Age & Supervision:** `10+` pilots (`10–15` with accompanying adult; `18+` booking/cardholder).
 - **Arrival Window (`/rules` Clause 3.5):** arrive `5` minutes before the scheduled session (`>10` minutes late shortens the flight or incurs reschedule fee).
-- **Opening Hours:** one crisp daily schedule (`Sun–Sat 09:00–24:00`), never 3 repeated identical lines.
+- **Opening Hours:** one crisp weekly schedule (`Sun–Thu 10:00–22:00 · Fri 09:00–17:00 · Sat 19:00–23:00`), never 3 repeated identical lines.
 - **Entity Name & Registration:** customer-facing copy uses **SimDream** / **סימדרים** (or **SimDream Israel** / **סימדרים ישראל** — one word; never `Sim Dream`, `סים דרים`, or `סים-דרים`); legal footer & `/rules` use `Simulation Systems (Israel) Sim Dream LTD` (`מערכות הדמיה סימולטורים (ישראל) סיםדרים בע״מ`) · `516651031` with a localized registration label and **zero Hebrew `ח.פ.` on non-Hebrew pages**.
 - **Singular / Plural Grammar:** verify natural plural forms in every locale (especially Russian 1/2–4/5+ declensions, Arabic dual/plural, Hebrew gender/number agreement, and German/French/Spanish agreement).
 - **SEO `<title>` & `<meta description>` Script Purity:** keep English `<title>` and `<meta description>` tags 100% pure English with zero mixed-script Hebrew parentheticals (e.g. no `(סימולטור טיסה)` or `(תקנון)`).

@@ -29,7 +29,7 @@ One file per decision (`NNNN-<topic>.md`) prevents cross-PR merge conflicts. Add
 ## Open Items
 
 - **External Wix & Google setup:** Tracked in [`docs/STATE.md`](../STATE.md) (GBP v4 OAuth creds, Crew Club Phase 4 historical backfill + launch email, production PayPlus + `simdream.co.il` cutover & IP-header re-check).
-- **Booking QA Wix mismatches (`docs/ops/booking-qa.md`):** Coupon-under-minimum copy (N6) remains owner-optional (`14/14` Staging service working hours aligned to `09:00–24:00` in `#822`; Cold & Dark and Crosswind add-ons aligned to 30m on 2026-12-11).
+- **Booking QA Wix mismatches (`docs/ops/booking-qa.md`):** Coupon-under-minimum copy (N6) remains owner-optional (canonical `FACILITY_INFO` hours are `Sun–Thu 10:00–22:00 · Fri 09:00–17:00 · Sat 19:00–23:00`; `14/14` Staging events were previously aligned in `#822`; Cold & Dark and Crosswind add-ons aligned to 30m on 2026-12-11).
 - **UX & platform follow-ups (post-launch owner decisions):**
   - 390px phone cookie notice was compacted in `#824`; changing banner wording itself bumps `CONSENT_VERSION`.
   - Confirm live Safari WebKit hydration on `/ar/*` (`ar-u-nu-latn`), and verify `syncToWixPages()` hidden-frame CSP behavior on real staging member sign-in.

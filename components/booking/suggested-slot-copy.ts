@@ -1,6 +1,6 @@
 import type { Language } from '@/lib/i18n/languages';
 
-export interface SuggestedSlotCopy {
+interface SuggestedSlotCopy {
   suggestedBadge: string;
   changeTime: string;
 }

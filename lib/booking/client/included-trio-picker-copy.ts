@@ -12,6 +12,7 @@ export interface IncludedTrioPickerCopy {
   requires90Tag: string;
   requires90Hint: string;
   captainConfirmNote: string;
+  loadError: string;
 }
 
 export interface HydratedIncludedTrioPickerCopy
@@ -38,6 +39,7 @@ export const INCLUDED_TRIO_PICKER_COPY: Readonly<Record<Language, IncludedTrioPi
     requires90Tag: 'זמין מ-90 דק׳',
     requires90Hint: 'בטיסת 60 דק׳ ניתן לבחור מתוך 8 שלישיות; בחירה ב-90 דק׳ (או הוספת שדרוג) פותחת את כל {count} השלישיות.',
     captainConfirmNote: 'הבקשה נשמרת עם ההזמנה ומאושרת מול הקברניט לפני הטיסה.',
+    loadError: 'לא הצלחנו לטעון את רשימת השלישיות כרגע. בדקו את החיבור ונסו שוב.',
   },
   en: {
     badge: 'INCLUDED IN FLIGHT • ₪0 EXTRA',
@@ -51,6 +53,7 @@ export const INCLUDED_TRIO_PICKER_COPY: Readonly<Record<Language, IncludedTrioPi
     requires90Tag: '90m+ flight',
     requires90Hint: '60-minute flights include 8 trios; a 90-minute session (or any mission upgrade) unlocks all {count} routes.',
     captainConfirmNote: 'Saved with your booking for captain confirmation before your visit.',
+    loadError: 'We could not load the route list right now. Check your connection and try again.',
   },
   ru: {
     badge: 'ВХОДИТ В ПОЛЁТ • БЕЗ ДОПЛАТЫ',
@@ -64,6 +67,7 @@ export const INCLUDED_TRIO_PICKER_COPY: Readonly<Record<Language, IncludedTrioPi
     requires90Tag: 'От 90 мин',
     requires90Hint: 'В полёт на 60 мин входят 8 маршрутов; от 90 мин (или с любой опцией кабины) открываются все маршруты ({count}).',
     captainConfirmNote: 'Маршрут сохраняется в заявке — командир подтвердит его до вашей встречи.',
+    loadError: 'Не удалось загрузить список маршрутов. Проверьте соединение и попробуйте снова.',
   },
   fr: {
     badge: 'INCLUS DANS LE VOL • 0 ₪ EXTRA',
@@ -77,6 +81,7 @@ export const INCLUDED_TRIO_PICKER_COPY: Readonly<Record<Language, IncludedTrioPi
     requires90Tag: 'Vol 90 min+',
     requires90Hint: 'Le vol de 60 min inclut 8 routes ; une séance de 90 min (ou une option) débloque les {count} routes.',
     captainConfirmNote: 'Enregistré avec votre réservation pour confirmation par votre commandant.',
+    loadError: 'Impossible de charger la liste des routes pour le moment. Vérifiez votre connexion et réessayez.',
   },
   ar: {
     badge: 'مشمول في الرحلة • ₪0 إضافية',
@@ -90,6 +95,7 @@ export const INCLUDED_TRIO_PICKER_COPY: Readonly<Record<Language, IncludedTrioPi
     requires90Tag: 'رحلة 90 د+',
     requires90Hint: 'تشمل رحلة 60 دقيقة 8 مسارات؛ وتفتح جلسة 90 دقيقة (أو أي ترقية) جميع المسارات الـ {count}.',
     captainConfirmNote: 'يُحفظ الطلب مع الحجز ويؤكده القبطان قبل زيارتكم.',
+    loadError: 'تعذر تحميل قائمة المسارات حالياً. تحقق من اتصالك وحاول مرة أخرى.',
   },
   es: {
     badge: 'INCLUIDO EN EL VUELO • ₪0 EXTRA',
@@ -103,6 +109,7 @@ export const INCLUDED_TRIO_PICKER_COPY: Readonly<Record<Language, IncludedTrioPi
     requires90Tag: 'Vuelo 90 min+',
     requires90Hint: 'El vuelo de 60 min incluye 8 rutas; una sesión de 90 min (o una mejora) desbloquea las {count} rutas.',
     captainConfirmNote: 'Guardado en tu reserva para confirmación del comandante antes de tu visita.',
+    loadError: 'No pudimos cargar la lista de rutas en este momento. Revisa tu conexión e inténtalo de nuevo.',
   },
   de: {
     badge: 'IM FLUG ENTHALTEN • 0 ₪ EXTRA',
@@ -116,5 +123,6 @@ export const INCLUDED_TRIO_PICKER_COPY: Readonly<Record<Language, IncludedTrioPi
     requires90Tag: 'Ab 90 Min.',
     requires90Hint: 'Im 60-Min.-Flug sind 8 Routen enthalten; ab 90 Min. (oder mit Upgrade) stehen alle {count} Routen offen.',
     captainConfirmNote: 'Wird mit der Buchung gespeichert und vor Ihrem Besuch vom Kapitän bestätigt.',
+    loadError: 'Die Routenliste konnte gerade nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
   },
 };

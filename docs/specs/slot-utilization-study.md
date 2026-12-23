@@ -53,7 +53,7 @@ Ask the owner for these at the start; do not look for them in the repository.
 
 Treat each as a hypothesis the first time you run the study; the repository and staging change.
 
-- **Hours.** `AGENTS.md`, the engine (`getDayOperatingConfig`) and the footer say 09:00-24:00 every day (900 min/day, 6,300 min/week, `Asia/Jerusalem`). The 2026-11-17 run measured staging selling less (see "Baseline from the previous run"). Measure the real window per weekday from Wix; do not assume it.
+- **Hours.** `FACILITY_INFO` and the engine (`getDayOperatingConfig`) define `Sun–Thu 10:00–22:00 · Fri 09:00–17:00 · Sat 19:00–23:00` (4,320 min/week: 5×720 + 480 + 240, `Asia/Jerusalem`). The 2026-11-17 run measured staging selling less (see "Baseline from the previous run"). Measure the real window per weekday from Wix; do not assume it.
 - **Packages** (`SIMULATOR_PACKAGES` in `lib/catalog/flight-catalog.ts`, import prices, never retype): 30m (45 reserved), 45m promo (60 reserved, Sunday-Tuesday starts 10:00-18:00 only), 60m (75), 90m (105), 120m (150), PRO 60/90/120, Fear of Flying (60m session), Corporate (inquiry only). All 10 packages (including `pkg-grand-120` → `e5ba4fbc-cf00-43be-9c82-76f2d66242a8`) are mapped on SimDream-Staging via `WIX_SERVICE_IDS` in `lib/wix/catalog.ts`.
 - **Buffers.** `getReservedMinutesForFlight()` and `TURNAROUND_MINUTES = 15` in `lib/scheduler/kantorovich-engine.ts`. The buffer is non-monotonic around 120m, so always call the function and `longestMissionWithin()`.
 - **Add-ons** (`FLIGHT_ADDONS`, `lib/scheduler/mission-upgrade-promo.ts`): at most `MAX_MISSION_ADDONS = 2` time-adding add-ons; `addon-extra-seat` (+0m) and Fear of Flying's `addon-cbt-therapist` (+0m, `fear_of_flying` only) are excluded from `isMissionAddon()`. Promo tier bump-up: 30m + 1 add-on -> 60m tier; 45m or 60m + 1 -> 90m tier; 90m + 1, or any base + 2 -> 120m tier. Promotional tier upgrades switch the booking to the upgraded duration's schedule grid (Option A, #279). On the Wix path the browser books the upgraded service itself, with only standalone paid add-ons in `bookedAddOns`; an unmapped upgraded tier blocks the Wix checkout.
@@ -118,7 +118,7 @@ If an unexpected mismatch or a 503 appears, capture the full exchange and a trac
 
 Use these to see what changed; re-measure before relying on any of them.
 
-- **Sellable window:** Sunday-Thursday 09:00-23:30, Friday 09:00-16:30, Saturday 19:00-24:00 on staging, so 5,100 minutes a week against the documented 6,300.
+- **Sellable window:** Sunday-Thursday 09:00-23:30, Friday 09:00-16:30, Saturday 19:00-24:00 on staging, so 5,100 minutes a week against the current documented 4,320 (`Sun–Thu 10:00–22:00 · Fri 09:00–17:00 · Sat 19:00–23:00`).
 - **Promo upgrades:** the server refused a start on the upgraded service's own list with 409 at several offered 60m starts (12:15 and 11:30 refused, 12:45 accepted); the page showed no error.
 - **Realistic mix E** (re-anchored, uniform random starts): about 65 flights and ₪42,400 per week, 73% of the measured window.
 - **Re-anchored against strict, weekly revenue (simulated):** all-90m +₪4,250, mix E +₪2,004, upgrade mix F1 -₪885, PRO mix -₪1,326.
