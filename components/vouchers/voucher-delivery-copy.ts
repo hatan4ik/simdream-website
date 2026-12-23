@@ -1,6 +1,7 @@
 import type { Language } from '@/lib/i18n/languages';
+import { isBasicEmailAddress } from '@/lib/utils';
 
-export interface VoucherDeliveryCopy {
+interface VoucherDeliveryCopy {
   recipientEmailDirectLabel: string;
   recipientEmailDirectHint: string;
   recipientEmailRequiredError: string;
@@ -70,8 +71,6 @@ export const VOUCHER_DELIVERY_COPY: Readonly<Record<Language, VoucherDeliveryCop
 
 export type VoucherRecipientEmailError = 'required' | 'invalid' | null;
 
-const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /**
  * Validates the recipient email strictly for direct delivery. In sender-only (`print`) mode,
  * the recipient address is intentionally cleared and never blocks checkout.
@@ -81,8 +80,6 @@ export function validateVoucherRecipientEmail(
   email: string
 ): VoucherRecipientEmailError {
   if (deliveryMethod === 'print') return null;
-  const trimmed = email.trim();
-  if (!trimmed) return 'required';
-  if (trimmed.length > 254 || !SIMPLE_EMAIL_RE.test(trimmed)) return 'invalid';
-  return null;
+  if (!email.trim()) return 'required';
+  return isBasicEmailAddress(email) ? null : 'invalid';
 }

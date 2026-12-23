@@ -7,7 +7,7 @@ const SVC = { '8a4722fd': '30m', '9542239d': '45m', '4d52163a': '60m', '97b47c8c
 const P = [['30', 'pkg-discovery-30'], ['45', 'pkg-promo-45'], ['60', 'pkg-captain-60'], ['90', 'pkg-ultimate-90'], ['120', 'pkg-grand-120'], ['PRO60', 'pkg-pro-60'], ['PRO90', 'pkg-pro-90'], ['PRO120', 'pkg-assessment-prep-120'], ['FoF', 'pkg-fear-of-flying-90']];
 const dates = qaDates();
 const day = (d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(`${d}T12:00:00Z`).getUTCDay()];
-const hrs = (d) => ({ Fri: '09:00-16:30', Sat: '18:00-24:00' })[day(d)] || '09:30-23:30';
+const hrs = (d) => ({ Fri: '09:00-17:00', Sat: '19:00-23:00' })[day(d)] || '10:00-22:00';
 const fmt = (l) => l.map((b) => `${hm(b.s)}-${hm(b.e)} ${SVC[b.svc]}`).join(', ');
 let summary = '| Date | Day | Confirmed (count) | Open starts 30/45/60/90/120 | PRO60/90/120 | FoF | Unusable min |\n|---|---|---|---|---|---|---|\n', detail = '', missingKeys = [];
 const lostDays = [];

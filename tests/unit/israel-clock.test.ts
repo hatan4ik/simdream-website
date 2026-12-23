@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FlightSlot } from '@/types';
-import { getLiveFacilityStatus } from '@/lib/config/facility-info';
+import { getHoursForDayOfWeek, getLiveFacilityStatus } from '@/lib/config/facility-info';
 import { REFUND_POLICY } from '@/lib/refund/policy';
 import { israelTimeOf, israelToday as israelDateOf } from '@/lib/scheduler/israel-clock';
 import { closeDepartedSlots, generateKantorovichSlots, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
@@ -144,6 +144,24 @@ describe.each(TZ_ZONES)('callers of the shared clock with the server clock in %s
       }),
       CLOCK_RUNS
     );
+  });
+
+  it('returns the weekly operating hours for Sun–Thu, Fri, and Sat and computes isOpen / nextOpenTime transitions', () => {
+    for (const dow of [0, 1, 2, 3, 4]) {
+      expect(getHoursForDayOfWeek(dow)).toMatchObject({ open: '10:00', close: '22:00', openMin: 600, closeMin: 1320 });
+    }
+    expect(getHoursForDayOfWeek(5)).toMatchObject({ open: '09:00', close: '17:00', openMin: 540, closeMin: 1020 });
+    expect(getHoursForDayOfWeek(6)).toMatchObject({ open: '19:00', close: '23:00', openMin: 1140, closeMin: 1380 });
+
+    // Winter dates (IST, UTC+2)
+    expect(getLiveFacilityStatus(new Date('2026-11-01T07:59:00Z'))).toMatchObject({ isOpen: false, nextOpenTime: '10:00', currentDayRange: '10:00 – 22:00' });
+    expect(getLiveFacilityStatus(new Date('2026-11-01T08:00:00Z'))).toMatchObject({ isOpen: true, currentDayRange: '10:00 – 22:00' });
+    expect(getLiveFacilityStatus(new Date('2026-11-05T20:00:00Z'))).toMatchObject({ isOpen: false, nextOpenTime: '09:00' });
+    expect(getLiveFacilityStatus(new Date('2026-11-06T07:00:00Z'))).toMatchObject({ isOpen: true, currentDayRange: '09:00 – 17:00' });
+    expect(getLiveFacilityStatus(new Date('2026-11-06T15:00:00Z'))).toMatchObject({ isOpen: false, nextOpenTime: '19:00' });
+    expect(getLiveFacilityStatus(new Date('2026-11-07T16:59:00Z'))).toMatchObject({ isOpen: false, nextOpenTime: '19:00', currentDayRange: '19:00 – 23:00' });
+    expect(getLiveFacilityStatus(new Date('2026-11-07T17:00:00Z'))).toMatchObject({ isOpen: true, currentDayRange: '19:00 – 23:00' });
+    expect(getLiveFacilityStatus(new Date('2026-11-07T21:00:00Z'))).toMatchObject({ isOpen: false, nextOpenTime: '10:00' });
   });
 
   it('keep the refund wall clock (lib/refund/israel-time.ts, not replaced) in step with the shared clock', () => {

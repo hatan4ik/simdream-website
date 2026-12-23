@@ -1,6 +1,7 @@
 import type { Language } from '@/lib/i18n/languages';
+import { isBasicEmailAddress } from '@/lib/utils';
 
-export interface VoucherFieldErrorsCopy {
+interface VoucherFieldErrorsCopy {
   senderNameRequired: string;
   senderEmailInvalid: string;
   senderPhoneInvalid: string;
@@ -45,17 +46,14 @@ export const VOUCHER_FIELD_ERRORS_COPY: Readonly<Record<Language, VoucherFieldEr
   },
 };
 
-export type SenderFieldErrorKey = 'senderName' | 'senderEmail' | 'senderPhone';
-
-const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+type SenderFieldErrorKey = 'senderName' | 'senderEmail' | 'senderPhone';
 
 export function validateVoucherSenderName(value: string): boolean {
   return value.trim().length > 0;
 }
 
 export function validateVoucherSenderEmail(value: string): boolean {
-  const trimmed = value.trim();
-  return trimmed.length > 0 && trimmed.length <= 254 && SIMPLE_EMAIL_RE.test(trimmed);
+  return isBasicEmailAddress(value);
 }
 
 export function validateVoucherSenderPhone(value: string): boolean {

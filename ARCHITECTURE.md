@@ -80,7 +80,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    Window["Operating Window<br/>09:00–24:00 (Local) or<br/>Live Wix Service Hours"] --> Buffers["Capacity Buffer Map<br/>30→45 • 45→60 • 60→75<br/>90→105 • 120→150 • 240→255"]
+    Window["Operating Window<br/>Sun–Thu 10:00–22:00 · Fri 09:00–17:00 · Sat 19:00–23:00 (Local)<br/>or Live Wix Service Hours"] --> Buffers["Capacity Buffer Map<br/>30→45 • 45→60 • 60→75<br/>90→105 • 120→150 • 240→255"]
     Buffers --> Mode{"Runtime Mode"}
     Mode -->|Production (Wix Authoritative)| WixCap["Time Slots V2 + Bookings Reader V2<br/>Step effectiveDuration + 15m<br/>5m short-session rescue • Fail-closed 503"]
     Mode -->|Local Dev / Offline CI| LocalDP["Kantorovich Tiled DP Engine<br/>Zero-waste gap tiling + closing-tail flush"]

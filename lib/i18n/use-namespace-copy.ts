@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createClientJsonInflightCache } from './client-json-cache';
 import { useLanguage } from './language-context';
 import type { Language } from './languages';
 import type { CopyNamespace, NamespaceCopyMap } from './namespace-registry';
@@ -12,7 +13,8 @@ type NamespaceFallbackResolver = <K extends CopyNamespace>(
 
 /** Client-side cache of already-seeded or fetched per-namespace JSON bundles. */
 const namespaceCache = new Map<CopyNamespace, Map<Language, unknown>>();
-const inflightNamespaces = new Map<string, Promise<unknown | null>>();
+const inflightNamespaces = createClientJsonInflightCache();
+const NAMESPACE_FETCH_TIMEOUT_MS = 10_000;
 /** Tracks non-Hebrew namespace loads that failed even after retry so callers can surface recovery UI. */
 const failedNamespaces = new Set<string>();
 const failureListeners = new Set<() => void>();
@@ -90,21 +92,11 @@ export async function fetchNamespaceCopy<K extends CopyNamespace>(
   }
 
   const key = `${namespace}:${language}`;
-  const pending = inflightNamespaces.get(key);
-  if (pending) return pending as Promise<NamespaceCopyMap[K] | null>;
-
-  const fetchOnce = async (): Promise<NamespaceCopyMap[K] | null> => {
-    try {
-      const res = await fetch(`/data/i18n/ns/${namespace}/${language}.json`);
-      if (!res.ok) return null;
-      return (await res.json()) as NamespaceCopyMap[K];
-    } catch {
-      return null;
-    }
-  };
-
-  const task = fetchOnce()
-    .then(async (parsed) => parsed ?? (await fetchOnce()))
+  return inflightNamespaces
+    .getOrFetch<NamespaceCopyMap[K]>(key, `/data/i18n/ns/${namespace}/${language}.json`, {
+      retry: true,
+      timeoutMs: NAMESPACE_FETCH_TIMEOUT_MS,
+    })
     .then((parsed) => {
       if (parsed !== null) {
         writeCachedNamespaceCopy(namespace, language, parsed);
@@ -116,13 +108,7 @@ export async function fetchNamespaceCopy<K extends CopyNamespace>(
         notifyFailureListeners();
       }
       return null;
-    })
-    .finally(() => {
-      inflightNamespaces.delete(key);
     });
-
-  inflightNamespaces.set(key, task);
-  return task;
 }
 
 function useNamespaceCopyState<K extends CopyNamespace>(
@@ -206,17 +192,13 @@ function useNamespaceCopyState<K extends CopyNamespace>(
     return () => {
       cancelled = true;
     };
-  }, [enabled, initialCopy, initialLanguage, isPreResolved, language, namespace]);
+  }, [enabled, initialCopy, initialLanguage, isPreResolved, keepStaleWhileLoading, language, namespace]);
 
   const current = resolveSync(language);
   if (current !== null) return current;
   if (!enabled) return null;
   if (keepStaleWhileLoading) {
-    // Avoid silently presenting stale Hebrew copy as the final state when a non-Hebrew bundle failed.
     if (loaded?.language === language) return loaded.copy;
-    if (language !== 'he' && getNamespaceLoadFailed(namespace, language)) {
-      return loaded?.language === 'en' ? loaded.copy : loaded?.copy ?? initialCopy ?? null;
-    }
     return loaded?.copy ?? initialCopy ?? null;
   }
   return loaded?.language === language ? loaded.copy : null;

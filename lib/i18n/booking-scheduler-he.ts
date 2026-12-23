@@ -300,5 +300,6 @@ export const BOOKING_SCHEDULER_COPY_HE: BookingSchedulerNamespaceCopy = {
     requires90Tag: 'זמין מ-90 דק׳',
     requires90Hint: 'בטיסת 60 דק׳ ניתן לבחור מתוך 8 שלישיות; בחירה ב-90 דק׳ (או הוספת שדרוג) פותחת את כל {count} השלישיות.',
     captainConfirmNote: 'הבקשה נשמרת עם ההזמנה ומאושרת מול הקברניט לפני הטיסה.',
+    loadError: 'לא הצלחנו לטעון את רשימת השלישיות כרגע. בדקו את החיבור ונסו שוב.',
   },
 };
