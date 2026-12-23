@@ -140,12 +140,11 @@ test.describe('LTR isolation of aviation telemetry on RTL pages', () => {
         expect(storefrontReport.notIsolated).toEqual([]);
 
         await page.getByTestId('booking-mode-guided').click();
-        const localized60m = /\(60 (?:min|דק׳|دقيقة|мин|Min\.)\)$/;
         const wizardSlotRange = page.getByText(/^\d{2}:\d{2} – \d{2}:\d{2} \(60 (?:min|דק׳|دقيقة|мин|Min\.)\)$/).first();
         await expect(wizardSlotRange).toBeVisible();
         const wizardReport = await inspectTelemetryDirection(page);
 
-        expect(wizardReport.found.filter((text) => localized60m.test(text)).length).toBeGreaterThan(0);
+        expect(wizardReport.found.filter((text) => /^\d{2}:\d{2} – \d{2}:\d{2}$/.test(text)).length).toBeGreaterThan(0);
         expect(wizardReport.notIsolated).toEqual([]);
       });
 
