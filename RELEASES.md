@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.106.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.0) — 2026-12-23
+
+#### Features
+
+- **wix:** restore single-use coupons on canceled flight & stamp all gift cards on contact (#862) (132fed5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.0).
+
 ### [v1.105.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.105.3) — 2026-12-23
 
 #### Bug Fixes
