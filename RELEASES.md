@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.105.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.105.2) — 2026-12-23
+
+#### Bug Fixes
+
+- **dashboard:** auto-refresh bookings on focus, remove canceled flights, and deduplicate by eventId (#858) (e96fe6d)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.105.2).
+
 ### [v1.105.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.105.1) — 2026-12-23
 
 #### Bug Fixes
