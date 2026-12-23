@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.105.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.105.3) — 2026-12-23
+
+#### Bug Fixes
+
+- **audit:** wave 1 checkout, gift delivery/consent, CBT slots, promo45 UX & minor guidance (#856) (a61a475)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.105.3).
+
 ### [v1.105.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.105.2) — 2026-12-23
 
 #### Bug Fixes
