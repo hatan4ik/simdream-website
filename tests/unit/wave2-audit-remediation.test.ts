@@ -23,7 +23,6 @@ import { VoucherSenderFields } from '@/components/vouchers/VoucherSenderFields';
 import { VoucherValueStep } from '@/components/vouchers/VoucherValueStep';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { LanguageProvider } from '@/lib/i18n/language-context';
-import { shouldRedirectToSavedLocale } from '@/lib/i18n/language-preference';
 import { MISSION_ADDONS_TRANSLATIONS, PROMO_45_TRANSLATIONS, translations, type Language } from '@/lib/i18n/translations';
 import type { FlightSlot } from '@/types';
 import { ALL_LANGUAGES, FORBIDDEN_SCRIPTS } from './_support/i18n-helpers';
@@ -246,67 +245,7 @@ describe('Wave 2 — NEW-03 & B1: Sticky bar scroll offset, suggested slot badge
   });
 });
 
-describe('Wave 2 — NEW-05 & NEW-06: Saved locale URL consistency & full-nav language switch', () => {
-  it('redirects only safe bare unprefixed routes to the saved non-Hebrew locale', () => {
-    expect(shouldRedirectToSavedLocale('/')).toBe(true);
-    expect(shouldRedirectToSavedLocale('/book')).toBe(true);
-    expect(shouldRedirectToSavedLocale('/gifts')).toBe(true);
-    expect(shouldRedirectToSavedLocale('/rules')).toBe(true);
-    expect(shouldRedirectToSavedLocale('/en/book')).toBe(false);
-    expect(shouldRedirectToSavedLocale('/he/book')).toBe(false);
-    expect(shouldRedirectToSavedLocale('/post/aircraft-systems')).toBe(false);
-    expect(shouldRedirectToSavedLocale('/r')).toBe(false);
-    expect(shouldRedirectToSavedLocale('/r/token')).toBe(false);
-    expect(shouldRedirectToSavedLocale('/wix/members/callback')).toBe(false);
-    expect(shouldRedirectToSavedLocale('/api/slots')).toBe(false);
-    expect(shouldRedirectToSavedLocale('/book/success')).toBe(false);
-  });
-
-  it('replaces bare /book URL with /ru/book when simdream_lang=ru is saved', async () => {
-    vi.resetModules();
-    hookHarness.reset();
-    hookHarness.active = true;
-    const replaceMock = vi.fn();
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => (key === 'simdream_lang' ? 'ru' : null),
-      setItem: vi.fn(),
-    });
-    vi.stubGlobal('window', {
-      location: {
-        pathname: '/book',
-        search: '?package=captains-command-60',
-        hash: '#slots',
-        replace: replaceMock,
-      },
-    });
-    vi.stubGlobal('document', {
-      documentElement: { dir: 'rtl', lang: 'he', removeAttribute: vi.fn() },
-    });
-    vi.doMock('react', async () => {
-      const { wrapReactWithHookHarness } = await import('./_support/react-hook-harness');
-      return wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react'));
-    });
-
-    try {
-      const mod = await import('@/lib/i18n/language-context');
-      hookHarness.beginRender();
-      mod.LanguageProvider({
-        initialLanguage: 'he',
-        initialBundle: {
-          t: translations.he,
-          promo45: PROMO_45_TRANSLATIONS.he,
-          missionAddons: MISSION_ADDONS_TRANSLATIONS.he,
-        },
-        children: null,
-      });
-      hookHarness.effects[0]!.cb();
-      expect(replaceMock).toHaveBeenCalledWith('/ru/book?package=captains-command-60#slots');
-    } finally {
-      hookHarness.reset();
-      vi.doUnmock('react');
-      vi.resetModules();
-    }
-  });
+describe('Wave 2 — NEW-06: Full-nav language switch (NEW-05 redirect intentionally omitted to preserve bare-route contract)', () => {
 
   it('LanguageSelector navigates via window.location.assign across locale prefixes so document.title updates cleanly', () => {
     const src = readFileSync(path.join(REPO_ROOT, 'components/layout/LanguageSelector.tsx'), 'utf8');

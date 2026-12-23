@@ -11,12 +11,9 @@ import {
 } from './locale-bundle';
 import {
   DEFAULT_LANGUAGE,
-  extractPathLocale,
   languageDirection,
   selectPreferredLanguage,
-  shouldRedirectToSavedLocale,
 } from './language-preference';
-import { localizeInternalHref } from './locale-routing';
 
 export type { Language, SupportedLanguage };
 export { DEFAULT_LANGUAGE } from './language-preference';
@@ -129,35 +126,13 @@ export function LanguageProvider({
     }
     // The visible URL wins after hydration; the proxy-provided locale lets SSR
     // render the same language before the client reads window.location.
-    const currentPathname = typeof window !== 'undefined' ? window.location.pathname : null;
     const selectedLanguage = selectPreferredLanguage({
-      pathname: currentPathname,
+      pathname: typeof window !== 'undefined' ? window.location.pathname : null,
       routedLanguage,
       saved,
       initialLanguage,
     });
     persistLanguagePreference(selectedLanguage);
-
-    // When a returning visitor hits a bare Hebrew route with a saved non-Hebrew locale,
-    // replace the URL with the localized prefix so `<title>`, canonical, hrefs, and body
-    // stay 100% consistent instead of mixing Hebrew SSR metadata with translated client copy.
-    if (
-      typeof window !== 'undefined' &&
-      currentPathname &&
-      !routedLanguage &&
-      !extractPathLocale(currentPathname) &&
-      selectedLanguage !== initialLanguage &&
-      selectedLanguage !== DEFAULT_LANGUAGE &&
-      shouldRedirectToSavedLocale(currentPathname) &&
-      typeof window.location?.replace === 'function'
-    ) {
-      const currentHref = `${currentPathname}${window.location.search ?? ''}${window.location.hash ?? ''}`;
-      const nextHref = localizeInternalHref(currentHref, selectedLanguage);
-      if (nextHref !== currentHref) {
-        window.location.replace(nextHref);
-        return;
-      }
-    }
 
     if (selectedLanguage === initialLanguage) {
       if (initialBundle) {

@@ -60,22 +60,3 @@ export function selectPreferredLanguage({
 }: LanguagePreferenceInputs): Language {
   return resolveLanguagePreference(extractPathLocale(pathname) ?? routedLanguage ?? saved ?? initialLanguage);
 }
-
-/**
- * True when an unprefixed pathname can safely be replaced with the visitor's saved non-Hebrew
- * locale prefix so the URL, `<title>`, canonical/hreflang links, and body always agree.
- * Excludes routes with per-locale slugs (`/post/*`), one-time redemption (`/r`), callbacks (`/wix/*`),
- * payment returns (`/book/success`), and API endpoints (`/api/*`).
- */
-export function shouldRedirectToSavedLocale(pathname: string | null | undefined): boolean {
-  if (!pathname || !pathname.startsWith('/') || pathname.startsWith('//')) return false;
-  if (extractPathLocale(pathname)) return false;
-  return (
-    !pathname.startsWith('/post/') &&
-    pathname !== '/r' &&
-    !pathname.startsWith('/r/') &&
-    !pathname.startsWith('/wix/') &&
-    !pathname.startsWith('/api/') &&
-    !pathname.startsWith('/book/success')
-  );
-}
