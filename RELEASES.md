@@ -10,6 +10,17 @@
 
 ## Product changes by version
 
+### [v1.106.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.3) — 2026-12-23
+
+#### Bug Fixes
+
+- **audit:** wave C UI bugs, namespace loader, hours docs/blog/skills, lean & tests (#868) (5db4517)
+- **ci:** send current consent versions in smoke & staging subscription checkout checks (#872) (294028e)
+- **security:** wave B referral HMAC, checkout consent/GET, dashboard retry, /r throttle & headers (#869) (77b1825)
+- **wix:** wave A CLI app hours, coupon restore hardening, /accessibility hours & deps (#870) (98633e2)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.3).
+
 ### [v1.106.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.2) — 2026-12-23
 
 #### Bug Fixes
