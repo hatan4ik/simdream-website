@@ -35,6 +35,7 @@ export interface DashboardVouchersCopy {
   fromSenderLabel: string;
   showAllLabel: string;
   showFewerLabel: string;
+  refreshBookingsLabel: string;
   myVouchersTitle: string;
   myVouchersSubtitle: string;
   emptyVouchers: string;
@@ -91,7 +92,7 @@ export const DASHBOARD_VOUCHERS_COPY_HE: DashboardVouchersCopy = {
   convertedPlanCodeTitle: 'קוד שובר מסלול הטיסה שלכם',
   receivedForYouLabel: 'עבורכם · הקוד המלא נשלח במייל',
   fromSenderLabel: 'מאת {sender} · הקוד המלא נשלח במייל',
-  showAllLabel: 'הצגת הכול ({count})', showFewerLabel: 'הצגה מצומצמת',
+  showAllLabel: 'הצגת הכול ({count})', showFewerLabel: 'הצגה מצומצמת', refreshBookingsLabel: 'רענון',
   myVouchersTitle: 'השוברים וכרטיסי המתנה שלי',
   myVouchersSubtitle: 'שוברים חד-פעמיים רשמיים וכרטיסי מתנה המשויכים לחשבון מועדון הצוות שלכם.',
   emptyVouchers: 'עדיין לא הונפקו שוברים או כרטיסי מתנה — קודים שתמירו יופיעו כאן אוטומטית.',
