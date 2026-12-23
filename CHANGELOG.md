@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.105.3](https://github.com/hatan4ik/simdream-website/compare/v1.105.2...v1.105.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **audit:** wave 1 checkout, gift delivery/consent, CBT slots, promo45 UX & minor guidance ([#856](https://github.com/hatan4ik/simdream-website/issues/856)) ([a61a475](https://github.com/hatan4ik/simdream-website/commit/a61a475a5bef89be61790cd89007846c93b12e50))
+
 ## [1.105.2](https://github.com/hatan4ik/simdream-website/compare/v1.105.1...v1.105.2) (2026-12-23)
 
 
