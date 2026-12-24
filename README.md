@@ -23,7 +23,7 @@ Production storefront, adaptive flight booking engine, gifts & gift-card hub, Fl
 | :--- | :--- |
 | Framework | Next.js 16 (App Router), React 19, TypeScript strict |
 | Styling | Tailwind CSS v4 (`app/globals.css` semantic tokens) |
-| Backend & Auth | Wix Headless (`@wix/sdk` browser PKCE OAuth only, REST via `fetchWithAuth` & `lib/wix/member-rest.ts`) + tracked Wix CLI Custom App (`wix-apps/sim-dream-birthday-pricing/` `v5.5.0`) |
+| Backend & Auth | Wix Headless (`@wix/sdk` browser PKCE OAuth only, REST via `fetchWithAuth` & `lib/wix/member-rest.ts`) + tracked Wix CLI Custom App (`wix-apps/sim-dream-birthday-pricing/` `v5.7.0`) |
 | Email & Reviews | SendGrid v3, Google Business Profile API v4 / Places API / Cloud Translation v2 |
 | Hosting & Runtime | Node 26 / npm 12, OpenNext Cloudflare Worker (`<= 14 MiB` budget) on Wix Managed Hosting |
 | Quality | Vitest, Playwright (Chromium/Firefox/WebKit/mobile), axe-core, Node 26 load smoke, Lighthouse, Gitleaks, CodeQL |
