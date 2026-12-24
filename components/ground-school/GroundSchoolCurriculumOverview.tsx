@@ -17,7 +17,6 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
 import { Card } from '@/components/ui/Card';
-import { GROUND_SCHOOL_INSTRUCTOR } from '@/lib/ground-school/constants';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 
 interface GroundSchoolCurriculumOverviewProps {
@@ -42,30 +41,12 @@ export function GroundSchoolCurriculumOverview({ copy }: GroundSchoolCurriculumO
           <p className="max-w-3xl text-pretty text-base leading-8 text-slate-300">
             <BidiText text={copy.overview} />
           </p>
-          <Card borderAccent="none" className="space-y-2 p-5">
-            <h3 className="text-base font-bold text-white">{copy.classroomTitle}</h3>
-            <p className="text-sm leading-7 text-slate-300">
-              <BidiText text={copy.classroomDescription} />
-            </p>
-          </Card>
         </div>
 
-        <Card borderAccent="sky" className="space-y-4 p-6 sm:p-8">
-          <div className="flex items-center justify-between gap-3">
-            <Badge variant="amber">{copy.instructorCardBadge}</Badge>
-            <GraduationCap className="h-8 w-8 shrink-0 text-sky-400" aria-hidden="true" />
-          </div>
-          <div>
-            <h3 className="text-2xl font-bold tracking-tight text-white" dir="ltr">
-              {GROUND_SCHOOL_INSTRUCTOR.name}
-            </h3>
-            <p className="mt-1 font-mono text-sm font-semibold text-sky-400" dir="ltr">
-              {GROUND_SCHOOL_INSTRUCTOR.credentials}
-            </p>
-            <p className="mt-1 text-xs font-medium text-slate-400">{copy.stats.instructorRole}</p>
-          </div>
+        <Card borderAccent="none" className="space-y-2 p-6 sm:p-7">
+          <h3 className="text-lg font-bold text-white">{copy.classroomTitle}</h3>
           <p className="text-sm leading-7 text-slate-300">
-            <BidiText text={copy.instructorCardDescription} />
+            <BidiText text={copy.classroomDescription} />
           </p>
         </Card>
       </section>

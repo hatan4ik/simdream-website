@@ -683,6 +683,34 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(oralPrep.tuitionDetail, `oralPrep.${lang}.tuitionDetail`).toContain(String(GROUND_SCHOOL_ORAL_PREP.totalHours));
       expect(oralPrep.tuitionDetail, `oralPrep.${lang}.tuitionDetail`).toContain(String(GROUND_SCHOOL_ORAL_PREP.hourlyRateIls));
       expect(JSON.stringify(oralPrep), `oralPrep.${lang}.acsCode`).toContain(GROUND_SCHOOL_ORAL_PREP.acsCode);
+
+      const profile = GROUND_SCHOOL_COPY[lang].instructorProfile;
+      expect(profile, `instructorProfile.${lang}`).toBeDefined();
+      expect(shapeOf(profile), `instructorProfile.${lang}.shape`).toEqual(shapeOf(GROUND_SCHOOL_COPY.en.instructorProfile));
+      expect(profile.highlights, `instructorProfile.${lang}.highlights`).toHaveLength(4);
+      expect(profile.bioParagraphs, `instructorProfile.${lang}.bioParagraphs`).toHaveLength(4);
+      const profileLeaves = stringLeaves(profile, `groundSchool.${lang}.instructorProfile`);
+      expect(profileLeaves.filter(([, text]) => text.trim() === '')).toEqual([]);
+      for (const [p, text] of profileLeaves) {
+        for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
+          expect(pattern.test(text), `${p} contains ${name}`).toBe(false);
+        }
+        expect(WIX_WORD.test(text), `${p} exposes Wix`).toBe(false);
+        expect(/\bSim Dream\b/.test(text), `${p} uses two-word Sim Dream`).toBe(false);
+        if (lang === 'ar') {
+          expect(EASTERN_ARABIC_DIGITS.test(text), `${p} Eastern Arabic digits`).toBe(false);
+          expect(HEBREW.test(text), `${p} contains Hebrew`).toBe(false);
+        }
+        if (lang === 'he') {
+          expect(ARABIC.test(text), `${p} contains Arabic`).toBe(false);
+          expect(findUnhyphenatedHebrewPrefixes(text), `${p} unhyphenated Hebrew prefix`).toEqual([]);
+        }
+      }
+      const profileBlob = JSON.stringify(profile);
+      expect(profileBlob, `instructorProfile.${lang} 86%`).toContain('86');
+      expect(profileBlob, `instructorProfile.${lang} HS-125`).toContain('HS-125');
+      expect(profileBlob, `instructorProfile.${lang} Hawker 800XPi`).toContain('Hawker 800XPi');
+      expect(profileBlob, `instructorProfile.${lang} Gadfin`).toContain('Gadfin Ltd.');
     }
   });
 

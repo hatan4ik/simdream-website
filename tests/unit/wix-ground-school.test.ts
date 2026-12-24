@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as groundSchoolCheckoutPost } from '@/app/api/ground-school/checkout/route';
 import { POST as groundSchoolInquiriesPost } from '@/app/api/ground-school/inquiries/route';
 import { formatGroundSchoolIls, formatGroundSchoolTuition } from '@/components/ground-school/format-tuition';
+import { GroundSchoolInstructorSection } from '@/components/ground-school/GroundSchoolInstructorSection';
 import { GroundSchoolOralPrepSection } from '@/components/ground-school/GroundSchoolOralPrepSection';
 import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_ORAL_PREP, GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
 import { GROUND_SCHOOL_COPY_AR } from '@/lib/ground-school/copy/ar';
@@ -630,6 +631,34 @@ describe('formatGroundSchoolTuition & GroundSchoolOralPrepSection', () => {
 
       const buttonMatches = html.match(/data-ui-control="button"/g) ?? [];
       expect(buttonMatches.length).toBeGreaterThanOrEqual(2);
+
+      if (language === 'ar') {
+        expect(HEBREW_SCRIPT.test(plainText)).toBe(false);
+        expect(EASTERN_ARABIC_DIGITS.test(plainText)).toBe(false);
+      }
+    }
+  );
+
+  it.each([
+    ['en', GROUND_SCHOOL_COPY_EN],
+    ['he', GROUND_SCHOOL_COPY_HE],
+    ['ar', GROUND_SCHOOL_COPY_AR],
+  ] as const)(
+    'renders GroundSchoolInstructorSection in %s with photo, credentials, 4 highlights, and 4 bio paragraphs',
+    (language, copy) => {
+      const html = renderToStaticMarkup(React.createElement(GroundSchoolInstructorSection, { copy }));
+      const plainText = html.replace(/<[^>]+>/g, '');
+
+      expect(html).toContain('id="lead-instructor"');
+      expect(html).toContain(`src="${GROUND_SCHOOL_INSTRUCTOR.photoSrc}"`);
+      expect(html).toContain(`width="${GROUND_SCHOOL_INSTRUCTOR.photoWidth}"`);
+      expect(html).toContain(`height="${GROUND_SCHOOL_INSTRUCTOR.photoHeight}"`);
+      expect(plainText).toContain(GROUND_SCHOOL_INSTRUCTOR.name);
+      expect(plainText).toContain(GROUND_SCHOOL_INSTRUCTOR.fullCredentials);
+      expect(html.match(/<li\b/g) ?? []).toHaveLength(4);
+      expect(plainText).toContain('86');
+      expect(plainText).toContain('Hawker 800XPi');
+      expect(plainText).toContain('Gadfin Ltd.');
 
       if (language === 'ar') {
         expect(HEBREW_SCRIPT.test(plainText)).toBe(false);

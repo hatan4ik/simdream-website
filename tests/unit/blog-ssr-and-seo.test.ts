@@ -449,7 +449,7 @@ describe('blog structured data, authors & JSON-LD escaping', () => {
     expect(html).toContain('"cssSelector":["h1","[data-aeo-summary]","[data-faq-section]"]');
     expect(html).toContain('href="/en/ground-school"');
     expect(html).toContain('href="/en/pro"');
-    expect(html).toContain('Edan A. Eisenberg');
+    expect(html).toContain('Idan Eisenberg');
 
     const workshopHtml = await renderWithLang(
       React.createElement(BlogPostPageView, { post: makeBlogPost({ language: 'en', ctaTarget: 'workshops' }) }),

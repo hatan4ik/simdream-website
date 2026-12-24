@@ -20,6 +20,7 @@ import { siteUrl } from '@/lib/seo/site-routes';
 import type { GroundSchoolCourseId, GroundSchoolOfferingId } from '@/types';
 import { GroundSchoolCurriculumOverview } from './GroundSchoolCurriculumOverview';
 import { GroundSchoolHero } from './GroundSchoolHero';
+import { GroundSchoolInstructorSection } from './GroundSchoolInstructorSection';
 import { GroundSchoolMaterialsSection } from './GroundSchoolMaterialsSection';
 import { GroundSchoolOralPrepSection } from './GroundSchoolOralPrepSection';
 import { GroundSchoolRegistrationSection } from './GroundSchoolRegistrationSection';
@@ -125,6 +126,7 @@ export function GroundSchoolView({
     <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-16 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <GroundSchoolHero copy={copy} language={language} courseId={courseId} onSelectCourse={selectCourse} />
       <GroundSchoolWhyUsSection copy={copy} />
+      <GroundSchoolInstructorSection copy={copy} />
       <GroundSchoolCurriculumOverview copy={copy} />
       <GroundSchoolSyllabusSection copy={copy} courseId={courseId} />
       <GroundSchoolMaterialsSection copy={copy} courseId={courseId} />
