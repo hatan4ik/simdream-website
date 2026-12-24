@@ -66,9 +66,9 @@ export const BLOG_AUTHORS: Readonly<Record<BlogAuthorId, BlogAuthor>> = {
   },
   'edan-eisenberg': {
     id: 'edan-eisenberg',
-    nameHe: 'עידן א. אייזנברג (CFI / CFII / MEI)',
-    nameEn: 'Edan A. Eisenberg (CFI / CFII / MEI)',
-    nameRu: 'Идан А. Айзенберг (CFI / CFII / MEI)',
+    nameHe: 'עידן אייזנברג (CFI / CFII / MEI)',
+    nameEn: 'Idan Eisenberg (CFI / CFII / MEI)',
+    nameRu: 'Идан Айзенберг (CFI / CFII / MEI)',
     roleHe: 'מדריך טיסה ראשי ללימודי קרקע FAA (PPL · IFR · CPL), סימדרים תל אביב',
     roleEn: 'Lead FAA Ground School Instructor (PPL · IFR · CPL), SimDream Tel Aviv',
     roleRu: 'Ведущий инструктор наземной школы FAA (PPL · IFR · CPL), SimDream Тель-Авив',
@@ -76,8 +76,10 @@ export const BLOG_AUTHORS: Readonly<Record<BlogAuthorId, BlogAuthor>> = {
     sameAs: OFFICIAL_SIMDREAM_PROFILES,
     knowsAbout: [
       'FAA Private Pilot Ground School (PAR)',
+      'FAA Private Pilot Oral Exam Preparation (FAA-S-ACS-6C)',
       'FAA Instrument Rating (IRA)',
       'FAA Commercial Pilot Ground School (CAX)',
+      'Hawker 800XPi (HS-125) Part 135 Operations',
       '14 CFR Parts 61 and 91',
       'Aeronautical Decision-Making',
       'Instrument Flight Procedures',

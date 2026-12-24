@@ -8,6 +8,12 @@ interface GroundSchoolCourseTabCopy {
   tabSummary: string;
 }
 
+export interface GroundSchoolInstructorProfileCopy {
+  photoAlt: string;
+  highlights: Array<{ value: string; label: string }>;
+  bioParagraphs: string[];
+}
+
 export interface GroundSchoolOralPrepCopy {
   badge: string;
   title: string;
@@ -148,4 +154,5 @@ export interface GroundSchoolCopy {
   disclosure: string;
   advancedTracks: Record<'ifr' | 'cpl', GroundSchoolTrackOverrides>;
   oralPrep: GroundSchoolOralPrepCopy;
+  instructorProfile: GroundSchoolInstructorProfileCopy;
 }
