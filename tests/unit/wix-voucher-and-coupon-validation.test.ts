@@ -440,27 +440,29 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     expect(warnSpy).toHaveBeenCalled();
 
     // BRAVO15 (90m only) + PRO/Corporate coupon isolation (exempts Crew Club LOYALTY/CREW-* on PRO, fails closed on nameless coupon).
-    for (const [pkgId, appliedDiscounts, expectBlocked] of [
-      ['pkg-ultimate-90', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], false],
-      ['pkg-captain-60', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
-      ['pkg-pro-60', [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }], true],
-      ['pkg-pro-60', [{ discountType: 'COUPON', coupon: { id: 'nameless-promo' } }], true],
-      ['pkg-pro-60', [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], false],
-      ['pkg-pro-60', [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], false],
-      ['pkg-pro-60', [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
-      ['pkg-corporate-crm', [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], true],
-      ['pkg-corporate-crm', [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], true],
-      ['pkg-corporate-crm', [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
+    for (const [svcId, appliedDiscounts, expectBlocked] of [
+      [wixServiceIdFor('pkg-ultimate-90')!, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], false],
+      [wixServiceIdFor('pkg-captain-60')!, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+      ['unmapped-service-id', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+      [undefined, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }], true],
+      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { id: 'nameless-promo' } }], true],
+      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], false],
+      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], false],
+      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
+      [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], true],
+      [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], true],
+      [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
     ] as const) {
       const bkId = `cccccccc-0000-4000-8000-000000000001`;
       createWixMockRouter({
-        extendedBookings: () => ({ extendedBookings: [makeExtendedBooking({ id: bkId, serviceId: wixServiceIdFor(pkgId)! })] }),
+        extendedBookings: () => ({ extendedBookings: [makeExtendedBooking({ id: bkId, serviceId: svcId })] }),
       });
       const res = await evaluateBirthdayCouponViolationsWithBookings(
         { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: bkId } }], appliedDiscounts: [...appliedDiscounts] } },
         { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
       );
-      expect(res.violations.length > 0, `${pkgId} ${JSON.stringify(appliedDiscounts)}`).toBe(expectBlocked);
+      expect(res.violations.length > 0, `${String(svcId)} ${JSON.stringify(appliedDiscounts)}`).toBe(expectBlocked);
     }
 
     createWixMockRouter({

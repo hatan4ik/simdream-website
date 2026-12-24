@@ -1,12 +1,23 @@
 import type { Language } from '@/lib/i18n/languages';
 
 interface GiftCertEmailCopy {
+  locale: Language;
   dir: 'rtl' | 'ltr';
   headerKicker: string;
   headingPrefix: string;
   headerSubline: string;
   passengerLabel: string;
   giftFromLabel: string;
+  defaultRecipient: string;
+  defaultSender: string;
+  durationUnit: string;
+  directLinkLabel: string;
+  qrAlt: (code: string) => string;
+  quoteOpen: string;
+  quoteClose: string;
+  textQuoteOpen: string;
+  textQuoteClose: string;
+  packageTitles: Readonly<Record<string, string>>;
   codeBoxLabel: string;
   priceLockedLabel: string;
   validUntilPrefix: string;
@@ -33,12 +44,26 @@ const VENUE_HE = 'מרכז הסימולטור SimDream • גרשון ש"ץ 36, 
 
 export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
   en: {
+    locale: 'en',
     dir: 'ltr',
     headerKicker: 'SIMDREAM • BOEING 737 MAX • TEL AVIV',
     headingPrefix: 'Flight Gift Certificate —',
     headerSubline: '1:1 Boeing 737 MAX Cockpit · Active Airline Captain · Up to 2 Free Jumpseats',
     passengerLabel: 'Pilot in Command:',
     giftFromLabel: 'Gift From:',
+    defaultRecipient: 'Captain',
+    defaultSender: 'SimDream Guest',
+    durationUnit: 'min',
+    directLinkLabel: 'Direct link:',
+    qrAlt: (code) => `Scan to redeem Gift Certificate ${code}`,
+    quoteOpen: '“', quoteClose: '”', textQuoteOpen: '"', textQuoteClose: '"',
+    packageTitles: {
+      'pkg-discovery-30': 'Discovery Flight (30m)',
+      'pkg-captain-60': 'Captain for an Hour (60m)',
+      'pkg-ultimate-90': 'Captains’ Challenge (90m)',
+      'pkg-grand-120': 'Grand Captain’s Odyssey (120m)',
+      'pkg-promo-45': 'Daytime Special (45m)',
+    },
     codeBoxLabel: 'Gift Certificate Code (Scan QR or Enter at Checkout)',
     priceLockedLabel: 'Price-locked value:',
     validUntilPrefix: 'Valid until',
@@ -60,12 +85,26 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     receiptValidLabel: 'Valid Until:',
   },
   he: {
+    locale: 'he',
     dir: 'rtl',
     headerKicker: 'SIMDREAM • BOEING 737 MAX • תל אביב',
     headingPrefix: 'שובר מתנה לטיסה —',
     headerSubline: 'תא טייס 1:1 בואינג 737 MAX · קברניט חברת תעופה פעיל · עד 2 מלווים בחינם',
     passengerLabel: 'נוסע/ת:',
     giftFromLabel: 'מתנה מאת:',
+    defaultRecipient: 'קברניט/ית',
+    defaultSender: 'אורח/ת SimDream',
+    durationUnit: 'דק׳',
+    directLinkLabel: 'קישור ישיר:',
+    qrAlt: (code) => `סרקו למימוש שובר הטיסה ${code}`,
+    quoteOpen: '״', quoteClose: '״', textQuoteOpen: '"', textQuoteClose: '"',
+    packageTitles: {
+      'pkg-discovery-30': 'טיסת טעימה — בואינג 737 (30 דק׳)',
+      'pkg-captain-60': 'קברניט לשעה (60 דק׳)',
+      'pkg-ultimate-90': 'אתגר הקברניטים (90 דק׳)',
+      'pkg-grand-120': 'אודיסיאת הקברניט הגדולה (120 דק׳)',
+      'pkg-promo-45': 'טיסת צוהריים · א׳–ג׳ (45 דק׳)',
+    },
     codeBoxLabel: 'קוד שובר הטיסה (סרקו QR או הזינו בקופה)',
     priceLockedLabel: 'שווי נעול במחיר:',
     validUntilPrefix: 'בתוקף עד',
@@ -87,12 +126,26 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     receiptValidLabel: 'בתוקף עד:',
   },
   ru: {
+    locale: 'ru',
     dir: 'ltr',
     headerKicker: 'SIMDREAM • BOEING 737 MAX • ТЕЛЬ-АВИВ',
     headingPrefix: 'Подарочный полёт —',
     headerSubline: 'Кабина Boeing 737 MAX 1:1 · Действующий командир · До 2 гостей бесплатно',
     passengerLabel: 'Командир рейса:',
     giftFromLabel: 'От кого:',
+    defaultRecipient: 'Командир',
+    defaultSender: 'Гость SimDream',
+    durationUnit: 'мин',
+    directLinkLabel: 'Прямая ссылка:',
+    qrAlt: (code) => `QR-код подарочного сертификата ${code}`,
+    quoteOpen: '«', quoteClose: '»', textQuoteOpen: '«', textQuoteClose: '»',
+    packageTitles: {
+      'pkg-discovery-30': 'Первый полёт (30 мин)',
+      'pkg-captain-60': 'Час за штурвалом (60 мин)',
+      'pkg-ultimate-90': 'Испытание командира (90 мин)',
+      'pkg-grand-120': 'Большой рейс (120 мин)',
+      'pkg-promo-45': 'Дневной полёт · Вс–Вт (45 мин)',
+    },
     codeBoxLabel: 'Код сертификата (отсканируйте QR или введите при записи)',
     priceLockedLabel: 'Фиксированная стоимость:',
     validUntilPrefix: 'Действителен до',
@@ -114,12 +167,26 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     receiptValidLabel: 'Действителен до:',
   },
   fr: {
+    locale: 'fr',
     dir: 'ltr',
     headerKicker: 'SIMDREAM • BOEING 737 MAX • TEL-AVIV',
     headingPrefix: 'Bon cadeau de vol —',
     headerSubline: 'Cockpit Boeing 737 MAX 1:1 · Commandant de ligne · Jusqu’à 2 invités gratuits',
     passengerLabel: 'Passager :',
     giftFromLabel: 'Offert par :',
+    defaultRecipient: 'Commandant',
+    defaultSender: 'Invité SimDream',
+    durationUnit: 'min',
+    directLinkLabel: 'Lien direct :',
+    qrAlt: (code) => `Scannez pour utiliser le bon cadeau ${code}`,
+    quoteOpen: '«\u00a0', quoteClose: '\u00a0»', textQuoteOpen: '« ', textQuoteClose: ' »',
+    packageTitles: {
+      'pkg-discovery-30': 'Vol Découverte Boeing 737 MAX — 30 minutes',
+      'pkg-captain-60': 'Vol Commandant de Bord (60 min)',
+      'pkg-ultimate-90': 'Défi des Commandants & Odyssée Multi-Trio (90 min)',
+      'pkg-grand-120': 'Grande Odyssée du Commandant (120 min)',
+      'pkg-promo-45': 'Offre de journée · Dim–Mar (45 min)',
+    },
     codeBoxLabel: 'Code du bon cadeau (scannez le QR ou saisissez-le au paiement)',
     priceLockedLabel: 'Valeur garantie :',
     validUntilPrefix: 'Valable jusqu’au',
@@ -141,12 +208,26 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     receiptValidLabel: 'Valable jusqu’au :',
   },
   ar: {
+    locale: 'ar',
     dir: 'rtl',
     headerKicker: 'SIMDREAM • BOEING 737 MAX • تل أبيب',
     headingPrefix: 'قسيمة هدية لرحلة طيران —',
     headerSubline: 'قمرة بوينغ 737 MAX بمقياس 1:1 · قبطان خطوط جوية عامل · حتى مرافقين مجاناً',
     passengerLabel: 'المستفيد:',
     giftFromLabel: 'هدية من:',
+    defaultRecipient: 'الكابتن',
+    defaultSender: 'ضيف SimDream',
+    durationUnit: 'دقيقة',
+    directLinkLabel: 'الرابط المباشر:',
+    qrAlt: (code) => `امسح لاستخدام قسيمة الهدية ${code}`,
+    quoteOpen: '«', quoteClose: '»', textQuoteOpen: '«', textQuoteClose: '»',
+    packageTitles: {
+      'pkg-discovery-30': 'رحلة استكشاف بوينغ 737 MAX — 30 دقيقة',
+      'pkg-captain-60': 'رحلة قيادة القبطان (60 دقيقة)',
+      'pkg-ultimate-90': 'تحدي القباطنة ومغامرة الثلاثيات العالمية (90 دقيقة)',
+      'pkg-grand-120': 'ملحمة القبطان الكبرى (120 دقيقة)',
+      'pkg-promo-45': 'عرض النهار · الأحد–الثلاثاء (45 دقيقة)',
+    },
     codeBoxLabel: 'رمز القسيمة (امسح رمز QR أو أدخله عند الحجز)',
     priceLockedLabel: 'القيمة المثبتة:',
     validUntilPrefix: 'صالح حتى',
@@ -168,12 +249,26 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     receiptValidLabel: 'صالح حتى:',
   },
   es: {
+    locale: 'es',
     dir: 'ltr',
     headerKicker: 'SIMDREAM • BOEING 737 MAX • TEL AVIV',
     headingPrefix: 'Certificado regalo de vuelo —',
     headerSubline: 'Cabina Boeing 737 MAX 1:1 · Comandante en activo · Hasta 2 acompañantes gratis',
     passengerLabel: 'Pasajero:',
     giftFromLabel: 'Regalo de:',
+    defaultRecipient: 'Comandante',
+    defaultSender: 'Invitado de SimDream',
+    durationUnit: 'min',
+    directLinkLabel: 'Enlace directo:',
+    qrAlt: (code) => `Escanea para canjear el certificado ${code}`,
+    quoteOpen: '«', quoteClose: '»', textQuoteOpen: '"', textQuoteClose: '"',
+    packageTitles: {
+      'pkg-discovery-30': 'Vuelo de Descubrimiento — Boeing 737 (30 min)',
+      'pkg-captain-60': 'Vuelo de Mando del Comandante (60 min)',
+      'pkg-ultimate-90': 'Desafío de Comandantes y Odisea Multi-Trío (90 min)',
+      'pkg-grand-120': 'Gran Odisea del Comandante (120 min)',
+      'pkg-promo-45': 'Especial de día · Dom–Mar (45 min)',
+    },
     codeBoxLabel: 'Código del certificado (escanea el QR o ingrésalo al reservar)',
     priceLockedLabel: 'Valor garantizado:',
     validUntilPrefix: 'Válido hasta',
@@ -195,12 +290,26 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     receiptValidLabel: 'Válido hasta:',
   },
   de: {
+    locale: 'de',
     dir: 'ltr',
     headerKicker: 'SIMDREAM • BOEING 737 MAX • TEL AVIV',
     headingPrefix: 'Flug-Geschenkgutschein —',
     headerSubline: '1:1 Boeing 737 MAX Cockpit · Aktiver Linienflugkapitän · Bis zu 2 Begleiter frei',
     passengerLabel: 'Passagier:',
     giftFromLabel: 'Geschenk von:',
+    defaultRecipient: 'Kapitän',
+    defaultSender: 'SimDream-Gast',
+    durationUnit: 'Min.',
+    directLinkLabel: 'Direktlink:',
+    qrAlt: (code) => `QR-Code scannen, um Gutschein ${code} einzulösen`,
+    quoteOpen: '„', quoteClose: '“', textQuoteOpen: '„', textQuoteClose: '“',
+    packageTitles: {
+      'pkg-discovery-30': 'Entdeckerflug — Boeing 737 (30 Min.)',
+      'pkg-captain-60': 'Captain’s Command Flug (60 Min.)',
+      'pkg-ultimate-90': 'Captains’ Challenge & Multi-Trio Odyssee (90 Min.)',
+      'pkg-grand-120': 'Große Kapitäns-Odyssee (120 Min.)',
+      'pkg-promo-45': 'Tagesangebot · So–Di (45 Min.)',
+    },
     codeBoxLabel: 'Gutscheincode (QR-Code scannen oder beim Buchen eingeben)',
     priceLockedLabel: 'Preisgarantierter Wert:',
     validUntilPrefix: 'Gültig bis',
@@ -226,4 +335,9 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
 export function resolveGiftCertEmailCopy(language?: string): GiftCertEmailCopy {
   const key = language?.trim().toLowerCase() as Language | undefined;
   return (key && key in GIFT_CERT_EMAIL_COPY ? GIFT_CERT_EMAIL_COPY[key] : GIFT_CERT_EMAIL_COPY.en);
+}
+
+export function resolveGiftCertPackageTitle(packageId: string, language?: string, fallback?: string): string {
+  const copy = resolveGiftCertEmailCopy(language);
+  return copy.packageTitles[packageId] ?? fallback ?? packageId;
 }

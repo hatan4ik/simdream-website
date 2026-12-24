@@ -906,6 +906,34 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       durationMinutes: 60, amountIls: 690, hidePrice: false, expiresAtIso: '2028-12-17T00:00:00Z',
       recipientName: 'Pilot', senderName: 'Buyer', orderId: 'ord-n',
     })).toEqual({ recipientDelivered: false, senderDelivered: false });
+
+    // Localized Hebrew & Arabic boarding pass emails (blank names + personal message) leak zero English defaults
+    for (const [language, expectedUrl, expectedDir, expectedPackageTitle] of [
+      ['he', 'simdream.co.il/book', 'dir="rtl"', 'קברניט לשעה (60 דק׳)'],
+      ['ar', 'simdream.co.il/ar/book', 'dir="rtl"', 'رحلة قيادة القبطان (60 دقيقة)'],
+    ] as const) {
+      mailSpy.mockReset();
+      mailSpy.mockResolvedValue(undefined);
+      const res = await sendGiftCertificateBoardingPassEmails({
+        code: 'SDGC-60-LOCALE12', packageId: 'pkg-captain-60', packageTitle: expectedPackageTitle,
+        durationMinutes: 60, amountIls: 690, hidePrice: false, expiresAtIso: '2028-12-17T00:00:00Z',
+        recipientName: '', recipientEmail: 'pilot@example.com', senderName: '', senderEmail: 'buyer@example.com',
+        personalMessage: 'Flight test note', orderId: `ord-${language}`, language,
+      });
+      expect(res).toEqual({ recipientDelivered: true, senderDelivered: true });
+      const sent = mailSpy.mock.calls[0]![0];
+      expect(sent.html).toContain(expectedDir);
+      expect(sent.html).toContain(expectedUrl);
+      expect(sent.text).toContain(expectedPackageTitle);
+      for (const leaked of ['Captain', 'SimDream Guest', 'Direct link:']) {
+        expect(sent.text, `${language} text leak: ${leaked}`).not.toContain(leaked);
+        expect(sent.html, `${language} html leak: ${leaked}`).not.toContain(leaked);
+      }
+      if (language === 'ar') {
+        expect(sent.text).not.toMatch(/[\u0590-\u05FF]/);
+        expect(sent.text).not.toMatch(/[٠-٩]/);
+      }
+    }
     errSpy.mockRestore();
   });
 

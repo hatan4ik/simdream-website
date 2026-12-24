@@ -246,7 +246,8 @@ export async function restoreUsedWixCouponByCode(code: string): Promise<RestoreW
   const usedCount = typeof matched.numberOfUsages === 'number' && Number.isFinite(matched.numberOfUsages) ? matched.numberOfUsages : 0;
   if (usedCount < spec.usageLimit) return 'still-available';
 
-  const hasPerCustomer = typeof spec.limitPerCustomer === 'number' && spec.limitPerCustomer > 0;
+  const hasPerCustomer =
+    spec.usageLimit === 1 && typeof spec.limitPerCustomer === 'number' && spec.limitPerCustomer > 0;
   const fieldPaths = hasPerCustomer ? ['active', 'usageLimit', 'limitPerCustomer'] : ['active', 'usageLimit'];
   const response = await fetchManagedWixApi(
     `${WIX_COUPONS_BASE_URL}/${encodeURIComponent(couponId)}`,

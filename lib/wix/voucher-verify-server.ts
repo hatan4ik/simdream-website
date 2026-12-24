@@ -79,7 +79,7 @@ export class WixVoucherVerifyUnavailableError extends WixUpstreamError {}
 
 const onVoucherVerifyError = (status: number, message: string) => new WixVoucherVerifyUnavailableError(message, status);
 
-function parseTimestampMs(value: number | string | null | undefined): number | null {
+export function parseTimestampMs(value: number | string | null | undefined): number | null {
   if (typeof value === 'number') {
     if (!Number.isFinite(value) || value <= 0) return null;
     return value < 1e12 ? value * 1000 : value;

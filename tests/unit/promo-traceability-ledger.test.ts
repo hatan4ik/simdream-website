@@ -197,6 +197,31 @@ describe('lib/wix/promo-traceability-ledger', () => {
       { giftCardPaymentId: 'gcp-2', giftCardId: 'gc-id-2', obfuscatedCode: '****-9988', amountIls: 100 },
     ]);
 
+    // Gap #4: camelCase giftCardPaymentDetails fallback, top-level payments[] shape, and missing-creds [] early return (0 fetches)
+    mountTraceability({
+      orderPayments: {
+        payments: [
+          {
+            status: 'APPROVED',
+            amount: { amount: '175.00' },
+            giftCardPaymentDetails: { giftCardPaymentId: 'gcp-camel', giftCardId: 'gc-camel', obfuscatedCode: 'RAW-CAMEL-5566' },
+          },
+        ],
+      },
+    });
+    expect(await fetchOrderGiftCardPayments('ord-gc-camel')).toEqual([
+      { giftCardPaymentId: 'gcp-camel', giftCardId: 'gc-camel', obfuscatedCode: '****-5566', amountIls: 175 },
+    ]);
+
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_SECRET', '');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
+    const noCredFetch = vi.fn();
+    vi.stubGlobal('fetch', noCredFetch);
+    expect(await fetchOrderGiftCardPayments('ord-no-creds')).toEqual([]);
+    expect(noCredFetch).not.toHaveBeenCalled();
+    stubManagedWixEnv();
+
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     mountTraceability({
       routes: [

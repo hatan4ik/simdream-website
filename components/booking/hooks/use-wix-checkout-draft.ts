@@ -88,7 +88,8 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
     if (inFlightRef.current?.key === draftKey) {
       return inFlightRef.current.promise;
     }
-    const run = (async () => {
+    let run: Promise<WixCheckoutDraftState> | undefined;
+    run = (async () => {
       if (!selectedSlot) throw new Error(messages.errorSelectSlot);
       // Validate contact details before minting any pricing-provider claim / loyalty hold.
       if (!splitWixContactName(pilotName, true)) {
@@ -116,14 +117,16 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
         birthdayPricingClaim,
         paymentStartFailed: messages.paymentStartFailed,
       });
-      setDraft(prepared);
+      if (run && inFlightRef.current?.promise === run) {
+        setDraft(prepared);
+      }
       return prepared;
     })();
     inFlightRef.current = { key: draftKey, promise: run };
     try {
       return await run;
     } finally {
-      if (inFlightRef.current?.promise === run) {
+      if (run && inFlightRef.current?.promise === run) {
         inFlightRef.current = null;
       }
     }

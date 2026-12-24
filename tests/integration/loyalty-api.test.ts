@@ -619,7 +619,7 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
   });
 
   it('POST /api/wix/loyalty/reconcile-holds handles cron (200/400/401), member own-contactId scoping, tx-503 fail-closed, and upstream 503', async () => {
-    await loadLoyaltyApp({ WIX_LOYALTY_CRON_SECRET: CRON_SECRET });
+    const app = await loadLoyaltyApp({ WIX_LOYALTY_CRON_SECRET: CRON_SECRET });
     const P = '/api/wix/loyalty/reconcile-holds';
     const POST = await loadRouteHandler(P);
     const expiredAt = new Date(Date.now() - LOYALTY_HOLD_TTL_MS - 60_000).toISOString();
@@ -640,6 +640,16 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
     const wixSelf = createWixMockRouter({ loyaltyAccount: null });
     expect((await postLoyalty(P, { contactId: 'contact-victim-other' }, 'tok-captain')).body).toEqual({ releasedCount: 0, releasedIls: 0, balanceIls: 0 });
     expect(wixSelf.bodiesFor<{ query: { filter: { contactId: { $eq: string } } } }>('/loyalty-accounts/v1/accounts/query').map((b) => b.query.filter.contactId.$eq)).toEqual(['contact-captain-1']);
+
+    // #11: Authorized cron calls bypass the per-IP member throttle bucket while member calls still hit 429 after 15
+    await app.resetRateLimits();
+    createWixMockRouter({ loyaltyAccount: null });
+    const sharedIp = '198.51.100.200';
+    for (let i = 0; i < 15; i += 1) {
+      expect((await postLoyalty(P, undefined, { ...bearer('tok-nocontact'), origin: TEST_ORIGIN, 'x-forwarded-for': sharedIp })).status).toBe(200);
+    }
+    expect((await postLoyalty(P, undefined, { ...bearer('tok-nocontact'), origin: TEST_ORIGIN, 'x-forwarded-for': sharedIp })).status).toBe(429);
+    expect((await POST(apiRequest(P, { method: 'POST', body: { contactId: 'contact-target-99' }, headers: { ...bearer(CRON_SECRET), 'x-forwarded-for': sharedIp } }))).status).toBe(200);
 
     muteConsoleError();
     await resetLoyaltyTestCachesDynamic();
