@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.106.5](https://github.com/hatan4ik/simdream-website/compare/v1.106.4...v1.106.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **wix:** full wave PR A coupon restore, strict reversals, 7-locale GC email, BRAVO15 fail-closed & tests ([#873](https://github.com/hatan4ik/simdream-website/issues/873)) ([29be595](https://github.com/hatan4ik/simdream-website/commit/29be595efd7d9fa1487a9c2844b6d10d710b2a5e))
+
 ## [1.106.4](https://github.com/hatan4ik/simdream-website/compare/v1.106.3...v1.106.4) (2026-12-24)
 
 
