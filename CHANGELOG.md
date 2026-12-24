@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.108.3](https://github.com/hatan4ik/simdream-website/compare/v1.108.2...v1.108.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ui:** R2 PR B daylight overrides, RTL bdi units, shared crew formatter, corpus sync & tests ([#886](https://github.com/hatan4ik/simdream-website/issues/886)) ([5bbf750](https://github.com/hatan4ik/simdream-website/commit/5bbf7507561ee1d6bb32516cdffa8829ce335489))
+
 ## [1.108.2](https://github.com/hatan4ik/simdream-website/compare/v1.108.1...v1.108.2) (2026-12-24)
 
 
