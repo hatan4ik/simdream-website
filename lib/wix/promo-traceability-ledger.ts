@@ -284,7 +284,7 @@ function buildMergedLedgerData(existingData: Record<string, unknown> | undefined
   const numFields: Record<string, number | undefined> = {
     discountIls: entry.discountIls, giftCardPaidIls: entry.giftCardPaidIls, orderTotalIls: entry.orderTotalIls,
   };
-  for (const [k, v] of Object.entries(numFields)) if (typeof v === 'number' && Number.isFinite(v)) merged[k] = Math.round(v);
+  for (const [k, v] of Object.entries(numFields)) if (typeof v === 'number' && Number.isFinite(v)) merged[k] = Math.round(v * 100) / 100;
 
   const dateFields: Record<string, string | undefined> = {
     claimedAt: entry.claimedAt, redeemedAt: entry.redeemedAt, settledAt: entry.settledAt, reversedAt: entry.reversedAt,

@@ -206,6 +206,8 @@ export async function recordOrderPaidTraceability(input: {
 
 const RESTORABLE_COUPON_KINDS = new Set<string>(['WINGMAN_REFERRAL', 'LOYALTY_VOUCHER', 'PROMO_COUPON']);
 const KEEP_ISSUED_KINDS = new Set<string>(['LOYALTY_VOUCHER', 'WINGMAN_REFERRAL']);
+const hasLedgerNoteToken = (notes: string, token: string): boolean =>
+  new RegExp(`(?:^|[;|]\\s*)${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s*[;|]|$)`).test(notes);
 
 type CouponRestoreOutcome = 'restored' | 'still-available' | 'non-retryable' | 'error-transient';
 
@@ -265,7 +267,7 @@ export async function recordOrderReversedTraceability(
       const rowStatus = typeof row.data.status === 'string' ? row.data.status.toUpperCase() : '';
       const rowCode = typeof row.data.code === 'string' ? row.data.code.trim() : '';
       const rowNotes = typeof row.data.notes === 'string' ? row.data.notes : '';
-      const alreadyRestored = rowNotes.includes(restoredNote);
+      const alreadyRestored = hasLedgerNoteToken(rowNotes, restoredNote);
       if (alreadyRestored && (KEEP_ISSUED_KINDS.has(kind) || (kind === 'PROMO_COUPON' && rowStatus === 'REVERSED'))) {
         continue;
       }
@@ -293,7 +295,7 @@ export async function recordOrderReversedTraceability(
       const certNotes = String(certRow.data.notes ?? '');
       if (certRow.data.orderId === event.orderId || certStatus !== 'REDEEMED') continue;
       if (parseLedgerNoteTag(certNotes, 'purchaseRefunded') === '1') continue;
-      if (!certNotes.includes(`redeemedOrder:${event.orderId}`) || certNotes.includes(restoredNote)) continue;
+      if (!hasLedgerNoteToken(certNotes, `redeemedOrder:${event.orderId}`) || hasLedgerNoteToken(certNotes, restoredNote)) continue;
       const outcome = await tryRestoreCoupon(normalizedCode);
       if (outcome === 'restored' || outcome === 'still-available') {
         const saved = await upsertPromoLedgerEntry({
