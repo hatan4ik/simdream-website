@@ -322,7 +322,7 @@ validations.provideHandlers({
             if (spec?.packageId === 'pkg-promo-45') {
               return blockingViolation(lineItemId);
             }
-            if (hasBravo15Coupon && spec && spec.packageId !== 'pkg-ultimate-90') {
+            if (hasBravo15Coupon && spec?.packageId !== 'pkg-ultimate-90') {
               return blockingViolation(lineItemId, BRAVO15_SCOPE_VIOLATION_DESCRIPTION);
             }
             if (

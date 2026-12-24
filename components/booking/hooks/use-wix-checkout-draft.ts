@@ -116,7 +116,9 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
         birthdayPricingClaim,
         paymentStartFailed: messages.paymentStartFailed,
       });
-      setDraft(prepared);
+      if (inFlightRef.current?.promise === run) {
+        setDraft(prepared);
+      }
       return prepared;
     })();
     inFlightRef.current = { key: draftKey, promise: run };

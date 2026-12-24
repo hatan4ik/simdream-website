@@ -385,6 +385,19 @@ describe('/api/subscriptions/checkout API Route', () => {
     expect(missingConsentJson.status).toBe(400);
     expect(missingConsentJson.headers.get('cache-control')).toBe('private, no-store');
 
+    const resolveSpy = vi.spyOn(wixModule, 'resolveWixPlanId');
+    const urlCreateSpy = vi.spyOn(wixModule, 'createPlanCheckoutUrl');
+    for (const stale of [
+      { ...VALID_CONSENT, legalDocumentVersion: '2025-01-01' },
+      { ...VALID_CONSENT, consentVersion: '2025-01-01.1' },
+    ]) {
+      const res = await postCheckout({ planId: 'flight-foundations-5x60', ...stale });
+      expect(res.status).toBe(400);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
+    }
+    expect(resolveSpy).not.toHaveBeenCalled();
+    expect(urlCreateSpy).not.toHaveBeenCalled();
+
     const missingConsentForm = await postCheckout(undefined, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       rawBody: new URLSearchParams({ planId: 'flight-foundations-5x60' }).toString(),

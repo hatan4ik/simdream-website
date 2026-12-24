@@ -23,27 +23,58 @@ const DAY_BOOKINGS_PAGE_LIMIT = 100;
 const DAY_BOOKINGS_MAX_PAGES = 2;
 const TIME_SLOTS_PAGE_LIMIT = 1000;
 const TIME_SLOTS_MAX_PAGES = 5;
+const DAY_QUERY_DEADLINE_MS = 8_000;
+
+function remainingDeadlineMs(deadlineAtMs: number, operation: string): number {
+  const remainingMs = deadlineAtMs - Date.now();
+  if (remainingMs <= 0) {
+    throw new Error(`${operation} exceeded ${DAY_QUERY_DEADLINE_MS}ms deadline`);
+  }
+  return remainingMs;
+}
+
+async function withPageDeadline<T>(work: Promise<T>, deadlineAtMs: number, operation: string): Promise<T> {
+  const remainingMs = remainingDeadlineMs(deadlineAtMs, operation);
+  const signal = AbortSignal.timeout(remainingMs);
+  let onAbort: (() => void) | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_, reject) => {
+        onAbort = () => reject(new Error(`${operation} exceeded ${DAY_QUERY_DEADLINE_MS}ms deadline`));
+        signal.addEventListener('abort', onAbort, { once: true });
+      }),
+    ]);
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort);
+  }
+}
 
 async function fetchDayAvailabilityTimeSlots(
   serviceId: string,
-  flightDate: string
+  flightDate: string,
+  deadlineAtMs: number = Date.now() + DAY_QUERY_DEADLINE_MS
 ): Promise<AvailabilityTimeSlotRecord[]> {
   const elevatedListTimeSlots = auth.elevate(availabilityTimeSlots.listAvailabilityTimeSlots);
   const timeSlots: AvailabilityTimeSlotRecord[] = [];
   let cursor: string | undefined;
 
   for (let page = 0; page < TIME_SLOTS_MAX_PAGES; page += 1) {
-    const result = await elevatedListTimeSlots(
-      cursor
-        ? { cursorPaging: { limit: TIME_SLOTS_PAGE_LIMIT, cursor } }
-        : {
-            serviceId,
-            fromLocalDate: `${flightDate}T00:00:00`,
-            toLocalDate: `${flightDate}T23:59:59`,
-            timeZone: ISRAEL_TIME_ZONE,
-            bookable: true,
-            cursorPaging: { limit: TIME_SLOTS_PAGE_LIMIT },
-          }
+    const result = await withPageDeadline(
+      elevatedListTimeSlots(
+        cursor
+          ? { cursorPaging: { limit: TIME_SLOTS_PAGE_LIMIT, cursor } }
+          : {
+              serviceId,
+              fromLocalDate: `${flightDate}T00:00:00`,
+              toLocalDate: `${flightDate}T23:59:59`,
+              timeZone: ISRAEL_TIME_ZONE,
+              bookable: true,
+              cursorPaging: { limit: TIME_SLOTS_PAGE_LIMIT },
+            }
+      ),
+      deadlineAtMs,
+      'Wix availability time slots'
     );
     for (const entry of result.timeSlots ?? []) {
       timeSlots.push(entry as AvailabilityTimeSlotRecord);
@@ -61,7 +92,10 @@ async function fetchDayAvailabilityTimeSlots(
   throw new Error(`Wix availability time slots exceeded ${TIME_SLOTS_MAX_PAGES}-page limit`);
 }
 
-async function fetchDayActiveBookings(flightDate: string): Promise<DayBookingRecord[]> {
+async function fetchDayActiveBookings(
+  flightDate: string,
+  deadlineAtMs: number = Date.now() + DAY_QUERY_DEADLINE_MS
+): Promise<DayBookingRecord[]> {
   const dayMs = Date.parse(`${flightDate}T00:00:00.000Z`);
   if (!Number.isFinite(dayMs)) return [];
 
@@ -77,10 +111,14 @@ async function fetchDayActiveBookings(flightDate: string): Promise<DayBookingRec
   const activeBookings: DayBookingRecord[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < DAY_BOOKINGS_MAX_PAGES; page += 1) {
-    const result = await elevatedQuery(
-      cursor
-        ? { cursorPaging: { limit: DAY_BOOKINGS_PAGE_LIMIT, cursor } }
-        : { filter, cursorPaging: { limit: DAY_BOOKINGS_PAGE_LIMIT } }
+    const result = await withPageDeadline(
+      elevatedQuery(
+        cursor
+          ? { cursorPaging: { limit: DAY_BOOKINGS_PAGE_LIMIT, cursor } }
+          : { filter, cursorPaging: { limit: DAY_BOOKINGS_PAGE_LIMIT } }
+      ),
+      deadlineAtMs,
+      'Wix extended bookings'
     );
     for (const entry of result.extendedBookings ?? []) {
       const candidate = (entry as { booking?: DayBookingRecord } | undefined)?.booking;
@@ -162,11 +200,12 @@ pricingProvider.provideHandlers({
     const currentBookingId = bookingRecordId(booking as { _id?: unknown; id?: unknown } | undefined);
 
     // Memoize the single elevated Bookings Reader query so schedule-grid validation (#3)
-    // and cross-booking loyalty holdId replay checks (#1) reuse the same fetch.
+    // and cross-booking loyalty holdId replay checks (#1) reuse the same fetch & deadline budget.
+    const deadlineAtMs = Date.now() + DAY_QUERY_DEADLINE_MS;
     let dayActiveBookingsPromise: Promise<DayBookingRecord[]> | undefined;
     const loadDayActiveBookings = (): Promise<DayBookingRecord[]> => {
       if (!dayActiveBookingsPromise) {
-        dayActiveBookingsPromise = fetchDayActiveBookings(slot.flightDate);
+        dayActiveBookingsPromise = fetchDayActiveBookings(slot.flightDate, deadlineAtMs);
       }
       return dayActiveBookingsPromise;
     };
@@ -178,7 +217,7 @@ pricingProvider.provideHandlers({
     if (requiresAvailabilityGridGate) {
       const [activeBookings, availableTimeSlots] = await Promise.all([
         loadDayActiveBookings(),
-        fetchDayAvailabilityTimeSlots(serviceId!, slot.flightDate),
+        fetchDayAvailabilityTimeSlots(serviceId!, slot.flightDate, deadlineAtMs),
       ]);
       const onGrid = isOnCapacityPreservingGrid({
         packageId: spec.packageId,

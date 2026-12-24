@@ -6,6 +6,7 @@ import { listWixGiftCardsByEmail } from './gift-cards-v1';
 import { searchUsedWingmanPaidOrders, type WixReferralOrder } from './loyalty-referral-wix';
 import { fetchManagedWixJson, getManagedWixAppAuthEpoch, WixUpstreamError } from './managed-app-auth';
 import { queryPromoLedgerItems, queryPromoLedgerItemsPaginated } from './promo-traceability-ledger';
+import { parseTimestampMs } from './voucher-verify-server';
 
 const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
 const pendingWingmanCouponsSchema = z.object({
@@ -95,12 +96,8 @@ function addAnnualKey(index: WingmanPayoutIndex, refKeyLower: string, payoutKey:
 }
 
 function extractIsoDateMs(value: unknown): number {
-  if (typeof value === 'string' && value.trim()) return Date.parse(value.trim());
-  if (value && typeof value === 'object' && '$date' in value) {
-    const raw = (value as { $date?: unknown }).$date;
-    if (typeof raw === 'string' && raw.trim()) return Date.parse(raw.trim());
-  }
-  return NaN;
+  const raw = value && typeof value === 'object' && '$date' in value ? (value as { $date?: unknown }).$date : value;
+  return parseTimestampMs(raw as number | string | null | undefined) ?? NaN;
 }
 
 /** Indexes Wingman Gift Cards returned by `GET /gift-cards/v1/gift-cards?email=...`. */

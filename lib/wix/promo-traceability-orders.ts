@@ -91,9 +91,10 @@ export async function recordOrderPaidTraceability(input: {
     for (const coupon of coupons) {
       const { instrumentKind, referrerContactId } = classifyCoupon(coupon);
       if (instrumentKind === 'GIFT_CERTIFICATE') {
+        const normalizedCode = coupon.code.trim().toUpperCase();
         writeTasks.push((async () => {
           const existingCerts = await queryPromoLedgerItems(
-            { code: { $eq: coupon.code }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
+            { code: { $eq: normalizedCode }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
             10
           );
           const issuedRow = existingCerts[0];
@@ -103,7 +104,7 @@ export async function recordOrderPaidTraceability(input: {
             const existingDiscount = typeof issuedRow.data.discountIls === 'number' ? issuedRow.data.discountIls : undefined;
             const existingOrderTotal = typeof issuedRow.data.orderTotalIls === 'number' ? issuedRow.data.orderTotalIls : undefined;
             await upsertPromoLedgerEntry({
-              existingItem: issuedRow, code: coupon.code, instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED',
+              existingItem: issuedRow, code: normalizedCode, instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED',
               ...(purchaseOrderId ? { orderId: purchaseOrderId } : {}),
               ...(purchaseOrderNumber ? { orderNumber: purchaseOrderNumber } : {}),
               ...(bookingId?.trim() ? { bookingId: bookingId.trim() } : {}),
@@ -113,8 +114,8 @@ export async function recordOrderPaidTraceability(input: {
             });
           } else {
             await upsertPromoLedgerEntry({
-              ...common, code: coupon.code, instrumentKind, status: 'REDEEMED',
-              deterministicId: `order-${event.orderId}-coupon-${coupon.code}`,
+              ...common, code: normalizedCode, instrumentKind, status: 'REDEEMED',
+              deterministicId: `order-${event.orderId}-coupon-${normalizedCode}`,
               ...(coupon.amountIls ? { discountIls: coupon.amountIls } : {}),
               notes: [coupon.name, `redeemedOrder:${event.orderId}`].filter(Boolean).join(';'),
             });
@@ -250,7 +251,7 @@ export async function recordOrderReversedTraceability(
   };
 
   try {
-    const existingRows = await queryPromoLedgerItems({ orderId: { $eq: event.orderId } }, 10);
+    const existingRows = await queryPromoLedgerItems({ orderId: { $eq: event.orderId } }, ORDER_LEDGER_PRELOAD_LIMIT, { strict: options?.strict === true });
     let isWingman = event.appliedCouponCodes.some((code) => WINGMAN_CODE_RE.test(code));
     let ledgerContactId: string | undefined;
 
@@ -273,18 +274,19 @@ export async function recordOrderReversedTraceability(
       if (outcome === 'error-transient') continue;
       const isLiveCoupon = outcome === 'restored' || outcome === 'still-available';
       const keepIssued = isLiveCoupon && KEEP_ISSUED_KINDS.has(kind);
-      await upsertPromoLedgerEntry({
+      const saved = await upsertPromoLedgerEntry({
         status: keepIssued ? 'ISSUED' : 'REVERSED', orderId: event.orderId, reversedAt, existingItem: row,
         ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}),
         ...(isLiveCoupon ? { notes: restoredNote } : {}),
       });
+      if (!saved && options?.strict) throw new WixUpstreamError('Failed to persist promo reversal ledger entry.', 503);
     }
     // Restore any SDGC-* Flight Gift Certificate coupon redeemed on this canceled flight order
     // (purchase orders are handled exclusively by revokeGiftCertificateOrderReversed).
     for (const rawCode of event.appliedCouponCodes) {
       if (!GIFT_CERTIFICATE_CODE_RE.test(rawCode)) continue;
       const normalizedCode = rawCode.trim().toUpperCase();
-      const certRows = await queryPromoLedgerItems({ code: { $eq: normalizedCode }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }, 5);
+      const certRows = await queryPromoLedgerItems({ code: { $eq: normalizedCode }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } }, 5, { strict: options?.strict === true });
       const certRow = certRows[0];
       if (!certRow) continue;
       const certStatus = String(certRow.data.status ?? '').toUpperCase();
@@ -294,10 +296,11 @@ export async function recordOrderReversedTraceability(
       if (!certNotes.includes(`redeemedOrder:${event.orderId}`) || certNotes.includes(restoredNote)) continue;
       const outcome = await tryRestoreCoupon(normalizedCode);
       if (outcome === 'restored' || outcome === 'still-available') {
-        await upsertPromoLedgerEntry({
+        const saved = await upsertPromoLedgerEntry({
           existingItem: certRow, code: normalizedCode, instrumentKind: 'GIFT_CERTIFICATE',
           status: 'ISSUED', reversedAt, notes: restoredNote,
         });
+        if (!saved && options?.strict) throw new WixUpstreamError('Failed to persist promo reversal ledger entry.', 503);
       }
     }
     const contactId = event.contactId?.trim() || ledgerContactId;

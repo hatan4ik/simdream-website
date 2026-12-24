@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { encodeQrPngBase64 } from '@/lib/qr';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
@@ -102,28 +103,22 @@ export async function sendGiftCertificateBoardingPassEmails(
     code,
     language: input.language,
   });
-  const isRu = input.language?.trim().toLowerCase() === 'ru';
+  const copy = resolveGiftCertEmailCopy(input.language);
   const qrPngBase64 = encodeQrPngBase64(qrUrl, { scale: 6, quietZone: 3 });
   const expiryLabel = formatExpiryDate(input.expiresAtIso);
-  const recipientName = input.recipientName.trim() || (isRu ? 'Командир' : 'Captain');
-  const senderName = input.senderName.trim() || (isRu ? 'Гость SimDream' : 'SimDream Guest');
-  const durationUnit = isRu ? 'мин' : 'min';
-  const directLinkLabel = isRu ? 'Прямая ссылка:' : 'Direct link:';
-  const qrAlt = isRu
-    ? `QR-код подарочного сертификата ${code}`
-    : `Scan to redeem Gift Certificate ${code}`;
-  const displayBookUrl = isRu ? 'simdream.co.il/ru/book' : 'simdream.co.il/book';
+  const recipientName = input.recipientName.trim() || copy.defaultRecipient;
+  const senderName = input.senderName.trim() || copy.defaultSender;
+  const displayBookUrl = `simdream.co.il${localizeInternalHref('/book', copy.locale)}`;
   const safeRecipient = escapeHtml(recipientName);
   const safeSender = escapeHtml(senderName);
   const safeTitle = escapeHtml(input.packageTitle);
   const safeCode = escapeHtml(code);
-  const safeQrAlt = escapeHtml(qrAlt);
+  const safeQrAlt = escapeHtml(copy.qrAlt(code));
   const safeExpiry = escapeHtml(expiryLabel);
   const safeQrUrl = escapeHtml(qrUrl);
   const safeRedeemUrl = escapeHtml(redeemUrl);
   const safeOrderRef = escapeHtml(input.orderNumber?.trim() || input.orderId.trim());
   const safeMessage = input.personalMessage?.trim() ? escapeHtml(input.personalMessage.trim()) : '';
-  const copy = resolveGiftCertEmailCopy(input.language);
   const quoteBorderSide = copy.dir === 'rtl' ? 'border-right' : 'border-left';
   const priceLineText = input.hidePrice ? '' : `${copy.priceLockedLabel} ₪${Math.round(input.amountIls)}\n`;
   const priceLineHtml = input.hidePrice
@@ -139,15 +134,17 @@ export async function sendGiftCertificateBoardingPassEmails(
     '',
     `${copy.passengerLabel} ${recipientName}`,
     `${copy.giftFromLabel} ${senderName}`,
-    ...(input.personalMessage?.trim() ? ['', isRu ? `«${input.personalMessage.trim()}»` : `"${input.personalMessage.trim()}"`] : []),
+    ...(input.personalMessage?.trim()
+      ? ['', `${copy.textQuoteOpen}${input.personalMessage.trim()}${copy.textQuoteClose}`]
+      : []),
     '',
     `${copy.receiptCodeLabel} ${code}`,
-    `${input.packageTitle} (${input.durationMinutes} ${durationUnit})`,
+    `${input.packageTitle} (${input.durationMinutes} ${copy.durationUnit})`,
     ...(priceLineText ? [priceLineText.trim()] : []),
     `${copy.receiptValidLabel} ${expiryLabel} (${copy.validUntilSuffix.replace(/^·\s*/, '')})`,
     '',
     `${copy.ctaLabel} ${qrUrl}`,
-    `${directLinkLabel} ${redeemUrl}`,
+    `${copy.directLinkLabel} ${redeemUrl}`,
     '',
     `${copy.orderRefLabel} ${input.orderNumber?.trim() || input.orderId.trim()}`,
     copy.venueFooter,
@@ -163,7 +160,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     '<div style="border:1px solid #cbd5e1;border-top:none;border-radius:0 0 14px 14px;padding:24px;background:#ffffff">',
     `<p style="margin:0 0 8px"><strong>${escapeHtml(copy.passengerLabel)}</strong> ${safeRecipient}<br/><strong>${escapeHtml(copy.giftFromLabel)}</strong> ${safeSender}</p>`,
     ...(safeMessage
-      ? [`<blockquote style="margin:14px 0;padding:12px 16px;background:#f8fafc;${quoteBorderSide}:3px solid #0284c7;color:#334155;font-style:normal">${isRu ? `«${safeMessage}»` : `“${safeMessage}”`}</blockquote>`]
+      ? [`<blockquote style="margin:14px 0;padding:12px 16px;background:#f8fafc;${quoteBorderSide}:3px solid #0284c7;color:#334155;font-style:normal">${copy.quoteOpen}${safeMessage}${copy.quoteClose}</blockquote>`]
       : []),
     '<div style="margin:20px 0;padding:18px 20px;background:#f0f9ff;border:1px solid #7dd3fc;border-radius:10px;text-align:center">',
     `<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#0369a1;font-weight:700;margin-bottom:6px">${escapeHtml(copy.codeBoxLabel)}</div>`,

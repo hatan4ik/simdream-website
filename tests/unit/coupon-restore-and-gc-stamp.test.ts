@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as orderReversedPost } from '@/app/api/wix/loyalty/webhooks/order-reversed/route';
 import { restoreUsedWixCouponByCode } from '@/lib/wix/gift-certificate-coupons';
 import { revokeGiftCertificateOrderReversed } from '@/lib/wix/gift-certificate-fulfillment';
+import { claimWingmanFriendCoupon, WingmanReferralError } from '@/lib/wix/loyalty-referral';
 import { WixUpstreamError } from '@/lib/wix/managed-app-auth';
 import { PROMO_CONTACT_FIELD_NAMES } from '@/lib/wix/promo-traceability-ledger';
 import {
@@ -92,6 +93,15 @@ describe('restoreUsedWixCouponByCode', () => {
     expect(await restoreUsedWixCouponByCode('CREW-100')).toBe('restored');
     expect(patches).toEqual([
       { fieldMask: { paths: ['active', 'usageLimit'] }, specification: { active: true, usageLimit: 2 } },
+    ]);
+
+    patches.length = 0;
+    currentCoupons = [
+      { id: 'cpn-shared', numberOfUsages: 10, specification: { code: 'SHARE10', active: true, usageLimit: 10, limitPerCustomer: 1 } },
+    ];
+    expect(await restoreUsedWixCouponByCode('SHARE10')).toBe('restored');
+    expect(patches).toEqual([
+      { fieldMask: { paths: ['active', 'usageLimit'] }, specification: { active: true, usageLimit: 11 } },
     ]);
 
     patches.length = 0;
@@ -294,5 +304,81 @@ describe('multi-gift-card Contact stamp & coupon restoration on canceled flight'
     expect(wix.cmsStore.find((r) => r.id === 'lv_503')?.data.status).toBe('REDEEMED');
     expect(warnSpy).toHaveBeenCalled();
     expect(errSpy).toHaveBeenCalled();
+  });
+
+  it('normalizes lowercase SDGC-* on ORDER_PAID to update the uppercase ISSUED row, throws 503 in strict reversal mode on CMS outage/failed save, and fails closed on native Wingman without secret', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const wixPaid = createWixMockRouter({
+      oauthToken: 'tok',
+      contactExtendedFields: [],
+      inMemoryCms: [
+        { id: 'gc_upper_1', data: { code: 'SDGC-60-ABCD1234', instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', orderId: 'ord-buy-upper', discountIls: 690, orderTotalIls: 690, notes: 'couponId:c-up' } },
+      ],
+    });
+    await recordOrderPaidTraceability({
+      event: makeOrderEvent({
+        orderId: 'ord-redeem-lower',
+        appliedCouponCodes: ['sdgc-60-abcd1234'],
+        appliedCoupons: [{ code: 'sdgc-60-abcd1234', name: 'Gift Cert 60m', amountIls: 690 }],
+      }),
+      now: NOW,
+    });
+    expect(wixPaid.cmsStore).toHaveLength(1);
+    expect(wixPaid.cmsStore[0]).toMatchObject({
+      id: 'gc_upper_1',
+      data: { code: 'SDGC-60-ABCD1234', status: 'REDEEMED', orderId: 'ord-buy-upper' },
+    });
+
+    // strict: true throws on transient queryPromoLedgerItems outage
+    createWixMockRouter({
+      oauthToken: 'tok',
+      cmsQuery: () => jsonResponse({ error: 'cms down' }, 503),
+    });
+    const revEvent = makeOrderEvent({ eventType: 'order_canceled', orderId: 'ord-strict-cms', appliedCouponCodes: ['SAVE10'] });
+    await expect(recordOrderReversedTraceability(revEvent, NOW)).resolves.toBeUndefined();
+    await expect(recordOrderReversedTraceability(revEvent, NOW, { strict: true })).rejects.toMatchObject({ status: 503 });
+
+    // strict: true throws 503 when reversal upsert save fails
+    createWixMockRouter({
+      oauthToken: 'tok',
+      inMemoryCms: [{ id: 'promo_save_fail', data: { code: 'SAVE10', instrumentKind: 'PROMO_COUPON', status: 'REDEEMED', orderId: 'ord-strict-save', notes: '' } }],
+      couponsQuery: { coupons: [] },
+      cmsSave: () => jsonResponse({ error: 'save down' }, 500),
+    });
+    await expect(
+      recordOrderReversedTraceability(makeOrderEvent({ eventType: 'order_canceled', orderId: 'ord-strict-save' }), NOW, { strict: true })
+    ).rejects.toMatchObject({ name: 'WixUpstreamError', status: 503 });
+
+    // Gap #9: claimWingmanFriendCoupon with valid native code + empty secret & unset env throws WingmanReferralError('upstream', 503) with 0 coupon POSTs
+    vi.stubEnv('WIX_LOYALTY_REFERRAL_SECRET', '');
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
+    const nativeWix = createWixMockRouter({
+      oauthToken: 'tok',
+      referrals: { referringCustomer: { id: 'rc-1', contactId: 'c-ref-native', referralCode: 'zu9EAVVQPYDi' } },
+      contactById: { contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501234567' } } },
+      contactsQuery: [],
+      extendedBookings: [],
+      couponsCreate: { id: 'must-not-mint' },
+    });
+    await expect(
+      claimWingmanFriendCoupon({
+        referralCode: 'zu9EAVVQPYDi',
+        friendEmail: 'fresh@pilots.test',
+        friendPhone: '052-777-8899',
+        secret: '',
+        now: NOW,
+      })
+    ).rejects.toMatchObject({ name: 'WingmanReferralError', code: 'upstream', status: 503 });
+    expect(nativeWix.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(0);
+    await expect(
+      claimWingmanFriendCoupon({
+        referralCode: 'zu9EAVVQPYDi',
+        friendEmail: 'fresh2@pilots.test',
+        friendPhone: '052-777-8890',
+        secret: null,
+        now: NOW,
+      })
+    ).rejects.toBeInstanceOf(WingmanReferralError);
+    warnSpy.mockRestore();
   });
 });

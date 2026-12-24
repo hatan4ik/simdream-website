@@ -19,9 +19,9 @@ import { emptyToUndefined as nonEmptyString, isRecord } from './schemas';
 export const BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION =
   'לא ניתן לשלב הטבת מועדון, מבצע יום או יום הולדת עם קוד קופון. יש להסיר את הקופון כדי להמשיך (ניתן לשלם בגיפט קארד). / Crew Club, Daytime Promo, and Birthday discounts cannot be combined with promo coupons. Remove the coupon code to continue (Gift Cards remain accepted).';
 const GIFT_COUPON_STACKING_VIOLATION_DESCRIPTION =
-  'Promo coupons cannot be applied to Gift Cards or Flight Gift Certificates. Remove the coupon code to continue.';
+  'לא ניתן להחיל קוד קופון על רכישת שובר טיסה או כרטיס מתנה. יש להסיר את הקופון כדי להמשיך. / Promo coupons cannot be applied to Gift Cards or Flight Gift Certificates. Remove the coupon code to continue.';
 const DUPLICATE_LOYALTY_HOLD_VIOLATION_DESCRIPTION =
-  'The same Flight Points redemption cannot be applied to multiple bookings in one cart. Remove the duplicate booking or create a separate redemption.';
+  'לא ניתן להשתמש באותו מימוש נקודות טיסה ליותר מהזמנה אחת בעגלה. יש להסיר את ההזמנה הכפולה או לבצע מימוש נפרד. / The same Flight Points redemption cannot be applied to multiple bookings in one cart. Remove the duplicate booking or create a separate redemption.';
 const BRAVO15_SCOPE_VIOLATION_DESCRIPTION =
   'קוד BRAVO15 תקף אך ורק לחבילת אתגר הקברניטים (90 דקות). / Code BRAVO15 is valid exclusively for the 90-minute Captains’ Challenge package.';
 const PRO_COUPON_VIOLATION_DESCRIPTION =
@@ -344,7 +344,7 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
           if (promo45ServiceId && slotServiceId === promo45ServiceId) {
             return blockingViolationResponse();
           }
-          if (hasBravo15Coupon && ultimate90ServiceId && slotServiceId && slotServiceId !== ultimate90ServiceId) {
+          if (hasBravo15Coupon && (!ultimate90ServiceId || !slotServiceId || slotServiceId !== ultimate90ServiceId)) {
             return blockingViolationResponse(BRAVO15_SCOPE_VIOLATION_DESCRIPTION);
           }
           if (

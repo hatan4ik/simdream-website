@@ -21,9 +21,10 @@ import {
   mintWixGiftCertificateCoupon,
 } from './gift-certificate-coupons';
 import { sendGiftCertificateBoardingPassEmails } from './gift-certificate-email';
+import { resolveGiftCertPackageTitle } from './gift-certificate-email-copy';
 import type { WixOrderWebhookEvent } from './loyalty-webhooks';
 import { getManagedWixAppCredentials, WixUpstreamError } from './managed-app-auth';
-import { insertPromoLedgerEntry, queryPromoLedgerItems, upsertPromoLedgerEntry } from './promo-traceability-ledger';
+import { insertPromoLedgerEntry, queryPromoLedgerItems, queryPromoLedgerItemsPaginated, upsertPromoLedgerEntry } from './promo-traceability-ledger';
 
 export {
   encodeGiftCertificateOrderNote,
@@ -38,13 +39,6 @@ const GIFT_CERT_LEDGER_QUERY_LIMIT = 100;
 const MAX_GIFT_CERT_QUANTITY_PER_LINE = 100;
 const EMAIL_CLAIM_RETRY_COOLDOWN_MS = 60_000;
 const VALID_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const RU_GIFT_CERT_PACKAGE_TITLES: Readonly<Record<string, string>> = {
-  'pkg-discovery-30': 'Первый полёт (30 мин)',
-  'pkg-captain-60': 'Час за штурвалом (60 мин)',
-  'pkg-ultimate-90': 'Испытание командира (90 мин)',
-  'pkg-grand-120': 'Большой рейс (120 мин)',
-  'pkg-promo-45': 'Дневной полёт · Вс–Вт (45 мин)',
-};
 
 function shouldRetryExistingBoardingPassEmail(existingNotes: string, nowMs: number): boolean {
   if (parseLedgerNoteTag(existingNotes, 'emailSent') === '1') return false;
@@ -108,10 +102,9 @@ export async function fulfillGiftCertificateOrderPaid(
   if (certItems.length === 0) return [];
 
   const meta = parseGiftCertificateOrderNote(event.buyerNote);
-  const existingRows = await queryPromoLedgerItems(
+  const existingRows = await queryPromoLedgerItemsPaginated(
     { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
-    GIFT_CERT_LEDGER_QUERY_LIMIT,
-    { strict: true }
+    { limit: GIFT_CERT_LEDGER_QUERY_LIMIT, strict: true }
   );
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
 
@@ -135,9 +128,7 @@ export async function fulfillGiftCertificateOrderPaid(
     sendGiftCertificateBoardingPassEmails({
       code,
       packageId,
-      packageTitle: meta?.language?.trim().toLowerCase() === 'ru'
-        ? (RU_GIFT_CERT_PACKAGE_TITLES[packageId] ?? pkg.title)
-        : pkg.title,
+      packageTitle: resolveGiftCertPackageTitle(packageId, meta?.language, pkg.title),
       durationMinutes: pkg.durationMinutes,
       amountIls: giftCertificateAmount(pkg),
       hidePrice: Boolean(meta?.hidePrice),
@@ -242,10 +233,9 @@ export async function fulfillGiftCertificateOrderPaid(
         throw new WixUpstreamError('Failed to persist Gift Certificate ledger entry.', 503);
       }
       if (insertOutcome === 'conflict') {
-        const refreshedRows = await queryPromoLedgerItems(
+        const refreshedRows = await queryPromoLedgerItemsPaginated(
           { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
-          GIFT_CERT_LEDGER_QUERY_LIMIT,
-          { strict: true }
+          { limit: GIFT_CERT_LEDGER_QUERY_LIMIT, strict: true }
         );
         const racedExisting = refreshedRows.find((row) => row.id === deterministicId);
         if (!racedExisting) {
@@ -301,10 +291,9 @@ export async function revokeGiftCertificateOrderReversed(
 ): Promise<number> {
   if (!getManagedWixAppCredentials()) return 0;
 
-  const rows = await queryPromoLedgerItems(
+  const rows = await queryPromoLedgerItemsPaginated(
     { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
-    GIFT_CERT_LEDGER_QUERY_LIMIT,
-    { strict: true }
+    { limit: GIFT_CERT_LEDGER_QUERY_LIMIT, strict: true }
   );
   let revokedCount = 0;
 

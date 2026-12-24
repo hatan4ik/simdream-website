@@ -23,13 +23,14 @@ const cronReconcileBodySchema = z.object({
  * or a same-origin verified member Bearer token (reconciling that member's own contact only).
  */
 export async function POST(request: Request) {
-  const limited = await throttleRequest(request, 'wix-loyalty-reconcile-ip', {
-    tooManyMessage: 'Too many Crew Club reconciliation requests. Please wait and try again.',
-    headers: PRIVATE_NO_STORE,
-  });
-  if (limited) return limited;
-
   const isCronAuthorized = await isAuthorizedLoyaltyCronRequest(request, getWixLoyaltyCronSecret());
+  if (!isCronAuthorized) {
+    const limited = await throttleRequest(request, 'wix-loyalty-reconcile-ip', {
+      tooManyMessage: 'Too many Crew Club reconciliation requests. Please wait and try again.',
+      headers: PRIVATE_NO_STORE,
+    });
+    if (limited) return limited;
+  }
 
   let targetContactId: string;
 
