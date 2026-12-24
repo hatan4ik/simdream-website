@@ -108,7 +108,7 @@ export function HomeWhyUs() {
                   <div className="space-y-5">
                     <div className="flex items-center justify-between">
                       <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${pillar.colorClass}`}>
-                        <Icon className="w-7 h-7" />
+                        <Icon className="w-7 h-7" aria-hidden="true" />
                       </div>
                       <span className={`text-xs font-medium border px-3 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
@@ -148,7 +148,7 @@ export function HomeWhyUs() {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${pillar.colorClass}`}>
-                        <Icon className="w-6 h-6" />
+                        <Icon className="w-6 h-6" aria-hidden="true" />
                       </div>
                       <span className={`text-xs font-medium border px-2.5 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
@@ -180,7 +180,7 @@ export function HomeWhyUs() {
             className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-sky-400 transition-colors"
           >
             <span>{wu.proTrainingSpecs}</span>
-            <ChevronRight className={`w-3.5 h-3.5 ${isRTL ? 'rotate-180' : ''}`} />
+            <ChevronRight className={`w-3.5 h-3.5 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </Link>
         </div>
       </div>

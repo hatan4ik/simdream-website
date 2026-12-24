@@ -240,7 +240,7 @@ export function MemberVoucherConverter({
         <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={copy.convertMinOrderHint} /></p>
         {convertError && <p role="alert" className="text-xs font-semibold text-red-300">{convertError}</p>}
         {convertedVoucher && (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3">
+          <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
               <p className="text-xs text-emerald-400 font-semibold">
                 {convertedVoucher.scope === 'plan' ? vCopy.convertedPlanCodeTitle : copy.convertedCodeTitle}
@@ -279,6 +279,7 @@ export function MemberVoucherConverter({
             variant="outline"
             size="sm"
             aria-expanded={giftCardOpen}
+            aria-controls="crew-gc-form"
             disabled={!hasEnoughPointsForGiftCard || issuingGiftCard}
             onClick={() => { setGiftCardError(null); setGiftCardEmailInvalid(false); setGiftCardOpen((prev) => !prev); }}
           >
@@ -299,7 +300,7 @@ export function MemberVoucherConverter({
         </div>
 
         {giftCardOpen && hasEnoughPointsForGiftCard && (
-          <form onSubmit={(event) => void handleIssueGiftCard(event)} className="pt-3 border-t border-slate-800 space-y-3" data-gift-card-form noValidate>
+          <form id="crew-gc-form" onSubmit={(event) => void handleIssueGiftCard(event)} className="pt-3 border-t border-slate-800 space-y-3" data-gift-card-form noValidate>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="crew-gc-friend-name" className="block text-xs font-semibold text-slate-300">{vCopy.friendNameLabel}</label>
@@ -323,7 +324,7 @@ export function MemberVoucherConverter({
         {giftCardError && <p id="crew-gc-error" role="alert" className="text-xs font-semibold text-red-300"><BidiText text={giftCardError} /></p>}
 
         {createdGiftCard && (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3" data-gift-card-created>
+          <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3" data-gift-card-created>
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs text-emerald-400 font-semibold"><BidiText text={vCopy.giftCardSuccessTitle} /></p>

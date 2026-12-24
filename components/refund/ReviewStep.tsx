@@ -48,6 +48,7 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
       <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
         <input
           type="checkbox"
+          name={field}
           checked={values[field]}
           aria-required="true"
           aria-invalid={Boolean(errors[field])}
@@ -70,9 +71,9 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
       <dl className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/40 px-4">
         <Row label={copy.review.summary.productKind}>{copy.order.kinds[values.productKind].title}</Row>
         <Row label={copy.review.summary.order}>
-          <span dir="ltr" className="inline-block font-mono">
+          <bdi dir="ltr" className="inline-block font-mono">
             {values.orderReference}
-          </span>
+          </bdi>
         </Row>
         <Row label={copy.review.summary.channel}>{copy.order.channels[values.purchaseChannel].title}</Row>
         {values.orderDate && (
@@ -113,12 +114,12 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
         )}
         <Row label={copy.review.summary.contact}>
           <span className="block">{values.name}</span>
-          <span dir="ltr" className="block rtl:text-right">
+          <bdi dir="ltr" className="block rtl:text-right">
             {values.email}
-          </span>
-          <span dir="ltr" className="block rtl:text-right">
+          </bdi>
+          <bdi dir="ltr" className="block rtl:text-right">
             {values.phone}
-          </span>
+          </bdi>
         </Row>
         {hasSessionFields(values.productKind) && (
           <Row label={copy.review.summary.session}>
@@ -128,7 +129,7 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
                 {values.sessionTime && (
                   <>
                     {' '}
-                    <span dir="ltr">{values.sessionTime}</span>
+                    <bdi dir="ltr">{values.sessionTime}</bdi>
                   </>
                 )}
               </>

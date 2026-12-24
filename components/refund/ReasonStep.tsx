@@ -41,6 +41,7 @@ export function ReasonStep({ form, copy, idBase }: { form: RefundForm; copy: Ref
           <label className="flex min-h-11 cursor-pointer items-start gap-3">
             <input
               type="checkbox"
+              name="extendedConsumerRight"
               data-testid="refund-extended-right"
               checked={values.extendedConsumerRight}
               aria-describedby={extendedRightHintId}
@@ -62,6 +63,7 @@ export function ReasonStep({ form, copy, idBase }: { form: RefundForm; copy: Ref
           <>
             <textarea
               id={id}
+              name="message"
               rows={5}
               maxLength={REFUND_FIELD_LIMITS.messageMax}
               aria-describedby={describedBy}

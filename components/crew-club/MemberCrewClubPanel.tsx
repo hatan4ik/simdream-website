@@ -15,7 +15,7 @@ import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { clearUnauthorizedWixSession, getWixMemberAuthHeaders, isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
-import { formatCrewDate } from './format-crew-date';
+import { formatCrewDate, formatCrewNumber } from './format-crew-date';
 import {
   applyLocalGiftCardCreated,
   applyLocalVoucherCreated,
@@ -52,7 +52,7 @@ function renderRankProgress(
 
 export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: DashboardVouchersCopy } = {}) {
   const { user } = useAuth();
-  const { language } = useLanguage();
+  const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopy('crew-club-member', 'he', CREW_CLUB_MEMBER_COPY_HE).dashboard;
   const vCopy = useNamespaceCopyForLanguage(
@@ -130,7 +130,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
 
   if (loading && !account) {
     return (
-      <section aria-label={copy.title} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-sm text-slate-400">
+      <section role="status" aria-busy="true" aria-label={copy.title} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-sm text-slate-400">
         {copy.loading}
       </section>
     );
@@ -200,12 +200,10 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
     { id: 'activity', label: vCopy.tabActivity, ...(account.recentTransactions.length > 0 ? { count: account.recentTransactions.length } : {}), icon: History },
   ];
 
-  const isRtl = language === 'he' || language === 'ar';
-  const numberLocale = language === 'ru' ? 'ru-RU' : 'en-US';
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex = -1;
-    if (event.key === 'ArrowRight') nextIndex = (index + (isRtl ? -1 : 1) + tabs.length) % tabs.length;
-    else if (event.key === 'ArrowLeft') nextIndex = (index + (isRtl ? 1 : -1) + tabs.length) % tabs.length;
+    if (event.key === 'ArrowRight') nextIndex = (index + (isRTL ? -1 : 1) + tabs.length) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index + (isRTL ? 1 : -1) + tabs.length) % tabs.length;
     else if (event.key === 'Home') nextIndex = 0;
     else if (event.key === 'End') nextIndex = tabs.length - 1;
     if (nextIndex < 0) return;
@@ -231,14 +229,14 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1.5">
           <span className="text-xs font-semibold text-slate-400">{copy.balanceLabel}</span>
           <p className="text-2xl font-bold text-sky-400 tabular-nums">
-            <bdi dir="ltr">{account.balanceIls.toLocaleString(numberLocale)}</bdi>{' '}
+            <bdi dir="ltr">{formatCrewNumber(account.balanceIls, language)}</bdi>{' '}
             <span className="text-base font-semibold">{shortLabels.ptsUnit}</span>
           </p>
           <p className="text-xs text-slate-300 tabular-nums">
             <BidiText
               text={shortLabels.checkoutValueHint.replace(
                 '{ils}',
-                Math.floor(account.balanceIls / DIRECT_REDEEM_POINTS_PER_ILS).toLocaleString(numberLocale)
+                formatCrewNumber(Math.floor(account.balanceIls / DIRECT_REDEEM_POINTS_PER_ILS), language)
               )}
             />
           </p>
@@ -263,7 +261,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
                 {renderRankProgress(
                   copy.nextRankProgress,
                   `${account.qualifyingFlights24m}/${nextRank.minFlights24m}`,
-                  `₪${account.qualifyingSpendIls24m.toLocaleString(numberLocale)}/₪${nextRank.minSpendIls24m.toLocaleString(numberLocale)}`
+                  `₪${formatCrewNumber(account.qualifyingSpendIls24m, language)}/₪${formatCrewNumber(nextRank.minSpendIls24m, language)}`
                 )}
               </p>
             </div>

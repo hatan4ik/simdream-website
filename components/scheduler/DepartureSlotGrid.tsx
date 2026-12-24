@@ -270,7 +270,7 @@ export function DepartureSlotGrid({
                 const slotPrice = effectiveSlotPriceIls ?? packagePriceForSlot(selectedPackage, slot.isPrimeTime);
 
                 const buttonClass = isWizard
-                  ? `scroll-mb-56 relative min-h-[64px] px-3.5 py-3 rounded-xl border text-start transition-colors flex flex-col justify-center ${
+                  ? `scroll-mb-56 relative min-h-[64px] px-3.5 py-3 rounded-xl border text-start transition-colors flex flex-col justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                       isSelected
                         ? 'border-sky-400 bg-sky-500/20 ring-2 ring-sky-400'
                         : isRecommended
@@ -302,7 +302,7 @@ export function DepartureSlotGrid({
                     )}
 
                     <div className={`flex items-center justify-between w-full ${isWizard ? 'gap-1' : 'gap-1.5'}`}>
-                      <span
+                      <bdi
                         className={
                           isWizard
                             ? 'text-base sm:text-lg font-bold text-white font-mono tabular-nums tracking-tight'
@@ -311,7 +311,7 @@ export function DepartureSlotGrid({
                         dir="ltr"
                       >
                         {slot.startTime}
-                      </span>
+                      </bdi>
 
                       <div className={`flex items-center ${isWizard ? 'gap-1.5' : 'gap-1 shrink-0'}`}>
                         <bdi

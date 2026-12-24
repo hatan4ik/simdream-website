@@ -12,7 +12,7 @@ import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { BidiText } from '@/components/ui/BidiText';
-import { formatCrewDate } from './format-crew-date';
+import { formatCrewDate, formatCrewNumber } from './format-crew-date';
 
 export type MemberVoucherStatus = 'ACTIVE' | 'APPLIED' | 'PENDING' | 'ARCHIVED';
 type MemberVoucherScope = 'flight' | 'plan' | 'other';
@@ -99,7 +99,7 @@ export function MemberVouchersTracker({
 
   const buildShareText = (voucher: MemberVoucherItem): string => {
     const url = `${origin}${localHref(voucher.scope === 'plan' ? '/subscriptions' : '/book')}`;
-    const amount = voucher.amountIls > 0 ? `₪${voucher.amountIls.toLocaleString('en-US')}` : '';
+    const amount = voucher.amountIls > 0 ? `₪${formatCrewNumber(voucher.amountIls, language)}` : '';
     return copy.voucherShareMessage
       .replace('{code}', voucher.code)
       .replace('{amount}', amount)
@@ -175,7 +175,7 @@ export function MemberVouchersTracker({
                         <span className="text-sm font-mono font-bold text-white"><bdi dir="ltr">{voucher.code}</bdi></span>
                         {voucher.amountIls > 0 && (
                           <span className="text-xs font-mono font-semibold text-sky-400 tabular-nums">
-                            <bdi dir="ltr">₪{voucher.amountIls.toLocaleString('en-US')}</bdi>
+                            <bdi dir="ltr">₪{formatCrewNumber(voucher.amountIls, language)}</bdi>
                           </span>
                         )}
                         <Badge variant="sky">{scopeLabel}</Badge>
@@ -256,8 +256,8 @@ export function MemberVouchersTracker({
                   const statusMeta = giftCardStatusBadge(gc, copy);
                   const dateLabel = formatCrewDate(gc.createdAt, language);
                   const balanceText = copy.balanceRemainingLabel
-                    .replace('{balance}', `₪${gc.balanceIls.toLocaleString('en-US')}`)
-                    .replace('{initial}', `₪${gc.initialValueIls.toLocaleString('en-US')}`);
+                    .replace('{balance}', `₪${formatCrewNumber(gc.balanceIls, language)}`)
+                    .replace('{initial}', `₪${formatCrewNumber(gc.initialValueIls, language)}`);
                   const recipientEmail = gc.recipientEmail?.trim() ?? '';
                   const recipientName = gc.recipientName?.trim() ?? '';
                   const isForSelf = Boolean(

@@ -73,7 +73,7 @@ export function BookingCalendarPicker({
         const active = calendarMode === mode;
         const label = mode === 'week' ? viewWeekLabel : viewMonthLabel;
         const className = isWizard
-          ? `min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors touch-manipulation ${
+          ? `min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
               active ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
             }`
           : `min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
@@ -98,7 +98,7 @@ export function BookingCalendarPicker({
     const isSelected = cell.dateStr === selectedDate;
     const isDisabled = cell.isPast || cell.isBeyondHorizon;
     const cellClassName = isWizard
-      ? `scroll-mb-56 w-full min-w-0 aspect-square min-h-[36px] sm:aspect-auto sm:h-12 sm:min-h-[48px] rounded-xl border text-center font-semibold text-xs sm:text-sm tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none ${
+      ? `scroll-mb-56 w-full min-w-0 aspect-square min-h-[36px] sm:aspect-auto sm:h-12 sm:min-h-[48px] rounded-xl border text-center font-semibold text-xs sm:text-sm tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
           isDisabled
             ? 'opacity-25 border-transparent text-slate-600 cursor-not-allowed'
             : isSelected
@@ -195,7 +195,7 @@ export function BookingCalendarPicker({
                   onClick={() => onSelectDate(day.dateStr)}
                   className={
                     isWizard
-                      ? `scroll-mb-56 snap-start shrink-0 min-w-[68px] sm:min-w-0 min-h-[72px] p-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center disabled:cursor-not-allowed disabled:opacity-35 ${
+                      ? `scroll-mb-56 snap-start shrink-0 min-w-[68px] sm:min-w-0 min-h-[72px] p-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-35 ${
                           isSelected
                             ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400'
                             : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700'
@@ -257,8 +257,7 @@ export function BookingCalendarPicker({
           <div
             role="region"
             aria-label={title}
-            tabIndex={0}
-            className="w-full pb-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="w-full pb-1 rounded-xl"
           >
             {isWizard ? (
               <>

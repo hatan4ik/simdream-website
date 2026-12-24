@@ -95,7 +95,7 @@ describe.skipIf(!CLIENT_BUNDLE && !REQUIRE_CLIENT_BUNDLE)('client bundle (.next-
   });
 
   // The blog corpus (lib/data/blog-posts.json) belongs to server components only. A
-  // client component importing lib/data/blog-posts ships all 39 articles to every
+  // client component importing lib/data/blog-posts ships all 41 articles to every
   // browser and duplicates them in the Wix Worker (HTTP 413 on 2026-11-09).
   it('never ships the blog corpus to browsers', () => {
     const corpusRecord = /readingTimeMinutes["']?\s*:\s*\d/;

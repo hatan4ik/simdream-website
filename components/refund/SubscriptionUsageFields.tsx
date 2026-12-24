@@ -99,6 +99,7 @@ export function SubscriptionUsageFields({
           {({ id, describedBy }) => (
             <select
               id={id}
+              name="subscriptionMinutes"
               data-testid="refund-sub-minutes"
               aria-describedby={describedBy}
               value={String(values.subscriptionMinutes)}
@@ -128,6 +129,7 @@ export function SubscriptionUsageFields({
           {({ id, describedBy, invalid }) => (
             <input
               id={id}
+              name="subscriptionUsedSessions"
               data-testid="refund-sub-used"
               type="text"
               dir="ltr"

@@ -91,8 +91,8 @@ export function GroundSchoolSyllabusSection({ copy, courseId = 'ppl' }: GroundSc
           <span>{copy.syllabusTotalLabel}:</span>
           <bdi dir="ltr" className="font-mono text-sky-400">
             {visibleHours}/{courseMeta.academicHours}
-            {copy.syllabusHoursUnit}
-          </bdi>
+          </bdi>{' '}
+          <span className="text-sky-400">{copy.syllabusHoursUnit}</span>
         </div>
       </div>
 
@@ -145,9 +145,7 @@ export function GroundSchoolSyllabusSection({ copy, courseId = 'ppl' }: GroundSc
                 </h3>
               </div>
               <span className="rounded-full border border-slate-700 bg-slate-900/60 px-3 py-1 font-mono text-xs font-semibold text-slate-200">
-                <bdi dir="ltr">
-                  {hours} {copy.syllabusHoursUnit}
-                </bdi>
+                <bdi dir="ltr">{hours}</bdi> {copy.syllabusHoursUnit}
               </span>
             </header>
 
@@ -167,9 +165,7 @@ export function GroundSchoolSyllabusSection({ copy, courseId = 'ppl' }: GroundSc
                       </h4>
                     </div>
                     <span className="font-mono text-xs font-semibold text-emerald-400">
-                      <bdi dir="ltr">
-                        {lesson.academicHours} {copy.syllabusHoursUnit}
-                      </bdi>
+                      <bdi dir="ltr">{lesson.academicHours}</bdi> {copy.syllabusHoursUnit}
                     </span>
                   </div>
 

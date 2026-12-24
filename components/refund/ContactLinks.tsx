@@ -17,6 +17,7 @@ export function ContactLinks({ copy, className }: { copy: RefundCopy; className?
         className={buttonClassName('primary', 'md')}
       >
         {copy.contact.whatsapp}
+        <span className="sr-only"> {copy.labels.newTab}</span>
       </a>
       <a href={phoneHref} data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'md')}>
         <span>{copy.contact.call}</span>

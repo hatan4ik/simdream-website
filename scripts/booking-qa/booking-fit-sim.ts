@@ -1,7 +1,7 @@
 // SimDream booking-fit simulator. Run from the repo root:
 //   npx tsx scripts/booking-qa/booking-fit-sim.ts <bookings_weekday_by_service.csv> [reps]
 // The CSV (weekday,service,bookings; Hebrew service names as exported) is the owner's history and stays out of the repo.
-// shortcut: reservedOf(120) is 150 as in AGENTS.md while the Wix policy reserves 135; it only moves the fill metric.
+// shortcut: reservedOf(120) is 150 as in lib/scheduler/kantorovich-engine.ts:17,36 while the Wix policy reserves 135 (docs/wix/cutover-runbook.md:76); it only moves the fill metric.
 // Uses the real staging policy (lib/wix/capacity-preserving-availability.ts) to decide which
 // departures a visitor is offered; everything else (demand, time-of-day taste) is a stated assumption.
 import { readFileSync } from 'node:fs';

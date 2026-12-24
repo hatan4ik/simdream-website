@@ -10,7 +10,7 @@ import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/lo
 import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import { getPtsUnit } from '@/lib/loyalty/points-unit';
 import { BidiText } from '@/components/ui/BidiText';
-import { formatCrewDate } from './format-crew-date';
+import { formatCrewDate, formatCrewNumber } from './format-crew-date';
 
 export interface MemberLedgerTransaction {
   id: string;
@@ -78,7 +78,7 @@ export function MemberLedgerList({ transactions, language, vouchersCopy }: Membe
             const formattedDate = formatCrewDate(tx.createdAt, language);
             const signedAmount = tx.type === 'REDEEM' ? -Math.abs(tx.amountIls) : tx.amountIls;
             const isPositive = signedAmount >= 0;
-            const amountText = `${isPositive ? '+' : '-'}${Math.abs(signedAmount).toLocaleString('en-US')} ${ptsUnit}`;
+            const amountText = `${isPositive ? '+' : '-'}${formatCrewNumber(Math.abs(signedAmount), language)}`;
 
             return (
               <li
@@ -104,7 +104,7 @@ export function MemberLedgerList({ transactions, language, vouchersCopy }: Membe
                     isPositive ? 'text-emerald-400' : 'text-amber-400'
                   }`}
                 >
-                  <bdi dir="ltr">{amountText}</bdi>
+                  <bdi dir="ltr">{amountText}</bdi> {ptsUnit}
                 </span>
               </li>
             );

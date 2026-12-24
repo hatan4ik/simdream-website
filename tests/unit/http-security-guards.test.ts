@@ -215,19 +215,14 @@ describe('allowedDevOrigins & JSON-LD sink guards', () => {
   });
 
   it('wires allowedDevOrigins into next.config.mjs in both closed and open states', async () => {
-    try {
-      vi.stubEnv('DEV_ALLOW_REMOTE_ORIGINS', '');
-      vi.resetModules();
-      expect(((await import('../../next.config.mjs')).default as { allowedDevOrigins: string[] }).allowedDevOrigins).toEqual([...LOOPBACK_DEV_ORIGINS]);
+    vi.stubEnv('DEV_ALLOW_REMOTE_ORIGINS', '');
+    expect(((await import('../../next.config.mjs')).default as { allowedDevOrigins: string[] }).allowedDevOrigins).toEqual([...LOOPBACK_DEV_ORIGINS]);
 
-      vi.stubEnv('DEV_ALLOW_REMOTE_ORIGINS', 'true');
-      vi.resetModules();
-      expect(((await import('../../next.config.mjs')).default as { allowedDevOrigins: string[] }).allowedDevOrigins).toEqual(
-        expect.arrayContaining([...LOOPBACK_DEV_ORIGINS, ...LAN_RANGES, ...TUNNEL_DOMAINS])
-      );
-    } finally {
-      vi.resetModules();
-    }
+    vi.stubEnv('DEV_ALLOW_REMOTE_ORIGINS', 'true');
+    vi.resetModules();
+    expect(((await import('../../next.config.mjs')).default as { allowedDevOrigins: string[] }).allowedDevOrigins).toEqual(
+      expect.arrayContaining([...LOOPBACK_DEV_ORIGINS, ...LAN_RANGES, ...TUNNEL_DOMAINS])
+    );
   });
 
   it('flags bare/hand-rolled JSON.stringify in dangerouslySetInnerHTML and finds zero sinks in app/ or components/', () => {

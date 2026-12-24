@@ -53,7 +53,7 @@ export function HomeFeaturedPackages({
             data-button-variant="secondary"
           >
             <span>{t.experiences.viewAll}</span>
-            <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+            <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </Link>
         </div>
 
@@ -113,7 +113,7 @@ export function HomeFeaturedPackages({
                       <li key={idx} className="flex items-start gap-2.5">
                         <Check className={`w-4 h-4 shrink-0 mt-0.5 ${
                           isFlagship ? 'text-orange-400' : 'text-sky-400'
-                        }`} />
+                        }`} aria-hidden="true" />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -139,7 +139,7 @@ export function HomeFeaturedPackages({
                       {t.experiences.bookThisFlight}
                       <span className="sr-only"> — {pkg.title}</span>
                     </span>
-                    <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+                    <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
                   </Link>
                 </div>
               </Card>

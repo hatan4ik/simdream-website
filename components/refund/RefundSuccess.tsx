@@ -62,7 +62,7 @@ export function RefundSuccess({ receipt, values, copy, language, onAnother }: Re
         </p>
         <p className="text-sm text-slate-400">
           {copy.success.receivedAt}:{' '}
-          <span>{Number.isNaN(receivedAt.getTime()) ? '' : formatInstantInIsrael(language, receivedAt.toISOString())}</span>
+          <bdi>{Number.isNaN(receivedAt.getTime()) ? '' : formatInstantInIsrael(language, receivedAt.toISOString())}</bdi>
         </p>
         <p dir="ltr" className="text-sm text-slate-400">
           {values.orderReference}

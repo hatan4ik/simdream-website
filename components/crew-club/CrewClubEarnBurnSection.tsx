@@ -13,6 +13,7 @@ import {
 import { getPtsUnit } from '@/lib/loyalty/points-unit';
 import { BidiText } from '@/components/ui/BidiText';
 import { CrewClubPointsGuideSection } from './CrewClubPointsGuideSection';
+import { formatCrewNumber } from './format-crew-date';
 
 const REDEEM_ICONS: Record<
   RedeemPathCopy['id'],
@@ -163,9 +164,7 @@ export function CrewClubEarnBurnSection({ copy, guideCopy }: { copy: CrewClubCop
                               <BidiText text={upgradeCopy.title} />
                             </span>
                             <span className="text-xs font-bold text-sky-400 tabular-nums shrink-0">
-                              <bdi dir="ltr">
-                                {spec.creditsCostIls.toLocaleString('en-US')} {ptsUnit}
-                              </bdi>
+                              <bdi dir="ltr">{formatCrewNumber(spec.creditsCostIls, language)}</bdi> {ptsUnit}
                             </span>
                           </div>
                           <p className="text-xs text-slate-400 leading-snug">

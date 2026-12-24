@@ -534,6 +534,8 @@ describe('the Wix browser boundary', () => {
 });
 
 describe('getServerNamespaceCopy static JSON asset loader', () => {
+  const stub404Fetch = () => vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response('not found', { status: 404 })));
+
   afterEach(() => {
     vi.doUnmock('next/headers');
     vi.resetModules();
@@ -598,7 +600,7 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
         return new Response('not found', { status: 404 });
       });
       (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not found', { status: 404 })));
+      stub404Fetch();
       vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       expect(await diskless.getServerNamespaceCopy('about', 'fr')).toEqual({ heroTitle: 'FR ASSETS' });
@@ -630,7 +632,7 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
           },
         };
       };
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not found', { status: 404 })));
+      stub404Fetch();
       vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       setAssets({

@@ -22,3 +22,8 @@ export function formatCrewDate(iso: string | undefined | null, language: Languag
     timeZone: isBareDate ? 'UTC' : ISRAEL_TIME_ZONE,
   }).format(parsed);
 }
+
+/** Formats numeric Crew Club amounts/points with the same locale rule used in the member dashboard. */
+export function formatCrewNumber(value: number, language: Language): string {
+  return value.toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US');
+}

@@ -8,6 +8,7 @@ import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { BidiText } from '@/components/ui/BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
+import { formatCrewNumber } from './format-crew-date';
 
 interface WingmanInviteComposerProps {
   language: Language;
@@ -83,7 +84,7 @@ export function WingmanInviteComposer({
 
   if (!shareUrl) return null;
 
-  const discountLabel = `₪${friendDiscountIls.toLocaleString('en-US')}`;
+  const discountLabel = `₪${formatCrewNumber(friendDiscountIls, language)}`;
   const inviteMessage = copy.inviteMessageTemplate
     .replace('{name}', formatNameInsert(language, friendName))
     .replace('{discount}', discountLabel)
