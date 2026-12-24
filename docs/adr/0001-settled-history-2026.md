@@ -8,7 +8,7 @@ Condensed record of the foundational architectural decisions settled during 2026
 ## 1. Kantorovich Tiled Interval Scheduler & Capacity-Preserving Wix Calendar
 
 - **Decision:** Keep the deterministic tiled interval scheduler (`lib/scheduler/kantorovich-engine.ts`, [`docs/specs/scheduler.md`](../specs/scheduler.md)) for offline/local simulation and apply the shared capacity-preserving departure policy (`lib/wix/capacity-preserving-availability.ts`) against live Wix Time Slots V2 + direct `CONFIRMED`/`PENDING` Bookings Reader V2 intervals in production.
-- **Key rules:** Capacity buffers (`30m→45`, `45m→60`, `60m→75`, `90m→105`, `120m→150`, `240m→255`), duration-stepped departures (`effectiveDuration + 15m`, with narrow 5m rescue only for 30m/45m in tight bounded windows), Option A upgraded-duration grid switching on promotional add-on bump-ups (`MAX_MISSION_ADDONS = 2`), flat all-day `₪850` 90m pricing, and fail-closed `503` (never inferring bookings from slot holes or falling back to local timetables).
+- **Key rules:** Capacity buffers (`30m→45`, `45m→60`, `60m→75`, `90m→105`, `120m→150`, `240m→255`), duration-stepped departures (`effectiveDuration + 15m`, with narrow 5m rescue only for 30m/45m in tight bounded windows), Option A upgraded-duration grid switching on promotional add-on bump-ups (`MAX_MISSION_ADDONS = 2`), flat all-day `₪850` 90m pricing *(later updated to `₪890` in `#866`)*, and fail-closed `503` (never inferring bookings from slot holes or falling back to local timetables).
 
 ## 2. Pure Wix Headless + SendGrid Cutover (PR #437)
 
