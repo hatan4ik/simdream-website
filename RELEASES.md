@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.106.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.4) — 2026-12-24
+
+#### Bug Fixes
+
+- **ui:** full wave PR B a11y, RTL, mobile polish, DashboardView backoff & test consolidation (#874) (89533ed)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.4).
+
 ### [v1.106.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.3) — 2026-12-23
 
 #### Bug Fixes
