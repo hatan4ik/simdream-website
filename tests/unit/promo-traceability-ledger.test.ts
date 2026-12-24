@@ -476,4 +476,23 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     await expect(queryPromoLedgerItems({ orderId: { $eq: 'ord-buy-1' } }, 10, { strict: true })).rejects.toThrow();
     warnSpy.mockRestore();
   });
+
+  it('preserves agorot (2-decimal rounding) for discountIls, giftCardPaidIls, and orderTotalIls', async () => {
+    const wix = mountTraceability({ contactExtendedFields: [] });
+    expect(await upsertPromoLedgerEntry({
+      code: 'AGOROT15',
+      instrumentKind: 'PROMO_COUPON',
+      status: 'REDEEMED',
+      orderId: 'ord-agorot-1',
+      discountIls: 133.5,
+      giftCardPaidIls: 123.45,
+      orderTotalIls: 888.886,
+      redeemedAt: NOW.toISOString(),
+    })).toBe(true);
+    expect(wix.cmsStore.find((r) => r.data.orderId === 'ord-agorot-1')?.data).toMatchObject({
+      discountIls: 133.5,
+      giftCardPaidIls: 123.45,
+      orderTotalIls: 888.89,
+    });
+  });
 });
