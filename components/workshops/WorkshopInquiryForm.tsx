@@ -158,7 +158,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                   value={formData.companyName}
                   onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
                   placeholder={t.workshops.companyPlaceholder}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
             </div>
@@ -181,7 +181,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                   updateCustomerDraft({ fullName: value });
                 }}
                 placeholder={t.workshops.contactPlaceholder}
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base text-white focus:outline-none focus:border-sky-500"
               />
             </div>
 
@@ -209,7 +209,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                   }}
                   placeholder={language === 'ru' ? 'elena@company.com' : 'sharon@company.com'}
                   dir="ltr"
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 ps-10 pe-4 rtl:pe-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500 text-start"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 ps-10 pe-4 rtl:pe-10 py-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
                 />
               </div>
             </div>
@@ -236,7 +236,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                   }}
                   placeholder="+972-54-000-0000"
                   dir="ltr"
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500 text-start"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
                 />
               </div>
             </div>
@@ -250,7 +250,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                 name="teamSize"
                 value={formData.teamSize}
                 onChange={(e) => setFormData({ ...formData, teamSize: e.target.value })}
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base text-white focus:outline-none focus:border-sky-500"
               >
                 <option value="6">{t.workshops.teamSizeOptions[0]}</option>
                 <option value="10">{t.workshops.teamSizeOptions[1]}</option>
@@ -272,7 +272,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                   min={minTargetDate ?? undefined}
                   value={formData.targetDate}
                   onChange={(e) => setFormData({ ...formData, targetDate: e.target.value })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
             </div>
@@ -287,7 +287,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
               name="primaryGoal"
               value={formData.primaryGoal}
               onChange={(e) => setFormData({ ...formData, primaryGoal: e.target.value as CorporateGoal })}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base text-white focus:outline-none focus:border-sky-500"
             >
               <option value="high_stress_decision_making">{t.workshops.goalHighStress}</option>
               <option value="leadership">{t.workshops.goalFlattening}</option>
@@ -307,7 +307,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
               placeholder={t.workshops.additionalNotesPlaceholder}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 p-3 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 p-3 text-base text-white focus:outline-none focus:border-sky-500"
             />
           </div>
 

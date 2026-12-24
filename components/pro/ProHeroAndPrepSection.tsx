@@ -152,7 +152,7 @@ export function ProHeroAndPrepSection({
             </p>
             <Link
               href={localHref('/experiences')}
-              className="inline-block pt-1 text-xs font-mono text-sky-400 hover:underline"
+              className="inline-flex items-center min-h-11 py-1 text-xs font-mono text-sky-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
             >
               {copy.recreationalLink}
             </Link>

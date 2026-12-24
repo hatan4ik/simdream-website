@@ -16,8 +16,8 @@ export function BookingAccountNotice({ framed = false }: { framed?: boolean }) {
   const localHref = useLocalizedInternalHref();
 
   const linkClassName = framed
-    ? 'font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded'
-    : 'inline-flex items-center min-h-9 font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded';
+    ? 'inline-flex items-center min-h-11 font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded'
+    : 'inline-flex items-center min-h-11 font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded';
 
   const notice = user ? (
     <>
