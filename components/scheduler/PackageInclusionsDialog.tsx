@@ -49,9 +49,9 @@ export function PackageInclusionsDialog({
             <div className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-medium">
               <span>{copy.badge}</span>
             </div>
-            <h3 id="blueprint-modal-title" className="text-xl sm:text-2xl font-bold text-white mt-1.5">
+            <h2 id="blueprint-modal-title" className="text-xl sm:text-2xl font-bold text-white mt-1.5">
               {pkg.title}
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm text-slate-300 font-mono tabular-nums mt-0.5">
               <strong className="text-amber-400"><bdi dir="ltr">{copy.duration(pkg.durationMinutes)}</bdi></strong>{' '}
               <span aria-hidden="true">•</span>{' '}
@@ -63,7 +63,7 @@ export function PackageInclusionsDialog({
             type="button"
             onClick={requestClose}
             aria-label={copy.closeDialogLabel}
-            className="h-10 w-10 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
+            className="h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

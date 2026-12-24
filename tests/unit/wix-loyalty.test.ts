@@ -108,6 +108,7 @@ import {
   signHmacHex,
   signRawClaimPayload,
   stubManagedWixEnv,
+  stubNoopFetch,
   type WixMockRouterConfig,
 } from './_support/wix-mock-harness';
 
@@ -158,8 +159,7 @@ describe('Crew Club rules, account reads, adjustments & rank resolution', () => 
     for (const [val, expected] of [['', false], ['false', false], ['true', true], ['  TRUE  ', true]] as const) { vi.stubEnv(WIX_LOYALTY_ENABLED_ENV, val); expect(isWixLoyaltyFlagEnabled()).toBe(expected); }
 
     expect([resolveLiveWixAccountRank({ totalEarnedIls: 3600 }), resolveLiveWixAccountRank({ totalEarnedIls: 1600 }), resolveLiveWixAccountRank({ totalEarnedIls: 500 })]).toEqual(['captain', 'first_officer', 'cadet']);
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     expect(await getWixLoyaltyAccountByContactId('   ')).toBeNull();
     expect(noopFetch).not.toHaveBeenCalled();
 
@@ -259,8 +259,7 @@ describe('Crew Club rules, account reads, adjustments & rank resolution', () => 
     expect(tagged.length).toBeLessThanOrEqual(100);
     expect(tagged.endsWith('[order:11111111-2222-3333-4444-555555555555]')).toBe(true);
 
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     await expect(adjustWixLoyaltyPoints({ accountId: 'acc-occ', amount: -250, description: 'Hold', requireRevision: true })).rejects.toMatchObject({ name: 'WixLoyaltyUpstreamError', status: 409 });
     expect(noopFetch).not.toHaveBeenCalled();
 
@@ -691,25 +690,6 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
       await expect(claimWingmanFriendCoupon({ referralCode: code2, friendEmail, friendPhone, secret: REFERRAL_SECRET })).rejects.toMatchObject({ code: 'self-referral', status: 409 });
     }
 
-    for (const [over, expected] of [
-      [{ extendedBookings: [{ booking: { id: 'bk-prior-1', status: 'CONFIRMED' } }] }, { code: 'existing-customer', status: 409 }],
-      [{ extendedBookings: jsonResponse({ error: 'bookings down' }, 500) }, { code: 'upstream', status: 503 }],
-      [{ couponsCreate: jsonResponse({ error: 'coupon err' }, 500) }, { code: 'upstream', status: 500 }],
-      [{ couponsCreate: () => new Response('not-json', { status: 200 }) }, { code: 'upstream', status: 502 }],
-      [{ couponsCreate: jsonResponse({ message: 'Conflict' }, 409) }, { code: 'existing-customer', status: 409 }],
-      [{ couponsCreate: jsonResponse({ message: 'Duplicate coupon code already exists' }, 400) }, { code: 'existing-customer', status: 409 }],
-      [{ couponsQuery: [{ id: 'cpn-already-claimed' }] }, { code: 'existing-customer', status: 409 }],
-      [{ contactsQuery: [{ id: 'c-prev-phone', info: { labelKeys: { items: ['custom.wingman-referred'] } } }] }, { code: 'existing-customer', status: 409 }],
-      [{ contactsQuery: jsonResponse({ error: 'contacts outage' }, 500) }, { code: 'upstream', status: 503 }],
-      [{ contactsQuery: () => Promise.reject(new DOMException('timed out', 'TimeoutError')) }, { code: 'upstream', status: 503 }],
-      [{ giftCardsGet: capGiftCards('contact-ref-2') }, { code: 'annual-cap', status: 409 }],
-    ] as ReadonlyArray<readonly [WixMockRouterConfig, { code: string; status: number }]>) {
-      resetWingmanReferralReadCacheForTests();
-      const w = createWixMockRouter({ contactById: refContact, contactsQuery: [], extendedBookings: [], giftCardsGet: [], couponsQuery: [], ...over });
-      await expect(claimWingmanFriendCoupon({ referralCode: code2, friendEmail: 'fresh@pilots.test', friendPhone: '052-888-7777', secret: REFERRAL_SECRET, now: P2_NOW })).rejects.toMatchObject(expected);
-      if (over.couponsQuery || over.giftCardsGet) expect(w.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(0);
-    }
-
     const wAlias = createWixMockRouter({ contactById: refContact, contactsQuery: [], extendedBookings: (c) => { expect(c.rawBody).not.toContain('booking.contactDetails.phone'); const body = c.body as { query: { filter: { $and: Array<Record<string, unknown>> } } }; const inList = (body.query.filter.$and[0]?.['booking.contactDetails.email'] as { $in?: string[] } | undefined)?.$in ?? []; return inList.includes('returning@gmail.com') ? { extendedBookings: [{ booking: { id: 'bk-ret-1', status: 'CONFIRMED' } }], pagingMetadata: { hasNext: true, cursors: { next: 'more' } } } : { extendedBookings: [] }; } });
     await expect(claimWingmanFriendCoupon({ referralCode: code2, friendEmail: 'r.e.t.u.r.n.i.n.g+1@googlemail.com', friendPhone: '054-777-6655', secret: REFERRAL_SECRET, now: P2_NOW })).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
     expect((wAlias.bodiesFor<{ query: { filter: { $and: Array<Record<string, unknown>> } } }>('/extended-bookings/query')[0]?.query.filter.$and[0])?.['booking.contactDetails.email']).toEqual({ $in: ['returning@gmail.com', 'r.e.t.u.r.n.i.n.g+1@googlemail.com'] });
@@ -855,9 +835,30 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     errSpy.mockRestore();
   });
 
+  it.each<readonly [string, WixMockRouterConfig, { code: string; status: number }]>([
+    ['prior booking', { extendedBookings: [{ booking: { id: 'bk-prior-1', status: 'CONFIRMED' } }] }, { code: 'existing-customer', status: 409 }],
+    ['bookings 500', { extendedBookings: jsonResponse({ error: 'bookings down' }, 500) }, { code: 'upstream', status: 503 }],
+    ['coupon create 500', { couponsCreate: jsonResponse({ error: 'coupon err' }, 500) }, { code: 'upstream', status: 500 }],
+    ['coupon create invalid JSON', { couponsCreate: () => new Response('not-json', { status: 200 }) }, { code: 'upstream', status: 502 }],
+    ['coupon create 409', { couponsCreate: jsonResponse({ message: 'Conflict' }, 409) }, { code: 'existing-customer', status: 409 }],
+    ['coupon duplicate 400', { couponsCreate: jsonResponse({ message: 'Duplicate coupon code already exists' }, 400) }, { code: 'existing-customer', status: 409 }],
+    ['coupon already claimed', { couponsQuery: [{ id: 'cpn-already-claimed' }] }, { code: 'existing-customer', status: 409 }],
+    ['contact labeled referred', { contactsQuery: [{ id: 'c-prev-phone', info: { labelKeys: { items: ['custom.wingman-referred'] } } }] }, { code: 'existing-customer', status: 409 }],
+    ['contacts 500', { contactsQuery: jsonResponse({ error: 'contacts outage' }, 500) }, { code: 'upstream', status: 503 }],
+    ['contacts timeout', { contactsQuery: () => Promise.reject(new DOMException('timed out', 'TimeoutError')) }, { code: 'upstream', status: 503 }],
+    ['annual cap reached', { giftCardsGet: capGiftCards('contact-ref-2') }, { code: 'annual-cap', status: 409 }],
+  ])('claimWingmanFriendCoupon rejects on %s', async (_label, over, expected) => {
+    stubManagedWixEnv();
+    resetWingmanReferralReadCacheForTests();
+    const refContact = { contact: { primaryInfo: { email: 'Captain.Dana@gmail.com', phone: '+972501234567' } } };
+    const code = await issueWingmanReferralCode({ contactId: 'contact-ref-2', memberId: 'member-ref-2', secret: REFERRAL_SECRET });
+    const w = createWixMockRouter({ contactById: refContact, contactsQuery: [], extendedBookings: [], giftCardsGet: [], couponsQuery: [], ...over });
+    await expect(claimWingmanFriendCoupon({ referralCode: code, friendEmail: 'fresh@pilots.test', friendPhone: '052-888-7777', secret: REFERRAL_SECRET, now: P2_NOW })).rejects.toMatchObject(expected);
+    if (over.couponsQuery || over.giftCardsGet) expect(w.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(0);
+  });
+
   it('covers SendGrid Wingman email, health check probes, MemberLedgerList, phase2/member 7-locale copy, and referral-contacts edge branches', async () => {
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     vi.stubEnv('SENDGRID_API_KEY', '');
     expect(await sendWingmanGiftCardEmail({ recipientEmail: 'c@pilots.test', recipientName: 'Avi', code: 'GC-1', amountIls: 100, friendOrderId: 'o1' })).toBe(false);
     vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');

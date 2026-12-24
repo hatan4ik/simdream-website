@@ -62,6 +62,7 @@ import {
   resetLoyaltyTestCaches,
   signCliOrderWebhook,
   stubManagedWixEnv,
+  stubNoopFetch,
 } from './_support/wix-mock-harness';
 
 const FALLBACK_APP_ID = '11111111-2222-4333-8444-555555555555';
@@ -191,8 +192,7 @@ describe('lib/wix/loyalty-rank-history & loyalty-hold-reconcile', () => {
     ] as const) expect(resolveExtendedBookingPaidPriceIls(entry)).toBe(expected);
 
     const empty = { qualifyingFlights24m: 0, qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     expect(await fetchMember24mRankHistory('   ', NOW)).toEqual(empty);
     expect(noopFetch).not.toHaveBeenCalled();
 
@@ -283,8 +283,7 @@ describe('lib/wix/loyalty-rank-history & loyalty-hold-reconcile', () => {
       { id: '5', type: 'ADJUST', amountIls: 0, description: '', createdAt: '' },
     ])].sort()).toEqual(['h-rb', 'h-rel', 'h-set']);
 
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     const freshTime = new Date(NOW.getTime() - LOYALTY_HOLD_TTL_MS + 60_000).toISOString();
     const expiredTime = new Date(NOW.getTime() - LOYALTY_HOLD_TTL_MS - 60_000).toISOString();
     expect(await reconcileExpiredLoyaltyHolds(holdAccount('acc-no-calls', 200, [
@@ -483,8 +482,7 @@ describe('lib/wix/loyalty-settlement', () => {
   });
 
   it('handles settled holds, ineligible/discounted blocks, Plan B earnings/refunds, and reverseOrderLoyalty', async () => {
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     const expiredLoyaltyToken = await mkLoyaltyClaim({ holdId: 'hold-settled-1', discountIls: 180 });
     const birthdayToken = await mkBirthdayClaim();
 
@@ -557,8 +555,7 @@ describe('lib/wix/loyalty-settlement', () => {
     expect(restoreDesc).toContain('[restore:ord-long-id-1234567890-abcdef]');
     expect(restoreDesc).toContain('[hold-release:hold-no-dbl-1]');
 
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     const expiredAt = new Date(NOW.getTime() - LOYALTY_HOLD_TTL_MS - 120_000).toISOString();
     expect(await reconcileExpiredLoyaltyHolds(holdAccount('acc-dbl', 200, [holdTx('tx-h', 'pkg-captain-60', '2026-11-20', 'hold-no-dbl-1', -150, expiredAt), { id: 'tx-r', type: 'ADJUST', amountIls: 150, description: restoreDesc, createdAt: expiredAt }], { revision: '4' }), NOW)).toEqual({ releasedCount: 0, releasedIls: 0, updatedBalanceIls: 200 });
     expect(noopFetch).not.toHaveBeenCalled();

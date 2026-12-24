@@ -14,7 +14,7 @@ import { REVIEW_LANGUAGES } from '@/lib/reviews/review-language';
 import { MAX_TRANSLATE_SEGMENTS_PER_REQUEST, translateTexts } from '@/lib/reviews/review-translation';
 import { snapshotWindowId } from '@/lib/reviews/snapshot-window';
 import { fetchRating, PLACE_ID, runCli } from '../../scripts/refresh-google-rating.mjs';
-import { jsonResponse, makeGoogleReview } from './_support/wix-mock-harness';
+import { jsonResponse, makeGoogleReview, stubNoopFetch } from './_support/wix-mock-harness';
 
 function resetPlacesCache(placesKey = 'test-google-places-key') {
   vi.stubEnv('NODE_ENV', 'test');
@@ -559,7 +559,7 @@ describe('refresh-google-rating CLI & Places API (New) fetcher', () => {
     for (const [rating, expected] of [[4.86, 4.9], [4.04, 4], [4.96, 5], [4.9, 4.9]] as const) {
       await expect(fetchRating({ key: 'k', fetchImpl: () => respond({ rating, userRatingCount: 500 }) })).resolves.toBe(fileText(expected, 500));
     }
-    const noopFetch = vi.fn();
+    const noopFetch = stubNoopFetch();
     for (const key of [undefined, '']) await expect(fetchRating({ key, fetchImpl: noopFetch })).resolves.toBe('');
     expect(noopFetch).not.toHaveBeenCalled();
     await expect(fetchRating({ key: 'bad', fetchImpl: () => respond({ error: { message: 'API key not valid.' } }, 403) })).rejects.toThrow(/HTTP 403.*API key not valid/);

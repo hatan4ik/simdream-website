@@ -266,6 +266,7 @@ function WingmanFriendClaimCardContent({
                 id="wingman-claim-phone"
                 name="friendPhone"
                 type="tel"
+                inputMode="tel"
                 required
                 autoComplete="tel"
                 maxLength={40}

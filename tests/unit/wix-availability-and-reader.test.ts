@@ -18,6 +18,7 @@ import {
   createWixMockRouter,
   makeExtendedBooking,
   stubManagedWixEnv,
+  stubNoopFetch,
 } from './_support/wix-mock-harness';
 
 // ---------------------------------------------------------------------------
@@ -360,8 +361,7 @@ describe('Wix Bookings Reader capacity projection', () => {
     resetWixBookingsReaderAuthForTests();
     for (const k of ['WIX_BOOKINGS_READ_API_KEY', 'WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']) vi.stubEnv(k, '');
     vi.stubEnv('WIX_SITE_ID', SITE_ID);
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     await expect(listConfirmedWixBookingIntervals('2026-12-27')).rejects.toThrow('WIX_BOOKINGS_READ_API_KEY');
     expect(noopFetch).not.toHaveBeenCalled();
   });

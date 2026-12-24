@@ -72,6 +72,7 @@ export function GroundSchoolStudentFields({
           id={`${fieldId}-phone`}
           name="phone"
           type="tel"
+          inputMode="tel"
           value={values.phone}
           onChange={(event) => onChange('phone', event.target.value)}
           autoComplete="tel"

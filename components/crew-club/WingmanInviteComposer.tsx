@@ -145,6 +145,7 @@ export function WingmanInviteComposer({
             id="wingman-invite-whatsapp"
             name="friendPhone"
             type="tel"
+            inputMode="tel"
             dir="ltr"
             autoComplete="section-friend tel"
             maxLength={32}

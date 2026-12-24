@@ -225,6 +225,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                   name="phone"
                   data-testid="workshop-phone"
                   type="tel"
+                  inputMode="tel"
                   autoComplete="tel"
                   required
                   value={formData.phone}
@@ -246,6 +247,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
               </label>
               <select
                 id={`${fieldId}-team-size`}
+                name="teamSize"
                 value={formData.teamSize}
                 onChange={(e) => setFormData({ ...formData, teamSize: e.target.value })}
                 className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
@@ -265,6 +267,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                 <Calendar className="w-4 h-4 text-slate-500 absolute start-3 top-3.5" aria-hidden="true" />
                 <input
                   id={`${fieldId}-target-date`}
+                  name="targetDate"
                   type="date"
                   min={minTargetDate ?? undefined}
                   value={formData.targetDate}
@@ -281,6 +284,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
             </label>
             <select
               id={`${fieldId}-goal`}
+              name="primaryGoal"
               value={formData.primaryGoal}
               onChange={(e) => setFormData({ ...formData, primaryGoal: e.target.value as CorporateGoal })}
               className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
@@ -298,6 +302,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
             </label>
             <textarea
               id={`${fieldId}-notes`}
+              name="notes"
               rows={3}
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
