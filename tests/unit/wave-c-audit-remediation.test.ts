@@ -18,9 +18,8 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe('Wave C — namespace loader 4xx/5xx retry & abort signal', () => {
+describe('Wave C — namespace loader & client JSON inflight cache 4xx/5xx retry & abort signal', () => {
   it('does not retry on HTTP 404, retries once on 503, and passes a timeout signal', async () => {
-    vi.resetModules();
     const nsMod = await import('@/lib/i18n/use-namespace-copy');
     nsMod.setNamespaceFallbackForTests(null);
 
@@ -42,6 +41,32 @@ describe('Wave C — namespace loader 4xx/5xx retry & abort signal', () => {
     expect(res503).toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('deduplicates concurrent getOrFetch calls, retries once on TimeoutError, and skips retry on HTTP 4xx', async () => {
+    const { createClientJsonInflightCache } = await import('@/lib/i18n/client-json-cache');
+    const cache = createClientJsonInflightCache();
+
+    let resolveFirst!: (res: Response) => void;
+    const fetchMock = vi.fn().mockReturnValueOnce(new Promise<Response>((resolve) => { resolveFirst = resolve; }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const p1 = cache.getOrFetch<{ v: number }>('k1', '/data/test.json', { retry: true, timeoutMs: 500 });
+    const p2 = cache.getOrFetch<{ v: number }>('k1', '/data/test.json', { retry: true, timeoutMs: 500 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    resolveFirst(new Response(JSON.stringify({ v: 1 }), { status: 200 }));
+    expect(await Promise.all([p1, p2])).toEqual([{ v: 1 }, { v: 1 }]);
+
+    fetchMock
+      .mockReset()
+      .mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ v: 2 }), { status: 200 }));
+    expect(await cache.getOrFetch<{ v: number }>('k2', '/data/retry.json', { retry: true, timeoutMs: 500 })).toEqual({ v: 2 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    fetchMock.mockReset().mockResolvedValueOnce(new Response('not found', { status: 404 }));
+    expect(await cache.getOrFetch<{ v: number }>('k3', '/data/404.json', { retry: true, timeoutMs: 500 })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('Wave C — useContactUrlPrefill aerophobia empty-message guard', () => {
@@ -51,7 +76,6 @@ describe('Wave C — useContactUrlPrefill aerophobia empty-message guard', () =>
     { subject: 'aerophobia-byot', copy: null, expected: null },
     { subject: 'aerophobia-track', copy: { aerophobiaTrackPrefill: '' }, expected: null },
   ])('handles $subject with copy=$copy cleanly', async ({ subject, copy, expected }) => {
-    vi.resetModules();
     hookHarness.reset();
     hookHarness.active = true;
 

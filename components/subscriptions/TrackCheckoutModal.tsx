@@ -83,7 +83,7 @@ function TrackCheckoutModalInner({
             type="button"
             onClick={requestClose}
             aria-label={copy.closeLabel}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:border-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:border-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

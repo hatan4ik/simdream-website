@@ -135,7 +135,7 @@ function AddonCardView({
           {isStorefront ? (
             <bdi dir="ltr">{storefront!.expressCopy.plusMinutesLong(addonMin)}</bdi>
           ) : (
-            `+${addonMin} ${wizardLabels!.minutesShort}`
+            <bdi dir="ltr">{`+${addonMin} ${wizardLabels!.minutesShort}`}</bdi>
           )}
         </span>
       )}

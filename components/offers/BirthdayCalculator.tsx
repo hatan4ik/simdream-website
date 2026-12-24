@@ -20,7 +20,7 @@ import { maxBookableDate } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 
 const inputClass =
-  'w-full min-h-11 rounded-lg bg-slate-950 border border-slate-700 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500 focus-visible:ring-2 focus-visible:ring-sky-400';
+  'w-full min-h-11 rounded-lg bg-slate-950 border border-slate-700 px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500 focus-visible:ring-2 focus-visible:ring-sky-400';
 
 /** Reason-specific sentence for an eligible evaluation. */
 function eligibleSentence(copy: OffersCopy, result: BirthdayEvaluation): string {
@@ -113,6 +113,7 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
           </label>
           <input
             id={`${ids}-flight`}
+            name="flightDate"
             type="date"
             value={flightDate}
             min={today || undefined}
@@ -155,11 +156,11 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
                       </span>
                       <s className="text-sm text-slate-400">
                         <span className="sr-only">{copy.colRegular}: </span>
-                        {formatWholeIls(row.price.subtotalIls)}
+                        <bdi dir="ltr">{formatWholeIls(row.price.subtotalIls)}</bdi>
                       </s>
                       <strong className="text-base font-bold text-white">
                         <span className="sr-only">{copy.colWithBirthday}: </span>
-                        {formatWholeIls(row.price.totalIls)}
+                        <bdi dir="ltr">{formatWholeIls(row.price.totalIls)}</bdi>
                       </strong>
                     </span>
                   </li>

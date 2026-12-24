@@ -28,7 +28,7 @@ import {
 import * as memberClient from '@/lib/wix/member-client';
 import * as memberClientConfig from '@/lib/wix/member-client-config';
 import { readWixMemberProfile } from '@/lib/wix/member-profile';
-import { createWixMockRouter, jsonResponse, makeExtendedBooking, makeFakeBrowser, MANAGED_WIX_TEST_ENV } from './_support/wix-mock-harness';
+import { createWixMockRouter, jsonResponse, makeExtendedBooking, makeFakeBrowser, MANAGED_WIX_TEST_ENV, stubNoopFetch } from './_support/wix-mock-harness';
 
 const VALID_MEMBER_TOKEN = 'wix-member-token.' + 'x'.repeat(96);
 const NOW_DEC = new Date('2026-12-04T00:00:00Z');
@@ -57,8 +57,7 @@ describe('Wix member identity verification', () => {
     expect(wix.calls[0]?.url).toBe('https://www.wixapis.com/members/v1/members/my?fieldSet=FULL');
     expect(wix.calls[0]?.headers.authorization).toBe(VALID_MEMBER_TOKEN);
 
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     await expect(getWixMemberIdentity('forged.jwt.token')).resolves.toBeNull();
     expect(noopFetch).not.toHaveBeenCalled();
 
@@ -831,5 +830,138 @@ describe('lib/wix/member-client-config, member-client & member-rest browser help
     await expect(getWixCurrentMember(transport)).rejects.toMatchObject({ name: 'WixRestHttpError', status: 401, details: { httpStatus: 401 } });
     await expect(listWixMemberOrders(transport)).rejects.toBeInstanceOf(WixRestHttpError);
     await expect(createWixRedirectSession(transport, { paidPlansCheckout: { planId: 'p-1' } })).rejects.toMatchObject({ status: 500, details: { httpStatus: 500 } });
+  });
+
+  it('DashboardView background focus/visibility refresh failure preserves existing bookings and enforces lastAttemptAtRef backoff', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
+    const { getReactHookHarness, wrapReactWithHookHarness } = await import('./_support/react-hook-harness');
+    const hookHarness = getReactHookHarness();
+    hookHarness.reset();
+    hookHarness.active = true;
+
+    const winListeners = new Map<string, Set<() => void>>();
+    const docListeners = new Map<string, Set<() => void>>();
+    const addTo = (m: Map<string, Set<() => void>>, k: string, fn: () => void) => {
+      (m.get(k) ?? m.set(k, new Set()).get(k)!).add(fn);
+    };
+    const delFrom = (m: Map<string, Set<() => void>>, k: string, fn: () => void) => { m.get(k)?.delete(fn); };
+    vi.stubGlobal('window', {
+      location: { origin: 'https://simdream.co.il', pathname: '/dashboard', href: 'https://simdream.co.il/dashboard' },
+      addEventListener: (k: string, fn: () => void) => addTo(winListeners, k, fn),
+      removeEventListener: (k: string, fn: () => void) => delFrom(winListeners, k, fn),
+    });
+    vi.stubGlobal('document', {
+      visibilityState: 'visible',
+      documentElement: { dir: 'ltr', lang: 'en', removeAttribute: () => undefined },
+      addEventListener: (k: string, fn: () => void) => addTo(docListeners, k, fn),
+      removeEventListener: (k: string, fn: () => void) => delFrom(docListeners, k, fn),
+    });
+
+    const sampleBooking = {
+      id: 'bk-keep-1', bookingReference: 'SD-KEEP-1', packageId: 'pkg-captain-60', packageTitle: 'Captain 60',
+      bookingDate: '2027-01-10', startTime: '10:00', endTime: '11:00', durationMinutes: 60, status: 'confirmed', paymentStatus: 'paid',
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse([sampleBooking]))
+      .mockResolvedValueOnce(jsonResponse({ error: 'Booking data is temporarily unavailable.' }, 503));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const origBeginRender = hookHarness.beginRender;
+    try {
+      vi.resetModules();
+      vi.doMock('react', async () => {
+        const base = wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react'));
+        const cbCache = new Map<number, { fn: unknown; deps?: readonly unknown[] }>();
+        let cbIdx = 0;
+        const origUseCallback = base.useCallback;
+        const wrapped = {
+          ...base,
+          useCallback: <T extends (...args: never[]) => unknown>(fn: T, deps: React.DependencyList) => {
+            if (!hookHarness.active) return origUseCallback(fn, deps);
+            const idx = cbIdx++;
+            const prev = cbCache.get(idx);
+            if (prev && prev.deps && prev.deps.length === deps.length && deps.every((d, i) => Object.is(d, prev.deps![i]))) {
+              return prev.fn as T;
+            }
+            cbCache.set(idx, { fn, deps: [...deps] });
+            return fn;
+          },
+        };
+        const origBegin = origBeginRender;
+        hookHarness.beginRender = () => { cbIdx = 0; origBegin(); };
+        return { ...wrapped, default: wrapped };
+      });
+      vi.doMock('@/lib/auth/auth-context', () => ({
+        useAuth: () => ({ user: { id: 'm-1', email: 'pilot@example.com', fullName: 'Capt. Ada', emailVerified: true, provider: 'wix' }, isLoading: false }),
+      }));
+      vi.doMock('@/lib/wix/member-client-config', () => ({
+        clearUnauthorizedWixSession: vi.fn(async () => undefined),
+        getWixMemberAuthHeaders: vi.fn(async () => ({ Authorization: 'Bearer test-tok' })),
+        hasStoredWixMemberSession: () => true,
+        isWixBrowserClientConfigured: () => false,
+      }));
+      vi.doMock('@/components/crew-club/MemberCrewClubPanel', () => ({ MemberCrewClubPanel: () => null }));
+      vi.doMock('@/components/wix/WixMemberSubscriptionPanel', () => ({ WixMemberSubscriptionPanel: () => null }));
+      vi.doMock('@/components/layout/navbar/use-localized-internal-href', () => ({ useLocalizedInternalHref: () => (p: string) => p }));
+      vi.doMock('@/lib/i18n/use-namespace-copy', async () => {
+        const { DASHBOARD_VOUCHERS_COPY_HE } = await vi.importActual<typeof import('@/lib/loyalty/dashboard-vouchers-he')>('@/lib/loyalty/dashboard-vouchers-he');
+        return { useNamespaceCopy: () => DASHBOARD_VOUCHERS_COPY_HE };
+      });
+
+      const { LanguageProvider } = await import('@/lib/i18n/language-context');
+      const { MISSION_ADDONS_TRANSLATIONS, PROMO_45_TRANSLATIONS, translations } = await import('@/lib/i18n/translations');
+      const { DashboardView: IsolatedDashboardView } = await import('@/components/dashboard/DashboardView');
+      const renderDash = () => {
+        hookHarness.beginRender();
+        const html = renderToStaticMarkup(
+          React.createElement(LanguageProvider, {
+            initialLanguage: 'en',
+            initialBundle: { t: translations.en, promo45: PROMO_45_TRANSLATIONS.en, missionAddons: MISSION_ADDONS_TRANSLATIONS.en },
+            children: React.createElement(IsolatedDashboardView),
+          })
+        );
+        hookHarness.flushChangedEffects();
+        return html;
+      };
+
+      const flushMicrotasks = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+
+      renderDash();
+      await flushMicrotasks();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(renderDash()).toContain('SD-KEEP-1');
+
+      // Advance past min interval: focus triggers background refresh which fails 503
+      vi.advanceTimersByTime(DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS);
+      for (const fn of winListeners.get('focus') ?? []) fn();
+      await flushMicrotasks();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const afterFail = renderDash();
+      expect(afterFail).toContain('SD-KEEP-1');
+      expect(afterFail).toContain('role="alert"');
+
+      // Immediate focus & visibilitychange must respect lastAttemptAtRef backoff (no 3rd fetch)
+      vi.advanceTimersByTime(500);
+      for (const fn of winListeners.get('focus') ?? []) fn();
+      for (const fn of docListeners.get('visibilitychange') ?? []) fn();
+      await flushMicrotasks();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(shouldAutoRefreshBookings(10_000, 10_500, false, 10_000)).toBe(false);
+      expect(shouldAutoRefreshBookings(10_000, 20_500, false, 20_000)).toBe(false);
+      expect(shouldAutoRefreshBookings(10_000, 30_000, false, 20_000)).toBe(true);
+    } finally {
+      hookHarness.beginRender = origBeginRender;
+      hookHarness.reset();
+      vi.doUnmock('react');
+      vi.doUnmock('@/lib/auth/auth-context');
+      vi.doUnmock('@/lib/wix/member-client-config');
+      vi.doUnmock('@/components/crew-club/MemberCrewClubPanel');
+      vi.doUnmock('@/components/wix/WixMemberSubscriptionPanel');
+      vi.doUnmock('@/components/layout/navbar/use-localized-internal-href');
+      vi.doUnmock('@/lib/i18n/use-namespace-copy');
+      vi.resetModules();
+    }
   });
 });
