@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.107.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.107.0) — 2026-12-24
+
+#### Features
+
+- **ground-school:** update Lead Instructor spotlight with Idan Eisenberg bio and ramp photo across 7 locales (#878) (f7ce9cb)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.107.0).
+
 ### [v1.106.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.106.5) — 2026-12-24
 
 #### Bug Fixes
