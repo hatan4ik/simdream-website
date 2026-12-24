@@ -170,11 +170,11 @@ describe('Wix CLI Custom App — duration parity & grid edge cases', () => {
     expect(onGrid({ packageId: 'pkg-promo-45', flightDate: '2026-12-27', startDate: T.sun1815, availableTimeSlots: sunPromoSlots })).toBe(false);
 
     const friSlots = rasterSlots('2026-12-25', 60, 9 * 60, 19 * 60).timeSlots;
-    expect(onGrid({ packageId: 'pkg-captain-60', flightDate: '2026-12-25', startDate: '2026-12-25T14:00:00.000Z', availableTimeSlots: friSlots })).toBe(true); // Fri 16:00–17:00 IST
+    expect(onGrid({ packageId: 'pkg-captain-60', flightDate: '2026-12-25', startDate: '2026-12-25T13:15:00.000Z', availableTimeSlots: friSlots })).toBe(true); // Fri 15:15–16:15 IST (on 75m grid)
     expect(onGrid({ packageId: 'pkg-captain-60', flightDate: '2026-12-25', startDate: '2026-12-25T14:15:00.000Z', availableTimeSlots: friSlots })).toBe(false); // Fri 16:15–17:15 IST clipped
 
     const satSlots = rasterSlots('2026-12-26', 60, 19 * 60, 24 * 60).timeSlots;
-    expect(onGrid({ packageId: 'pkg-captain-60', flightDate: '2026-12-26', startDate: '2026-12-26T20:00:00.000Z', availableTimeSlots: satSlots })).toBe(true); // Sat 22:00–23:00 IST
+    expect(onGrid({ packageId: 'pkg-captain-60', flightDate: '2026-12-26', startDate: '2026-12-26T19:30:00.000Z', availableTimeSlots: satSlots })).toBe(true); // Sat 21:30–22:30 IST (on 75m grid)
     expect(onGrid({ packageId: 'pkg-captain-60', flightDate: '2026-12-26', startDate: '2026-12-26T20:15:00.000Z', availableTimeSlots: satSlots })).toBe(false); // Sat 22:15–23:15 IST clipped
   });
 });
