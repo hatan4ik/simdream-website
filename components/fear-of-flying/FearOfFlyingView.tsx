@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, CheckCircle2, Clock, HeartHandshake, MessageCircle, ShieldCheck, Users } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -58,6 +58,10 @@ export function FearOfFlyingView({
     localizeInternalHref(PAGE_SEO_PATHS.fearOfFlying, language)
   );
   const [withCbtTherapist, setWithCbtTherapist] = useState(false);
+  const cbtBaseId = useId();
+  const cbtTitleId = `${cbtBaseId}-title`;
+  const cbtDescId = `${cbtBaseId}-desc`;
+  const cbtNoteId = `${cbtBaseId}-note`;
 
   const pkg = localizedPackages.find((candidate) => candidate.id === FEAR_OF_FLYING_PACKAGE_ID);
   const cbtAddon = localizedAddons.find((candidate) => candidate.id === CBT_THERAPIST_ADDON_ID);
@@ -228,6 +232,8 @@ export function FearOfFlyingView({
                     type="checkbox"
                     checked={withCbtTherapist}
                     onChange={(event) => setWithCbtTherapist(event.target.checked)}
+                    aria-labelledby={cbtTitleId}
+                    aria-describedby={`${cbtDescId} ${cbtNoteId}`}
                     className="peer sr-only"
                   />
                   <span
@@ -251,16 +257,13 @@ export function FearOfFlyingView({
                       +{formatIls(cbtPriceIls)}
                     </bdi>
                   </div>
-                  <div className="text-sm font-semibold text-white leading-snug">
+                  <div id={cbtTitleId} className="text-sm font-semibold text-white leading-snug">
                     {copy.cbtAddonTitle}
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">{copy.cbtAddonDesc}</p>
-                  <p data-testid="fof-cbt-window-note" className="text-xs text-slate-400">
+                  <p id={cbtDescId} className="text-xs text-slate-300 leading-relaxed">{copy.cbtAddonDesc}</p>
+                  <p id={cbtNoteId} data-testid="fof-cbt-window-note" className="text-xs text-slate-400">
                     <BidiText text={CBT_WINDOW_NOTE[language] ?? CBT_WINDOW_NOTE.he} />
                   </p>
-                  <span className="sr-only">
-                    {withCbtTherapist ? copy.cbtAddonToggleAdded : copy.cbtAddonToggleAdd}
-                  </span>
                 </div>
               </div>
             </label>

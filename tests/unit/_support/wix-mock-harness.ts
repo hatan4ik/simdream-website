@@ -12,6 +12,12 @@ export const MANAGED_WIX_TEST_ENV = {
   WIX_CLIENT_INSTANCE_ID: 'managed-instance-id',
 } as const;
 
+export function stubNoopFetch() {
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
 export function stubManagedWixEnv(overrides: Record<string, string> = {}): void {
   for (const [key, value] of Object.entries({ ...MANAGED_WIX_TEST_ENV, ...overrides })) {
     vi.stubEnv(key, value);

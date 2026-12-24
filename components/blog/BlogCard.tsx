@@ -128,7 +128,7 @@ export function BlogCard({ post, featured = false, useIconSprite = false, cardCo
             </span>
             <Link
               href={postUrl}
-              className="inline-flex items-center gap-1 text-sm font-bold text-sky-400 group-hover:text-sky-300 transition-colors"
+              className="inline-flex items-center gap-1 text-sm font-bold text-sky-400 group-hover:text-sky-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <span>{readMore.short}</span>
               {useIconSprite ? (
@@ -163,7 +163,7 @@ export function BlogCard({ post, featured = false, useIconSprite = false, cardCo
               )}
               <span>{post.readingTimeMinutes} {readTimeLabel}</span>
             </span>
-            <span>•</span>
+            <span aria-hidden="true">•</span>
             <span className="sd-bc-mi">
               {useIconSprite ? (
                 <svg aria-hidden="true" className="w-3 h-3"><use href="#sd-bc-cal" /></svg>

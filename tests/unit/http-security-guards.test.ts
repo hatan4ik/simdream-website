@@ -117,6 +117,11 @@ describe('same-origin, CSRF & edge proxy guards', () => {
       expect(redeemRes.headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
     }
 
+    const bookCodeRes = await proxy(new NextRequest('https://simdream.co.il/book?code=SDGC-60-TEST1234', { headers: { host: 'simdream.co.il' } }));
+    expect(bookCodeRes.headers.get('cache-control')).toBe('private, no-store');
+    expect(bookCodeRes.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(bookCodeRes.headers.get('x-robots-tag')).toBeNull();
+
     const apiRes = await proxy(new NextRequest('https://simdream.co.il/en/api/my-bookings'));
     expect(apiRes.status).toBe(404);
     expect(apiRes.headers.get('cache-control')).toBe('no-store');

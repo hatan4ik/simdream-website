@@ -36,7 +36,7 @@ const INITIAL_VISIBLE_BOOKINGS = 5;
 export const DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS = 10_000;
 
 export function shouldAutoRefreshBookings(lastLoadedAtMs: number, nowMs: number, isLoading: boolean, lastAttemptAtMs = 0): boolean {
-  const refMs = lastLoadedAtMs > 0 ? lastLoadedAtMs : lastAttemptAtMs;
+  const refMs = Math.max(lastLoadedAtMs, lastAttemptAtMs);
   return !isLoading && refMs > 0 && nowMs - refMs >= DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS;
 }
 

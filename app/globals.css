@@ -715,6 +715,12 @@ html[data-ui="brand"] .hover\:text-slate-200:hover {
 html[data-ui="brand"] .text-slate-300 {
   color: var(--sd-ink-secondary);
 }
+html[data-ui="brand"] .before\:bg-slate-300::before {
+  background-color: #475569;
+}
+html[data-ui="brand"] :is(.hover\:border-slate-500:hover, .hover\:border-slate-600:hover) {
+  border-color: var(--sd-border-strong);
+}
 
 /* Brand & Status Accents (700-800 range for >= 4.5:1 on white and tinted panels) */
 html[data-ui="brand"] :is(.text-sky-300, .text-sky-400, .text-sky-500) {
@@ -1162,6 +1168,7 @@ html[data-look="studio"] .sd-bc {
 }
 .sd-bc:hover .sd-bc-t { color: var(--sd-bc-link); }
 .sd-bc-t a:focus-visible { outline: 2px solid var(--sd-bc-link); outline-offset: 2px; border-radius: 0.25rem; text-decoration: underline; }
+.sd-bc-cta:focus-visible { outline: 2px solid var(--sd-bc-link); outline-offset: 2px; border-radius: 0.25rem; text-decoration: underline; }
 .sd-bc-x {
   font-size: 0.875rem;
   line-height: 1.625;

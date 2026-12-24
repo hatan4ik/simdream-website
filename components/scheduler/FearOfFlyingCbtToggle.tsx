@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
 import { Check, HeartHandshake, ShieldCheck, Target } from 'lucide-react';
 import type { FlightAddon, PackageCategory } from '@/types';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
@@ -30,6 +30,10 @@ function FearOfFlyingCbtToggle({
   testId = 'booking-cbt-toggle',
 }: FearOfFlyingCbtToggleProps) {
   const { language } = useLanguage();
+  const baseId = useId();
+  const titleId = `${baseId}-title`;
+  const descId = `${baseId}-desc`;
+  const noteId = `${baseId}-note`;
   const cbtWindowNote = CBT_WINDOW_NOTE[language] ?? CBT_WINDOW_NOTE.he;
   return (
     <label
@@ -47,6 +51,8 @@ function FearOfFlyingCbtToggle({
             type="checkbox"
             checked={selected}
             onChange={onToggle}
+            aria-labelledby={titleId}
+            aria-describedby={`${descId} ${noteId}`}
             className="peer sr-only"
           />
           <span
@@ -65,7 +71,7 @@ function FearOfFlyingCbtToggle({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <HeartHandshake className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-              <span className="text-sm sm:text-base font-semibold text-white leading-snug">
+              <span id={titleId} className="text-sm sm:text-base font-semibold text-white leading-snug">
                 {addon.name}
               </span>
               <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
@@ -79,15 +85,12 @@ function FearOfFlyingCbtToggle({
               +{formatCurrency(addon.priceIls)}
             </bdi>
           </div>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <p id={descId} className="text-xs sm:text-sm text-slate-300 leading-relaxed">
             {addon.description}
           </p>
-          <p data-testid="cbt-window-note" className="text-xs text-slate-400">
+          <p id={noteId} data-testid="cbt-window-note" className="text-xs text-slate-400">
             <BidiText text={cbtWindowNote} />
           </p>
-          <span className="sr-only">
-            {selected ? addonCopy.cbtSelectedLabel : addonCopy.cbtAddLabel}
-          </span>
         </div>
       </div>
     </label>

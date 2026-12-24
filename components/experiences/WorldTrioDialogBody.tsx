@@ -90,11 +90,11 @@ export function WorldTrioDialogBody({
                   : (modalCopy?.whatIsWorldTrio ?? 'World Trio')}
               </span>
             </div>
-            <h3 id="world-trio-modal-title" className="text-lg sm:text-2xl font-bold text-white leading-snug">
+            <h2 id="world-trio-modal-title" className="text-lg sm:text-2xl font-bold text-white leading-snug">
               {routesCopy
                 ? (focusedText ? focusedText.title : routesCopy.title)
                 : (modalCopy?.whatIsWorldTrio ?? 'World Trio')}
-            </h3>
+            </h2>
             {routesCopy ? (
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                 {focusedText ? focusedText.tagline : routesCopy.howItWorksSubtitle}
@@ -108,7 +108,7 @@ export function WorldTrioDialogBody({
             type="button"
             onClick={requestClose}
             aria-label={modalCopy?.closeDialogLabel ?? 'Close'}
-            className="h-10 w-10 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
+            className="h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
