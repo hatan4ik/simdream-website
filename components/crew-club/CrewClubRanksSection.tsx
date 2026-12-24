@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Award, Cake, CheckCircle2, Compass, Crown, Shield } from 'lucide-react';
+import { ArrowRight, Award, Cake, CheckCircle2, Compass, Crown, Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
@@ -36,7 +36,7 @@ function formatMultiplier(multiplier: number): string {
  */
 export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; guideCopy?: PointsGuideCopy }) {
   const { language, isRTL } = useLanguage();
-  const arrow = isRTL ? '←' : '→';
+  const arrowIcon = <ArrowRight className={`inline h-3 w-3 align-middle ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />;
   const guide = useNamespaceCopyForLanguage(
     'points-guide',
     language,
@@ -116,7 +116,7 @@ export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; 
                     <dt className="text-slate-400">{guide.colFlightVoucher}</dt>
                     <dd className="font-mono font-semibold text-sky-400 tabular-nums">
                       <bdi dir="ltr">{formatCrewNumber(flightVoucher.pointsCost, language)}</bdi> {guide.ptsUnit}{' '}
-                      {arrow} <bdi dir="ltr">₪{flightVoucher.amountIls}</bdi>
+                      {arrowIcon} <bdi dir="ltr">₪{flightVoucher.amountIls}</bdi>
                     </dd>
                   </div>
                   <div className="space-y-0.5">
@@ -130,7 +130,7 @@ export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; 
                     </dt>
                     <dd className="font-mono font-bold text-orange-400 tabular-nums">
                       <bdi dir="ltr">{formatCrewNumber(planVoucher.pointsCost, language)}</bdi> {guide.ptsUnit}{' '}
-                      {arrow} <bdi dir="ltr">₪{planVoucher.amountIls}</bdi>
+                      {arrowIcon} <bdi dir="ltr">₪{planVoucher.amountIls}</bdi>
                     </dd>
                   </div>
                   <div className="space-y-0.5">
