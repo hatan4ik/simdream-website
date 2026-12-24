@@ -247,8 +247,12 @@ export async function restoreUsedWixCouponByCode(code: string): Promise<RestoreW
   if (usedCount < spec.usageLimit) return 'still-available';
 
   const hasPerCustomer =
-    spec.usageLimit === 1 && typeof spec.limitPerCustomer === 'number' && spec.limitPerCustomer > 0;
+    typeof spec.limitPerCustomer === 'number' &&
+    spec.limitPerCustomer > 0 &&
+    spec.limitPerCustomer === spec.usageLimit;
   const fieldPaths = hasPerCustomer ? ['active', 'usageLimit', 'limitPerCustomer'] : ['active', 'usageLimit'];
+  // shortcut: Wix Coupons V2 lacks If-Match/revision guards; single-use codes are safe,
+  // while concurrent reversals on a shared PROMO_COUPON have a read-modify-write window.
   const response = await fetchManagedWixApi(
     `${WIX_COUPONS_BASE_URL}/${encodeURIComponent(couponId)}`,
     {

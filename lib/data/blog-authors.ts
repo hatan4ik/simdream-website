@@ -11,6 +11,7 @@ import { FACILITY_INFO } from '@/lib/config/facility-info';
  * `FACILITY_INFO`; never invent personal profiles.
  */
 
+// 'edan-eisenberg' is the persisted corpus ID key used in blog-posts.json and blog-slug-map.json.
 export type BlogAuthorId = 'simdream-captains' | 'edan-eisenberg';
 
 interface BlogAuthor {

@@ -16,6 +16,7 @@ import {
   JUMPSEAT_ADDON_ID, PROMO_45_ID, SITE_ORIGIN, TEST_SECRET, ULTIMATE_90_ID,
   durationForWixServiceId, mkBirthdayClaim, mkBooking, mkBookingRecord, mkLoyaltyClaim, mkPeer, rasterSlots,
 } from './_support/wix-cli-handlers-fixtures';
+import { stubNoopFetch } from './_support/wix-mock-harness';
 import { splitWindowsByNonBookingBlocks } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/availability-slots';
 import { PACKAGE_DURATION_MINUTES, isOnCapacityPreservingGrid } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/schedule-grid';
 
@@ -300,6 +301,39 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     await expect(priceOf(upgradeBooking(T.sun1000))).rejects.toThrow(/Wix availability 503/);
   });
 
+  it('aborts and rejects cleanly when day queries exceed the 8s DAY_QUERY_DEADLINE_MS budget', async () => {
+    const controller = new AbortController();
+    const seenTimeouts: number[] = [];
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
+      seenTimeouts.push(ms);
+      return controller.signal;
+    });
+    const baseNow = Date.parse('2026-12-27T08:00:00.000Z');
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(baseNow);
+    try {
+      // Branch 1: in-flight SDK call hangs until AbortSignal.timeout fires
+      mocks.queryExtendedBookings.mockReset().mockImplementation(() => new Promise(() => undefined));
+      mocks.listAvailabilityTimeSlots.mockReset().mockImplementation(() => new Promise(() => undefined));
+      const pending = priceOf();
+      controller.abort();
+      await expect(pending).rejects.toThrow(/exceeded 8000ms deadline/);
+      expect(seenTimeouts).toEqual([8_000, 8_000]);
+
+      // Branch 2: page 1 exceeds deadline before page 2 starts
+      timeoutSpy.mockImplementation(() => new AbortController().signal);
+      mocks.queryExtendedBookings.mockReset().mockImplementationOnce(async () => {
+        nowSpy.mockReturnValue(baseNow + 8_001);
+        return { extendedBookings: [], pagingMetadata: { hasNext: true, cursors: { next: 'cur-2' } } };
+      });
+      mocks.listAvailabilityTimeSlots.mockReset().mockResolvedValue(rasterSlots('2026-12-27', 60));
+      await expect(priceOf()).rejects.toThrow(/Wix extended bookings exceeded 8000ms deadline/);
+      expect(mocks.queryExtendedBookings).toHaveBeenCalledTimes(1);
+    } finally {
+      timeoutSpy.mockRestore();
+      nowSpy.mockRestore();
+    }
+  });
+
   it('applies birthday/loyalty claims, blocks holdId replay, allows expired CONFIRMED/PENDING claims (#1), and validates malformed inputs (#6)', async () => {
     const bday10 = await mkBirthdayClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_ID, discountPercent: 10 });
     const bday15 = await mkBirthdayClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID, discountPercent: 15 });
@@ -581,8 +615,7 @@ describe('Wix CLI handlers — order-approved, order-canceled, order-payment-upd
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('fail', { status: 502 })));
     await expect(mocks.orderPaymentUpdatedHandler!({ data: { order: BASE_ORDER } })).rejects.toThrow(/HTTP 502/);
 
-    const spyFetch = vi.fn();
-    vi.stubGlobal('fetch', spyFetch);
+    const spyFetch = stubNoopFetch();
     for (const badOrigin of ['http://simdream.co.il', 'not-a-valid-url', 'https://user:pass@simdream.co.il', 'https://simdream.co.il/api', 'https://simdream.co.il?x=1', 'https://simdream.co.il#frag']) {
       vi.stubEnv('SIMDREAM_SITE_ORIGIN', badOrigin);
       await expect(mocks.orderApprovedHandler!({ data: { order: BASE_ORDER } }), badOrigin).rejects.toThrow(/SIMDREAM_SITE_ORIGIN must be a valid https:\/\/ origin/);
