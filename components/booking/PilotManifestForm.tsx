@@ -14,7 +14,7 @@ import {
 
 const COMPACT_INPUT_CLS = `${STOREFRONT_FIELD_CONTROL} max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] focus:border-sky-500`;
 const COMPACT_NOTES_CLS =
-  'max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500';
+  'max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500';
 
 interface PilotManifestFormProps {
   /** Unique prefix for the fields' element ids (e.g. `useId()` in the wizard, `"storefront"` in Express Shop). */

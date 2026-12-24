@@ -109,7 +109,7 @@ export function VoucherDeliverySection({
               onChange={(e) => onRecipientNameChange(e.target.value)}
               onBlur={onFieldBlur}
               placeholder={t.vouchers.recipientNamePlaceholder}
-              className="w-full max-sm:min-h-11 ps-10 pe-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500"
+              className="w-full max-sm:min-h-11 ps-10 pe-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base focus:outline-none focus:border-sky-500"
             />
           </div>
         </div>
@@ -137,7 +137,7 @@ export function VoucherDeliverySection({
                 onChange={(e) => onRecipientEmailChange(e.target.value)}
                 onBlur={onRecipientEmailBlur}
                 placeholder={t.vouchers.recipientEmailPlaceholder}
-                className={`w-full max-sm:min-h-11 ps-10 pe-4 rtl:pe-10 py-2.5 rounded-xl bg-slate-950 border text-white text-base sm:text-sm focus:outline-none text-start ${
+                className={`w-full max-sm:min-h-11 ps-10 pe-4 rtl:pe-10 py-2.5 rounded-xl bg-slate-950 border text-white text-base focus:outline-none text-start ${
                   recipientEmailError
                     ? 'border-red-500/70 focus:border-red-400'
                     : 'border-slate-800 focus:border-sky-500'

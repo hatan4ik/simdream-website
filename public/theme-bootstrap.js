@@ -7,14 +7,23 @@ try {
   var tone = localStorage.getItem('simdream_cockpit_tone');
   var root = document.documentElement;
   var isCockpit = theme === 'cockpit';
+  var resolvedTone = tone === 'cobalt' || tone === 'squadron' ? tone : 'classic';
+  var themeColor = isCockpit
+    ? resolvedTone === 'cobalt'
+      ? '#0C1A33'
+      : resolvedTone === 'squadron'
+        ? '#102547'
+        : '#070b14'
+    : theme === 'studio'
+      ? '#ffffff'
+      : '#f8fafc';
   root.setAttribute('data-ui', isCockpit ? 'cockpit' : 'brand');
   var colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
   if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', isCockpit ? 'dark' : 'light');
+  var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeColorMeta) themeColorMeta.setAttribute('content', themeColor);
   if (theme === 'studio') root.setAttribute('data-look', 'studio');
   if (isCockpit) {
-    root.setAttribute(
-      'data-cockpit-tone',
-      tone === 'cobalt' || tone === 'squadron' ? tone : 'classic'
-    );
+    root.setAttribute('data-cockpit-tone', resolvedTone);
   }
 } catch (e) {}

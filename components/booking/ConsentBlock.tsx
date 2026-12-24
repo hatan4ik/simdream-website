@@ -52,7 +52,7 @@ function ConsentRulesLabel({
             target="_blank"
             rel="noopener noreferrer"
             data-consent-link={part.key}
-            className="font-semibold text-sky-400 underline underline-offset-2 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"
+            className="inline-block py-1 font-semibold text-sky-400 underline underline-offset-2 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"
           >
             {part.text}
             <span className="sr-only"> ({newTabHint})</span>

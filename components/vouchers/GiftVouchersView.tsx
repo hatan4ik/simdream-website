@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Gift, ShieldCheck, CreditCard } from 'lucide-react';
+import { ArrowDown, Gift, ShieldCheck, CreditCard } from 'lucide-react';
 import type { SimulatorPackage } from '@/types';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
@@ -14,7 +14,7 @@ import { VoucherValueStep } from '@/components/vouchers/VoucherValueStep';
 import { VoucherLivePreview } from '@/components/vouchers/VoucherLivePreview';
 import { VoucherReturnBanner } from '@/components/vouchers/VoucherReturnBanner';
 import { useVoucherCheckout } from '@/components/vouchers/use-voucher-checkout';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { giftCertificateAmount } from '@/lib/catalog/gift-voucher-packages';
@@ -86,7 +86,17 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
             {t.vouchers.giftTeaserDesc}
           </p>
-          <div className="mt-5 flex justify-center">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="#gift-details"
+              data-testid="gift-hero-jump-cta"
+              data-ui-control="button"
+              data-button-variant="primary"
+              className={buttonClassName('primary', 'md')}
+            >
+              <span>{detailsTitle}</span>
+              <ArrowDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
             <button
               type="button"
               data-voucher-balance-jump
@@ -148,10 +158,35 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
               personalMessage={personalMessage}
             />
 
+            {/* Mobile & tablet sticky summary bar keeps selected gift + jump CTA reachable while browsing */}
+            <div
+              data-testid="gift-sticky-bar"
+              className="lg:hidden sticky bottom-safe-area-3 z-30 flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-white">
+                  {activeTierObj?.label ?? t.vouchers.giftTeaserBadge}
+                </p>
+                <bdi dir="ltr" className="text-sm font-mono font-bold tabular-nums text-sky-400">
+                  {checkoutAmount}
+                </bdi>
+              </div>
+              <a
+                href="#gift-details"
+                data-ui-control="button"
+                data-button-variant="primary"
+                className={buttonClassName('primary', 'sm', 'shrink-0')}
+              >
+                <span>{detailsTitle}</span>
+                <ArrowDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
+
             {/* Step 2: Personalize Details (Gift Cards carry their own title and subtitle) */}
             <div
+              id="gift-details"
               data-voucher-section="details"
-              className={`${formBlockSpan} bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5`}
+              className={`${formBlockSpan} scroll-mt-28 bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5`}
             >
               <div className="flex items-center gap-3 mb-2">
                 <div data-voucher-step-badge className="w-8 h-8 shrink-0 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 font-bold text-sm">
@@ -234,7 +269,7 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
                   maxLength={200}
                   value={personalMessage}
                   onChange={(e) => setPersonalMessage(e.target.value)}
-                  className="w-full max-sm:min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500"
+                  className="w-full max-sm:min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base focus:outline-none focus:border-sky-500"
                 />
               </div>
             </div>
