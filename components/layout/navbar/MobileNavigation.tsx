@@ -75,7 +75,7 @@ export function MobileNavigation({ links, aboutLinks, pathname, menu }: MobileNa
           </div>
         )}
       </div>
-      <div className="space-y-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
         {links.map((link) => {
           const isActive = isNavPathActive(pathname, link.href);
           return (
@@ -84,7 +84,7 @@ export function MobileNavigation({ links, aboutLinks, pathname, menu }: MobileNa
               href={localHref(link.href)}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => menu.close()}
-              className={`block min-h-12 px-3 py-3 rounded-xl text-base font-medium ${
+              className={`flex items-center min-h-12 px-3 py-3 rounded-xl text-base font-medium ${
                 isActive ? 'text-sky-400 bg-sky-500/10' : 'text-slate-300 hover:bg-slate-900'
               }`}
             >

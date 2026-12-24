@@ -9,10 +9,10 @@ import Image from 'next/image';
 export function BrandLogo({ className = 'h-8 w-auto' }: { className?: string }) {
   return (
     <Image
-      src="/brand/simdream-logo.png"
+      src="/brand/simdream-logo.webp"
       alt="SIM DREAM"
-      width={1024}
-      height={139}
+      width={540}
+      height={74}
       className={className}
     />
   );

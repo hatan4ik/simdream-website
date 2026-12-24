@@ -216,8 +216,8 @@ export function VoucherRedeem({
               dir="ltr"
               className={
                 compact
-                  ? 'max-lg:scroll-mb-24 flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-base sm:text-sm text-white text-left rtl:text-right uppercase font-mono focus:outline-none focus:border-sky-500'
-                  : 'flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-base sm:text-sm text-white text-left rtl:text-right uppercase font-mono focus:outline-none focus:border-sky-500'
+                  ? 'max-lg:scroll-mb-24 flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-base text-white text-left rtl:text-right uppercase font-mono focus:outline-none focus:border-sky-500'
+                  : 'flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-base text-white text-left rtl:text-right uppercase font-mono focus:outline-none focus:border-sky-500'
               }
             />
             <Button
