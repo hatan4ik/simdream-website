@@ -71,6 +71,11 @@ export const GROUND_SCHOOL_DURATION_WEEKS = GROUND_SCHOOL_COURSES.ppl.durationWe
 export const GROUND_SCHOOL_ACADEMIC_HOURS = GROUND_SCHOOL_COURSES.ppl.academicHours;
 
 export const GROUND_SCHOOL_INSTRUCTOR = {
-  name: 'Edan A. Eisenberg',
+  name: 'Idan Eisenberg',
   credentials: 'CFI / CFII / MEI',
+  fullCredentials: 'FAA CPL / IR / CFI / CFII / MEI · HS-125',
+  firstTimePassRatePercent: 86,
+  photoSrc: '/media/ground-school/idan-eisenberg.webp',
+  photoWidth: 1200,
+  photoHeight: 900,
 } as const;

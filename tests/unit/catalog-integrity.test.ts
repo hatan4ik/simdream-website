@@ -253,8 +253,11 @@ describe('Ground School public registry', () => {
     expect(Number.isInteger(GROUND_SCHOOL_TUITION_ILS)).toBe(true);
     expect(GROUND_SCHOOL_DURATION_WEEKS).toBe(8);
     expect(GROUND_SCHOOL_ACADEMIC_HOURS).toBe(60);
-    expect(GROUND_SCHOOL_INSTRUCTOR.name).toBe('Edan A. Eisenberg');
+    expect(GROUND_SCHOOL_INSTRUCTOR.name).toBe('Idan Eisenberg');
     expect(GROUND_SCHOOL_INSTRUCTOR.credentials).toBe('CFI / CFII / MEI');
+    expect(GROUND_SCHOOL_INSTRUCTOR.fullCredentials).toBe('FAA CPL / IR / CFI / CFII / MEI · HS-125');
+    expect(GROUND_SCHOOL_INSTRUCTOR.firstTimePassRatePercent).toBe(86);
+    expect(GROUND_SCHOOL_INSTRUCTOR.photoSrc).toBe('/media/ground-school/idan-eisenberg.webp');
 
     expect(GROUND_SCHOOL_LESSONS).toHaveLength(16);
     expect(GROUND_SCHOOL_LESSONS.map((lesson) => lesson.code)).toEqual(

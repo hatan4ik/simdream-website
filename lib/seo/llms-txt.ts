@@ -256,7 +256,7 @@ export function buildLlmsTxt(): string {
     '',
     '## FAA Ground School (PPL, IFR & CPL)',
     `- **Program Overview** (${siteUrl(base, '/ground-school')}): Live FAA theory and written/oral Knowledge Test preparation taught in Tel Aviv classroom, live online, or hybrid formats without relocating abroad.`,
-    `- **Lead Instructor**: ${GROUND_SCHOOL_INSTRUCTOR.name} (${GROUND_SCHOOL_INSTRUCTOR.credentials}).`,
+    `- **Lead Instructor**: ${GROUND_SCHOOL_INSTRUCTOR.name} (${GROUND_SCHOOL_INSTRUCTOR.fullCredentials}) — former Part 141 ground instructor at Aviator College (Ft. Pierce, FL) & Part 61 flight instructor at Royal Flight Academy (Vero Beach, FL) with an ${GROUND_SCHOOL_INSTRUCTOR.firstTimePassRatePercent}% first-time checkride pass rate; Part 135 Hawker 800XPi medevac First Officer; BSc Mechanical Engineering (Tel Aviv University), MBA Technology Management (Technion), NASA Langley Young Researchers Program; Chief Marketing Manager at Gadfin Ltd.`,
     ...GROUND_SCHOOL_COURSE_IDS.map(groundSchoolLine),
     groundSchoolOralPrepLine(),
     '- **Disclosure**: Ground School is independent educational coaching and knowledge-test preparation. It is not an FAA- or EASA-approved flight school, does not issue a pilot certificate, rating, official training credit, or examination result, and does not guarantee passing an external written or oral test.',
