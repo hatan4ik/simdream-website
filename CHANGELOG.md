@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.106.4](https://github.com/hatan4ik/simdream-website/compare/v1.106.3...v1.106.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ui:** full wave PR B a11y, RTL, mobile polish, DashboardView backoff & test consolidation ([#874](https://github.com/hatan4ik/simdream-website/issues/874)) ([89533ed](https://github.com/hatan4ik/simdream-website/commit/89533edf5dd5a08cad8715ff59cd02707a3a63ae))
+
 ## [1.106.3](https://github.com/hatan4ik/simdream-website/compare/v1.106.2...v1.106.3) (2026-12-23)
 
 
