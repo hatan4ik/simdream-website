@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.108.2](https://github.com/hatan4ik/simdream-website/compare/v1.108.1...v1.108.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **wix:** R2 PR A coupon limitPerCustomer 2nd cancel, agorot precision, tag bounds & P1 tests ([#885](https://github.com/hatan4ik/simdream-website/issues/885)) ([abec374](https://github.com/hatan4ik/simdream-website/commit/abec3740e8411ae12aaae7028828f653f45a1791))
+
 ## [1.108.1](https://github.com/hatan4ik/simdream-website/compare/v1.108.0...v1.108.1) (2026-12-24)
 
 
