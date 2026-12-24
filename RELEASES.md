@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.108.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.1) — 2026-12-24
+
+#### Bug Fixes
+
+- **i18n:** restore simdream.co.il/ru homepage Hero H1 on /ru (#883) (d3abfe1)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.1).
+
 ### [v1.108.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.0) — 2026-12-24
 
 #### Features

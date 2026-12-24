@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.108.1](https://github.com/hatan4ik/simdream-website/compare/v1.108.0...v1.108.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **i18n:** restore simdream.co.il/ru homepage Hero H1 on /ru ([#883](https://github.com/hatan4ik/simdream-website/issues/883)) ([d3abfe1](https://github.com/hatan4ik/simdream-website/commit/d3abfe17aafa270fddeb64b76a65b8ab6a4a3df6))
+
 ## [1.108.0](https://github.com/hatan4ik/simdream-website/compare/v1.107.0...v1.108.0) (2026-12-24)
 
 
