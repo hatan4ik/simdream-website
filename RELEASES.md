@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.108.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.3) — 2026-12-24
+
+#### Bug Fixes
+
+- **ui:** R2 PR B daylight overrides, RTL bdi units, shared crew formatter, corpus sync & tests (#886) (5bbf750)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.3).
+
 ### [v1.108.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.2) — 2026-12-24
 
 #### Bug Fixes
