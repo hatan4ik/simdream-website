@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.108.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.0) — 2026-12-24
+
+#### Features
+
+- **fear-of-flying:** add verified customer review screenshots and 7-locale testimonials (#881) (a3ccb86)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.0).
+
 ### [v1.107.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.107.0) — 2026-12-24
 
 #### Features

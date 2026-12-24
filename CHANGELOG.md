@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.108.0](https://github.com/hatan4ik/simdream-website/compare/v1.107.0...v1.108.0) (2026-12-24)
+
+
+### Features
+
+* **fear-of-flying:** add verified customer review screenshots and 7-locale testimonials ([#881](https://github.com/hatan4ik/simdream-website/issues/881)) ([a3ccb86](https://github.com/hatan4ik/simdream-website/commit/a3ccb8643b0d87708961226561ddf5c78ffbd2b0))
+
 ## [1.107.0](https://github.com/hatan4ik/simdream-website/compare/v1.106.5...v1.107.0) (2026-12-24)
 
 
