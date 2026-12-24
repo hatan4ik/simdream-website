@@ -588,14 +588,72 @@ describe('lib/wix/loyalty-settlement', () => {
     expect(zeroParsed).toMatchObject({ orderId: 'ord-zero-plan-1', contactId: 'contact-plan-u', memberId: 'member-plan-u', orderTotalIls: 0 });
     expect(compedParsed?.lineItems[0]?.priceIls).toBe(0);
     vi.stubEnv('WIX_CLIENT_ID', '');
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch2 = stubNoopFetch();
     expect(await settlePaidOrderLoyalty(zeroParsed!, { now: NOW })).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
     expect(await settlePaidOrderLoyalty(compedParsed!, { now: NOW })).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+    expect(noopFetch2).not.toHaveBeenCalled();
 
     stubManagedWixEnv();
     const PLAN_BK = '88888888-aaaa-4bbb-8ccc-dddddddddddd';
     createWixMockRouter({ extendedBookings: [bk({ id: PLAN_BK, paymentState: 'PAID_WITH_PLAN' })] });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-pwp-1', lineItems: [{ serviceId: PLAN_BK, quantity: 1, priceIls: 690 }] }), { now: NOW })).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+    createWixMockRouter({ extendedBookings: [bk({ id: PLAN_BK, planOrderId: 'plan-ord-active', paidAmount: '690' })] });
+    expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-pwp-planid', lineItems: [{ serviceId: PLAN_BK, quantity: 1, priceIls: 690 }] }), { now: NOW })).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+
+    // Multi-line remainingOrderCapIls caps combined flight+plan earn to orderTotalIls
+    const rCap = await runSettle(
+      { existingAccount: { id: 'acc-cap', balance: 0 } },
+      {
+        orderId: 'ord-multi-cap',
+        orderTotalIls: 800,
+        lineItems: [
+          { serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 690 },
+          { serviceId: ULTIMATE_90_SERVICE_ID, packageId: 'pkg-ultimate-90', quantity: 1, priceIls: 890 },
+        ],
+      }
+    );
+    expect(rCap.res).toEqual({ action: 'earned', earnedIls: 800, newBalanceIls: 800, accountId: 'acc-cap' });
+
+    // hasBlanketRestore skips restoring individual holds when a blanket [restore:<orderId>] exists
+    const blanketTok = await mkLoyaltyClaim({ holdId: 'hold-under-blanket', discountIls: 150, now: NOW });
+    const rBlanket = await runReverse(
+      {
+        existingAccount: { id: 'acc-blanket', balance: 100, revision: 2 },
+        transactions: [
+          { id: 'tx-blanket', transactionType: 'ADJUST', amount: 1500, description: 'Crew Club order reversal restore [restore:ord-blanket-1]', createdDate: '2026-11-12T10:00:00Z' },
+        ],
+      },
+      { orderId: 'ord-blanket-1', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 540, claimToken: blanketTok }] }
+    );
+    expect(rBlanket.res).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 100 });
+    expect(rBlanket.wix.callsFor('/adjust-points')).toHaveLength(0);
+
+    // earnedTx revocation is capped at currentBalance (and skipped when balance is 0)
+    const rRevZeroBal = await runReverse(
+      {
+        existingAccount: { id: 'acc-zero-bal', balance: 0, revision: 2 },
+        transactions: [
+          { id: 'tx-e-zero', transactionType: 'EARN', amount: 690, description: 'Crew Club flight earn (pkg-captain-60) [order:ord-rev-zero]', createdDate: '2026-11-10T10:00:00Z' },
+        ],
+      },
+      { eventType: 'order_refunded', orderId: 'ord-rev-zero' }
+    );
+    expect(rRevZeroBal.res).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 0 });
+    expect(rRevZeroBal.wix.callsFor('/adjust-points')).toHaveLength(0);
+
+    const rRevPartialBal = await runReverse(
+      {
+        existingAccount: { id: 'acc-part-bal', balance: 250, revision: 3 },
+        transactions: [
+          { id: 'tx-e-part', transactionType: 'EARN', amount: 690, description: 'Crew Club flight earn (pkg-captain-60) [order:ord-rev-part]', createdDate: '2026-11-10T10:00:00Z' },
+        ],
+      },
+      { eventType: 'order_refunded', orderId: 'ord-rev-part' }
+    );
+    expect(rRevPartialBal.res).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 250, newBalanceIls: 0 });
+    expect(rRevPartialBal.wix.bodiesFor('/adjust-points')).toEqual([
+      { amount: -250, description: 'Crew Club order reversal revoke [revoke:ord-rev-part]', revision: 3 },
+    ]);
 
     const rMid = await runSettle({ existingAccount: { id: 'acc-mid', balance: 0 }, planOrders: [{ status: 'ACTIVE', buyer: { memberId: 'member-5pack-77' }, planName: 'Flight Foundations 5x60', planPrice: 2750 }] }, { orderId: 'ord-mid-1', contactId: 'contact-mid', memberId: 'member-5pack-77', orderTotalIls: 690 });
     expect(rMid.res).toMatchObject({ action: 'earned', earnedIls: 1035 });
@@ -801,8 +859,7 @@ describe('wix-referral-program, WhatsApp phone normalization & Wingman friend co
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('network')));
     expect(await getOrCreateWixReferringCustomer('c-1')).toBeNull();
 
-    const noop = vi.fn();
-    vi.stubGlobal('fetch', noop);
+    const noop = stubNoopFetch();
     expect(await lookupWixReferringCustomerByCode('CREW-REF-legacy')).toBeNull();
     expect(await registerWixReferredFriend('', 'zu9EAVVQPYDi')).toBe(false);
     expect(await registerWixReferredFriend('mem-1', 'bad-code')).toBe(false);

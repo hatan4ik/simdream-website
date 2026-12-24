@@ -11,13 +11,15 @@ import { SubscriptionUsageFields } from '@/components/refund/SubscriptionUsageFi
 import { EMPTY_VALUES } from '@/components/refund/refund-form-types';
 import type { RefundForm } from '@/components/refund/use-refund-form';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS } from '@/lib/legal/policy-constants';
 import { REFUND_COPY } from '@/lib/refund/copy';
 import { evaluateRefundEligibility } from '@/lib/refund/eligibility';
 import { addMonthsToYmd, isIsraelNonRestDay, isIsraelStatutoryHoliday, subtractIsraelNonRestDays } from '@/lib/refund/israel-non-rest-days';
 import { computeCancellationFee, computeSubscriptionRefund, REFUND_POLICY, type RefundEligibilityInput } from '@/lib/refund/policy';
 import { describeEvaluation, formatInstantInIsrael, formatSessionDate } from '@/lib/refund/presenter';
 import { formatIls } from '@/lib/utils';
-import { RefundInProgressError, resetRefundRequestsForTests, submitRefundRequest } from '@/lib/refund/service';
+import { RefundInProgressError, resetRefundRequestsForTests, submitRefundRequest, type StoredRefundRequest } from '@/lib/refund/service';
+import { customerReceiptHtml, customerReceiptSubject, staffNoticeHtml } from '@/lib/refund/staff-notice';
 import {
   checkEmail, checkName, checkOrderDate, checkOrderReference, checkPaidIls, checkPhone,
   checkSessionDate, checkSessionTime, checkUsedSessionsCount, hasSessionFields,
@@ -605,5 +607,70 @@ describe('Wix order lookup adapter, SSR ReviewStep & 7-locale copy hygiene', () 
         expect((text.match(PLACEHOLDER) ?? []).sort(), `${lang}.${key}`).toEqual((heMap.get(key)?.match(PLACEHOLDER) ?? []).sort());
       }
     }
+  });
+
+  it('locks subscription refund used-session rates to SIMULATOR_PACKAGES', () => {
+    const priceOf = (id: string) => SIMULATOR_PACKAGES.find((p) => p.id === id)?.priceIls;
+    expect(SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS).toEqual({
+      30: priceOf('pkg-discovery-30'),
+      60: priceOf('pkg-captain-60'),
+      90: priceOf('pkg-ultimate-90'),
+    });
+    expect(REFUND_POLICY.subscription.proFullSessionPriceIls).toEqual({
+      60: priceOf('pkg-pro-60'),
+      90: priceOf('pkg-pro-90'),
+    });
+  });
+
+  it('covers staff-notice formatting: unknown-language fallback, omitted session date/time, empty clauses, and HTML escaping', () => {
+    const baseEval = evaluateRefundEligibility({
+      productKind: 'flight',
+      reason: 'change_of_plans',
+      orderDate: '2026-12-01',
+      sessionDateTime: '2026-12-17T10:00',
+      requestedAt: at('2026-12-07'),
+    });
+    const req: StoredRefundRequest = {
+      id: 'req-1',
+      reference: 'RF-ESC123',
+      clientRequestId: '11111111-1111-4111-8111-111111111111',
+      productKind: 'flight',
+      purchaseChannel: 'distance',
+      extendedConsumerRight: false,
+      reason: 'change_of_plans',
+      orderReference: '#<script>alert(1)</script>',
+      orderDate: '2026-12-01',
+      paidIls: 690,
+      contactName: '<b>Pilot</b>',
+      email: 'pilot@example.com',
+      phone: '+972-50-000-0000',
+      sessionDate: null,
+      sessionTime: null,
+      subscriptionUsage: null,
+      verification: 'unverified',
+      message: 'Line 1 <img src=x onerror=alert(1)>\nLine 2',
+      language: 'xx' as StoredRefundRequest['language'],
+      priority: 'normal',
+      evaluation: { ...baseEval, clauses: [] },
+      status: 'new',
+      submittedAt: '2026-12-07T10:00:00.000Z',
+    };
+
+    expect(customerReceiptSubject(req)).toBe('SimDream — Cancellation / Reschedule Request Received (RF-ESC123)');
+
+    const receiptHtml = customerReceiptHtml(req);
+    expect(receiptHtml).toContain('dir="ltr"');
+    expect(receiptHtml).not.toContain('Session / מועד טיסה');
+    expect(receiptHtml).not.toContain('<script>');
+    expect(receiptHtml).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+
+    const staffHtml = staffNoticeHtml(req);
+    expect(staffHtml).toContain('rules none;');
+    expect(staffHtml).toContain('not given');
+    expect(staffHtml).not.toContain('<script>');
+    expect(staffHtml).not.toContain('<b>Pilot</b>');
+    expect(staffHtml).not.toContain('<img ');
+    expect(staffHtml).toContain('&lt;b&gt;Pilot&lt;/b&gt;');
+    expect(staffHtml).toContain('&lt;img src=x onerror=alert(1)&gt;<br>Line 2');
   });
 });

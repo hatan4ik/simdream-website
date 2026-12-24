@@ -156,6 +156,7 @@ interface RecentRefundEntry {
   receipt?: RefundReceipt;
 }
 
+// shortcut: SendGrid has no idempotency key, so per-isolate dedupe is best-effort across concurrent isolates.
 const recentByDedupeKey = createTtlCache<string, RecentRefundEntry>({
   maxEntries: MAX_RECENT_IDS,
   ttlMs: DEDUPE_TTL_MS,

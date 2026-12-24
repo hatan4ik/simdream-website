@@ -105,6 +105,15 @@ describe('restoreUsedWixCouponByCode', () => {
     ]);
 
     patches.length = 0;
+    currentCoupons = [
+      { id: 'cpn-2nd', numberOfUsages: 2, specification: { code: 'SDGC-60-REPEAT', active: true, usageLimit: 2, limitPerCustomer: 2 } },
+    ];
+    expect(await restoreUsedWixCouponByCode('SDGC-60-REPEAT')).toBe('restored');
+    expect(patches).toEqual([
+      { fieldMask: { paths: ['active', 'usageLimit', 'limitPerCustomer'] }, specification: { active: true, usageLimit: 3, limitPerCustomer: 3 } },
+    ]);
+
+    patches.length = 0;
     currentCoupons = [];
     expect(await restoreUsedWixCouponByCode('CREW-100')).toBe('not-found');
     expect(await restoreUsedWixCouponByCode('   ')).toBe('not-found');
@@ -262,6 +271,42 @@ describe('multi-gift-card Contact stamp & coupon restoration on canceled flight'
     expect(String(wix.cmsStore.find((r) => r.id === 'lv_live')?.data.notes)).toContain('restoredForOrder:ord-flight-2');
     expect(wix.cmsStore.find((r) => r.id === 'wm_live')?.data.status).toBe('ISSUED');
     expect(String(wix.cmsStore.find((r) => r.id === 'wm_live')?.data.notes)).toContain('restoredForOrder:ord-flight-2');
+  });
+
+  it('uses delimiter boundaries for restoredForOrder/redeemedOrder note checks so order 100 never matches 1001', async () => {
+    const patchPaths: string[] = [];
+    const wix = createWixMockRouter({
+      oauthToken: 'tok',
+      contactExtendedFields: [],
+      inMemoryCms: [
+        { id: 'promo_100', data: { code: 'PROMO100', instrumentKind: 'PROMO_COUPON', status: 'REDEEMED', orderId: '100', notes: 'restoredForOrder:1001' } },
+        { id: 'gc_1001', data: { code: 'SDGC-60-SHORT100', instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED', orderId: 'ord-buy-short', notes: 'couponId:c-short;redeemedOrder:1001' } },
+        { id: 'gc_exact', data: { code: 'SDGC-60-EXACT100', instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED', orderId: 'ord-buy-exact', notes: 'couponId:c-exact;redeemedOrder:100;restoredForOrder:1001' } },
+      ],
+      fallback: (ctx) => {
+        if (ctx.pathname.endsWith('/stores/v2/coupons/query')) {
+          const body = ctx.body as { query?: { filter?: string } };
+          const code = (JSON.parse(body.query?.filter ?? '{}') as { 'specification.code'?: { $eq?: string } })['specification.code']?.$eq;
+          const id = code === 'PROMO100' ? 'c-p100' : code === 'SDGC-60-SHORT100' ? 'c-short' : 'c-exact';
+          return jsonResponse({ coupons: [{ id, numberOfUsages: 1, specification: { code, active: true, usageLimit: 1 } }] });
+        }
+        if (ctx.method === 'PATCH' && ctx.pathname.includes('/stores/v2/coupons/')) {
+          patchPaths.push(ctx.pathname);
+          return jsonResponse({});
+        }
+        return jsonResponse({ error: 'unexpected' }, 404);
+      },
+    });
+
+    await recordOrderReversedTraceability(
+      makeOrderEvent({ eventType: 'order_canceled', orderId: '100', appliedCouponCodes: ['PROMO100', 'SDGC-60-SHORT100', 'SDGC-60-EXACT100'] }),
+      NOW
+    );
+
+    expect(patchPaths).toEqual(['/stores/v2/coupons/c-p100', '/stores/v2/coupons/c-exact']);
+    expect(wix.cmsStore.find((r) => r.id === 'promo_100')?.data.status).toBe('REVERSED');
+    expect(wix.cmsStore.find((r) => r.id === 'gc_1001')?.data.status).toBe('REDEEMED');
+    expect(wix.cmsStore.find((r) => r.id === 'gc_exact')?.data.status).toBe('ISSUED');
   });
 
   it('returns HTTP 503 on transient coupon restore failure in strict webhook mode while keeping REDEEMED for retry and non-throwing by default', async () => {

@@ -24,6 +24,7 @@ import {
   makeLoyaltyAccount,
   MANAGED_WIX_TEST_ENV,
   signCliOrderWebhook,
+  stubNoopFetch,
   type WixMockRouterConfig,
 } from '../unit/_support/wix-mock-harness';
 
@@ -536,8 +537,7 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
     const reverseJwt = await signWh({ eventType: 'ORDER_REFUNDED', entity: { id: 'ord-rev-int-1', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID, options: { customFields: [{ id: CLAIM_FIELD_ID, value: revTok }] } }, quantity: 1, price: 590 }] } });
     expect(await callRaw(postRev, '/api/wix/loyalty/webhooks/order-reversed', reverseJwt)).toMatchObject({ status: 200, body: { action: 'reversed', restoredIls: 1000, revokedIls: 60, newBalanceIls: 1140 } });
 
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    const noopFetch = stubNoopFetch();
     expect((await callRaw(postPaid, '/api/wix/loyalty/webhooks/order-paid', await signWh({ eventType: 'ORDER_CANCELED', entity: { id: 'ord-wrong-1', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] } }))).body).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
     expect((await callRaw(postRev, '/api/wix/loyalty/webhooks/order-reversed', await signWh({ eventType: 'ORDER_PAID', entity: { id: 'ord-wrong-2', buyerInfo: { contactId: 'contact-wh-1' } } }))).body).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
     expect(noopFetch).not.toHaveBeenCalled();
