@@ -18,6 +18,7 @@ import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
+import { formatCrewNumber } from './format-crew-date';
 
 export function resolveReferralClaim409Message(
   code: unknown,
@@ -183,6 +184,7 @@ function WingmanFriendClaimCardContent({
 
       {claimed ? (
         <div
+          role="status"
           className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3"
           data-wingman-claimed-code
         >
@@ -191,7 +193,7 @@ function WingmanFriendClaimCardContent({
             <p className="text-lg font-mono font-bold text-white">
               <bdi dir="ltr">{claimed.code}</bdi>{' '}
               <span className="text-xs font-normal text-slate-300">
-                (<bdi dir="ltr">₪{claimed.discountIls.toLocaleString('en-US')}</bdi>)
+                (<bdi dir="ltr">₪{formatCrewNumber(claimed.discountIls, language)}</bdi>)
               </span>
             </p>
             <p className="text-xs text-slate-300 leading-relaxed"><BidiText text={copy.successHint} /></p>

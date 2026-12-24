@@ -557,7 +557,7 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
   border-color: var(--sd-border);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.border-slate-700, .border-slate-700\/60, .border-slate-700\/80),
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .hover\:border-slate-700:hover {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.hover\:border-slate-700:hover, .hover\:border-slate-700\/80:hover, .group:hover .group-hover\:border-slate-700) {
   border-color: var(--sd-border-strong);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .ring-offset-slate-950,
@@ -565,7 +565,7 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
   --tw-ring-offset-color: var(--sd-ring-offset);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.text-slate-400, .text-slate-500, .text-slate-600),
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .placeholder\:text-slate-500::placeholder {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.placeholder\:text-slate-400::placeholder, .placeholder\:text-slate-500::placeholder) {
   color: var(--sd-ink-muted);
 }
 
@@ -1074,7 +1074,7 @@ html[data-look="studio"] :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :
 }
 
 /* ==========================================================================
-   BLOG INDEX GRID CARD (semantic classes keep 39-card SSR HTML compact)
+   BLOG INDEX GRID CARD (semantic classes keep 41-card SSR HTML compact)
    ========================================================================== */
 .sd-bc {
   border-radius: 1rem;

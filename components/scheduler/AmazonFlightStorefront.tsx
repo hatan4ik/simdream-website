@@ -153,7 +153,9 @@ export function AmazonFlightStorefront({
   };
 
   const scrollToBuyBox = () => {
-    buyBoxFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const prefersReducedMotion =
+      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    buyBoxFormRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
   };
 
   const {

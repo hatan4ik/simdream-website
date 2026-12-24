@@ -91,7 +91,7 @@ export function HomeHowItWorks({ initialLanguage, initialHomeReadoutsCopy }: Hom
                   {/* Calm Waypoint Node */}
                   <div className="flex items-center gap-3.5 relative z-10">
                     <div className="w-14 h-14 rounded-2xl bg-slate-900/90 border border-sky-500/30 group-hover:border-orange-500/70 flex items-center justify-center text-sky-400 group-hover:text-orange-400 transition-colors duration-200">
-                      <Icon className="w-7 h-7" />
+                      <Icon className="w-7 h-7" aria-hidden="true" />
                     </div>
                     <div className="flex flex-col items-start gap-0.5">
                       <span

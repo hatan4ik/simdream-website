@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Award, Cake, CheckCircle2, Compass, Crown, Shield } from 'lucide-react';
+import { ArrowRight, Award, Cake, CheckCircle2, Compass, Crown, Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import { POINTS_GUIDE_COPY_HE, type PointsGuideCopy } from '@/lib/loyalty/points-guide-he';
 import { BidiText } from '@/components/ui/BidiText';
+import { formatCrewNumber } from './format-crew-date';
 
 const RANK_ICONS: Record<CrewRankId, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>> = {
   cadet: Compass,
@@ -34,7 +35,8 @@ function formatMultiplier(multiplier: number): string {
  * birthday bonus, and perks in one authoritative home.
  */
 export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; guideCopy?: PointsGuideCopy }) {
-  const { language } = useLanguage();
+  const { language, isRTL } = useLanguage();
+  const arrowIcon = <ArrowRight className={`inline h-3 w-3 align-middle ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />;
   const guide = useNamespaceCopyForLanguage(
     'points-guide',
     language,
@@ -113,9 +115,8 @@ export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; 
                   <div className="space-y-0.5">
                     <dt className="text-slate-400">{guide.colFlightVoucher}</dt>
                     <dd className="font-mono font-semibold text-sky-400 tabular-nums">
-                      <bdi dir="ltr">
-                        {flightVoucher.pointsCost.toLocaleString('en-US')} {guide.ptsUnit} → ₪{flightVoucher.amountIls}
-                      </bdi>
+                      <bdi dir="ltr">{formatCrewNumber(flightVoucher.pointsCost, language)}</bdi> {guide.ptsUnit}{' '}
+                      {arrowIcon} <bdi dir="ltr">₪{flightVoucher.amountIls}</bdi>
                     </dd>
                   </div>
                   <div className="space-y-0.5">
@@ -128,9 +129,8 @@ export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; 
                       )}
                     </dt>
                     <dd className="font-mono font-bold text-orange-400 tabular-nums">
-                      <bdi dir="ltr">
-                        {planVoucher.pointsCost.toLocaleString('en-US')} {guide.ptsUnit} → ₪{planVoucher.amountIls}
-                      </bdi>
+                      <bdi dir="ltr">{formatCrewNumber(planVoucher.pointsCost, language)}</bdi> {guide.ptsUnit}{' '}
+                      {arrowIcon} <bdi dir="ltr">₪{planVoucher.amountIls}</bdi>
                     </dd>
                   </div>
                   <div className="space-y-0.5">
@@ -139,9 +139,7 @@ export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; 
                       <span>{guide.colBirthday}</span>
                     </dt>
                     <dd className="font-mono font-semibold text-emerald-400 tabular-nums">
-                      <bdi dir="ltr">
-                        +{birthdayPts.toLocaleString('en-US')} {guide.ptsUnit}
-                      </bdi>
+                      <bdi dir="ltr">+{formatCrewNumber(birthdayPts, language)}</bdi> {guide.ptsUnit}
                     </dd>
                   </div>
                 </dl>

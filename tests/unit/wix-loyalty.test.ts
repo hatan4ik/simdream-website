@@ -1054,14 +1054,14 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     vi.stubEnv('WIX_CLIENT_ID', '');
     expect(await checkGuestLoyaltyBenefits({ email: 'pilot@example.com' }, P2_NOW)).toEqual({ hasBenefits: false, benefitKinds: [] });
     stubManagedWixEnv();
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
+    stubNoopFetch().mockRejectedValue(new Error('network down'));
     expect(await checkGuestLoyaltyBenefits({ email: 'err@example.com' }, P2_NOW)).toEqual({ hasBenefits: false, benefitKinds: [] });
 
     // Client claim cache
     const BASE_IN = { packageId: 'pkg-captain-60', flightDate: '2026-11-15', startTime: '11:00', redeemIls: 150, pilotEmail: ' Captain@Example.com ', pilotPhone: ' 050-1234567 ' };
     await expect(requestWixLoyaltyPricingClaim({ ...BASE_IN, pilotEmail: 'not-an-email' }, 'tok', 'Fallback')).rejects.toBeInstanceOf(WixBirthdayClaimContactError);
     for (const bad of [jsonResponse({ error: 'conflict' }, 409), new Response('not json', { status: 200 }), jsonResponse('primitive', 200), jsonResponse({ applied: true, fieldId: CLAIM_FIELD_ID }, 200)]) {
-      vi.stubGlobal('fetch', vi.fn(async () => bad));
+      createWixMockRouter({ routes: [{ match: '/api/wix/loyalty/claim', handle: () => bad }] });
       await expect(requestWixLoyaltyPricingClaim(BASE_IN, 'tok', 'Fallback msg')).rejects.toThrow('Fallback msg');
     }
 
@@ -1084,8 +1084,7 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     expect(await requestWixLoyaltyPricingClaim({ ...BASE_IN, pilotPhone: '   ' }, 'tok', 'Fallback')).toBeNull();
 
     clearWixLoyaltyClaimCache();
-    const failFetch = vi.fn().mockResolvedValueOnce(jsonResponse({ error: '503' }, 503)).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(jsonResponse({ applied: false })).mockResolvedValueOnce(jsonResponse({ applied: true, fieldId: CLAIM_FIELD_ID, token: 'recovered', discountIls: 150 }));
-    vi.stubGlobal('fetch', failFetch);
+    stubNoopFetch().mockResolvedValueOnce(jsonResponse({ error: '503' }, 503)).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(jsonResponse({ applied: false })).mockResolvedValueOnce(jsonResponse({ applied: true, fieldId: CLAIM_FIELD_ID, token: 'recovered', discountIls: 150 }));
     await expect(requestWixLoyaltyPricingClaim(BASE_IN, 'tok', 'Fallback msg')).rejects.toThrow('Fallback msg');
     await expect(requestWixLoyaltyPricingClaim(BASE_IN, 'tok', 'Fallback msg')).rejects.toThrow('offline');
     await expect(requestWixLoyaltyPricingClaim(BASE_IN, 'tok', 'Fallback msg')).resolves.toBeNull();
@@ -1147,8 +1146,7 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
       });
     } finally { vi.useRealTimers(); }
 
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+    const fetchSpy = stubNoopFetch();
     const getAccountSpy = vi.fn();
     await withClaimRouteMocks({ memberId: 'mem-horizon', pricingMock: { issueWixLoyaltyPricingClaimToken: vi.fn() }, loyaltyMock: async () => ({ ...(await vi.importActual<typeof import('@/lib/wix/loyalty')>('@/lib/wix/loyalty')), getWixLoyaltyAccountByContactId: getAccountSpy }) }, async (POST) => {
       for (const flightDate of ['2020-01-01', '2099-01-01']) {

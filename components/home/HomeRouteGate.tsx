@@ -160,7 +160,7 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
           <div className="flex flex-1 flex-col gap-6 relative z-10">
             <div className="flex items-center justify-between">
               <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
-                <Icon className="w-7 h-7" />
+                <Icon className="w-7 h-7" aria-hidden="true" />
               </div>
               <span className={`text-xs font-medium border px-3 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
@@ -207,7 +207,7 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
 
           <div className="pt-6 mt-6 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-sky-400 group-hover:text-sky-300 relative z-10">
             <span className="font-mono">{item.cta}</span>
-            <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} />
+            <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </div>
         </Card>
       </Link>
@@ -230,7 +230,7 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
-                <Icon className="w-6 h-6" />
+                <Icon className="w-6 h-6" aria-hidden="true" />
               </div>
               <span className={`text-xs font-medium border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
@@ -248,7 +248,7 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
 
           <div className="pt-4 mt-4 border-t border-slate-800 flex items-center justify-between text-xs font-semibold text-sky-400 group-hover:text-sky-300">
             <span className="font-mono">{item.cta}</span>
-            <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} />
+            <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </div>
         </Card>
       </Link>

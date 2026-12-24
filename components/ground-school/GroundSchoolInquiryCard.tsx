@@ -142,7 +142,7 @@ export function GroundSchoolInquiryCard({ copy, courseId = 'ppl' }: GroundSchool
               maxLength={2_000}
               rows={4}
               placeholder={copy.formFocusPlaceholder}
-              className="w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white outline-none transition-colors placeholder:text-slate-500 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
+              className="w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white outline-none transition-colors placeholder:text-slate-500 focus:border-sky-400 focus-visible:ring-2 focus-visible:ring-sky-400/30"
             />
           </label>
 

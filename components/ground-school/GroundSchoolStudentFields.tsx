@@ -22,7 +22,7 @@ interface GroundSchoolStudentFieldsProps {
 }
 
 const INPUT_CLASS_NAME =
-  'min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30';
+  'min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus-visible:ring-2 focus-visible:ring-sky-400/30';
 
 export function GroundSchoolStudentFields({
   fieldId,
@@ -52,6 +52,7 @@ export function GroundSchoolStudentFields({
             id={`${fieldId}-email`}
             name="email"
             type="email"
+            inputMode="email"
             value={values.email}
             onChange={(event) => onChange('email', event.target.value)}
             autoComplete="email"

@@ -178,8 +178,8 @@ export function HomeHeroSpotlight({
               aria-hidden={!isActive}
               width={slide.width}
               height={slide.height}
-              loading={index === 0 ? 'eager' : 'lazy'}
-              fetchPriority={index === 0 ? 'high' : 'low'}
+              loading={index === initialIndex ? 'eager' : 'lazy'}
+              fetchPriority={index === initialIndex ? 'high' : 'low'}
               decoding="async"
               onError={() =>
                 setFailedImages((prev) => {

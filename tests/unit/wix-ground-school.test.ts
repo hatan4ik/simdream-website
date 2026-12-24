@@ -7,6 +7,7 @@ import { formatGroundSchoolIls, formatGroundSchoolTuition } from '@/components/g
 import { GroundSchoolInstructorSection } from '@/components/ground-school/GroundSchoolInstructorSection';
 import { GroundSchoolOralPrepSection } from '@/components/ground-school/GroundSchoolOralPrepSection';
 import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_ORAL_PREP, GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
+import { GROUND_SCHOOL_COPY } from '@/lib/ground-school/copy';
 import { GROUND_SCHOOL_COPY_AR } from '@/lib/ground-school/copy/ar';
 import { GROUND_SCHOOL_COPY_EN } from '@/lib/ground-school/copy/en';
 import { GROUND_SCHOOL_COPY_HE } from '@/lib/ground-school/copy/he';
@@ -30,6 +31,7 @@ import {
 } from '@/lib/wix/catalog';
 import { createGroundSchoolWixCheckout, submitGroundSchoolWixInquiry } from '@/lib/wix/ground-school';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
+import { ALL_LANGUAGES } from './_support/i18n-helpers';
 import { findEl, getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 import { createWixMockRouter, jsonResponse, stubManagedWixEnv } from './_support/wix-mock-harness';
 
@@ -639,11 +641,7 @@ describe('formatGroundSchoolTuition & GroundSchoolOralPrepSection', () => {
     }
   );
 
-  it.each([
-    ['en', GROUND_SCHOOL_COPY_EN],
-    ['he', GROUND_SCHOOL_COPY_HE],
-    ['ar', GROUND_SCHOOL_COPY_AR],
-  ] as const)(
+  it.each(ALL_LANGUAGES.map((language) => [language, GROUND_SCHOOL_COPY[language]] as const))(
     'renders GroundSchoolInstructorSection in %s with photo, credentials, 4 highlights, and 4 bio paragraphs',
     (language, copy) => {
       const html = renderToStaticMarkup(React.createElement(GroundSchoolInstructorSection, { copy }));

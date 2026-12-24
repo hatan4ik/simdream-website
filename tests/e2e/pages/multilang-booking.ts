@@ -53,6 +53,6 @@ export async function clickCalendarDateAndWait(page: Page, isoDate: string): Pro
 
 export function slotButtonByTime(page: Page, startTime: string): Locator {
   return page
-    .locator('[data-slots-state="ready"] button', { has: page.locator(`span[dir="ltr"]:text-is("${startTime}")`) })
+    .locator('[data-slots-state="ready"] button:not([data-booking-package-card])', { has: page.locator(`[dir="ltr"]:text-is("${startTime}")`) })
     .first();
 }

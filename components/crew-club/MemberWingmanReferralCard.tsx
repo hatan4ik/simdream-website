@@ -19,6 +19,7 @@ import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import { WingmanInviteComposer } from './WingmanInviteComposer';
+import { formatCrewNumber } from './format-crew-date';
 
 export interface WingmanReferralStatusSummary {
   unlocked: boolean;
@@ -225,7 +226,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
                 <BidiText text={copy.friendGetsLabel} />
               </p>
               <p className="text-base font-bold font-mono text-sky-400 tabular-nums">
-                <bdi dir="ltr">₪{status.friendDiscountIls.toLocaleString('en-US')}</bdi>
+                <bdi dir="ltr">₪{formatCrewNumber(status.friendDiscountIls, language)}</bdi>
               </p>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 space-y-0.5">
@@ -233,7 +234,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
                 <BidiText text={copy.youGetLabel} />
               </p>
               <p className="text-base font-bold font-mono text-emerald-400 tabular-nums">
-                <bdi dir="ltr">₪{status.referrerGiftCardIls.toLocaleString('en-US')}</bdi>
+                <bdi dir="ltr">₪{formatCrewNumber(status.referrerGiftCardIls, language)}</bdi>
               </p>
             </div>
           </div>
@@ -248,7 +249,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
                 <BidiText
                   text={copy.pendingLabel
                     .replace('{count}', String(status.pendingCount))
-                    .replace('{amount}', (status.pendingCount * status.referrerGiftCardIls).toLocaleString('en-US'))}
+                    .replace('{amount}', formatCrewNumber(status.pendingCount * status.referrerGiftCardIls, language))}
                 />
               </span>
             </div>

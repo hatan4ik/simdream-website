@@ -150,7 +150,9 @@ class StorefrontView extends BookingFormControls {
   }
 
   slot(startTime: string): Locator {
-    return this.page.getByRole('button', { name: new RegExp(`\\b${startTime}\\b.*(Fits up to|Up to|Booked)`) });
+    return this.page
+      .locator('[data-slots-state="ready"] button:not([data-booking-package-card])')
+      .filter({ has: this.page.locator(`[dir="ltr"]:text-is("${startTime}")`) });
   }
 
   departureSlotsLabel(isoDate: string): Locator {

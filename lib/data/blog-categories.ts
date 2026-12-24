@@ -2,7 +2,7 @@
  * Blog taxonomy and post types, shared by server and client components.
  *
  * This module deliberately carries no post content. `blog-posts.ts` imports the
- * 39-article corpus (`blog-posts.json`); any `'use client'` component that
+ * 41-article corpus (`blog-posts.json`); any `'use client'` component that
  * imported it would pull the whole corpus into the browser bundle and, through
  * the SSR layer, duplicate it inside the Wix Worker (which on 2026-11-09 pushed
  * the worker past Wix's upload limit, HTTP 413). Client components import from
