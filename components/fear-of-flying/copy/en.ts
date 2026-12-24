@@ -86,6 +86,44 @@ export const FEAR_COPY_EN: FearCopy = {
       desc: 'We talk through what you noticed, what changed, and practical pre-flight habits to carry onto your next commercial flight — backed by the memory of holding the controls yourself.',
     },
   ],
+  testimonials: {
+    eyebrow: 'VERIFIED GOOGLE REVIEWS',
+    title: 'What nervous flyers say after sitting in the cockpit',
+    subtitle:
+      'Real Google reviews from visitors who walked in with genuine flight anxiety and left with a calmer understanding of how the aircraft works.',
+    verifiedSource: 'Google Review',
+    fiveStarsLabel: '5 out of 5 stars',
+    viewScreenshot: 'View original review screenshot',
+    screenshotDialogNote: 'Original Hebrew Google Maps review screenshot from SimDream Tel Aviv.',
+    closeDialog: 'Close review screenshot',
+    allReviewsCta: 'Read all reviews on Google',
+    items: [
+      {
+        id: 'rafael-balaish',
+        author: 'Rafael Balaish',
+        quote:
+          'I arrived with a fear of flying, and I have to say that Dror and this experience helped me look at things completely differently. Truly outstanding!',
+        screenshotAlt:
+          'Original 5-star Google review screenshot by Rafael Balaish describing how Dror and the Fear of Flying session changed his perspective.',
+      },
+      {
+        id: 'limor-samai',
+        author: 'Limor Samai',
+        quote:
+          'It was an amazing experience. I arrived with strong fear and anxiety, and ended up enjoying it so much — it gave a real feeling of flying in different conditions. I recommend it to everyone.',
+        screenshotAlt:
+          'Original 5-star Google review screenshot by Limor Samai describing arriving with strong fear and anxiety and enjoying the realistic flight conditions.',
+      },
+      {
+        id: 'natan-schwartz',
+        author: 'Natan — Schwartz AC',
+        quote:
+          'It was incredible. We did the Fear of Flying session and it is truly special and helpful — and beyond that, a must-do experience alongside Yohanan the instructor, who explained every single detail of how things work: takeoff, landing, and more. Simply a must even for frequent flyers.',
+        screenshotAlt:
+          'Original 5-star Google review screenshot by Natan praising the Fear of Flying session and instructor Yohanan explaining takeoff and landing in detail.',
+      },
+    ],
+  },
   includedTitle: 'What is included',
   perSession: 'per session',
   minutes: '{count}-minute private session (15-minute conversation and 45 minutes in the cockpit)',

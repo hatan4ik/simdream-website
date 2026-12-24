@@ -26,6 +26,7 @@ import { siteUrl } from '@/lib/seo/site-routes';
 import { formatIls } from '@/lib/utils';
 import { CbtOptionsSection } from './CbtOptionsSection';
 import { ExposureLadderSection } from './ExposureLadderSection';
+import { FearTestimonialsSection } from './FearTestimonialsSection';
 import type { FearCopy } from './fear-copy';
 
 const FEAR_OF_FLYING_PACKAGE_ID = 'pkg-fear-of-flying-90';
@@ -163,6 +164,9 @@ export function FearOfFlyingView({
           })}
         </ol>
       </section>
+
+      {/* 3.5. VERIFIED CUSTOMER REVIEWS & SCREENSHOTS */}
+      <FearTestimonialsSection copy={copy.testimonials} />
 
       {/* 4. UPGRADED PACKAGE & INTERACTIVE CBT CO-LEAD BOOKING CARD */}
       {pkg && (

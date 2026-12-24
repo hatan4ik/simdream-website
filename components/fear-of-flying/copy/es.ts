@@ -86,6 +86,44 @@ export const FEAR_COPY_ES: FearCopy = {
       desc: 'Qué sentiste, qué sabes ahora y herramientas mentales prácticas para tu próximo vuelo real: te marchas con una confianza más serena y la experiencia real de llevar los mandos.',
     },
   ],
+  testimonials: {
+    eyebrow: 'RESEÑAS VERIFICADAS EN GOOGLE',
+    title: 'Qué cuentan quienes llegaron con miedo a volar',
+    subtitle:
+      'Reseñas reales en Google de personas que entraron a la cabina con auténtica ansiedad al vuelo y salieron viendo el avión con más calma.',
+    verifiedSource: 'Reseña de Google',
+    fiveStarsLabel: '5 de 5 estrellas',
+    viewScreenshot: 'Ver captura original',
+    screenshotDialogNote: 'Captura original de la reseña en Google Maps de SimDream Tel Aviv.',
+    closeDialog: 'Cerrar captura de la reseña',
+    allReviewsCta: 'Ver todas las reseñas en Google',
+    items: [
+      {
+        id: 'rafael-balaish',
+        author: 'Rafael Balaish',
+        quote:
+          'Llegué con miedo a volar y tengo que decir que Dror y esta experiencia me ayudaron a ver las cosas de otra manera. ¡Unos cracks!',
+        screenshotAlt:
+          'Captura original de la reseña de 5 estrellas en Google de Rafael Balaish sobre su sesión de miedo a volar con el instructor Dror en SimDream.',
+      },
+      {
+        id: 'limor-samai',
+        author: 'Limor Samai',
+        quote:
+          'Fue una experiencia increíble. Llegué con mucho miedo y ansiedad, y la disfruté muchísimo: transmitió una sensación real de vuelo en distintas condiciones. La recomiendo a todo el mundo.',
+        screenshotAlt:
+          'Captura original de la reseña de 5 estrellas en Google de Limor Samai tras llegar con fuerte ansiedad y disfrutar la sesión en SimDream.',
+      },
+      {
+        id: 'natan-schwartz',
+        author: 'Natan Schwartz',
+        quote:
+          'Fue impresionante. Hicimos la sesión de miedo a volar y es realmente especial y útil, pero más allá de eso es una experiencia imprescindible junto a Yohanan, el instructor que explicó cada detalle de cómo funciona todo: despegue, aterrizaje y más. Imprescindible incluso para quienes vuelan mucho.',
+        screenshotAlt:
+          'Captura original de la reseña de 5 estrellas en Google de Natan Schwartz elogiando la sesión de miedo a volar y las explicaciones de Yohanan.',
+      },
+    ],
+  },
   includedTitle: 'Qué incluye',
   perSession: 'por sesión',
   minutes: 'Sesión privada de {count} minutos (15 minutos de conversación y 45 minutos en cabina)',
