@@ -111,38 +111,53 @@ export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; 
                 </div>
 
                 {/* Unlocked tier rewards mini-grid (registry-driven, zero horizontal overflow) */}
-                <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs">
-                  <div className="space-y-0.5">
-                    <dt className="text-slate-400">{guide.colFlightVoucher}</dt>
-                    <dd className="font-mono font-semibold text-sky-400 tabular-nums">
-                      <bdi dir="ltr">{formatCrewNumber(flightVoucher.pointsCost, language)}</bdi> {guide.ptsUnit}{' '}
-                      {arrowIcon} <bdi dir="ltr">₪{flightVoucher.amountIls}</bdi>
-                    </dd>
-                  </div>
-                  <div className="space-y-0.5">
-                    <dt className="flex flex-wrap items-center gap-1.5 text-slate-400">
-                      <span>{guide.colPlanVoucher}</span>
-                      {isTopTier && (
-                        <Badge variant="orange" className="normal-case">
-                          <BidiText text={guide.bestValueBadge} />
-                        </Badge>
-                      )}
-                    </dt>
-                    <dd className="font-mono font-bold text-orange-400 tabular-nums">
-                      <bdi dir="ltr">{formatCrewNumber(planVoucher.pointsCost, language)}</bdi> {guide.ptsUnit}{' '}
-                      {arrowIcon} <bdi dir="ltr">₪{planVoucher.amountIls}</bdi>
-                    </dd>
-                  </div>
-                  <div className="space-y-0.5">
-                    <dt className="inline-flex items-center gap-1 text-slate-400">
-                      <Cake className="h-3.5 w-3.5 text-sky-400 shrink-0" aria-hidden="true" />
-                      <span>{guide.colBirthday}</span>
-                    </dt>
-                    <dd className="font-mono font-semibold text-emerald-400 tabular-nums">
-                      <bdi dir="ltr">+{formatCrewNumber(birthdayPts, language)}</bdi> {guide.ptsUnit}
-                    </dd>
-                  </div>
-                </dl>
+                <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-2.5">
+                  <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div className="space-y-0.5">
+                      <dt className="text-slate-400">{guide.colFlightVoucher}</dt>
+                      <dd className="font-mono font-semibold text-sky-400 tabular-nums whitespace-nowrap">
+                        <bdi dir="ltr">{formatCrewNumber(flightVoucher.pointsCost, language)}</bdi> {guide.ptsUnit}{' '}
+                        {arrowIcon} <bdi dir="ltr">₪{flightVoucher.amountIls}</bdi>
+                      </dd>
+                    </div>
+                    <div className="space-y-0.5">
+                      <dt className="flex flex-wrap items-center gap-1.5 text-slate-400">
+                        <span>{guide.colPlanVoucher}</span>
+                        {isTopTier && (
+                          <Badge variant="orange" className="normal-case">
+                            <BidiText text={guide.bestValueBadge} />
+                          </Badge>
+                        )}
+                      </dt>
+                      <dd className="font-mono font-bold text-orange-400 tabular-nums whitespace-nowrap">
+                        <bdi dir="ltr">{formatCrewNumber(planVoucher.pointsCost, language)}</bdi> {guide.ptsUnit}{' '}
+                        {arrowIcon} <bdi dir="ltr">₪{planVoucher.amountIls}</bdi>
+                      </dd>
+                    </div>
+                    <div className="space-y-0.5">
+                      <dt className="inline-flex items-center gap-1 text-slate-400">
+                        <Cake className="h-3.5 w-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+                        <span>{guide.colBirthday}</span>
+                      </dt>
+                      <dd className="font-mono font-semibold text-emerald-400 tabular-nums whitespace-nowrap">
+                        <bdi dir="ltr">+{formatCrewNumber(birthdayPts, language)}</bdi> {guide.ptsUnit}
+                      </dd>
+                    </div>
+                  </dl>
+                  {spec.minSpendIls24m > 0 && (
+                    <p
+                      data-crew-rank-voucher-unlock={rankCopy.id}
+                      className="border-t border-slate-800 pt-2 text-xs text-slate-400"
+                    >
+                      <BidiText
+                        text={guide.calculator.voucherUnlockNote.replace(
+                          '{pts}',
+                          formatCrewNumber(spec.minSpendIls24m, language)
+                        )}
+                      />
+                    </p>
+                  )}
+                </div>
 
                 <ul className="space-y-2.5">
                   {rankCopy.perks.map((perk) => (

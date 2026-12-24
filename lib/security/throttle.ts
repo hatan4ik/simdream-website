@@ -40,6 +40,7 @@ const SCOPE_LIMITS: Record<string, ScopeLimitSpec> = {
   'wix-loyalty-account-ip': { perAddress: 30, shared: 240, windowSeconds: TEN_MINUTES },
   'wix-loyalty-convert-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
   'wix-loyalty-claim-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
+  'wix-loyalty-claim-social-ip': { perAddress: 12, shared: 60, windowSeconds: TEN_MINUTES },
   'wix-loyalty-reconcile-ip': { perAddress: 15, shared: 120, windowSeconds: TEN_MINUTES },
   'wix-loyalty-referral-claim-ip': { perAddress: 10, shared: 40, windowSeconds: TEN_MINUTES },
   'wix-loyalty-referral-settle-ip': { perAddress: 15, shared: 120, windowSeconds: TEN_MINUTES },
@@ -67,6 +68,7 @@ export type ThrottleScope =
   | 'wix-loyalty-account-ip'
   | 'wix-loyalty-convert-ip'
   | 'wix-loyalty-claim-ip'
+  | 'wix-loyalty-claim-social-ip'
   | 'wix-loyalty-reconcile-ip'
   | 'wix-loyalty-referral-claim-ip'
   | 'wix-loyalty-referral-settle-ip'

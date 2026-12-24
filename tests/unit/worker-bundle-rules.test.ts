@@ -259,11 +259,12 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
       files: [
         'components/crew-club/MemberCrewClubPanel.tsx', 'components/crew-club/MemberVoucherConverter.tsx',
         'components/crew-club/WingmanFriendClaimCard.tsx', 'components/crew-club/MemberRankPerksBar.tsx',
+        'components/crew-club/MemberSocialFollowCard.tsx', 'components/crew-club/CrewClubEarnCalculator.tsx',
         'components/crew-club/MemberLedgerList.tsx', 'components/crew-club/MemberWingmanReferralCard.tsx',
         'components/booking/LoyaltyRedeemToggle.tsx', 'components/booking/GuestCrewClubPrompt.tsx',
         'components/booking/hooks/use-booking-loyalty.ts',
       ],
-      bannedValue: /^lib\/loyalty\/(member-copy|phase2-copy)(\/index)?\.ts$/,
+      bannedValue: /^lib\/loyalty\/(member-copy|phase2-copy|points-guide-copy)(\/index)?\.ts$/,
     },
     {
       label: 'Ground School checkout off gift-cards.ts',

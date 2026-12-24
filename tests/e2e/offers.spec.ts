@@ -113,4 +113,35 @@ test.describe('Offers & Benefits page', () => {
     await page.goto('/offers');
     await expect(page.locator('[data-offers-birthday-unavailable]')).toContainText(OFFERS_COPY.en.birthdayUnavailable);
   });
+
+  test('/crew-club#earn interactive calculator computes 2× (1,780 pts), excludes 45m (0 pts), locks tracks at 1×, and shows 3 bonus cards', async ({
+    page,
+  }) => {
+    await preferLanguage(page, 'en');
+    await page.goto('/crew-club#earn');
+    await waitUntilPageHydrated(page);
+
+    const calc = page.locator('[data-crew-earn-calculator]');
+    await expect(calc).toBeVisible();
+    await expect(calc.locator('[data-crew-calc-points]')).toContainText('690 pts');
+
+    await calc.locator('[data-crew-calc-option="ultimate90"]').click();
+    await expect(calc.locator('[data-crew-calc-points]')).toContainText('890 pts');
+
+    await calc.locator('[data-crew-calc-2x-toggle]').click();
+    await expect(calc.locator('[data-crew-calc-points]')).toContainText('1,780 pts');
+    await expect(calc.locator('[data-crew-calc-checkout-ils]')).toContainText('₪178');
+
+    await calc.locator('[data-crew-calc-option="daytime45"]').click();
+    await expect(calc.locator('[data-crew-calc-points]')).toContainText('0 pts');
+    await expect(calc.locator('[data-crew-calc-2x-toggle]')).toBeDisabled();
+    await expect(calc.locator('[data-crew-calc-note]')).toBeVisible();
+
+    await calc.locator('[data-crew-calc-option="track5x60"]').click();
+    await expect(calc.locator('[data-crew-calc-points]')).toContainText('2,750 pts');
+    await expect(calc.locator('[data-crew-calc-2x-toggle]')).toBeDisabled();
+
+    await expect(page.locator('[data-crew-triggers-grid] [data-crew-trigger]')).toHaveCount(3);
+    await expect(page.locator('[data-crew-rank-voucher-unlock="captain"]')).toContainText('3,500');
+  });
 });

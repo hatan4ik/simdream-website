@@ -6,12 +6,12 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import type { CrewClubCopy, RedeemPathCopy } from '@/lib/loyalty/crew-club-copy';
 import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import {
-  CURRENCY_BONUS_MULTIPLIER,
   OFFPEAK_UPGRADES,
   WINGMAN_ANNUAL_CAP,
 } from '@/lib/loyalty/loyalty-rules';
 import { getPtsUnit } from '@/lib/loyalty/points-unit';
 import { BidiText } from '@/components/ui/BidiText';
+import { CrewClubEarnCalculator } from './CrewClubEarnCalculator';
 import { CrewClubPointsGuideSection } from './CrewClubPointsGuideSection';
 import { formatCrewNumber } from './format-crew-date';
 
@@ -26,8 +26,8 @@ const REDEEM_ICONS: Record<
 
 /**
  * Sections #earn and #redeem on `/crew-club`:
- * - #earn combines the 6 trigger cards (including the welcome jumpseat perk & social links),
- *   4 compact flight earn examples, and a sleek 90-day 2× callout bar.
+ * - #earn pairs the interactive registry-backed Earn -> ₪ Value Calculator with the
+ *   3-card Bonus strip (Sign-Up, Social Follow claim in /dashboard, Birthday & Wingman).
  * - #redeem presents the 3 clean burn paths, embedding the 3 Cockpit Perks directly inside
  *   Card #3 so mobile and desktop visitors see every number once with zero table overflow.
  */
@@ -51,60 +51,9 @@ export function CrewClubEarnBurnSection({ copy, guideCopy }: { copy: CrewClubCop
           </p>
         </div>
 
+        <CrewClubEarnCalculator guideCopy={guideCopy} />
+
         <CrewClubPointsGuideSection guideCopy={guideCopy} />
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {copy.earnExamples.map((item) => (
-            <article
-              key={item.durationLabel}
-              className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3 sd-card-lift"
-              data-crew-earn-card
-            >
-              <p className="text-xs font-medium text-slate-400">
-                <BidiText text={item.durationLabel} />
-              </p>
-              <div className="flex items-baseline justify-between gap-2 border-b border-slate-800 pb-3">
-                <span className="text-xs text-slate-400">
-                  <BidiText text={copy.earnBaseColumnLabel} />
-                </span>
-                <span className="text-2xl font-bold text-white tabular-nums">
-                  <BidiText text={item.creditsLabel} />
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs text-slate-400">
-                  <BidiText text={copy.earnCurrencyColumnLabel} />
-                </span>
-                <span className="text-lg font-bold text-sky-400 tabular-nums">
-                  <BidiText text={item.currencyCreditsLabel} />
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 leading-relaxed pt-1">
-                <BidiText text={item.packageHint} />
-              </p>
-            </article>
-          ))}
-        </div>
-
-        <div className="rounded-2xl border border-sky-500/25 bg-slate-900/80 p-5 sm:p-6 sd-panel-lift">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-            <p
-              aria-hidden="true"
-              dir="ltr"
-              className="text-4xl sm:text-5xl font-bold leading-none tracking-tight text-orange-400 tabular-nums shrink-0"
-            >
-              {CURRENCY_BONUS_MULTIPLIER}×
-            </p>
-            <div className="space-y-1">
-              <h3 className="text-lg sm:text-xl font-bold text-white">
-                <BidiText text={copy.currencyBonusTitle} />
-              </h3>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                <BidiText text={copy.currencyBonusBody} />
-              </p>
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* 2. THREE WAYS TO REDEEM */}
@@ -163,7 +112,7 @@ export function CrewClubEarnBurnSection({ copy, guideCopy }: { copy: CrewClubCop
                             <span className="text-xs sm:text-sm font-semibold text-white">
                               <BidiText text={upgradeCopy.title} />
                             </span>
-                            <span className="text-xs font-bold text-sky-400 tabular-nums shrink-0">
+                            <span className="text-xs font-bold text-sky-400 tabular-nums whitespace-nowrap shrink-0">
                               <bdi dir="ltr">{formatCrewNumber(spec.creditsCostIls, language)}</bdi> {ptsUnit}
                             </span>
                           </div>

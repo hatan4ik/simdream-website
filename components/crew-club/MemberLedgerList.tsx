@@ -28,7 +28,7 @@ interface MemberLedgerListProps {
 
 const MAX_VISIBLE_TRANSACTIONS = 8;
 const INTERNAL_TAG_PATTERN =
-  /\s*\[(?:hold|hold-release|hold-settled|wingman-gc|ref|order|restore|revoke|conv|gc-conv):[^\]]+\]/gi;
+  /\s*\[(?:hold|hold-release|hold-settled|wingman-gc|ref|order|restore|revoke|conv|gc-conv|social-follow):[^\]]+\]/gi;
 
 export function stripInternalLedgerTags(description: string): string {
   return description.replace(INTERNAL_TAG_PATTERN, '').trim();
