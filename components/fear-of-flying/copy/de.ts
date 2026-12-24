@@ -86,6 +86,44 @@ export const FEAR_COPY_DE: FearCopy = {
       desc: 'Was sich verändert hat, was Sie jetzt wissen und praktische mentale Werkzeuge für Ihren nächsten echten Flug – Sie gehen mit ruhigerer Zuversicht und der eigenen Erfahrung, das Steuer selbst geführt zu haben.',
     },
   ],
+  testimonials: {
+    eyebrow: 'VERIFIZIERTE GOOGLE-BEWERTUNGEN',
+    title: 'Was Gäste berichten, die mit Flugangst kamen',
+    subtitle:
+      'Echte Google-Bewertungen von Besuchern, die mit spürbarer Flugangst im Cockpit Platz nahmen und das Fliegen danach mit mehr Ruhe betrachten.',
+    verifiedSource: 'Google-Bewertung',
+    fiveStarsLabel: '5 von 5 Sternen',
+    viewScreenshot: 'Original-Screenshot ansehen',
+    screenshotDialogNote: 'Originaler Google-Maps-Bewertungs-Screenshot von SimDream Tel Aviv.',
+    closeDialog: 'Bewertungs-Screenshot schließen',
+    allReviewsCta: 'Alle Bewertungen auf Google lesen',
+    items: [
+      {
+        id: 'rafael-balaish',
+        author: 'Rafael Balaish',
+        quote:
+          'Ich kam mit Flugangst hierher und muss sagen, dass Dror und dieses Erlebnis mir geholfen haben, die Dinge ganz anders zu sehen. Einfach spitze!',
+        screenshotAlt:
+          'Originaler 5-Sterne-Google-Screenshot von Rafael Balaish über seine Flugangst-Session mit Instruktor Dror bei SimDream.',
+      },
+      {
+        id: 'limor-samai',
+        author: 'Limor Samai',
+        quote:
+          'Es war ein großartiges Erlebnis. Ich kam mit starker Angst und Anspannung und habe es sehr genossen – es gab ein echtes Fluggefühl unter verschiedenen Bedingungen. Kann ich jedem empfehlen.',
+        screenshotAlt:
+          'Originaler 5-Sterne-Google-Screenshot von Limor Samai über ihre Flugangst-Session unter realistischen Flugbedingungen bei SimDream.',
+      },
+      {
+        id: 'natan-schwartz',
+        author: 'Natan Schwartz',
+        quote:
+          'Es war fantastisch. Wir haben die Flugangst-Session gemacht und sie ist wirklich besonders und hilfreich – und darüber hinaus ein absolutes Muss, zusammen mit Instruktor Yohanan, der jedes Detail erklärt hat: wie alles funktioniert, Start, Landung und mehr. Ein Muss selbst für Vielflieger.',
+        screenshotAlt:
+          'Originaler 5-Sterne-Google-Screenshot von Natan Schwartz über die Flugangst-Session und die detaillierten Erklärungen von Yohanan.',
+      },
+    ],
+  },
   includedTitle: 'Das ist enthalten',
   perSession: 'pro Session',
   minutes: '{count}-minütige private Session (15 Minuten Vorgespräch und 45 Minuten im Cockpit)',

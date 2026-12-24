@@ -17,6 +17,28 @@ interface FearTrackSession {
   desc: string;
 }
 
+export type FearTestimonialId = 'rafael-balaish' | 'limor-samai' | 'natan-schwartz';
+
+export interface FearTestimonialItem {
+  id: FearTestimonialId;
+  author: string;
+  quote: string;
+  screenshotAlt: string;
+}
+
+export interface FearTestimonialsCopy {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  verifiedSource: string;
+  fiveStarsLabel: string;
+  viewScreenshot: string;
+  screenshotDialogNote: string;
+  closeDialog: string;
+  allReviewsCta: string;
+  items: [FearTestimonialItem, FearTestimonialItem, FearTestimonialItem];
+}
+
 export interface FearCopy {
   badge: string;
   title: string;
@@ -42,6 +64,7 @@ export interface FearCopy {
   stepsTitle: string;
   stepsSubtitle: string;
   steps: Array<{ title: string; desc: string }>;
+  testimonials: FearTestimonialsCopy;
   includedTitle: string;
   perSession: string;
   minutes: string;

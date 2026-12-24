@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { FearOfFlyingView } from '@/components/fear-of-flying';
@@ -242,6 +244,17 @@ describe('Fear of Flying — 7-locale CBT & Exposure copy parity and SSR renderi
       expect(copy.pillars).toHaveLength(3);
       expect(copy.exposureLevels).toHaveLength(5);
       expect(copy.trackSessions).toHaveLength(3);
+      expect(copy.testimonials.items.map((item) => item.id)).toEqual([
+        'rafael-balaish',
+        'limor-samai',
+        'natan-schwartz',
+      ]);
+      for (const item of copy.testimonials.items) {
+        expect(
+          existsSync(path.join(process.cwd(), 'public/media/fear-of-flying', `review-${item.id}.webp`)),
+          `missing WebP screenshot for ${item.id}`
+        ).toBe(true);
+      }
       expect(copy.minutes).toContain('{count}');
       expect(copy.minutes).toContain('45');
 
@@ -285,16 +298,23 @@ describe('Fear of Flying — 7-locale CBT & Exposure copy parity and SSR renderi
     }
   );
 
-  it.each<Language>(['he', 'en', 'ru'])(
-    'renders FearOfFlyingView SSR with 3 pillars, 5 exposure levels, CBT toggle, BYOT, 3-session track, and Chapter 9 link in %s',
+  it.each<Language>(['he', 'en', 'ru', 'ar'])(
+    'renders FearOfFlyingView SSR with 3 pillars, 5 exposure levels, verified review screenshots, CBT toggle, BYOT, 3-session track, and Chapter 9 link in %s',
     (lang) => {
       const copy = FEAR_COPY[lang];
       const html = renderInLanguage(lang, React.createElement(FearOfFlyingView, { initialLanguage: lang, initialCopy: copy }));
       expect(html).toContain('data-testid="fof-cbt-toggle"');
       expect(html).toContain('data-testid="fof-session-total"');
       expect(html).toContain('data-testid="fof-book-cta"');
+      expect(html).toContain('data-testid="fof-testimonials-list"');
       expect(html).toContain(copy.pillarsTitle);
       expect(html).toContain(copy.ladderTitle);
+      expect(html).toContain(copy.testimonials.title);
+      for (const item of copy.testimonials.items) {
+        expect(html).toContain(item.author);
+        expect(html).toContain(`/media/fear-of-flying/review-${item.id}.webp`);
+      }
+      expect(html).toContain(FACILITY_INFO.googleReviewsDirectUrl);
       expect(html).toContain(copy.byotTitle);
       expect(html).toContain(copy.trackTitle);
       expect(html).toContain('/rules#fear-of-flying');

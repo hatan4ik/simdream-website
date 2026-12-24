@@ -86,6 +86,44 @@ export const FEAR_COPY_FR: FearCopy = {
       desc: 'Ce que vous avez ressenti, ce que vous savez désormais, et des repères mentaux concrets pour votre prochain vol réel — vous repartez avec une confiance plus sereine et la sensation concrète de garder le contrôle.',
     },
   ],
+  testimonials: {
+    eyebrow: 'AVIS GOOGLE VÉRIFIÉS',
+    title: 'Ce qu’en disent les voyageurs venus avec la peur de l’avion',
+    subtitle:
+      'De vrais avis Google de participants arrivés avec une appréhension réelle et repartis avec une compréhension plus sereine du vol.',
+    verifiedSource: 'Avis Google',
+    fiveStarsLabel: '5 étoiles sur 5',
+    viewScreenshot: 'Voir la capture originale',
+    screenshotDialogNote: 'Capture d’écran originale de l’avis Google Maps en hébreu pour SimDream Tel-Aviv.',
+    closeDialog: 'Fermer la capture de l’avis',
+    allReviewsCta: 'Lire tous nos avis sur Google',
+    items: [
+      {
+        id: 'rafael-balaish',
+        author: 'Rafael Balaish',
+        quote:
+          'Je suis arrivé avec la peur de l’avion et je dois dire que Dror et cette expérience m’ont aidé à voir les choses autrement. Bravo à toute l’équipe !',
+        screenshotAlt:
+          'Capture originale de l’avis Google 5 étoiles de Rafael Balaish sur sa séance peur de l’avion avec l’instructeur Dror chez SimDream.',
+      },
+      {
+        id: 'limor-samai',
+        author: 'Limor Samai',
+        quote:
+          'Une expérience formidable. Je suis arrivée avec une forte peur et beaucoup d’anxiété, et j’ai vraiment adoré — cela a donné une vraie sensation de vol dans différentes conditions. Je recommande à tout le monde.',
+        screenshotAlt:
+          'Capture originale de l’avis Google 5 étoiles de Limor Samai racontant son arrivée avec une forte anxiété et son ressenti très positif en simulateur.',
+      },
+      {
+        id: 'natan-schwartz',
+        author: 'Natan Schwartz',
+        quote:
+          'C’était incroyable. Nous avons fait la séance peur de l’avion et c’est vraiment unique et utile — et même au-delà, c’est une expérience incontournable avec Yohanan l’instructeur qui a expliqué chaque détail : fonctionnement, décollage, atterrissage, etc. À vivre absolument, même pour ceux qui volent souvent.',
+        screenshotAlt:
+          'Capture originale de l’avis Google 5 étoiles de Natan Schwartz saluant la séance peur de l’avion et les explications détaillées de Yohanan.',
+      },
+    ],
+  },
   includedTitle: 'Ce qui est inclus',
   perSession: 'par séance',
   minutes: 'Séance privée de {count} minutes (15 minutes de conversation et 45 minutes dans le cockpit)',
