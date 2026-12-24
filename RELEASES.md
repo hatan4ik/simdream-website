@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.108.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.2) — 2026-12-24
+
+#### Bug Fixes
+
+- **wix:** R2 PR A coupon limitPerCustomer 2nd cancel, agorot precision, tag bounds & P1 tests (#885) (abec374)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.2).
+
 ### [v1.108.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.108.1) — 2026-12-24
 
 #### Bug Fixes
