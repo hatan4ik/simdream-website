@@ -47,7 +47,7 @@ Copy the names below into the appropriate deployment environment only. Values ar
 | `WIX_GROUND_SCHOOL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_IFR_PRODUCT_ID`, `WIX_GROUND_SCHOOL_CPL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_PPL_ORAL_PRODUCT_ID`, `WIX_GROUND_SCHOOL_FORM_ID` | Trusted server environment | Optional overrides for the Ground School PPL/IFR/CPL and FAA PPL Oral Exam Prep (`ppl-oral`, 6h · ₪3,000) Wix Stores product UUIDs (Cart V2 checkout, `#753`) and Wix Form Submissions V4 form ID (CRM inquiries; defaults map to SimDream-Staging in `lib/wix/catalog.ts`). |
 | `WIX_PLAN_ID_FOUNDATIONS_5X60` | Trusted server environment | Immutable Wix plan ID for Flight Foundations. |
 | `WIX_PLAN_ID_ADVANCED_5X90` | Trusted server environment | Immutable Wix plan ID for Advanced Captain. |
-| `WIX_PLAN_ID_ATPL_10X60` | Trusted server environment | Immutable Wix plan ID for ATPL Concepts. |
+| `WIX_PLAN_ID_ATPL_10X60` | Trusted server environment | Immutable Wix plan ID for Flight Deck Mastery & Systems. |
 | `WIX_PLAN_ID_AIRLINE_10X90` | Trusted server environment | Immutable Wix plan ID for Airline Readiness. |
 | `WIX_PLAN_ID_PRO_3X90` | Trusted server environment | Immutable Wix plan ID for the 3 × 90 PRO track. |
 | `WIX_PLAN_ID_PRO_5X60` | Trusted server environment | Immutable Wix plan ID for the 5 × 60 PRO track. |
