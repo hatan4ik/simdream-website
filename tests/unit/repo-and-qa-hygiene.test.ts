@@ -342,6 +342,12 @@ describe('release origin guards, security headers & cutover workflows', () => {
     expect(smoke).toContain('/api/offers/capabilities');
     expect(smoke).toContain('birthdayDiscountEnforceable');
 
+    const verifyStaging = readFileSync(path.join(REPO_ROOT, 'scripts/verify-staging-content.mjs'), 'utf8');
+    expect(verifyStaging).toContain('../lib/legal/versions.ts');
+    expect(verifyStaging).toContain('LEGAL_DOCUMENT_VERSION');
+    expect(verifyStaging).toContain('CONSENT_VERSION');
+    expect(verifyStaging).toContain('consentAccepted: true');
+
     const envEx = readFileSync(path.join(REPO_ROOT, '.env.example'), 'utf8');
     expect(envEx).toMatch(/^SIMDREAM_SITE_ORIGIN=$/m);
     expect(envEx).toContain('/api/wix/loyalty/reconcile-holds');

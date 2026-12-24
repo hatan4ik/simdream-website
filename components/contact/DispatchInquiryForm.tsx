@@ -111,6 +111,7 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
                 name="phone"
                 data-testid="contact-phone"
                 type="tel"
+                inputMode="tel"
                 autoComplete="tel"
                 enterKeyHint="next"
                 value={formData.phone}

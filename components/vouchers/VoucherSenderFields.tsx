@@ -123,6 +123,7 @@ export function VoucherSenderFields({
           name="senderPhone"
           data-testid="gift-buyer-phone"
           type="tel"
+          inputMode="tel"
           required
           aria-invalid={phoneError ? 'true' : undefined}
           aria-describedby={phoneError ? phoneErrorId : undefined}

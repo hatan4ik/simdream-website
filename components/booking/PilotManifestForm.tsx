@@ -122,6 +122,7 @@ export function PilotManifestForm({
         name="pilotPhone"
         data-testid="booking-pilot-phone"
         type="tel"
+        inputMode="tel"
         autoComplete="tel"
         required={!isWixSubscriptionRedemption}
         value={pilotPhone}
@@ -140,7 +141,7 @@ export function PilotManifestForm({
       </label>
       <textarea
         id={notesId}
-        name={compact ? 'notes' : undefined}
+        name="notes"
         rows={2}
         maxLength={500}
         value={notes}

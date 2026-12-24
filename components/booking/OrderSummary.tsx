@@ -157,13 +157,13 @@ export function OrderSummary({
             <span className="text-sm font-semibold text-white">{t.booking.totalAmount}</span>
             <div className="flex items-baseline gap-2 font-mono tabular-nums">
               {isPromoActive && upgradePromo && upgradePromo.savingsIls > 0 && (
-                <span className="text-sm line-through text-slate-400 tabular-nums">
+                <bdi dir="ltr" className="text-sm line-through text-slate-400 tabular-nums">
                   {formatCurrency(upgradePromo.strikeOutAnchorSubtotalIls)}
-                </span>
+                </bdi>
               )}
-              <span className="text-2xl font-bold text-emerald-400 tabular-nums">
+              <bdi dir="ltr" className="text-2xl font-bold text-emerald-400 tabular-nums">
                 {formatCurrency(totalIls)}
-              </span>
+              </bdi>
             </div>
           </div>
         </div>

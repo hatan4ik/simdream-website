@@ -322,7 +322,7 @@ export function Footer() {
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-2">
             <p>
               &copy; {year} {legalEntityName} ({regLabel}{' '}
-              <span className="font-mono tabular-nums">{FACILITY_INFO.companyRegistrationNumber}</span>). {t.footer.rightsReserved}
+              <bdi dir="ltr" className="font-mono tabular-nums">{FACILITY_INFO.companyRegistrationNumber}</bdi>). {t.footer.rightsReserved}
             </p>
             <Link href={localHref('/rules')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
               {t.footer.termsRules}

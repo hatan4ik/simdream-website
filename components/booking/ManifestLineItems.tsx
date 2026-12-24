@@ -96,9 +96,9 @@ export function ManifestLineItems({
                 {bundledBadgeLabel}
               </span>
             ) : item.durationMinutes > 0 ? (
-              <span className="text-xs font-mono font-semibold tabular-nums text-sky-300 px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 shrink-0">
+              <bdi dir="ltr" className="text-xs font-mono font-semibold tabular-nums text-sky-300 px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 shrink-0">
                 {formatAddonDuration(item.durationMinutes)}
-              </span>
+              </bdi>
             ) : null}
           </div>
 
@@ -121,8 +121,8 @@ export function ManifestLineItems({
                 aria-label={formatRemoveAddonAria ? formatRemoveAddonAria(item.name) : item.name}
                 className={
                   compact
-                    ? 'min-h-8 min-w-8 inline-flex items-center justify-center rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors'
-                    : 'inline-flex min-h-6 min-w-6 items-center justify-center p-1.5 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400'
+                    ? 'min-h-11 min-w-11 inline-flex items-center justify-center rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors'
+                    : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400'
                 }
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
