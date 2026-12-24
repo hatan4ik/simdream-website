@@ -79,7 +79,7 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 | Language-sync decisions, simulated render by render | `tests/unit/blog-multilingual.test.ts` |
 | The loop, in three browsers | `tests/e2e/language-theme.spec.ts` (`blog article language sync`) |
 | Path locale extraction, hero localization | `tests/unit/blog-multilingual.test.ts` |
-| `/<lang>/blog` SSR localized article render, mount-fetch dedup, and `toBlogIndexPost` payload-budget stripping (`< 25 KB` serialized `initialPosts`, `< 70 KB` 39-card HTML) | `tests/unit/blog-ssr-and-seo.test.ts` |
+| `/<lang>/blog` SSR localized article render, mount-fetch dedup, and `toBlogIndexPost` payload-budget stripping (`< 25 KB` serialized `initialPosts`, `< 70 KB` 41-card HTML) | `tests/unit/blog-ssr-and-seo.test.ts` |
 | hreflang, `x-default`, noindex fallback, 301s | `tests/unit/blog-ssr-and-seo.test.ts` |
 | A translated article: English title, `en-US` JSON-LD, self canonical, hreflang for 7 languages plus `x-default`; an untranslated one is noindex with the Hebrew canonical | `tests/unit/blog-multilingual.test.ts` |
 | The URL language beats the saved one (`selectPreferredLanguage`: path, then routed, then saved, then server language) | `tests/unit/language-preference.test.ts` |

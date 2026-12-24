@@ -303,6 +303,7 @@ export function HomeHeroSpotlight({
                     <button
                       key={slide.id}
                       type="button"
+                      data-spotlight-dot
                       onClick={() => controller.goTo(index)}
                       aria-label={label}
                       aria-current={isActive ? 'true' : undefined}

@@ -384,15 +384,25 @@ label {
   line-height: 1.4;
 }
 
-/* Touch screens: 48px target floor (Material 48dp / Apple HIG 44) & 8px calendar/slot gaps. */
+/* Touch screens: 48px target floor (Material 48dp / Apple HIG 44), 16px input floor (no iOS/iPadOS auto-zoom), & 8px calendar/slot gaps. */
 @media (pointer: coarse) {
   button,
   [role='button'],
+  summary,
   select,
   textarea,
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']),
   a:where(.flex, .inline-flex, .block, .grid) {
     min-height: 48px;
+  }
+  select,
+  textarea,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']) {
+    font-size: max(1rem, 16px);
+  }
+  [data-package-info],
+  [data-spotlight-dot] {
+    min-width: 44px;
   }
   .grid-cols-7:has(> [data-calendar-date]),
   .grid:has(> button[aria-pressed]) {

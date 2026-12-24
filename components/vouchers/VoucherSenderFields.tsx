@@ -20,7 +20,7 @@ interface VoucherSenderFieldsProps {
 }
 
 const INPUT_BASE_CLASS =
-  'w-full max-sm:min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 border text-white text-base sm:text-sm focus:outline-none';
+  'w-full max-sm:min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 border text-white text-base focus:outline-none';
 const INPUT_OK_CLASS = 'border-slate-800 focus:border-sky-500';
 const INPUT_ERR_CLASS = 'border-red-500/70 focus:border-red-400';
 

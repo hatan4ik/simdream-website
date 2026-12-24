@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current suite baseline on `main` (`29be595e`, live Staging `v1.106.3` Run `51257951888`): **71** Vitest `*.test.ts` files (`62` unit + `5` integration + `3` security + `1` reliability; **`2,399` passed** / `20` live-only skipped = `2,419` total in CI, `40s`–`1m14s` CI quality job) and **25** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `138` code files / `44,180` L; `tests/visual/` PNG baselines & dead `a11y-baseline.json` were retired in Phase 2 / `#805`; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current suite baseline on `main` (`5bbf7507`, live Staging `v1.108.2` Run `51675751755`): **71** Vitest `*.test.ts` files (`62` unit + `5` integration + `3` security + `1` reliability; **`2,412` passed** / `20` live-only skipped = `2,432` total in CI, `40s`–`1m14s` CI quality job) and **25** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `4` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `138` code files / `44,476` L; `tests/visual/` PNG baselines & dead `a11y-baseline.json` were retired in Phase 2 / `#805`; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 

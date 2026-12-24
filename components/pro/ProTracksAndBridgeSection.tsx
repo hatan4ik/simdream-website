@@ -72,7 +72,7 @@ export function ProTracksAndBridgeSection({
       {/* 4. FACILITY & BOEING 737 MAX COCKPIT SPECIFICATIONS (CLEAN DISCLOSURE DRAWER) */}
       <section className="pt-4 border-t border-slate-900">
         <details className="group rounded-xl border border-slate-800/80 bg-slate-950/60 px-4 py-3 text-xs text-slate-400">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-semibold text-slate-400 hover:text-slate-200">
+          <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded">
             <span>{copy.techSpecsSummary}</span>
             <ChevronDown
               aria-hidden="true"
@@ -197,7 +197,7 @@ export function ProTracksAndBridgeSection({
                 </Button>
                 <Link
                   href={localHref(`/contact?subject=subscription&plan=${track.id}`)}
-                  className="text-xs text-slate-400 hover:text-amber-300 text-center block pt-1 underline"
+                  className="text-xs text-slate-400 hover:text-amber-300 text-center inline-flex min-h-11 w-full items-center justify-center pt-1 underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                 >
                   <span>{copy.proTracksDispatch}</span>
                 </Link>
