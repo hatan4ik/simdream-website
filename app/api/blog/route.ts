@@ -2,9 +2,15 @@ import { NextResponse } from 'next/server';
 import { toBlogIndexPost } from '@/lib/data/blog-categories';
 import { listWixBlogPosts } from '@/lib/wix/blog';
 import { DEFAULT_LANGUAGE, isSupportedLanguage } from '@/lib/i18n/language-preference';
+import { throttleRequest } from '@/lib/security/throttle';
 
 export async function GET(request: Request) {
   try {
+    const throttled = await throttleRequest(request, 'blog-read-ip', {
+      tooManyMessage: 'Too many blog requests. Please wait and try again.',
+    });
+    if (throttled) return throttled;
+
     const { searchParams } = new URL(request.url);
     // `language` first; `lang` stays as a legacy alias (Wix Multilingual strips `?lang=he` at the edge).
     const requestedLang = searchParams.get('language') ?? searchParams.get('lang');

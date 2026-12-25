@@ -7,6 +7,42 @@ const REQUEST_LANGUAGE_HEADER = 'x-simdream-locale';
 const REQUEST_PATHNAME_HEADER = 'x-simdream-pathname';
 const INTERNAL_LOCALE_MARK_HEADER = 'x-simdream-locale-mark';
 const BLOG_POST_LOCALE_RE = /^\/post\/(en|ru|fr|ar|es|de)(?:\/|$)/i;
+const PROTECTED_MEDIA_PATH_RE = /^\/(?:media|gift-cards|brand)\//i;
+const HOTLINK_GUARDED_PATH_RE = /^\/(?:media|gift-cards)\//i;
+const ALLOWED_HOTLINK_SUFFIXES = [
+  'simdream.co.il',
+  'simdream.aero',
+  'wix-site-host.com',
+  'bing.com',
+  'duckduckgo.com',
+  'facebook.com',
+  'instagram.com',
+  'whatsapp.com',
+  'linkedin.com',
+  'twitter.com',
+  'x.com',
+  't.co',
+] as const;
+
+function hostMatchesDomain(hostname: string, domain: string): boolean {
+  return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
+function isAllowedMediaReferer(referer: string | null, requestHost: string | null): boolean {
+  // Absent Referer is allowed: direct opens, email clients rendering `/gift-cards/*.jpg`, and privacy browsers.
+  if (!referer || !referer.trim()) return true;
+  let refHost: string;
+  try {
+    refHost = new URL(referer).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  const currentHost = requestHost ? requestHost.split(':', 1)[0]!.toLowerCase() : '';
+  if (currentHost && refHost === currentHost) return true;
+  if (refHost === 'localhost' || refHost === '127.0.0.1' || refHost === '[::1]') return true;
+  if (refHost === 'google.com' || /^([a-z0-9-]+\.)*google\.[a-z.]{2,}$/.test(refHost)) return true;
+  return ALLOWED_HOTLINK_SUFFIXES.some((domain) => hostMatchesDomain(refHost, domain));
+}
 // Process-scoped random mark (lazily initialized on first request for Cloudflare workerd
 // global-scope compliance): lets Next.js's post-rewrite internal proxy pass keep the locale
 // set on pass 1 while still stripping any client-forged header.
@@ -59,12 +95,15 @@ function applyContentSecurityPolicy(
   nonce: string,
   noIndexPreview: boolean,
   isRedeemPath: boolean,
-  hasBookCodeParam: boolean
+  hasBookCodeParam: boolean,
+  isProtectedMediaPath: boolean
 ): NextResponse {
   response.headers.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
   response.headers.set('X-SimDream-Release', `v${packageJson.version}`);
   if (noIndexPreview) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  } else if (isProtectedMediaPath) {
+    response.headers.set('X-Robots-Tag', 'noai, noimageai');
   }
   if (isRedeemPath || hasBookCodeParam) {
     response.headers.set('Cache-Control', 'private, no-store');
@@ -105,6 +144,14 @@ export async function proxy(request: NextRequest) {
 
   const isRedeemPath = resolvedPathname === '/r' || resolvedPathname.startsWith('/r/');
   const hasBookCodeParam = resolvedPathname === '/book' && request.nextUrl.searchParams.has('code');
+  const isProtectedMediaPath = PROTECTED_MEDIA_PATH_RE.test(resolvedPathname);
+
+  if (
+    HOTLINK_GUARDED_PATH_RE.test(resolvedPathname) &&
+    !isAllowedMediaReferer(request.headers.get('referer'), request.headers.get('host'))
+  ) {
+    return new NextResponse('Forbidden', { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
 
   if (!prefixLanguage) {
     return applyContentSecurityPolicy(
@@ -112,7 +159,8 @@ export async function proxy(request: NextRequest) {
       nonce,
       noIndexPreview,
       isRedeemPath,
-      hasBookCodeParam
+      hasBookCodeParam,
+      isProtectedMediaPath
     );
   }
 
@@ -123,7 +171,8 @@ export async function proxy(request: NextRequest) {
     nonce,
     noIndexPreview,
     isRedeemPath,
-    hasBookCodeParam
+    hasBookCodeParam,
+    isProtectedMediaPath
   );
 }
 
