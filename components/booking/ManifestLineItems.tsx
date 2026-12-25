@@ -137,7 +137,7 @@ export function ManifestLineItems({
           type="button"
           data-open-optional-addons
           onClick={onOpenAddons}
-          className="w-full text-start text-[11px] font-semibold text-sky-400 hover:text-sky-300 underline-offset-2 hover:underline pt-1 cursor-pointer"
+          className="w-full min-h-11 text-start text-xs font-semibold text-sky-400 hover:text-sky-300 underline-offset-2 hover:underline rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         >
           {addMoreUpgradesCta}
         </button>

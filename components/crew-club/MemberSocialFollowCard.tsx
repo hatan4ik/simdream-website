@@ -6,6 +6,7 @@ import { SOCIAL_CHANNELS } from '@/components/layout/social-channels';
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
 import type { Language } from '@/lib/i18n/languages';
+import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import {
   extractClaimedSocialChannels,
@@ -37,7 +38,10 @@ export function MemberSocialFollowCard({
   onUnauthorized,
 }: MemberSocialFollowCardProps) {
   const copy = useNamespaceCopyForLanguage('crew-club-phase2', language, 'he', CREW_CLUB_PHASE2_COPY_HE).socialClaim;
+  const opensNewTab = OPENS_IN_NEW_TAB_LABELS[language] ?? OPENS_IN_NEW_TAB_LABELS.en;
   const [claimingChannel, setClaimingChannel] = useState<SocialFollowChannel | null>(null);
+  const [blockedChannel, setBlockedChannel] = useState<{ id: SocialFollowChannel; name: string; href: string } | null>(null);
+  const [statusMessage, setStatusMessage] = useState('');
   const [errorText, setErrorText] = useState<string | null>(null);
 
   const claimed = new Set(extractClaimedSocialChannels(transactions));
@@ -57,10 +61,11 @@ export function MemberSocialFollowCard({
     );
   }
 
-  async function handleClaim(channel: SocialFollowChannel, href: string) {
+  async function handleClaim(channel: SocialFollowChannel, name: string, href: string) {
     if (claimingChannel || claimed.has(channel)) return;
     if (typeof window !== 'undefined') {
-      window.open(href, '_blank', 'noopener,noreferrer');
+      const popup = window.open(href, '_blank', 'noopener,noreferrer');
+      setBlockedChannel(popup ? null : { id: channel, name, href });
     }
     setClaimingChannel(channel);
     setErrorText(null);
@@ -83,6 +88,7 @@ export function MemberSocialFollowCard({
         setErrorText(copy.errorMessage);
         return;
       }
+      setStatusMessage(`${name}: ${copy.claimedBadge}`);
       onSocialClaimed(channel, data.balanceIls, typeof data.pointsAwarded === 'number' ? data.pointsAwarded : 0);
     } catch {
       setErrorText(copy.errorMessage);
@@ -132,17 +138,20 @@ export function MemberSocialFollowCard({
                 <button
                   type="button"
                   disabled={claimingChannel !== null}
-                  onClick={() => void handleClaim(channelId, href)}
+                  onClick={() => void handleClaim(channelId, name, href)}
                   data-crew-social-channel={channelId}
                   data-crew-social-status="available"
-                  className={`w-full flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2.5 text-xs font-semibold text-slate-200 transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${hoverClassName}`}
+                  className={`w-full min-h-[44px] flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2.5 text-xs font-semibold text-slate-200 transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${hoverClassName}`}
                 >
                   <span className="inline-flex items-center gap-1.5 shrink-0">
                     <SocialIcon className={`h-4 w-4 shrink-0 ${iconClassName}`} aria-hidden="true" />
                     <span>{name}</span>
                   </span>
                   <span className="inline-flex items-center gap-1 text-sky-400 whitespace-nowrap">
-                    <span><BidiText text={isClaiming ? copy.claimingLabel : copy.claimCta} /></span>
+                    <span>
+                      <BidiText text={isClaiming ? copy.claimingLabel : copy.claimCta} />
+                      <span className="sr-only"> ({opensNewTab})</span>
+                    </span>
                     <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                   </span>
                 </button>
@@ -151,6 +160,24 @@ export function MemberSocialFollowCard({
           );
         })}
       </ul>
+
+      <p role="status" aria-live="polite" className="sr-only" data-crew-social-claim-status>
+        {statusMessage}
+      </p>
+
+      {blockedChannel && (
+        <a
+          href={blockedChannel.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-crew-social-popup-fallback={blockedChannel.id}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-400 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <span>{blockedChannel.name}</span>
+          <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="sr-only"> ({opensNewTab})</span>
+        </a>
+      )}
 
       {errorText && (
         <p role="alert" className="text-xs text-amber-400" data-crew-social-claim-error>

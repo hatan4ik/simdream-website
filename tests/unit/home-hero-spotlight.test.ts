@@ -226,7 +226,7 @@ function spotlightHtml(language: Language, initialIndex = 0): string {
   return html;
 }
 
-describe('HomeHeroSpotlight 4500ms 8-slide rotation controller & accessibility triggers', () => {
+describe('HomeHeroSpotlight 4500ms rotation controller & accessibility triggers', () => {
   afterEach(() => {
     mockPathname.current = '/';
     vi.useRealTimers();

@@ -141,7 +141,7 @@ export function HomeHero({
           </Link>
         </div>
 
-        {/* Flight Deck Spotlight Carousel (8 slides, 4.5s auto-rotation, real Tel Aviv 737 MAX photography) */}
+        {/* Flight Deck Spotlight Carousel (9 slides, 4.5s auto-rotation, real Tel Aviv 737 MAX photography) */}
         <div className="lg:col-span-5 xl:col-span-6 w-full max-w-4xl mx-auto lg:max-w-none text-start">
           <HomeHeroSpotlight
             initialLanguage={initialLanguage}

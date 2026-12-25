@@ -8,6 +8,7 @@ import { getWixMemberIdentity, WixMemberAuthUnavailableError } from '@/lib/wix/m
 import { listWixMemberBookings } from '@/lib/wix/member-bookings';
 import { paginateWixCursor, paginateWixOffset } from '@/lib/wix/pagination';
 import { createWixMockRouter, jsonResponse, makeGoogleReview, stubManagedWixEnv } from './_support/wix-mock-harness';
+import { stubFetchRoutes } from './_support/fetch-stub';
 
 const VALID_MEMBER_TOKEN = 'wix-member-token.' + 'x'.repeat(96);
 const timeoutError = () => new DOMException('The operation was aborted due to timeout', 'TimeoutError');
@@ -46,13 +47,12 @@ describe('wixPost', () => {
     await expect(wixPost('https://www.wixapis.com/x', {}, { timeoutMs: 8_000 })).rejects.toSatisfy((e: unknown) => e instanceof WixApiError && e.status === 504);
 
     // Stalled /oauth2/token -> 504
-    const hangingFetch = vi.fn((_url: RequestInfo | URL, init?: RequestInit) =>
+    const hangingFetch = stubFetchRoutes([], (_url, init) =>
       new Promise<Response>((_res, reject) => {
         if (init?.signal?.aborted) { reject(init.signal.reason ?? timeoutError()); return; }
         init?.signal?.addEventListener('abort', () => reject(init.signal?.reason ?? timeoutError()), { once: true });
       })
-    );
-    vi.stubGlobal('fetch', hangingFetch);
+    ).spy;
     await expect(
       wixPost('https://www.wixapis.com/bookings/v2/availability/query', {}, { client: createWixClient(), timeoutMs: 40 })
     ).rejects.toSatisfy((e: unknown) => e instanceof WixApiError && e.status === 504);
@@ -264,8 +264,7 @@ describe('sendgrid-transport', () => {
     expect(isSendgridConfiguredNow()).toBe(true);
 
     vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-with-newline\n');
-    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 202 }));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetchRoutes([], () => new Response(null, { status: 202 })).spy;
     expect(isSendgridConfiguredNow()).toBe(true);
 
     await sendSendgridMail({

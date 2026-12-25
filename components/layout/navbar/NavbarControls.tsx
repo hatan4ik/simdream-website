@@ -94,10 +94,12 @@ export function CompactNavActions({ menu }: { menu: NavbarMobileMenu }) {
 export function DesktopNavTriggers({
   groups,
   pathname,
+  search,
   menu,
 }: {
   groups: NavigationGroup[];
   pathname: string;
+  search?: string;
   menu: NavbarDesktopMenu;
 }) {
   return (
@@ -117,7 +119,7 @@ export function DesktopNavTriggers({
             onClick={() => menu.clickTrigger(group.id)}
             onKeyDown={(event) => menu.onTriggerKeyDown(event, group.id)}
             className={`inline-flex min-h-11 items-center gap-1 px-3 text-sm leading-tight font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 ${
-              isNavGroupActive(group, pathname) || isOpen ? 'text-sky-400' : 'text-slate-300 hover:text-white'
+              isNavGroupActive(group, pathname, search) || isOpen ? 'text-sky-400' : 'text-slate-300 hover:text-white'
             }`}
           >
             <span>{group.label}</span>

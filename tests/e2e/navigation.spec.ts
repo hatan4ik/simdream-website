@@ -29,6 +29,13 @@ const LEGACY_ALIASES = [
   { alias: '/ru/vouchers', destination: '/ru/gifts' },
   { alias: '/cooperation', destination: '/workshops' },
   { alias: '/pricing-plans/list', destination: '/subscriptions' },
+  { alias: '/world-tour', destination: '/experiences?category=world-tour' },
+  { alias: '/en/world-tour', destination: '/en/experiences?category=world-tour' },
+  { alias: '/ru/world-tour', destination: '/ru/experiences?category=world-tour' },
+  { alias: '/fr/world-tour', destination: '/fr/experiences?category=world-tour' },
+  { alias: '/ar/world-tour', destination: '/ar/experiences?category=world-tour' },
+  { alias: '/es/world-tour', destination: '/es/experiences?category=world-tour' },
+  { alias: '/de/world-tour', destination: '/de/experiences?category=world-tour' },
 ] as const;
 
 test.describe('primary navigation', () => {
@@ -163,7 +170,9 @@ test.describe('legacy routes', () => {
     for (const { alias, destination } of LEGACY_ALIASES) {
       const response = await request.get(alias, { maxRedirects: 0 });
       expect([301, 308], `${alias} permanent redirect status`).toContain(response.status());
-      expect(new URL(response.headers()['location'] ?? '', 'http://app.invalid').pathname, alias).toBe(destination);
+      const resolved = new URL(response.headers()['location'] ?? '', 'http://app.invalid');
+      const actual = destination.includes('?') ? `${resolved.pathname}${resolved.search}` : resolved.pathname;
+      expect(actual, alias).toBe(destination);
     }
     const bookRes = await request.get('/book');
     expect(bookRes.status()).toBe(200);

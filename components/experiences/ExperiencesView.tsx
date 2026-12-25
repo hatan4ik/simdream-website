@@ -178,7 +178,7 @@ export function ExperiencesView({
                 <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80">
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <span className="text-3xl font-bold tabular-nums text-white">{formatCurrency(pkg.priceIls)}</span>
+                      <span className="text-3xl font-bold tabular-nums text-white"><bdi dir="ltr">{formatCurrency(pkg.priceIls)}</bdi></span>
                       <span className="text-xs text-slate-400 font-mono ms-1">{t.experiences.perFlight}</span>
                     </div>
                     <span className="text-xs font-mono tabular-nums text-slate-400">
@@ -294,7 +294,7 @@ export function ExperiencesView({
               className={buttonClassName('outline', 'lg', 'shrink-0 min-h-[44px]')}
             >
               <span>{t.experiences.proBridgeButton}</span>
-              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -317,7 +317,7 @@ export function ExperiencesView({
               className={buttonClassName('outline', 'lg', 'shrink-0 min-h-[44px]')}
             >
               <span>{t.experiences.b2bButton}</span>
-              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
             </Link>
           </div>
         </div>

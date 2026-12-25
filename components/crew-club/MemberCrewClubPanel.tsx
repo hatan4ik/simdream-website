@@ -311,7 +311,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
                 aria-controls={`crew-panel-${id}`}
                 onClick={() => setActiveTab(id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                className={`flex-1 min-h-[44px] min-w-[120px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   selected
                     ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent'
