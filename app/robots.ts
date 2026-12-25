@@ -19,7 +19,7 @@ const ALLOWED_AI_SEARCH_BOTS = [
   'Perplexity-User',
   'GoogleOther',
   'Amazonbot',
-  'FacebookBot',
+  'facebookexternalhit',
 ] as const;
 
 const DISALLOWED_AI_TRAINING_AND_SCRAPER_BOTS = [

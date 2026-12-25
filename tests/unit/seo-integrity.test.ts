@@ -702,7 +702,7 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     expect(disallowedTrainingRule, 'AI training/scraper disallow rule').toBeDefined();
     expect(disallowedTrainingRule!.allow, 'disallowed AI rule must omit allow').toBeUndefined();
 
-    for (const bot of ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'GoogleOther', 'Amazonbot', 'FacebookBot']) {
+    for (const bot of ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'GoogleOther', 'Amazonbot', 'facebookexternalhit']) {
       expect(allowedSearchRule!.userAgent, `allowed ${bot}`).toContain(bot);
     }
     for (const bot of ['GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'Meta-ExternalAgent', 'CCBot', 'Bytespider', 'Diffbot', 'Scrapy', 'img2dataset', 'DataForSeoBot', 'Omgilibot']) {

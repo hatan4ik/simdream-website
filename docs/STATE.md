@@ -21,11 +21,11 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 ## External & Owner-Gated Items
 
 1. **Production Launch Blockers (Owner Action):** Connect **PayPlus** inside Wix Dashboard on **SimDream-Staging** (sandbox payment/cancel/refund → live), then execute **Option A Cutover** (`docs/wix/cutover-runbook.md`: attach `simdream.co.il` DNS, set `NEXT_PUBLIC_APP_URL`, `SIMDREAM_SITE_ORIGIN`, `WIX_LOYALTY_SITE_URL`, run `npm run wix:readiness`).
-2. **Wix Custom App `v5.7.0` (`wix-apps/sim-dream-birthday-pricing/`, `appId: fe55b263-4e32-49c4-8bcb-650cbf517c0c`):** **Released `v5.7.0` (2026-12-23; minor auto-rollout to SimDream-Staging)** with **5 active extensions**, shipping `#870` (`schedule-grid.ts` hours), `#873` (`BRAVO15` fail-closed & 8s deadline), & synced lockfile (`0` vulns) atop `v5.5.0`; 1-line `coupon-validation.ts` parity bump queued from `#911`. Live `simdream.co.il` Editor site stays read-only.
+2. **Wix Custom App `v5.8.0` (`wix-apps/sim-dream-birthday-pricing/`, `appId: fe55b263-4e32-49c4-8bcb-650cbf517c0c`):** **Released `v5.8.0` (2026-12-25; minor auto-rollout to SimDream-Staging)** with **5 active extensions**, shipping `#911` (`coupon-validation.ts` nested `opts.booking.additionalFields` claim extraction) atop `v5.7.0` (`#870`, `#873`, `0` vulns). Live `simdream.co.il` Editor site stays read-only.
 3. **Post-Launch Non-Blockers:** Google Business Profile OAuth (pending Google Support ticket; legacy Places fallback live), Crew Club **Phase 4** silent historical backfill + launch email, analytics vendor selection.
 
 ## Next Milestone
 
-**Staging Live on `v1.113.0`** (`e3c85d1e`, Run `51839499820`, green; `v1.113.1` `233af2f6` Run `51846338516` awaiting approval) + Wix CLI App **`v5.7.0`**; `main` **`25a22140`** merges `#910` + `#911`. **Next (Owner Action):** Connect **PayPlus**, & execute **Option A `simdream.co.il` DNS cutover** (`docs/wix/cutover-runbook.md`).
+**Staging Live on `v1.113.0`** (`e3c85d1e`, Run `51839499820`, green; `v1.113.1` `233af2f6` Run `51846338516` awaiting approval) + Wix CLI App **`v5.8.0`**; `main` **`25a22140`** merges `#910` + `#911`. **Next (Owner Action):** Connect **PayPlus**, & execute **Option A `simdream.co.il` DNS cutover** (`docs/wix/cutover-runbook.md`).
 
 *Last updated: 2026-12-25*
