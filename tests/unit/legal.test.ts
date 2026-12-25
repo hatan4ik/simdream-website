@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { createHash } from 'node:crypto';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -42,7 +44,7 @@ import {
   stringLeaves,
 } from './_support/i18n-helpers';
 import { PRIVACY, RULES_CORE, RULES_EXTRA, allClauses } from './_support/legal-fixtures';
-import { CF_CONTEXT_SYMBOL as CF_SYMBOL, withDiskAbsent } from './_support/source';
+import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT, withDiskAbsent } from './_support/source';
 
 // ---------------------------------------------------------------------------
 // Legal content: 2026.12.2 23-chapter Terms + Chapter 24 Crew Club (245 clauses)
@@ -109,6 +111,7 @@ describe('rules: 2026.12.2 23-chapter Terms in all seven languages', () => {
       expect(clauseText(core, '4.12'), language).toContain('24');
       expect(clauseText(core, '4.13'), language).toContain('150');
       expect(clauseText(core, '4.21'), language).toContain(FACILITY_INFO.contact.email);
+      expect(clauseText(core, '14.10'), language).toContain(FACILITY_INFO.contact.email);
       expect(clauseText(core, '1.1'), language).toContain(FACILITY_INFO.companyRegistrationNumber);
     }
   });
@@ -496,12 +499,12 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = '78696e75e07f4684';
+const LEGAL_DOCUMENT_DIGEST = '26e01e86c0815386';
 const CONSENT_DIGEST = 'd94a7b0dcfe58f13';
 
 describe('legal versions', () => {
   it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-22.1');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-25.1');
     expect(CONSENT_VERSION).toBe('2026-12-22.2');
     expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
     for (const language of LANGUAGES) {
@@ -525,7 +528,15 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-22.1', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-25.1', digest: LEGAL_DOCUMENT_DIGEST });
+  });
+
+  it('publishes an RFC 9116 security.txt pointing to the designated IP/abuse contact and Chapter 14 policy', () => {
+    const body = readFileSync(path.join(REPO_ROOT, 'public/.well-known/security.txt'), 'utf8');
+    expect(body).toContain(`Contact: mailto:${FACILITY_INFO.contact.email}`);
+    expect(body).toContain(`Canonical: ${FACILITY_INFO.primaryDomain}/.well-known/security.txt`);
+    expect(body).toContain(`Policy: ${FACILITY_INFO.primaryDomain}/rules#intellectual-property`);
+    expect(body).toMatch(/^Expires:\s*\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/m);
   });
 
   it('fails when the checkout consent or media/consent chapters change without a new CONSENT_VERSION', () => {

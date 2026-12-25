@@ -861,7 +861,7 @@
       "clauses": [
         {
           "number": "14.1",
-          "text": "Los derechos sobre el nombre comercial SimDream, los contenidos originales, diseños, materiales instructivos, fotografías, videos y materiales de marketing pertenecen a la Compañía o a los respectivos titulares de derechos."
+          "text": "Los derechos sobre el nombre comercial SimDream, los contenidos originales, textos, diseños, gráficos personalizados, código de software, flujos de reserva y tarjetas regalo, materiales instructivos, fotografías, videos y materiales de marketing pertenecen a la Compañía o a los respectivos titulares de derechos."
         },
         {
           "number": "14.2",
@@ -873,11 +873,11 @@
         },
         {
           "number": "14.4",
-          "text": "Se prohíbe copiar, reproducir, distribuir, vender, volver a publicar o utilizar comercialmente contenidos protegidos sin la autorización correspondiente, salvo los usos permitidos por la ley."
+          "text": "Se prohíbe copiar, reproducir, distribuir, vender, volver a publicar, incrustar en marcos (framing), replicar en espejo (mirroring), crear obras derivadas comerciales o utilizar comercialmente contenidos protegidos sin autorización previa por escrito, salvo los usos permitidos por la ley."
         },
         {
           "number": "14.5",
-          "text": "Se prohíbe el acceso no autorizado a los sistemas de la Compañía, la copia de software protegido o información comercial, la interrupción de sistemas, la elusión de medidas de seguridad o la sustracción ilícita de información."
+          "text": "Se prohíbe el acceso no autorizado a los sistemas de la Compañía, la extracción automatizada de datos (scraping), la recolección masiva, el entrenamiento de modelos automatizados con activos protegidos del sitio sin autorización, la copia de software protegido o información comercial, la interrupción de sistemas, la elusión de medidas de seguridad o la sustracción ilícita de información."
         },
         {
           "number": "14.6",
@@ -897,7 +897,7 @@
         },
         {
           "number": "14.10",
-          "text": "La Compañía se reserva el derecho a emprender acciones legales para proteger su propiedad intelectual, activos e información comercial conforme a la ley."
+          "text": "La Compañía se reserva el derecho a emprender acciones legales para proteger su propiedad intelectual, activos e información comercial conforme a la ley. Contacto designado para avisos de propiedad intelectual, derechos de autor y solicitudes de retirada: desk@simdream.co.il."
         }
       ]
     },

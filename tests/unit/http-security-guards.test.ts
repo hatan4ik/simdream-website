@@ -150,6 +150,41 @@ describe('same-origin, CSRF & edge proxy guards', () => {
     const missingRes = await getPackages(new Request('https://simdream.co.il/api/packages?slug=does-not-exist'));
     expect(missingRes.status).toBe(404);
     expect(missingRes.headers.get('cache-control')).toBe('no-store');
+
+    // Protected visual assets reject foreign Referer hotlinking (403) and emit X-Robots-Tag: noai, noimageai.
+    const hotlinkBlocked = await proxy(
+      new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', {
+        headers: { host: 'www.simdream.co.il', referer: 'https://copycat-competitor.example/clone' },
+      })
+    );
+    expect(hotlinkBlocked.status).toBe(403);
+    expect(hotlinkBlocked.headers.get('cache-control')).toBe('no-store');
+
+    const badRefererBlocked = await proxy(
+      new NextRequest('https://www.simdream.co.il/gift-cards/skyline.webp', {
+        headers: { host: 'www.simdream.co.il', referer: 'not-a-valid-url' },
+      })
+    );
+    expect(badRefererBlocked.status).toBe(403);
+
+    for (const referer of [undefined, 'https://www.simdream.co.il/gifts', 'https://simdream.aero/', 'https://www.google.com/']) {
+      const allowedMedia = await proxy(
+        new NextRequest('https://www.simdream.co.il/gift-cards/skyline.jpg', {
+          headers: { host: 'www.simdream.co.il', ...(referer ? { referer } : {}) },
+        })
+      );
+      expect(allowedMedia.status, referer ?? 'no-referer').toBe(200);
+      expect(allowedMedia.headers.get('x-robots-tag'), referer ?? 'no-referer').toBe('noai, noimageai');
+    }
+
+    // GET /api/packages enforces per-IP rate limiting (packages-read-ip: 120/1m) against bulk scraping.
+    resetInMemoryRateLimitsForTests();
+    for (let i = 0; i < 120; i++) {
+      expect((await getPackages(new Request('https://simdream.co.il/api/packages', { headers: { 'x-forwarded-for': '203.0.113.77' } }))).status).toBe(200);
+    }
+    const throttledPackages = await getPackages(new Request('https://simdream.co.il/api/packages', { headers: { 'x-forwarded-for': '203.0.113.77' } }));
+    expect(throttledPackages.status).toBe(429);
+    expect(throttledPackages.headers.get('cache-control')).toBe('no-store');
   });
 });
 

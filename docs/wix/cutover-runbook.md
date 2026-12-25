@@ -236,6 +236,14 @@ Then check the rendered deployment in a clean browser:
    route, and each active redirect returns a permanent response.
 7. Real-device iPhone Safari covers a 320px booking and voucher journey,
    including keyboard, RTL labels and 48px touch targets.
+8. **IP, edge WAF & Day-1 timestamped archive capture:** Confirm `/.well-known/security.txt`,
+   `/robots.txt` (split AI search vs. training rules), `/media/*` + `/gift-cards/*`
+   `Referer` hotlink blocking (`403`) & `X-Robots-Tag: noai, noimageai`, and Cloudflare/edge
+   WAF rate limits (tuned to exempt `simdream.co.il` / `simdream.aero` ad landing pages,
+   GA4/Meta attribution, and mobile bookings) answer cleanly on `https://www.simdream.co.il`,
+   then run an immediate Day-1 Wayback Machine / archive capture of `/`, `/book`,
+   `/gifts`, and `/rules` right after DNS cutover so the live launch state is
+   independently timestamped.
 
 Items 3–5 that create or settle an order become payment-launch tests once the
 provider is enabled. Until then, use only Wix sandbox/test data and immediately
