@@ -41,12 +41,21 @@ import { buildWingmanMailtoHref, WingmanInviteComposer } from '@/components/crew
 import { formatCrewDate } from '@/components/crew-club/format-crew-date';
 import {
   applyLocalGiftCardCreated,
+  applyLocalSocialClaim,
   applyLocalVoucherCreated,
   parseLoyaltyAccountResponse,
 } from '@/components/crew-club/loyalty-account-parser';
+import {
+  CrewClubEarnCalculator,
+  EARN_CALCULATOR_OPTIONS,
+  computeEarnCalculatorResult,
+} from '@/components/crew-club/CrewClubEarnCalculator';
+import { CrewClubPointsGuideSection } from '@/components/crew-club/CrewClubPointsGuideSection';
+import { MemberSocialFollowCard } from '@/components/crew-club/MemberSocialFollowCard';
 import { isValidEmail } from '@/components/crew-club/voucher-converter-helpers';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { formatGuestBenefitKindsList } from '@/lib/i18n/booking-scheduler-meta';
+import { LanguageProvider } from '@/lib/i18n/language-context';
 import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import type { Language } from '@/lib/i18n/translations';
 import { DASHBOARD_VOUCHERS_COPY } from '@/lib/loyalty/dashboard-vouchers-copy';
@@ -55,10 +64,13 @@ import {
   CREW_RANKS,
   EXTRA_JUMPSEAT_ADDON_ID,
   FRIEND_GIFTCARD_CONVERSION_ILS,
+  extractClaimedSocialChannels,
   isUpgradeEligibleForSelection,
 } from '@/lib/loyalty/loyalty-rules';
+import { CREW_CLUB_COPY } from '@/lib/loyalty/crew-club-copy';
 import { CREW_CLUB_MEMBER_COPY } from '@/lib/loyalty/member-copy';
 import { CREW_CLUB_PHASE2_COPY } from '@/lib/loyalty/phase2-copy';
+import { POINTS_GUIDE_COPY } from '@/lib/loyalty/points-guide-copy';
 import { CONVERTER_SHORT_LABELS, getConverterShortLabels, getPtsUnit } from '@/lib/loyalty/points-unit';
 import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
 import {
@@ -143,6 +155,7 @@ describe('Audit #14 & #4: ledger tag stripping and wixPaidAddonIds filtering', (
     ['Flight Voucher ₪100 [conv:998877665544]', 'Flight Voucher ₪100'],
     ['Wingman Reward [wingman-gc:w1] [ref:CAPT123]', 'Wingman Reward'],
     ['Points Restored [restore:res-1] [revoke:rev-2]', 'Points Restored'],
+    ['Social Follow Bonus (YouTube) [social-follow:youtube]', 'Social Follow Bonus (YouTube)'],
     ['  [ORDER:UPPER-9] Bonus Flight Points  ', 'Bonus Flight Points'],
   ])('strips internal tags from %j', (input, expected) => {
     expect(stripInternalLedgerTags(input)).toBe(expected);
@@ -294,6 +307,7 @@ describe('Crew Club Dashboard UI fixes', () => {
     ['מועדון SimDream Crew Club', '<span>מועדון <bdi dir="ltr">SimDream Crew Club</bdi></span>'],
     ['عضوية SimDream Crew Club', '<span>عضوية <bdi dir="ltr">SimDream Crew Club</bdi></span>'],
     ['SimDream Crew Club', '<span><bdi dir="ltr">SimDream Crew Club</bdi></span>'],
+    ['עקבו ב-YouTube', '<span>עקבו ב-<bdi dir="ltr">YouTube</bdi></span>'],
   ])('(a) BidiText isolates %j', (text, expected) => {
     expect(renderStatic(BidiText, { text })).toBe(expected);
   });
@@ -453,6 +467,91 @@ describe('Crew Club Dashboard UI fixes', () => {
       vi.doUnmock('react');
       vi.unstubAllGlobals();
       vi.resetModules();
+    }
+  });
+
+  it('(i) Crew Club Earn overhaul: calculator math, 3-card bonus strip, social claim card, Cadet perks, and 7-locale truth guards', () => {
+    const opt = (id: (typeof EARN_CALCULATOR_OPTIONS)[number]['id']) =>
+      EARN_CALCULATOR_OPTIONS.find((item) => item.id === id)!;
+
+    expect(computeEarnCalculatorResult(opt('ultimate90'), false)).toEqual({
+      points: 890, checkoutIls: 89, stretchIls: 90, stretchKind: 'perk',
+    });
+    expect(computeEarnCalculatorResult(opt('ultimate90'), true)).toEqual({
+      points: 1780, checkoutIls: 178, stretchIls: 200, stretchKind: 'track',
+    });
+    expect(computeEarnCalculatorResult(opt('daytime45'), true)).toEqual({
+      points: 0, checkoutIls: 0, stretchIls: 0, stretchKind: 'none',
+    });
+    expect(computeEarnCalculatorResult(opt('track5x60'), true)).toEqual({
+      points: 2750, checkoutIls: 275, stretchIls: 400, stretchKind: 'track',
+    });
+    expect(computeEarnCalculatorResult(opt('track10x90'), true)).toEqual({
+      points: 5950, checkoutIls: 595, stretchIls: 800, stretchKind: 'track',
+    });
+
+    const calcHtml = renderToStaticMarkup(
+      React.createElement(LanguageProvider, {
+        initialLanguage: 'en',
+        children: React.createElement(CrewClubEarnCalculator as React.FC<{ guideCopy?: typeof POINTS_GUIDE_COPY.en }>, {
+          guideCopy: POINTS_GUIDE_COPY.en,
+        }),
+      })
+    );
+    expect(calcHtml).toContain('data-crew-earn-calculator');
+    expect(calcHtml).toContain('data-crew-calc-2x-toggle');
+    expect(calcHtml.replace(/<[^>]+>/g, '')).toContain('690 pts');
+
+    const guideHtml = renderToStaticMarkup(
+      React.createElement(LanguageProvider, {
+        initialLanguage: 'en',
+        children: React.createElement(CrewClubPointsGuideSection as React.FC<{ guideCopy?: typeof POINTS_GUIDE_COPY.en }>, {
+          guideCopy: POINTS_GUIDE_COPY.en,
+        }),
+      })
+    );
+    expect(guideHtml.match(/data-crew-trigger=/g)).toHaveLength(3);
+    expect(guideHtml).toContain('/dashboard');
+
+    // Cadet rank has no welcome jumpseat perk bar anymore
+    const cadetRank = CREW_RANKS.find((r) => r.id === 'cadet')!;
+    expect(renderStatic(MemberRankPerksBar, { rank: cadetRank, language: 'en' })).toBe('');
+
+    // Social claim parser + card active & complete states
+    const txs = [
+      { id: 't1', type: 'EARN' as const, amountIls: 50, description: 'Social Follow Bonus (Instagram) [social-follow:instagram]', createdAt: '2026-12-01' },
+    ];
+    expect(extractClaimedSocialChannels(txs)).toEqual(['instagram']);
+    const activeSocialHtml = renderStatic(MemberSocialFollowCard, {
+      language: 'en', transactions: txs, getAuthHeaders: async () => ({}), onSocialClaimed: vi.fn(),
+    });
+    expect(activeSocialHtml).toContain('data-crew-social-claim-card="active"');
+    expect(activeSocialHtml).toContain('data-crew-social-channel="instagram" data-crew-social-status="claimed"');
+    expect(activeSocialHtml).toContain('data-crew-social-channel="youtube" data-crew-social-status="available"');
+
+    const allTxs = [
+      ...txs,
+      { id: 't2', type: 'EARN' as const, amountIls: 50, description: 'Social Follow Bonus (Facebook) [social-follow:facebook]', createdAt: '2026-12-01' },
+      { id: 't3', type: 'EARN' as const, amountIls: 50, description: 'Social Follow Bonus (YouTube) [social-follow:youtube]', createdAt: '2026-12-01' },
+    ];
+    const doneSocialHtml = renderStatic(MemberSocialFollowCard, {
+      language: 'en', transactions: allTxs, getAuthHeaders: async () => ({}), onSocialClaimed: vi.fn(),
+    });
+    expect(doneSocialHtml).toContain('data-crew-social-claim-card="complete"');
+
+    const parsed = parseLoyaltyAccountResponse(makeAccountSnapshot({ balanceIls: 100 }))!;
+    const afterSocial = applyLocalSocialClaim(parsed, 'youtube', 150, 50);
+    expect(afterSocial.balanceIls).toBe(150);
+    expect(extractClaimedSocialChannels(afterSocial.recentTransactions)).toEqual(['youtube']);
+
+    // 7-locale truth guards: zero TikTok, zero 1,700, Chapter 24 across all 7 locales
+    for (const lang of ALL_LANGUAGES) {
+      const clubJson = JSON.stringify(CREW_CLUB_COPY[lang]);
+      const guideJson = JSON.stringify(POINTS_GUIDE_COPY[lang]);
+      expect(clubJson, `${lang} crew-club TikTok`).not.toMatch(/tiktok/i);
+      expect(guideJson, `${lang} points-guide TikTok`).not.toMatch(/tiktok/i);
+      expect(clubJson, `${lang} crew-club stale 1,700`).not.toMatch(/1[,\s\u00a0]700/);
+      expect(CREW_CLUB_COPY[lang].finePrintItems.at(-1), `${lang} Chapter 24`).toContain('24');
     }
   });
 });

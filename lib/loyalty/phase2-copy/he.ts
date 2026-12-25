@@ -3,10 +3,18 @@ import type { CrewClubPhase2Copy } from './types';
 export const CREW_CLUB_PHASE2_COPY_HE: CrewClubPhase2Copy = {
   perks: {
     sectionTitle: 'הטבות דרגת הצוות הפעילות שלכם',
-    welcomeJumpseat: 'הטבת הצטרפות: מושב משקיף נוסף חינם (בטיסה ראשונה מ-₪690)',
     ongoingJumpseat: 'מושב משקיף נוסף חינם בכל טיסה',
     annualUpgrades: 'זכאות שדרוג שנתית בשעות היום (מ-60 ל-90 דקות): {count}',
     priorityAccess: 'גישה מוקדמת של 48 שעות למועדי שישי ושבת',
+  },
+  socialClaim: {
+    title: 'בונוס מעקב ברשתות החברתיות (עד 150 נק׳)',
+    subtitle: 'עקבו אחרי הערוצים הרשמיים של SimDream ואספו 50 נק׳ חד-פעמיות לכל ערוץ.',
+    claimCta: 'עקבו ואספו 50 נק׳',
+    claimingLabel: 'מוסיף נקודות…',
+    claimedBadge: 'נאספו 50 נק׳',
+    allClaimedBadge: 'כל 150 נק׳ הרשתות נאספו',
+    errorMessage: 'לא ניתן היה לזכות את הנקודות כרגע. נסו שוב בעוד רגע.',
   },
   referralDashboard: {
     title: 'תוכנית ההפניות Wingman',

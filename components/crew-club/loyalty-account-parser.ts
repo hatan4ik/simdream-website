@@ -1,4 +1,11 @@
-import { FRIEND_GIFTCARD_CONVERSION_POINTS, type CrewRankId, type CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
+import {
+  ENGAGEMENT_SOCIAL_FOLLOW_POINTS,
+  FRIEND_GIFTCARD_CONVERSION_POINTS,
+  formatSocialFollowTag,
+  type CrewRankId,
+  type CrewRankSpec,
+  type SocialFollowChannel,
+} from '@/lib/loyalty/loyalty-rules';
 import type { MemberLedgerTransaction } from './MemberLedgerList';
 import type { MemberGiftCardItem, MemberVoucherItem, MemberVoucherStatus } from './MemberVouchersTracker';
 import type { WingmanReferralStatusSummary } from './MemberWingmanReferralCard';
@@ -182,6 +189,30 @@ export function applyLocalGiftCardCreated(
   return {
     ...prev,
     giftCards: [nextCard, ...(prev.giftCards ?? []).filter((item) => item.id !== gc.id)],
+    recentTransactions: [localTx, ...prev.recentTransactions],
+  };
+}
+
+export function applyLocalSocialClaim(
+  prev: LoyaltyAccountResponse,
+  channel: SocialFollowChannel,
+  balanceIls: number,
+  pointsAwarded: number
+): LoyaltyAccountResponse {
+  const tag = formatSocialFollowTag(channel);
+  const alreadyHasTag = prev.recentTransactions.some((tx) => tx.description.includes(tag));
+  if (alreadyHasTag) return { ...prev, balanceIls };
+  const label = channel === 'youtube' ? 'YouTube' : channel === 'instagram' ? 'Instagram' : 'Facebook';
+  const localTx: MemberLedgerTransaction = {
+    id: `local-social-${channel}`,
+    type: 'EARN',
+    amountIls: pointsAwarded || ENGAGEMENT_SOCIAL_FOLLOW_POINTS,
+    description: `Social Follow Bonus (${label}) ${tag}`,
+    createdAt: new Date().toISOString(),
+  };
+  return {
+    ...prev,
+    balanceIls,
     recentTransactions: [localTx, ...prev.recentTransactions],
   };
 }

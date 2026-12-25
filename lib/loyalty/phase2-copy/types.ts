@@ -1,9 +1,18 @@
 interface CrewClubPerksCopy {
   sectionTitle: string;
-  welcomeJumpseat: string;
   ongoingJumpseat: string;
   annualUpgrades: string;
   priorityAccess: string;
+}
+
+interface CrewClubSocialClaimCopy {
+  title: string;
+  subtitle: string;
+  claimCta: string;
+  claimingLabel: string;
+  claimedBadge: string;
+  allClaimedBadge: string;
+  errorMessage: string;
 }
 
 interface CrewClubReferralDashboardCopy {
@@ -60,6 +69,7 @@ interface CrewClubLedgerCopy {
 
 export interface CrewClubPhase2Copy {
   perks: CrewClubPerksCopy;
+  socialClaim: CrewClubSocialClaimCopy;
   referralDashboard: CrewClubReferralDashboardCopy;
   referralClaim: CrewClubReferralClaimCopy;
   bookingUpgrades: CrewClubBookingUpgradesCopy;
