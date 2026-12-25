@@ -110,6 +110,7 @@ export function useBookingExtras(args: UseBookingExtrasArgs) {
         confirmedAtIso: new Date().toISOString(),
         birthday: birthday.state.birthday,
         birthdayDiscountApplied: birthday.discountIls > 0,
+        mediaReleaseAccepted: consent.mediaReleaseChecked,
       }),
   };
 }

@@ -214,6 +214,13 @@ describe('headings, anchors, page copy & checkout consent (zero media bundling)'
       for (const token of ['4.2', '4.4', '6', '2', '5', '15.4', '4.21', '055-507-1307']) {
         expect(gift.summary, `gift.${language} missing ${token}`).toContain(token);
       }
+
+      const media = CONSENT_COPY[language].mediaRelease;
+      expect(media.optionalBadge.trim(), `media.${language}`).not.toBe('');
+      expect(media.label.trim(), `media.${language}`).not.toBe('');
+      expect(media.clauses, `media.${language}`).toHaveLength(4);
+      expect(media.clauses.join(' '), `media.${language}`).toContain('15.7');
+      expect(media.clauses.join(' '), `media.${language}`).toContain(FACILITY_INFO.contact.email);
     }
   });
 });
@@ -501,12 +508,12 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
 const LEGAL_DOCUMENT_DIGEST = '26e01e86c0815386';
-const CONSENT_DIGEST = 'd94a7b0dcfe58f13';
+const CONSENT_DIGEST = '9141508d426e12a7';
 
 describe('legal versions', () => {
   it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
     expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-25.1');
-    expect(CONSENT_VERSION).toBe('2026-12-22.2');
+    expect(CONSENT_VERSION).toBe('2026-12-25.1');
     expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
     for (const language of LANGUAGES) {
       const s1 = PRIVACY[language].sections[0]?.clauses[0]?.text ?? '';
@@ -557,6 +564,6 @@ describe('legal versions', () => {
       ])
     );
     const current = digest({ copy: CONSENT_COPY, consentChapters });
-    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-22.2', digest: CONSENT_DIGEST });
+    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-25.1', digest: CONSENT_DIGEST });
   });
 });

@@ -5,6 +5,7 @@ import {
   GIFT_CONSENT_LINKS,
   splitConsentLabel,
   type ConsentCopy,
+  type ConsentMediaReleaseBlock,
 } from './consent-copy-he';
 import {
   CANCELLATION_FEE_CAP_ILS as FEE_CAP,
@@ -18,7 +19,13 @@ import {
 } from './policy-constants';
 import type { LegalLanguage } from './types';
 
-export { CONSENT_LINKS, GIFT_CONSENT_LINKS, splitConsentLabel, type ConsentCopy };
+export {
+  CONSENT_LINKS,
+  GIFT_CONSENT_LINKS,
+  splitConsentLabel,
+  type ConsentCopy,
+  type ConsentMediaReleaseBlock,
+};
 
 /**
  * Checkout consent copy: the single mandatory confirmation the checkout step renders before
@@ -59,6 +66,23 @@ export const CONSENT_COPY: Record<LegalLanguage, ConsentCopy> = {
       ariaLabel: 'Accept the terms and regulations, the voucher and gift card terms and the privacy policy',
       error: 'Please accept the terms, the voucher and gift card terms and the privacy policy to continue.',
     },
+    mediaRelease: {
+      optionalBadge: 'Optional',
+      label: 'I optionally consent to promotional filming/photography and grant the media release & waiver of rights.',
+      ariaLabel: 'Optional consent for promotional photography, filming and media release (Chapter 15)',
+      summary:
+        'Strictly optional and never required to complete your booking; declining does not affect your service (Chapter 15, Clauses 15.3–15.6). Ticking this box grants Sim Dream LTD promotional use and exclusive ownership of session photos/video with a waiver of royalties or claims for authorized use.',
+      expand: 'Read full media release & waiver',
+      collapse: 'Hide full release text',
+      fullTextTitle: 'Media Release, IP Ownership & Waiver of Rights (Optional · Chapter 15)',
+      clauses: [
+        'Grant of rights & purposes: I freely grant Sim Dream LTD permission, unlimited in time or place, to use photographs, still images, video footage and audio recordings from my session for advertising, marketing, sponsored campaigns, Company websites and social networks (including Facebook, Instagram, TikTok and YouTube).',
+        'Exclusive IP & editing: All copyright and intellectual property in the raw footage and edited materials belong exclusively and fully to Sim Dream LTD, including the right to edit, cut, adapt and combine them, and I waive moral rights and claims regarding the manner of editing.',
+        'No royalties & waiver of claims: Unless expressly agreed otherwise in writing, I am not entitled to payment or royalties, and I waive any claim, demand or legal action against the Company for authorized use of the materials, including under the Protection of Privacy Law, 5741-1981, and the Prohibition of Defamation Law, 5725-1965, subject to applicable law.',
+        'Legal capacity, minors & future withdrawal: I confirm I am 18+ (or a parent/legal guardian consenting on behalf of a minor). You may contact desk@simdream.co.il at any time to request withdrawal of consent for future use under Clause 15.7.',
+      ],
+      linkChapter15: 'Read full Chapter 15 in Terms',
+    },
     recordNote: 'We record the version and time of your confirmation with your order.',
   },
   he: CONSENT_COPY_HE,
@@ -84,6 +108,23 @@ export const CONSENT_COPY: Record<LegalLanguage, ConsentCopy> = {
       ariaLabel: 'Принять правила, условия сертификатов и подарочных карт и политику конфиденциальности',
       error: 'Чтобы продолжить, примите правила, условия сертификатов и подарочных карт и политику конфиденциальности.',
     },
+    mediaRelease: {
+      optionalBadge: 'Необязательно',
+      label: 'Я добровольно соглашаюсь на рекламную фото- и видеосъёмку и предоставляю релиз прав на материалы.',
+      ariaLabel: 'Добровольное согласие на рекламную съёмку и использование материалов (глава 15)',
+      summary:
+        'Это согласие полностью добровольно и не требуется для оплаты; отказ никак не влияет на получение услуги (глава 15, пункты 15.3–15.6). Отметка предоставляет Sim Dream LTD права на рекламное использование и исключительное владение материалами съёмки с отказом от претензий и роялти в рамках разрешённого использования.',
+      expand: 'Показать полный текст согласия и отказа от претензий',
+      collapse: 'Скрыть полный текст',
+      fullTextTitle: 'Согласие на съёмку, права ИС и отказ от претензий (Необязательно · Глава 15)',
+      clauses: [
+        'Предоставление прав и цели: Я добровольно предоставляю Sim Dream LTD бессрочное и неограниченное по территории разрешение использовать фото, видео и аудиозаписи с моего сеанса в рекламе, маркетинге, платных кампаниях, на сайтах компании и в соцсетях (включая Facebook, Instagram, TikTok и YouTube).',
+        'Интеллектуальная собственность и монтаж: Все авторские и исключительные права на исходные и смонтированные материалы полностью принадлежат Sim Dream LTD, включая право на монтаж и адаптацию, с отказом от неимущественных прав и претензий к монтажу.',
+        'Отсутствие вознаграждения и отказ от исков: Если письменно не согласовано иное, выплата вознаграждения или роялти не предусмотрена, и я отказываюсь от претензий и исков к компании за разрешённое использование материалов (включая Закон о защите приватности 1981 г. и Закон о запрете диффамации 1965 г.) в пределах закона.',
+        'Дееспособность, несовершеннолетние и отзыв: Подтверждаю возраст 18+ (либо согласие родителя/опекуна за несовершеннолетнего). Вы можете в любой момент написать на desk@simdream.co.il для отзыва согласия на будущее использование по пункту 15.7.',
+      ],
+      linkChapter15: 'Открыть полную главу 15 правил',
+    },
     recordNote: 'Версия и время вашего подтверждения сохраняются вместе с заказом.',
   },
   fr: {
@@ -107,6 +148,23 @@ export const CONSENT_COPY: Record<LegalLanguage, ConsentCopy> = {
       summary: `Cet achat porte sur un certificat de vol ou une carte cadeau numérique sans date réservée (et non sur une réservation datée). Le certificat correspond à une formule définie (valable au moins ${CERT_YEARS} ans) et la carte cadeau à un solde monétaire ouvert (valable au moins ${CARD_YEARS} ans) selon le chapitre 6. Tant qu’aucune date n’est fixée, le délai de 7 jours non chômés pour les loisirs ne s’applique pas ; l’achat à distance peut être annulé dans les ${WINDOW} jours suivant le paiement ou la réception du document d’information, selon la date la plus tardive, sous réserve des frais légaux de ${FEE_PCT} % ou ₪${FEE_CAP} (chapitre 4, article 4.2). Une fois la date réservée, l’article 4.4 s’applique. L’annulation peut être notifiée via notre lien en ligne dédié, par téléphone (${PHONE}), e-mail, courrier recommandé ou sur place (article 4.21). En cochant cette case, vous confirmez avoir 18 ans ou plus (ou agir en tant que parent/tuteur d’un mineur). Toute captation promotionnelle requiert un consentement distinct et facultatif (article 15.4).`,
       ariaLabel: 'Accepter le règlement, les conditions des bons et cartes cadeaux et la politique de confidentialité',
       error: 'Veuillez accepter le règlement, les conditions des bons et cartes cadeaux et la politique de confidentialité pour continuer.',
+    },
+    mediaRelease: {
+      optionalBadge: 'Facultatif',
+      label: 'J’autorise facultativement la captation promotionnelle et j’accorde la cession de droits à l’image et la renonciation aux recours.',
+      ariaLabel: 'Consentement facultatif pour la captation promotionnelle et la cession de droits à l’image (chapitre 15)',
+      summary:
+        'Strictement facultatif et jamais requis pour finaliser votre réservation ; tout refus n’affecte pas votre séance (chapitre 15, articles 15.3–15.6). Cocher cette case accorde à Sim Dream LTD l’usage promotionnel et la propriété exclusive des photos/vidéos de la séance avec renonciation aux redevances et recours pour l’usage autorisé.',
+      expand: 'Lire le texte complet de l’autorisation et de la renonciation',
+      collapse: 'Masquer le texte complet',
+      fullTextTitle: 'Autorisation d’image, propriété intellectuelle et renonciation (Facultatif · Chapitre 15)',
+      clauses: [
+        'Octroi de droits et finalités : J’accorde librement à Sim Dream LTD l’autorisation, sans limite de durée ni de territoire, d’utiliser les photos, vidéos et enregistrements audio de ma séance pour la publicité, le marketing, les campagnes sponsorisées, les sites de la société et les réseaux sociaux (dont Facebook, Instagram, TikTok et YouTube).',
+        'Propriété exclusive et montage : Tous les droits d’auteur et de propriété intellectuelle sur les rushs et versions montées appartiennent exclusivement à Sim Dream LTD, y compris le droit de monter, couper et adapter les contenus, avec renonciation au droit moral sur le montage.',
+        'Absence de rémunération et renonciation aux réclamations : Sauf accord écrit distinct, aucune rémunération ni redevance n’est due, et je renonce à toute réclamation ou action contre la société au titre de l’usage autorisé (notamment au titre de la loi de 1981 sur la vie privée et de la loi de 1965 sur la diffamation), sous réserve de la loi applicable.',
+        'Capacité, mineurs et retrait futur : Je confirme avoir 18 ans ou plus (ou agir en tant que parent/tuteur légal d’un mineur). Vous pouvez écrire à desk@simdream.co.il à tout moment pour retirer votre accord pour tout usage futur selon l’article 15.7.',
+      ],
+      linkChapter15: 'Lire le chapitre 15 complet du règlement',
     },
     recordNote: 'La version et l’heure de votre confirmation sont enregistrées avec votre commande.',
   },
@@ -132,6 +190,23 @@ export const CONSENT_COPY: Record<LegalLanguage, ConsentCopy> = {
       ariaLabel: 'الموافقة على اللائحة وشروط القسائم وبطاقات الهدايا وسياسة الخصوصية',
       error: 'يرجى الموافقة على اللائحة وشروط القسائم وبطاقات الهدايا وسياسة الخصوصية للمتابعة.',
     },
+    mediaRelease: {
+      optionalBadge: 'اختياري',
+      label: 'أوافق اختيارياً على التصوير الترويجي وأمنح تصريح استخدام المواد والتنازل عن المطالبات.',
+      ariaLabel: 'موافقة اختيارية على التصوير الترويجي واستخدام الصور والفيديو (الفصل 15)',
+      summary:
+        'هذا الخيار اختياري بالكامل وليس مطلوباً لإتمام الحجز؛ ولا يؤثر الرفض على تلقي الخدمة (الفصل 15، البنود 15.3–15.6). يمنح تحديد هذه الخانة شركة Sim Dream LTD حق الاستخدام الترويجي والملكية الحصرية للصور ومقاطع الفيديو مع التنازل عن المقابل المالي أو المطالبات بشأن الاستخدام المصرح به.',
+      expand: 'قراءة النص الكامل لتصريح التصوير والتنازل',
+      collapse: 'إخفاء النص الكامل',
+      fullTextTitle: 'تصريح التصوير، الملكية الفكرية والتنازل عن الحقوق (اختياري · الفصل 15)',
+      clauses: [
+        'منح الحقوق وأغراض الاستخدام: أمنح شركة Sim Dream LTD بمحض إرادتي إذناً غير مقيد بزمان أو مكان لاستخدام الصور الثابتة ومقاطع الفيديو والتسجيلات الصوتية من جلستي لأغراض الإعلان والتسويق والحملات الممولة ومواقع الشركة وشبكات التواصل الاجتماعي (بما في ذلك Facebook وInstagram وTikTok وYouTube).',
+        'الملكية الفكرية والمونتاج: تعود جميع حقوق النشر والملكية الفكرية للمواد الخام والمعدلة حصرياً وبشكل كامل لشركة Sim Dream LTD، بما في ذلك حق التحرير والقص والدمج، مع التنازل المسبق عن الحق المعنوي وأي اعتراض على أسلوب التحرير.',
+        'عدم وجود مقابل والتنازل عن الدعاوى: ما لم يُتفق على خلاف ذلك كتابياً، لا أستحق أي مقابل مالي أو عوائد، وأتنازل عن أي مطالبة أو دعوى ضد الشركة بسبب الاستخدام المصرح به للمواد، بما في ذلك بموجب قانون حماية الخصوصية لعام 1981 وقانون حظر التشهير لعام 1965، وفقاً للقانون الساري.',
+        'الأهلية القانونية والقُصّر وسحب الموافقة مستقبلاً: أؤكد أنني أبلغ 18 عاماً أو أكثر (أو أوافق بصفتي والداً أو وصياً قانونياً عن قاصر). يمكنك التواصل في أي وقت عبر desk@simdream.co.il لطلب سحب الموافقة للاستخدام المستقبلي وفق البند 15.7.',
+      ],
+      linkChapter15: 'قراءة الفصل 15 كاملاً في اللائحة',
+    },
     recordNote: 'يُحفظ إصدار تأكيدك ووقته مع طلبك.',
   },
   es: {
@@ -156,6 +231,23 @@ export const CONSENT_COPY: Record<LegalLanguage, ConsentCopy> = {
       ariaLabel: 'Aceptar las normas, las condiciones de certificados y tarjetas regalo y la política de privacidad',
       error: 'Acepta las normas, las condiciones de certificados y tarjetas regalo y la política de privacidad para continuar.',
     },
+    mediaRelease: {
+      optionalBadge: 'Opcional',
+      label: 'Consiento opcionalmente la grabación/fotografía promocional y otorgo la cesión de derechos de imagen y renuncia de reclamaciones.',
+      ariaLabel: 'Consentimiento opcional de fotografía, grabación promocional y cesión de imagen (capítulo 15)',
+      summary:
+        'Estrictamente opcional y nunca obligatorio para completar tu reserva; rechazarlo no afecta a tu servicio (capítulo 15, cláusulas 15.3–15.6). Marcar esta casilla otorga a Sim Dream LTD el uso promocional y la propiedad exclusiva de las fotos y vídeos de la sesión con renuncia a regalías o reclamaciones por el uso autorizado.',
+      expand: 'Leer el texto completo de cesión y renuncia',
+      collapse: 'Ocultar texto completo',
+      fullTextTitle: 'Cesión de imagen, propiedad intelectual y renuncia (Opcional · Capítulo 15)',
+      clauses: [
+        'Concesión de derechos y fines: Otorgo libremente a Sim Dream LTD permiso, sin límite de tiempo ni territorio, para utilizar fotografías, imágenes, vídeos y grabaciones de audio de mi sesión con fines publicitarios, promocionales, campañas patrocinadas, sitios web de la empresa y redes sociales (incluidos Facebook, Instagram, TikTok y YouTube).',
+        'Propiedad exclusiva y edición: Todos los derechos de autor y propiedad intelectual sobre el material en bruto y editado pertenecen exclusiva e íntegramente a Sim Dream LTD, incluido el derecho a editar, cortar y adaptar, renunciando a derechos morales y objeciones sobre la edición.',
+        'Sin compensación y renuncia a reclamaciones: Salvo acuerdo escrito aparte, no tendré derecho a pago ni regalías, y renuncio a cualquier reclamación o demanda contra la empresa por el uso autorizado del material (incluidas la Ley de Protección de la Privacidad de 1981 y la Ley contra la Difamación de 1965), conforme a la ley.',
+        'Capacidad legal, menores y revocación futura: Confirmo tener 18 años o más (o actuar como madre, padre o tutor legal de un menor). Puedes escribir en cualquier momento a desk@simdream.co.il para retirar el consentimiento para usos futuros según la cláusula 15.7.',
+      ],
+      linkChapter15: 'Leer el capítulo 15 completo en las normas',
+    },
     recordNote: 'La versión y la hora de tu confirmación se guardan con tu reserva.',
   },
   de: {
@@ -179,6 +271,23 @@ export const CONSENT_COPY: Record<LegalLanguage, ConsentCopy> = {
       summary: `Dieser Kauf betrifft ein Flug-Geschenkzertifikat oder eine digitale Geschenkkarte ohne festes Flugdatum (keine datierte Buchung). Ein Flug-Geschenkzertifikat gilt für ein konkretes Paket (mindestens ${CERT_YEARS} Jahre gültig), eine digitale Geschenkkarte enthält offenes Guthaben (mindestens ${CARD_YEARS} Jahre gültig) gemäß Kapitel 6. Solange kein Termin festgelegt ist, gilt die 7-Nicht-Ruhetage-Ausnahme nicht; Fernabsatzkäufe können innerhalb von ${WINDOW} Tagen ab Kauf oder Erhalt der Belehrung (je nachdem, was später eintritt) gegen ${FEE_PCT} % oder ₪${FEE_CAP} Stornogebühr widerrufen werden (Kapitel 4, Ziffer 4.2). Nach Terminbuchung gilt Ziffer 4.4. Stornierungen sind über unseren Online-Link, telefonisch (${PHONE}), per E-Mail, per Einschreiben oder vor Ort möglich (Ziffer 4.21). Mit dem Ankreuzen bestätigen Sie, mindestens 18 Jahre alt zu sein (bzw. als Elternteil/Erziehungsberechtigter zu handeln). Werbeaufnahmen erfordern eine gesonderte, freiwillige Einwilligung (Ziffer 15.4).`,
       ariaLabel: 'Nutzungsbedingungen, Gutschein- und Geschenkkartenbedingungen sowie Datenschutzerklärung akzeptieren',
       error: 'Bitte akzeptieren Sie die Regeln, die Gutschein- und Geschenkkartenbedingungen und die Datenschutzerklärung, um fortzufahren.',
+    },
+    mediaRelease: {
+      optionalBadge: 'Optional',
+      label: 'Ich willige freiwillig in Werbeaufnahmen (Foto/Video) ein und erteile die Rechtefreigabe samt Anspruchsverzicht.',
+      ariaLabel: 'Freiwillige Einwilligung in Werbeaufnahmen und Medienfreigabe (Kapitel 15)',
+      summary:
+        'Strikt freiwillig und für die Buchung nicht erforderlich; eine Ablehnung hat keinerlei Einfluss auf Ihre Leistung (Kapitel 15, Ziffern 15.3–15.6). Mit dem Ankreuzen räumen Sie Sim Dream LTD Werbenutzungsrechte und das ausschließliche Eigentum an Aufnahmen der Sitzung samt Verzicht auf Vergütung oder Ansprüche für die genehmigte Nutzung ein.',
+      expand: 'Vollständigen Text der Freigabe und Verzichtserklärung lesen',
+      collapse: 'Volltext ausblenden',
+      fullTextTitle: 'Medienfreigabe, geistiges Eigentum & Anspruchsverzicht (Optional · Kapitel 15)',
+      clauses: [
+        'Rechteeinräumung & Zwecke: Ich erteile Sim Dream LTD freiwillig die zeitlich und räumlich unbegrenzte Erlaubnis, Fotos, Videos und Tonaufnahmen meiner Sitzung für Werbung, Marketing, gesponserte Kampagnen, Unternehmenswebsites und soziale Netzwerke (einschließlich Facebook, Instagram, TikTok und YouTube) zu nutzen.',
+        'Ausschließliches Urheberrecht & Bearbeitung: Sämtliche Urheber- und Eigentumsrechte am Rohmaterial sowie an bearbeiteten Fassungen liegen ausschließlich bei Sim Dream LTD, einschließlich des Rechts zur Bearbeitung, Kürzung und Kombination, unter Verzicht auf Urheberpersönlichkeitsrechte hinsichtlich der Bearbeitung.',
+        'Keine Vergütung & Klageverzicht: Sofern nicht gesondert schriftlich vereinbart, besteht kein Anspruch auf Vergütung oder Tantiemen; ich verzichte auf sämtliche Forderungen oder Klagen gegen das Unternehmen wegen der genehmigten Nutzung (einschließlich Datenschutzgesetz 1981 und Verleumdungsschutzgesetz 1965) im Rahmen des geltenden Rechts.',
+        'Geschäftsfähigkeit, Minderjährige & künftiger Widerruf: Ich bestätige, mindestens 18 Jahre alt zu sein (oder als Elternteil/Erziehungsberechtigter für einen Minderjährigen einzuwilligen). Ein Widerruf für künftige Nutzungen ist jederzeit per E-Mail an desk@simdream.co.il gemäß Ziffer 15.7 möglich.',
+      ],
+      linkChapter15: 'Vollständiges Kapitel 15 der Regeln öffnen',
     },
     recordNote: 'Wir speichern die Version und den Zeitpunkt Ihrer Bestätigung zusammen mit Ihrer Bestellung.',
   },

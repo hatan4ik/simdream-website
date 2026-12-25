@@ -39,6 +39,7 @@ export const voucherConsentSchema = z.object({
     true,
     'Accept the Terms of Service, Cancellation & Refund Policy, and Privacy Policy to continue.'
   ),
+  mediaReleaseAccepted: z.boolean().optional(),
   legalVersion: z.literal(LEGAL_DOCUMENT_VERSION),
   consentVersion: z.literal(CONSENT_VERSION),
   language: z.enum(CHECKOUT_CONSENT_LANGUAGES),

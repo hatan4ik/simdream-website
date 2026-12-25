@@ -19,6 +19,8 @@ interface WixConsentNoteInput {
   birthday: BirthdayMonthDay | null;
   /** True when the booking qualifies for and requests the Wix birthday pricing-provider discount. */
   birthdayDiscountApplied?: boolean;
+  /** Optional Chapter 15 promotional filming & media release preference (omitted on undated gifts). */
+  mediaReleaseAccepted?: boolean;
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -27,6 +29,11 @@ export function buildWixConsentNote(input: WixConsentNoteInput): string {
   const parts = [
     'Sim Dream checkout confirmation:',
     'terms, cancellation & refund policy and privacy policy = accepted;',
+    ...(typeof input.mediaReleaseAccepted === 'boolean'
+      ? [
+          `optional promotional filming & media release (Ch. 15) = ${input.mediaReleaseAccepted ? 'accepted' : 'declined'};`,
+        ]
+      : []),
     `consent version ${CONSENT_VERSION}, legal documents ${LEGAL_DOCUMENT_VERSION};`,
     `page language ${input.language};`,
     `confirmed in the browser at ${input.confirmedAtIso} (checkout server time is authoritative).`,

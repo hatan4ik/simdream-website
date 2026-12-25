@@ -106,6 +106,7 @@ export function GroundSchoolCheckoutCard({
             : {}),
           consent: {
             rulesAccepted: true,
+            mediaReleaseAccepted: consent.mediaReleaseChecked,
             legalVersion: LEGAL_DOCUMENT_VERSION,
             consentVersion: CONSENT_VERSION,
             language,
@@ -201,6 +202,7 @@ export function GroundSchoolCheckoutCard({
         <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
           <ConsentBlock
             consent={consent}
+            showOptionalMediaRelease
             initialLanguage={initialLanguage}
             initialCopy={initialConsentCopy}
             initialOpensInNewTab={initialOpensInNewTab}

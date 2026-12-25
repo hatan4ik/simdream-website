@@ -169,6 +169,9 @@ export async function createGroundSchoolWixCheckout(
     language: input.consent.language,
     confirmedAtIso: input.consent.acceptedAt,
     birthday: null,
+    ...(typeof input.consent.mediaReleaseAccepted === 'boolean'
+      ? { mediaReleaseAccepted: input.consent.mediaReleaseAccepted }
+      : {}),
   });
   const offeringMeta =
     offeringId === 'ppl-oral'

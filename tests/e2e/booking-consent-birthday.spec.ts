@@ -188,9 +188,17 @@ test.describe('the unified checkout consent in checkout', () => {
     const ui = booking.wizard;
     await ui.fillPilot(PILOT, false);
 
-    // Exactly one confirmation checkbox with no separate media release block.
+    // Exactly one mandatory confirmation checkbox; optional Chapter 15 media release is separate & unchecked.
     await expect(page.locator('[data-consent-agreement]')).toHaveCount(1);
     await expect(page.locator('[data-consent-agreement="media"]')).toHaveCount(0);
+    const optionalMedia = page.locator('[data-consent-optional="media-release"]');
+    await expect(optionalMedia).toBeVisible();
+    const optionalMediaCheckbox = optionalMedia.locator('input[type="checkbox"]');
+    await expect(optionalMediaCheckbox).not.toBeChecked();
+    await expect(optionalMediaCheckbox).toHaveAttribute('aria-required', 'false');
+    await optionalMedia.locator('[data-media-release-toggle]').click();
+    await expect(optionalMedia.locator('[data-media-release-fulltext]')).toBeVisible();
+    await expect(optionalMedia.locator('[data-media-release-link]')).toHaveAttribute('href', '/rules#media-release');
     const rules = page.locator('[data-consent-agreement="rules"]');
     await expect(rules).toContainText(CONSENT.rules.summary);
 

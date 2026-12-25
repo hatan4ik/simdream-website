@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchNewestGoogleReviews } from '@/lib/reviews/google-reviews-source';
-import { isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
+import { defaultSenderEmail, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 import { resetWixBookingsReaderAuthForTests } from '@/lib/wix/bookings-reader';
 import { createWixClient, resetWixClientForTests, warmWixVisitorAuth, WixApiError, wixPost } from '@/lib/wix/client';
 import { WixUpstreamError } from '@/lib/wix/managed-app-auth';
@@ -257,7 +257,11 @@ describe('Wix pagination helpers (cursor & offset)', () => {
 });
 
 describe('sendgrid-transport', () => {
-  it('evaluates SENDGRID_API_KEY lazily, strips subject newlines, and trims Authorization key', async () => {
+  it('evaluates SENDGRID_API_KEY lazily, falls back to desk@simdream.co.il, strips subject newlines, and trims Authorization key', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPPORT_EMAIL', '');
+    vi.stubEnv('SENDGRID_FROM_EMAIL', '');
+    expect(defaultSenderEmail()).toBe('desk@simdream.co.il');
+
     vi.stubEnv('SENDGRID_API_KEY', '');
     expect(isSendgridConfiguredNow()).toBe(false);
     vi.stubEnv('SENDGRID_API_KEY', 'SG.fixture-key');

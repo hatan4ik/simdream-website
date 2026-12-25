@@ -3,8 +3,7 @@
 import React, { useId } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Loader2, ShieldAlert, X } from 'lucide-react';
-import { ConsentBlock } from '@/components/booking/ConsentBlock';
-import type { BookingConsent } from '@/components/booking/hooks';
+import { ConsentBlock, type ConsentBlockConsent } from '@/components/booking/ConsentBlock';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import type { SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
@@ -25,7 +24,7 @@ interface TrackCheckoutModalProps {
   initialLanguage?: Language;
   initialConsentCopy?: ConsentCopy;
   isRTL: boolean;
-  consent: BookingConsent;
+  consent: ConsentBlockConsent;
   isPending: boolean;
   localHref: (path: string) => string;
   onClose: () => void;
