@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.113.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.113.0) — 2026-12-25
+
+#### Features
+
+- **legal,security:** IP Ch.14 terms, XMP asset metadata, security.txt & split AI robots.txt (#907) (d67000a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.113.0).
+
 ### [v1.112.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.112.2) — 2026-12-25
 
 #### Bug Fixes
