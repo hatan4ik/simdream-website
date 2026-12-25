@@ -694,10 +694,13 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     // Split AI crawler policy: allow search/referral agents while disallowing AI training & bulk scrapers.
     const rawRules = robots().rules;
     const rules = Array.isArray(rawRules) ? rawRules : [rawRules];
+    const wildcardRule = rules.find((r) => r.userAgent === '*');
     const allowedSearchRule = rules.find((r) => r.allow === '/' && Array.isArray(r.userAgent));
     const disallowedTrainingRule = rules.find((r) => r.disallow === '/' && Array.isArray(r.userAgent));
+    expect(wildcardRule, 'wildcard crawler rule').toMatchObject({ allow: '/', disallow: ['/admin', '/api'] });
     expect(allowedSearchRule, 'AI search allow rule').toBeDefined();
     expect(disallowedTrainingRule, 'AI training/scraper disallow rule').toBeDefined();
+    expect(disallowedTrainingRule!.allow, 'disallowed AI rule must omit allow').toBeUndefined();
 
     for (const bot of ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'GoogleOther', 'Amazonbot', 'FacebookBot']) {
       expect(allowedSearchRule!.userAgent, `allowed ${bot}`).toContain(bot);
@@ -1133,7 +1136,7 @@ describe('RelatedGuidesSection topic-cluster internal links', () => {
 
   it('renders an accessible nav with 3 links, localized heading, zero Wix leaks, and null when empty', async () => {
     const globalsCss = readFileSync(path.join(REPO_ROOT, 'app/globals.css'), 'utf8');
-    expect(globalsCss).toContain('nav:not([data-dashboard-nav]):not([data-related-guides])');
+    expect(globalsCss).toContain('nav[data-site-navbar]');
 
     const heGuides = await getRelatedGuidesForPage('experiences', 'he');
     const html = renderToStaticMarkup(React.createElement(RelatedGuidesSection, { guides: heGuides, language: 'he' }));

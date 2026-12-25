@@ -105,12 +105,11 @@ test.describe('Offers & Benefits page', () => {
     await check('2024-01-01', '2026-11-20');
     await expect(page.locator('[data-birthday-verdict="invalid"]')).toContainText('at least 10 years old');
     await expect(page.locator('[data-birthday-prices]')).toHaveCount(0);
-  });
 
-  test('never promises a birthday discount the live checkout cannot apply', async ({ page }) => {
-    await preferLanguage(page, 'en');
+    // Never promise a birthday discount the live checkout cannot apply (reuse loaded /offers page).
+    await page.unroute('**/api/offers/capabilities');
     await page.route('**/api/offers/capabilities', (route) => route.fulfill({ json: { birthdayDiscountEnforceable: false } }));
-    await page.goto('/offers');
+    await page.reload();
     await expect(page.locator('[data-offers-birthday-unavailable]')).toContainText(OFFERS_COPY.en.birthdayUnavailable);
   });
 

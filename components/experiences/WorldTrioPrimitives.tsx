@@ -108,6 +108,7 @@ export function WorldTrioPillarsExplainer({
   copy,
   sampleOffer,
   compact = false,
+  headingTag = 'h4',
 }: {
   copy: Pick<
     ExperienceRoutesCopy,
@@ -115,7 +116,9 @@ export function WorldTrioPillarsExplainer({
   >;
   sampleOffer: WorldTrioOfferSummary;
   compact?: boolean;
+  headingTag?: 'h3' | 'h4';
 }) {
+  const Heading = headingTag;
   const badgeClass = compact ? 'h-5 w-5' : 'h-6 w-6';
   const checkClass = compact ? 'w-3 h-3' : 'w-3.5 h-3.5 shrink-0';
   const cardPad = compact ? 'p-3.5 space-y-1.5' : 'p-4 space-y-2';
@@ -131,7 +134,7 @@ export function WorldTrioPillarsExplainer({
           >
             <Check className={checkClass} aria-hidden="true" />
           </span>
-          <h4 className={headingClass}>{copy.includedPillarTitle}</h4>
+          <Heading className={headingClass}>{copy.includedPillarTitle}</Heading>
         </div>
         <p className="text-sm text-slate-300 leading-relaxed">
           {copy.includedPillarDesc(INCLUDED_ROUTE_COUNT)}
@@ -146,13 +149,13 @@ export function WorldTrioPillarsExplainer({
           >
             +
           </span>
-          <h4 className={`${headingClass} tabular-nums`}>
+          <Heading className={`${headingClass} tabular-nums`}>
             {copy.extendedPillarTitle(
               sampleOffer.totalMinutes,
               formatCurrency(sampleOffer.upgradeDeltaIls),
               formatCurrency(sampleOffer.totalIls)
             )}
-          </h4>
+          </Heading>
         </div>
         <p className="text-sm text-slate-300 leading-relaxed tabular-nums">
           {copy.extendedPillarDesc(

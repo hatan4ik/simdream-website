@@ -112,22 +112,13 @@ test.describe('PRO tracks live on /pro only', () => {
       body: { planId: 'pro-interview-3x90' },
     });
     expect(captured[0]?.body.checkoutUrl).toBeTruthy();
-    // Non-HTTPS `#pro-tracks` is safely rejected by `isHttpsCheckoutUrl` and falls back to Contact;
-    // wait for that navigation to finish before navigating to `/subscriptions` so Playwright never races.
+    // Non-HTTPS `#pro-tracks` is safely rejected by `isHttpsCheckoutUrl` and falls back to Contact.
     await page.waitForURL(/\/en\/contact\?subject=subscription&plan=pro-interview-3x90/);
-
-    await page.goto('/subscriptions');
-    await expect(page.locator('[data-consumer-scope-notice]')).toBeVisible();
-    await expect(page.locator('[data-consumer-pro-redirect]')).toHaveAttribute('href', /\/pro#pro-tracks$/);
-    await expect(page.locator('[data-consent-block]')).toHaveCount(0);
-    for (const track of PRO_SUBSCRIPTION_PASSES) {
-      await expect(page.locator(`[data-subscription-pass="${track.id}"]`)).toHaveCount(0);
-    }
   });
 });
 
 test.describe('dedicated flight subscription portal', () => {
-  test('renders its subscription language across locales', async ({ page }, testInfo) => {
+  test('renders its subscription language across locales and keeps PRO tracks off /subscriptions', async ({ page }, testInfo) => {
     const langs = testInfo.project.name === 'chromium' ? LANGUAGES : (['he', 'en'] as const);
     for (const language of langs) {
       await preferLanguage(page, language);
@@ -138,6 +129,14 @@ test.describe('dedicated flight subscription portal', () => {
       await expect(page.getByRole('heading', { level: 1, name: copy.heroTitle })).toBeVisible();
       await expect(page.getByText(copy.faqEyebrow, { exact: true })).toBeVisible();
       await expect(page.locator('[data-subscription-pass]')).toHaveCount(6);
+      if (language === 'en') {
+        await expect(page.locator('[data-consumer-scope-notice]')).toBeVisible();
+        await expect(page.locator('[data-consumer-pro-redirect]')).toHaveAttribute('href', /\/pro#pro-tracks$/);
+        await expect(page.locator('[data-consent-block]')).toHaveCount(0);
+        for (const track of PRO_SUBSCRIPTION_PASSES) {
+          await expect(page.locator(`[data-subscription-pass="${track.id}"]`)).toHaveCount(0);
+        }
+      }
     }
   });
 });

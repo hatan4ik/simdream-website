@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Compass, ExternalLink, Globe, Plane, Quote, X } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -41,11 +41,12 @@ export function WorldTrioDialogBody({
   openGuideInNewTab = false,
   onClose,
 }: WorldTrioDialogBodyProps) {
-  const { language, isRTL } = useLanguage();
+  const { language, isRTL, t } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const { dialogRef, requestClose, lightDismissPointerDown, lightDismiss } = useNativeModal(onClose);
   const [focusedAddonId, setFocusedAddonId] = useState<string | null>(initialAddonId);
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const experiencesCopy = useOptionalNamespaceCopy('experiences', language, true);
   const routesCopy = useMemo(
@@ -87,13 +88,18 @@ export function WorldTrioDialogBody({
               <span>
                 {routesCopy
                   ? (focusedRoute ? routesCopy.regions[focusedRoute.region] : routesCopy.badge)
-                  : (modalCopy?.whatIsWorldTrio ?? 'World Trio')}
+                  : (modalCopy?.whatIsWorldTrio ?? t.nav.experiences)}
               </span>
             </div>
-            <h2 id="world-trio-modal-title" className="text-lg sm:text-2xl font-bold text-white leading-snug">
+            <h2
+              ref={titleRef}
+              tabIndex={-1}
+              id="world-trio-modal-title"
+              className="text-lg sm:text-2xl font-bold text-white leading-snug rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
               {routesCopy
                 ? (focusedText ? focusedText.title : routesCopy.title)
-                : (modalCopy?.whatIsWorldTrio ?? 'World Trio')}
+                : (modalCopy?.whatIsWorldTrio ?? t.nav.experiences)}
             </h2>
             {routesCopy ? (
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -107,7 +113,7 @@ export function WorldTrioDialogBody({
           <button
             type="button"
             onClick={requestClose}
-            aria-label={modalCopy?.closeDialogLabel ?? 'Close'}
+            aria-label={modalCopy?.closeDialogLabel ?? t.nav.closeMenu}
             className="h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -147,10 +153,10 @@ export function WorldTrioDialogBody({
               </div>
 
               <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-3">
-                <h4 className="text-xs font-mono font-semibold text-sky-300 flex items-center gap-1.5">
+                <h3 className="text-xs font-mono font-semibold text-sky-300 flex items-center gap-1.5">
                   <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{modalCopy.airportsHeading}</span>
-                </h4>
+                </h3>
                 <RouteAirportList route={focusedRoute} text={focusedText} compact />
               </div>
 
@@ -179,7 +185,10 @@ export function WorldTrioDialogBody({
               <div className="pt-1">
                 <button
                   type="button"
-                  onClick={() => setFocusedAddonId(null)}
+                  onClick={() => {
+                    setFocusedAddonId(null);
+                    requestAnimationFrame(() => titleRef.current?.focus());
+                  }}
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:border-sky-400/60 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
                 >
                   <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -190,7 +199,7 @@ export function WorldTrioDialogBody({
           ) : (
             <div className="space-y-5" data-world-trio-catalog>
               {/* Included vs Extended 90m Explainer */}
-              <WorldTrioPillarsExplainer copy={routesCopy} sampleOffer={sampleOffer} compact />
+              <WorldTrioPillarsExplainer copy={routesCopy} sampleOffer={sampleOffer} compact headingTag="h3" />
 
               {/* Region Filter */}
               <RouteRegionFilter region={region} onSelectRegion={setRegion} copy={routesCopy} compact />
@@ -219,7 +228,7 @@ export function WorldTrioDialogBody({
                         )}
                       </div>
                       <div className="space-y-1">
-                        <h4 className="text-sm sm:text-base font-bold text-white leading-snug">{text.title}</h4>
+                        <h3 className="text-sm sm:text-base font-bold text-white leading-snug">{text.title}</h3>
                         <p className="text-xs text-slate-400 leading-relaxed">{text.tagline}</p>
                       </div>
                       <RouteAirportList route={route} text={text} compact />

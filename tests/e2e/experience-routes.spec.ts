@@ -67,12 +67,12 @@ test.describe('experience flights route catalog', () => {
     await expect(page.locator('[data-booking-duration="90"]')).toBeVisible();
   });
 
-  test('carries a bookable trio into the order instead of opening an empty base flight', async ({ page }) => {
+  test('carries a bookable trio into storefront mode and fast-tracks Extreme World Airports to 2-step 90m/₪890 checkout', async ({ page }) => {
     await page.goto('/experiences');
-    const card = page.locator('[data-world-route="route-classical-eu"]');
+    const classicalCard = page.locator('[data-world-route="route-classical-eu"]');
 
     await follow(
-      card.getByRole('link', { name: /Book (90-Min Extended Mission|extended flight|a flight with this trio)/ }),
+      classicalCard.getByRole('link', { name: /Book (90-Min Extended Mission|extended flight|a flight with this trio)/ }),
       /\/book\?package=captains-command-60&addons=addon-classical-eu&route=route-classical-eu$/
     );
 
@@ -88,26 +88,9 @@ test.describe('experience flights route catalog', () => {
     await expect(page.locator('[data-selected-addon="addon-classical-eu"]')).toBeVisible();
     await expect(page.locator('[data-addon-card="addon-classical-eu"]')).toHaveAttribute('data-addon-selected', 'true');
     await expect(page.locator('[data-addon-card="addon-xwind-ifr"]')).toHaveAttribute('data-addon-deemphasized', 'true');
-  });
 
-  test('opens the calendar for an on-request route and retains a localized captain-confirmation notice', async ({ page }) => {
-    await preferLanguage(page, 'he');
-    await page.goto('/experiences');
-    const card = page.locator('[data-world-route="route-israel-home-skies"]');
-    await expect(card).toContainText('שמי הבית: ישראל');
-    await follow(card.getByRole('link'), /\/book\?package=captains-command-60&route=route-israel-home-skies$/);
-
-    await expect(page.locator('[data-route-request-intent]')).toContainText('שמי הבית: ישראל');
-    await expect(page.locator('[data-route-request-intent]')).toContainText('נדרש אישור קברניט');
-    await expect(page.locator('[data-calendar-date]')).toHaveCount(7);
-    await expect(page.locator('[data-booking-duration="30"]')).toHaveCount(0);
-    await expect(page.locator('[data-booking-duration="60"]')).toBeVisible();
-  });
-
-  test('fast-tracks Extreme World Airports from /experiences straight to a focused 2-step 90m/₪890 checkout', async ({
-    page,
-  }) => {
-    await page.goto('/experiences');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/experiences/);
     const card = page.locator('[data-world-route="route-extreme-airports"]');
     await expect(card).toContainText('90');
     await expect(card).toContainText(ilsPattern(890));
@@ -153,5 +136,19 @@ test.describe('experience flights route catalog', () => {
     // Removing the World Trio add-on from Step 3 summary drops the booking back to base 60m cleanly.
     await page.getByRole('button', { name: /Remove .*Extreme/i }).click();
     await expect(page.getByText('Included in 90m')).toHaveCount(0);
+  });
+
+  test('opens the calendar for an on-request route and retains a localized captain-confirmation notice', async ({ page }) => {
+    await preferLanguage(page, 'he');
+    await page.goto('/experiences');
+    const card = page.locator('[data-world-route="route-israel-home-skies"]');
+    await expect(card).toContainText('שמי הבית: ישראל');
+    await follow(card.getByRole('link'), /\/book\?package=captains-command-60&route=route-israel-home-skies$/);
+
+    await expect(page.locator('[data-route-request-intent]')).toContainText('שמי הבית: ישראל');
+    await expect(page.locator('[data-route-request-intent]')).toContainText('נדרש אישור קברניט');
+    await expect(page.locator('[data-calendar-date]')).toHaveCount(7);
+    await expect(page.locator('[data-booking-duration="30"]')).toHaveCount(0);
+    await expect(page.locator('[data-booking-duration="60"]')).toBeVisible();
   });
 });
