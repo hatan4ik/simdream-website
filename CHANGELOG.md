@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.109.0](https://github.com/hatan4ik/simdream-website/compare/v1.108.3...v1.109.0) (2026-12-25)
+
+
+### Features
+
+* **ux:** optimize smartphone and tablet navigation, touch targets, inputs, and /gifts flow ([#888](https://github.com/hatan4ik/simdream-website/issues/888)) ([748d9d6](https://github.com/hatan4ik/simdream-website/commit/748d9d68ae01bc1097e885e50e8b327413f90fa3))
+
 ## [1.108.3](https://github.com/hatan4ik/simdream-website/compare/v1.108.2...v1.108.3) (2026-12-24)
 
 
