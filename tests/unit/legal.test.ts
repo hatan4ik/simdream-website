@@ -44,6 +44,7 @@ import {
   stringLeaves,
 } from './_support/i18n-helpers';
 import { PRIVACY, RULES_CORE, RULES_EXTRA, allClauses } from './_support/legal-fixtures';
+import { stubFetchRoutes } from './_support/fetch-stub';
 import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT, withDiskAbsent } from './_support/source';
 
 // ---------------------------------------------------------------------------
@@ -452,6 +453,7 @@ describe('Hebrew loaders disk-absent Cloudflare ASSETS failover', () => {
   afterEach(() => {
     vi.resetModules();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('falls back to Cloudflare ASSETS when local public/ disk is absent and throws when all sources fail', async () => {
@@ -466,14 +468,13 @@ describe('Hebrew loaders disk-absent Cloudflare ASSETS failover', () => {
         return new Response('not found', { status: 404 });
       });
       (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
-      const httpFetch = vi.fn().mockResolvedValue(new Response('not found', { status: 404 }));
-      vi.stubGlobal('fetch', httpFetch);
+      const httpFetch = stubFetchRoutes([]);
       vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       expect(await diskless.loadRulesCoreHe()).toEqual(RULES_CORE.he);
       expect(await diskless.loadRulesExtraHe()).toEqual(RULES_EXTRA.he);
       expect(await diskless.loadPrivacyHe()).toEqual(PRIVACY.he);
-      expect(httpFetch).not.toHaveBeenCalled();
+      expect(httpFetch.spy).not.toHaveBeenCalled();
 
       diskless.resetHebrewLegalCacheForTests();
       delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
@@ -543,7 +544,16 @@ describe('legal versions', () => {
     expect(body).toContain(`Contact: mailto:${FACILITY_INFO.contact.email}`);
     expect(body).toContain(`Canonical: ${FACILITY_INFO.primaryDomain}/.well-known/security.txt`);
     expect(body).toContain(`Policy: ${FACILITY_INFO.primaryDomain}/rules#intellectual-property`);
-    expect(body).toMatch(/^Expires:\s*\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/m);
+    expect(body).toContain('Preferred-Languages: he, en');
+    const expiresMatch = /^Expires:\s*(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/m.exec(body);
+    expect(expiresMatch).not.toBeNull();
+    expect(Date.parse(expiresMatch![1]!)).toBeGreaterThan(Date.now());
+  });
+
+  it('includes the designated contact email in Chapter 14.10 across all 7 locales', () => {
+    for (const language of LANGUAGES) {
+      expect(clauseText(RULES_CORE[language], '14.10'), `rules.${language} 14.10`).toContain(FACILITY_INFO.contact.email);
+    }
   });
 
   it('fails when the checkout consent or media/consent chapters change without a new CONSENT_VERSION', () => {

@@ -446,6 +446,7 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
       { coupons: [{ code: 'SAVE15' }], lineItems: [{ _id: 'li-d', catalogReference: { options: { customFields: [{ fieldId: CLAIM_FIELD_ID, value: bdayClaim }] } } }] },
       { lineItems: [{ _id: 'li-e', appliedDiscounts: [{ coupon: 'LINE-COUPON' }], catalogReference: { options: { bookingAdditionalFields: { [CLAIM_FIELD_ID]: loyaltyClaim } } } }] },
       { coupons: ['RAW-CODE'], lineItems: [{ _id: 'li-f', catalogReference: { options: { [CLAIM_FIELD_ID]: bdayClaim } } }] },
+      { coupons: ['SAVE15'], lineItems: [{ _id: 'li-g', catalogReference: { options: { booking: { additionalFields: [{ _id: CLAIM_FIELD_ID, value: bdayClaim }] } } } }] },
       { coupon: { code: 'SAVE15' }, lineItems: [giftCertItem] },
       { coupon: { code: 'SAVE15' }, lineItems: [giftCardItem] },
     ]) expect(await couponViolations(blockedInline)).toHaveLength(2);

@@ -24,6 +24,7 @@ import {
 } from '@/lib/wix/checkout-prefill';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 
+import { stubFetchRoutes } from './_support/fetch-stub';
 import { renderInLanguage } from './_support/i18n-helpers';
 import { findEl, getReactHookHarness } from './_support/react-hook-harness';
 
@@ -129,6 +130,7 @@ describe('useBookingSelection ?package= sync on language switch', () => {
     languageOverride.forceEnglish = false;
     syncAuthUserToCustomerDraft(null);
     hookHarness.reset();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -373,8 +375,7 @@ describe('useBookingSelection ?package= sync on language switch', () => {
   });
 
   it('#1: useBookingBirthday supports manual opt-out, SDGC-* auto-suppress, null pricing claim, and 7-locale BirthdayStatus controls', async () => {
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+    stubFetchRoutes([]);
     const renderBday = (overrides: Partial<Parameters<typeof useBookingBirthday>[0]> = {}) => {
       hookHarness.beginRender();
       const res = useBookingBirthday({

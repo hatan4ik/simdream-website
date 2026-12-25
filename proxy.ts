@@ -9,10 +9,11 @@ const INTERNAL_LOCALE_MARK_HEADER = 'x-simdream-locale-mark';
 const BLOG_POST_LOCALE_RE = /^\/post\/(en|ru|fr|ar|es|de)(?:\/|$)/i;
 const PROTECTED_MEDIA_PATH_RE = /^\/(?:media|gift-cards|brand)\//i;
 const HOTLINK_GUARDED_PATH_RE = /^\/(?:media|gift-cards)\//i;
+const WIX_PREVIEW_HOST_RE = /^(?:[a-z0-9]+-)?headless-ciwstxzqhgf-hatan4ik-1408\.wix-site-host\.com$/;
+const GOOGLE_REFERER_HOST_RE = /^(?:[a-z0-9-]+\.)*google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
 const ALLOWED_HOTLINK_SUFFIXES = [
   'simdream.co.il',
   'simdream.aero',
-  'wix-site-host.com',
   'bing.com',
   'duckduckgo.com',
   'facebook.com',
@@ -39,8 +40,14 @@ function isAllowedMediaReferer(referer: string | null, requestHost: string | nul
   }
   const currentHost = requestHost ? requestHost.split(':', 1)[0]!.toLowerCase() : '';
   if (currentHost && refHost === currentHost) return true;
-  if (refHost === 'localhost' || refHost === '127.0.0.1' || refHost === '[::1]') return true;
-  if (refHost === 'google.com' || /^([a-z0-9-]+\.)*google\.[a-z.]{2,}$/.test(refHost)) return true;
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    (refHost === 'localhost' || refHost === '127.0.0.1' || refHost === '[::1]')
+  ) {
+    return true;
+  }
+  if (GOOGLE_REFERER_HOST_RE.test(refHost)) return true;
+  if (WIX_PREVIEW_HOST_RE.test(refHost)) return true;
   return ALLOWED_HOTLINK_SUFFIXES.some((domain) => hostMatchesDomain(refHost, domain));
 }
 // Process-scoped random mark (lazily initialized on first request for Cloudflare workerd

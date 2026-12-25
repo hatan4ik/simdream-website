@@ -348,7 +348,7 @@ export async function applyWixGiftCard(
     throw new WixBookingCheckoutClientError('We could not apply this Gift Card.');
   }
 
-  const appliedGiftCard = giftCard.cart?.paymentInfo?.giftCards?.[0];
+  const appliedGiftCard = giftCard.cart?.paymentInfo?.giftCards?.at(-1);
   const giftCardId = appliedGiftCard?.id ?? appliedGiftCard?._id;
   if (!giftCardId || !appliedGiftCard?.obfuscatedCode) {
     throw new WixBookingCheckoutClientError('We could not apply this Gift Card.');
