@@ -259,7 +259,6 @@ export async function reconcileExpiredLoyaltyHolds(
           `Crew Club expired hold release (${hold.packageId} ${hold.flightDate})`,
           `[hold-release:${hold.holdId}]`
         ),
-        idempotencyKey: `hold-release:${hold.holdId}`,
         revision: currentRevision,
         requireRevision: true,
       });

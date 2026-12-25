@@ -150,7 +150,9 @@ async function queryAccountTransactions(
     await paginateWixCursor<WixLoyaltyTransaction>({
       maxPages,
       timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
-      strict: false,
+      strict,
+      onError: onLoyaltyError,
+      operation: 'Wix Loyalty transactions query',
       fetchPage: async ({ cursor, remainingMs }) => {
         const parsed = await fetchLoyaltyJson(
           'POST', LOYALTY_TRANSACTIONS_QUERY_URL,
@@ -287,24 +289,21 @@ export async function ensureWixLoyaltyAccountRevision(accountId: string, existin
   }
 }
 
+type AdjustWixLoyaltyPointsInput = {
+  accountId: string; amount?: number; balance?: number; description: string; revision?: string; requireRevision?: boolean;
+} & ({ mode: 'earn'; idempotencyKey: string } | { mode?: 'adjust'; idempotencyKey?: never });
+
 /**
  * Mutating point write against Wix Loyalty Accounts V1:
  * - `mode: 'earn'` (positive amounts) calls `earn-points` with `appId` + `idempotencyKey` (`EARN` tx).
  * - Default (`adjust-points`) sends numeric `revision` and <= 100-char `description`; Wix `adjust-points`
- *   has no `idempotencyKey` field, so `idempotencyKey` is sent ONLY on `mode: 'earn'` (callers in
+ *   has no `idempotencyKey` field, so `idempotencyKey` is accepted ONLY on `mode: 'earn'` (callers in
  *   `adjust` mode rely on optimistic concurrency `revision` + ledger description tags).
  * Deliberately carries no abort timeout so an in-flight write is never dropped client-side.
  */
-export async function adjustWixLoyaltyPoints(input: {
-  accountId: string;
-  amount?: number;
-  balance?: number;
-  description: string;
-  idempotencyKey?: string;
-  revision?: string;
-  requireRevision?: boolean;
-  mode?: 'adjust' | 'earn';
-}): Promise<{ newBalanceIls: number; transactionId?: string; revision?: string }> {
+export async function adjustWixLoyaltyPoints(
+  input: AdjustWixLoyaltyPointsInput
+): Promise<{ newBalanceIls: number; transactionId?: string; revision?: string }> {
   const accountId = input.accountId.trim();
   const hasBalance = input.balance !== undefined;
   const hasAmount = input.amount !== undefined;
@@ -334,7 +333,10 @@ export async function adjustWixLoyaltyPoints(input: {
     const revision =
       input.revision !== undefined
         ? parsedRev
-        : await ensureWixLoyaltyAccountRevision(accountId).then(parseRevisionNumber).catch(() => undefined);
+        : await ensureWixLoyaltyAccountRevision(accountId).then(parseRevisionNumber).catch((error) => {
+            console.warn('Wix Loyalty revision lookup failed', error instanceof Error ? error.name : 'unknown');
+            return undefined;
+          });
     url = `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(accountId)}/adjust-points`;
     body = hasBalance
       ? { balance: input.balance, description, ...(revision !== undefined ? { revision } : {}) }
@@ -370,7 +372,10 @@ export async function resolveMemberCrewClubSnapshot(
   if (!account) return defaultCadetSnapshot();
 
   const [reconciled, history] = await Promise.all([
-    reconcileExpiredLoyaltyHolds(account, now).catch(() => ({ releasedCount: 0, releasedIls: 0, updatedBalanceIls: account.balanceIls })),
+    reconcileExpiredLoyaltyHolds(account, now).catch((error) => {
+      console.warn('Wix Loyalty hold reconciliation failed', error instanceof Error ? error.name : 'unknown');
+      return { releasedCount: 0, releasedIls: 0, updatedBalanceIls: account.balanceIls };
+    }),
     fetchMember24mRankHistory(account.contactId, now, { memberId: member.id }),
   ]);
 

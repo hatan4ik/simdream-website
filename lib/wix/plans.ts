@@ -97,6 +97,17 @@ function isWorldTourWixPlanName(cleanName: string): boolean {
   return cleanName.includes('80days') || cleanName.includes('aroundtheworld') || cleanName.includes('worldtour');
 }
 
+/** Returns true when a Wix Pricing Plan name matches the same lane (`pro`, `world_tour`, or standard consumer) as `pass`. */
+export function isSameWixPlanLane(
+  pass: Pick<SubscriptionPassMeta, 'audience'> & Partial<Pick<SubscriptionPassMeta, 'id' | 'trackTheme'>>,
+  planName: string
+): boolean {
+  const cleanName = planName.toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
+  const isProPass = pass.audience === 'pro';
+  const isWorldTourPass = pass.trackTheme === 'world_tour' || pass.id?.startsWith('world-tour-') === true;
+  return isProWixPlanName(cleanName) === isProPass && isWorldTourWixPlanName(cleanName) === isWorldTourPass;
+}
+
 /**
  * Pure matcher selecting an active, buyable Wix Pricing Plan for a SimDream pass:
  * 1. Exact expectedPlanId match
@@ -119,12 +130,7 @@ export function matchLiveWixPlan(
     if (byId) return byId;
   }
 
-  const isProPass = pass.audience === 'pro';
-  const isWorldTourPass = pass.trackTheme === 'world_tour' || pass.id?.startsWith('world-tour-') === true;
-  const sameLane = (plan: WixPlan) => {
-    const cleanName = plan.name.toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
-    return isProWixPlanName(cleanName) === isProPass && isWorldTourWixPlanName(cleanName) === isWorldTourPass;
-  };
+  const sameLane = (plan: WixPlan) => isSameWixPlanLane(pass, plan.name);
 
   const priceMatch = activePlans.find((plan) => {
     if (!sameLane(plan)) return false;

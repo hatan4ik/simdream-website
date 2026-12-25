@@ -17,6 +17,7 @@ import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService, subscriptionPassIdForWixPlan } from './catalog';
 import { fetchManagedWixJson, getManagedWixAppCredentials } from './managed-app-auth';
 import { paginateWixOffset } from './pagination';
+import { isSameWixPlanLane } from './plans';
 import { extendedBookingWithOrderSchema, moneyLike, numericLike, parseNonNegativeIls, type MoneyLikeValue } from './schemas';
 
 const PRICING_PLANS_ORDERS_LIST_URL = 'https://www.wixapis.com/pricing-plans/v2/orders';
@@ -87,11 +88,10 @@ function matchSubscriptionPass(order: z.infer<typeof planOrderSchema>, amountIls
     if (mapped) return SUBSCRIPTION_PASSES_META.find((p) => p.id === mapped);
   }
   if (order.planName?.trim()) {
-    const clean = order.planName.toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
-    const isPro = clean.includes('pro') || clean.includes('interview');
-    return (
-      SUBSCRIPTION_PASSES_META.find((p) => clean.includes(`${p.sessions}x${p.sessionMinutes}`) && (p.audience === 'pro') === isPro) ??
-      SUBSCRIPTION_PASSES_META.find((p) => clean.includes(`${p.sessions}x${p.sessionMinutes}`))
+    const name = order.planName;
+    const clean = name.toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
+    return SUBSCRIPTION_PASSES_META.find(
+      (p) => clean.includes(`${p.sessions}x${p.sessionMinutes}`) && isSameWixPlanLane(p, name)
     );
   }
   return amountIls !== null ? SUBSCRIPTION_PASSES_META.find((p) => p.priceIls === amountIls) : undefined;

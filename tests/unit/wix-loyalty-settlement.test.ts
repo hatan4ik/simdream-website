@@ -34,7 +34,8 @@ import { reverseOrderLoyalty, settlePaidOrderLoyalty } from '@/lib/wix/loyalty-s
 import { verifyWixLoyaltyWebhookEvent, verifyWixLoyaltyWebhookRequest, type WixOrderWebhookEvent } from '@/lib/wix/loyalty-webhooks';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
-import { resetWixPlansCacheForTests } from '@/lib/wix/plans';
+import { isSameWixPlanLane, resetWixPlansCacheForTests } from '@/lib/wix/plans';
+import { SUBSCRIPTION_PASSES_META } from '@/lib/data/subscription-passes-meta';
 import {
   getOrCreateWixReferringCustomer,
   isWixNativeReferralCode,
@@ -173,23 +174,41 @@ describe('lib/wix/loyalty-config & verifyPromotionClaimForSettlement', () => {
 });
 
 describe('lib/wix/loyalty-rank-history & loyalty-hold-reconcile', () => {
-  it('resolves plan-paid flags, booking prices, 24m rank history with 401 retry/PAID filter/degradation', async () => {
-    for (const [booking, expected] of [
-      [{ paymentDetails: { planOrderId: 'plan-ord-1', wixPayDetails: { orderId: 'wix-pay-0' } } }, true],
-      [{ paymentDetails: { planOrderId: 'plan-ord-1', wixPayDetails: { orderId: 'wix-pay-1', orderAmount: '690' } } }, false],
-      [{ paymentDetails: { balance: { finalPrice: { amount: '' } } } }, false],
-      [{ paymentDetails: { balance: { finalPrice: { amount: '   ' } } } }, false],
-      [{ paymentDetails: { balance: { finalPrice: { amount: '0' } } } }, true],
-      [{ selectedPaymentOption: 'MEMBERSHIP' }, true],
-      [{ selectedPaymentOption: 'MEMBERSHIP_OFFLINE' }, true],
-      [{ selectedPaymentOption: 'ONLINE' }, false],
-    ] as const) expect(isBookingPaidWithPlan(booking)).toBe(expected);
+  it.each([
+    [{ paymentDetails: { planOrderId: 'plan-ord-1', wixPayDetails: { orderId: 'wix-pay-0' } } }, true],
+    [{ paymentDetails: { planOrderId: 'plan-ord-1', wixPayDetails: { orderId: 'wix-pay-1', orderAmount: '690' } } }, false],
+    [{ paymentDetails: { balance: { finalPrice: { amount: '' } } } }, false],
+    [{ paymentDetails: { balance: { finalPrice: { amount: '   ' } } } }, false],
+    [{ paymentDetails: { balance: { finalPrice: { amount: '0' } } } }, true],
+    [{ selectedPaymentOption: 'MEMBERSHIP' }, true],
+    [{ selectedPaymentOption: 'MEMBERSHIP_OFFLINE' }, true],
+    [{ selectedPaymentOption: 'ONLINE' }, false],
+  ] as const)('isBookingPaidWithPlan(%j) -> %s', (booking, expected) => {
+    expect(isBookingPaidWithPlan(booking)).toBe(expected);
+  });
 
-    for (const [entry, expected] of [
-      [{ order: { bookingPrice: { amount: '540' }, totalPrice: { amount: '690' } }, booking: { paymentDetails: { balance: { finalPrice: { amount: '999' } } } } }, 540],
-      [{ order: { totalPrice: { amount: '0' } } }, 0],
-      [{ booking: { price: '690' } }, 690],
-    ] as const) expect(resolveExtendedBookingPaidPriceIls(entry)).toBe(expected);
+  it.each([
+    [{ order: { bookingPrice: { amount: '540' }, totalPrice: { amount: '690' } }, booking: { paymentDetails: { balance: { finalPrice: { amount: '999' } } } } }, 540],
+    [{ order: { totalPrice: { amount: '0' } } }, 0],
+    [{ booking: { price: '690' } }, 690],
+  ] as const)('resolveExtendedBookingPaidPriceIls(%j) -> %s', (entry, expected) => {
+    expect(resolveExtendedBookingPaidPriceIls(entry)).toBe(expected);
+  });
+
+  it.each([
+    ['world-tour-80-10x60', 'Around the World 80 Days 10x60', true],
+    ['atpl-concepts-10x60', 'Around the World 80 Days 10x60', false],
+    ['airline-readiness-10x90', 'World Tour 80 Days 10x90', false],
+    ['world-tour-80-10x90', 'World Tour 80 Days 10x90', true],
+    ['pro-interview-5x60', 'Flight Foundations 5x60', false],
+    ['flight-foundations-5x60', 'Interview Prep 5x60 PRO', false],
+    ['pro-interview-5x60', 'Interview Prep 5x60 PRO', true],
+  ] as const)('isSameWixPlanLane separates %s vs %s -> %s', (passId, planName, expected) => {
+    const pass = SUBSCRIPTION_PASSES_META.find((p) => p.id === passId)!;
+    expect(isSameWixPlanLane(pass, planName)).toBe(expected);
+  });
+
+  it('resolves 24m rank history with 401 retry/PAID filter/degradation and world_tour lane separation', async () => {
 
     const empty = { qualifyingFlights24m: 0, qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
     const noopFetch = stubNoopFetch();
@@ -261,6 +280,21 @@ describe('lib/wix/loyalty-rank-history & loyalty-hold-reconcile', () => {
     expect(await fetchMember24mRankHistory('c-nomem', NOW)).toEqual(empty);
     expect(await fetchMember24mRankHistory('c-nomem', NOW, { strict: true })).toEqual(empty);
     expect(wGuestPlan.callsFor('/pricing-plans/v2/orders')).toHaveLength(0);
+
+    // World Tour 10x60 order without explicit price resolves via world_tour lane (4850) without matching PRO/standard
+    createWixMockRouter({
+      extendedBookings: [],
+      pricingPlanOrders: [
+        { status: 'ACTIVE', buyer: { contactId: 'c-wt' }, planName: 'Around the World 80 Days 10x60' },
+        { status: 'ACTIVE', buyer: { contactId: 'c-wt' }, planName: 'World Tour 80 Days 5x60' },
+      ],
+    });
+    expect(await fetchMember24mRankHistory('c-wt', NOW, { memberId: 'm-wt' })).toEqual({
+      qualifyingFlights24m: 0,
+      qualifyingSpendIls24m: 4850,
+      hasFivePackTrack: true,
+      hasTenPackTrack: true,
+    });
   });
 
   it('parses/reconciles expired holds across Israel dates, Birthday/PENDING/plan-paid exclusions, causality & 1-to-1 legacy matching', async () => {
@@ -711,6 +745,14 @@ describe('lib/wix/loyalty-settlement', () => {
     const rM12 = await runSettle({ existingAccount: { id: 'acc-m12', balance: 350, revision: 6 }, transactions: [{ id: 'tx-h12', transactionType: 'ADJUST', amount: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-25', 'hold-marker-12'), createdDate: holdCreatedIso }] }, { orderId: 'ord-marker-12', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 540, claimToken: discToken }] }, { claimSecret: CLAIM_SECRET });
     expect(rM12.res).toEqual({ action: 'settled-hold', earnedIls: 0, holdId: 'hold-marker-12', discountIls: 150 });
     expect(rM12.wix.bodiesFor('/adjust-points')).toEqual([{ balance: 350, description: 'Crew Club hold settled [hold-settled:hold-marker-12]', revision: 6 }]);
+  });
+
+  it('handles resolved hold markers, partial restores, unapplied addon claims, unset plan fallbacks, and 4-page snapshots', async () => {
+    const holdCreatedMs = NOW.getTime() - LOYALTY_HOLD_TTL_MS - 300_000;
+    const holdCreatedIso = new Date(holdCreatedMs).toISOString();
+    const claimEnv = { WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID, WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET };
+    const config = { appId: APP_ID, publicKey: primaryPublicPem };
+    const discToken = await mkLoyaltyClaim({ holdId: 'hold-marker-12', flightDate: '2026-11-25', now: new Date(holdCreatedMs), ttlSeconds: 600 });
 
     const holdTxs: WixLoyaltyTransaction[] = [holdTx('1', 'pkg-captain-60', '2026-11-25', 'hold-marker-12', -1500, holdCreatedIso), { id: '2', type: 'ADJUST', amountIls: 0, description: 'Crew Club hold settled [hold-settled:hold-marker-12]', createdAt: NOW.toISOString() }, { id: '3', type: 'ADJUST', amountIls: 1000, description: 'Crew Club expired hold release [hold-release:hold-rel-1]', createdAt: NOW.toISOString() }, { id: '4', type: 'ADJUST', amountIls: 500, description: 'Crew Club claim rollback [hold:hold-rb-1]', createdAt: NOW.toISOString() }];
     expect([...extractResolvedHoldIds(holdTxs)].sort()).toEqual(['hold-marker-12', 'hold-rb-1', 'hold-rel-1']);

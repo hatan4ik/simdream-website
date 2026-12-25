@@ -95,7 +95,6 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
     accountId: account.accountId,
     amount: -FRIEND_GIFTCARD_CONVERSION_POINTS,
     description: formatTaggedLoyaltyDescription(`Friend Gift Card ₪${FRIEND_GIFTCARD_CONVERSION_ILS}`, gcTag),
-    idempotencyKey: `convert-gc:${input.memberId}:${reqKey}`,
     revision,
     requireRevision: true,
   });
@@ -152,7 +151,6 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
       accountId: account.accountId,
       amount: FRIEND_GIFTCARD_CONVERSION_POINTS,
       description: formatTaggedLoyaltyDescription(`Friend Gift Card ₪${FRIEND_GIFTCARD_CONVERSION_ILS} rollback`, gcTag),
-      idempotencyKey: `convert-gc-rollback:${input.memberId}:${reqKey}`,
     };
     try {
       await adjustWixLoyaltyPoints(rollbackInput);

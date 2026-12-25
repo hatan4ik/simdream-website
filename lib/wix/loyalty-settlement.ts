@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { SUBSCRIPTION_PASSES_META, type SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { calculateFlightCreditsEarn, calculatePlanOrderCreditsEarn, isEligibleLoyaltyPackage, OFFPEAK_UPGRADES, pointsRequiredForDirectRedeemIls } from '@/lib/loyalty/loyalty-rules';
 import type { SimulatorPackage } from '@/types';
 import { findClaimFieldValue } from './birthday-coupon-validation';
@@ -150,14 +151,10 @@ async function resolveBookingServiceIds(bookingIds: readonly string[]): Promise<
   const uniqueIds = [...new Set(bookingIds.map((id) => id.trim()).filter(Boolean))];
   if (uniqueIds.length === 0 || !hasWixBookingsReaderCredentials()) return new Map();
 
+  const deadlineAtMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
   const resolved = new Map<string, ResolvedBookingSettlementInfo>();
   for (let i = 0; i < uniqueIds.length; i += 100) {
-    const { extendedBookings } = await queryWixExtendedBookings(
-      { 'booking.id': { $in: uniqueIds.slice(i, i + 100) } },
-      100,
-      1,
-      { withEcomOrder: true }
-    );
+    const { extendedBookings } = await queryWixExtendedBookings({ 'booking.id': { $in: uniqueIds.slice(i, i + 100) } }, 100, 1, { withEcomOrder: true, deadlineAtMs });
     for (const raw of extendedBookings) {
       const parsed = bookingServiceSchema.safeParse(raw);
       const booking = parsed.success ? parsed.data.booking : undefined;
@@ -369,7 +366,7 @@ export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: 
     const tags = holdTag ? (`${restoreTag} ${holdTag}`.length <= 100 ? `${restoreTag} ${holdTag}` : holdTag) : restoreTag;
     const restored = await adjustWixLoyaltyPoints({
       accountId: account.accountId, amount, description: formatTaggedLoyaltyDescription('Crew Club order reversal restore', tags),
-      idempotencyKey: holdId ? `restore:${event.orderId}:${holdId}` : `restore:${event.orderId}`, revision: currentRevision, requireRevision: true,
+      revision: currentRevision, requireRevision: true,
     });
     restoredIls += amount;
     currentBalance = restored.newBalanceIls;
@@ -390,7 +387,7 @@ export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: 
   if (earnedTx && !account.transactions.some((tx) => tx.description.includes(revokeTag)) && currentBalance > 0) {
     const revokeAmount = Math.min(earnedTx.amountIls, currentBalance);
     if (revokeAmount > 0) {
-      const revoked = await adjustWixLoyaltyPoints({ accountId: account.accountId, amount: -revokeAmount, description: formatTaggedLoyaltyDescription('Crew Club order reversal revoke', revokeTag), idempotencyKey: `revoke:${event.orderId}`, revision: currentRevision, requireRevision: true });
+      const revoked = await adjustWixLoyaltyPoints({ accountId: account.accountId, amount: -revokeAmount, description: formatTaggedLoyaltyDescription('Crew Club order reversal revoke', revokeTag), revision: currentRevision, requireRevision: true });
       revokedIls = revokeAmount;
       currentBalance = revoked.newBalanceIls;
     }
