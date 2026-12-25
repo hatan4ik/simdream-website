@@ -31,6 +31,7 @@ import {
 } from '@/lib/wix/catalog';
 import { createGroundSchoolWixCheckout, submitGroundSchoolWixInquiry } from '@/lib/wix/ground-school';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
+import { stubFetchRoutes } from './_support/fetch-stub';
 import { ALL_LANGUAGES } from './_support/i18n-helpers';
 import { findEl, getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 import { createWixMockRouter, jsonResponse, stubManagedWixEnv } from './_support/wix-mock-harness';
@@ -479,8 +480,7 @@ describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', ()
     });
 
     let resolveFetch!: (res: Response) => void;
-    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => { resolveFetch = resolve; }));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchStub = stubFetchRoutes([], () => new Promise<Response>((resolve) => { resolveFetch = resolve; }));
 
     vi.doMock('react', async () => {
       const actual = await vi.importActual<typeof import('react')>('react');
@@ -515,9 +515,9 @@ describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', ()
       // Rapid double-submit fires only one /api/ground-school/checkout request (inheriting customerDraft.birthDate)
       const firstSubmit = onSubmit1({ preventDefault: vi.fn() });
       const secondSubmit = onSubmit1({ preventDefault: vi.fn() });
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-      const postedInit = (fetchMock.mock.calls[0] as unknown[] | undefined)?.[1] as { body?: string } | undefined;
-      expect(JSON.parse(postedInit?.body ?? '{}')).toMatchObject({ birthDate: '1991-06-15' });
+      expect(fetchStub.spy).toHaveBeenCalledTimes(1);
+      const postedInit = fetchStub.calls[0]?.init;
+      expect(JSON.parse(String(postedInit?.body ?? '{}'))).toMatchObject({ birthDate: '1991-06-15' });
 
       resolveFetch(jsonResponse({ url: 'https://checkout.wix.com/gs-bfcache' }));
       await Promise.all([firstSubmit, secondSubmit]);
@@ -529,7 +529,7 @@ describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', ()
       expect(btnRedirecting?.props?.disabled).toBe(true);
       const onSubmitRedirecting = findEl(treeRedirecting, (el) => el.type === 'form')!.props!.onSubmit as (e: { preventDefault: () => void }) => Promise<void>;
       await onSubmitRedirecting({ preventDefault: vi.fn() });
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchStub.spy).toHaveBeenCalledTimes(1);
 
       // Persisted pageshow (Browser Back from Wix Checkout) unlocks button and inFlightRef
       for (const cb of listeners.get('pageshow') ?? []) {

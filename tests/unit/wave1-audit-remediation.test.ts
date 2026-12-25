@@ -21,6 +21,7 @@ import { LanguageProvider } from '@/lib/i18n/language-context';
 import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import { CONSENT_COPY } from '@/lib/legal/consent-copy';
 import { getPromo45IneligibleCopy } from '@/lib/scheduler/promo-45-copy';
+import { stubFetchRoutes } from './_support/fetch-stub';
 import { ALL_LANGUAGES, FORBIDDEN_SCRIPTS, getLocalizedPackages } from './_support/i18n-helpers';
 import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 
@@ -135,10 +136,9 @@ describe('Wave 1 — G2: Undated Gift Consent Copy', () => {
 
 describe('Wave 1 — NEW-01: CBT Therapist Co-Lead Included in /api/slots Query', () => {
   it('sends addon-cbt-therapist in the /api/slots URL while still omitting non-duration recreational add-ons', () => {
-    const fetchSpy = vi.fn(async (_url: string, _init?: RequestInit) =>
+    const fetchStub = stubFetchRoutes([], () =>
       Response.json({ slots: [], durationAvailability: {}, wixBookingsAuthoritative: true })
     );
-    vi.stubGlobal('fetch', fetchSpy);
     hookHarness.active = true;
 
     const run = (pkg: typeof FOF_90, addonIds: string[]) => {
@@ -162,14 +162,14 @@ describe('Wave 1 — NEW-01: CBT Therapist Co-Lead Included in /api/slots Query'
     };
 
     run(FOF_90, ['addon-cbt-therapist']);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const cbtUrl = String(fetchSpy.mock.calls[0]?.[0] ?? '');
+    expect(fetchStub.spy).toHaveBeenCalledTimes(1);
+    const cbtUrl = String(fetchStub.spy.mock.calls[0]?.[0] ?? '');
     expect(cbtUrl).toContain('addonIds=addon-cbt-therapist');
 
-    fetchSpy.mockClear();
+    fetchStub.spy.mockClear();
     run(CAPTAIN_60, ['addon-extra-seat']);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const extraSeatUrl = String(fetchSpy.mock.calls[0]?.[0] ?? '');
+    expect(fetchStub.spy).toHaveBeenCalledTimes(1);
+    const extraSeatUrl = String(fetchStub.spy.mock.calls[0]?.[0] ?? '');
     expect(extraSeatUrl).not.toContain('addonIds=');
   });
 });

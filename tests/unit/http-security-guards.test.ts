@@ -167,7 +167,16 @@ describe('same-origin, CSRF & edge proxy guards', () => {
     );
     expect(badRefererBlocked.status).toBe(403);
 
-    for (const referer of [undefined, 'https://www.simdream.co.il/gifts', 'https://simdream.aero/', 'https://www.google.com/']) {
+    for (const referer of [
+      undefined,
+      'https://www.simdream.co.il/gifts',
+      'https://simdream.aero/',
+      'https://www.google.com/',
+      'https://www.google.co.il/',
+      'https://l.facebook.com/',
+      'https://whatsapp.com/',
+      'https://9prbxd-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/gifts',
+    ]) {
       const allowedMedia = await proxy(
         new NextRequest('https://www.simdream.co.il/gift-cards/skyline.jpg', {
           headers: { host: 'www.simdream.co.il', ...(referer ? { referer } : {}) },
@@ -176,6 +185,68 @@ describe('same-origin, CSRF & edge proxy guards', () => {
       expect(allowedMedia.status, referer ?? 'no-referer').toBe(200);
       expect(allowedMedia.headers.get('x-robots-tag'), referer ?? 'no-referer').toBe('noai, noimageai');
     }
+
+    // /brand/* emits X-Robots-Tag: noai, noimageai without blocking foreign Referers.
+    const brandRes = await proxy(
+      new NextRequest('https://www.simdream.co.il/brand/simdream-logo.svg', {
+        headers: { host: 'www.simdream.co.il', referer: 'https://partner-press.example/article' },
+      })
+    );
+    expect(brandRes.status).toBe(200);
+    expect(brandRes.headers.get('x-robots-tag')).toBe('noai, noimageai');
+
+    // noIndexPreview host takes precedence over X-Robots-Tag: noai, noimageai on protected media paths.
+    const previewMedia = await proxy(
+      new NextRequest('https://9prbxd-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/brand/simdream-logo.svg', {
+        headers: { host: '9prbxd-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com' },
+      })
+    );
+    expect(previewMedia.status).toBe(200);
+    expect(previewMedia.headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
+
+    // Spoofed Google, SimDream, and foreign Wix-host Referers are rejected with 403.
+    for (const spoofedReferer of [
+      'https://google.evil.com/search',
+      'https://google.com.copycat.io/page',
+      'https://evil-simdream.co.il/page',
+      'https://simdream.co.il.evil.com/page',
+      'https://copycat.wix-site-host.com/page',
+    ]) {
+      const blocked = await proxy(
+        new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', {
+          headers: { host: 'www.simdream.co.il', referer: spoofedReferer },
+        })
+      );
+      expect(blocked.status, spoofedReferer).toBe(403);
+      expect(blocked.headers.get('cache-control'), spoofedReferer).toBe('no-store');
+    }
+
+    // Loopback Referers are allowed in dev/test and rejected in production.
+    for (const loopbackReferer of ['http://localhost:3000/gifts', 'http://127.0.0.1:3000/gifts', 'http://[::1]:3000/gifts']) {
+      vi.stubEnv('NODE_ENV', 'development');
+      expect(
+        (
+          await proxy(
+            new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', {
+              headers: { host: 'www.simdream.co.il', referer: loopbackReferer },
+            })
+          )
+        ).status,
+        `dev ${loopbackReferer}`
+      ).toBe(200);
+      vi.stubEnv('NODE_ENV', 'production');
+      expect(
+        (
+          await proxy(
+            new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', {
+              headers: { host: 'www.simdream.co.il', referer: loopbackReferer },
+            })
+          )
+        ).status,
+        `prod ${loopbackReferer}`
+      ).toBe(403);
+    }
+    vi.unstubAllEnvs();
 
     // GET /api/packages enforces per-IP rate limiting (packages-read-ip: 120/1m) against bulk scraping.
     resetInMemoryRateLimitsForTests();

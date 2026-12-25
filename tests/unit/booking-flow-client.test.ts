@@ -48,6 +48,8 @@ import {
   stepsFor,
   type WixCheckoutDraftState,
 } from '@/lib/booking/client';
+import { stubFetchSequence } from './_support/fetch-stub';
+import { jsonResponse } from './_support/wix-mock-harness';
 
 const slot = (overrides: Partial<FlightSlot> & { id: string }): FlightSlot =>
   ({ date: '2026-11-09', startTime: '10:00', endTime: '11:00', available: true, maxAvailableMinutes: 120, ...overrides }) as FlightSlot;
@@ -316,12 +318,9 @@ describe('checkout mode, draft keying, mission notes & blockers', () => {
     expect(CHECKOUT_EXTRAS_COPY.he.opensInNewTab).toBeTruthy();
     expect(CHECKOUT_EXTRAS_COPY.en.opensInNewTab).toBeTruthy();
 
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 409,
-      json: async () => ({ error: 'That departure is no longer available. Please choose another time.' }),
-    });
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchStub = stubFetchSequence([
+      jsonResponse({ error: 'That departure is no longer available. Please choose another time.' }, 409),
+    ]);
 
     const err = await prepareWixCheckoutDraft({
       inputKey: 'k1', packageId: 'pkg-ultimate-90', bookingDate: '2026-12-22', startTime: '12:30',
@@ -332,7 +331,7 @@ describe('checkout mode, draft keying, mission notes & blockers', () => {
     expect(err).toBeInstanceOf(WixDraftPrepareError);
     expect((err as WixDraftPrepareError).status).toBe(409);
     expect((err as WixDraftPrepareError).message).toBe('That departure is no longer available. Please choose another time.');
-    expect(fetchMock).toHaveBeenCalledWith(
+    expect(fetchStub.spy).toHaveBeenCalledWith(
       '/api/wix/bookings/checkout',
       expect.objectContaining({
         method: 'POST',

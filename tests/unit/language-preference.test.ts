@@ -1,6 +1,7 @@
 import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { languagePreferenceBootstrap } from '@/lib/i18n/language-bootstrap';
+import { stubFetchRoutes } from './_support/fetch-stub';
 import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 import { DEFAULT_LANGUAGE, selectPreferredLanguage } from '@/lib/i18n/language-preference';
 import type { LocaleBundle } from '@/lib/i18n/locale-bundle';
@@ -118,13 +119,16 @@ describe('LanguageProvider switch persistence and out-of-order fetch race', () =
     const enFetch = deferred<Response>();
     const frFetch = deferred<Response>();
     const deFetch = deferred<Response>();
-    const fetchMock = vi.fn((input: string) => {
-      if (input.endsWith('/en.json')) return enFetch.promise;
-      if (input.endsWith('/fr.json')) return frFetch.promise;
-      if (input.endsWith('/de.json')) return deFetch.promise;
-      throw new Error(`Unexpected fetch: ${input}`);
-    });
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchStub = stubFetchRoutes(
+      [
+        ['/en.json', () => enFetch.promise],
+        ['/fr.json', () => frFetch.promise],
+        ['/de.json', () => deFetch.promise],
+      ],
+      (url) => {
+        throw new Error(`Unexpected fetch: ${url}`);
+      }
+    );
     vi.doMock('react', async () => wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react')));
 
     let latestContext: { language: Language; setLanguage: (lang: Language) => void; languageResolved: boolean } | null = null;
@@ -147,7 +151,7 @@ describe('LanguageProvider switch persistence and out-of-order fetch race', () =
 
       render();
       h.effects[0]!.cb();
-      expect(fetchMock).toHaveBeenCalledWith('/data/i18n/en.json');
+      expect(fetchStub.spy).toHaveBeenCalledWith('/data/i18n/en.json');
       expect(store.get('simdream_lang')).toBe('en');
 
       latestContext!.setLanguage('he');
