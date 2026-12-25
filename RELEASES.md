@@ -10,6 +10,15 @@
 
 ## Product changes by version
 
+### [v1.112.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.112.2) — 2026-12-25
+
+#### Bug Fixes
+
+- **ui:** fix quick-jump nav chrome, G201 hints, and consolidate test stubs (#905) (f897146)
+- **wix:** fix Wingman disabled-card cap, fail-closed coupons, and social claim (#904) (b8f43d9)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.112.2).
+
 ### [v1.112.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.112.1) — 2026-12-25
 
 #### Bug Fixes
