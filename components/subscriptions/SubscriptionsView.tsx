@@ -99,11 +99,11 @@ export function SubscriptionsView({
           </div>
 
           {/* Interactive filter toggle pills + 80-Day World Tour jump */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 max-w-full">
             <div
               role="group"
               aria-label={sectionCopy.title}
-              className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 shrink-0"
+              className="inline-flex flex-wrap justify-center p-1 rounded-xl bg-slate-900 border border-slate-800 max-w-full"
             >
               <button
                 type="button"
