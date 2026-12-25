@@ -143,5 +143,9 @@ test.describe('Offers & Benefits page', () => {
 
     await expect(page.locator('[data-crew-triggers-grid] [data-crew-trigger]')).toHaveCount(3);
     await expect(page.locator('[data-crew-rank-voucher-unlock="captain"]')).toContainText('3,500');
+
+    await calc.locator('a[data-button-variant="primary"]').click();
+    await expect(page).toHaveURL(/\/subscriptions#flight-foundations-5x60$/);
+    await expect(page.locator('#flight-foundations-5x60')).toBeInViewport();
   });
 });

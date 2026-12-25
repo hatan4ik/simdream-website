@@ -308,6 +308,7 @@ describe('Crew Club Dashboard UI fixes', () => {
     ['عضوية SimDream Crew Club', '<span>عضوية <bdi dir="ltr">SimDream Crew Club</bdi></span>'],
     ['SimDream Crew Club', '<span><bdi dir="ltr">SimDream Crew Club</bdi></span>'],
     ['עקבו ב-YouTube', '<span>עקבו ב-<bdi dir="ltr">YouTube</bdi></span>'],
+    ['שווי מיידי בהזמנה (10:1)', '<span>שווי מיידי בהזמנה (<bdi dir="ltr">10:1</bdi>)</span>'],
   ])('(a) BidiText isolates %j', (text, expected) => {
     expect(renderStatic(BidiText, { text })).toBe(expected);
   });
