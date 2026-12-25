@@ -22,6 +22,7 @@ import {
   recordOrderReversedTraceability,
   recordWingmanPayoutTraceability,
 } from '@/lib/wix/promo-traceability-orders';
+import { stubFetchRoutes } from './_support/fetch-stub';
 import {
   createWixMockRouter,
   jsonResponse,
@@ -216,10 +217,9 @@ describe('lib/wix/promo-traceability-ledger', () => {
     vi.stubEnv('WIX_CLIENT_ID', '');
     vi.stubEnv('WIX_CLIENT_SECRET', '');
     vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
-    const noCredFetch = vi.fn();
-    vi.stubGlobal('fetch', noCredFetch);
+    const noCredFetch = stubFetchRoutes([]);
     expect(await fetchOrderGiftCardPayments('ord-no-creds')).toEqual([]);
-    expect(noCredFetch).not.toHaveBeenCalled();
+    expect(noCredFetch.spy).not.toHaveBeenCalled();
     stubManagedWixEnv();
 
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

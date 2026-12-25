@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { stubFetchSequence } from './_support/fetch-stub';
 import { findEl, getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 
 vi.mock('next/navigation', () => ({
@@ -429,10 +430,9 @@ describe('Crew Club Dashboard UI fixes', () => {
 
     let resolveAuthHeaders!: (headers: HeadersInit) => void;
     const getAuthHeaders = vi.fn(() => new Promise<HeadersInit>((r) => { resolveAuthHeaders = r; }));
-    const fetchMock = vi.fn().mockResolvedValue(
-      Response.json({ giftCard: { id: 'gc-1', code: 'GC-NEW', codeSuffix: '1234', amountIls: 200, emailSent: true }, remainingBalanceIls: 300 })
-    );
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchStub = stubFetchSequence([
+      Response.json({ giftCard: { id: 'gc-1', code: 'GC-NEW', codeSuffix: '1234', amountIls: 200, emailSent: true }, remainingBalanceIls: 300 }),
+    ]);
     vi.doMock('react', async () => wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react')));
 
     try {
@@ -464,7 +464,7 @@ describe('Crew Club Dashboard UI fixes', () => {
 
       resolveAuthHeaders({ Authorization: 'Bearer tok' });
       await new Promise((r) => setTimeout(r, 0));
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchStub.spy).toHaveBeenCalledTimes(1);
     } finally {
       h.reset();
       vi.doUnmock('react');

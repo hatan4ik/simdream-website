@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
+import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 import { loadApp, type TestApp } from '../support/app';
 import { apiRequest, readJson } from '../support/http';
 import {
@@ -104,6 +105,20 @@ describe('GET /api/blog (multilingual blog catalog feed)', () => {
     const res = await GET(new Request('https://simdream.co.il/api/blog?language=en'));
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('rate limits bursts per IP (blog-read-ip: 120/1m) with 429 and Cache-Control: no-store', async () => {
+    resetInMemoryRateLimitsForTests();
+    const app = await loadApp({ reuseModules: true });
+    const { GET } = await app.routes.blog();
+    const ip = { 'x-forwarded-for': '203.0.113.88' };
+
+    for (let i = 0; i < 120; i += 1) {
+      expect((await GET(apiRequest('/api/blog', { headers: ip }))).status).toBe(200);
+    }
+    const throttled = await readJson(await GET(apiRequest('/api/blog', { headers: ip })));
+    expect(throttled.status).toBe(429);
+    expect(throttled.headers.get('cache-control')).toBe('no-store');
   });
 });
 

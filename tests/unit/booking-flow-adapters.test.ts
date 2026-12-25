@@ -39,14 +39,15 @@ import {
   startWixSubscriptionCheckout,
   type WixCheckoutDraftState,
 } from '@/lib/booking/client';
+import { stubFetchRoutes } from './_support/fetch-stub';
 import { createWixBrowserClientMock, jsonResponse } from './_support/wix-mock-harness';
 
 const assign = vi.fn();
 const setItem = vi.fn();
-const fetchMock = vi.fn();
+let fetchMock: ReturnType<typeof stubFetchRoutes>['spy'];
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', fetchMock);
+  fetchMock = stubFetchRoutes([]).spy;
   vi.stubGlobal('window', {
     location: { assign, origin: 'https://simdream.test', href: 'https://simdream.test/book?subscription=wix' },
     sessionStorage: { setItem },
@@ -56,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks();
   fetchMock.mockReset();
+  vi.unstubAllGlobals();
   wix.client = {};
 });
 
@@ -107,7 +109,7 @@ describe('startWixSubscriptionCheckout', () => {
     wix.client = client;
     fetchMock.mockImplementation(async () => jsonResponse(OPEN_SLOT));
     await startWixSubscriptionCheckout(SUBSCRIPTION_INPUT);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ packageId: 'pkg-captain-60', bookingDate: '2026-11-09', startTime: '10:00' });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ packageId: 'pkg-captain-60', bookingDate: '2026-11-09', startTime: '10:00' });
     expect(wix.createWixRedirectSession).toHaveBeenCalledWith(client, {
       bookingsCheckout: { slotAvailability: OPEN_SLOT.slotAvailability, timezone: 'Asia/Jerusalem' },
       callbacks: { postFlowUrl: 'https://simdream.test/en/subscriptions#flight-deck' },

@@ -448,4 +448,44 @@ describe('Wix native booking checkout with native add-ons', () => {
     await expect(applyWixGiftCard(gcZero.client, 'cart-1', 'GC-0000')).rejects.toThrow(/no available balance/i);
     expect(gcZero.calls.filter((c) => c.pathname.endsWith('/remove-gift-card'))).toHaveLength(1);
   });
+
+  it('uses the newly added Gift Card (.at(-1)) so rolling back a failing Card B never removes existing Card A', async () => {
+    const gcStackFail = createWixBrowserClientMock([
+      {
+        cart: {
+          paymentInfo: {
+            giftCards: [
+              { id: 'gc-card-a', obfuscatedCode: 'GC-••••-1111' },
+              { id: 'gc-card-b', obfuscatedCode: 'GC-••••-2222' },
+            ],
+          },
+        },
+      },
+      jsonResponse({ message: 'calculate boom' }, 500),
+      { cart: { paymentInfo: { giftCards: [{ id: 'gc-card-a', obfuscatedCode: 'GC-••••-1111' }] } } },
+      giftCardCalculation('690', '200', '490'),
+    ]);
+    await expect(applyWixGiftCard(gcStackFail.client, 'cart-1', 'GC-2222')).rejects.toThrow();
+    expect(gcStackFail.calls[2]?.body).toEqual({ giftCardId: 'gc-card-b' });
+    expect(gcStackFail.calls.filter((c) => c.pathname.endsWith('/remove-gift-card'))).toHaveLength(1);
+
+    const gcStackOk = createWixBrowserClientMock([
+      {
+        cart: {
+          paymentInfo: {
+            giftCards: [
+              { id: 'gc-card-a', obfuscatedCode: 'GC-••••-1111' },
+              { id: 'gc-card-b', obfuscatedCode: 'GC-••••-2222' },
+            ],
+          },
+        },
+      },
+      giftCardCalculation('690', '500', '190'),
+    ]);
+    await expect(applyWixGiftCard(gcStackOk.client, 'cart-1', 'GC-2222')).resolves.toEqual({
+      giftCardId: 'gc-card-b',
+      obfuscatedCode: 'GC-••••-2222',
+      price: { discountIls: 0, giftCardAppliedIls: 500, totalIls: 190 },
+    });
+  });
 });

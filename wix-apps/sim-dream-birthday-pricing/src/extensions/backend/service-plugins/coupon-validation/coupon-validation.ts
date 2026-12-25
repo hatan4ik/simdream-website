@@ -159,7 +159,8 @@ function extractInlineClaimToken(item: unknown, claimFieldId: string): string | 
     findFieldValue(opts.customFields, claimFieldId) ??
     findFieldValue(opts.additionalFields, claimFieldId) ??
     findFieldValue(opts.bookingAdditionalFields, claimFieldId) ??
-    findFieldValue(opts, claimFieldId)
+    findFieldValue(opts, claimFieldId) ??
+    (isRecord(opts.booking) ? findFieldValue(opts.booking.additionalFields, claimFieldId) : undefined)
   );
 }
 
