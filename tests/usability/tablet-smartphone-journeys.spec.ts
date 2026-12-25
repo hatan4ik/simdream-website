@@ -128,7 +128,7 @@ test('tablet touch screens keep all form inputs >= 16px (no Safari auto-zoom) an
 test('/gifts exposes above-the-fold hero jump CTA and sticky mobile/tablet purchase bar', async ({ page }) => {
   for (const [label, route, width, height] of [
     ['iPhone 15 EN', '/en/gifts', 390, 844],
-    ['iPhone 15 HE RTL', '/he/gifts', 390, 844],
+    ['iPhone 15 HE RTL', '/gifts', 390, 844],
     ['iPad Portrait EN', '/en/gifts', 768, 1024],
   ] as const) {
     await enableTouchViewport(page, width, height);
@@ -143,7 +143,7 @@ test('/gifts exposes above-the-fold hero jump CTA and sticky mobile/tablet purch
 
     const stickyBar = page.getByTestId('gift-sticky-bar');
     await expect(stickyBar, `${label} sticky bar visible`).toBeVisible();
-    if (route === '/he/gifts') {
+    if (route === '/gifts') {
       const paddingBottom = await stickyBar.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
       expect(paddingBottom, `${label} sticky bar uses single p-3 inset`).toBeLessThanOrEqual(16);
     }
