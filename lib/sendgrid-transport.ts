@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { FACILITY_INFO } from './config/facility-info';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from './http/timeouts';
 
 const SENDGRID_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
@@ -14,7 +15,7 @@ export function isSendgridConfiguredNow(): boolean {
 }
 
 export function defaultSenderEmail(): string {
-  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || 'info@simdream.co.il';
+  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || FACILITY_INFO.contact.email;
 }
 
 export function configuredSenderEmail(): string {

@@ -185,6 +185,26 @@ describe('buildWixConsentNote (the Wix cart note)', () => {
     expect(note).not.toMatch(/19\d\d|20\d\d-\d\d-\d\d birth/);
   });
 
+  it('records optional Chapter 15 promotional filming release status when supplied and fits 1000 chars', () => {
+    const accepted = buildWixConsentNote({
+      language: 'en',
+      confirmedAtIso: at,
+      birthday: { month: 12, day: 31 },
+      mediaReleaseAccepted: true,
+    });
+    expect(accepted).toContain('optional promotional filming & media release (Ch. 15) = accepted;');
+    expect(accepted.length).toBeLessThanOrEqual(WIX_CART_NOTE_MAX_LENGTH);
+
+    const declined = buildWixConsentNote({
+      language: 'he',
+      confirmedAtIso: at,
+      birthday: null,
+      mediaReleaseAccepted: false,
+    });
+    expect(declined).toContain('optional promotional filming & media release (Ch. 15) = declined;');
+    expect(declined.length).toBeLessThanOrEqual(WIX_CART_NOTE_MAX_LENGTH);
+  });
+
   it('fits the 1000 characters Cart V2 allows for a note', () => {
     const note = buildWixConsentNote({ language: 'en', confirmedAtIso: at, birthday: { month: 12, day: 31 } });
     expect(note.length).toBeLessThanOrEqual(WIX_CART_NOTE_MAX_LENGTH);
@@ -335,6 +355,9 @@ describe('ConsentBlock unified checkout consent', () => {
     error: '',
     setRules: vi.fn(),
     validate: vi.fn(() => null),
+    mediaReleaseId: 'test-consent-media',
+    mediaReleaseChecked: false,
+    setMediaRelease: vi.fn(),
   };
 
   it.each(ALL_LANGUAGES)(
@@ -348,6 +371,7 @@ describe('ConsentBlock unified checkout consent', () => {
       expect(html.match(/type="checkbox"/g)).toHaveLength(1);
       expect(html).toContain('data-consent-agreement="rules"');
       expect(html).not.toContain('data-consent-agreement="media"');
+      expect(html).not.toContain('data-consent-optional="media-release"');
       expect(html).not.toContain('checked=""');
 
       const linkKeys = [...html.matchAll(/data-consent-link="([^"]+)"/g)].map((match) => match[1]);
@@ -355,6 +379,29 @@ describe('ConsentBlock unified checkout consent', () => {
 
       expect(html).toContain('href="/rules#changes"');
       expect(html).not.toContain('href="/rules#media-release"');
+    }
+  );
+
+  it.each(ALL_LANGUAGES)(
+    'renders a separate, strictly optional unchecked media release on session checkout and never on gift checkout (%s)',
+    (language) => {
+      const bookingHtml = renderInLanguage(
+        language,
+        React.createElement(ConsentBlock, { consent: uncheckedConsent, showOptionalMediaRelease: true })
+      );
+      expect(bookingHtml.match(/type="checkbox"/g)).toHaveLength(2);
+      expect(bookingHtml).toContain('data-consent-agreement="rules"');
+      expect(bookingHtml).toContain('data-consent-optional="media-release"');
+      expect(bookingHtml).toContain('aria-required="false"');
+      expect(bookingHtml).toContain('data-media-release-toggle');
+      expect(bookingHtml).not.toContain('checked=""');
+
+      const giftHtml = renderInLanguage(
+        language,
+        React.createElement(ConsentBlock, { consent: uncheckedConsent, variant: 'gift', showOptionalMediaRelease: true })
+      );
+      expect(giftHtml.match(/type="checkbox"/g)).toHaveLength(1);
+      expect(giftHtml).not.toContain('data-consent-optional="media-release"');
     }
   );
 });

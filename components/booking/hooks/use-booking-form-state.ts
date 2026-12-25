@@ -123,7 +123,9 @@ export type PilotDetails = ReturnType<typeof usePilotDetails>;
 export function useBookingConsent(variant: 'booking' | 'gift' = 'booking') {
   const baseId = useId();
   const id = `${baseId}-consent-rules`;
+  const mediaReleaseId = `${baseId}-consent-media`;
   const [checked, setChecked] = useState(false);
+  const [mediaReleaseChecked, setMediaReleaseChecked] = useState(false);
   const checkedRef = useRef(false);
   const [showError, setShowError] = useState(false);
   const copy = useNamespaceCopy('legal-consent', 'he', CONSENT_COPY_HE);
@@ -131,7 +133,7 @@ export function useBookingConsent(variant: 'booking' | 'gift' = 'booking') {
 
   const error = showError && !checked ? errorMessage : '';
 
-  /** Returns the localized error message if confirmation is missing, or null when accepted. */
+  /** Returns the localized error message if mandatory confirmation is missing, or null when accepted. */
   const validate = (moveFocus: boolean): string | null => {
     if (checkedRef.current) return null;
     setShowError(true);
@@ -145,13 +147,29 @@ export function useBookingConsent(variant: 'booking' | 'gift' = 'booking') {
     if (nextChecked) setShowError(false);
   }, []);
 
+  const setMediaRelease = useCallback((nextChecked: boolean) => {
+    setMediaReleaseChecked(nextChecked);
+  }, []);
+
   return {
     id,
     checked,
     error,
     setRules,
     validate,
+    mediaReleaseId,
+    mediaReleaseChecked,
+    setMediaRelease,
   };
 }
 
-export type BookingConsent = ReturnType<typeof useBookingConsent>;
+export interface BookingConsent {
+  id: string;
+  checked: boolean;
+  error: string;
+  setRules: (nextChecked: boolean) => void;
+  validate: (moveFocus: boolean) => string | null;
+  mediaReleaseId?: string;
+  mediaReleaseChecked?: boolean;
+  setMediaRelease?: (nextChecked: boolean) => void;
+}

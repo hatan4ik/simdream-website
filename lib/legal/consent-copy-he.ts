@@ -30,12 +30,34 @@ export interface ConsentRulesBlock {
   error: string;
 }
 
+export interface ConsentMediaReleaseBlock {
+  /** Short badge marking this choice as strictly optional (Clauses 15.3–15.6). */
+  optionalBadge: string;
+  /** Checkbox label (unchecked by default; never blocks checkout). */
+  label: string;
+  /** Accessible name of the optional media release checkbox. */
+  ariaLabel: string;
+  /** Plain-language summary explaining voluntariness and right to refuse/withdraw. */
+  summary: string;
+  /** Expandable toggle labels for the full release & waiver text. */
+  expand: string;
+  collapse: string;
+  /** Heading inside the expandable full release & waiver panel. */
+  fullTextTitle: string;
+  /** Compact legal clauses for optional promotional filming, IP ownership, waiver & withdrawal. */
+  clauses: readonly string[];
+  /** Link label pointing to `/rules#media-release`. */
+  linkChapter15: string;
+}
+
 export interface ConsentCopy {
   heading: string;
   intro: string;
   rules: ConsentRulesBlock;
   /** Dedicated consent block for undated Gift Certificates & Digital Gift Cards (`/gifts`). */
   gift: ConsentRulesBlock & { intro: string };
+  /** Separate, strictly optional promotional filming & media release (Chapter 15, Clauses 15.2–15.7). */
+  mediaRelease: ConsentMediaReleaseBlock;
   /** One line explaining that the version and time of the confirmation are stored with the order. */
   recordNote: string;
 }
@@ -103,6 +125,23 @@ export const CONSENT_COPY_HE: ConsentCopy = {
     summary: `רכישה זו היא של שובר טיסה או כרטיס מתנה דיגיטלי ללא תאריך משוריין (אינה הזמנת טיסה מתוארכת). שובר טיסה מקנה זכאות לשירות מוגדר בתוקף של לפחות ${CERT_YEARS} שנים, וכרטיס מתנה דיגיטלי מקנה יתרה כספית פתוחה בתוקף של לפחות ${CARD_YEARS} שנים (פרק 6). כל עוד לא נקבע מועד טיסה, סייג שבעת הימים לשירותי בילוי אינו חל; ניתן לבטל עסקת מכר מרחוק תוך ${WINDOW} ימים מהרכישה או מקבלת מסמך פרטי העסקה לפי המאוחר, בכפוף לדמי ביטול של ${FEE_PCT}% או ₪${FEE_CAP} לפי הנמוך ולסעיפי החוק (פרק 4, סעיף 4.2). לאחר קביעת מועד טיסה יחול סעיף 4.4. הודעת ביטול ניתן למסור בקישור הייעודי באתר, בטלפון (${PHONE}), בדוא״ל, בדואר רשום או במקום העסק (סעיף 4.21). בסימון התיבה אני מאשר/ת שאני מעל גיל 18 (או הורה/אפוטרופוס בשם קטין). צילום למטרות שיווקיות טעון הסכמה נפרדת ואינו חובה (סעיף 15.4).`,
     ariaLabel: 'אישור התקנון ותנאי השימוש, תנאי השוברים וכרטיסי המתנה ומדיניות הפרטיות',
     error: 'יש לאשר את התקנון, תנאי השוברים וכרטיסי המתנה ומדיניות הפרטיות כדי להמשיך.',
+  },
+  mediaRelease: {
+    optionalBadge: 'אופציונלי',
+    label: 'אני מאשר/ת צילום שיווקי ושימוש בתוצרים (כתב הסכמה, שחרור מאחריות וויתור על זכויות).',
+    ariaLabel: 'הסכמה אופציונלית לצילום שיווקי ושימוש בתוצרים (פרק 15)',
+    summary:
+      'בחירה זו היא רשות בלבד ואינה חובה להשלמת ההזמנה; סירוב אינו פוגע בקבלת השירות (פרק 15, סעיפים 15.3–15.6). בסימון התיבה ניתן אישור לשימוש שיווקי בתצלומים ובסרטונים מהפעילות, בבעלות מלאה של Sim Dream LTD ובוויתור על תביעות או תמורה בגין השימוש המאושר.',
+    expand: 'קריאת הנוסח המלא של כתב ההסכמה והוויתור',
+    collapse: 'הסתרת הנוסח המלא',
+    fullTextTitle: 'כתב הסכמה, שחרור מאחריות וויתור על זכויות (אופציונלי · פרק 15)',
+    clauses: [
+      'הענקת זכויות ושימושים: אני מעניק/ה ל-Sim Dream LTD, מרצוני החופשי וללא הגבלת זמן או מקום, רשות להשתמש בתצלומים, תמונות סטילס, וידאו והקלטות קול מהפעילות במרכז לצורכי פרסום, שיווק, קמפיינים ממומנים, אתר החברה ורשתות חברתיות (כולל Facebook, Instagram, TikTok ו-YouTube).',
+      'קניין רוחני ועריכה: כל זכויות היוצרים והקניין הרוחני בתוצרים, לרבות חומרי הגלם והגרסאות הערוכות, שייכות באופן בלעדי ומלא ל-Sim Dream LTD, לרבות הזכות לערוך, לחתוך ולשלבם, תוך ויתור מראש על זכות מוסרית וטענות לגבי אופן העריכה.',
+      'היעדר תמורה וויתור על תביעות: למעט אם הוסכם אחרת בכתב, אין זכאות לתמורה כספית או תמלוגים. במתן הסכמה זו אני מוותר/ת על כל טענה, דרישה או תביעה כנגד החברה בגין השימוש המאושר בתוצרים, לרבות מכוח חוק הגנת הפרטיות, התשמ״א-1981, וחוק איסור לשון הרע, התשכ״ה-1965, בכפוף לדין.',
+      'כשירות, קטינים וביטול עתידי: ההסכמה ניתנת על ידי בגיר/ה מעל גיל 18 (או הורה/אפוטרופוס חוקי עבור קטין/ה). ניתן לפנות בכל עת אל desk@simdream.co.il לבקשת ביטול הסכמה לשימוש עתידי בהתאם לסעיף 15.7.',
+    ],
+    linkChapter15: 'לפרק 15 המלא בתקנון',
   },
   recordNote: 'גרסת ההסכמה ומועדה נשמרים עם ההזמנה.',
 };

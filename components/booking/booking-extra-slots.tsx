@@ -29,7 +29,7 @@ export function bookingExtraSlots(extras: BookingExtras, variant: 'wizard' | 'st
         <GuestLoyaltyBenefitsBanner guestBenefits={extras.guestBenefits} />
       </>
     ),
-    agreements: <ConsentBlock consent={extras.consent} />,
+    agreements: <ConsentBlock consent={extras.consent} showOptionalMediaRelease />,
     extraDiscountLines: (
       <>
         <BirthdayDiscountLine
