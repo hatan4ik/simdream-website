@@ -330,5 +330,31 @@ describe('gift-card design registry', () => {
         expect(statSync(publicFile(design.image)).size / 1024, design.image).toBeLessThan(150);
       }
     });
+
+    it('embeds XMP ownership and rights metadata into all original SimDream brand, cockpit, OG, and gift-card assets', () => {
+      const ownedAssets = [
+        '/brand/simdream-logo.png',
+        '/brand/simdream-logo.webp',
+        '/brand/simdream-plane.png',
+        '/media/cockpit/alpine-approach.webp',
+        '/media/cockpit/captain-mentorship.webp',
+        '/media/cockpit/captain-seat-daylight.webp',
+        '/media/cockpit/final-approach-poster.webp',
+        '/media/ground-school/idan-eisenberg.webp',
+        '/media/og/alpine-approach.jpg',
+        '/media/og/captain-mentorship.jpg',
+        '/media/og/captain-seat-daylight.jpg',
+        ...GIFT_CARD_DESIGNS.flatMap((d) => [d.image, d.emailImage]),
+      ];
+
+      for (const assetPath of ownedAssets) {
+        const raw = readFileSync(publicFile(assetPath));
+        expect(raw.includes(Buffer.from('Simulation Systems (Israel) Sim Dream LTD')), `${assetPath} creator`).toBe(true);
+        expect(
+          raw.includes(Buffer.from('https://www.simdream.co.il/rules#intellectual-property')),
+          `${assetPath} WebStatement`
+        ).toBe(true);
+      }
+    });
   });
 });

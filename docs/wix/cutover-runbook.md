@@ -236,6 +236,11 @@ Then check the rendered deployment in a clean browser:
    route, and each active redirect returns a permanent response.
 7. Real-device iPhone Safari covers a 320px booking and voucher journey,
    including keyboard, RTL labels and 48px touch targets.
+8. **IP & Day-1 timestamped archive capture:** Confirm `/.well-known/security.txt`
+   and `/robots.txt` (split AI search vs. training rules) answer on `https://www.simdream.co.il`,
+   then run an immediate Day-1 Wayback Machine / archive capture of `/`, `/book`,
+   `/gifts`, and `/rules` right after DNS cutover so the live launch state is
+   independently timestamped.
 
 Items 3–5 that create or settle an order become payment-launch tests once the
 provider is enabled. Until then, use only Wix sandbox/test data and immediately

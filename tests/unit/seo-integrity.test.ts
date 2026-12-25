@@ -691,12 +691,19 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     // Deterministic honest lastmod (never fakes new Date() on every request).
     expect(sitemap().map((e) => e.lastModified)).toEqual(sitemapEntries.map((e) => e.lastModified));
 
-    // AI search & answer crawlers explicitly allowed in robots.txt.
+    // Split AI crawler policy: allow search/referral agents while disallowing AI training & bulk scrapers.
     const rawRules = robots().rules;
     const rules = Array.isArray(rawRules) ? rawRules : [rawRules];
-    const aiAgents = rules.flatMap((r) => (Array.isArray(r.userAgent) ? r.userAgent : [r.userAgent]));
-    for (const bot of ['GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Amazonbot', 'Meta-ExternalAgent']) {
-      expect(aiAgents, bot).toContain(bot);
+    const allowedSearchRule = rules.find((r) => r.allow === '/' && Array.isArray(r.userAgent));
+    const disallowedTrainingRule = rules.find((r) => r.disallow === '/' && Array.isArray(r.userAgent));
+    expect(allowedSearchRule, 'AI search allow rule').toBeDefined();
+    expect(disallowedTrainingRule, 'AI training/scraper disallow rule').toBeDefined();
+
+    for (const bot of ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'GoogleOther', 'Amazonbot', 'FacebookBot']) {
+      expect(allowedSearchRule!.userAgent, `allowed ${bot}`).toContain(bot);
+    }
+    for (const bot of ['GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'Meta-ExternalAgent', 'CCBot', 'Bytespider', 'Diffbot', 'Scrapy', 'img2dataset', 'DataForSeoBot', 'Omgilibot']) {
+      expect(disallowedTrainingRule!.userAgent, `disallowed ${bot}`).toContain(bot);
     }
   });
 });

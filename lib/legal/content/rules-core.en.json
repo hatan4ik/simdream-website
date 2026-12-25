@@ -861,7 +861,7 @@
       "clauses": [
         {
           "number": "14.1",
-          "text": "Rights in the SimDream trade name, original content, designs, instructional materials, photographs, videos and marketing materials belong to the Company or relevant rights holders."
+          "text": "Rights in the SimDream trade name, original content, website copy, layouts, custom graphics, software code, booking and gift-card workflows, instructional materials, photographs, videos and marketing materials belong to the Company or relevant rights holders."
         },
         {
           "number": "14.2",
@@ -873,11 +873,11 @@
         },
         {
           "number": "14.4",
-          "text": "Copying, reproducing, distributing, selling, republishing or commercially using protected content without appropriate authorisation is prohibited except for uses permitted by law."
+          "text": "Copying, reproducing, distributing, selling, republishing, framing, mirroring, creating derivative commercial works or commercially using protected content without prior written authorisation is prohibited except for uses permitted by law."
         },
         {
           "number": "14.5",
-          "text": "Unauthorised access to Company systems, copying protected software or commercial information, disrupting systems, bypassing security measures or unlawfully taking information is prohibited."
+          "text": "Unauthorised access to Company systems, automated scraping, bulk harvesting, training automated models on protected site assets without authorisation, copying protected software or commercial information, disrupting systems, bypassing security measures or unlawfully taking information is prohibited."
         },
         {
           "number": "14.6",
@@ -897,7 +897,7 @@
         },
         {
           "number": "14.10",
-          "text": "The Company reserves its right to take legal action to protect its intellectual property, assets and commercial information in accordance with law."
+          "text": "The Company reserves its right to take legal action to protect its intellectual property, assets and commercial information in accordance with law. Designated contact for intellectual property, copyright and takedown notices: desk@simdream.co.il."
         }
       ]
     },
