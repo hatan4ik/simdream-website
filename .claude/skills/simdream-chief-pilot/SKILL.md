@@ -36,7 +36,7 @@ Every route, leg distance, and approach proposed for SimDream MUST remain faithf
 Before proposing new routes or airports, always inspect the live registries first:
 
 1. **World Trios & Adventures:** [`lib/data/experience-routes-meta.ts`](../../../lib/data/experience-routes-meta.ts) and [`lib/data/experience-routes.ts`](../../../lib/data/experience-routes.ts) (39 World Trios · 117 unique ICAOs + 10 Flight Adventures).
-2. **Around the World in 80 Days Tours:** [`lib/data/world-tour-80-meta.ts`](../../../lib/data/world-tour-80-meta.ts) (Northern Hemisphere 10-leg Jules Verne Eastbound loop + Southern Hemisphere 10-leg Africa/Oceania/South America Eastbound loop).
+2. **Around the World in 80 Days Tours:** [`lib/data/world-tour-80-meta.ts`](../../../lib/data/world-tour-80-meta.ts) (Northern Hemisphere 10-leg Jules Verne Eastbound loop + Southern Hemisphere 10-leg Africa/Oceania/South America Eastbound loop), [`lib/data/world-tour-nav-label.ts`](../../../lib/data/world-tour-nav-label.ts) (localized nav labels), and [`docs/ops/world-tour-fundraising-kit.md`](../../../docs/ops/world-tour-fundraising-kit.md) (charity relay & live-stream fundraising playbook).
 3. **Flight Catalog & Flight Tracks:** [`lib/catalog/flight-catalog.ts`](../../../lib/catalog/flight-catalog.ts) and [`lib/data/subscription-passes-meta.ts`](../../../lib/data/subscription-passes-meta.ts) — **never retype prices, durations, or savings from memory**.
 4. **Zero-duplicate rule for new World Trios:** Verify no candidate ICAO already exists inside `WORLD_ROUTES_META` before pitching a new trio.
 

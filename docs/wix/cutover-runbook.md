@@ -176,6 +176,7 @@ unverifiable customer flows.
 | `/cooperation`, `/:lang/cooperation` | `/workshops` (`/:lang/workshops`) | **Implemented & Active** | Same B2B inquiry intent. |
 | `/pricing-plans/list`, `/:lang/pricing-plans/list` | `/subscriptions` (`/:lang/subscriptions`) | **Implemented & Active** | Dedicated subscription destination. |
 | `/blog/:slug`, `/:lang/blog/:slug` | `/post/:slug` (`/:lang/post/:slug`) | **Implemented & Active** | Canonical article route (legacy long slugs 301 to short canonical URLs). |
+| `/world-tour`, `/:lang/world-tour` | `/experiences?category=world-tour` (`/:lang/experiences?category=world-tour`) | **Implemented & Active** | Dedicated World Tour category filter (`next.config.mjs` `301`, `#898`). |
 | `/en/*`, `/ru/*`, `/fr/*`, `/ar/*`, `/es/*`, `/de/*` | Localized App Router tree (`proxy.ts` rewrites) | **Implemented & Active** | Stable subdirectory locale routing for all 7 languages. |
 | `/promotion` | Hold | Not implemented | Preserve until dedicated promotion redirect target is approved. |
 | `/service-page/:slug` | Hold | Not implemented | Map each real legacy SKU one-to-one; never send an unknown paid offer to a default package. |

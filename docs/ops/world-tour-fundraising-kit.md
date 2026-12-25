@@ -30,7 +30,7 @@ Both routes feature **10 real-range Boeing 737 MAX 8 eastbound legs** (`<= 3,315
 1. `EGLL → HECA` (London → Cairo, `1,910 NM`) · 2. `HECA → VABB` (`2,340 NM`) · 3. `VABB → VECC` (`900 NM`) · 4. `VECC → VHHX` (Kai Tak IGS 13, `1,430 NM`) · 5. `VHHX → RJTT` (`1,565 NM`) · 6. `RJTT → PHNL` (Date Line +1 Day, `3,315 NM`) · 7. `PHNL → KSFO` (`2,085 NM`) · 8. `KSFO → KJFK` (`2,245 NM`) · 9. `KJFK → EICK` (ETOPS-180, `2,795 NM`) · 10. `EICK → EGLL` (CAT III Finale, `305 NM`).
 
 ### Southern Hemisphere (Africa, Oceania & South America · `23,130 NM`)
-1. `FACT → HTKJ` (Cape Town → Kilimanjaro, `2,100 NM`) · 2. `HTKJ → FIMP` (Mauritius, `1,575 NM`) · 3. `FIMP → YPPH` (Perth ETOPS-180, `3,180 NM`) · 4. `YPPH → NZQN` (Queenstown RNP-AR, `2,690 NM`) · 5. `NZQN → NTAA` (Tahiti Date Line +1 Day, `2,670 NM`) · 6. `NTAA → SCIP` (Easter Island PNR, `2,295 NM`) · 7. `SCIP → SAWH` (Ushuaia 54°50′S, `2,500 NM`) · 8. `SAWH → SBRJ` (Rio SFP 1,323 m, `2,245 NM`) · 9. `SBGL → FHSH` (St. Helena cliff windshear, `2,170 NM`) · 10. `FHSH → FACT` (Cape Town homecoming, `1,705 NM`). *(Optional Israeli prologue: `LLBG → HKJK`, `2,005 NM`.)*
+1. `FACT → HTKJ` (Cape Town → Kilimanjaro, `2,100 NM`) · 2. `HTKJ → FIMP` (Mauritius, `1,575 NM`) · 3. `FIMP → YPPH` (Perth ETOPS-180, `3,180 NM`) · 4. `YPPH → NZQN` (Queenstown RNP-AR, `2,690 NM`) · 5. `NZQN → NTAA` (Tahiti Date Line +1 Day, `2,670 NM`) · 6. `NTAA → SCIP` (Easter Island PNR, `2,295 NM`) · 7. `SCIP → SAWH` (Ushuaia 54°50′S, `2,500 NM`) · 8. `SAWH → SBRJ` (Rio SFP 1,323 m, `2,245 NM`) · 9. `SBGL → FHSH` *(reposition `SBRJ → SBGL` for heavy ETOPS-180 departure)* (St. Helena cliff windshear, `2,170 NM`) · 10. `FHSH → FACT` (Cape Town homecoming, `1,705 NM`). *(Optional Israeli prologue: `LLBG → HKJK`, `2,005 NM`.)*
 
 ---
 
@@ -43,7 +43,7 @@ During a live broadcast, viewers donate directly to the partner NGO and post the
 | **`₪180`** | Live weather shift: twilight thunderstorm, heavy rain, or snowstorm on approach. |
 | **`₪360`** | Maximum crosswind challenge (`30–35 kt`) on final at Kai Tak (`VHHX`), Ushuaia (`SAWH`), or St. Helena (`FHSH`). |
 | **`₪720`** | Low-visibility fog descent into CAT III autoland minimums at London Heathrow (`EGLL`) or San Francisco (`KSFO`). |
-| **`₪1,000`** | Non-normal drill: engine failure after takeoff or hydraulic system fault departing Rio (`SBRJ`) or Queenstown (`NZQN`). |
+| **`₪1,000`** | Non-normal drill: engine failure after takeoff or hydraulic system fault departing Rio Santos Dumont (`SBRJ`; note heavy ETOPS-180 leg 9 departs Galeão `SBGL`) or Queenstown (`NZQN`). |
 | **`₪2,500`** | **Name the Next Leg's Alternate + Captain's Dedication** read live on air + signed logbook page shipped to the donor. |
 
 ---
