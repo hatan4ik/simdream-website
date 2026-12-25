@@ -10,6 +10,23 @@
 
 ## Product changes by version
 
+### [v1.112.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.112.0) — 2026-12-25
+
+#### Features
+
+- **ux:** surface Recreational flights & 80-Day World Tour across Navbar, Home Hero, /experiences, /subscriptions & /world-tour (#898) (e39121b)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.112.0).
+
+### [v1.111.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.111.1) — 2026-12-25
+
+#### Bug Fixes
+
+- **ui:** resolve /gifts safe-area and RTL input bugs and consolidate test stubs (#897) (31b5cae)
+- **wix:** enforce strict ledger pagination and harden backend routes (#896) (e9607dd)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.111.1).
+
 ### [v1.111.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.111.0) — 2026-12-25
 
 #### Features

@@ -8,6 +8,7 @@ import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import { stripLocalePrefix } from '@/lib/i18n/locale-routing';
 import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
+import { getWorldTourNavLabel } from '@/lib/data/world-tour-nav-label';
 import {
   CompactNavActions,
   DesktopNavActions,
@@ -48,7 +49,8 @@ export function Navbar() {
   const menus = useNavbarMenus({ pathname: normalizedPathname, isRTL });
   const offersLabel = getOffersNavLabel(language);
   const crewClubLabel = getCrewClubNavLabel(language);
-  const navigationGroups = buildNavigationGroups(t, offersLabel, crewClubLabel);
+  const worldTourLabel = getWorldTourNavLabel(language);
+  const navigationGroups = buildNavigationGroups(t, offersLabel, crewClubLabel, worldTourLabel);
 
   React.useEffect(() => {
     const header = document.querySelector<HTMLElement>('header[data-site-chrome]');
@@ -97,7 +99,7 @@ export function Navbar() {
 
       <DesktopNavPanel groups={navigationGroups} pathname={normalizedPathname} menu={menus.desktop} />
       <MobileNavigation
-        links={buildNavigationLinks(t, offersLabel, crewClubLabel)}
+        links={buildNavigationLinks(t, offersLabel, crewClubLabel, worldTourLabel)}
         aboutLinks={buildAboutLinks(t)}
         pathname={normalizedPathname}
         menu={menus.mobile}

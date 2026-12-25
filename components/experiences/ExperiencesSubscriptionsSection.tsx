@@ -37,6 +37,8 @@ interface ExperiencesSubscriptionsSectionProps {
   localHref: (href: string) => string;
   pendingPassId: string | null;
   consent: BookingConsent;
+  showSubscriptionsGrid?: boolean;
+  showWorldTour?: boolean;
   onBuySubscription: (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => void;
 }
 
@@ -52,6 +54,8 @@ export function ExperiencesSubscriptionsSection({
   localHref,
   pendingPassId,
   consent,
+  showSubscriptionsGrid = true,
+  showWorldTour = true,
   onBuySubscription,
 }: ExperiencesSubscriptionsSectionProps) {
   const [checkoutTarget, setCheckoutTarget] = useState<TrackCheckoutTarget | null>(null);
@@ -83,52 +87,58 @@ export function ExperiencesSubscriptionsSection({
 
   return (
     <section className="space-y-8 pt-4">
-      <div className="text-center max-w-3xl mx-auto space-y-3">
-        <Badge variant="sky">{subscriptionCopy.badge}</Badge>
-        <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">
-          {subscriptionCopy.title}
-        </h2>
-        <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-          {subscriptionCopy.subtitle}
-        </p>
-      </div>
+      {showSubscriptionsGrid && (
+        <>
+          <div className="text-center max-w-3xl mx-auto space-y-3">
+            <Badge variant="sky">{subscriptionCopy.badge}</Badge>
+            <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">
+              {subscriptionCopy.title}
+            </h2>
+            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+              {subscriptionCopy.subtitle}
+            </p>
+          </div>
 
-      <ConsumerScopeNotice copy={passesNamespaceCopy.checkout} isRTL={isRTL} localHref={localHref} />
+          <ConsumerScopeNotice copy={passesNamespaceCopy.checkout} isRTL={isRTL} localHref={localHref} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {subscriptionPasses.map(({ sourcePass, resolved }) => (
-          <SubscriptionPassCard
-            key={sourcePass.id}
-            pass={resolved}
-            sourcePass={sourcePass}
-            pageCopy={cardPageCopy}
-            sectionCopy={subscriptionCopy}
-            language={language}
-            isRTL={isRTL}
-            isPending={pendingPassId === sourcePass.id}
-            showTrainingModulesDescription
-            onBuy={() => {
-              consent.setRules(false);
-              setCheckoutTarget({ pass: sourcePass, title: resolved.copy.title });
-            }}
-            consultHref={localHref(`/contact?subject=subscription&plan=${sourcePass.id}`)}
-          />
-        ))}
-      </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {subscriptionPasses.map(({ sourcePass, resolved }) => (
+              <SubscriptionPassCard
+                key={sourcePass.id}
+                pass={resolved}
+                sourcePass={sourcePass}
+                pageCopy={cardPageCopy}
+                sectionCopy={subscriptionCopy}
+                language={language}
+                isRTL={isRTL}
+                isPending={pendingPassId === sourcePass.id}
+                showTrainingModulesDescription
+                onBuy={() => {
+                  consent.setRules(false);
+                  setCheckoutTarget({ pass: sourcePass, title: resolved.copy.title });
+                }}
+                consultHref={localHref(`/contact?subject=subscription&plan=${sourcePass.id}`)}
+              />
+            ))}
+          </div>
+        </>
+      )}
 
-      <WorldTour80Section
-        language={language}
-        initialLanguage={initialLanguage}
-        initialCopy={initialWorldTourCopy}
-        initialPassesCopy={initialPassesCopy}
-        isRTL={isRTL}
-        localHref={localHref}
-        pendingPassId={pendingPassId}
-        onSelectTrack={(pass, title) => {
-          consent.setRules(false);
-          setCheckoutTarget({ pass, title });
-        }}
-      />
+      {showWorldTour && (
+        <WorldTour80Section
+          language={language}
+          initialLanguage={initialLanguage}
+          initialCopy={initialWorldTourCopy}
+          initialPassesCopy={initialPassesCopy}
+          isRTL={isRTL}
+          localHref={localHref}
+          pendingPassId={pendingPassId}
+          onSelectTrack={(pass, title) => {
+            consent.setRules(false);
+            setCheckoutTarget({ pass, title });
+          }}
+        />
+      )}
 
       {checkoutTarget && (
         <TrackCheckoutModal

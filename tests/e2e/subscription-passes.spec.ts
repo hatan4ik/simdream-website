@@ -35,6 +35,18 @@ test.describe('flight subscriptions', () => {
     await expect(tourSection.locator('[data-world-tour-legs="southern"]')).toBeVisible();
     await expect(tourSection.locator('[data-world-tour-fundraising]')).toBeVisible();
 
+    // Verify /world-tour short-link redirects to /experiences?category=world-tour and shows World Tour immediately,
+    // and /experiences?category=recreational keeps both the quick-jump bar and World Tour visible.
+    await page.goto('/world-tour');
+    await expect(page).toHaveURL(/\/experiences\?category=world-tour$/);
+    await expect(page.locator('[data-world-tour-80]')).toBeVisible();
+    await expect(page.locator('[data-subscription-pass]')).toHaveCount(2);
+
+    await page.goto('/experiences?category=recreational');
+    await expect(page.locator('[data-experiences-quick-jump]')).toBeVisible();
+    await expect(page.locator('[data-world-tour-80]')).toBeVisible();
+    await page.goto('/experiences?category=subscriptions');
+
     await page.locator('[data-subscription-pass="airline-readiness-10x90"]').getByRole('link', {
       name: SUBSCRIPTION_SECTION_COPY.en.consultDispatch,
     }).click();

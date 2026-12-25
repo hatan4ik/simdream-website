@@ -15,6 +15,7 @@ import type { NavbarMobileMenu } from '@/components/layout/navbar/use-navbar-men
 import { LanguageProvider } from '@/lib/i18n/language-context';
 import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
+import { getWorldTourNavLabel } from '@/lib/data/world-tour-nav-label';
 import { translations, type Language } from '@/lib/i18n/translations';
 
 /**
@@ -30,13 +31,15 @@ const model = (language: Language) => {
   const t = translations[language];
   const offersLabel = getOffersNavLabel(language);
   const crewClubLabel = getCrewClubNavLabel(language);
+  const worldTourLabel = getWorldTourNavLabel(language);
   return {
     t,
-    groups: buildNavigationGroups(t, offersLabel, crewClubLabel),
-    links: buildNavigationLinks(t, offersLabel, crewClubLabel),
+    groups: buildNavigationGroups(t, offersLabel, crewClubLabel, worldTourLabel),
+    links: buildNavigationLinks(t, offersLabel, crewClubLabel, worldTourLabel),
     about: buildAboutLinks(t),
     offersLabel,
     crewClubLabel,
+    worldTourLabel,
   };
 };
 
@@ -50,15 +53,26 @@ describe('navigation model: structure', () => {
 
   it('lists each group destination in order', () => {
     const hrefs = Object.fromEntries(groups.map((group) => [group.id, group.items.map((item) => item.href)]));
-    expect(hrefs.experiences).toEqual(['/experiences', '/offers', '/crew-club', '/subscriptions', '/gifts', '/fear-of-flying']);
+    expect(hrefs.experiences).toEqual([
+      '/experiences',
+      '/experiences?category=recreational',
+      '/experiences?category=world-tour',
+      '/offers',
+      '/crew-club',
+      '/subscriptions',
+      '/gifts',
+      '/fear-of-flying',
+    ]);
     expect(hrefs.professional).toEqual(['/pro', '/ground-school', '/workshops']);
     expect(hrefs.visit).toEqual(['/contact', '/about', '/blog']);
     expect(hrefs.social).toHaveLength(3);
   });
 
-  it('keeps the drawer list in its order, with Offers second and Crew Club third', () => {
+  it('keeps the drawer list in its order, with Recreational and 80-Day World Tour right after Experiences', () => {
     expect(links.map((link) => link.href)).toEqual([
       '/experiences',
+      '/experiences?category=recreational',
+      '/experiences?category=world-tour',
       '/offers',
       '/crew-club',
       '/subscriptions',
@@ -102,15 +116,19 @@ describe('navigation model: structure', () => {
 
 describe('navigation model: copy in all seven languages', () => {
   it.each(LANGUAGES)('labels every entry in %s from the dictionary', (language) => {
-    const { t, groups, links, about, offersLabel, crewClubLabel } = model(language);
+    const { t, groups, links, about, offersLabel, crewClubLabel, worldTourLabel } = model(language);
     expect(groups.map((group) => group.label)).toEqual([t.nav.experiences, t.nav.simulator, t.nav.contact, t.nav.socialMedia]);
     for (const entry of [...groups.flatMap((group) => group.items), ...links, ...about]) {
       expect(entry.name.trim(), `${language} ${entry.href}`).not.toBe('');
     }
-    expect(links[1].name).toBe(offersLabel);
-    expect(groups[0].items[1].name).toBe(offersLabel);
-    expect(links[2].name).toBe(crewClubLabel);
-    expect(groups[0].items[2].name).toBe(crewClubLabel);
+    expect(links[1].name).toBe(t.experiences.recreational);
+    expect(groups[0].items[1].name).toBe(t.experiences.recreational);
+    expect(links[2].name).toBe(worldTourLabel);
+    expect(groups[0].items[2].name).toBe(worldTourLabel);
+    expect(links[3].name).toBe(offersLabel);
+    expect(groups[0].items[3].name).toBe(offersLabel);
+    expect(links[4].name).toBe(crewClubLabel);
+    expect(groups[0].items[4].name).toBe(crewClubLabel);
   });
 
   it('never mixes Hebrew into Arabic or Arabic into Hebrew', () => {

@@ -10,6 +10,7 @@ import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import type { WorldTrioModalCopy } from '@/components/experiences/world-trio-modal-he';
 import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
+import { getWorldTourNavLabel } from '@/lib/data/world-tour-nav-label';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
@@ -46,15 +47,26 @@ export function HomeFeaturedPackages({
               {t.experiences.subtitle}
             </p>
           </div>
-          <Link
-            href={localHref('/experiences')}
-            className={buttonClassName('secondary')}
-            data-ui-control="button"
-            data-button-variant="secondary"
-          >
-            <span>{t.experiences.viewAll}</span>
-            <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={localHref('/experiences?category=recreational')}
+              className={buttonClassName('secondary')}
+              data-ui-control="button"
+              data-button-variant="secondary"
+            >
+              <span>{t.experiences.viewAll}</span>
+              <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </Link>
+            <Link
+              href={localHref('/experiences?category=world-tour')}
+              className={buttonClassName('outline')}
+              data-ui-control="button"
+              data-button-variant="outline"
+            >
+              <span>{getWorldTourNavLabel(language)}</span>
+              <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">

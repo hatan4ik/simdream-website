@@ -22,6 +22,7 @@ export type HeroSpotlightSlideId =
   | 'offers-birthday-salute'
   | 'google-reviews'
   | 'world-trios'
+  | 'world-tour-80'
   | 'daytime-special-45'
   | 'crew-club-loyalty'
   | 'pro-airline-screening'
@@ -210,6 +211,12 @@ const HERO_SPOTLIGHT_SPECS: readonly {
   {
     id: 'world-trios',
     href: '/experiences#world-routes',
+    accent: 'sky',
+    ...ALPINE_APPROACH_SPEC,
+  },
+  {
+    id: 'world-tour-80',
+    href: '/experiences?category=world-tour',
     accent: 'sky',
     ...ALPINE_APPROACH_SPEC,
   },
