@@ -143,9 +143,8 @@ export async function hasBuyerPriorConfirmedBooking(input: {
     filters.map((identityClause) =>
       queryWixExtendedBookings(
         { $and: [identityClause, { 'booking.status': { $eq: 'CONFIRMED' } }] },
-        20,
-        1,
-        { allowTruncated: true }
+        100,
+        2
       )
     )
   );

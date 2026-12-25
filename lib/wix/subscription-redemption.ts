@@ -18,19 +18,15 @@ const BOOKING_PACKAGE_BY_PASS: Readonly<Record<SubscriptionPassId, WixSubscripti
 
 function bookingPackageFromPlanName(planName: string | undefined): WixSubscriptionBookingPackageId | null {
   if (!planName) return null;
-  const clean = planName.toLowerCase().replace(/\s+/g, '');
+  const clean = planName.toLowerCase().replace(/\s+/g, '').replace(/×/g, 'x');
   const isPro = clean.includes('pro') || clean.includes('interview');
   if (isPro) {
-    if (clean.includes('3x90') || clean.includes('3×90')) return 'pkg-pro-90';
-    if (clean.includes('5x60') || clean.includes('5×60')) return 'pkg-pro-60';
+    if (clean.includes('3x90')) return 'pkg-pro-90';
+    if (clean.includes('5x60')) return 'pkg-pro-60';
     return null;
   }
-  if (clean.includes('5x60') || clean.includes('5×60') || clean.includes('10x60') || clean.includes('10×60')) {
-    return 'pkg-captain-60';
-  }
-  if (clean.includes('5x90') || clean.includes('5×90') || clean.includes('10x90') || clean.includes('10×90')) {
-    return 'pkg-ultimate-90';
-  }
+  if (clean.includes('5x60') || clean.includes('10x60')) return 'pkg-captain-60';
+  if (clean.includes('5x90') || clean.includes('10x90')) return 'pkg-ultimate-90';
   return null;
 }
 

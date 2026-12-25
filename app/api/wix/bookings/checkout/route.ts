@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   }
 
   // Counted only for a request the schema accepts, and before any Wix read.
-  const limited = await throttleRequest(request, 'wix-booking-checkout-ip');
+  const limited = await throttleRequest(request, 'wix-booking-checkout-ip', { headers: PRIVATE_NO_STORE });
   if (limited) return limited;
 
   try {
