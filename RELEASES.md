@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.113.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.113.1) — 2026-12-25
+
+#### Bug Fixes
+
+- **ui,a11y,e2e:** Round 5 navbar allowlist, RTL/a11y polish & E2E consolidation (#910) (e8f1c24)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.113.1).
+
 ### [v1.113.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.113.0) — 2026-12-25
 
 #### Features
