@@ -338,10 +338,19 @@ describe('Wix Pricing Plans schema, resolution & redemption mapping', () => {
     ['ab72ed1e-afee-4c33-982a-e0a09aa9c98a', undefined, 'pkg-pro-90'],
     ['db5603ee-daa2-40be-8e7f-a80ada04d55b', undefined, 'pkg-pro-60'],
     ['not-a-wix-plan', undefined, null],
+    ['unknown-id', '', null],
+    ['unknown-id', 'Custom VIP Plan', null],
     ['unknown-id', 'Airline Interview Prep 3x90 PRO', 'pkg-pro-90'],
+    ['unknown-id', 'Airline Interview Prep 3×90 PRO', 'pkg-pro-90'],
     ['unknown-id', 'Airline Interview Prep 5x60 PRO', 'pkg-pro-60'],
+    ['unknown-id', 'Airline Interview Prep 5×60 PRO', 'pkg-pro-60'],
+    ['unknown-id', 'PRO Interview Prep 10x60', null],
+    ['unknown-id', 'Airline Interview 5x90', null],
     ['unknown-id', 'Flight Foundations 5x60', 'pkg-captain-60'],
+    ['unknown-id', 'ATPL Concepts 10 × 60 min', 'pkg-captain-60'],
     ['unknown-id', 'Advanced Captain 5x90', 'pkg-ultimate-90'],
+    ['unknown-id', 'Advanced Captain 5 × 90 min', 'pkg-ultimate-90'],
+    ['unknown-id', 'World Tour 10 × 90 min', 'pkg-ultimate-90'],
   ] as const)('maps plan (%s, %s) -> %s', (planId, planName, expected) => {
     expect(wixSubscriptionBookingPackageForPlan(planId, planName)).toBe(expected);
   });

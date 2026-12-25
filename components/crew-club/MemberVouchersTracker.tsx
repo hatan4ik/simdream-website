@@ -8,6 +8,7 @@ import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { Language } from '@/lib/i18n/translations';
+import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
@@ -91,6 +92,7 @@ export function MemberVouchersTracker({
     vouchersCopy ? undefined : 'he',
     vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
   );
+  const opensNewTab = OPENS_IN_NEW_TAB_LABELS[language] ?? OPENS_IN_NEW_TAB_LABELS.en;
   const localHref = useLocalizedInternalHref();
   const { copiedKey: copiedCode, copy: handleCopy } = useCopyToClipboard();
   const [showAllGiftCards, setShowAllGiftCards] = useState(false);
@@ -218,7 +220,7 @@ export function MemberVouchersTracker({
                           href={waHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={`${copy.shareWhatsappCta} (${voucher.code})`}
+                          aria-label={`${copy.shareWhatsappCta} (${voucher.code}, ${opensNewTab})`}
                           data-ui-control="button"
                           data-button-variant="ghost"
                           className={buttonClassName('ghost', 'sm')}
@@ -263,10 +265,15 @@ export function MemberVouchersTracker({
                   const isForSelf = Boolean(
                     normalizedMemberEmail && recipientEmail && recipientEmail.toLowerCase() === normalizedMemberEmail
                   );
-                  const senderLabel =
+                  const senderName =
                     gc.senderEmail?.trim().toLowerCase() !== normalizedMemberEmail
-                      ? (gc.senderName?.trim() || gc.senderEmail?.trim() || '')
+                      ? (gc.senderName?.trim() ?? '')
                       : '';
+                  const senderEmail =
+                    gc.senderEmail?.trim().toLowerCase() !== normalizedMemberEmail
+                      ? (gc.senderEmail?.trim() ?? '')
+                      : '';
+                  const senderLabel = senderName || senderEmail;
                   const [sentBefore, sentAfter = ''] = copy.sentToLabel.split('{recipient}');
                   const [fromBefore, fromAfter = ''] = copy.fromSenderLabel.split('{sender}');
 
@@ -288,7 +295,11 @@ export function MemberVouchersTracker({
                           senderLabel ? (
                             <p className="text-xs text-slate-400 break-words">
                               <BidiText text={fromBefore} />
-                              <bdi dir="ltr" className="text-slate-300">{senderLabel}</bdi>
+                              {senderName ? (
+                                <bdi className="text-slate-300">{senderLabel}</bdi>
+                              ) : (
+                                <bdi dir="ltr" className="text-slate-300">{senderLabel}</bdi>
+                              )}
                               <BidiText text={fromAfter} />
                             </p>
                           ) : active ? (

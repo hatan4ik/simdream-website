@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import { stripLocalePrefix } from '@/lib/i18n/locale-routing';
@@ -41,8 +41,18 @@ const PRIMARY_NAV_LABELS: Readonly<Record<Language, string>> = {
  * (see `navbar/index.ts` and docs/modules/navbar-modular.md). The import says `./navbar/index` on purpose:
  * on a case-insensitive file system (macOS, Windows) a bare `./navbar` would resolve to this very file.
  */
+function NavbarSearchSync({ onChange }: { onChange: (search: string) => void }) {
+  const searchParams = useSearchParams();
+  const search = searchParams.toString();
+  useEffect(() => {
+    onChange(search);
+  }, [search, onChange]);
+  return null;
+}
+
 export function Navbar() {
   const pathname = usePathname();
+  const [search, setSearch] = useState('');
   const { t, isRTL, language } = useLanguage();
   const normalizedPathname = stripLocalePrefix(pathname ?? '/');
   const localHref = useLocalizedInternalHref();
@@ -89,7 +99,7 @@ export function Navbar() {
             <BrandLogo loading="eager" className="h-6 sm:h-7 w-auto min-w-0 object-contain group-hover:opacity-90 transition-opacity" />
           </Link>
 
-          <DesktopNavTriggers groups={navigationGroups} pathname={normalizedPathname} menu={menus.desktop} />
+          <DesktopNavTriggers groups={navigationGroups} pathname={normalizedPathname} search={search} menu={menus.desktop} />
           <div className="flex items-center gap-1.5 shrink-0">
             <DesktopNavActions menus={menus} />
             <CompactNavActions menu={menus.mobile} />
@@ -97,11 +107,15 @@ export function Navbar() {
         </div>
       </div>
 
-      <DesktopNavPanel groups={navigationGroups} pathname={normalizedPathname} menu={menus.desktop} />
+      <Suspense fallback={null}>
+        <NavbarSearchSync onChange={setSearch} />
+      </Suspense>
+      <DesktopNavPanel groups={navigationGroups} pathname={normalizedPathname} search={search} menu={menus.desktop} />
       <MobileNavigation
         links={buildNavigationLinks(t, offersLabel, crewClubLabel, worldTourLabel)}
         aboutLinks={buildAboutLinks(t)}
         pathname={normalizedPathname}
+        search={search}
         menu={menus.mobile}
       />
     </nav>

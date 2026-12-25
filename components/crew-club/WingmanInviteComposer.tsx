@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Mail, MessageCircle, Share2 } from 'lucide-react';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
+import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { BidiText } from '@/components/ui/BidiText';
@@ -73,6 +74,7 @@ export function WingmanInviteComposer({
     vouchersCopy ? undefined : 'he',
     vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
   );
+  const opensNewTab = OPENS_IN_NEW_TAB_LABELS[language] ?? OPENS_IN_NEW_TAB_LABELS.en;
   const [friendName, setFriendName] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
@@ -189,7 +191,7 @@ export function WingmanInviteComposer({
           className={buttonClassName('outline', 'sm')}
         >
           <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{copy.whatsappSendCta}</span>
+          <span>{copy.whatsappSendCta}<span className="sr-only"> ({opensNewTab})</span></span>
         </a>
         <a
           href={mailtoHref}

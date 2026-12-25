@@ -61,6 +61,7 @@ import {
   resetLoyaltyTestCaches,
   stubManagedWixEnv,
 } from './_support/wix-mock-harness';
+import { stubFetchRoutes } from './_support/fetch-stub';
 
 const CHECKOUT_HOST = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/checkout';
 const CERT_NOW = new Date('2026-12-17T00:00:00Z');
@@ -852,6 +853,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     ['409 not-found', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: { coupons: [] } }, 503, false],
     ['409 lookup 503', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: jsonResponse({ error: 'down' }, 503) }, 503, false],
     ['4 cross-order collisions', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: (c: { body?: unknown }) => ({ coupons: [{ id: 'other', specification: { code: JSON.parse((c.body as { query: { filter: string } }).query.filter)['specification.code'].$eq, tags: ['order:other'] } }] }) }, 409, false],
+    ['colliding coupon missing order: tag (fail-closed)', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: (c: { body?: unknown }) => ({ coupons: [{ id: 'untagged-other', specification: { code: JSON.parse((c.body as { query: { filter: string } }).query.filter)['specification.code'].$eq, tags: ['gift-certificate'] } }] }) }, 409, false],
     ['strict CMS query failure', { cmsQuery: jsonResponse({ error: 'cms down' }, 503) }, 503, true],
     ['failed ledger insert', { inMemoryCms: true, couponsCreate: { id: 'cpn-ok' }, cmsInsert: jsonResponse({ error: 'insert down' }, 500) }, 503, true],
   ] as const)('rejects coupon fulfillment error path: %s', async (label, routerCfg, expectedStatus, assertNoQuery) => {
@@ -1102,8 +1104,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
 
     // sendSendgridMail wire mapping: attachment `contentId` maps to SendGrid v3 `content_id`
     vi.stubEnv('SENDGRID_API_KEY', 'SG.simdream-fake-qr-wire-test-key');
-    const wireFetch = vi.fn().mockResolvedValue(new Response('', { status: 202 }));
-    vi.stubGlobal('fetch', wireFetch);
+    const wireFetch = stubFetchRoutes([['api.sendgrid.com', () => new Response('', { status: 202 })]]);
     await sendgridTransport.sendSendgridMail({
       to: 'pilot@example.com',
       from: 'info@simdream.co.il',
@@ -1111,11 +1112,11 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       html: '<img src="cid:simdream-gift-qr" />',
       attachments: [{ content: 'AAAA', filename: 'qr.png', type: 'image/png', disposition: 'inline', contentId: 'simdream-gift-qr' }],
     });
-    const wireBody = JSON.parse(String((wireFetch.mock.calls[0]?.[1] as RequestInit).body)) as { attachments: Array<Record<string, unknown>> };
+    const wireBody = JSON.parse(String(wireFetch.calls[0]?.init?.body)) as { attachments: Array<Record<string, unknown>> };
     expect(wireBody.attachments).toEqual([
       { content: 'AAAA', filename: 'qr.png', type: 'image/png', disposition: 'inline', content_id: 'simdream-gift-qr' },
     ]);
-    vi.unstubAllGlobals();
+    wireFetch.restore();
 
     // 2. /r/[code] resolution: strictly gated to SDGC-* (0 Wix calls for non-SDGC), Coupons V2 only (0 Gift Cards calls), inactive, and upstream fallback
     stubManagedWixEnv();

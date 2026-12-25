@@ -372,15 +372,10 @@ export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: 
     currentBalance = restored.newBalanceIls;
     if (restored.revision !== undefined) currentRevision = restored.revision;
   };
-  const hasBlanketRestore = account.transactions.some((tx) => tx.description.includes(restoreTag) && (restoreByHold.size === 0 || !/\[hold-release:/i.test(tx.description)));
+  const hasBlanketRestore = account.transactions.some((tx) => tx.description.includes(restoreTag) && !/\[hold-release:/i.test(tx.description));
   if (!hasBlanketRestore) {
-    if (restoreByHold.size > 1) {
-      for (const [holdId, amount] of restoreByHold) await postRestore(amount, holdId);
-      if (unheldRestore > 0) await postRestore(unheldRestore);
-    } else {
-      const totalRestore = [...restoreByHold.values()].reduce((s, n) => s + n, unheldRestore);
-      if (totalRestore > 0) await postRestore(totalRestore, restoreByHold.keys().next().value);
-    }
+    for (const [holdId, amount] of restoreByHold) await postRestore(amount, holdId);
+    if (unheldRestore > 0) await postRestore(unheldRestore);
   }
   const revokeTag = `[revoke:${event.orderId}]`;
   const earnedTx = account.transactions.find((tx) => tx.amountIls > 0 && tx.description.includes(`[order:${event.orderId}]`));

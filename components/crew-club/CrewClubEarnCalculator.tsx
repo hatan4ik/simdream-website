@@ -163,7 +163,7 @@ export function CrewClubEarnCalculator({ guideCopy }: { guideCopy?: PointsGuideC
           disabled={!canToggle2x}
           onClick={() => setReturn90d((prev) => !prev)}
           data-crew-calc-2x-toggle
-          className={`inline-flex items-center justify-between sm:justify-start gap-2.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+          className={`inline-flex min-h-[44px] items-center justify-between sm:justify-start gap-2.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
             effective2x
               ? 'border-orange-500/30 bg-orange-500/10 text-orange-400'
               : 'border-slate-700 bg-slate-950/60 text-slate-300 hover:border-sky-400'
@@ -199,7 +199,7 @@ export function CrewClubEarnCalculator({ guideCopy }: { guideCopy?: PointsGuideC
               aria-pressed={active}
               onClick={() => setSelectedId(option.id)}
               data-crew-calc-option={option.id}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 active
                   ? 'border-sky-500/30 bg-sky-500/15 text-sky-400'
                   : 'border-slate-700 bg-slate-950/60 text-slate-300 hover:border-sky-400 hover:text-white'

@@ -6,6 +6,7 @@ import { MISSION_ADDONS_TRANSLATIONS, PROMO_45_TRANSLATIONS, translations } from
 import { isBasicEmailAddress } from '@/lib/utils';
 import { ALL_LANGUAGES, FORBIDDEN_SCRIPTS } from './_support/i18n-helpers';
 import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 
 const hookHarness = getReactHookHarness();
 
@@ -23,23 +24,22 @@ describe('Wave C — namespace loader & client JSON inflight cache 4xx/5xx retry
     const nsMod = await import('@/lib/i18n/use-namespace-copy');
     nsMod.setNamespaceFallbackForTests(null);
 
-    const fetchMock = vi.fn().mockResolvedValueOnce(new Response('not found', { status: 404 }));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetch404 = stubFetchRoutes([], () => new Response('not found', { status: 404 }));
 
     const res404 = await nsMod.fetchNamespaceCopy('contact', 'fr');
     expect(res404).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const firstInit = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined;
+    expect(fetch404.spy).toHaveBeenCalledTimes(1);
+    const firstInit = fetch404.calls[0]?.init;
     expect(firstInit?.signal).toBeInstanceOf(AbortSignal);
 
-    fetchMock
-      .mockReset()
-      .mockResolvedValueOnce(new Response('unavailable', { status: 503 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const fetch503 = stubFetchSequence([
+      new Response('unavailable', { status: 503 }),
+      new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    ]);
 
     const res503 = await nsMod.fetchNamespaceCopy('contact', 'es');
     expect(res503).toEqual({ ok: true });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetch503.spy).toHaveBeenCalledTimes(2);
   });
 
   it('deduplicates concurrent getOrFetch calls, retries once on TimeoutError, and skips retry on HTTP 4xx', async () => {
@@ -47,25 +47,24 @@ describe('Wave C — namespace loader & client JSON inflight cache 4xx/5xx retry
     const cache = createClientJsonInflightCache();
 
     let resolveFirst!: (res: Response) => void;
-    const fetchMock = vi.fn().mockReturnValueOnce(new Promise<Response>((resolve) => { resolveFirst = resolve; }));
-    vi.stubGlobal('fetch', fetchMock);
+    const inflight = stubFetchSequence([() => new Promise<Response>((resolve) => { resolveFirst = resolve; })]);
 
     const p1 = cache.getOrFetch<{ v: number }>('k1', '/data/test.json', { retry: true, timeoutMs: 500 });
     const p2 = cache.getOrFetch<{ v: number }>('k1', '/data/test.json', { retry: true, timeoutMs: 500 });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(inflight.spy).toHaveBeenCalledTimes(1);
     resolveFirst(new Response(JSON.stringify({ v: 1 }), { status: 200 }));
     expect(await Promise.all([p1, p2])).toEqual([{ v: 1 }, { v: 1 }]);
 
-    fetchMock
-      .mockReset()
-      .mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ v: 2 }), { status: 200 }));
+    const retryStub = stubFetchSequence([
+      new DOMException('timed out', 'TimeoutError'),
+      new Response(JSON.stringify({ v: 2 }), { status: 200 }),
+    ]);
     expect(await cache.getOrFetch<{ v: number }>('k2', '/data/retry.json', { retry: true, timeoutMs: 500 })).toEqual({ v: 2 });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(retryStub.spy).toHaveBeenCalledTimes(2);
 
-    fetchMock.mockReset().mockResolvedValueOnce(new Response('not found', { status: 404 }));
+    const notFoundStub = stubFetchSequence([new Response('not found', { status: 404 })]);
     expect(await cache.getOrFetch<{ v: number }>('k3', '/data/404.json', { retry: true, timeoutMs: 500 })).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(notFoundStub.spy).toHaveBeenCalledTimes(1);
   });
 });
 

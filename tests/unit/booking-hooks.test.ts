@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import BookLayout from '@/app/(public)/book/layout';
 import { AddonCard } from '@/components/booking/AddonCard';
 import { DateSlotStep } from '@/components/booking/DateSlotStep';
@@ -267,8 +268,7 @@ describe('BookLayout & useBookingBirthday synchronous capability propagation', (
     ['inside ServerIsraelTodayProvider(true)', true, 'wix-pricing'],
     ['outside ServerIsraelTodayProvider (fail-closed)', false, 'wix'],
   ] as const)('resolves birthday mode synchronously %s -> %s', (_label, withProvider, expectedMode) => {
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+    const fetchStub = stubFetchRoutes([]);
     let mode = '';
     function Probe() {
       mode = useBookingBirthday({
@@ -282,7 +282,7 @@ describe('BookLayout & useBookingBirthday synchronous capability propagation', (
       : React.createElement(Probe);
     renderInEn(inner);
     expect(mode).toBe(expectedMode);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchStub.spy).not.toHaveBeenCalled();
   });
 });
 
@@ -297,9 +297,9 @@ describe('useSubscriptionCheckout auth retry discipline', () => {
       auth: { loggedIn: () => true, setTokens: vi.fn() },
       fetchWithAuth: vi.fn().mockResolvedValueOnce(new Response('err', { status: memberStatus })),
     } as never);
-    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ wixMemberCheckout: true, wixPlanId: 'plan-1' }));
-    if (secondFetchResponse) fetchMock.mockResolvedValueOnce(secondFetchResponse);
-    vi.stubGlobal('fetch', fetchMock);
+    const outcomes: Response[] = [Response.json({ wixMemberCheckout: true, wixPlanId: 'plan-1' })];
+    if (secondFetchResponse) outcomes.push(secondFetchResponse);
+    const fetchMock = stubFetchSequence(outcomes).spy;
     vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     let hook!: ReturnType<typeof useSubscriptionCheckout>;
@@ -332,7 +332,7 @@ describe('useSubscriptionCheckout auth retry discipline', () => {
     await hook.buySubscription({ id: 'flight-foundations-5x60', audience: 'consumer' });
     expect(notifySpy).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ wixMemberCheckout: false });
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body ?? '{}'))).toMatchObject({ wixMemberCheckout: false });
     expect(fakeWindow.location.href).toBe('https://pay.wix.test/plan-hosted');
   });
 });

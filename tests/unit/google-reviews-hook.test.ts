@@ -15,6 +15,7 @@ import {
   resetGoogleReviewsHookForTests,
 } from '@/lib/reviews/use-google-reviews';
 import { REPO_ROOT } from './_support/source';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -34,9 +35,9 @@ function feed(overrides: Record<string, unknown> = {}) {
   return { overallRating: 4.8, totalReviewsCount: 250, directReviewsUrl: 'https://google.test/reviews', reviews: [REVIEW], ...overrides };
 }
 
-function resetWithFetch(fetchImpl: ReturnType<typeof vi.fn>) {
+function resetWithFetch(fetchImpl: ReturnType<typeof vi.fn<typeof fetch>>) {
   resetGoogleReviewsHookForTests();
-  vi.stubGlobal('fetch', fetchImpl);
+  return stubFetchRoutes([], (url, init) => fetchImpl(url, init)).spy;
 }
 
 const respond = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -229,13 +230,12 @@ describe('Google reviews browser data', () => {
     try {
       const hookMod = await import('@/lib/reviews/use-google-reviews');
       hookMod.resetGoogleReviewsHookForTests();
-      const fetchSpy = vi
-        .fn()
-        .mockResolvedValueOnce(respond(feed({ reviews: [REVIEW], hasMore: true, nextPage: 2 })))
-        .mockResolvedValueOnce(respond({ error: 'upstream down' }, 500))
-        .mockResolvedValueOnce(respond({ overallRating: 0, totalReviewsCount: 250, directReviewsUrl: 'https://google.test/reviews', reviews: [] }))
-        .mockResolvedValueOnce(respond(feed({ reviews: [{ ...REVIEW, id: 'r2', author: 'Noam' }], hasMore: false, nextPage: null })));
-      vi.stubGlobal('fetch', fetchSpy);
+      const fetchSpy = stubFetchSequence([
+        respond(feed({ reviews: [REVIEW], hasMore: true, nextPage: 2 })),
+        respond({ error: 'upstream down' }, 500),
+        respond({ overallRating: 0, totalReviewsCount: 250, directReviewsUrl: 'https://google.test/reviews', reviews: [] }),
+        respond(feed({ reviews: [{ ...REVIEW, id: 'r2', author: 'Noam' }], hasMore: false, nextPage: null })),
+      ]).spy;
 
       await hookMod.loadGoogleReviews(false, 'en');
       render = () => {

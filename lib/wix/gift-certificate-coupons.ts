@@ -111,7 +111,7 @@ async function lookupExistingCouponByCode(
 
   const tags = matched.specification?.tags ?? [];
   const orderTag = tags.find((t) => t.startsWith('order:'));
-  if (orderTag && orderTag !== `order:${expectedOrderId}`) {
+  if (orderTag !== `order:${expectedOrderId}`) {
     return { status: 'different-order' };
   }
   const couponId = (matched.id ?? matched._id ?? '').trim();

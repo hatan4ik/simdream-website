@@ -37,6 +37,7 @@ import * as memberAuth from '@/lib/wix/member-auth';
 import { config as proxyConfig, proxy } from '@/proxy';
 import { apiRequest, basicAuth, bearer } from '../support/http';
 import { REPO_ROOT, location, parseSource, sourceFiles, walk } from './_support/source';
+import { stubFetchRoutes } from './_support/fetch-stub';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -320,18 +321,17 @@ describe('lib/http/api-route wrappers & lib/sendgrid inquiry mailers', () => {
   it('escapes HTML across contact/workshop/ground-school mailers, applies recipient fallback, and fails closed on errors', async () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubEnv('SENDGRID_API_KEY', '');
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+    const fetchStub = stubFetchRoutes([]);
     expect(await sendContactInquiryEmail({ name: 'A', email: 'a@b.test', phone: '', subject: 'Hi', message: 'Body' })).toEqual({ success: false, message: 'Contact delivery is unavailable.' });
     expect(await sendWorkshopInquiryEmail({ companyName: 'Co', contactName: 'A', email: 'a@b.test', phone: '+972501234567', teamSize: 6, primaryGoal: 'leadership' })).toEqual({ success: false, message: 'Workshop inquiry email delivery is unavailable.' });
     expect(await sendGroundSchoolInquiryEmail({ fullName: 'A', email: 'a@b.test', phone: '+972501234567', pathway: 'faa', modality: 'hybrid' })).toEqual({ success: false, message: 'Ground School inquiry email delivery is unavailable.' });
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchStub.spy).not.toHaveBeenCalled();
 
     vi.stubEnv('SENDGRID_API_KEY', 'SG.simdream-fake-key-value');
     vi.stubEnv('SENDGRID_FROM_EMAIL', 'ops@simdream.co.il');
     vi.stubEnv('CONTACT_INQUIRY_RECIPIENT', '  dispatch-override@simdream.co.il  ');
     const sentPayloads: Array<{ personalizations: Array<{ to: Array<{ email: string }> }>; content: Array<{ type: string; value: string }> }> = [];
-    vi.stubGlobal('fetch', vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => { sentPayloads.push(JSON.parse(String(init?.body))); return new Response('', { status: 202 }); }));
+    stubFetchRoutes([], (_url, init) => { sentPayloads.push(JSON.parse(String(init?.body))); return new Response('', { status: 202 }); });
 
     const xss = '<script>alert("x")&\'y\'</script>\nLine 2';
     expect(await sendContactInquiryEmail({ name: xss, email: 'a@b.test', phone: '', subject: 'Sub <tag>', message: xss })).toEqual({ success: true, message: 'Contact inquiry delivered.' });
@@ -355,7 +355,7 @@ describe('lib/http/api-route wrappers & lib/sendgrid inquiry mailers', () => {
     expect(gsHtml).toContain('Pilot &lt;737&gt;');
     expect(gsHtml).toContain('METAR &amp; &lt;TAF&gt;<br>Oral prep');
 
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('sendgrid down', { status: 502 })));
+    stubFetchRoutes([], () => new Response('sendgrid down', { status: 502 }));
     expect(await sendContactInquiryEmail({ name: 'A', email: 'a@b.test', phone: '+972501234567', subject: 'Hi', message: 'Body' })).toEqual({ success: false, message: 'Contact delivery failed.' });
     expect(await sendWorkshopInquiryEmail({ companyName: 'Co', contactName: 'A', email: 'a@b.test', phone: '+972501234567', teamSize: 6, targetDate: '2026-12-20', primaryGoal: 'leadership', message: 'Notes' })).toEqual({ success: false, message: 'Workshop inquiry email delivery failed.' });
     expect(await sendGroundSchoolInquiryEmail({ fullName: 'A', email: 'a@b.test', phone: '+972501234567', pathway: 'faa', modality: 'in_person' })).toEqual({ success: false, message: 'Ground School inquiry email delivery failed.' });
@@ -416,21 +416,18 @@ describe('honeypot, readJsonBody & request-auth guards', () => {
     expect((await groundSchoolPost(new Request('http://localhost:3000/api/ground-school/inquiries', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fullName: 'Bot', email: 'bot@spam.test', phone: '+972501234567', pathway: 'faa', modality: 'hybrid', consent: true, [HONEYPOT_FIELD]: 'filled-by-bot' }) }))).status).toBe(201);
   });
 
-  it('readJsonBody enforces Content-Type, byte-exact/UTF-8/chunked caps, stream cancellation, split UTF-8, and error mapping', async () => {
-    const tooLarge = { status: 413, cacheControl: 'private, no-store', body: { error: 'Request body is too large.' } };
+  it('readJsonBody parses valid JSON and rejects malformed payloads', async () => {
     const invalidJson = { status: 400, cacheControl: 'private, no-store', body: { error: 'Invalid JSON request body.' } };
-    const wrongType = { status: 415, cacheControl: 'private, no-store', body: { error: 'Send the request as application/json.' } };
-    const encoder = new TextEncoder();
-
     for (const [raw, expected] of [['{"a":1,"b":["x"]}', { a: 1, b: ['x'] }], ['null', null], ['[1,2]', [1, 2]]] as const) {
       expect(await readJsonBody(jsonRequest(raw), { maxBytes: MAX })).toEqual({ ok: true, body: expected });
     }
     const pad = MAX - '{"v":""}'.length;
-    const atCap = JSON.stringify({ v: 'x'.repeat(pad) });
-    const overByOne = JSON.stringify({ v: 'x'.repeat(pad + 1) });
-    expect((await readJsonBody(jsonRequest(atCap), { maxBytes: MAX })).ok).toBe(true);
+    expect((await readJsonBody(jsonRequest(JSON.stringify({ v: 'x'.repeat(pad) })), { maxBytes: MAX })).ok).toBe(true);
     for (const raw of ['{', '', 'not json', '{"a":}']) expect(await failure(await readJsonBody(jsonRequest(raw), { maxBytes: MAX }))).toEqual(invalidJson);
+  });
 
+  it('readJsonBody enforces Content-Type when requireJsonContentType is enabled', async () => {
+    const wrongType = { status: 415, cacheControl: 'private, no-store', body: { error: 'Send the request as application/json.' } };
     expect(await readJsonBody(jsonRequest('{"a":1}', {}), { maxBytes: MAX })).toEqual({ ok: true, body: { a: 1 } });
     for (const hdrs of [{}, { 'content-type': 'text/plain' }, { 'content-type': 'text/plain; x=application/json' }, { 'content-type': 'text/plain; charset=application/json' }, { 'content-type': 'application/json+extra' }, { 'content-type': 'application/x-www-form-urlencoded' }] as Array<Record<string, string>>) {
       expect(await failure(await readJsonBody(jsonRequest('{"a":1}', hdrs), { maxBytes: MAX, requireJsonContentType: true }))).toEqual(wrongType);
@@ -439,7 +436,13 @@ describe('honeypot, readJsonBody & request-auth guards', () => {
       expect(await readJsonBody(jsonRequest('{"a":1}', { 'content-type': type }), { maxBytes: MAX, requireJsonContentType: true })).toEqual({ ok: true, body: { a: 1 } });
     }
     expect((await failure(await readJsonBody(jsonRequest('x'.repeat(MAX + 1), { 'content-type': 'text/plain' }), { maxBytes: MAX, requireJsonContentType: true }))).status).toBe(415);
+  });
 
+  it('readJsonBody enforces byte-exact, UTF-8, and chunked caps and cancels overflowing streams', async () => {
+    const tooLarge = { status: 413, cacheControl: 'private, no-store', body: { error: 'Request body is too large.' } };
+    const encoder = new TextEncoder();
+    const pad = MAX - '{"v":""}'.length;
+    const overByOne = JSON.stringify({ v: 'x'.repeat(pad + 1) });
     const declaredOver = chunkedRequest([new Uint8Array(4)], undefined, { 'content-length': String(MAX + 1) });
     expect(await failure(await readJsonBody(declaredOver, { maxBytes: MAX }))).toEqual(tooLarge);
     expect(declaredOver.bodyUsed).toBe(false);
@@ -464,7 +467,11 @@ describe('honeypot, readJsonBody & request-auth guards', () => {
     expect(await failure(await readJsonBody(sourceRequest({ pull(c) { sourcePulls += 1; c.enqueue(chunk); }, cancel() { cancelled = true; } }), { maxBytes: MAX }))).toEqual(tooLarge);
     expect(cancelled).toBe(true);
     expect(sourcePulls).toBeLessThan(20);
+  });
 
+  it('readJsonBody decodes split multi-byte UTF-8 sequences and maps broken streams to 400', async () => {
+    const invalidJson = { status: 400, cacheControl: 'private, no-store', body: { error: 'Invalid JSON request body.' } };
+    const encoder = new TextEncoder();
     const e = encoder.encode('é');
     const emoji = encoder.encode('😀');
     expect(await readJsonBody(chunkedRequest([encoder.encode('{"a":'), encoder.encode('"é"'), encoder.encode('}')]), { maxBytes: MAX })).toEqual({ ok: true, body: { a: 'é' } });

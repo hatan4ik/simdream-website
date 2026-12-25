@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubFetchSequence } from './_support/fetch-stub';
 import { dynamic as myBookingsDynamic, GET as myBookingsGet } from '@/app/api/my-bookings/route';
 import {
   DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS,
@@ -210,12 +211,11 @@ describe('managed-app-auth', () => {
     const creds = { clientId: 'cid', clientSecret: 'csec', instanceId: 'iid' };
     let resolveFirst!: (res: Response) => void;
     const firstPromise = new Promise<Response>((r) => { resolveFirst = r; });
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockReturnValueOnce(firstPromise)
-      .mockResolvedValueOnce(jsonResponse({ access_token: 'fresh-token', expires_in: 3600 }))
-      .mockResolvedValueOnce(new Response('not-json', { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetchSequence([
+      () => firstPromise,
+      jsonResponse({ access_token: 'fresh-token', expires_in: 3600 }),
+      new Response('not-json', { status: 200 }),
+    ]).spy;
 
     const p1 = getManagedWixAppToken(creds);
     invalidateManagedWixAppToken();
@@ -865,11 +865,10 @@ describe('lib/wix/member-client-config, member-client & member-rest browser help
       id: 'bk-keep-1', bookingReference: 'SD-KEEP-1', packageId: 'pkg-captain-60', packageTitle: 'Captain 60',
       bookingDate: '2027-01-10', startTime: '10:00', endTime: '11:00', durationMinutes: 60, status: 'confirmed', paymentStatus: 'paid',
     };
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse([sampleBooking]))
-      .mockResolvedValueOnce(jsonResponse({ error: 'Booking data is temporarily unavailable.' }, 503));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetchSequence([
+      jsonResponse([sampleBooking]),
+      jsonResponse({ error: 'Booking data is temporarily unavailable.' }, 503),
+    ]).spy;
 
     const origBeginRender = hookHarness.beginRender;
     try {

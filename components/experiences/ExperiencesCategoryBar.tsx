@@ -36,7 +36,7 @@ export function ExperiencesCategoryBar({
             data-experiences-category={cat.id}
             aria-pressed={selectedCategory === cat.id}
             onClick={() => onSelectCategory(cat.id)}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors min-h-[44px] touch-manipulation cursor-pointer ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors min-h-[44px] touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
               selectedCategory === cat.id
                 ? 'bg-sky-700 text-white'
                 : 'bg-slate-900/60 text-slate-400 hover:text-white hover:bg-slate-800'
