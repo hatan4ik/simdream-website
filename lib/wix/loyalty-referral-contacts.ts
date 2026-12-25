@@ -142,6 +142,18 @@ interface WixReferralPhoneContactsMatch {
   hasWingmanReferredLabel: boolean;
 }
 
+/** Builds a Wix Contacts V4 filter matching candidate E.164 and/or local plain phone strings via `$or`. */
+export function buildPhoneQueryFilter(phoneCandidates: readonly string[]): Record<string, unknown> | null {
+  const e164Phones = [...new Set(phoneCandidates.filter((p) => p.startsWith('+')))];
+  const plainPhones = [...new Set(phoneCandidates.filter((p) => p.length > 0 && !p.startsWith('+')))];
+  if (e164Phones.length === 0 && plainPhones.length === 0) return null;
+  return e164Phones.length > 0 && plainPhones.length > 0
+    ? { $or: [eqOrIn('info.phones.e164Phone', e164Phones), eqOrIn('info.phones.phone', plainPhones)] }
+    : e164Phones.length > 0
+      ? eqOrIn('info.phones.e164Phone', e164Phones)
+      : eqOrIn('info.phones.phone', plainPhones);
+}
+
 /**
  * Resolves Wix Contacts V4 records matching candidate phone numbers (E.164 and/or local plain format).
  * Returns deduplicated contact IDs (so callers can filter Bookings Reader V2 by `booking.contactDetails.contactId`,
@@ -151,19 +163,8 @@ interface WixReferralPhoneContactsMatch {
 export async function findWixReferralContactsByPhone(
   phoneCandidates: readonly string[]
 ): Promise<WixReferralPhoneContactsMatch> {
-  if (phoneCandidates.length === 0) return { contactIds: [], hasWingmanReferredLabel: false };
-  const e164Phones = [...new Set(phoneCandidates.filter((p) => p.startsWith('+')))];
-  const plainPhones = [...new Set(phoneCandidates.filter((p) => p.length > 0 && !p.startsWith('+')))];
-  if (e164Phones.length === 0 && plainPhones.length === 0) {
-    return { contactIds: [], hasWingmanReferredLabel: false };
-  }
-
-  const filter =
-    e164Phones.length > 0 && plainPhones.length > 0
-      ? { $or: [eqOrIn('info.phones.e164Phone', e164Phones), eqOrIn('info.phones.phone', plainPhones)] }
-      : e164Phones.length > 0
-        ? eqOrIn('info.phones.e164Phone', e164Phones)
-        : eqOrIn('info.phones.phone', plainPhones);
+  const filter = buildPhoneQueryFilter(phoneCandidates);
+  if (!filter) return { contactIds: [], hasWingmanReferredLabel: false };
 
   const parsed = await fetchManagedWixJson(WIX_CONTACTS_QUERY_URL, {
     method: 'POST',

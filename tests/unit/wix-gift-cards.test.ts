@@ -842,24 +842,26 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(postCount).toBe(2);
     credsSpy.mockRestore();
     stubCertEnv();
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    // Error paths: non-duplicate 400 (0 query calls), 500, 200 missing couponId -> 502, 409 not-found -> 503, 4 collisions -> 409, strict CMS failure -> 503, failed ledger save -> 503
-    for (const [label, routerCfg, expectedStatus, assertNoQuery] of [
-      ['non-duplicate 400', { inMemoryCms: true, couponsCreate: new Response('invalid scope', { status: 400 }) }, 400, true],
-      ['upstream 500', { inMemoryCms: true, couponsCreate: new Response('server err', { status: 500 }) }, 500, true],
-      ['200 missing couponId', { inMemoryCms: true, couponsCreate: {} }, 502, true],
-      ['409 not-found', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: { coupons: [] } }, 503, false],
-      ['409 lookup 503', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: jsonResponse({ error: 'down' }, 503) }, 503, false],
-      ['4 cross-order collisions', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: (c: { body?: unknown }) => ({ coupons: [{ id: 'other', specification: { code: JSON.parse((c.body as { query: { filter: string } }).query.filter)['specification.code'].$eq, tags: ['order:other'] } }] }) }, 409, false],
-      ['strict CMS query failure', { cmsQuery: jsonResponse({ error: 'cms down' }, 503) }, 503, true],
-      ['failed ledger insert', { inMemoryCms: true, couponsCreate: { id: 'cpn-ok' }, cmsInsert: jsonResponse({ error: 'insert down' }, 500) }, 503, true],
-    ] as const) {
-      const errWix = createWixMockRouter(routerCfg);
-      await expect(fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: `ord-err-${label}` }), CERT_NOW), label).rejects.toMatchObject({ status: expectedStatus });
-      if (assertNoQuery) expect(errWix.callsFor('/stores/v2/coupons/query'), label).toHaveLength(0);
-    }
     errSpy.mockRestore();
+  });
+
+  it.each([
+    ['non-duplicate 400', { inMemoryCms: true, couponsCreate: new Response('invalid scope', { status: 400 }) }, 400, true],
+    ['upstream 500', { inMemoryCms: true, couponsCreate: new Response('server err', { status: 500 }) }, 500, true],
+    ['200 missing couponId', { inMemoryCms: true, couponsCreate: {} }, 502, true],
+    ['409 not-found', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: { coupons: [] } }, 503, false],
+    ['409 lookup 503', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: jsonResponse({ error: 'down' }, 503) }, 503, false],
+    ['4 cross-order collisions', { inMemoryCms: true, couponsCreate: new Response('conflict', { status: 409 }), couponsQuery: (c: { body?: unknown }) => ({ coupons: [{ id: 'other', specification: { code: JSON.parse((c.body as { query: { filter: string } }).query.filter)['specification.code'].$eq, tags: ['order:other'] } }] }) }, 409, false],
+    ['strict CMS query failure', { cmsQuery: jsonResponse({ error: 'cms down' }, 503) }, 503, true],
+    ['failed ledger insert', { inMemoryCms: true, couponsCreate: { id: 'cpn-ok' }, cmsInsert: jsonResponse({ error: 'insert down' }, 500) }, 503, true],
+  ] as const)('rejects coupon fulfillment error path: %s', async (label, routerCfg, expectedStatus, assertNoQuery) => {
+    stubCertEnv();
+    stubSendgrid(false);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const errWix = createWixMockRouter(routerCfg);
+    await expect(fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: `ord-err-${label}` }), CERT_NOW), label).rejects.toMatchObject({ status: expectedStatus });
+    if (assertNoQuery) expect(errWix.callsFor('/stores/v2/coupons/query'), label).toHaveLength(0);
   });
 
   it('handles email print mode (blank or case-insensitive same sender), hidePrice=false, HTML XSS escaping, unconfigured SendGrid, and malformed expiry retry', async () => {

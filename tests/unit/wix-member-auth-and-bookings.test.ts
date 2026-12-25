@@ -97,10 +97,10 @@ describe('Wix member identity verification', () => {
       const res = await myBookingsGet(makeReq('203.0.113.88'));
       expect(res.status).toBe(503);
       expect(res.headers.get('cache-control')).toBe('private, no-store');
-      expect(await res.json()).toEqual({ error: 'Booking data is temporarily unavailable.' });
+      expect(await res.json()).toEqual({ error: 'Member authentication is temporarily unavailable.' });
     }
 
-    // Email-less authenticated member -> 403 emailNotConfirmed; TypeError -> 503 logging only error.name
+    // Email-less authenticated member -> 403 emailNotConfirmed; TypeError -> 503 without leaking details
     createWixMockRouter({ membersMy: { member: { _id: 'wix-no-email-1', profile: { nickname: 'Phone Only Pilot' } } } });
     await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).resolves.toEqual({ id: 'wix-no-email-1', email: '', emailVerified: false, fullName: 'Phone Only Pilot', provider: 'wix' });
 
@@ -110,8 +110,11 @@ describe('Wix member identity verification', () => {
     expect(await forbidden.json()).toEqual({ error: 'Confirm your email address to access member purchases.', code: 'emailNotConfirmed' });
 
     createWixMockRouter({ membersMy: () => { throw new TypeError('sensitive-token-leak-details'); } });
-    expect((await myBookingsGet(makeReq('203.0.113.89'))).status).toBe(503);
-    expect(errorSpy).toHaveBeenCalledWith('My booking lookup failed', 'WixMemberAuthUnavailableError');
+    const unavailable = await myBookingsGet(makeReq('203.0.113.89'));
+    expect(unavailable.status).toBe(503);
+    expect(unavailable.headers.get('cache-control')).toBe('private, no-store');
+    expect(await unavailable.json()).toEqual({ error: 'Member authentication is temporarily unavailable.' });
+    expect(errorSpy).not.toHaveBeenCalled();
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('sensitive-token-leak-details');
   });
 
@@ -390,7 +393,7 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
     for (let i = 1; i < 30; i += 1) expect((await myBookingsGet(new Request('https://simdream.co.il/api/my-bookings', { headers }))).status).toBe(401);
     const throttled = await myBookingsGet(new Request('https://simdream.co.il/api/my-bookings', { headers }));
     expect(throttled.status).toBe(429);
-    expect(throttled.headers.get('cache-control')).toBe('no-store');
+    expect(throttled.headers.get('cache-control')).toBe('private, no-store');
     expect(myBookingsDynamic).toBe('force-dynamic');
   });
 

@@ -14,6 +14,11 @@ import { getMemberWingmanReferralStatus } from '@/lib/wix/loyalty-referral';
 
 export const dynamic = 'force-dynamic';
 
+const logAndFallback = <T>(label: string, fallback: T) => (error: unknown): T => {
+  console.warn(label, error instanceof Error ? error.name : 'unknown');
+  return fallback;
+};
+
 /**
  * Returns the authenticated member's SimDream Crew Club Flight Points balance,
  * rank progression, currency-bonus window, and recent ledger transactions.
@@ -47,13 +52,13 @@ export async function GET(request: Request) {
     const [snapshot, giftCards, giftCertificates] = await Promise.all([
       resolveMemberCrewClubSnapshot(authenticated),
       includeVouchers && authenticated.email
-        ? listMemberLoyaltyGiftCards(authenticated.email).catch(() => [])
+        ? listMemberLoyaltyGiftCards(authenticated.email).catch(logAndFallback('Crew Club gift cards lookup failed', []))
         : Promise.resolve([]),
       includeVouchers
         ? listMemberGiftCertificates({
             contactId: authenticated.contactId,
             email: authenticated.email,
-          }).catch(() => [])
+          }).catch(logAndFallback('Crew Club gift certificates lookup failed', []))
         : Promise.resolve([]),
     ]);
     const [referral, loyaltyVouchers] = await Promise.all([
@@ -63,14 +68,14 @@ export async function GET(request: Request) {
             contactId: authenticated.contactId,
             email: authenticated.email,
             snapshot,
-          }).catch(() => null)
+          }).catch(logAndFallback('Crew Club referral lookup failed', null))
         : Promise.resolve(null),
       includeVouchers
         ? listMemberWixLoyaltyCoupons({
             accountId: snapshot.accountId,
             memberId: authenticated.id,
             memberAccessToken,
-          }).catch(() => [])
+          }).catch(logAndFallback('Crew Club vouchers lookup failed', []))
         : Promise.resolve([]),
     ]);
     const vouchers = [...toMemberGiftCertificateVouchers(giftCertificates), ...loyaltyVouchers];

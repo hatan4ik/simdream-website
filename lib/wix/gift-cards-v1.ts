@@ -1,9 +1,10 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { cancelResponseBody } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WINGMAN_REFERRER_GIFTCARD_ILS } from '@/lib/loyalty/loyalty-rules';
 import { fetchManagedWixApi, fetchManagedWixJson, WixUpstreamError } from './managed-app-auth';
+import { paginateWixCursor } from './pagination';
 import { cursorMetaSchema, numericLike } from './schemas';
 
 const WIX_GIFT_CARDS_BASE_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards';
@@ -129,7 +130,8 @@ export async function disableWixGiftCardV1(
     const ok = res.ok;
     await cancelResponseBody(res);
     return ok;
-  } catch {
+  } catch (error) {
+    console.warn('Wix Gift Card disable failed', error instanceof Error ? error.name : 'unknown');
     return false;
   }
 }
@@ -149,26 +151,57 @@ export async function sendWixGiftCardEmail(giftCardId: string, recipientEmail?: 
     const ok = response.ok;
     await cancelResponseBody(response);
     return ok;
-  } catch {
+  } catch (error) {
+    console.warn('Wix Gift Card email send failed', error instanceof Error ? error.name : 'unknown');
     return false;
   }
 }
 
-/** Lists Wix Gift Cards V1 associated with an email address. */
+interface ListWixGiftCardsByEmailOptions {
+  maxPages?: number;
+  deadlineAtMs?: number;
+  strict?: boolean;
+}
+
+/**
+ * Lists Wix Gift Cards V1 associated with an email address.
+ * Note: Wix's `GET /gift-cards/v1/gift-cards?email=...` is deprecated (planned removal 2026-08-30)
+ * and typically returns up to 50 cards with no `pagingMetadata`. Page 0 sends only `email`;
+ * cursor paging activates only if an upstream response returns `pagingMetadata.hasNext`.
+ */
 export async function listWixGiftCardsByEmail(
   email: string,
-  onError: (status: number, message: string) => Error = onGiftCardIssueError
+  onError: (status: number, message: string) => Error = onGiftCardIssueError,
+  options: ListWixGiftCardsByEmailOptions = {}
 ): Promise<WixGiftCardEntity[]> {
   const trimmed = email.trim();
   if (!trimmed) return [];
-  const parsed = await fetchManagedWixJson(`${WIX_GIFT_CARDS_BASE_URL}?email=${encodeURIComponent(trimmed)}`, {
-    method: 'GET',
-    readOnly: true,
+  const deadlineAtMs = options.deadlineAtMs ?? Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
+  const { items } = await paginateWixCursor<WixGiftCardEntity>({
+    maxPages: options.maxPages ?? 10,
+    deadlineAtMs,
+    strict: options.strict ?? true,
     onError,
     operation: 'Wix Gift Cards list',
-    parse: queryGiftCardsResponseSchema,
+    fetchPage: async ({ cursor, remainingMs }) => {
+      const baseUrl = `${WIX_GIFT_CARDS_BASE_URL}?email=${encodeURIComponent(trimmed)}`;
+      const url = cursor ? `${baseUrl}&cursorPaging.cursor=${encodeURIComponent(cursor)}` : baseUrl;
+      const parsed = await fetchManagedWixJson(url, {
+        method: 'GET',
+        readOnly: true,
+        timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
+        onError,
+        operation: 'Wix Gift Cards list',
+        parse: queryGiftCardsResponseSchema,
+      });
+      return {
+        items: parsed.giftCards,
+        hasNext: Boolean(parsed.pagingMetadata?.hasNext),
+        nextCursor: parsed.pagingMetadata?.cursors?.next,
+      };
+    },
   });
-  return parsed.giftCards;
+  return items;
 }
 
 /** Mints a never-expiring Wix Gift Card (default ₪100) via Gift Cards V1 with idempotency key `referral-gc:<friendOrderId>`. */

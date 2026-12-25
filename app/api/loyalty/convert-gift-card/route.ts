@@ -16,7 +16,7 @@ const convertGiftCardSchema = z.object({
   friendName: z.preprocess(blankToUndefined, z.string().trim().max(100).optional()),
   friendEmail: z.preprocess(blankToUndefined, z.string().trim().email().max(254).optional()),
   personalMessage: z.preprocess(blankToUndefined, z.string().trim().max(300).optional()),
-  idempotencyKey: z.string().trim().min(8).max(64).regex(/^[A-Za-z0-9:_-]+$/),
+  idempotencyKey: z.string().trim().min(8).max(128).regex(/^[A-Za-z0-9:_-]+$/),
 });
 
 /** Converts 2,200 Flight Points into a never-expiring ₪200 Wix Friend Gift Card (unlimited conversions). */
