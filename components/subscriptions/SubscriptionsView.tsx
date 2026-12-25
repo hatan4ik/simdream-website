@@ -28,6 +28,7 @@ import {
   type SubscriptionPassesNamespaceCopy,
 } from '@/lib/data/subscription-passes-meta';
 import type { WorldTour80NamespaceCopy } from '@/lib/data/world-tour-80-meta';
+import { getWorldTourNavLabel } from '@/lib/data/world-tour-nav-label';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
@@ -97,48 +98,56 @@ export function SubscriptionsView({
             </p>
           </div>
 
-          {/* Interactive filter toggle pills */}
-          <div
-            role="group"
-            aria-label={sectionCopy.title}
-            className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 shrink-0"
-          >
-            <button
-              type="button"
-              aria-pressed={selectedFilter === 'all'}
-              onClick={() => setSelectedFilter('all')}
-              className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                selectedFilter === 'all'
-                  ? 'bg-sky-700 text-white'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+          {/* Interactive filter toggle pills + 80-Day World Tour jump */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div
+              role="group"
+              aria-label={sectionCopy.title}
+              className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 shrink-0"
             >
-              {pageCopy.filterAll}
-            </button>
-            <button
-              type="button"
-              aria-pressed={selectedFilter === '5'}
-              onClick={() => setSelectedFilter('5')}
-              className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                selectedFilter === '5'
-                  ? 'bg-sky-700 text-white'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              <button
+                type="button"
+                aria-pressed={selectedFilter === 'all'}
+                onClick={() => setSelectedFilter('all')}
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  selectedFilter === 'all'
+                    ? 'bg-sky-700 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {pageCopy.filterAll}
+              </button>
+              <button
+                type="button"
+                aria-pressed={selectedFilter === '5'}
+                onClick={() => setSelectedFilter('5')}
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  selectedFilter === '5'
+                    ? 'bg-sky-700 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {pageCopy.filter5}
+              </button>
+              <button
+                type="button"
+                aria-pressed={selectedFilter === '10'}
+                onClick={() => setSelectedFilter('10')}
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  selectedFilter === '10'
+                    ? 'bg-sky-700 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {pageCopy.filter10}
+              </button>
+            </div>
+            <a
+              href="#world-tour-80"
+              className="inline-flex items-center min-h-[44px] px-3.5 py-2 rounded-xl border border-sky-500/30 bg-sky-500/10 text-xs font-semibold text-sky-400 hover:text-white hover:border-sky-400 transition-colors"
             >
-              {pageCopy.filter5}
-            </button>
-            <button
-              type="button"
-              aria-pressed={selectedFilter === '10'}
-              onClick={() => setSelectedFilter('10')}
-              className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                selectedFilter === '10'
-                  ? 'bg-sky-700 text-white'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {pageCopy.filter10}
-            </button>
+              {getWorldTourNavLabel(language)}
+            </a>
           </div>
         </div>
 

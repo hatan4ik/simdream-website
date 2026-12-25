@@ -80,9 +80,9 @@ const GIFT_MAX_ILS = formatWholeIls(Math.max(...GIFT_CARD_DESIGNS.map((d) => d.a
 const REVIEW_COUNT_LOCALES: Record<Language, string> = { en: 'en', he: 'he-IL', ru: 'ru', fr: 'fr', ar: 'ar-u-nu-latn', es: 'es', de: 'de-DE' };
 const formatExpectedCount = (language: Language, count: number) => new Intl.NumberFormat(REVIEW_COUNT_LOCALES[language]).format(count);
 
-describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editorial guards', () => {
+describe('HomeHeroSpotlight 9-slide × 7-locale registry-derived copy & editorial guards', () => {
   it.each(ALL_LANGUAGES)(
-    'interpolates all 8 slides in exact order with live registry values and dynamic rating snapshot in %s',
+    'interpolates all 9 slides in exact order with live registry values and dynamic rating snapshot in %s',
     (language) => {
       const copy = buildHeroSpotlightCopy(language, HERO_SPOTLIGHT_NAMESPACE_COPY[language]);
       const expectedRating = LAST_KNOWN_GOOGLE_RATING.overallRating.toFixed(1);
@@ -90,11 +90,11 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
       const expectedBlogHref = blogPostPath(FEATURED_SPOTLIGHT_BLOG_SHORT_SLUG, language);
 
       expect(copy.slides.map((s) => s.id)).toEqual([
-        'offers-birthday-salute', 'google-reviews', 'world-trios', 'daytime-special-45',
+        'offers-birthday-salute', 'google-reviews', 'world-trios', 'world-tour-80', 'daytime-special-45',
         'crew-club-loyalty', 'pro-airline-screening', 'cockpit-blog-story', 'gifts-vouchers',
       ]);
       expect(copy.slides.map((s) => s.href)).toEqual([
-        '/offers', FACILITY_INFO.googleReviewsDirectUrl, '/experiences#world-routes',
+        '/offers', FACILITY_INFO.googleReviewsDirectUrl, '/experiences#world-routes', '/experiences?category=world-tour',
         `/book?package=${DAYTIME_PKG.slug}`, '/crew-club', '/pro', expectedBlogHref, '/gifts',
       ]);
 
@@ -104,11 +104,12 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
         [0, [`${BIRTHDAY_60M_DISCOUNT_PERCENT}%–${BIRTHDAY_DISCOUNT_PERCENT}%`, 'BRAVO15', String(CAPTAIN_PKG.durationMinutes), String(GRAND_PKG.durationMinutes), String(ULTIMATE_PKG.durationMinutes)], { external: false, preLocalized: false }],
         [1, [`${expectedRating} ★`, expectedCount, 'SimDream'], { external: true, accent: 'amber', imageSrc: '/media/cockpit/captain-mentorship.webp' }, [/Google/i]],
         [2, [expectedWorldTrioLabel, String(WORLD_ROUTES_META.length), expectedAirportsCount, String(CAPTAIN_PKG.durationMinutes)], { external: false, imageSrc: '/media/cockpit/alpine-approach.webp' }],
-        [3, [String(DAYTIME_PKG.durationMinutes), formatWholeIls(DAYTIME_PKG.priceIls), '10:00–18:00', String(DAYTIME_PKG.guestSeats)], { imageSrc: '/media/cockpit/final-approach-poster.webp' }],
-        [4, ['SimDream', '₪1', String(POINTS_PER_ILS_SPENT), `${CURRENCY_BONUS_MULTIPLIER}×`, String(CURRENCY_BONUS_DAYS), formatWholeIls(WINGMAN_FRIEND_PROMO_ILS), formatWholeIls(WINGMAN_REFERRER_GIFTCARD_ILS)]],
-        [5, ['PRO', 'Raw Data', 'V1', 'ILS', 'EL AL · Arkia · Ryanair']],
-        [6, ['SimDream'], { external: false, preLocalized: true, imageSrc: '/media/cockpit/final-approach-poster.webp' }],
-        [7, ['Boeing 737 MAX', `${GIFT_MIN_ILS}–${GIFT_MAX_ILS}`, String(DAYTIME_PKG.guestSeats)], { imageSrc: '/media/cockpit/captain-seat-daylight.webp' }],
+        [3, ['Boeing 737 MAX 8', '80', '10', String(GRAND_PKG.durationMinutes)], { external: false, accent: 'sky', imageSrc: '/media/cockpit/alpine-approach.webp' }],
+        [4, [String(DAYTIME_PKG.durationMinutes), formatWholeIls(DAYTIME_PKG.priceIls), '10:00–18:00', String(DAYTIME_PKG.guestSeats)], { imageSrc: '/media/cockpit/final-approach-poster.webp' }],
+        [5, ['SimDream', '₪1', String(POINTS_PER_ILS_SPENT), `${CURRENCY_BONUS_MULTIPLIER}×`, String(CURRENCY_BONUS_DAYS), formatWholeIls(WINGMAN_FRIEND_PROMO_ILS), formatWholeIls(WINGMAN_REFERRER_GIFTCARD_ILS)]],
+        [6, ['PRO', 'Raw Data', 'V1', 'ILS', 'EL AL · Arkia · Ryanair']],
+        [7, ['SimDream'], { external: false, preLocalized: true, imageSrc: '/media/cockpit/final-approach-poster.webp' }],
+        [8, ['Boeing 737 MAX', `${GIFT_MIN_ILS}–${GIFT_MAX_ILS}`, String(DAYTIME_PKG.guestSeats)], { imageSrc: '/media/cockpit/captain-seat-daylight.webp' }],
       ];
 
       for (const [index, contains, attrs, matches] of slideExpectations) {
@@ -118,7 +119,7 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
         for (const token of contains) expect(text, `${language}[${index}]`).toContain(token);
         for (const re of matches ?? []) expect(text, `${language}[${index}]`).toMatch(re);
       }
-      const gifts = copy.slides[7]!;
+      const gifts = copy.slides[8]!;
       expect(`${gifts.tag} ${gifts.headline} ${gifts.subline}`, `Slide 8 (${language}) 2–5 year validity`).not.toMatch(
         /never expires|ללא תפוגה|без срока|sans expiration|بلا انتهاء|sin caducidad|ohne verfall/i
       );
@@ -312,7 +313,7 @@ describe('HomeHeroSpotlight SSR markup, touch targets, Bidi isolation & localize
   });
 
   it.each(ALL_LANGUAGES)(
-    'renders accessible 8-slide carousel, Slide 2 Google reviews, and Slide 7 canonical /post/... href in %s',
+    'renders accessible 9-slide carousel, Slide 2 Google reviews, Slide 4 80-Day World Tour, and Slide 8 canonical /post/... href in %s',
     (language) => {
       const slide1 = spotlightHtml(language, 0);
       const copy = buildHeroSpotlightCopy(language, HERO_SPOTLIGHT_NAMESPACE_COPY[language]);
@@ -322,7 +323,7 @@ describe('HomeHeroSpotlight SSR markup, touch targets, Bidi isolation & localize
       expect(slide1).toContain('aria-roledescription="carousel"');
       expect(slide1).toContain(`aria-label="${copy.controls.carouselLabel}"`);
       expect(slide1).toContain('aria-live="off"');
-      expect(slide1).toContain('01 / 08');
+      expect(slide1).toContain('01 / 09');
       expect(slide1.match(/loading="eager"/g)).toHaveLength(1);
       // Unvisited slides stay unmounted on initial SSR so hidden opacity-0 images never contend with Slide 0 LCP.
       expect(slide1.match(/loading="lazy"/g) ?? []).toHaveLength(0);
@@ -330,13 +331,13 @@ describe('HomeHeroSpotlight SSR markup, touch targets, Bidi isolation & localize
       expect(slide1).toContain('<bdi dir="ltr">10%–15%</bdi>');
       expect(slide1).toContain('aria-current="true"');
       expect(slide1).toContain('flex flex-wrap items-center');
-      expect(slide1.match(/min-h-\[44px\] min-w-\[28px\]/g)).toHaveLength(8);
+      expect(slide1.match(/min-h-\[44px\] min-w-\[28px\]/g)).toHaveLength(9);
 
       const slide2 = spotlightHtml(language, 1);
       const expectedRating = LAST_KNOWN_GOOGLE_RATING.overallRating.toFixed(1);
       const expectedCount = formatExpectedCount(language, LAST_KNOWN_GOOGLE_RATING.totalReviewsCount);
       expect(slide2).toContain('data-active-slide="google-reviews"');
-      expect(slide2).toContain('02 / 08');
+      expect(slide2).toContain('02 / 09');
       expect(slide2).toContain('data-spotlight-google-stars="true"');
       expect(slide2).toContain(`href="${FACILITY_INFO.googleReviewsDirectUrl}"`);
       expect(slide2).toContain('target="_blank"');
@@ -347,22 +348,28 @@ describe('HomeHeroSpotlight SSR markup, touch targets, Bidi isolation & localize
       expect(slide2).toContain('<bdi dir="ltr">SimDream</bdi>');
       expect(slide2).toContain('<bdi dir="ltr">Google</bdi>');
 
-      const slide7 = spotlightHtml(language, 6);
+      const slide4 = spotlightHtml(language, 3);
+      expect(slide4).toContain('data-active-slide="world-tour-80"');
+      expect(slide4).toContain('04 / 09');
+      expect(slide4).toContain('/experiences?category=world-tour');
+
+      const slide8 = spotlightHtml(language, 7);
       const expectedHref = blogPostPath(FEATURED_SPOTLIGHT_BLOG_SHORT_SLUG, language);
-      expect(slide7).toContain('data-active-slide="cockpit-blog-story"');
-      expect(slide7).toContain('07 / 08');
-      expect(slide7).toContain(`href="${expectedHref}"`);
-      expect(slide7).not.toMatch(/href="\/(en|ru|fr|ar|es|de)\/post\//);
+      expect(slide8).toContain('data-active-slide="cockpit-blog-story"');
+      expect(slide8).toContain('08 / 09');
+      expect(slide8).toContain(`href="${expectedHref}"`);
+      expect(slide8).not.toMatch(/href="\/(en|ru|fr|ar|es|de)\/post\//);
     }
   );
 
   const RTL_BIDI_TOKENS: readonly [index: number, tokens: readonly string[]][] = [
     [0, ['60–120', 'BRAVO15']],
     [2, ['World Trios', 'World Trio', '24,000+']],
-    [3, ['737 MAX', '₪490', '10:00–18:00']],
-    [4, ['SimDream Crew Club', 'Wingman', '₪50', '₪100']],
-    [5, ['Raw Data', 'V1', 'ILS']],
-    [7, ['Boeing 737 MAX', '₪50–₪1,000']],
+    [3, ['Boeing 737 MAX']],
+    [4, ['737 MAX', '₪490', '10:00–18:00']],
+    [5, ['SimDream Crew Club', 'Wingman', '₪50', '₪100']],
+    [6, ['Raw Data', 'V1', 'ILS']],
+    [8, ['Boeing 737 MAX', '₪50–₪1,000']],
   ];
 
   it.each(['he', 'ar'] as const)(

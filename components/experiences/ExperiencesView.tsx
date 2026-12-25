@@ -20,6 +20,8 @@ import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
 import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
 import type { WorldTour80NamespaceCopy } from '@/lib/data/world-tour-80-meta';
+import { getWorldTourNavLabel } from '@/lib/data/world-tour-nav-label';
+import { ExperiencesCategoryBar } from './ExperiencesCategoryBar';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
 import type { RelatedGuideCard } from '@/lib/seo/related-guides';
@@ -65,7 +67,10 @@ export function ExperiencesView({
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get('category');
   const resolvedUrlCategory =
-    categoryParam === 'recreational' || categoryParam === 'fear_of_flying' || categoryParam === 'subscriptions'
+    categoryParam === 'recreational' ||
+    categoryParam === 'fear_of_flying' ||
+    categoryParam === 'subscriptions' ||
+    categoryParam === 'world-tour'
       ? categoryParam
       : 'all';
   const [selectedCategory, setSelectedCategory] = useState<string>(resolvedUrlCategory);
@@ -87,8 +92,9 @@ export function ExperiencesView({
   const categories = [
     { id: 'all', label: t.experiences.all },
     { id: 'recreational', label: t.experiences.recreational },
-    { id: 'fear_of_flying', label: t.experiences.fearOfFlying },
+    { id: 'world-tour', label: getWorldTourNavLabel(language) },
     { id: 'subscriptions', label: t.experiences.subscriptions },
+    { id: 'fear_of_flying', label: t.experiences.fearOfFlying },
   ];
 
   // Exclude B2B corporate and professional training packages from the consumer catalog
@@ -102,8 +108,10 @@ export function ExperiencesView({
       ? packages
       : packages.filter((p) => p.category === selectedCategory);
 
-  const showFlightPackages = selectedCategory !== 'subscriptions';
-  const showSubscriptions = selectedCategory === 'all' || selectedCategory === 'subscriptions';
+  const showFlightPackages = selectedCategory !== 'subscriptions' && selectedCategory !== 'world-tour';
+  const showSubscriptionsGrid = selectedCategory === 'all' || selectedCategory === 'subscriptions';
+  const showWorldTour = selectedCategory !== 'fear_of_flying';
+  const showQuickJump = selectedCategory === 'all' || selectedCategory === 'recreational';
 
   return (
     <div className="flex-1 w-full min-w-0 py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12 sm:space-y-16">
@@ -130,24 +138,13 @@ export function ExperiencesView({
         </div>
       </div>
 
-      {/* Category Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-center gap-2 border-b border-slate-800 pb-4">
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            aria-pressed={selectedCategory === cat.id}
-            onClick={() => selectCategory(cat.id)}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors min-h-[44px] touch-manipulation cursor-pointer ${
-              selectedCategory === cat.id
-                ? 'bg-sky-700 text-white'
-                : 'bg-slate-900/60 text-slate-400 hover:text-white hover:bg-slate-800'
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
+      <ExperiencesCategoryBar
+        language={language}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        showQuickJump={showQuickJump}
+        onSelectCategory={selectCategory}
+      />
 
       {/* 1. Single Flight Packages Grid */}
       {showFlightPackages && (
@@ -257,8 +254,8 @@ export function ExperiencesView({
         />
       )}
 
-      {/* 2. Single-payment flight subscriptions. A Wix entitlement is required before automated redemption. */}
-      {showSubscriptions && (
+      {/* 2. Single-payment flight tracks & Around the World in 80 Days showcase */}
+      {(showSubscriptionsGrid || showWorldTour) && (
         <ExperiencesSubscriptionsSection
           language={language}
           initialLanguage={initialLanguage}
@@ -271,6 +268,8 @@ export function ExperiencesView({
           localHref={localHref}
           pendingPassId={pendingPassId}
           consent={consent}
+          showSubscriptionsGrid={showSubscriptionsGrid}
+          showWorldTour={showWorldTour}
           onBuySubscription={buySubscription}
         />
       )}

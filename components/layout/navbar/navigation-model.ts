@@ -34,9 +34,16 @@ export type NavigationLink = Pick<NavigationItem, 'name' | 'href'>;
 export const NAVIGATION_GROUP_IDS: NavigationGroupId[] = ['experiences', 'professional', 'visit', 'social'];
 
 /** The flat list shown first in the phone and tablet drawer. */
-export function buildNavigationLinks(t: Copy, offersLabel: string, crewClubLabel: string): NavigationLink[] {
+export function buildNavigationLinks(
+  t: Copy,
+  offersLabel: string,
+  crewClubLabel: string,
+  worldTourLabel: string
+): NavigationLink[] {
   return [
     { name: t.nav.experiences, href: '/experiences' },
+    { name: t.experiences.recreational, href: '/experiences?category=recreational' },
+    { name: worldTourLabel, href: '/experiences?category=world-tour' },
     { name: offersLabel, href: '/offers' },
     { name: crewClubLabel, href: '/crew-club' },
     { name: t.nav.subscriptions, href: '/subscriptions' },
@@ -51,7 +58,12 @@ export function buildNavigationLinks(t: Copy, offersLabel: string, crewClubLabel
 }
 
 /** The desktop flyout groups: each trigger label with the destinations in its panel. */
-export function buildNavigationGroups(t: Copy, offersLabel: string, crewClubLabel: string): NavigationGroup[] {
+export function buildNavigationGroups(
+  t: Copy,
+  offersLabel: string,
+  crewClubLabel: string,
+  worldTourLabel: string
+): NavigationGroup[] {
   const socialLinks: NavigationItem[] = SOCIAL_CHANNELS.map(({ name, href, icon, iconClassName }) => ({
     name,
     href,
@@ -66,6 +78,8 @@ export function buildNavigationGroups(t: Copy, offersLabel: string, crewClubLabe
       label: t.nav.experiences,
       items: [
         { name: t.nav.experiences, href: '/experiences' },
+        { name: t.experiences.recreational, href: '/experiences?category=recreational' },
+        { name: worldTourLabel, href: '/experiences?category=world-tour' },
         { name: offersLabel, href: '/offers' },
         { name: crewClubLabel, href: '/crew-club' },
         { name: t.nav.subscriptions, href: '/subscriptions' },
