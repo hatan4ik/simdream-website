@@ -20,6 +20,7 @@ import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { clearUnauthorizedWixSession, getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
+import { formatCurrency } from '@/lib/utils';
 import {
   buildGiftCardConvertPayload, buildVoucherConverterOptions,
   formatPointsLabel, isValidEmail, parseCouponConvertResult,
@@ -247,7 +248,7 @@ export function MemberVoucherConverter({
               </p>
               <p className="text-sm font-mono font-bold text-white">
                 <bdi dir="ltr">{convertedVoucher.code}</bdi>{' '}
-                <span className="text-xs text-slate-300 font-normal">(<bdi dir="ltr">₪{convertedVoucher.amountIls}</bdi>)</span>
+                <span className="text-xs text-slate-300 font-normal">(<bdi dir="ltr">{formatCurrency(convertedVoucher.amountIls)}</bdi>)</span>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -267,7 +268,7 @@ export function MemberVoucherConverter({
       <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-3" data-gift-card-converter>
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Send className="w-4 h-4 text-orange-400 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <Send className="w-4 h-4 text-orange-400 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
             <span><BidiText text={vCopy.giftCardTitle} /></span>
           </h3>
           <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={vCopy.giftCardSubtitle} /></p>
@@ -279,7 +280,7 @@ export function MemberVoucherConverter({
             variant="outline"
             size="sm"
             aria-expanded={giftCardOpen}
-            aria-controls="crew-gc-form"
+            aria-controls={giftCardOpen && hasEnoughPointsForGiftCard ? 'crew-gc-form' : undefined}
             disabled={!hasEnoughPointsForGiftCard || issuingGiftCard}
             onClick={() => { setGiftCardError(null); setGiftCardEmailInvalid(false); setGiftCardOpen((prev) => !prev); }}
           >
@@ -308,12 +309,12 @@ export function MemberVoucherConverter({
               </div>
               <div className="space-y-1">
                 <label htmlFor="crew-gc-friend-email" className="block text-xs font-semibold text-slate-300">{vCopy.friendEmailLabel}</label>
-                <input ref={giftCardEmailRef} id="crew-gc-friend-email" name="recipientEmail" type="email" dir="ltr" autoComplete="section-recipient email" autoCorrect="off" autoCapitalize="none" spellCheck={false} maxLength={120} aria-invalid={giftCardEmailInvalid || undefined} aria-describedby={giftCardEmailInvalid && giftCardError ? 'crew-gc-error' : undefined} value={friendEmail} onChange={(e) => { setFriendEmail(e.target.value); if (giftCardEmailInvalid) setGiftCardEmailInvalid(false); }} placeholder={vCopy.friendEmailPlaceholder} className={INPUT_CLASS} />
+                <input ref={giftCardEmailRef} id="crew-gc-friend-email" name="recipientEmail" type="email" dir="ltr" autoComplete="section-recipient email" autoCorrect="off" autoCapitalize="none" spellCheck={false} maxLength={120} aria-invalid={giftCardEmailInvalid || undefined} aria-describedby={giftCardEmailInvalid && giftCardError ? 'crew-gc-error' : undefined} value={friendEmail} onChange={(e) => { setFriendEmail(e.target.value); if (giftCardEmailInvalid) setGiftCardEmailInvalid(false); }} placeholder={vCopy.friendEmailPlaceholder} className={`${INPUT_CLASS} aria-[invalid=true]:border-red-500/70`} />
               </div>
             </div>
             <div className="space-y-1">
               <label htmlFor="crew-gc-message" className="block text-xs font-semibold text-slate-300">{vCopy.personalMessageLabel}</label>
-              <textarea id="crew-gc-message" name="personalMessage" rows={2} maxLength={300} value={personalMessage} onChange={(e) => setPersonalMessage(e.target.value)} placeholder={vCopy.personalMessagePlaceholder} className={INPUT_CLASS} />
+              <textarea id="crew-gc-message" name="personalMessage" dir="auto" rows={2} maxLength={300} value={personalMessage} onChange={(e) => setPersonalMessage(e.target.value)} placeholder={vCopy.personalMessagePlaceholder} className={INPUT_CLASS} />
             </div>
             <Button type="submit" variant="primary" size="sm" disabled={issuingGiftCard}>
               <span><BidiText text={issuingGiftCard ? vCopy.sendingLabel : vCopy.sendGiftCardSubmit} /></span>
@@ -340,7 +341,7 @@ export function MemberVoucherConverter({
                 <>
                   <p className="text-sm font-mono font-bold text-white">
                     <bdi dir="ltr">{createdGiftCard.code}</bdi>{' '}
-                    <span className="text-xs text-slate-300 font-normal">(<bdi dir="ltr">₪{createdGiftCard.amountIls}</bdi>)</span>
+                    <span className="text-xs text-slate-300 font-normal">(<bdi dir="ltr">{formatCurrency(createdGiftCard.amountIls)}</bdi>)</span>
                   </p>
                   <p className="text-xs text-slate-300">
                     <BidiText text={createdGiftCard.emailSent ? vCopy.giftCardEmailSentNote : vCopy.giftCardManualShareNote} />
