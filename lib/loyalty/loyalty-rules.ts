@@ -36,6 +36,31 @@ export const FRIEND_GIFTCARD_COOLDOWN_DAYS = 0;
 export const ENGAGEMENT_SIGNUP_POINTS = 50;
 export const ENGAGEMENT_SOCIAL_FOLLOW_POINTS = 50;
 
+export const SOCIAL_FOLLOW_CHANNELS = ['instagram', 'facebook', 'youtube'] as const;
+export type SocialFollowChannel = (typeof SOCIAL_FOLLOW_CHANNELS)[number];
+
+export function isSocialFollowChannel(value: unknown): value is SocialFollowChannel {
+  return typeof value === 'string' && (SOCIAL_FOLLOW_CHANNELS as readonly string[]).includes(value);
+}
+
+export function formatSocialFollowTag(channel: SocialFollowChannel): string {
+  return `[social-follow:${channel}]`;
+}
+
+/** Extracts social channels already credited in a member's loyalty ledger (zero extra API calls). */
+export function extractClaimedSocialChannels(
+  transactions: ReadonlyArray<{ description?: string }>
+): SocialFollowChannel[] {
+  const claimed = new Set<SocialFollowChannel>();
+  for (const tx of transactions) {
+    const desc = tx.description ?? '';
+    for (const channel of SOCIAL_FOLLOW_CHANNELS) {
+      if (desc.includes(formatSocialFollowTag(channel))) claimed.add(channel);
+    }
+  }
+  return SOCIAL_FOLLOW_CHANNELS.filter((channel) => claimed.has(channel));
+}
+
 export const WINGMAN_FRIEND_PROMO_ILS = 50;
 export const WINGMAN_REFERRER_GIFTCARD_ILS = 100;
 export const WINGMAN_REFERRAL_MIN_DURATION_MINUTES = 60;

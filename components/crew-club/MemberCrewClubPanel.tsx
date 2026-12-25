@@ -18,6 +18,7 @@ import { BidiText } from '@/components/ui/BidiText';
 import { formatCrewDate, formatCrewNumber } from './format-crew-date';
 import {
   applyLocalGiftCardCreated,
+  applyLocalSocialClaim,
   applyLocalVoucherCreated,
   parseLoyaltyAccountResponse,
   resolveConverterRankId,
@@ -25,6 +26,7 @@ import {
 } from './loyalty-account-parser';
 import { MemberLedgerList } from './MemberLedgerList';
 import { MemberRankPerksBar } from './MemberRankPerksBar';
+import { MemberSocialFollowCard } from './MemberSocialFollowCard';
 import { MemberVoucherConverter } from './MemberVoucherConverter';
 import { MemberVouchersTracker } from './MemberVouchersTracker';
 import { MemberWingmanReferralCard } from './MemberWingmanReferralCard';
@@ -329,6 +331,15 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
 
         {activeTab === 'wallet' && (
           <div id="crew-panel-wallet" role="tabpanel" aria-labelledby="crew-tab-wallet" className="space-y-4">
+            <MemberSocialFollowCard
+              language={language}
+              transactions={account.recentTransactions}
+              getAuthHeaders={getWixMemberAuthHeaders}
+              onSocialClaimed={(channel, balanceIls, pointsAwarded) =>
+                setAccount((prev) => (prev ? applyLocalSocialClaim(prev, channel, balanceIls, pointsAwarded) : prev))
+              }
+              onUnauthorized={clearUnauthorizedWixSession}
+            />
             <MemberVouchersTracker
               language={language}
               vouchers={account.vouchers ?? []}

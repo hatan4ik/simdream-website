@@ -34,7 +34,7 @@
       {
         "durationLabel": "90m (₪890)",
         "creditsLabel": "890 pts",
-        "currencyCreditsLabel": "1,700 pts",
+        "currencyCreditsLabel": "1,780 pts",
         "packageHint": "Captains’ Challenge 90m / PRO 90m (1,285 pts)"
       },
       {
@@ -59,7 +59,7 @@
         "qualification": "Free enrollment (0–1 flights)",
         "multiplierNote": "1.0× base earn (₪1 = 1 pt)",
         "perks": [
-          "Welcome perks: 50 pts on sign-up, up to 150 pts for social follows, and 1 free Extra Jumpseat Guest (₪90 value) on your first paid flight of ₪690+",
+          "Welcome bonuses: 50 pts on sign-up plus up to 150 pts for following Instagram, Facebook & YouTube (claim in your Flight Deck)",
           "150 pts annual Birthday Bonus and a never-expiring Flight Points balance in your Member Flight Deck"
         ]
       },
@@ -102,7 +102,7 @@
         "id": "checkout_offset",
         "title": "1-Click Checkout Offset (10 pts = ₪1)",
         "badge": "10 pts = ₪1 · Max ₪300",
-        "summary": "Apply Flight Points directly at checkout at 10 pts = ₪1 (minimum 250 pts = ₪25), up to 30% peak or 50% off-peak, capped at ₪300 (3,000 pts) per single flight. Caps apply to the order — never to your remaining balance.",
+        "summary": "Best for your own single flights (beats the 600-pt ₪50 voucher): apply points directly at checkout at 10 pts = ₪1 (min 250 pts = ₪25), up to 30% peak or 50% off-peak, capped at ₪300 (3,000 pts) per flight.",
         "highlights": [
           "Up to 30% of your flight subtotal at any time, capped at ₪300 (3,000 pts) per single flight",
           "Up to 50% off-peak (Sun–Tue 10:00–18:00), capped at ₪300 (3,000 pts) per single flight",
@@ -113,7 +113,7 @@
         "id": "shareable_voucher",
         "title": "Tiered Flight, Track Vouchers & Friend Gift Card",
         "badge": "Up to +54% on Flight Tracks",
-        "summary": "Convert earned Flight Points in your Flight Deck into single-use, transferable, non-stackable Crew Club Vouchers with no expiration — or issue an official ₪200 Friend Gift Card for single flight bookings (unlimited conversions).",
+        "summary": "Best for Flight Tracks (up to +54% value/pt) or gifting to a friend: convert points in your Flight Deck into transferable, never-expiring Crew Club Vouchers — or issue an official ₪200 Friend Gift Card for single flights.",
         "highlights": [
           "Flight Vouchers (eligible flights ₪450+): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (max 1/order)",
           "Flight Track Vouchers (tracks ₪2,500+, up to +54% bonus value): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800",
@@ -167,12 +167,12 @@
     "wingmanReferrerAmount": "₪100 Gift Card",
     "wingmanReferrerBody": "Issued automatically by email 24h after your friend’s paid 60+ min flight is completed without cancellation or refund — a real stored ₪100 Gift Card with no expiration date.",
     "wingmanCapNote": "Up to 10 rewarded referrals per calendar year (up to ₪1,000/yr). Self-referrals and duplicate accounts are excluded.",
-    "welcomePerkEyebrow": "Verified Sign-Up Perk",
-    "welcomePerkTitle": "+50 Bonus Points & Free Extra Jumpseat Guest (₪90 Value)",
-    "welcomePerkBody": "Create a verified Member Flight Deck account for +50 Flight Points right away (plus up to +150 pts for following our socials) and bring an extra cockpit observer at no charge on your first paid flight of ₪690 or more.",
+    "welcomePerkEyebrow": "Verified Sign-Up Bonus",
+    "welcomePerkTitle": "Up to +200 Starter Points (+50 Sign-Up & +150 Socials)",
+    "welcomePerkBody": "Create a verified Member Flight Deck account for +50 Flight Points right away, plus +50 pts per channel when you follow Instagram, Facebook, and YouTube (claimed directly in your Flight Deck).",
     "finePrintTitle": "One Offer Per Booking & Program Rules",
     "finePrintItems": [
-      "One offer per booking (No Double Discounts): Flight Points redemptions, converted Flight Vouchers (₪50/₪100/₪150/₪200) or Flight Track Vouchers (₪200/₪400/₪650/₪800, max 1 per order), Wingman ₪50 Promo Codes, Birthday discounts (10%/15%), Daytime 45-min Special, and Flight Tracks cannot be combined on the same order.",
+      "One offer per booking (No Double Discounts): direct Flight Points redemptions, Flight Vouchers (₪50/₪100/₪150/₪200), Wingman ₪50 Promo Codes, Birthday discounts (10%/15%), and the Daytime 45-min Special cannot be combined on a single flight. Flight Track Vouchers (₪200/₪400/₪650/₪800) apply exclusively to full-price Flight Tracks (max 1 per order, no extra promo stacking).",
       "Full-price eligible single flights and Flight Tracks earn 1 Flight Point per ₪1 paid (Flight Tracks earn flat 1× without multipliers; single flights earn up to 1.5× by rank or 2× within 90 days) and count toward your 24-month Crew Rank. Any order using a promotional discount, Promo Code, Crew Club voucher, Flight Gift Certificate, or Flight Points redemption — as well as Daytime 45-min Special flights, Gift Card purchases, and Corporate Workshops — earns 0 new Flight Points.",
       "Flight Points, converted Flight & Track Vouchers, ₪200 Friend Gift Cards (2,200 pts, valid for single flight bookings, unlimited conversions), and Wingman Referral Gift Cards never expire. Direct checkout redemption at 10 pts = ₪1 is capped at ₪300 (3,000 pts) max per single flight; Flight Points are non-cash loyalty value.",
       "Wingman Referral ₪100 Gift Cards are issued strictly 24h after the referred friend’s first completed paid 60+ min flight (canceled or refunded bookings do not qualify; cap of 10 per calendar year).",
@@ -238,21 +238,21 @@
       },
       {
         "durationLabel": "60 мин (₪690)",
-        "creditsLabel": "690 б.",
-        "currencyCreditsLabel": "1 380 б.",
-        "packageHint": "Час за штурвалом 60 мин / PRO 60 (950 б.) / Аэрофобия"
+        "creditsLabel": "690\u00a0б.",
+        "currencyCreditsLabel": "1\u00a0380\u00a0б.",
+        "packageHint": "Час за штурвалом 60\u00a0мин / PRO 60 (950\u00a0б.) / Аэрофобия"
       },
       {
         "durationLabel": "90 мин (₪890)",
-        "creditsLabel": "890 б.",
-        "currencyCreditsLabel": "1 700 б.",
-        "packageHint": "«Испытание командира» (90 мин) / PRO 90 (1 285 б.)"
+        "creditsLabel": "890\u00a0б.",
+        "currencyCreditsLabel": "1\u00a0780\u00a0б.",
+        "packageHint": "«Испытание командира» (90\u00a0мин) / PRO 90 (1\u00a0285\u00a0б.)"
       },
       {
         "durationLabel": "Лётные абонементы",
-        "creditsLabel": "2 750–5 950 б.",
+        "creditsLabel": "2\u00a0750–5\u00a0950\u00a0б.",
         "currencyCreditsLabel": "Фикс 1×",
-        "packageHint": "Абонемент 5×60 (₪2 750) → 2 750 б. · 10×90 (₪5 950) → 5 950 б."
+        "packageHint": "Абонемент 5×60 (₪2\u00a0750) → 2\u00a0750\u00a0б. · 10×90 (₪5\u00a0950) → 5\u00a0950\u00a0б."
       }
     ],
     "currencyBonusTitle": "Ускоритель 2× при возвращении за 90 дней",
@@ -270,8 +270,8 @@
         "qualification": "Бесплатное вступление (0–1 полёт)",
         "multiplierNote": "1,0× (₪1 = 1 б.)",
         "perks": [
-          "Приветственный пакет: 50 б. за регистрацию, до 150 б. за подписку на Instagram, Facebook и YouTube и 1 бесплатное дополнительное кресло наблюдателя в кабине (₪90) на первый оплаченный полёт от ₪690",
-          "150 б. ежегодно ко дню рождения и бессрочный баланс полётных баллов в личном кабинете"
+          "Стартовые бонусы: 50\u00a0б. за регистрацию и до 150\u00a0б. за подписку на Instagram, Facebook и YouTube (забирайте в личном кабинете)",
+          "150\u00a0б. ежегодно ко дню рождения и бессрочный баланс полётных баллов в личном кабинете"
         ]
       },
       {
@@ -313,7 +313,7 @@
         "id": "checkout_offset",
         "title": "Оплата баллами в один клик",
         "badge": "10 б. = ₪1 · до ₪300",
-        "summary": "Списывайте полётные баллы при оплате по курсу 10 б. = ₪1 (от 250 б. = ₪25): до 30% в часы пик и до 50% днём, но не более ₪300 (3 000 б.) на один разовый полёт. Ограничение относится только к заказу — остаток баллов полностью сохраняется.",
+        "summary": "Выгоднее всего для ваших разовых полётов (лучше ваучера 600\u00a0б. → ₪50): списывайте баллы при оплате по курсу 10\u00a0б. = ₪1 (от 250\u00a0б. = ₪25), до 30% в часы пик и до 50% днём, максимум ₪300 (3\u00a0000\u00a0б.) на полёт.",
         "highlights": [
           "До 30% от стоимости полёта в любое время, максимум ₪300 (3 000 б.) за разовый полёт",
           "До 50% в дневные часы (вс–вт 10:00–18:00), максимум ₪300 (3 000 б.) за разовый полёт",
@@ -324,7 +324,7 @@
         "id": "shareable_voucher",
         "title": "Ваучеры разных номиналов и карта другу",
         "badge": "До +54% на абонементы",
-        "summary": "Меняйте накопленные баллы в личном кабинете на бессрочные ваучеры SimDream — их можно использовать самому или подарить (по одному на заказ). Либо выпустите официальную подарочную карту другу на ₪200 для бронирования разовых полётов без ограничений по числу обменов.",
+        "summary": "Выгоднее всего для лётных абонементов (до +54% к ценности балла) или в подарок другу: меняйте баллы в личном кабинете на бессрочные ваучеры SimDream либо на официальную подарочную карту другу на ₪200.",
         "highlights": [
           "На разовый полёт (от ₪450): 600 б. → ₪50 · 1 000 б. → ₪100 · 1 400 б. → ₪150 · 1 800 б. → ₪200 (до 1 на заказ)",
           "На лётный абонемент (от ₪2 500, выгода до +54%): 1 500 б. → ₪200 · 2 700 б. → ₪400 · 4 200 б. → ₪650 · 5 200 б. → ₪800",
@@ -379,11 +379,11 @@
     "wingmanReferrerBody": "Отправляется на вашу почту автоматически через 24 часа после того, как друг завершит свой первый оплаченный полёт от 60 мин (без отмены и возврата). Живой баланс в шекелях, который не сгорает.",
     "wingmanCapNote": "До 10 приглашений с вознаграждением за календарный год (до ₪1 000 в год). Самоприглашения и дублирующие аккаунты не учитываются.",
     "welcomePerkEyebrow": "Приветственный бонус",
-    "welcomePerkTitle": "50 полётных баллов и дополнительное кресло наблюдателя в подарок (₪90)",
-    "welcomePerkBody": "Зарегистрируйтесь и подтвердите почту в личном кабинете пилота — сразу начислим 50 полётных баллов (плюс до 150 б. за подписки в соцсетях) и подарим дополнительное кресло наблюдателя в кабине на первый оплаченный полёт от ₪690.",
+    "welcomePerkTitle": "До 200\u00a0стартовых баллов (50\u00a0за регистрацию и 150\u00a0за соцсети)",
+    "welcomePerkBody": "Зарегистрируйтесь и подтвердите почту в личном кабинете пилота — сразу начислим 50\u00a0полётных баллов, плюс по 50\u00a0б. за подписку на Instagram, Facebook и YouTube прямо в личном кабинете.",
     "finePrintTitle": "Правило одной льготы и условия программы",
     "finePrintItems": [
-      "Одна льгота на заказ: списание полётных баллов, ваучеры на полёт (₪50/₪100/₪150/₪200) или абонемент (₪200/₪400/₪650/₪800, до 1 на заказ), промокод «Ведомый» (Wingman) ₪50, скидка ко дню рождения (10%/15%), дневной полёт 45 мин и лётные абонементы не суммируются.",
+      "Одна льгота на заказ: на разовом полёте нельзя совмещать прямое списание баллов, ваучер на полёт (₪50/₪100/₪150/₪200), промокод «Ведомый» (Wingman) ₪50, скидку ко дню рождения (10%/15%) и дневной полёт 45\u00a0мин. Ваучеры на абонемент (₪200/₪400/₪650/₪800) применяются исключительно к лётным абонементам по полной цене (не более 1 на заказ, без доп. скидок).",
       "Разовые полёты и лётные абонементы по полной цене приносят 1 полётный балл за каждый ₪1 (абонементы — по ставке 1×; разовые полёты — до 1,5× по званию или 2× при возвращении за 90 дней) и идут в зачёт статуса за 24 месяца. Заказы со скидкой, промокодом, ваучером, подарочным сертификатом или списанием баллов, а также дневной полёт 45 мин, покупка подарочных карт и корпоративные тренинги приносят 0 новых баллов.",
       "Полётные баллы, ваучеры на полёты и абонементы, подарочные карты другу на ₪200 (2 200 б., для бронирования разовых полётов, без ограничений) и реферальные карты «Ведомый» (Wingman) бессрочны. Прямое списание (10 б. = ₪1) ограничено ₪300 (3 000 б.) за разовый полёт; баллы не обмениваются на наличные.",
       "Подарочная карта «Ведомый» (Wingman) на ₪100 выпускается строго через 24 часа после того, как приглашённый друг завершит свой первый оплаченный полёт от 60 мин без отмены и возврата (до 10 раз в календарный год).",
@@ -456,7 +456,7 @@
       {
         "durationLabel": "90 min (₪890)",
         "creditsLabel": "890 pts",
-        "currencyCreditsLabel": "1 700 pts",
+        "currencyCreditsLabel": "1\u00a0780 pts",
         "packageHint": "Défi des Commandants 90 min / PRO 90 (1 285 pts)"
       },
       {
@@ -481,7 +481,7 @@
         "qualification": "Inscription gratuite (0–1 vol)",
         "multiplierNote": "1,0× (1 ₪ = 1 pt)",
         "perks": [
-          "Avantages de bienvenue : 50 pts à l’inscription, 50 pts par réseau suivi sur Instagram, Facebook et TikTok (jusqu’à 150 pts) et 1 siège observateur (jumpseat) offert (valeur ₪90) sur votre premier vol payé dès ₪690",
+          "Bonus de démarrage : 50 pts à l’inscription et 50 pts par réseau suivi sur Instagram, Facebook et YouTube (jusqu’à 150 pts, réclamés dans le Flight Deck)",
           "Bonus annuel d’anniversaire de 150 pts et solde de Flight Points sans expiration dans le Flight Deck"
         ]
       },
@@ -524,7 +524,7 @@
         "id": "checkout_offset",
         "title": "Déduction en 1 clic sur /book",
         "badge": "10 pts = ₪1 · max ₪300",
-        "summary": "Appliquez vos Flight Points au paiement à raison de 10 pts = ₪1 (minimum 250 pts = ₪25), jusqu’à 30 % en heures de pointe ou 50 % en heures creuses, plafonné à ₪300 (3 000 pts) par vol individuel. Ce plafond s’applique à la commande — jamais à votre solde restant.",
+        "summary": "Idéal pour vos vols individuels (plus avantageux que le bon de 600 pts → ₪50) : appliquez vos points au paiement à 10 pts = ₪1 (min. 250 pts = ₪25), jusqu’à 30 % en pointe ou 50 % en heures creuses, plafonné à ₪300 (3 000 pts).",
         "highlights": [
           "Jusqu’à 30 % du montant de votre vol à tout moment, plafonné à ₪300 (3 000 pts) par vol individuel",
           "Jusqu’à 50 % en heures creuses (dim.–mar. 10h00–18h00), plafonné à ₪300 (3 000 pts) par vol individuel",
@@ -535,7 +535,7 @@
         "id": "shareable_voucher",
         "title": "Bons de vol, bons parcours de vol et carte cadeau",
         "badge": "Jusqu’à +54 % sur les parcours",
-        "summary": "Convertissez vos Flight Points dans le Flight Deck en bons SimDream à usage unique, transférables et sans expiration — ou créez une carte cadeau officielle de ₪200 pour un proche (réservations uniquement, sans limite de quantité).",
+        "summary": "Idéal pour les parcours de vol (jusqu’à +54 % par point) ou pour offrir à un proche : convertissez vos points dans le Flight Deck en bons transférables sans expiration ou en carte cadeau officielle de ₪200.",
         "highlights": [
           "Bons de vol (vols dès ₪450) : 600 pts → ₪50 · 1 000 pts → ₪100 · 1 400 pts → ₪150 · 1 800 pts → ₪200 (max 1 par commande)",
           "Bons parcours de vol (parcours dès ₪2 500, jusqu’à +54 % de valeur) : 1 500 pts → ₪200 · 2 700 pts → ₪400 · 4 200 pts → ₪650 · 5 200 pts → ₪800",
@@ -589,16 +589,16 @@
     "wingmanReferrerAmount": "Carte cadeau ₪100",
     "wingmanReferrerBody": "Envoyée par e-mail 24 h après le premier vol payé (60 min ou plus) de votre ami, sans annulation ni remboursement — valeur réelle en shekels sans expiration.",
     "wingmanCapNote": "Jusqu’à 10 parrainages récompensés par année civile (jusqu’à ₪1 000 par an). Auto-parrainage et doublons exclus.",
-    "welcomePerkEyebrow": "Avantage inscription vérifiée",
-    "welcomePerkTitle": "50 points bonus et siège observateur (jumpseat) offert (valeur ₪90)",
-    "welcomePerkBody": "Créez un compte vérifié dans le Flight Deck pour recevoir 50 Flight Points immédiatement (et jusqu’à 150 pts en suivant nos réseaux sociaux) et inviter un observateur supplémentaire gratuitement lors de votre premier vol payé de ₪690 ou plus.",
+    "welcomePerkEyebrow": "Bonus inscription vérifiée",
+    "welcomePerkTitle": "Jusqu’à 200 points de départ (50 inscription + 150 réseaux)",
+    "welcomePerkBody": "Créez un compte vérifié dans le Flight Deck pour recevoir 50 Flight Points immédiatement, plus 50 pts par chaîne en suivant Instagram, Facebook et YouTube (à réclamer dans le Flight Deck).",
     "finePrintTitle": "Une seule offre par réservation et règles clés",
     "finePrintItems": [
-      "Une seule offre par réservation : déduction de Flight Points, bons de vol (₪50/₪100/₪150/₪200), bons parcours de vol (₪200/₪400/₪650/₪800, max 1 par commande), code Wingman de ₪50, offre anniversaire (10 % / 15 %), vol de journée 45 min et parcours de vol ne se cumulent pas.",
+      "Une seule offre par réservation : sur un vol individuel, la déduction directe de points, les bons de vol (₪50/₪100/₪150/₪200), le code Wingman ₪50, la remise anniversaire (10 % / 15 %) et le vol de journée 45 min ne se cumulent pas. Les bons parcours (₪200/₪400/₪650/₪800) s’appliquent exclusivement aux parcours de vol au plein tarif (max 1 par commande, sans cumul).",
       "Les vols individuels et parcours de vol au plein tarif rapportent 1 Flight Point par ₪1 payé (taux fixe 1× sur les parcours ; jusqu’à 1,5× par rang ou 2× sous 90 jours sur les vols individuels) et comptent pour le rang sur 24 mois. Toute commande avec remise, code promo, bon, points utilisés, vol de journée 45 min, carte cadeau ou atelier entreprise rapporte 0 nouveau point.",
       "Les Flight Points, bons de vol, bons parcours de vol, cartes cadeaux pour un proche de ₪200 (2 200 pts, réservations uniquement, sans limite de quantité) et cartes Wingman n’expirent jamais. La déduction directe (10 pts = ₪1) est plafonnée à ₪300 (3 000 pts) par vol individuel et non convertible en espèces.",
       "La carte cadeau Wingman de ₪100 est envoyée 24 h après le premier vol payé de 60 min ou plus du filleul, hors annulation ou remboursement (plafond de 10 par année civile).",
-      "SimDream peut ajuster les modalités avec préavis dans les Conditions générales ; le règlement complet figure à l’article 16 (/rules#loyalty)."
+      "SimDream peut ajuster les modalités avec préavis dans les Conditions générales ; le règlement complet figure au chapitre 24 (/rules#loyalty)."
     ],
     "finePrintRulesLink": "Lire les conditions complètes du Crew Club",
     "finePrintOffersLink": "Comparer toutes les offres en cours",
@@ -612,7 +612,7 @@
       },
       {
         "question": "Comment cumuler des Flight Points sur les vols, parcours et bonus ?",
-        "answer": "Chaque ₪1 dépensé sur un vol individuel ou un parcours de vol éligible au plein tarif rapporte 1 Flight Point : 30 min (₪450) → 450 pts, 60 min (₪690) → 690 pts, 90 min (₪890) → 890 pts, parcours 5×60 (₪2 750) → 2 750 pts et parcours 10×90 (₪5 950) → 5 950 pts (jusqu’à 1,5× par rang ou 2× sous 90 jours sur les vols individuels ; fixe 1× sur les parcours). Ajoutez 50 pts à l’inscription, 50 pts par réseau suivi sur Instagram, Facebook et TikTok et 150 à 600 pts d’anniversaire selon votre rang. Les commandes remisées ou avec coupon rapportent 0 pt."
+        "answer": "Chaque ₪1 dépensé sur un vol individuel ou un parcours de vol éligible au plein tarif rapporte 1 Flight Point : 30 min (₪450) → 450 pts, 60 min (₪690) → 690 pts, 90 min (₪890) → 890 pts, parcours 5×60 (₪2 750) → 2 750 pts et parcours 10×90 (₪5 950) → 5 950 pts (jusqu’à 1,5× par rang ou 2× sous 90 jours sur les vols individuels ; fixe 1× sur les parcours). Ajoutez 50 pts à l’inscription, 50 pts par réseau suivi sur Instagram, Facebook et YouTube (réclamés dans le Flight Deck) et 150 à 600 pts d’anniversaire selon votre rang. Les commandes remisées ou avec coupon rapportent 0 pt."
       },
       {
         "question": "Puis-je cumuler les Flight Points avec l’offre anniversaire ou un code promo ?",
@@ -667,7 +667,7 @@
       {
         "durationLabel": "90m (₪890)",
         "creditsLabel": "890 نقطة",
-        "currencyCreditsLabel": "1,700 نقطة",
+        "currencyCreditsLabel": "1,780 نقطة",
         "packageHint": "تحدي القباطنة 90m / PRO 90m (1,285 نقطة)"
       },
       {
@@ -692,7 +692,7 @@
         "qualification": "انضمام مجاني (0–1 رحلة)",
         "multiplierNote": "كسب أساسي 1.0× (₪1 = نقطة 1)",
         "perks": [
-          "مزايا ترحيبية: 50 نقطة عند التسجيل، وحتى 150 نقطة لمتابعة الشبكات الاجتماعية، ومقعد مراقب إضافي مجاني (بقيمة ₪90) في أول رحلة مدفوعة بقيمة ₪690 فأكثر",
+          "مكافآت البداية: 50 نقطة عند التسجيل، وحتى 150 نقطة لمتابعة Instagram وFacebook وYouTube (تُجمع من قمرة الأعضاء)",
           "مكافأة عيد ميلاد سنوية بقيمة 150 نقطة ورصيد نقاط طيران لا ينتهي في قمرة الأعضاء"
         ]
       },
@@ -735,7 +735,7 @@
         "id": "checkout_offset",
         "title": "خصم بنقرة واحدة عند الحجز (10 نقاط = ₪1)",
         "badge": "10 نقاط = ₪1 · سقف ₪300",
-        "summary": "استخدم نقاط الطيران مباشرة عند الدفع بسعر 10 نقاط = ₪1 (الحد الأدنى 250 نقطة = ₪25)، حتى 30% في الذروة أو 50% نهاراً، وبسقف ₪300 (3,000 نقطة) للرحلة الفردية. يُطبّق السقف على الطلب وليس على رصيدك المتبقي.",
+        "summary": "الخيار الأفضل لرحلاتك الفردية (أفضل من قسيمة 600 نقطة ← ₪50): استخدم النقاط مباشرة عند الدفع بسعر 10 نقاط = ₪1 (الحد الأدنى 250 نقطة = ₪25)، حتى 30% في الذروة أو 50% نهاراً، وبسقف ₪300 (3,000 نقطة).",
         "highlights": [
           "حتى 30% من المجموع الفرعي لرحلتك في أي وقت، بحد أقصى ₪300 (3,000 نقطة) للرحلة الفردية",
           "حتى 50% في ساعات النهار (الأحد–الثلاثاء 10:00–18:00)، بحد أقصى ₪300 (3,000 نقطة) للرحلة الفردية",
@@ -746,7 +746,7 @@
         "id": "shareable_voucher",
         "title": "قسائم رحلات ومسارات متدرجة وبطاقة هدية لصديق",
         "badge": "حتى +54% على مسارات الطيران",
-        "summary": "حوّل نقاط الطيران المؤكدة في قمرة الأعضاء إلى قسائم SimDream لمرة واحدة قابلة للتحويل وغير قابلة للجمع وبلا انتهاء — أو أصدر بطاقة هدية رسمية لصديق بقيمة ₪200 لحجوزات الطيران (بلا حد للعدد).",
+        "summary": "الخيار الأفضل لمسارات الطيران (حتى +54% قيمة لكل نقطة) أو للإهداء لصديق: حوّل النقاط في قمرة الأعضاء إلى قسائم قابلة للتحويل بلا انتهاء — أو بطاقة هدية رسمية بقيمة ₪200 لحجوزات الطيران.",
         "highlights": [
           "قسائم رحلات (لرحلات من ₪450): 600 نقطة ← ₪50 · 1,000 نقطة ← ₪100 · 1,400 نقطة ← ₪150 · 1,800 نقطة ← ₪200 (حد أقصى 1/طلب)",
           "قسائم مسارات الطيران (لمسارات من ₪2,500، قيمة أعلى حتى +54%): 1,500 نقطة ← ₪200 · 2,700 نقطة ← ₪400 · 4,200 نقطة ← ₪650 · 5,200 نقطة ← ₪800",
@@ -800,16 +800,16 @@
     "wingmanReferrerAmount": "بطاقة هدية ₪100",
     "wingmanReferrerBody": "تُصدر وتُرسل تلقائياً عبر البريد الإلكتروني بعد 24 ساعة من إتمام رحلة صديقك المدفوعة (60m+) دون إلغاء أو استرداد — رصيد شيكل فعلي من دون تاريخ انتهاء.",
     "wingmanCapNote": "حتى 10 إحالات مكافَأة في السنة الميلادية (حتى ₪1,000 سنوياً). تُستثنى الإحالة الذاتية والحسابات المكررة.",
-    "welcomePerkEyebrow": "ميزة التسجيل الموثّق",
-    "welcomePerkTitle": "+50 نقطة مكافأة ومقعد مراقب إضافي مجاني (بقيمة ₪90)",
-    "welcomePerkBody": "أنشئ حساباً موثّقاً في قمرة الأعضاء لتحصل فوراً على +50 نقطة طيران (بالإضافة إلى حتى +150 نقطة لمتابعة حساباتنا) وأحضر مرافقاً إضافياً في القمرة مجاناً في أول رحلة مدفوعة بقيمة ₪690 فأكثر.",
+    "welcomePerkEyebrow": "مكافأة التسجيل الموثّق",
+    "welcomePerkTitle": "حتى +200 نقطة بداية (+50 للتسجيل و+150 للمتابعة)",
+    "welcomePerkBody": "أنشئ حساباً موثّقاً في قمرة الأعضاء لتحصل فوراً على +50 نقطة طيران، بالإضافة إلى +50 نقطة لكل قناة عند متابعة Instagram وFacebook وYouTube (تُجمع مباشرة من قمرة الأعضاء).",
     "finePrintTitle": "عرض واحد لكل حجز وقواعد البرنامج",
     "finePrintItems": [
-      "عرض واحد لكل حجز (لا ازدواج في الخصومات): لا يمكن الجمع في طلب واحد بين استبدال نقاط الطيران أو قسائم الرحلات (₪50/₪100/₪150/₪200) أو قسائم المسارات (₪200/₪400/₪650/₪800، حد أقصى 1/طلب) أو رمز إحالة ₪50 أو خصم عيد الميلاد (10%/15%) أو عرض النهار 45 دقيقة أو مسارات الطيران.",
+      "عرض واحد لكل حجز (لا ازدواج في الخصومات): لا يمكن الجمع في رحلة فردية بين الاستبدال المباشر للنقاط أو قسائم الرحلات (₪50/₪100/₪150/₪200) أو رمز إحالة ₪50 أو خصم عيد الميلاد (10%/15%) أو عرض النهار 45 دقيقة. قسائم المسارات (₪200/₪400/₪650/₪800) مخصصة لمسارات الطيران بالسعر الكامل فقط (حد أقصى 1 لكل طلب، دون خصومات إضافية).",
       "الرحلات الفردية المؤهلة ومسارات الطيران بالسعر الكامل تكسب نقطة طيران واحدة لكل ₪1 مدفوع (مسارات الطيران بمعدل ثابت 1×؛ الرحلات الفردية حتى 1.5× حسب الرتبة أو 2× خلال 90 يوماً) وتُحتسب لرتبة 24 شهراً. أي طلب يستخدم خصماً أو كوبوناً أو قسيمة أو استبدال نقاط أو عرض النهار 45 دقيقة أو شراء بطاقة هدية أو ورشة شركات يكسب 0 نقطة جديدة.",
       "نقاط الطيران وقسائم الرحلات والمسارات المحوّلة وبطاقات هدية الصديق بقيمة ₪200 (2,200 نقطة، لحجوزات الطيران فقط، بلا حد للعدد) وبطاقات هدايا Wingman لا تنتهي صلاحيتها أبداً. سقف الاستبدال المباشر (10 نقاط = ₪1) هو ₪300 (3,000 نقطة) للرحلة الفردية؛ نقاط الطيران غير قابلة للاستبدال نقداً.",
       "تُصدر بطاقة هدية Wingman بقيمة ₪100 حصراً بعد 24 ساعة من إتمام أول رحلة مدفوعة (60m+) للصديق دون إلغاء أو استرداد (بحد أقصى 10 إحالات سنوياً).",
-      "تحتفظ SimDream بحق تحديث القواعد بإشعار مسبق في الشروط والأحكام. الشروط الملزمة الكاملة متاحة في البند 16 (/rules#loyalty)."
+      "تحتفظ SimDream بحق تحديث القواعد بإشعار مسبق في الشروط والأحكام. الشروط الملزمة الكاملة متاحة في الفصل 24 (/rules#loyalty)."
     ],
     "finePrintRulesLink": "اقرأ شروط نادي الطاقم الكاملة",
     "finePrintOffersLink": "قارن جميع العروض الحالية",
@@ -878,7 +878,7 @@
       {
         "durationLabel": "90 min (₪890)",
         "creditsLabel": "890 pts",
-        "currencyCreditsLabel": "1,700 pts",
+        "currencyCreditsLabel": "1,780 pts",
         "packageHint": "Desafío de Comandantes 90 min / PRO 90 min (1,285 pts)"
       },
       {
@@ -903,7 +903,7 @@
         "qualification": "Alta gratuita (0–1 vuelo)",
         "multiplierNote": "1.0× estándar (1 ₪ = 1 pt)",
         "perks": [
-          "Ventajas de bienvenida: 50 pts al registrarte, hasta 150 pts por redes sociales y 1 asiento de observador (jumpseat) extra gratis (valor ₪90) en tu primer vuelo pagado de ₪690+",
+          "Bonos de bienvenida: 50 pts al registrarte más hasta 150 pts por seguir Instagram, Facebook y YouTube (reclámalos en tu Flight Deck)",
           "150 pts de bono anual de cumpleaños y saldo de Flight Points sin caducidad en tu Flight Deck"
         ]
       },
@@ -946,7 +946,7 @@
         "id": "checkout_offset",
         "title": "Descuento en 1 clic al reservar (10 pts = ₪1)",
         "badge": "10 pts = ₪1 · Máx. ₪300",
-        "summary": "Aplica tus Flight Points al pagar a razón de 10 pts = ₪1 (mínimo 250 pts = ₪25), hasta el 30% en punta o el 50% en horario valle, con un tope de ₪300 (3,000 pts) máx. por vuelo individual. El límite se aplica al pedido, nunca a tu saldo restante.",
+        "summary": "La mejor opción para tus vuelos individuales (supera al bono de 600 pts → ₪50): aplica puntos al pagar a 10 pts = ₪1 (mín. 250 pts = ₪25), hasta el 30% en punta o 50% en valle, tope de ₪300 (3,000 pts).",
         "highlights": [
           "Hasta el 30% del subtotal de tu vuelo en cualquier horario, tope de ₪300 (3,000 pts) por vuelo individual",
           "Hasta el 50% en horario valle (dom.–mar. 10:00–18:00), tope de ₪300 (3,000 pts) por vuelo individual",
@@ -957,7 +957,7 @@
         "id": "shareable_voucher",
         "title": "Bonos escalonados de vuelo, recorrido y tarjeta amigo",
         "badge": "Hasta +54% en recorridos",
-        "summary": "Convierte Flight Points consolidados en tu Flight Deck en cupones SimDream de un solo uso, transferibles, no acumulables y sin caducidad — o emite una tarjeta regalo oficial para un amigo de ₪200 (solo reservas, sin límite de conversiones).",
+        "summary": "Ideal para recorridos de vuelo (hasta +54% de valor/pt) o para regalar a un amigo: convierte puntos en tu Flight Deck en bonos transferibles sin caducidad o en una tarjeta regalo oficial de ₪200.",
         "highlights": [
           "Bonos de vuelo (vuelos desde ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (máx. 1/pedido)",
           "Bonos de recorrido (packs desde ₪2,500, hasta +54% de valor extra): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800",
@@ -1011,16 +1011,16 @@
     "wingmanReferrerAmount": "Tarjeta regalo ₪100",
     "wingmanReferrerBody": "Se emite y envía automáticamente por correo 24h después de completarse el vuelo pagado (60m+) de tu amigo sin cancelación ni reembolso — saldo real en shéquels sin caducidad.",
     "wingmanCapNote": "Hasta 10 recomendaciones recompensadas por año natural (hasta ₪1,000/año). Se excluyen autorreferencias y cuentas duplicadas.",
-    "welcomePerkEyebrow": "Ventaja de registro verificado",
-    "welcomePerkTitle": "+50 puntos de bienvenida y asiento observador gratis (valor ₪90)",
-    "welcomePerkBody": "Crea una cuenta verificada en el Flight Deck para recibir +50 Flight Points al instante (más hasta +150 pts por seguir nuestras redes) e invita gratis a un acompañante adicional en cabina en tu primer vuelo pagado de ₪690 o más.",
+    "welcomePerkEyebrow": "Bono de registro verificado",
+    "welcomePerkTitle": "Hasta +200 puntos iniciales (+50 registro y +150 redes)",
+    "welcomePerkBody": "Crea una cuenta verificada en el Flight Deck para recibir +50 Flight Points al instante, más +50 pts por cada canal al seguir Instagram, Facebook y YouTube (reclamables en tu Flight Deck).",
     "finePrintTitle": "Una oferta por reserva y condiciones clave",
     "finePrintItems": [
-      "Una oferta por reserva (sin descuentos dobles): canje de Flight Points, bonos de vuelo (₪50/₪100/₪150/₪200) o de recorrido (₪200/₪400/₪650/₪800, máx. 1 por pedido), código Wingman de ₪50, oferta de cumpleaños (10%/15%), vuelo diurno de 45m y recorridos de vuelo no se acumulan en un mismo pedido.",
+      "Una oferta por reserva (sin descuentos dobles): en un vuelo individual no se acumulan el canje directo de puntos, los bonos de vuelo (₪50/₪100/₪150/₪200), el código Wingman de ₪50, el descuento de cumpleaños (10%/15%) ni el vuelo diurno de 45m. Los bonos de recorrido (₪200/₪400/₪650/₪800) se aplican exclusivamente a recorridos a precio completo (máx. 1 por pedido, sin descuentos adicionales).",
       "Los vuelos individuales elegibles y recorridos a precio completo suman 1 Flight Point por cada ₪1 pagado (recorridos a tasa fija 1×; vuelos individuales hasta 1.5× según rango o 2× en 90 días) y cuentan para el rango de 24 meses. Cualquier pedido con descuento, código promocional, bono, canje de puntos, vuelo diurno de 45m, compra de tarjeta regalo o taller corporativo genera 0 nuevos puntos.",
       "Los Flight Points, bonos de vuelo y recorrido convertidos, tarjetas regalo para amigo de ₪200 (2,200 pts, solo reservas, sin límite de conversiones) y tarjetas regalo Wingman nunca caducan. El canje directo (10 pts = ₪1) tiene un tope de ₪300 (3,000 pts) por vuelo individual; los Flight Points no son canjeables por efectivo.",
       "La tarjeta regalo Wingman de ₪100 se emite estrictamente 24h después de finalizar el primer vuelo pagado de 60m+ del amigo sin cancelación ni reembolso (máximo 10 por año natural).",
-      "SimDream podrá actualizar las condiciones con aviso previo en las Condiciones generales. El texto vinculante completo figura en la cláusula 16 (/rules#loyalty)."
+      "SimDream podrá actualizar las condiciones con aviso previo en las Condiciones generales. El texto vinculante completo figura en el capítulo 24 (/rules#loyalty)."
     ],
     "finePrintRulesLink": "Leer las condiciones completas del Crew Club",
     "finePrintOffersLink": "Comparar todas las ofertas vigentes",
@@ -1089,7 +1089,7 @@
       {
         "durationLabel": "90 Min. (₪890)",
         "creditsLabel": "890 pts",
-        "currencyCreditsLabel": "1,700 pts",
+        "currencyCreditsLabel": "1,780 pts",
         "packageHint": "Kapitäns-Challenge 90 Min. / PRO 90 Min. (1,285 pts)"
       },
       {
@@ -1114,7 +1114,7 @@
         "qualification": "Kostenlose Teilnahme (0–1 Flug)",
         "multiplierNote": "1.0× Standard (1 ₪ = 1 pt)",
         "perks": [
-          "Willkommensvorteile: 50 pts bei Registrierung, bis zu 150 pts für Social-Follows und 1 kostenloser Cockpit-Jumpseat (Wert ₪90) beim ersten bezahlten Flug ab ₪690",
+          "Startboni: 50 pts bei Registrierung plus bis zu 150 pts für das Folgen auf Instagram, Facebook und YouTube (im Flight Deck abrufbar)",
           "150 pts jährlicher Geburtstagsbonus und unverfallbare Flight Points im Flight Deck"
         ]
       },
@@ -1157,7 +1157,7 @@
         "id": "checkout_offset",
         "title": "1-Klick-Abzug beim Buchen (10 pts = ₪1)",
         "badge": "10 pts = ₪1 · Max. ₪300",
-        "summary": "Lösen Sie Flight Points direkt beim Checkout zu 10 pts = ₪1 ein (Mindestbetrag 250 pts = ₪25) — bis zu 30% regulär oder 50% Off-Peak, begrenzt auf maximal ₪300 (3,000 pts) pro Einzelflug. Die Obergrenze gilt für die Bestellung, nie für Ihr Restguthaben.",
+        "summary": "Beste Wahl für Ihre eigenen Einzelflüge (besser als der 600-pts-₪50-Voucher): direkt beim Checkout zu 10 pts = ₪1 einlösen (ab 250 pts = ₪25), bis 30% regulär oder 50% Off-Peak, max. ₪300 (3,000 pts).",
         "highlights": [
           "Bis zu 30% der Flugsumme zu jeder Tageszeit, Obergrenze max. ₪300 (3,000 pts) pro Einzelflug",
           "Bis zu 50% in Off-Peak-Zeiten (So–Di 10:00–18:00), max. ₪300 (3,000 pts) pro Einzelflug",
@@ -1168,7 +1168,7 @@
         "id": "shareable_voucher",
         "title": "Gestaffelte Flug- und Paketvoucher sowie Freunde-Karte",
         "badge": "Bis +54% bei Flugpaketen",
-        "summary": "Wandeln Sie bestätigte Flight Points im Flight Deck in einmalige, übertragbare, nicht kombinierbare SimDream Coupons ohne Ablaufdatum um — oder stellen Sie eine offizielle ₪200 Freunde-Geschenkkarte für Flugbuchungen aus (unbegrenzt oft).",
+        "summary": "Beste Wahl für Flugpakete (bis +54% Wert pro Punkt) oder zum Weitergeben: Punkte im Flight Deck in übertragbare Coupons ohne Ablaufdatum oder eine offizielle ₪200 Freunde-Geschenkkarte umwandeln.",
         "highlights": [
           "Flugvoucher (Flüge ab ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (max. 1/Bestellung)",
           "Flugpaket-Voucher (Pakete ab ₪2,500, bis zu +54% Bonuswert): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800",
@@ -1222,16 +1222,16 @@
     "wingmanReferrerAmount": "₪100 Geschenkkarte",
     "wingmanReferrerBody": "Wird 24h nach erfolgreichem Abschluss des bezahlten 60m+-Flugs Ihres Freundes (ohne Stornierung oder Erstattung) automatisch per E-Mail gesendet — echtes Schekel-Guthaben ohne Verfall.",
     "wingmanCapNote": "Bis zu 10 prämierte Empfehlungen pro Kalenderjahr (bis zu ₪1,000/Jahr). Selbstempfehlungen und doppelte Konten sind ausgeschlossen.",
-    "welcomePerkEyebrow": "Vorteil für verifizierte Registrierung",
-    "welcomePerkTitle": "+50 Bonuspunkte & kostenloser Cockpit-Jumpseat (Wert ₪90)",
-    "welcomePerkBody": "Erstellen Sie ein verifiziertes Flight-Deck-Konto für sofortige +50 Flight Points (plus bis zu +150 pts für Social-Follows) und nehmen Sie bei Ihrem ersten bezahlten Flug ab ₪690 einen zusätzlichen Beobachter kostenlos mit ins Cockpit.",
+    "welcomePerkEyebrow": "Bonus für verifizierte Registrierung",
+    "welcomePerkTitle": "Bis zu +200 Startpunkte (+50 Anmeldung & +150 Socials)",
+    "welcomePerkBody": "Erstellen Sie ein verifiziertes Flight-Deck-Konto für sofortige +50 Flight Points plus je +50 pts fürs Folgen auf Instagram, Facebook und YouTube (direkt im Flight Deck abrufbar).",
     "finePrintTitle": "Ein Angebot pro Buchung & wichtige Regeln",
     "finePrintItems": [
-      "Ein Angebot pro Buchung (keine Doppelrabatte): Flight-Points-Einlösungen, Flugvoucher (₪50/₪100/₪150/₪200) oder Paketvoucher (₪200/₪400/₪650/₪800, max. 1 pro Bestellung), Wingman ₪50 PromoCodes, Geburtstagsrabatt (10%/15%), 45m Tagesangebot und Flugpakete sind nicht miteinander kombinierbar.",
+      "Ein Angebot pro Buchung (keine Doppelrabatte): Bei Einzelflügen lassen sich direkte Punkteeinlösung, Flugvoucher (₪50/₪100/₪150/₪200), Wingman ₪50 PromoCodes, Geburtstagsrabatt (10%/15%) und das 45m Tagesangebot nicht kombinieren. Flugpaket-Voucher (₪200/₪400/₪650/₪800) gelten ausschließlich für reguläre Flugpakete (max. 1 pro Bestellung, ohne weitere Rabatte).",
       "Reguläre berechtigte Einzelflüge und Flugpakete bringen 1 Flight Point pro bezahltem ₪1 (Flugpakete pauschal 1×; Einzelflüge bis zu 1.5× je nach Rang oder 2× innerhalb von 90 Tagen) und zählen für den 24-Monats-Rang. Bestellungen mit Rabatt, PromoCode, Voucher, Punkteeinlösung, 45m Tagesangebot, Geschenkkartenkauf oder Firmen-Workshop sammeln 0 neue Punkte.",
       "Flight Points, umgewandelte Flug- und Paketvoucher, ₪200 Freunde-Geschenkkarten (2,200 pts, nur Flugbuchungen, unbegrenzt oft) und Wingman-Geschenkkarten verfallen nie. Die direkte Einlösung (10 pts = ₪1) ist auf max. ₪300 (3,000 pts) pro Einzelflug begrenzt; Flight Points sind nicht bar auszahlbar.",
       "Die ₪100 Wingman-Geschenkkarte wird erst 24h nach Abschluss des ersten bezahlten 60m+-Flugs des geworbenen Freundes ohne Stornierung oder Erstattung ausgestellt (maximal 10 pro Kalenderjahr).",
-      "SimDream kann Programmbedingungen mit Vorankündigung in den AGB anpassen. Die vollständigen verbindlichen Bedingungen stehen in Ziffer 16 (/rules#loyalty)."
+      "SimDream kann Programmbedingungen mit Vorankündigung in den AGB anpassen. Die vollständigen verbindlichen Bedingungen stehen in Kapitel 24 (/rules#loyalty)."
     ],
     "finePrintRulesLink": "Vollständige Crew-Club-Bedingungen lesen",
     "finePrintOffersLink": "Alle aktuellen Angebote vergleichen",

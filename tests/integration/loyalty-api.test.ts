@@ -97,6 +97,7 @@ async function loadRouteHandler(path: string): Promise<(req: Request) => Promise
     case '/api/wix/loyalty/referrals/settle': return (await import('@/app/api/wix/loyalty/referrals/settle/route')).POST;
     case '/api/wix/loyalty/health': return (await import('@/app/api/wix/loyalty/health/route')).GET;
     case '/api/loyalty/convert-gift-card': return (await import('@/app/api/loyalty/convert-gift-card/route')).POST;
+    case '/api/loyalty/claim-social': return (await import('@/app/api/loyalty/claim-social/route')).POST;
     case '/api/loyalty/guest-benefits': return (await import('@/app/api/loyalty/guest-benefits/route')).POST;
     default: throw new Error(`Unknown route: ${path}`);
   }
@@ -145,7 +146,7 @@ describe('Loyalty API shared security, flag, validation & rate-limit contracts',
   it.each([
     ['/api/loyalty/convert-coupon', { amountIls: 100 }], ['/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM],
     ['/api/wix/loyalty/reconcile-holds', {}], ['/api/loyalty/referral/claim', { referralCode: 'x', friendEmail: 'f@test.com', friendPhone: '052-111-2233' }],
-    ['/api/loyalty/convert-gift-card', { amountIls: 200 }], ['/api/loyalty/guest-benefits', { email: 'pilot@example.com' }],
+    ['/api/loyalty/convert-gift-card', { amountIls: 200 }], ['/api/loyalty/claim-social', { channel: 'youtube' }], ['/api/loyalty/guest-benefits', { email: 'pilot@example.com' }],
   ])('blocks cross-origin CSRF on POST %s with 403 + private, no-store', async (path, body) => {
     await loadLoyaltyApp({ ...PRICING_PROVIDER_ENV, WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET, WIX_LOYALTY_CRON_SECRET: CRON_SECRET });
     const handler = await loadRouteHandler(path);
@@ -1019,5 +1020,68 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
       expect(r.status).toBe(503);
       if (r.headers) expect(r.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     }
+  });
+
+  it('POST /api/loyalty/claim-social enforces auth/validation/flag-off, awards +50 pts idempotently once per channel, and skips repeat earn calls', async () => {
+    // Flag off -> 503
+    await loadLoyaltyApp({ WIX_LOYALTY_ENABLED: 'false' });
+    expect((await postLoyalty('/api/loyalty/claim-social', { channel: 'youtube' }, 'tok-captain')).status).toBe(503);
+
+    await loadLoyaltyApp();
+    // Unauthenticated -> 401, unverified email -> 403, invalid channel -> 400
+    expect((await postLoyalty('/api/loyalty/claim-social', { channel: 'youtube' })).status).toBe(401);
+    expect((await postLoyalty('/api/loyalty/claim-social', { channel: 'youtube' }, 'tok-unverified')).status).toBe(403);
+    expect((await postLoyalty('/api/loyalty/claim-social', { channel: 'tiktok' }, 'tok-captain')).status).toBe(400);
+
+    // First-time valid claim -> awards +50 pts with deterministic idempotencyKey
+    const wixFirst = mountMemberLoyalty({
+      earnPoints: { account: { id: 'acc-c', revision: 4, points: { balance: 2550 } } },
+    });
+    const firstRes = await postLoyalty<{
+      channel: string;
+      pointsAwarded: number;
+      alreadyClaimed: boolean;
+      balanceIls: number;
+      claimedChannels: string[];
+    }>('/api/loyalty/claim-social', { channel: 'youtube' }, 'tok-captain');
+    expect(firstRes.status).toBe(200);
+    expect(firstRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(firstRes.body).toEqual({
+      channel: 'youtube',
+      pointsAwarded: 50,
+      alreadyClaimed: false,
+      balanceIls: 2550,
+      claimedChannels: ['youtube'],
+    });
+    expect(wixFirst.bodiesFor('/earn-points')).toEqual([
+      expect.objectContaining({
+        amount: 50,
+        idempotencyKey: 'social-follow:contact-captain-1:youtube',
+        description: expect.stringContaining('[social-follow:youtube]'),
+      }),
+    ]);
+
+    // Repeat claim on already-credited channel -> 200 alreadyClaimed: true, zero upstream earn calls
+    const wixRepeat = mountMemberLoyalty({
+      loyaltyTransactions: [
+        { id: 'tx-yt', type: 'EARN', amount: 50, description: 'Social Follow Bonus (YouTube) [social-follow:youtube]', createdDate: '2026-12-24T10:00:00Z' },
+      ],
+    }, { balance: 2550 });
+    const repeatRes = await postLoyalty<{
+      channel: string;
+      pointsAwarded: number;
+      alreadyClaimed: boolean;
+      balanceIls: number;
+      claimedChannels: string[];
+    }>('/api/loyalty/claim-social', { channel: 'youtube' }, 'tok-captain');
+    expect(repeatRes.status).toBe(200);
+    expect(repeatRes.body).toEqual({
+      channel: 'youtube',
+      pointsAwarded: 0,
+      alreadyClaimed: true,
+      balanceIls: 2550,
+      claimedChannels: ['youtube'],
+    });
+    expect(wixRepeat.callsFor('/earn-points')).toHaveLength(0);
   });
 });

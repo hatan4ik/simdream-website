@@ -16,9 +16,7 @@ export function MemberRankPerksBar({ rank, language }: MemberRankPerksBarProps) 
   const copy = useNamespaceCopyForLanguage('crew-club-phase2', language, 'he', CREW_CLUB_PHASE2_COPY_HE).perks;
   const perks: string[] = [];
 
-  if (rank.id === 'cadet') {
-    perks.push(copy.welcomeJumpseat);
-  } else {
+  if (rank.id !== 'cadet') {
     perks.push(copy.ongoingJumpseat);
   }
 
@@ -30,6 +28,8 @@ export function MemberRankPerksBar({ rank, language }: MemberRankPerksBarProps) 
   if (rank.id === 'fleet_captain') {
     perks.push(copy.priorityAccess);
   }
+
+  if (perks.length === 0) return null;
 
   return (
     <div

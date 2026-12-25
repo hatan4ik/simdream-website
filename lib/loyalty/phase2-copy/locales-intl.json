@@ -2,10 +2,18 @@
   "en": {
     "perks": {
       "sectionTitle": "Active Crew Rank Perks",
-      "welcomeJumpseat": "Welcome: 1 Free Extra Jumpseat (first paid flight ₪690+)",
       "ongoingJumpseat": "Free Extra Jumpseat on every flight",
       "annualUpgrades": "+{count} Annual Off-Peak Upgrade (60m→90m)",
       "priorityAccess": "48h Early Access to Fri/Sat peak times"
+    },
+    "socialClaim": {
+      "title": "Social Follow Bonus (up to 150 pts)",
+      "subtitle": "Follow SimDream on our official channels and claim a one-time +50 pts bonus per channel.",
+      "claimCta": "Follow & Claim +50 pts",
+      "claimingLabel": "Crediting…",
+      "claimedBadge": "+50 pts claimed",
+      "allClaimedBadge": "All 150 social pts claimed",
+      "errorMessage": "Could not credit your social follow bonus right now. Please try again."
     },
     "referralDashboard": {
       "title": "Wingman Referral Program",
@@ -59,10 +67,18 @@
   "ru": {
     "perks": {
       "sectionTitle": "Привилегии вашего звания",
-      "welcomeJumpseat": "Приветственный бонус: 1 бесплатное дополнительное кресло наблюдателя в кабине (первый полёт от ₪690)",
       "ongoingJumpseat": "Бесплатное дополнительное кресло наблюдателя в кабине на каждом полёте",
       "annualUpgrades": "Дневных продлений в год (60 → 90 мин): {count}",
       "priorityAccess": "Ранний доступ за 48 часов к окнам пятницы и субботы"
+    },
+    "socialClaim": {
+      "title": "Бонус за подписку в соцсетях (до 150\u00a0б.)",
+      "subtitle": "Подпишитесь на официальные каналы SimDream и заберите разовые +50\u00a0б. за каждую площадку.",
+      "claimCta": "Подписаться и забрать +50\u00a0б.",
+      "claimingLabel": "Начисляем…",
+      "claimedBadge": "+50\u00a0б. получено",
+      "allClaimedBadge": "Все 150\u00a0б. за соцсети получены",
+      "errorMessage": "Не удалось начислить бонус прямо сейчас. Попробуйте ещё раз чуть позже."
     },
     "referralDashboard": {
       "title": "Программа «Ведомый» (Wingman)",
@@ -116,10 +132,18 @@
   "fr": {
     "perks": {
       "sectionTitle": "Avantages actifs de votre rang",
-      "welcomeJumpseat": "Bienvenue : 1 siège observateur (jumpseat) offert (premier vol payé dès ₪690)",
       "ongoingJumpseat": "1 siège observateur (jumpseat) supplémentaire offert à chaque vol",
       "annualUpgrades": "Surclassements annuels en heures creuses (60 → 90 min) : {count}",
       "priorityAccess": "Accès anticipé de 48 h aux créneaux vendredi et samedi"
+    },
+    "socialClaim": {
+      "title": "Bonus réseaux sociaux (jusqu’à 150 pts)",
+      "subtitle": "Suivez les chaînes officielles SimDream et réclamez un bonus unique de +50 pts par réseau.",
+      "claimCta": "Suivre et recevoir +50 pts",
+      "claimingLabel": "Crédit en cours…",
+      "claimedBadge": "+50 pts reçus",
+      "allClaimedBadge": "Les 150 pts réseaux sociaux sont reçus",
+      "errorMessage": "Impossible de créditer ce bonus pour le moment. Veuillez réessayer."
     },
     "referralDashboard": {
       "title": "Parrainage Wingman",
@@ -173,10 +197,18 @@
   "ar": {
     "perks": {
       "sectionTitle": "مزايا رتبة الطاقم النشطة لديك",
-      "welcomeJumpseat": "ميزة ترحيبية: مقعد مراقب إضافي مجاني (أول رحلة مدفوعة من ₪690)",
       "ongoingJumpseat": "مقعد مراقب إضافي مجاني في كل رحلة",
       "annualUpgrades": "+{count} ترقية سنوية في ساعات النهار (60m→90m)",
       "priorityAccess": "وصول مبكر قبل 48h لمواعيد الجمعة والسبت"
+    },
+    "socialClaim": {
+      "title": "مكافأة متابعة الحسابات الرسمية (حتى 150 نقطة)",
+      "subtitle": "تابع قنوات SimDream الرسمية واحصل على مكافأة لمرة واحدة بقيمة +50 نقطة لكل قناة.",
+      "claimCta": "تابع واحصل على +50 نقطة",
+      "claimingLabel": "جارٍ الإضافة…",
+      "claimedBadge": "تمت إضافة +50 نقطة",
+      "allClaimedBadge": "تم جمع كامل 150 نقطة للمتابعة",
+      "errorMessage": "تعذر إضافة مكافأة المتابعة حالياً. يرجى المحاولة مجدداً."
     },
     "referralDashboard": {
       "title": "برنامج إحالة Wingman",
@@ -230,10 +262,18 @@
   "es": {
     "perks": {
       "sectionTitle": "Ventajas activas de tu rango",
-      "welcomeJumpseat": "Bienvenida: 1 asiento observador extra gratis (primer vuelo desde ₪690)",
       "ongoingJumpseat": "1 asiento observador extra gratis en cada vuelo",
       "annualUpgrades": "+{count} mejora anual en horario valle (60m→90m)",
       "priorityAccess": "Acceso anticipado de 48h a horarios de viernes y sábado"
+    },
+    "socialClaim": {
+      "title": "Bono por seguir nuestras redes (hasta 150 pts)",
+      "subtitle": "Sigue los canales oficiales de SimDream y reclama un bono único de +50 pts por canal.",
+      "claimCta": "Seguir y sumar +50 pts",
+      "claimingLabel": "Sumando…",
+      "claimedBadge": "+50 pts sumados",
+      "allClaimedBadge": "Ya sumaste los 150 pts de redes",
+      "errorMessage": "No se pudo acreditar el bono ahora mismo. Inténtalo de nuevo."
     },
     "referralDashboard": {
       "title": "Recomendación Wingman",
@@ -287,10 +327,18 @@
   "de": {
     "perks": {
       "sectionTitle": "Aktive Vorteile Ihres Crew-Rangs",
-      "welcomeJumpseat": "Willkommen: 1 kostenloser Cockpit-Jumpseat (erster bezahlter Flug ab ₪690)",
       "ongoingJumpseat": "Kostenloser zusätzlicher Cockpit-Jumpseat bei jedem Flug",
       "annualUpgrades": "+{count} jährliches Off-Peak-Upgrade (60m→90m)",
       "priorityAccess": "48h Vorabzugang zu Freitags- und Samstags-Slots"
+    },
+    "socialClaim": {
+      "title": "Social-Follow-Bonus (bis zu 150 Pkt.)",
+      "subtitle": "Folgen Sie den offiziellen SimDream-Kanälen und sichern Sie sich einmalig +50 Pkt. pro Kanal.",
+      "claimCta": "Folgen & +50 Pkt. sichern",
+      "claimingLabel": "Wird gutgeschrieben…",
+      "claimedBadge": "+50 Pkt. erhalten",
+      "allClaimedBadge": "Alle 150 Social-Punkte erhalten",
+      "errorMessage": "Der Bonus konnte gerade nicht gutgeschrieben werden. Bitte versuchen Sie es erneut."
     },
     "referralDashboard": {
       "title": "Wingman-Empfehlungsprogramm",
