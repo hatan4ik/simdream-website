@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.111.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.111.0) — 2026-12-25
+
+#### Features
+
+- **world-tour:** add 80-Day World Tour (North & South), Charity Relay hub, Staging plans & Chief Pilot skill (#894) (42dce38)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.111.0).
+
 ### [v1.110.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.110.0) — 2026-12-25
 
 #### Features

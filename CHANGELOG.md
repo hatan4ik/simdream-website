@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.111.0](https://github.com/hatan4ik/simdream-website/compare/v1.110.0...v1.111.0) (2026-12-25)
+
+
+### Features
+
+* **world-tour:** add 80-Day World Tour (North & South), Charity Relay hub, Staging plans & Chief Pilot skill ([#894](https://github.com/hatan4ik/simdream-website/issues/894)) ([42dce38](https://github.com/hatan4ik/simdream-website/commit/42dce382af42e884c37bfbf3d99c914860a6cd03))
+
 ## [1.110.0](https://github.com/hatan4ik/simdream-website/compare/v1.109.0...v1.110.0) (2026-12-25)
 
 
