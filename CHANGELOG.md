@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.113.2](https://github.com/hatan4ik/simdream-website/compare/v1.113.1...v1.113.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **security,cli,tests:** tighten media referer guards, gift card rollback, CLI parity, and migrate fetch stubs ([#911](https://github.com/hatan4ik/simdream-website/issues/911)) ([25a2214](https://github.com/hatan4ik/simdream-website/commit/25a221403f2e1be24821051a2ee679c8624f1b32))
+
 ## [1.113.1](https://github.com/hatan4ik/simdream-website/compare/v1.113.0...v1.113.1) (2026-12-25)
 
 
