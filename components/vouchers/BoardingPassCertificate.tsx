@@ -4,7 +4,6 @@ import React, { useMemo } from 'react';
 import { Plane, Users } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { BoardingPassRedeemStub } from '@/components/vouchers/BoardingPassRedeemStub';
-import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getCertificateDesign, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import { giftCertificateValidityDateYmd } from '@/lib/catalog/gift-voucher-packages';
 import { getLocalizedDateFormatter } from '@/lib/i18n/calendar-presentation';
@@ -136,13 +135,9 @@ export function BoardingPassCertificate({
                     <bdi dir="ltr">TLV</bdi>
                   </div>
                   <div className="truncate text-[11px] mt-1" style={{ color: '#475569' }}>
-                    {language === 'he' ? (
-                      FACILITY_INFO.address.streetHe
-                    ) : language === 'ru' ? (
-                      t.contact.addressLine1
-                    ) : (
-                      <bdi dir="ltr">{FACILITY_INFO.address.streetEn}</bdi>
-                    )}
+                    <bdi dir={language === 'he' || language === 'ar' ? undefined : 'ltr'}>
+                      {t.contact.addressLine1}
+                    </bdi>
                   </div>
                 </div>
 

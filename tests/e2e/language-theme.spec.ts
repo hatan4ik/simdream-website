@@ -39,21 +39,16 @@ test.describe('language switcher', () => {
     }
   });
 
-  for (const language of ['he', 'en', 'ar'] as const) {
-    const dir = directionOf(language);
-    // Start from a different language so the switch is observable.
-    const startFrom: Language = language === 'en' ? 'he' : 'en';
+  test('switches across he, en (and ar on Chromium) and keeps each locale across reload and navigation', async ({ page, chrome }, testInfo) => {
+    const langs = testInfo.project.name === 'chromium'
+      ? (['he', 'en', 'ar'] as const)
+      : (['he', 'en'] as const);
+    await page.goto('/gifts');
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toHaveText(COPY.en.vouchersTitle);
 
-    test(`switches to ${language} (${dir}) and keeps it across reload and navigation`, async ({ page, chrome }, testInfo) => {
-      test.skip(
-        testInfo.project.name !== 'chromium' && language === 'ar',
-        'Arabic switch check runs on Chromium; cross-browser engines run he/en smoke.'
-      );
-      await page.goto('/gifts');
-      if (startFrom !== 'en') await chrome.switchLanguage(startFrom);
-      const title = page.getByRole('heading', { level: 1 });
-      await expect(title).toHaveText(COPY[startFrom].vouchersTitle);
-
+    for (const language of langs) {
+      const dir = directionOf(language);
       await chrome.switchLanguage(language);
 
       await expect(page).toHaveURL(localePath(language, '/gifts'));
@@ -65,13 +60,23 @@ test.describe('language switcher', () => {
       await expect(chrome.html()).toHaveAttribute('dir', dir);
       await expect(title).toHaveText(COPY[language].vouchersTitle);
 
+      if (language === 'ar') {
+        await chrome.revealHeaderControls();
+        await expect(chrome.languageButton()).toContainText('ar');
+      }
+
       await follow(chrome.homeLink(), localePath(language, '/'));
       await expect(page).toHaveURL(localePath(language, '/'));
       await expect(chrome.html()).toHaveAttribute('lang', language);
       await expect(chrome.html()).toHaveAttribute('dir', dir);
       await expect(page.getByRole('heading', { level: 1 })).toContainText(COPY[language].hero);
-    });
-  }
+
+      if (language !== langs[langs.length - 1]) {
+        await page.goBack();
+        await expect(title).toHaveText(COPY[language].vouchersTitle);
+      }
+    }
+  });
 
   test('switches across ru, fr, es, and de and keeps each locale on navigation', async ({ page, chrome }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Full 7-language matrix runs on Chromium.');

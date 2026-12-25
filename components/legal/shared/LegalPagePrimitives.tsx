@@ -115,7 +115,7 @@ export function LegalSectionCard({
   const bodyProps = foreignBody ? { lang: bodyLanguage, dir: languageDirection(bodyLanguage) } : {};
 
   return (
-    <Card className="p-6 space-y-4 scroll-mt-24" id={id}>
+    <Card className="p-6 space-y-4 scroll-mt-[var(--site-chrome-offset)]" id={id}>
       <h2 className="text-xl font-bold text-white flex items-center gap-2">
         <Icon className="w-5 h-5 shrink-0 text-sky-400" aria-hidden="true" />
         {number ? (
@@ -164,11 +164,11 @@ export function LegalContactBox({ question, crossLinkHref, crossLinkLabel }: Leg
             <MapPin className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
             {address.streetEn}, Tel Aviv
           </span>
-          <a href={contact.phoneHref} className="inline-flex items-center gap-1 hover:text-sky-400">
+          <a href={contact.phoneHref} className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 rounded-sm hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
             <Phone className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
             {contact.phoneDisplay}
           </a>
-          <a href={contact.emailHref} className="inline-flex items-center gap-1 hover:text-sky-400">
+          <a href={contact.emailHref} className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 rounded-sm hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
             <Mail className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
             {contact.email}
           </a>
