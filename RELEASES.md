@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.110.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.110.0) — 2026-12-25
+
+#### Features
+
+- **crew-club:** redesign #earn calculator, wire /dashboard social claim & fix 7-locale P0 copy (#889) (19cf34f)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.110.0).
+
 ### [v1.109.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.109.0) — 2026-12-25
 
 #### Features
