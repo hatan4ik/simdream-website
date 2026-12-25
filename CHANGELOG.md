@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.112.1](https://github.com/hatan4ik/simdream-website/compare/v1.112.0...v1.112.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **crew-club:** add track card anchor IDs on /subscriptions and isolate 10:1 ratios in BidiText ([#902](https://github.com/hatan4ik/simdream-website/issues/902)) ([7e1e922](https://github.com/hatan4ik/simdream-website/commit/7e1e922860437d9a8f46ad36d768cd5e16f4d2b6))
+
 ## [1.112.0](https://github.com/hatan4ik/simdream-website/compare/v1.111.1...v1.112.0) (2026-12-25)
 
 
