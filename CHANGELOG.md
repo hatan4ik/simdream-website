@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.112.0](https://github.com/hatan4ik/simdream-website/compare/v1.111.1...v1.112.0) (2026-12-25)
+
+
+### Features
+
+* **ux:** surface Recreational flights & 80-Day World Tour across Navbar, Home Hero, /experiences, /subscriptions & /world-tour ([#898](https://github.com/hatan4ik/simdream-website/issues/898)) ([e39121b](https://github.com/hatan4ik/simdream-website/commit/e39121bd203d4062edd2ff039b1711f5de8c7113))
+
 ## [1.111.1](https://github.com/hatan4ik/simdream-website/compare/v1.111.0...v1.111.1) (2026-12-25)
 
 
