@@ -829,7 +829,7 @@ describe('route-level BreadcrumbList and Course/Service/Offer JSON-LD', () => {
     expect(giftCards[0]).toMatchObject({ lowPrice: '50', highPrice: '1000', priceCurrency: 'ILS' });
 
     const subsOffers = nodesOfType(buildPageGraphStructuredData('subscriptions', 'he'), 'Offer');
-    expect(subsOffers).toHaveLength(4);
+    expect(subsOffers).toHaveLength(6);
 
     const fofOffers = nodesOfType(buildPageGraphStructuredData('fearOfFlying', 'he'), 'Offer');
     expect(fofOffers.map((o) => o.price)).toEqual(['690', '350']);

@@ -90,14 +90,14 @@ describe('Wix service, add-on & Pricing Plans catalog mapping', () => {
     expect(wixAddonProductIdFor('addon-does-not-exist')).toBeNull();
   });
 
-  it('covers all 6 flight tracks and resolves static plan IDs lazily from runtime env', () => {
+  it('covers all 8 flight tracks and resolves static plan IDs lazily from runtime env', () => {
     const keys = Object.keys(WIX_PLAN_IDS);
-    expect(keys).toHaveLength(6);
+    expect(keys).toHaveLength(8);
     for (const pass of SUBSCRIPTION_PASSES) expect(keys).toContain(pass.id);
 
     expect(wixPlanIdFor('flight-foundations-5x60')).toBeNull();
     expect(subscriptionPassIdForWixPlan('non-existent-guid')).toBeNull();
-    expect(unmappedSubscriptionPassIds()).toHaveLength(6);
+    expect(unmappedSubscriptionPassIds()).toHaveLength(8);
 
     vi.stubEnv('WIX_PLAN_ID_FOUNDATIONS_5X60', 'runtime-plan-id-5x60');
     expect(wixPlanIdFor('flight-foundations-5x60')).toBe('runtime-plan-id-5x60');
@@ -272,8 +272,16 @@ describe('Wix Pricing Plans schema, resolution & redemption mapping', () => {
       { id: 'archived-pro', name: 'Airline Interview Prep 5x60 PRO', status: 'ARCHIVED', buyable: false },
       { id: 'consumer-5x60', name: 'Flight Foundations 5x60', status: 'ACTIVE', buyable: true },
       { id: 'pro-5x60', name: 'Airline Interview Prep 5x60 PRO', status: 'ACTIVE', buyable: true },
+      { id: 'std-10x60', name: 'ATPL Concepts Subscription · 10 × 60 min', status: 'ACTIVE', buyable: true, pricingVariants: [{ pricingStrategies: [{ flatRate: { amount: '4850' } }] }] },
+      { id: 'tour-10x60', name: 'Around the World in 80 Days · 10 × 60 min', status: 'ACTIVE', buyable: true, pricingVariants: [{ pricingStrategies: [{ flatRate: { amount: '4850' } }] }] },
+      { id: 'std-10x90', name: 'Airline Readiness Subscription · 10 × 90 min', status: 'ACTIVE', buyable: true, pricingVariants: [{ pricingStrategies: [{ flatRate: { amount: '5950' } }] }] },
+      { id: 'tour-10x90', name: 'Around the World in 80 Days · 10 × 90 min', status: 'ACTIVE', buyable: true, pricingVariants: [{ pricingStrategies: [{ flatRate: { amount: '5950' } }] }] },
     ];
     expect(matchLiveWixPlan({ priceIls: 4165, sessions: 5, sessionMinutes: 60, audience: 'pro' }, plans)?.id).toBe('pro-5x60');
+    expect(matchLiveWixPlan({ id: 'atpl-concepts-10x60', priceIls: 4850, sessions: 10, sessionMinutes: 60, audience: 'consumer' }, plans)?.id).toBe('std-10x60');
+    expect(matchLiveWixPlan({ id: 'world-tour-80-10x60', trackTheme: 'world_tour', priceIls: 4850, sessions: 10, sessionMinutes: 60, audience: 'consumer' }, plans)?.id).toBe('tour-10x60');
+    expect(matchLiveWixPlan({ id: 'airline-readiness-10x90', priceIls: 5950, sessions: 10, sessionMinutes: 90, audience: 'consumer' }, plans)?.id).toBe('std-10x90');
+    expect(matchLiveWixPlan({ id: 'world-tour-80-10x90', trackTheme: 'world_tour', priceIls: 5950, sessions: 10, sessionMinutes: 90, audience: 'consumer' }, plans)?.id).toBe('tour-10x90');
     expect(
       matchLiveWixPlan({ priceIls: 9999, sessions: 5, sessionMinutes: 60, audience: 'pro' }, [{ id: 'plan-pro-5x60', name: 'PRO Interview Track 5 × 60 min', status: 'ACTIVE', buyable: true }])?.id
     ).toBe('plan-pro-5x60');
@@ -325,6 +333,8 @@ describe('Wix Pricing Plans schema, resolution & redemption mapping', () => {
     ['57c42cf1-dbc6-4924-aa3d-a675aa3b7f05', undefined, 'pkg-captain-60'],
     ['d8580735-1450-4a92-a483-9c22b8453d27', undefined, 'pkg-ultimate-90'],
     ['b8046da1-4ee0-4859-a54d-a0d66ef92b70', undefined, 'pkg-ultimate-90'],
+    ['45308166-e8f2-4c59-9ef5-30c8bb82ecb2', undefined, 'pkg-captain-60'],
+    ['73cbdabf-553e-4fed-8ae0-0a323ea09eea', undefined, 'pkg-ultimate-90'],
     ['ab72ed1e-afee-4c33-982a-e0a09aa9c98a', undefined, 'pkg-pro-90'],
     ['db5603ee-daa2-40be-8e7f-a80ada04d55b', undefined, 'pkg-pro-60'],
     ['not-a-wix-plan', undefined, null],
@@ -442,9 +452,9 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
       envAllowApply: 'true', adminApiKey: 'IST.valid-recovery-key', plan: emptyPlan, ...overrides,
     });
 
-  it('codifies 10 services, 6 plans, 18 gift card presets and detects 100% alignment vs drift/empty DR states', () => {
+  it('codifies 10 services, 8 plans, 18 gift card presets and detects 100% alignment vs drift/empty DR states', () => {
     expect(WIX_BACKEND_BLUEPRINT.site.canonicalStagingSiteId).toBe(CANONICAL_STAGING_WIX_SITE_ID);
-    expect([WIX_BACKEND_BLUEPRINT.bookingsServices.length, WIX_BACKEND_BLUEPRINT.pricingPlans.length, WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants.length, WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants.length]).toEqual([10, 6, 7, 18]);
+    expect([WIX_BACKEND_BLUEPRINT.bookingsServices.length, WIX_BACKEND_BLUEPRINT.pricingPlans.length, WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants.length, WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants.length]).toEqual([10, 8, 7, 18]);
     expect(WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants).toContainEqual({ amountIls: 850, wixVariantId: WIX_GIFT_CARD_VARIANT_IDS[850], designId: null, wixMediaId: null });
     expect(WIX_BACKEND_BLUEPRINT.bookingsServices.find((s) => s.packageId === 'pkg-pro-60')).toMatchObject({ durationMinutes: 60, reservedMinutes: 75, turnaroundBufferMinutes: 15, priceIls: 950 });
     expect(WIX_BACKEND_BLUEPRINT.bookingsServices.find((s) => s.packageId === 'pkg-grand-120')).toMatchObject({ durationMinutes: 120, reservedMinutes: 150, turnaroundBufferMinutes: 30, priceIls: 1200 });
@@ -452,9 +462,9 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     const liveState = makeAlignedLiveState();
     const aligned = planWixBackendProvisioning(liveState);
     expect([aligned.alreadyFullyProvisioned, aligned.sharedCapacityResourceAligned]).toEqual([true, true]);
-    expect(aligned.summary).toEqual({ inSyncCount: 23, createCount: 0, updateCount: 0 });
+    expect(aligned.summary).toEqual({ inSyncCount: 25, createCount: 0, updateCount: 0 });
     expect(reconcileGiftCardProduct(liveState.giftCardProducts)).toEqual([]);
-    expect([emptyPlan.alreadyFullyProvisioned, emptyPlan.sharedCapacityResourceAligned, emptyPlan.summary]).toEqual([false, false, { inSyncCount: 0, createCount: 23, updateCount: 0 }]);
+    expect([emptyPlan.alreadyFullyProvisioned, emptyPlan.sharedCapacityResourceAligned, emptyPlan.summary]).toEqual([false, false, { inSyncCount: 0, createCount: 25, updateCount: 0 }]);
 
     const missingVariantState = makeAlignedLiveState();
     missingVariantState.giftCardProducts[0]!.presetVariants = missingVariantState.giftCardProducts[0]!.presetVariants.filter((v) => Number(v.price.amount) !== 500);
@@ -497,11 +507,11 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
 
     const liveState = makeAlignedLiveState();
     const missing = planWixBackendProvisioning({ ...liveState, promoTraceability: { ledgerCollectionExists: false, existingContactFieldDisplayNames: ['Referred By'] } });
-    expect([missing.alreadyFullyProvisioned, missing.promoTraceabilityItems.length, missing.summary]).toEqual([false, 6, { inSyncCount: 24, createCount: 5, updateCount: 0 }]);
+    expect([missing.alreadyFullyProvisioned, missing.promoTraceabilityItems.length, missing.summary]).toEqual([false, 6, { inSyncCount: 26, createCount: 5, updateCount: 0 }]);
     expect(gate({ plan: missing })).toMatchObject({ allowedToMutate: true, blockerCode: null });
 
     const full = planWixBackendProvisioning({ ...liveState, promoTraceability: { ledgerCollectionExists: true, existingContactFieldDisplayNames: ['Referred By', 'Wingman Code Issued', 'Wingman Status', 'Last Promo / Voucher Used', 'Last Gift Card Used'] } });
-    expect([full.alreadyFullyProvisioned, full.summary]).toEqual([true, { inSyncCount: 29, createCount: 0, updateCount: 0 }]);
+    expect([full.alreadyFullyProvisioned, full.summary]).toEqual([true, { inSyncCount: 31, createCount: 0, updateCount: 0 }]);
 
     const aligned = planWixBackendProvisioning(liveState);
     expect(gate({ promoSchemaOnly: true, plan: aligned })).toMatchObject({ allowedToMutate: true, blockerCode: null });

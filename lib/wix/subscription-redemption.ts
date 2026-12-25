@@ -10,6 +10,8 @@ const BOOKING_PACKAGE_BY_PASS: Readonly<Record<SubscriptionPassId, WixSubscripti
   'advanced-captain-5x90': 'pkg-ultimate-90',
   'atpl-concepts-10x60': 'pkg-captain-60',
   'airline-readiness-10x90': 'pkg-ultimate-90',
+  'world-tour-80-10x60': 'pkg-captain-60',
+  'world-tour-80-10x90': 'pkg-ultimate-90',
   'pro-interview-3x90': 'pkg-pro-90',
   'pro-interview-5x60': 'pkg-pro-60',
 };

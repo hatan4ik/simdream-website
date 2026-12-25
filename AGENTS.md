@@ -60,7 +60,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 | Domain Fact | Authoritative File |
 | :--- | :--- |
 | Flight packages, prices, durations, add-ons (22: 21 consumer + 1 FoF CBT), jumpseats | [`lib/catalog/flight-catalog.ts`](lib/catalog/flight-catalog.ts), [`lib/catalog/flight-addons-expansion.ts`](lib/catalog/flight-addons-expansion.ts) |
-| Flight tracks (4 consumer + 2 PRO subscriptions) | [`lib/data/subscription-passes.ts`](lib/data/subscription-passes.ts) |
+| Flight tracks (6 consumer incl. 2 World Tour + 2 PRO) & 80-Day Tour | [`subscription-passes.ts`](lib/data/subscription-passes.ts), [`world-tour-80-meta.ts`](lib/data/world-tour-80-meta.ts) |
 | World Trio routes & scenario adventures (39 trios: 18 bookable + 21 on-request [8×60m + 13×90m], 10 adventures) | [`lib/data/experience-routes.ts`](lib/data/experience-routes.ts), [`lib/data/experience-routes-meta.ts`](lib/data/experience-routes-meta.ts) |
 | Facility address, hours, phone, WhatsApp, socials | [`lib/config/facility-info.ts`](lib/config/facility-info.ts) |
 | Brand colour scales, themes, Cockpit tones, CSS rules | [`app/globals.css`](app/globals.css), [`lib/theme/ui-theme-context.tsx`](lib/theme/ui-theme-context.tsx) |
@@ -76,7 +76,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 | Wix Headless integration, pricing SPI & cutover | [`docs/wix/architecture.md`](docs/wix/architecture.md), [`docs/wix/cutover-runbook.md`](docs/wix/cutover-runbook.md) |
 | Wix CLI Custom App (pricing, validations, order webhooks) | [`wix-apps/sim-dream-birthday-pricing/`](wix-apps/sim-dream-birthday-pricing/) |
 | CI/CD, reviews, blog languages, booking QA, bundle ops | [`docs/ops/ci-cd.md`](docs/ops/ci-cd.md), [`docs/ops/google-reviews.md`](docs/ops/google-reviews.md), [`docs/ops/blog-language.md`](docs/ops/blog-language.md), [`docs/ops/booking-qa.md`](docs/ops/booking-qa.md), [`docs/ops/client-bundle.md`](docs/ops/client-bundle.md) |
-| Copy, art direction & wave-audit skills | [`.agents/skills/simdream-copy-i18n/SKILL.md`](.agents/skills/simdream-copy-i18n/SKILL.md), [`.agents/skills/simdream-marketing-art-direction/SKILL.md`](.agents/skills/simdream-marketing-art-direction/SKILL.md), [`.agents/skills/simdream-wave-audit/SKILL.md`](.agents/skills/simdream-wave-audit/SKILL.md) |
+| Copy, Chief Pilot, art & audit skills | [`simdream-copy-i18n`](.agents/skills/simdream-copy-i18n/SKILL.md), [`simdream-chief-pilot`](.agents/skills/simdream-chief-pilot/SKILL.md), [`simdream-marketing-art-direction`](.agents/skills/simdream-marketing-art-direction/SKILL.md), [`simdream-wave-audit`](.agents/skills/simdream-wave-audit/SKILL.md) |
 
 ---
 

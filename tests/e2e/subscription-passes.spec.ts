@@ -9,14 +9,14 @@ import { LANGUAGES, preferLanguage } from '../support/e2e';
 import { expect, test } from './fixtures';
 
 test.describe('flight subscriptions', () => {
-  test('renders the four consumer tracks only and carries the selected track safely to Dispatch', async ({ page }) => {
+  test('renders the consumer tracks + 80-Day World Tour showcase and carries the selected track safely to Dispatch', async ({ page }) => {
     await preferLanguage(page, 'en');
     await page.goto('/experiences?category=subscriptions');
 
     await expect(page.getByRole('heading', { level: 2, name: SUBSCRIPTION_SECTION_COPY.en.title })).toBeVisible();
-    await expect(page.locator('[data-subscription-pass]')).toHaveCount(4);
+    await expect(page.locator('[data-subscription-pass]')).toHaveCount(6);
 
-    for (const pass of CONSUMER_SUBSCRIPTION_PASSES) {
+    for (const pass of CONSUMER_SUBSCRIPTION_PASSES.filter((p) => p.trackTheme !== 'world_tour')) {
       const card = page.locator(`[data-subscription-pass="${pass.id}"]`);
       await expect(card.getByRole('heading', { level: 3, name: pass.copy.en.title })).toBeVisible();
       await expect(card).toContainText(`${pass.sessions} × ${pass.sessionMinutes}`);
@@ -26,6 +26,14 @@ test.describe('flight subscriptions', () => {
         `/contact?subject=subscription&plan=${pass.id}`
       );
     }
+
+    // Verify Around the World in 80 Days Hemisphere switcher & Fundraising CTA
+    const tourSection = page.locator('[data-world-tour-80]');
+    await expect(tourSection).toBeVisible();
+    await expect(tourSection.locator('[data-world-tour-legs="northern"]')).toBeVisible();
+    await tourSection.locator('[data-world-tour-hemisphere="southern"]').click();
+    await expect(tourSection.locator('[data-world-tour-legs="southern"]')).toBeVisible();
+    await expect(tourSection.locator('[data-world-tour-fundraising]')).toBeVisible();
 
     await page.locator('[data-subscription-pass="airline-readiness-10x90"]').getByRole('link', {
       name: SUBSCRIPTION_SECTION_COPY.en.consultDispatch,
@@ -117,7 +125,7 @@ test.describe('dedicated flight subscription portal', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.getByRole('heading', { level: 1, name: copy.heroTitle })).toBeVisible();
       await expect(page.getByText(copy.faqEyebrow, { exact: true })).toBeVisible();
-      await expect(page.locator('[data-subscription-pass]')).toHaveCount(4);
+      await expect(page.locator('[data-subscription-pass]')).toHaveCount(6);
     }
   });
 });

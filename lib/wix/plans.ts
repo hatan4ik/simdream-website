@@ -89,13 +89,23 @@ export async function listWixPlans(): Promise<WixPlan[]> {
   }
 }
 
+function isProWixPlanName(cleanName: string): boolean {
+  return cleanName.includes('pro') || cleanName.includes('interview');
+}
+
+function isWorldTourWixPlanName(cleanName: string): boolean {
+  return cleanName.includes('80days') || cleanName.includes('aroundtheworld') || cleanName.includes('worldtour');
+}
+
 /**
  * Pure matcher selecting an active, buyable Wix Pricing Plan for a SimDream pass:
- * 1. Exact numeric price match (handles "2750" and "2750.00")
- * 2. Lane-aware session×minutes match (never crosses consumer 5×60 with PRO 5×60)
+ * 1. Exact expectedPlanId match
+ * 2. Lane-aware exact numeric price match (handles "2750" and "2750.00"; separates PRO, World Tour, and standard consumer tracks)
+ * 3. Lane-aware session×minutes match (never crosses consumer 5×60 with PRO 5×60 or standard 10×60 with World Tour 10×60)
  */
 export function matchLiveWixPlan(
-  pass: Pick<SubscriptionPassMeta, 'priceIls' | 'sessions' | 'sessionMinutes' | 'audience'>,
+  pass: Pick<SubscriptionPassMeta, 'priceIls' | 'sessions' | 'sessionMinutes' | 'audience'> &
+    Partial<Pick<SubscriptionPassMeta, 'id' | 'trackTheme'>>,
   plans: readonly WixPlan[],
   expectedPlanId?: string | null
 ): WixPlan | undefined {
@@ -109,7 +119,15 @@ export function matchLiveWixPlan(
     if (byId) return byId;
   }
 
+  const isProPass = pass.audience === 'pro';
+  const isWorldTourPass = pass.trackTheme === 'world_tour' || pass.id?.startsWith('world-tour-') === true;
+  const sameLane = (plan: WixPlan) => {
+    const cleanName = plan.name.toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
+    return isProWixPlanName(cleanName) === isProPass && isWorldTourWixPlanName(cleanName) === isWorldTourPass;
+  };
+
   const priceMatch = activePlans.find((plan) => {
+    if (!sameLane(plan)) return false;
     const rawAmount = plan.pricingVariants?.[0]?.pricingStrategies?.[0]?.flatRate?.amount;
     if (!rawAmount) return false;
     const parsedAmount = Number(rawAmount);
@@ -118,11 +136,10 @@ export function matchLiveWixPlan(
   if (priceMatch) return priceMatch;
 
   const keyPattern = `${pass.sessions}x${pass.sessionMinutes}`;
-  const isProPass = pass.audience === 'pro';
   return activePlans.find((plan) => {
+    if (!sameLane(plan)) return false;
     const cleanName = plan.name.toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
-    const isProPlan = cleanName.includes('pro') || cleanName.includes('interview');
-    return cleanName.includes(keyPattern) && isProPlan === isProPass;
+    return cleanName.includes(keyPattern);
   });
 }
 

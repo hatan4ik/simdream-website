@@ -88,6 +88,8 @@ function matchLivePlan(
   const pass = SUBSCRIPTION_PASSES.find((entry) => entry.id === spec.passId);
   return matchLiveWixPlan(
     {
+      id: spec.passId,
+      trackTheme: pass?.trackTheme,
       priceIls: spec.priceIls,
       sessions: spec.sessions,
       sessionMinutes: spec.sessionMinutes,

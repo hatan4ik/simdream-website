@@ -19,6 +19,7 @@ import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
 import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
+import type { WorldTour80NamespaceCopy } from '@/lib/data/world-tour-80-meta';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
 import type { RelatedGuideCard } from '@/lib/seo/related-guides';
@@ -35,6 +36,7 @@ interface ExperiencesViewProps {
   initialExperiencesCopy?: ExperiencesNamespaceCopy;
   initialSubscriptionPassesCopy?: SubscriptionPassesNamespaceCopy;
   initialConsentCopy?: ConsentCopy;
+  initialWorldTourCopy?: WorldTour80NamespaceCopy;
   initialPageFaqs?: PageFaqsNamespaceCopy;
   relatedGuides?: readonly RelatedGuideCard[];
 }
@@ -44,6 +46,7 @@ export function ExperiencesView({
   initialExperiencesCopy,
   initialSubscriptionPassesCopy,
   initialConsentCopy,
+  initialWorldTourCopy,
   initialPageFaqs,
   relatedGuides,
 }: ExperiencesViewProps = {}) {
@@ -261,6 +264,7 @@ export function ExperiencesView({
           initialLanguage={initialLanguage}
           initialPassesCopy={initialSubscriptionPassesCopy}
           initialConsentCopy={initialConsentCopy}
+          initialWorldTourCopy={initialWorldTourCopy}
           isRTL={isRTL}
           minutesTimeLabel={t.experiences.minutesTime}
           localizedAddons={localizedAddons}

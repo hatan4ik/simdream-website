@@ -52,6 +52,8 @@ const WIX_PLAN_ENV_BY_PASS: Readonly<Record<SubscriptionPassId, { server: string
   'advanced-captain-5x90': { server: 'WIX_PLAN_ID_ADVANCED_5X90', public: 'NEXT_PUBLIC_WIX_PLAN_ID_ADVANCED_5X90' },
   'atpl-concepts-10x60': { server: 'WIX_PLAN_ID_ATPL_10X60', public: 'NEXT_PUBLIC_WIX_PLAN_ID_ATPL_10X60' },
   'airline-readiness-10x90': { server: 'WIX_PLAN_ID_AIRLINE_10X90', public: 'NEXT_PUBLIC_WIX_PLAN_ID_AIRLINE_10X90' },
+  'world-tour-80-10x60': { server: 'WIX_PLAN_ID_WORLD_TOUR_10X60', public: 'NEXT_PUBLIC_WIX_PLAN_ID_WORLD_TOUR_10X60' },
+  'world-tour-80-10x90': { server: 'WIX_PLAN_ID_WORLD_TOUR_10X90', public: 'NEXT_PUBLIC_WIX_PLAN_ID_WORLD_TOUR_10X90' },
   'pro-interview-3x90': { server: 'WIX_PLAN_ID_PRO_3X90', public: 'NEXT_PUBLIC_WIX_PLAN_ID_PRO_3X90' },
   'pro-interview-5x60': { server: 'WIX_PLAN_ID_PRO_5X60', public: 'NEXT_PUBLIC_WIX_PLAN_ID_PRO_5X60' },
 };
@@ -67,6 +69,8 @@ function readPublicPlanIdEnv(passId: SubscriptionPassId): string | null {
       case 'advanced-captain-5x90': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_ADVANCED_5X90;
       case 'atpl-concepts-10x60': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_ATPL_10X60;
       case 'airline-readiness-10x90': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_AIRLINE_10X90;
+      case 'world-tour-80-10x60': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_WORLD_TOUR_10X60;
+      case 'world-tour-80-10x90': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_WORLD_TOUR_10X90;
       case 'pro-interview-3x90': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_PRO_3X90;
       case 'pro-interview-5x60': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_PRO_5X60;
     }
@@ -88,6 +92,8 @@ export const WIX_PLAN_IDS: Readonly<Record<SubscriptionPassId, string | null>> =
   'advanced-captain-5x90': readPlanIdEnv('advanced-captain-5x90'),
   'atpl-concepts-10x60': readPlanIdEnv('atpl-concepts-10x60'),
   'airline-readiness-10x90': readPlanIdEnv('airline-readiness-10x90'),
+  'world-tour-80-10x60': readPlanIdEnv('world-tour-80-10x60'),
+  'world-tour-80-10x90': readPlanIdEnv('world-tour-80-10x90'),
   'pro-interview-3x90': readPlanIdEnv('pro-interview-3x90'),
   'pro-interview-5x60': readPlanIdEnv('pro-interview-5x60'),
 };
@@ -109,6 +115,8 @@ const STAGING_PASS_ID_BY_WIX_PLAN_ID: Readonly<Record<string, SubscriptionPassId
   'd8580735-1450-4a92-a483-9c22b8453d27': 'advanced-captain-5x90',
   '57c42cf1-dbc6-4924-aa3d-a675aa3b7f05': 'atpl-concepts-10x60',
   'b8046da1-4ee0-4859-a54d-a0d66ef92b70': 'airline-readiness-10x90',
+  '45308166-e8f2-4c59-9ef5-30c8bb82ecb2': 'world-tour-80-10x60', // gitleaks:allow public Wix Pricing Plan UUID
+  '73cbdabf-553e-4fed-8ae0-0a323ea09eea': 'world-tour-80-10x90', // gitleaks:allow public Wix Pricing Plan UUID
   'ab72ed1e-afee-4c33-982a-e0a09aa9c98a': 'pro-interview-3x90',
   'db5603ee-daa2-40be-8e7f-a80ada04d55b': 'pro-interview-5x60',
 };

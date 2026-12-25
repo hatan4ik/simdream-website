@@ -12,15 +12,17 @@ const TrackCheckoutModal = dynamic(
   { ssr: false }
 );
 import { Badge } from '@/components/ui/Badge';
+import { WorldTour80Section } from '@/components/world-tour';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
 import type { FlightAddon } from '@/types';
 import {
-  CONSUMER_SUBSCRIPTION_PASSES_META,
+  STANDARD_CONSUMER_SUBSCRIPTION_PASSES_META,
   getSubscriptionPassMetaFinancials,
   type SubscriptionPassMeta,
   type SubscriptionPassesNamespaceCopy,
 } from '@/lib/data/subscription-passes-meta';
+import type { WorldTour80NamespaceCopy } from '@/lib/data/world-tour-80-meta';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 
 interface ExperiencesSubscriptionsSectionProps {
@@ -28,6 +30,7 @@ interface ExperiencesSubscriptionsSectionProps {
   initialLanguage?: Language;
   initialPassesCopy?: SubscriptionPassesNamespaceCopy;
   initialConsentCopy?: ConsentCopy;
+  initialWorldTourCopy?: WorldTour80NamespaceCopy;
   isRTL: boolean;
   minutesTimeLabel: string;
   localizedAddons: readonly FlightAddon[];
@@ -42,6 +45,7 @@ export function ExperiencesSubscriptionsSection({
   initialLanguage,
   initialPassesCopy,
   initialConsentCopy,
+  initialWorldTourCopy,
   isRTL,
   minutesTimeLabel,
   localizedAddons,
@@ -65,7 +69,7 @@ export function ExperiencesSubscriptionsSection({
         ? `${minutesTimeLabel} · ${subscriptionCopy.totalFlightTimeLabel}`
         : subscriptionCopy.totalFlightTimeLabel,
   };
-  const subscriptionPasses = CONSUMER_SUBSCRIPTION_PASSES_META.map((sourcePass) => ({
+  const subscriptionPasses = STANDARD_CONSUMER_SUBSCRIPTION_PASSES_META.map((sourcePass) => ({
     sourcePass,
     resolved: {
       ...sourcePass,
@@ -111,6 +115,20 @@ export function ExperiencesSubscriptionsSection({
           />
         ))}
       </div>
+
+      <WorldTour80Section
+        language={language}
+        initialLanguage={initialLanguage}
+        initialCopy={initialWorldTourCopy}
+        initialPassesCopy={initialPassesCopy}
+        isRTL={isRTL}
+        localHref={localHref}
+        pendingPassId={pendingPassId}
+        onSelectTrack={(pass, title) => {
+          consent.setRules(false);
+          setCheckoutTarget({ pass, title });
+        }}
+      />
 
       {checkoutTarget && (
         <TrackCheckoutModal

@@ -15,6 +15,7 @@ const TrackCheckoutModal = dynamic(
   { ssr: false }
 );
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
+import { WorldTour80Section } from '@/components/world-tour';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
@@ -22,10 +23,11 @@ import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscripti
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
 import {
-  CONSUMER_SUBSCRIPTION_PASSES_META,
+  STANDARD_CONSUMER_SUBSCRIPTION_PASSES_META,
   getSubscriptionPassMetaFinancials,
   type SubscriptionPassesNamespaceCopy,
 } from '@/lib/data/subscription-passes-meta';
+import type { WorldTour80NamespaceCopy } from '@/lib/data/world-tour-80-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
@@ -38,6 +40,7 @@ interface SubscriptionsViewProps {
   initialCopy?: SubscriptionPageCopy;
   initialPassesCopy?: SubscriptionPassesNamespaceCopy;
   initialConsentCopy?: ConsentCopy;
+  initialWorldTourCopy?: WorldTour80NamespaceCopy;
 }
 
 export function SubscriptionsView({
@@ -45,6 +48,7 @@ export function SubscriptionsView({
   initialCopy,
   initialPassesCopy,
   initialConsentCopy,
+  initialWorldTourCopy,
 }: SubscriptionsViewProps = {}) {
   const { language, isRTL, localizedAddons } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -56,7 +60,7 @@ export function SubscriptionsView({
   const passesNamespaceCopy = useNamespaceCopy('subscription-passes', initialLanguage, initialPassesCopy);
   const sectionCopy = passesNamespaceCopy.section;
 
-  const passes = CONSUMER_SUBSCRIPTION_PASSES_META.map((sourcePass) => ({
+  const passes = STANDARD_CONSUMER_SUBSCRIPTION_PASSES_META.map((sourcePass) => ({
     sourcePass,
     resolved: {
       ...sourcePass,
@@ -179,6 +183,21 @@ export function SubscriptionsView({
       </section>
 
       <SubscriptionRoadmapAndComparison pageCopy={pageCopy} />
+
+      {/* 5b. AROUND THE WORLD IN 80 DAYS (NORTHERN & SOUTHERN HEMISPHERES + CHARITY RELAY) */}
+      <WorldTour80Section
+        language={language}
+        initialLanguage={initialLanguage}
+        initialCopy={initialWorldTourCopy}
+        initialPassesCopy={initialPassesCopy}
+        isRTL={isRTL}
+        localHref={localHref}
+        pendingPassId={pendingPassId}
+        onSelectTrack={(pass, title) => {
+          consent.setRules(false);
+          setCheckoutTarget({ pass, title });
+        }}
+      />
 
       {/* 6. GOOGLE-STYLE EXPANDABLE FAQ ACCORDION */}
       <FaqAccordion
