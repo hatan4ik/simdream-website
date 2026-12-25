@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.114.0](https://github.com/hatan4ik/simdream-website/compare/v1.113.2...v1.114.0) (2026-12-25)
+
+
+### Features
+
+* **legal,checkout:** add separate optional Ch.15 media release consent & cutover hygiene ([#913](https://github.com/hatan4ik/simdream-website/issues/913)) ([8e0d318](https://github.com/hatan4ik/simdream-website/commit/8e0d318bf2abdedac071e261f058a2cf5c78bd8e))
+
 ## [1.113.2](https://github.com/hatan4ik/simdream-website/compare/v1.113.1...v1.113.2) (2026-12-25)
 
 
