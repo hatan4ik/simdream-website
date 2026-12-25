@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.113.1](https://github.com/hatan4ik/simdream-website/compare/v1.113.0...v1.113.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui,a11y,e2e:** Round 5 navbar allowlist, RTL/a11y polish & E2E consolidation ([#910](https://github.com/hatan4ik/simdream-website/issues/910)) ([e8f1c24](https://github.com/hatan4ik/simdream-website/commit/e8f1c24b58f3ceaa3c1ed9b6ed45084430eb1a12))
+
 ## [1.113.0](https://github.com/hatan4ik/simdream-website/compare/v1.112.2...v1.113.0) (2026-12-25)
 
 
