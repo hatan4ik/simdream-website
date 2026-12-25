@@ -29,6 +29,7 @@ import {
   mkLoyaltyClaim,
   signOrderWebhook,
 } from './_support/loyalty-fixtures';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { createWixMockRouter, jsonResponse, makeExtendedBooking, stubManagedWixEnv } from './_support/wix-mock-harness';
 
 const ORIGIN = 'https://simdream.co.il';
@@ -195,7 +196,7 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
 
     stubManagedWixEnv();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new TypeError('network down')));
+    stubFetchSequence([new TypeError('network down')]);
     expect((await vouchersVerifyPost(req())).status).toBe(503);
 
     for (const [thrown, loggedName] of [[new TypeError('malformed'), 'TypeError'], ['non-error', 'unknown']] as const) {
@@ -208,11 +209,9 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
     }
 
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'test-client-id');
-    const clientFetch = vi.fn(async (input: RequestInfo | URL) => {
-      expect(String(input)).toBe('/api/wix/vouchers/verify');
-      return jsonResponse({ kind: 'wix-coupon', code: '100-OFF', percentageOff: 100, isActive: true });
-    });
-    vi.stubGlobal('fetch', clientFetch);
+    const clientFetch = stubFetchRoutes([
+      ['/api/wix/vouchers/verify', () => jsonResponse({ kind: 'wix-coupon', code: '100-OFF', percentageOff: 100, isActive: true })],
+    ]).spy;
     await expect(verifyVoucherOrWixCode('100-off')).resolves.toEqual({ kind: 'wix-coupon', code: '100-OFF', percentageOff: 100, isActive: true });
     expect(clientFetch).toHaveBeenCalledTimes(1);
 
@@ -222,14 +221,11 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
     expect(clientFetch).not.toHaveBeenCalled();
 
     // Non-OK server error, invalid JSON, and OK response missing code all throw cleanly
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(jsonResponse({ error: 'Code expired.' }, 404))
-        .mockResolvedValueOnce(new Response('not-json', { status: 500 }))
-        .mockResolvedValueOnce(jsonResponse({ kind: 'wix-coupon' }, 200))
-    );
+    stubFetchSequence([
+      jsonResponse({ error: 'Code expired.' }, 404),
+      new Response('not-json', { status: 500 }),
+      jsonResponse({ kind: 'wix-coupon' }, 200),
+    ]);
     await expect(verifyVoucherOrWixCode('EXPIRED1')).rejects.toThrow('Code expired.');
     await expect(verifyVoucherOrWixCode('BROKEN1', 'Fallback err')).rejects.toThrow('Fallback err');
     await expect(verifyVoucherOrWixCode('NOCODE1', 'Missing code fallback')).rejects.toThrow('Missing code fallback');
@@ -326,26 +322,27 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     }
   });
 
-  it('rejects unsigned, expired, wrong-aud/iss, and forged JWTs (401), >64KiB (413), and disabled config (503)', async () => {
-    const { spkiPublicKey, nowSec, signRequest } = await setupSignedEnv();
+  it.each([
+    ['unsigned JSON', async () => JSON.stringify({ validationInfo: { lineItems: [], appliedDiscounts: [] } }), 401],
+    ['expired JWT', async (s: Awaited<ReturnType<typeof setupSignedEnv>>) => s.signRequest({ validationInfo: { lineItems: [], appliedDiscounts: [] } }, { iat: s.nowSec - 120, exp: s.nowSec - 60 }), 401],
+    ['wrong aud', async (s: Awaited<ReturnType<typeof setupSignedEnv>>) => s.signRequest({ validationInfo: { lineItems: [], appliedDiscounts: [] } }, { aud: '00000000-0000-4000-8000-000000000000' }), 401],
+    ['wrong iss', async (s: Awaited<ReturnType<typeof setupSignedEnv>>) => s.signRequest({ validationInfo: { lineItems: [], appliedDiscounts: [] } }, { iss: 'evil.example' }), 401],
+    ['>64KiB payload', async () => 'x'.repeat(64 * 1024 + 1), 413],
+  ] as const)('rejects %s with HTTP %i', async (_label, buildBody, expectedStatus) => {
+    const env = await setupSignedEnv();
+    expect((await ecomValidationsPost(postValidation(await buildBody(env)))).status).toBe(expectedStatus);
+  });
+
+  it('rejects forged JWT (401), disabled config (503), and unexpected evaluation throws (503)', async () => {
+    const { spkiPublicKey, nowSec } = await setupSignedEnv();
     const payload = { validationInfo: { lineItems: [], appliedDiscounts: [] } };
     const { privateKey: forgedKey } = await generateKeyPair('RS256');
     const forged = await signOrderWebhook({ request: payload }, forgedKey, { aud: PROVIDER_APP_ID, iat: nowSec - 10, exp: nowSec + 60, nowSec });
-
-    for (const body of [
-      JSON.stringify(payload),
-      await signRequest(payload, { iat: nowSec - 120, exp: nowSec - 60 }),
-      await signRequest(payload, { aud: '00000000-0000-4000-8000-000000000000' }),
-      await signRequest(payload, { iss: 'evil.example' }),
-      forged,
-    ]) {
-      expect((await ecomValidationsPost(postValidation(body))).status).toBe(401);
-    }
+    expect((await ecomValidationsPost(postValidation(forged))).status).toBe(401);
 
     await expect(
       verifiedWixEcomValidationRequest(forged, { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET, providerAppId: PROVIDER_APP_ID, providerPublicKey: spkiPublicKey })
     ).resolves.toBeNull();
-    expect((await ecomValidationsPost(postValidation('x'.repeat(64 * 1024 + 1)))).status).toBe(413);
 
     vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED', 'false');
     const disabled = await ecomValidationsPost(postValidation('eyJhbGciOiJSUzI1NiJ9.eyJ0ZXN0IjoxfQ.sig'));
@@ -355,6 +352,7 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     // Unexpected runtime throws during evaluation fail closed with HTTP 503 + private, no-store and log only error.name / 'unknown'
     vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED', 'true');
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { signRequest } = await setupSignedEnv();
     const validationMod = await import('@/lib/wix/birthday-coupon-validation');
     vi.spyOn(validationMod, 'evaluateBirthdayCouponViolationsWithBookings')
       .mockRejectedValueOnce(new TypeError('sensitive-secret-detail'))
@@ -483,7 +481,7 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
       )
     ).toEqual(EXPECTED_VIOLATION);
 
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('bookings reader down')));
+    stubFetchSequence([new Error('bookings reader down')]);
     resetManagedWixAppAuthForTests();
     expect(
       await evaluateBirthdayCouponViolationsWithBookings(

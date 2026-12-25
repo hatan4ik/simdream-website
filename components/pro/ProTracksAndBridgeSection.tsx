@@ -158,8 +158,8 @@ export function ProTracksAndBridgeSection({
                 </div>
                 <div className="text-xs text-slate-400">
                   <span dir="ltr">{track.sessions}</span>{' '}
-                  {language === 'ru' && track.sessions >= 2 && track.sessions <= 4
-                    ? 'сессии PRO'
+                  {track.sessions >= 2 && track.sessions <= 4 && copy.proTracksSessionsFewLabel
+                    ? copy.proTracksSessionsFewLabel
                     : copy.proTracksSessionsLabel}{' '}
                   • {copy.proTracksFlexibility}
                 </div>

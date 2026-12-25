@@ -59,6 +59,8 @@ export interface ProCopy {
   proTracksTitle: string;
   proTracksDesc: string;
   proTracksSessionsLabel: string;
+  /** Optional Slavic paucal plural (2–4 sessions) so UI components carry zero hardcoded locale strings. */
+  proTracksSessionsFewLabel?: string;
   proTracksStandardValueLabel: string;
   proTracksSavingsLabel: string;
   proTracksPerSessionLabel: string;
@@ -390,6 +392,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDesc:
       'Одна тренировка показывает, где вы находитесь сейчас. Три или пять сессий PRO — с разовой оплатой и свободным выбором дат — позволяют вместе с действующим командиром закрыть слабые места до того, как их заметит экзаменатор. Тот же рабочий формат без отвлечений, но дешевле за каждую сессию.',
     proTracksSessionsLabel: 'сессий PRO',
+    proTracksSessionsFewLabel: 'сессии PRO',
     proTracksStandardValueLabel: 'по базовой ставке 60 PRO',
     proTracksSavingsLabel: 'ваша экономия',
     proTracksPerSessionLabel: 'сессия',

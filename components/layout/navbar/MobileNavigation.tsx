@@ -84,7 +84,7 @@ export function MobileNavigation({ links, aboutLinks, pathname, menu }: MobileNa
               href={localHref(link.href)}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => menu.close()}
-              className={`flex items-center min-h-12 px-3 py-3 rounded-xl text-base font-medium ${
+              className={`flex items-center min-h-12 px-3 py-3 rounded-xl text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 isActive ? 'text-sky-400 bg-sky-500/10' : 'text-slate-300 hover:bg-slate-900'
               }`}
             >
