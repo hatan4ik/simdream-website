@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.113.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.113.2) — 2026-12-25
+
+#### Bug Fixes
+
+- **security,cli,tests:** tighten media referer guards, gift card rollback, CLI parity, and migrate fetch stubs (#911) (25a2214)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.113.2).
+
 ### [v1.113.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.113.1) — 2026-12-25
 
 #### Bug Fixes
