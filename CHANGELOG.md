@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.113.0](https://github.com/hatan4ik/simdream-website/compare/v1.112.2...v1.113.0) (2026-12-25)
+
+
+### Features
+
+* **legal,security:** IP Ch.14 terms, XMP asset metadata, security.txt & split AI robots.txt ([#907](https://github.com/hatan4ik/simdream-website/issues/907)) ([d67000a](https://github.com/hatan4ik/simdream-website/commit/d67000a324c521ea4dec7a58ea76ae7f59e871a0))
+
 ## [1.112.2](https://github.com/hatan4ik/simdream-website/compare/v1.112.1...v1.112.2) (2026-12-25)
 
 
