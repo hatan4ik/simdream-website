@@ -12,7 +12,6 @@ import {
   adjustWixLoyaltyPoints,
   formatTaggedLoyaltyDescription,
   getOrCreateWixLoyaltyAccountByContactId,
-  getWixLoyaltyAccountByContactId,
   WixLoyaltyUpstreamError,
 } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
@@ -64,10 +63,7 @@ export async function POST(request: Request) {
 
       const { channel } = data;
       try {
-        let account = await getWixLoyaltyAccountByContactId(contactId, { maxPages: 4 });
-        if (!account) {
-          account = await getOrCreateWixLoyaltyAccountByContactId(contactId);
-        }
+        const account = await getOrCreateWixLoyaltyAccountByContactId(contactId, { maxPages: 4, strict: true });
 
         const existingClaimed = extractClaimedSocialChannels(account.transactions);
         if (existingClaimed.includes(channel)) {

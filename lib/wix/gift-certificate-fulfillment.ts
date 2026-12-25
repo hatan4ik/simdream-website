@@ -156,6 +156,7 @@ export async function fulfillGiftCertificateOrderPaid(
     const existingExpiresAt = parseLedgerNoteTag(existingNotes, 'expiresAt') ?? '';
     let emailDelivered = false;
     if (existingStatus === 'ISSUED' && existingCode && shouldRetryExistingBoardingPassEmail(existingNotes, nowMs)) {
+      // shortcut: Wix Data V2 lacks CAS, so concurrent retries before emailSent:1 is persisted are best-effort.
       const emailResult = await dispatchBoardingPass(existingCode, packageId, pkg, existingExpiresAt);
       emailDelivered = isDirectToRecipient ? emailResult.recipientDelivered : emailResult.senderDelivered;
       if (emailDelivered) {

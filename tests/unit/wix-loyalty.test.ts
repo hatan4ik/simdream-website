@@ -862,7 +862,8 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
       contactById: (c) => { const id = c.pathname.split('/').pop() ?? ''; const m = /^ref-self-(\d+)$/.exec(id); return { contact: { primaryInfo: { email: m ? `same-${m[1]}@pilots.test` : `${id}@pilots.test` } } }; },
     });
     expect(await settleEligibleWingmanReferrals({ now: P2_NOW })).toMatchObject({ inspectedCount: 12, issuedCount: 2, skippedCount: 10, hasMore: false });
-    expect(starveWix.callsFor('/contacts/v4/contacts/ref-capped')).toHaveLength(0);
+    // Memoized once per referrer so disabled gift cards can be evicted before trusting ledger cap rows.
+    expect(starveWix.callsFor('/contacts/v4/contacts/ref-capped')).toHaveLength(1);
 
     const batchWix = createWixMockRouter({ couponsQuery: { coupons: [...Array.from({ length: 52 }, (_, i) => ({ id: `cpn-u-${i + 1}`, numberOfUsages: 1 })), ...Array.from({ length: 10 }, (_, i) => ({ id: `cpn-i-${i + 1}`, numberOfUsages: 0 }))], totalResults: 62 }, ordersSearch: { orders: [{ id: 'ord-shared-dup', paymentStatus: 'PAID' }], metadata: { hasNext: false } } });
     expect(await searchUsedWingmanPaidOrders(mkReferralErr, { strict: true, sinceIso: '2026-06-01T00:00:00.000Z' })).toHaveLength(1);
@@ -1013,7 +1014,7 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
   const priceBooking = (serviceId: string, startDate: string, token: string, contactDetails: WixPricingContactDetails | null = PILOT_CONTACT, extra: Partial<Parameters<typeof calculateWixBookingPrice>[1]> = {}) =>
     calculateWixBookingPrice({ bookedEntity: { slot: { serviceId, startDate, timezone: 'Asia/Jerusalem' } }, additionalFields: [{ id: CLAIM_FIELD_ID, value: token }], ...(contactDetails ? { contactDetails } : {}) }, { config: CONFIG, now: NOW, ...extra });
 
-  it('validates fixed-shekel/upgrade claims, prices caps, blocks coupon stacking, checks guest benefits, and caches client claims', async () => {
+  it('validates fixed-shekel/loyalty/birthday claim tokens and rejects tampered, expired, or malformed payloads', async () => {
     const legacy = await issuePromotionClaim({ promoKind: 'birthday', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-13', birthdayMonth: 11, birthdayDay: 25, discountPercent: 10, identityKeys: ['pilot-identity-key'], secret: SECRET, now: NOW });
     await expect(verifyPromotionClaim(legacy, SECRET, NOW)).resolves.toMatchObject({ v: 1, packageId: 'pkg-captain-60', birthdayMonthDay: '11-25', promoKind: 'birthday', discountPercent: 10 });
 
@@ -1038,7 +1039,9 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     await expect(verifyPromotionClaim(`${Buffer.from('{{{bad', 'utf8').toString('base64url')}.${Buffer.from('0'.repeat(32), 'utf8').toString('base64url')}`, SECRET, NOW)).resolves.toBeNull();
     expect(parseSpy).not.toHaveBeenCalled();
     parseSpy.mockRestore();
+  });
 
+  it('prices capped loyalty claims, ignores mismatched contacts, and blocks coupon stacking', async () => {
     stubManagedWixEnv();
     createWixMockRouter({ extendedBookings: [] });
     for (const [packageId, serviceId, flightDate, startDate, discountIls, expectedPrice, expectedDiscount] of [
@@ -1061,8 +1064,10 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     for (const c of [{ email: 'other@example.com' }, null]) await expect(priceBooking(CAPTAIN_60_SERVICE_ID, '2026-11-15T09:00:00.000Z', claimToken, c)).resolves.toMatchObject({ calculatedPrice: 690, discountApplied: false });
     expect(evaluateBirthdayCouponViolations({ validationInfo: { cart: { appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'CREW-ABCDEFGH' } }], lineItems: [{ catalogReference: { options: { bookingAdditionalFields: [{ id: CLAIM_FIELD_ID, value: claimToken }] } } }] } } }, { claimFieldId: CLAIM_FIELD_ID }).violations).toEqual([{ severity: 'ERROR', target: { other: { name: 'OTHER_DEFAULT' } }, description: BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION }]);
     expect(evaluateBirthdayCouponViolations({ validationInfo: { cart: { lineItems: [{ additionalFields: [{ id: CLAIM_FIELD_ID, value: claimToken }] }] } } }, { claimFieldId: CLAIM_FIELD_ID }).violations).toEqual([]);
+  });
 
-    // Upgrade claim validation + 900pt restore + guest benefits + client claim cache
+  it('validates Burn Path #3 upgrade claims and restores 900 pts on reversal', async () => {
+    stubManagedWixEnv();
     const refKeys = await birthdayClaimIdentityKeys(PILOT_CONTACT, REFERRAL_SECRET);
     const upgTok = await mkLoyaltyClaim({ holdId: 'hold-upg-1', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, flightDate: '2026-11-15', discountIls: 160, upgradeId: 'offpeak_plus_30m', identityKeys: refKeys, secret: REFERRAL_SECRET, now: P2_NOW, ttlSeconds: 600 });
     expect(await verifyPromotionClaim(upgTok, REFERRAL_SECRET, P2_NOW)).toMatchObject({ promoKind: 'loyalty', discountIls: 160, upgradeId: 'offpeak_plus_30m' });
@@ -1073,8 +1078,10 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     expect((await verifyPromotionClaimForSettlement(expiredUpg, REFERRAL_SECRET))?.upgradeId).toBe('offpeak_plus_30m');
     createWixMockRouter({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-upg', contactId: 'contact-upg', revision: 1, balance: 40 }), loyaltyTransactions: [], adjustPoints: (c) => ({ account: { id: 'acc-upg', revision: 2, points: { balance: 40 + (c.body as { amount: number }).amount } } }) });
     expect(await reverseOrderLoyalty(makeOrderEvent({ orderId: 'ord-upg-c1', eventType: 'order_canceled', contactId: 'contact-upg', lineItems: [{ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, quantity: 1, priceIls: 690, claimToken: expiredUpg }] }), { claimSecret: REFERRAL_SECRET, now: P2_NOW })).toEqual({ action: 'reversed', restoredIls: 900, revokedIls: 0, newBalanceIls: 940 });
+  });
 
-    // checkGuestLoyaltyBenefits
+  it('checks guest loyalty benefits without leaking PII or querying unused resources', async () => {
+    stubManagedWixEnv();
     expect(await checkGuestLoyaltyBenefits({ email: '  ', phone: '' }, P2_NOW)).toEqual({ hasBenefits: false, benefitKinds: [] });
     const wEmail = createWixMockRouter({ contactsQuery: [{ id: 'c-email-1' }], loyaltyAccount: makeLoyaltyAccount({ id: 'acc-1', contactId: 'c-email-1', tier: { name: 'First Officer' }, balance: 690, earned: 1690 }), loyaltyCouponsQuery: [{ id: 'lc-used', status: 'APPLIED', couponReference: { code: 'SECRET-USED' } }, { id: 'lc-active', status: 'ACTIVE', couponReference: { code: 'SECRET-LIVE' } }] });
     const gbRes = await checkGuestLoyaltyBenefits({ email: '  Pilot@Example.COM ', phone: '050-123-4567' }, P2_NOW);
@@ -1101,8 +1108,9 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     stubManagedWixEnv();
     stubNoopFetch().mockRejectedValue(new Error('network down'));
     expect(await checkGuestLoyaltyBenefits({ email: 'err@example.com' }, P2_NOW)).toEqual({ hasBenefits: false, benefitKinds: [] });
+  });
 
-    // Client claim cache
+  it('caches client loyalty pricing claims by selection, clears on demand, and handles errors', async () => {
     const BASE_IN = { packageId: 'pkg-captain-60', flightDate: '2026-11-15', startTime: '11:00', redeemIls: 150, pilotEmail: ' Captain@Example.com ', pilotPhone: ' 050-1234567 ' };
     await expect(requestWixLoyaltyPricingClaim({ ...BASE_IN, pilotEmail: 'not-an-email' }, 'tok', 'Fallback')).rejects.toBeInstanceOf(WixBirthdayClaimContactError);
     for (const bad of [jsonResponse({ error: 'conflict' }, 409), new Response('not json', { status: 200 }), jsonResponse('primitive', 200), jsonResponse({ applied: true, fieldId: CLAIM_FIELD_ID }, 200)]) {
@@ -1315,5 +1323,58 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     const snapSync = await resolveMemberCrewClubSnapshot({ id: 'm-rank-sync', contactId: 'c-rank-sync' }, P2_NOW);
     expect(snapSync.qualifyingSpendIls24m).toBe(2500);
     expect(snapSync.couponRank).toBe('cadet');
+  });
+
+  it('evicts disabled Wingman gift cards before checking annual cap or previously issued ledger rows', async () => {
+    stubManagedWixEnv({ [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
+    const settledDates = { purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' };
+
+    // Referrer has 10 PAYOUT_SENT ledger rows, 1 card is disabled in Wix -> active = 9 < 10 -> issues eligible payout
+    mountWingmanSettlement({
+      inMemoryCms: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
+        id: `ledger-evict-${i}`,
+        data: {
+          instrumentKind: 'WINGMAN_REFERRAL',
+          status: 'PAYOUT_SENT',
+          referrerContactId: 'ref-evict-cap',
+          orderId: `ord-evict-old-${i}`,
+          payoutGiftCardId: `gc-evict-${i}`,
+          settledAt: { $date: '2026-08-01T10:00:00Z' },
+        },
+      })),
+      ordersSearch: {
+        orders: [wingmanOrder('ord-evict-new', { contactId: 'buyer-evict-new', ref: 'ref-evict-cap', email: 'new.evict@pilots.test', ...settledDates })],
+        metadata: { hasNext: false },
+      },
+      contactById: (c) => ({ contact: { primaryInfo: { email: c.pathname.endsWith('/ref-evict-cap') ? 'ref.evict@pilots.test' : 'new.evict@pilots.test' } } }),
+      giftCardsGet: [{ id: 'gc-evict-0', disabledDate: '2026-08-05T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-evict-old-0] [ref:ref-evict-cap]' } }],
+    });
+    const capRes = await settleEligibleWingmanReferrals({ now: P2_NOW });
+    expect(capRes).toMatchObject({ inspectedCount: 1, issuedCount: 1, skippedCount: 0, failedCount: 0 });
+    expect(capRes.issued.map((r) => r.orderId)).toEqual(['ord-evict-new']);
+
+    // Single order whose previous PAYOUT_SENT gift card was disabled re-issues cleanly
+    mountWingmanSettlement({
+      inMemoryCms: [{
+        id: 'ledger-reissue-1',
+        data: {
+          instrumentKind: 'WINGMAN_REFERRAL',
+          status: 'PAYOUT_SENT',
+          referrerContactId: 'ref-reissue',
+          orderId: 'ord-reissue-1',
+          payoutGiftCardId: 'gc-reissue-disabled',
+          settledAt: { $date: '2026-08-01T10:00:00Z' },
+        },
+      }],
+      ordersSearch: {
+        orders: [wingmanOrder('ord-reissue-1', { contactId: 'buyer-reissue', ref: 'ref-reissue', email: 'buyer.reissue@pilots.test', ...settledDates })],
+        metadata: { hasNext: false },
+      },
+      contactById: (c) => ({ contact: { primaryInfo: { email: c.pathname.endsWith('/ref-reissue') ? 'ref.reissue@pilots.test' : 'buyer.reissue@pilots.test' } } }),
+      giftCardsGet: [{ id: 'gc-reissue-disabled', disabledDate: '2026-08-10T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-reissue-1] [ref:ref-reissue]' } }],
+    });
+    const reissueRes = await settleEligibleWingmanReferrals({ now: P2_NOW });
+    expect(reissueRes).toMatchObject({ inspectedCount: 1, issuedCount: 1, skippedCount: 0, failedCount: 0 });
+    expect(reissueRes.issued.map((r) => r.orderId)).toEqual(['ord-reissue-1']);
   });
 });
