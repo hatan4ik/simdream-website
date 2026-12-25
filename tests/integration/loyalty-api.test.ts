@@ -27,6 +27,7 @@ import {
   stubNoopFetch,
   type WixMockRouterConfig,
 } from '../unit/_support/wix-mock-harness';
+import { stubFetchRoutes, stubFetchSequence } from '../unit/_support/fetch-stub';
 
 const PRIVATE_NO_STORE = 'private, no-store';
 const CLAIM_SECRET = 'crew-club-integration-secret-longer-than-thirty-two-bytes';
@@ -430,15 +431,14 @@ describe('POST /api/loyalty/convert-coupon & POST /api/wix/loyalty/claim', () =>
       expect((await postLoyalty(P, { packageId, flightDate: '2026-11-15', startTime: '11:00', upgradeId: 'extra_jumpseat', selectedAddonIds: ['addon-extra-seat'], email: 'captain@pilots.test' }, 'tok-captain')).status).toBe(400);
     }
 
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetchRoutes([]);
     expect(await postLoyalty(P, { ...VALID_OFFPEAK_CLAIM, email: 'victim-stranger@other.test', phone: '050-9999999' }, 'tok-captain'))
       .toMatchObject({ status: 400, body: { error: 'Sign in with the same email address used for this booking to redeem Flight Points.' } });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.spy).not.toHaveBeenCalled();
 
     expect((await postLoyalty(P, { ...VALID_OFFPEAK_CLAIM, email: 'nocontact@pilots.test' }, 'tok-nocontact')).status).toBe(409);
     muteConsoleError();
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('network')));
+    stubFetchSequence([new Error('network')]);
     expect((await postLoyalty(P, VALID_OFFPEAK_CLAIM, 'tok-captain')).status).toBe(503);
 
     await app.resetRateLimits();
@@ -851,15 +851,14 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
 
     // #10: referral/claim rejects honeypot (400 with 0 Wix calls) and throttles per-code (15/24h) across IPs
     await loadLoyaltyApp({ WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET });
-    const honeyFetch = vi.fn();
-    vi.stubGlobal('fetch', honeyFetch);
+    const honeyFetch = stubFetchRoutes([]);
     const honeyRes = await postLoyalty(
       '/api/loyalty/referral/claim',
       { referralCode: 'CREW-REF-abc', friendEmail: 'bot@example.com', friendPhone: '052-111-2233', follow_up_note: 'spam-bot' },
       { 'x-forwarded-for': '198.51.100.50' }
     );
     expect(honeyRes.status).toBe(400);
-    expect(honeyFetch).not.toHaveBeenCalled();
+    expect(honeyFetch.spy).not.toHaveBeenCalled();
 
     createWixMockRouter({ contactById: jsonResponse({}, 404) });
     const perCodeRef = await issueWingmanReferralCode({ contactId: 'contact-per-code-cap', memberId: 'mem-per-code', secret: REFERRAL_SECRET });
@@ -1083,5 +1082,45 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
       claimedChannels: ['youtube'],
     });
     expect(wixRepeat.callsFor('/earn-points')).toHaveLength(0);
+
+    // Missing contactId -> 400
+    expect((await postLoyalty('/api/loyalty/claim-social', { channel: 'youtube' }, 'tok-nocontact')).status).toBe(400);
+
+    // Account absent -> creates account on the fly and credits instagram channel
+    const wixCreate = mountMemberLoyalty({
+      loyaltyAccount: null,
+      loyaltyAccountCreate: { account: { id: 'acc-new-social', contactId: 'contact-captain-1', revision: 1, points: { balance: 0, earned: 0 } } },
+      earnPoints: { account: { id: 'acc-new-social', revision: 2, points: { balance: 50 } } },
+    });
+    const igRes = await postLoyalty<{ channel: string; pointsAwarded: number; alreadyClaimed: boolean; balanceIls: number; claimedChannels: string[] }>(
+      '/api/loyalty/claim-social',
+      { channel: 'instagram' },
+      'tok-captain'
+    );
+    expect(igRes.status).toBe(200);
+    expect(igRes.body).toEqual({ channel: 'instagram', pointsAwarded: 50, alreadyClaimed: false, balanceIls: 50, claimedChannels: ['instagram'] });
+    expect(wixCreate.callsFor(/\/loyalty-accounts\/v1\/accounts$/, 'POST')).toHaveLength(1);
+
+    // Facebook channel preserves existing claimed channels
+    mountMemberLoyalty({
+      loyaltyTransactions: [
+        { id: 'tx-ig', type: 'EARN', amount: 50, description: 'Social Follow Bonus (Instagram) [social-follow:instagram]', createdDate: '2026-12-24T10:00:00Z' },
+      ],
+      earnPoints: { account: { id: 'acc-c', revision: 5, points: { balance: 2600 } } },
+    });
+    const fbRes = await postLoyalty<{ channel: string; claimedChannels: string[] }>(
+      '/api/loyalty/claim-social',
+      { channel: 'facebook' },
+      'tok-captain'
+    );
+    expect(fbRes.status).toBe(200);
+    expect(fbRes.body.claimedChannels).toEqual(['instagram', 'facebook']);
+
+    // Upstream 409 maps to 409; non-409 upstream error maps to 503
+    muteConsoleError();
+    mountMemberLoyalty({ earnPoints: jsonResponse({ error: 'conflict' }, 409) });
+    expect((await postLoyalty('/api/loyalty/claim-social', { channel: 'youtube' }, 'tok-captain')).status).toBe(409);
+    mountMemberLoyalty({ earnPoints: jsonResponse({ error: 'down' }, 502) });
+    expect((await postLoyalty('/api/loyalty/claim-social', { channel: 'youtube' }, 'tok-captain')).status).toBe(503);
   });
 });

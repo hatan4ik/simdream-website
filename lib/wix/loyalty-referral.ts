@@ -293,19 +293,25 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
   const loyaltyCache = new Map<string, Awaited<ReturnType<typeof getWixLoyaltyAccountByContactId>>>();
   const contactCache = new Map<string, ParsedWixContact | null>();
   const emailGiftCardsCache = new Map<string, WingmanGiftCardLike[]>();
+  const mergedReferrerIds = new Set<string>();
   const issued: SettledWingmanReferralEntry[] = [], failed: FailedWingmanReferralEntry[] = [];
   let inspectedCount = 0, skippedCount = 0, attemptedCount = 0, hasMore = false;
+  const loadContact = (id: string) =>
+    contactCache.has(id)
+      ? Promise.resolve(contactCache.get(id) ?? null)
+      : fetchWixReferralContact(id, upstreamError).then((c) => { contactCache.set(id, c); return c; });
 
   for (const order of wingmanOrders) {
     const orderId = (order.id ?? order._id ?? '').trim();
     const referrerContactId = extractReferrerContactId(order);
     const refKeyLower = referrerContactId ? referrerContactId.toLowerCase() : '';
     const completionMs = resolveReferralOrderCompletionMs(order, resolvedBookings);
+    const referrerMerged = Boolean(referrerContactId && mergedReferrerIds.has(referrerContactId));
     if (
       !orderId || !referrerContactId || isIneligibleReferralOrderStatus(order) ||
       order.buyerInfo?.contactId?.trim() === referrerContactId || !meetsWingmanMinFlightDuration(order, resolvedBookings) ||
-      !Number.isFinite(completionMs) || nowMs - completionMs < delayMs || payoutIndex.issuedOrderIds.has(orderId) ||
-      (payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0) >= WINGMAN_ANNUAL_CAP
+      !Number.isFinite(completionMs) || nowMs - completionMs < delayMs ||
+      (referrerMerged && (payoutIndex.issuedOrderIds.has(orderId) || (payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0) >= WINGMAN_ANNUAL_CAP))
     ) { inspectedCount += 1; skippedCount += 1; continue; }
     if (attemptedCount >= MAX_SETTLEMENTS_PER_RUN || Date.now() - runStartedAtMs >= SETTLEMENT_INSPECTION_DEADLINE_MS) {
       hasMore = true; break;
@@ -314,38 +320,32 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
     let countedAttempt = false;
 
     try {
+      // Evict disabled Wingman gift cards once per referrer before trusting ledger issued/annual-cap state.
+      const referrerContact = await loadContact(referrerContactId);
+      if (!mergedReferrerIds.has(referrerContactId)) {
+        if (referrerContact?.emails.length) {
+          await mergeReferrerEmailGiftCards({
+            index: payoutIndex, emails: referrerContact.emails, currentYear,
+            emailCache: emailGiftCardsCache, onError: upstreamError, deadlineAtMs: batchDeadlineAtMs,
+          });
+        }
+        mergedReferrerIds.add(referrerContactId);
+      }
+      if (payoutIndex.issuedOrderIds.has(orderId) || (payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0) >= WINGMAN_ANNUAL_CAP) {
+        skippedCount += 1; continue;
+      }
       if (!loyaltyCache.has(referrerContactId)) {
         loyaltyCache.set(referrerContactId, await getWixLoyaltyAccountByContactId(referrerContactId, { strict: true, maxPages: 10 }));
       }
       const loyaltyAccount = loyaltyCache.get(referrerContactId) ?? null;
       const txAlreadyIssued = loyaltyAccount?.transactions.some((tx) => tx.description.includes(`[wingman-gc:${orderId}]`)) ?? false;
       const txAnnual = loyaltyAccount ? countAnnualWingmanTransactions(loyaltyAccount.transactions, currentYear) : 0;
-      const ledgerAnnual = payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0;
-      if (txAlreadyIssued || Math.max(ledgerAnnual, txAnnual) >= WINGMAN_ANNUAL_CAP) { skippedCount += 1; continue; }
+      const effectiveAnnual = Math.max(payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0, txAnnual);
+      if (txAlreadyIssued || effectiveAnnual >= WINGMAN_ANNUAL_CAP) { skippedCount += 1; continue; }
 
       const buyerContactId = order.buyerInfo?.contactId?.trim();
-      const [referrerContact, buyerContact] = await Promise.all([
-        contactCache.has(referrerContactId)
-          ? Promise.resolve(contactCache.get(referrerContactId) ?? null)
-          : fetchWixReferralContact(referrerContactId, upstreamError).then((c) => { contactCache.set(referrerContactId, c); return c; }),
-        !buyerContactId
-          ? Promise.resolve(null)
-          : contactCache.has(buyerContactId)
-            ? Promise.resolve(contactCache.get(buyerContactId) ?? null)
-            : fetchWixReferralContact(buyerContactId, upstreamError).then((c) => { contactCache.set(buyerContactId, c); return c; }),
-      ]);
-      if (referrerContact?.emails.length) {
-        await mergeReferrerEmailGiftCards({
-          index: payoutIndex,
-          emails: referrerContact.emails,
-          currentYear,
-          emailCache: emailGiftCardsCache,
-          onError: upstreamError,
-        });
-      }
-      const effectiveAnnual = Math.max(payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0, txAnnual);
+      const buyerContact = buyerContactId ? await loadContact(buyerContactId) : null;
       if (
-        payoutIndex.issuedOrderIds.has(orderId) || effectiveAnnual >= WINGMAN_ANNUAL_CAP ||
         buyerMatchesReferrerContact(order, referrerContact, buyerContact, resolvedBookings) ||
         (await hasBuyerPriorConfirmedBooking({ order, buyerContact, resolvedBookings, completionMs }))
       ) { skippedCount += 1; continue; }

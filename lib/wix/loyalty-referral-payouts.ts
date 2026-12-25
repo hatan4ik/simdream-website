@@ -266,6 +266,7 @@ export async function mergeReferrerEmailGiftCards(input: {
   currentYear: number;
   emailCache: Map<string, WingmanGiftCardLike[]>;
   onError: (status: number, message: string) => Error;
+  deadlineAtMs?: number;
 }): Promise<void> {
   if (input.emails.length === 0) return;
   const cardLists = await Promise.all(
@@ -273,7 +274,14 @@ export async function mergeReferrerEmailGiftCards(input: {
       const key = email.trim().toLowerCase();
       if (!key) return [] as WingmanGiftCardLike[];
       if (!input.emailCache.has(key)) {
-        input.emailCache.set(key, await listWixGiftCardsByEmail(key, input.onError));
+        input.emailCache.set(
+          key,
+          await listWixGiftCardsByEmail(
+            key,
+            input.onError,
+            input.deadlineAtMs !== undefined ? { deadlineAtMs: input.deadlineAtMs } : undefined
+          )
+        );
       }
       return input.emailCache.get(key) ?? [];
     })

@@ -65,6 +65,7 @@ import {
   stubManagedWixEnv,
   stubNoopFetch,
 } from './_support/wix-mock-harness';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 
 const FALLBACK_APP_ID = '11111111-2222-4333-8444-555555555555';
 const CLAIM_FIELD_ID = '22222222-3333-4444-8555-666666666666';
@@ -576,7 +577,7 @@ describe('lib/wix/loyalty-settlement', () => {
     }
   });
 
-  it('covers bookingId resolution, OCC/409/503, reschedule/zero-delta holds, unapplied/addon claims, unset plan fallback, and 4-page snapshot', async () => {
+  it('resolves bookingId, prevents double-restore, reconciles expired holds sequentially, and computes 24m rank history', async () => {
     const BOOKING_ID = '99999999-aaaa-4bbb-8ccc-dddddddddddd';
     const rBk = await runSettle({ existingAccount: { id: 'acc-bk', balance: 100 }, extendedBookings: (c) => ({ extendedBookings: 'booking.id' in (c.body as { query: { filter: Record<string, unknown> } }).query.filter ? [bk({ id: BOOKING_ID, serviceId: ULTIMATE_90_SERVICE_ID })] : [] }) }, { orderId: 'ord-booking-id-1', lineItems: [{ serviceId: BOOKING_ID, quantity: 1, priceIls: 890 }] });
     expect(rBk.res).toEqual({ action: 'earned', earnedIls: 890, newBalanceIls: 990, accountId: 'acc-bk' });
@@ -604,7 +605,10 @@ describe('lib/wix/loyalty-settlement', () => {
     expect(w16.callsFor('/pricing-plans/v2/orders?')[0]?.url).toContain('buyerIds=mem-track-1');
 
     expect(computeCrewClubRankState([{ type: 'EARN', amountIls: 2750, description: 'Crew Club plan earn (flight-foundations-5x60) [order:ord-plan-1]', createdAt: '2026-11-10T10:00:00Z' }, { type: 'EARN', amountIls: 3390, description: 'Flight Track purchase bonus', createdAt: '2026-11-12T10:00:00Z' }], { qualifyingFlights24m: 0, qualifyingSpendIls24m: 2750, hasFivePackTrack: true, hasTenPackTrack: false }, NOW)).toMatchObject({ qualifyingFlights24m: 0, withinCurrencyWindow: false, currencyWindowEndsAt: null });
+  });
 
+  it('skips rescheduled/reconciled holds, rejects zero-delta/plan-paid orders, caps earn, and guards blanket restore & balance clamping', async () => {
+    const expiredAt = new Date(NOW.getTime() - LOYALTY_HOLD_TTL_MS - 120_000).toISOString();
     const expiredEarlier = new Date(NOW.getTime() - LOYALTY_HOLD_TTL_MS - 300_000).toISOString();
     const confirmedToken = await mkLoyaltyClaim({ holdId: 'hold-retry-2', discountIls: 100, now: new Date('2026-11-15T10:00:00Z'), ttlSeconds: 600 });
     const rescheduledToken = await mkLoyaltyClaim({ holdId: 'hold-rescheduled', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, now: new Date('2026-11-15T10:00:00Z'), ttlSeconds: 600 });
@@ -688,7 +692,10 @@ describe('lib/wix/loyalty-settlement', () => {
     expect(rRevPartialBal.wix.bodiesFor('/adjust-points')).toEqual([
       { amount: -250, description: 'Crew Club order reversal revoke [revoke:ord-rev-part]', revision: 3 },
     ]);
+  });
 
+  it('handles booking-level claims, OCC 409/503 retries, duplicate hold lines, and unapplied/settled-hold markers', async () => {
+    const expiredAt = new Date(NOW.getTime() - LOYALTY_HOLD_TTL_MS - 120_000).toISOString();
     const rMid = await runSettle({ existingAccount: { id: 'acc-mid', balance: 0 }, planOrders: [{ status: 'ACTIVE', buyer: { memberId: 'member-5pack-77' }, planName: 'Flight Foundations 5x60', planPrice: 2750 }] }, { orderId: 'ord-mid-1', contactId: 'contact-mid', memberId: 'member-5pack-77', orderTotalIls: 690 });
     expect(rMid.res).toMatchObject({ action: 'earned', earnedIls: 1035 });
     expect(rMid.wix.callsFor('/pricing-plans/v2/orders?')[0]?.url).toContain('buyerIds=member-5pack-77');
@@ -757,10 +764,9 @@ describe('lib/wix/loyalty-settlement', () => {
     const holdTxs: WixLoyaltyTransaction[] = [holdTx('1', 'pkg-captain-60', '2026-11-25', 'hold-marker-12', -1500, holdCreatedIso), { id: '2', type: 'ADJUST', amountIls: 0, description: 'Crew Club hold settled [hold-settled:hold-marker-12]', createdAt: NOW.toISOString() }, { id: '3', type: 'ADJUST', amountIls: 1000, description: 'Crew Club expired hold release [hold-release:hold-rel-1]', createdAt: NOW.toISOString() }, { id: '4', type: 'ADJUST', amountIls: 500, description: 'Crew Club claim rollback [hold:hold-rb-1]', createdAt: NOW.toISOString() }];
     expect([...extractResolvedHoldIds(holdTxs)].sort()).toEqual(['hold-marker-12', 'hold-rb-1', 'hold-rel-1']);
     expect([...extractResolvedHoldIds(holdTxs, { includeSettled: false })].sort()).toEqual(['hold-rb-1', 'hold-rel-1']);
-    const zeroFetch = vi.fn();
-    vi.stubGlobal('fetch', zeroFetch);
+    const zeroFetch = stubFetchRoutes([]);
     expect(await reconcileExpiredLoyaltyHolds(holdAccount('acc-m12', 350, holdTxs.slice(0, 2), { revision: '7' }), NOW)).toEqual({ releasedCount: 0, releasedIls: 0, updatedBalanceIls: 350 });
-    expect(zeroFetch).not.toHaveBeenCalled();
+    expect(zeroFetch.spy).not.toHaveBeenCalled();
 
     const settledPair = [{ id: '1', transactionType: 'ADJUST', amount: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-25', 'hold-marker-12'), createdDate: holdCreatedIso }, { id: '2', transactionType: 'ADJUST', amount: 0, description: 'Crew Club hold settled [hold-settled:hold-marker-12]', createdDate: NOW.toISOString() }];
     expect((await runReverse({ existingAccount: { id: 'acc-mf1', balance: 350, revision: 7 }, transactions: settledPair }, { eventType: 'order_refunded', orderId: 'ord-mf1-cancel', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 540, claimToken: discToken }] }, { now: NOW })).res).toEqual({ action: 'reversed', restoredIls: 1500, revokedIls: 0, newBalanceIls: 1850 });
@@ -768,6 +774,34 @@ describe('lib/wix/loyalty-settlement', () => {
 
     const [tokH1, tokH2] = await Promise.all([mkLoyaltyClaim({ holdId: 'hold-part-1', flightDate: '2026-11-25', discountIls: 100, now: new Date(holdCreatedMs), ttlSeconds: 600 }), mkLoyaltyClaim({ holdId: 'hold-part-2', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, flightDate: '2026-11-26', now: new Date(holdCreatedMs), ttlSeconds: 600 })]);
     expect((await runReverse({ existingAccount: { id: 'acc-part', balance: 1000, revision: 8 }, transactions: [{ id: 'tx-r1', transactionType: 'ADJUST', amount: 1000, description: 'Crew Club order reversal restore [restore:ord-partial-2h] [hold-release:hold-part-1]', createdDate: NOW.toISOString() }] }, { orderId: 'ord-partial-2h', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 590, claimToken: tokH1 }, { serviceId: ULTIMATE_90_SERVICE_ID, packageId: 'pkg-ultimate-90', quantity: 1, priceIls: 700, claimToken: tokH2 }] })).res).toEqual({ action: 'reversed', restoredIls: 1500, revokedIls: 0, newBalanceIls: 2500 });
+
+    // Mixed held (H1, H2) + unheld (U): when H1/H2 already restored on run 1, retry must still restore U
+    const [tokMixH1, tokMixH2, tokMixU] = await Promise.all([
+      mkLoyaltyClaim({ holdId: 'hold-mix-1', flightDate: '2026-11-25', discountIls: 50, now: new Date(holdCreatedMs), ttlSeconds: 600 }),
+      mkLoyaltyClaim({ holdId: 'hold-mix-2', flightDate: '2026-11-26', discountIls: 60, now: new Date(holdCreatedMs), ttlSeconds: 600 }),
+      mkLoyaltyClaim({ flightDate: '2026-11-27', discountIls: 30, now: new Date(holdCreatedMs), ttlSeconds: 600 }),
+    ]);
+    const rMixRetry = await runReverse(
+      {
+        existingAccount: { id: 'acc-mix-retry', balance: 1100, revision: 5 },
+        transactions: [
+          { id: 'tx-mh1', transactionType: 'ADJUST', amount: 500, description: 'Crew Club order reversal restore [restore:ord-mix-3] [hold-release:hold-mix-1]', createdDate: NOW.toISOString() },
+          { id: 'tx-mh2', transactionType: 'ADJUST', amount: 600, description: 'Crew Club order reversal restore [restore:ord-mix-3] [hold-release:hold-mix-2]', createdDate: NOW.toISOString() },
+        ],
+      },
+      {
+        orderId: 'ord-mix-3',
+        lineItems: [
+          { serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 640, claimToken: tokMixH1 },
+          { serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 630, claimToken: tokMixH2 },
+          { serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 660, claimToken: tokMixU },
+        ],
+      }
+    );
+    expect(rMixRetry.res).toEqual({ action: 'reversed', restoredIls: 300, revokedIls: 0, newBalanceIls: 1400 });
+    expect(rMixRetry.wix.bodiesFor('/adjust-points')).toEqual([
+      { amount: 300, description: 'Crew Club order reversal restore [restore:ord-mix-3]', revision: 5 },
+    ]);
 
     const unappliedTok = await mkLoyaltyClaim({ holdId: 'hold-unapplied-mf3', flightDate: '2026-11-25', now: new Date('2026-11-10T10:00:00Z'), ttlSeconds: 600 });
     expect((await runReverse({ existingAccount: { id: 'acc-mf3', balance: 500, revision: 2 } }, { orderId: 'ord-mf3-line-full', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 690, claimToken: unappliedTok }] }, { now: NOW })).res).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 500 });
@@ -898,7 +932,7 @@ describe('wix-referral-program, WhatsApp phone normalization & Wingman friend co
     let calls = 0;
     createWixMockRouter({ referrals: () => (++calls === 1 ? jsonResponse({ error: 'expired' }, 401) : { referringCustomer: { id: 'rc-1', contactId: 'c-1', referralCode: 'zu9EAVVQPYDi' } }) });
     expect(await getOrCreateWixReferringCustomer('c-1')).toEqual({ id: 'rc-1', contactId: 'c-1', referralCode: 'zu9EAVVQPYDi' });
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('network')));
+    stubFetchSequence([new Error('network')]);
     expect(await getOrCreateWixReferringCustomer('c-1')).toBeNull();
 
     const noop = stubNoopFetch();
