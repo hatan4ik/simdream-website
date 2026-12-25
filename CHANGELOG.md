@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.111.1](https://github.com/hatan4ik/simdream-website/compare/v1.111.0...v1.111.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** resolve /gifts safe-area and RTL input bugs and consolidate test stubs ([#897](https://github.com/hatan4ik/simdream-website/issues/897)) ([31b5cae](https://github.com/hatan4ik/simdream-website/commit/31b5cae7d6be44a424522af3636e3266f6dfa6e6))
+* **wix:** enforce strict ledger pagination and harden backend routes ([#896](https://github.com/hatan4ik/simdream-website/issues/896)) ([e9607dd](https://github.com/hatan4ik/simdream-website/commit/e9607dd5cdb0142a86a27a68024b47fa88b27d41))
+
 ## [1.111.0](https://github.com/hatan4ik/simdream-website/compare/v1.110.0...v1.111.0) (2026-12-25)
 
 
