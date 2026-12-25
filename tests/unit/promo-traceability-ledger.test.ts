@@ -426,6 +426,16 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     expect(warnSpy).toHaveBeenCalledWith('Promo traceability contact revision lookup failed', { status: 404 });
     expect(await stampContactPromoTraceability('c-patch-500', { wingmanStatus: 'REDEEMED' })).toBe(false);
     expect(warnSpy).toHaveBeenCalledWith('Promo traceability contact patch failed', { status: 500 });
+
+    let retryGetCalls = 0;
+    const wRetryNull = mountTraceability({
+      contactExtendedFields: SAMPLE_EXTENDED_FIELDS,
+      contactById: () => (++retryGetCalls === 1 ? { contact: { revision: 14 } } : jsonResponse({ error: 'not found' }, 404)),
+      contactPatch: () => jsonResponse({ error: 'conflict' }, 409),
+    });
+    expect(await stampContactPromoTraceability('c-409-null', { wingmanStatus: 'REDEEMED' })).toBe(false);
+    expect(retryGetCalls).toBe(2);
+    expect(wRetryNull.callsFor('/contacts/v4/contacts/c-409-null', 'PATCH')).toHaveLength(1);
   });
 
   it('updates issued GIFT_CERTIFICATE rows in place on redemption, skips REDEEMED & failed-500 ISSUED GIFT_CERTIFICATE rows on reversal, and supports strict query mode', async () => {

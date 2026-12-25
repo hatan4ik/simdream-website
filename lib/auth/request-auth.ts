@@ -12,6 +12,7 @@ interface RequireVerifiedMemberMessages {
   logContext: string;
   unavailableError: string;
   unverifiedError: string;
+  unverifiedCode?: string;
 }
 
 type RequireVerifiedMemberResult =
@@ -105,7 +106,10 @@ export async function requireVerifiedMember(
   if (!authenticated.emailVerified) {
     return {
       ok: false,
-      response: NextResponse.json({ error: messages.unverifiedError }, { status: 403, headers: PRIVATE_NO_STORE }),
+      response: NextResponse.json(
+        { error: messages.unverifiedError, ...(messages.unverifiedCode ? { code: messages.unverifiedCode } : {}) },
+        { status: 403, headers: PRIVATE_NO_STORE }
+      ),
     };
   }
   return { ok: true, user: authenticated };

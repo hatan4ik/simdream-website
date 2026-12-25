@@ -68,7 +68,8 @@ export function POST(request: Request) {
     async ({ data, json }) => {
       try {
         return json(await checkGuestLoyaltyBenefits(data));
-      } catch {
+      } catch (error) {
+        console.warn('Guest loyalty benefits lookup failed', error instanceof Error ? error.name : 'unknown');
         return json(EMPTY_BENEFITS);
       }
     }

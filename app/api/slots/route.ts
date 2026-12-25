@@ -145,7 +145,7 @@ export async function GET(request: Request) {
         return errorJson('Add-ons are not available for this package.', 400);
       }
       const availabilityAddOnIds = wixAvailabilityAddOnIds(selectedPkg.id, addonIds);
-      if (rawDuration !== null && availabilityAddOnIds.length === 0 && duration !== selectedPkg.durationMinutes) {
+      if (Boolean(rawDuration) && availabilityAddOnIds.length === 0 && duration !== selectedPkg.durationMinutes) {
         return errorJson('Duration must match the selected package.', 400);
       }
       const limited = await throttleRequest(request, 'wix-slots-read-ip', {
@@ -158,7 +158,7 @@ export async function GET(request: Request) {
         selectedPkg.durationMinutes,
         addonIds,
         availabilityAddOnIds,
-        rawDuration !== null ? duration : null,
+        rawDuration ? duration : null,
         includeEfficiency
       );
     }

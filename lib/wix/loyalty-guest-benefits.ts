@@ -3,7 +3,7 @@ import 'server-only';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { accountsQueryResponseSchema, resolveLiveWixAccountRank } from './loyalty';
 import { listMemberWixLoyaltyCoupons } from './loyalty-coupon-convert';
-import { eqOrIn, queryFirstWixContactId } from './loyalty-referral-contacts';
+import { buildPhoneQueryFilter, queryFirstWixContactId } from './loyalty-referral-contacts';
 import { buildReferralPhoneQueryCandidates } from './loyalty-referral-wix';
 import { fetchManagedWixJson } from './managed-app-auth';
 import { parseNonNegativeIls } from './schemas';
@@ -28,10 +28,8 @@ async function resolvePrimaryContactId(email: string | undefined, phone: string 
   }
   const rawPhone = phone?.trim();
   if (!rawPhone) return null;
-  const phoneCandidates = buildReferralPhoneQueryCandidates(rawPhone);
-  const e164Phones = phoneCandidates.filter((candidate) => candidate.startsWith('+'));
-  if (e164Phones.length > 0) return queryFirstWixContactId(eqOrIn('info.phones.e164Phone', e164Phones));
-  return phoneCandidates.length > 0 ? queryFirstWixContactId(eqOrIn('info.phones.phone', phoneCandidates)) : null;
+  const phoneFilter = buildPhoneQueryFilter(buildReferralPhoneQueryCandidates(rawPhone));
+  return phoneFilter ? queryFirstWixContactId(phoneFilter) : null;
 }
 
 async function fetchGuestLoyaltyAccount(contactId: string) {
@@ -44,7 +42,8 @@ async function fetchGuestLoyaltyAccount(contactId: string) {
       parse: accountsQueryResponseSchema,
     });
     return (parsed.loyaltyAccounts ?? parsed.accounts ?? [])[0] ?? null;
-  } catch {
+  } catch (error) {
+    console.warn('Guest loyalty account lookup failed', error instanceof Error ? error.name : 'unknown');
     return null;
   }
 }
@@ -78,12 +77,16 @@ export async function checkGuestLoyaltyBenefits(
       detected.add('rank_perks');
     }
 
-    const coupons = await listMemberWixLoyaltyCoupons({ accountId: account.id, maxPages: 1, pageLimit: 20 }).catch(() => []);
+    const coupons = await listMemberWixLoyaltyCoupons({ accountId: account.id, maxPages: 1, pageLimit: 20 }).catch((error) => {
+      console.warn('Guest loyalty coupons lookup failed', error instanceof Error ? error.name : 'unknown');
+      return [];
+    });
     if (coupons.some((coupon) => coupon.status === 'ACTIVE')) detected.add('vouchers');
 
     const benefitKinds = BENEFIT_KIND_ORDER.filter((kind) => detected.has(kind));
     return { hasBenefits: benefitKinds.length > 0, benefitKinds };
-  } catch {
+  } catch (error) {
+    console.warn('Guest loyalty benefits check failed', error instanceof Error ? error.name : 'unknown');
     return EMPTY_RESULT;
   }
 }

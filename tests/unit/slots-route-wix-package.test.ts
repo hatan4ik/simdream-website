@@ -250,4 +250,18 @@ describe('GET /api/slots package-specific Wix authority', () => {
     expect(friBody.slots).toEqual([]);
     expect(friBody.durationAvailability[60]).toEqual({ availableCount: 0, minPriceIls: 0 });
   });
+
+  it('rejects mismatched explicit duration with 400 while allowing empty ?duration= for non-60m packages', async () => {
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([]);
+
+    const mismatch = await GET(request('packageId=pkg-ultimate-90&duration=60&addonIds='));
+    expect(mismatch.status).toBe(400);
+    expect(mocks.getWixCapacityPreservingSlots).not.toHaveBeenCalled();
+
+    const emptyDuration = await GET(request('packageId=pkg-ultimate-90&duration='));
+    expect(emptyDuration.status).toBe(200);
+    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(israelToday(), 'pkg-ultimate-90', {
+      useCache: true,
+    });
+  });
 });
