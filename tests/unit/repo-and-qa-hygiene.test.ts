@@ -20,6 +20,7 @@ describe('dual-agent config sync (.agents <-> .claude)', () => {
     const result = syncAgentConfigs(REPO_ROOT, true);
     expect(result.rules).toContain('simdream-copy-i18n');
     expect(result.skills).toEqual([
+      'simdream-chief-pilot',
       'simdream-copy-i18n',
       'simdream-marketing-art-direction',
       'simdream-wave-audit',

@@ -31,6 +31,8 @@ import { SUBSCRIPTION_THANK_YOU_COPY } from '@/lib/data/subscription-thank-you-c
 import type { SubscriptionThankYouCopy } from '@/lib/data/subscription-thank-you-he';
 import { SUBSCRIPTION_PASSES_NAMESPACE_COPY } from '@/lib/data/subscription-passes-namespace';
 import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
+import { WORLD_TOUR_80_COPY } from '@/lib/data/world-tour-80-copy';
+import type { WorldTour80NamespaceCopy } from '@/lib/data/world-tour-80-meta';
 import { CREW_CLUB_COPY, type CrewClubCopy } from '@/lib/loyalty/crew-club-copy';
 import { CREW_CLUB_PROMO_COPY } from '@/lib/loyalty/crew-club-promo-copy';
 import {
@@ -62,6 +64,7 @@ export interface NamespaceCopyMap {
   pro: ProCopy;
   subscriptions: SubscriptionPageCopy & { thankYou?: SubscriptionThankYouCopy };
   'subscription-passes': SubscriptionPassesNamespaceCopy;
+  'world-tour-80': WorldTour80NamespaceCopy;
   about: AboutCopy;
   'fear-of-flying': FearCopy;
   'dashboard-vouchers': DashboardVouchersCopy;
@@ -126,6 +129,7 @@ const NAMESPACE_REGISTRY: {
   pro: PRO_COPY,
   subscriptions: SUBSCRIPTIONS_NAMESPACE_COPY,
   'subscription-passes': SUBSCRIPTION_PASSES_NAMESPACE_COPY,
+  'world-tour-80': WORLD_TOUR_80_COPY,
   about: ABOUT_COPY,
   'fear-of-flying': FEAR_COPY,
   'dashboard-vouchers': DASHBOARD_VOUCHERS_COPY,

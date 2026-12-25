@@ -159,6 +159,7 @@ const SEVEN_LOCALE_SSR_SOURCES = new RegExp(
     'components/home/home-hero-spotlight-copy\\.ts', 'components/pro/pro-copy\\.ts',
     'lib/data/experience-routes-namespace\\.ts', 'lib/data/subscription-page-copy\\.ts',
     'lib/data/subscription-passes-namespace\\.ts',
+    'lib/data/world-tour-80-copy(-primary|-secondary|-es-de)?\\.ts',
   ].join('|') + ')$'
 );
 
@@ -298,6 +299,19 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
         'components/scheduler/StorefrontPackagesSection.tsx',
       ],
       bannedValue: /^lib\/scheduler\/package-presentation\.ts$/,
+    },
+    {
+      label: 'WorldTour80 UI & pages off 7-locale world-tour-80-copy',
+      files: [
+        'app/(public)/experiences/page.tsx',
+        'app/(public)/subscriptions/page.tsx',
+        'components/world-tour/WorldTour80Section.tsx',
+        'components/world-tour/WorldTourFundraisingCard.tsx',
+        'components/subscriptions/SubscriptionsView.tsx',
+        'components/experiences/ExperiencesSubscriptionsSection.tsx',
+        'components/contact/use-contact-url-prefill.ts',
+      ],
+      bannedValue: /^lib\/data\/world-tour-80-copy(-primary|-secondary|-es-de)?\.ts$/,
     },
     {
       label: 'server-namespace.ts off namespace-registry & 7-locale SSR sources',

@@ -18,6 +18,7 @@ export const SSR_COPY_NAMESPACES = [
   'pro',
   'subscriptions',
   'subscription-passes',
+  'world-tour-80',
   'about',
   'fear-of-flying',
   'experiences',

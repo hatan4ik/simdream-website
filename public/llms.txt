@@ -107,6 +107,8 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - **Advanced Captain · 5 × 90 min** (5 × 90 min): ₪3,390 single payment (saves ₪1,060 / 24% vs. single bookings; 12-month validity).
 - **Flight Deck Mastery & Systems · 10 × 60 min** (10 × 60 min): ₪4,850 single payment (saves ₪2,050 / 30% vs. single bookings; 12-month validity).
 - **Captains’ Course · 10 × 90 min** (10 × 90 min): ₪5,950 single payment (saves ₪2,950 / 33% vs. single bookings; 12-month validity).
+- **Around the World in 80 Days · 10 × 60 min** (10 × 60 min): ₪4,850 single payment (saves ₪2,050 / 30% vs. single bookings; 12-month validity).
+- **Around the World in 80 Days · 10 × 90 min** (10 × 90 min): ₪5,950 single payment (saves ₪2,950 / 33% vs. single bookings; 12-month validity).
 
 ### Professional Assessment Tracks (`/pro`)
 - **Airline Interview Prep · 3 × 90 PRO** (3 × 90 min): ₪3,635 single payment (saves ₪220 / 6% vs. single bookings; 12-month validity).

@@ -16,10 +16,13 @@ export type SubscriptionPassId =
   | 'advanced-captain-5x90'
   | 'atpl-concepts-10x60'
   | 'airline-readiness-10x90'
+  | 'world-tour-80-10x60'
+  | 'world-tour-80-10x90'
   | 'pro-interview-3x90'
   | 'pro-interview-5x60';
 
 type SubscriptionPassAudience = 'consumer' | 'pro';
+type SubscriptionPassTheme = 'standard' | 'world_tour';
 
 export interface SubscriptionPassCopy {
   title: string;
@@ -49,6 +52,7 @@ export interface SubscriptionSectionCopy {
 export interface SubscriptionPassMeta {
   id: SubscriptionPassId;
   audience: SubscriptionPassAudience;
+  trackTheme?: SubscriptionPassTheme;
   packageId: string;
   sessions: 3 | 5 | 10;
   sessionMinutes: 60 | 90;
@@ -106,6 +110,28 @@ export const SUBSCRIPTION_PASSES_META: readonly SubscriptionPassMeta[] = [
     trainingAddonIds: ['addon-cold-dark', 'addon-xwind-ifr', 'addon-extreme-airports'],
   },
   {
+    id: 'world-tour-80-10x60',
+    audience: 'consumer',
+    trackTheme: 'world_tour',
+    packageId: 'pkg-captain-60',
+    sessions: 10,
+    sessionMinutes: 60,
+    priceIls: 4850,
+    validityMonths: 12,
+    trainingAddonIds: ['addon-xwind-ifr', 'addon-cold-dark'],
+  },
+  {
+    id: 'world-tour-80-10x90',
+    audience: 'consumer',
+    trackTheme: 'world_tour',
+    packageId: 'pkg-ultimate-90',
+    sessions: 10,
+    sessionMinutes: 90,
+    priceIls: 5950,
+    validityMonths: 12,
+    trainingAddonIds: ['addon-cold-dark', 'addon-xwind-ifr', 'addon-extreme-airports'],
+  },
+  {
     id: 'pro-interview-3x90',
     audience: 'pro',
     packageId: 'pkg-pro-90',
@@ -127,9 +153,17 @@ export const SUBSCRIPTION_PASSES_META: readonly SubscriptionPassMeta[] = [
   },
 ];
 
-/** Consumer flight tracks sold on `/subscriptions` and `/experiences`. */
+/** All consumer flight tracks (4 core tracks + 2 dedicated Around the World in 80 Days tracks). */
 export const CONSUMER_SUBSCRIPTION_PASSES_META: readonly SubscriptionPassMeta[] =
   SUBSCRIPTION_PASSES_META.filter((pass) => pass.audience === 'consumer');
+
+/** Core 4 consumer flight tracks rendered in the main grid on `/subscriptions` and `/experiences`. */
+export const STANDARD_CONSUMER_SUBSCRIPTION_PASSES_META: readonly SubscriptionPassMeta[] =
+  CONSUMER_SUBSCRIPTION_PASSES_META.filter((pass) => pass.trackTheme !== 'world_tour');
+
+/** Dedicated "Around the World in 80 Days" 10-leg tracks rendered in the World Tour showcase. */
+export const WORLD_TOUR_SUBSCRIPTION_PASSES_META: readonly SubscriptionPassMeta[] =
+  CONSUMER_SUBSCRIPTION_PASSES_META.filter((pass) => pass.trackTheme === 'world_tour');
 
 /** Multi-session Airline Interview Prep tracks, sold only on `/pro`. */
 export const PRO_SUBSCRIPTION_PASSES_META: readonly SubscriptionPassMeta[] =

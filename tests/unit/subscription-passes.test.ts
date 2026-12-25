@@ -27,10 +27,18 @@ import {
 } from '@/lib/data/subscription-passes-meta';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import {
+  WORLD_TOUR_80_HEMISPHERES,
+  WORLD_TOUR_80_MAX_RANGE_NM,
+} from '@/lib/data/world-tour-80-meta';
+import { WORLD_TOUR_80_COPY } from '@/lib/data/world-tour-80-copy';
+import {
   ALL_LANGUAGES as CODES,
   ARABIC_RE as ARABIC,
+  EASTERN_ARABIC_DIGITS_RE,
   FORBIDDEN_SCRIPTS,
   HEBREW_RE as HEBREW,
+  UNHYPHENATED_HEBREW_PREFIX_RE,
+  WIX_WORD_RE,
   stringLeaves as collectStringLeaves,
 } from './_support/i18n-helpers';
 
@@ -55,12 +63,14 @@ const SUBSCRIPTION_TERMS: Record<Language, RegExp> = {
 };
 
 describe('flight subscription catalogue', () => {
-  it('ships exactly the four consumer tracks and the two PRO tracks', () => {
+  it('ships exactly the six consumer tracks (four core + two 80-Day World Tour) and the two PRO tracks', () => {
     expect(SUBSCRIPTION_PASSES.map((pass) => [pass.id, pass.audience])).toEqual([
       ['flight-foundations-5x60', 'consumer'],
       ['advanced-captain-5x90', 'consumer'],
       ['atpl-concepts-10x60', 'consumer'],
       ['airline-readiness-10x90', 'consumer'],
+      ['world-tour-80-10x60', 'consumer'],
+      ['world-tour-80-10x90', 'consumer'],
       ['pro-interview-3x90', 'pro'],
       ['pro-interview-5x60', 'pro'],
     ]);
@@ -69,11 +79,41 @@ describe('flight subscription catalogue', () => {
       [5, 90],
       [10, 60],
       [10, 90],
+      [10, 60],
+      [10, 90],
       [3, 90],
       [5, 60],
     ]);
-    expect(CONSUMER_SUBSCRIPTION_PASSES).toHaveLength(4);
+    expect(CONSUMER_SUBSCRIPTION_PASSES).toHaveLength(6);
     expect(PRO_SUBSCRIPTION_PASSES).toHaveLength(2);
+  });
+
+  it('validates both 10-leg Around the World in 80 Days routes against Boeing 737 MAX 8 range and 7-locale purity', () => {
+    for (const hemisphere of Object.values(WORLD_TOUR_80_HEMISPHERES)) {
+      expect(hemisphere.legs).toHaveLength(10);
+      const sumNm = hemisphere.legs.reduce((sum, leg) => sum + leg.distanceNm, 0);
+      expect(hemisphere.totalDistanceNm, hemisphere.id).toBe(sumNm);
+      expect(hemisphere.maxLegNm, hemisphere.id).toBe(Math.max(...hemisphere.legs.map((l) => l.distanceNm)));
+      expect(hemisphere.maxLegNm, hemisphere.id).toBeLessThanOrEqual(WORLD_TOUR_80_MAX_RANGE_NM);
+      expect(hemisphere.legs.some((leg) => leg.highlightTag === 'date-line'), hemisphere.id).toBe(true);
+    }
+
+    for (const lang of CODES) {
+      const copy = WORLD_TOUR_80_COPY[lang];
+      const leaves = stringLeaves(copy);
+      expect(leaves.filter((text) => text.trim() === ''), lang).toEqual([]);
+      expect(leaves.filter((text) => WIX_WORD_RE.test(text)), `${lang} no Wix leak`).toEqual([]);
+      expect(
+        leaves.filter((text) => FORBIDDEN_SCRIPTS[lang].some(({ pattern }) => pattern.test(text))),
+        `${lang} script purity`
+      ).toEqual([]);
+      if (lang === 'ar') {
+        expect(leaves.filter((text) => EASTERN_ARABIC_DIGITS_RE.test(text)), 'ar western digits').toEqual([]);
+      }
+      if (lang === 'he') {
+        expect(leaves.filter((text) => UNHYPHENATED_HEBREW_PREFIX_RE.test(text)), 'he hyphenated prefixes').toEqual([]);
+      }
+    }
   });
 
   it('builds consumer tracks on recreational packages and PRO tracks on the PRO tiers, returning each to its own route', () => {

@@ -7,9 +7,9 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { fetchNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 
 /**
- * Reads `/contact?subject=subscription|route|aerophobia-byot|aerophobia-track` query parameters
+ * Reads `/contact?subject=subscription|route|aerophobia-byot|aerophobia-track|fundraising` query parameters
  * and prefills the inquiry form using the per-locale JSON namespaces (`subscription-passes`,
- * `experiences`, `contact`), keeping the 7-locale TypeScript catalogs out of `/contact` and the
+ * `experiences`, `contact`, `world-tour-80`), keeping the 7-locale TypeScript catalogs out of `/contact` and the
  * Worker bundle.
  */
 export function useContactUrlPrefill(
@@ -28,7 +28,8 @@ export function useContactUrlPrefill(
       subject !== 'subscription' &&
       subject !== 'route' &&
       subject !== 'aerophobia-byot' &&
-      subject !== 'aerophobia-track'
+      subject !== 'aerophobia-track' &&
+      subject !== 'fundraising'
     ) {
       return;
     }
@@ -69,6 +70,14 @@ export function useContactUrlPrefill(
           prefill = {
             subject: 'Aerophobia & CBT Consultation',
             message,
+          };
+        }
+      } else if (subject === 'fundraising') {
+        const worldTourCopy = await fetchNamespaceCopy('world-tour-80', language);
+        if (worldTourCopy?.fundraisingContactPrefill) {
+          prefill = {
+            subject: '80-Day World Tour Charity Campaign',
+            message: worldTourCopy.fundraisingContactPrefill,
           };
         }
       }

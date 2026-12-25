@@ -1,5 +1,6 @@
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { LocalizedRecord } from '@/lib/i18n/translations';
+import { WORLD_TOUR_SUBSCRIPTION_PASSES } from './subscription-passes-world-tour';
 
 /**
  * Single-payment flight tracks (sold to customers as "flight tracks", held in Wix as
@@ -25,10 +26,13 @@ export type SubscriptionPassId =
   | 'advanced-captain-5x90'
   | 'atpl-concepts-10x60'
   | 'airline-readiness-10x90'
+  | 'world-tour-80-10x60'
+  | 'world-tour-80-10x90'
   | 'pro-interview-3x90'
   | 'pro-interview-5x60';
 
 export type SubscriptionPassAudience = 'consumer' | 'pro';
+type SubscriptionPassTheme = 'standard' | 'world_tour';
 
 export interface SubscriptionPassCopy {
   title: string;
@@ -59,6 +63,8 @@ export interface SubscriptionPass {
   id: SubscriptionPassId;
   /** Which route sells the track; see the module comment. */
   audience: SubscriptionPassAudience;
+  /** Optional editorial grouping (`world_tour` renders in the dedicated 80-Day World Tour showcase). */
+  trackTheme?: SubscriptionPassTheme;
   /** The regular simulator package the subscription may be redeemed against. */
   packageId: string;
   sessions: 3 | 5 | 10;
@@ -586,6 +592,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       },
     },
   },
+  ...WORLD_TOUR_SUBSCRIPTION_PASSES,
   {
     id: 'pro-interview-3x90',
     audience: 'pro',
