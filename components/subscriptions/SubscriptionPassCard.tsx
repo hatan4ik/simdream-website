@@ -57,8 +57,9 @@ export function SubscriptionPassCard({
 
   return (
     <Card
+      id={pass.id}
       borderAccent={isRecommended ? 'sky' : 'none'}
-      className={`flex flex-col gap-6 relative sd-card-lift ${
+      className={`scroll-mt-28 flex flex-col gap-6 relative sd-card-lift ${
         isRecommended
           ? 'border-sky-500/25 bg-slate-900/80'
           : 'border-slate-800 bg-slate-900/80'
