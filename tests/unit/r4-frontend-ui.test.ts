@@ -8,7 +8,10 @@ import { HomeFeaturedPackages } from '@/components/home/HomeFeaturedPackages';
 import { DesktopNavPanel } from '@/components/layout/navbar/DesktopNavPanel';
 import { buildNavigationGroups } from '@/components/layout/navbar/navigation-model';
 import { MemberVouchersTracker } from '@/components/crew-club/MemberVouchersTracker';
+import { MemberVoucherConverter } from '@/components/crew-club/MemberVoucherConverter';
 import { WingmanInviteComposer } from '@/components/crew-club/WingmanInviteComposer';
+import { BoardingPassCertificate } from '@/components/vouchers/BoardingPassCertificate';
+import { GiftDesignSwatchGroup } from '@/components/vouchers/GiftDesignSwatchGroup';
 import { getWorldTourNavLabel, getWorldTourQuickJumpLabels } from '@/lib/data/world-tour-nav-label';
 import { LanguageProvider } from '@/lib/i18n/language-context';
 import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
@@ -37,10 +40,12 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe('globals.css quick-jump nav chrome exclusion', () => {
-  it('excludes [data-experiences-quick-jump] from the unified navbar background/border/shadow rule', () => {
+describe('globals.css navbar allowlist & daylight swatch ring contrast', () => {
+  it('scopes the unified navbar chrome rule strictly to nav[data-site-navbar]', () => {
     const css = readFileSync(path.join(REPO_ROOT, 'app', 'globals.css'), 'utf8');
-    expect(css).toContain('nav:not([data-dashboard-nav]):not([data-related-guides]):not([data-experiences-quick-jump])');
+    expect(css).toContain('nav[data-site-navbar]');
+    expect(css).not.toContain('nav:not([data-dashboard-nav])');
+    expect(css).toMatch(/html\[data-ui="brand"\]\s+\[data-gift-swatch-selected\]\s*\{\s*--tw-ring-color:\s*var\(--color-sky-700\);/);
   });
 });
 
@@ -275,5 +280,98 @@ describe('MemberSocialFollowCard handleClaim behavior', () => {
       const netErrHtml = renderToStaticMarkup(renderCard(Card, { onUnauthorized }) as React.ReactElement);
       expect(netErrHtml).toContain('data-crew-social-claim-error');
     });
+  });
+});
+
+describe('Round 5 frontend a11y, RTL & contrast contracts', () => {
+  it('adds rtl:tracking-normal, aria-current, aria-hidden separators, and button styling in BlogPostPageView', () => {
+    const src = readFileSync(path.join(REPO_ROOT, 'components/blog/BlogPostPageView.tsx'), 'utf8');
+    expect((src.match(/uppercase tracking-wider rtl:tracking-normal/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(src).toContain('aria-current="page"');
+    expect(src).toContain('<span aria-hidden="true">/</span>');
+    expect(src).toContain('categoryMeta.labelEn');
+    expect(src).not.toContain('categoryMeta.labelHe');
+    expect(src).toContain("buttonClassName('secondary', 'md')");
+    expect(readFileSync(path.join(REPO_ROOT, 'components/blog/BlogContentRenderer.tsx'), 'utf8')).toContain(
+      'scroll-mt-[var(--site-chrome-offset)]'
+    );
+    expect(readFileSync(path.join(REPO_ROOT, 'components/legal/shared/LegalPagePrimitives.tsx'), 'utf8')).toContain(
+      'scroll-mt-[var(--site-chrome-offset)]'
+    );
+  });
+
+  it('uses h3 inside WorldTrioDialogBody, restores focus on browseAllTrios, and drops English loading literals', () => {
+    const dialogSrc = readFileSync(path.join(REPO_ROOT, 'components/experiences/WorldTrioDialogBody.tsx'), 'utf8');
+    expect(dialogSrc).not.toContain('<h4');
+    expect(dialogSrc).toContain('headingTag="h3"');
+    expect(dialogSrc).toContain('titleRef.current?.focus()');
+    expect(dialogSrc).not.toContain("?? 'World Trio'");
+    expect(dialogSrc).not.toContain("?? 'Close'");
+    const primitivesSrc = readFileSync(path.join(REPO_ROOT, 'components/experiences/WorldTrioPrimitives.tsx'), 'utf8');
+    expect(primitivesSrc).toContain("headingTag?: 'h3' | 'h4'");
+  });
+
+  it('gates DashboardView empty states on !loadError and exposes aria-busy/status/bidi attributes', () => {
+    const src = readFileSync(path.join(REPO_ROOT, 'components/dashboard/DashboardView.tsx'), 'utf8');
+    expect(src).toContain('!loadError && upcomingBookings.length === 0');
+    expect(src).toContain('!loadError && historyBookings.length === 0');
+    expect(src).toContain('aria-busy={refreshing}');
+    expect(src).toContain('disabled:cursor-not-allowed');
+    expect(src).toContain('role="status" aria-live="polite"');
+    expect(src).toContain('<bdi dir="ltr" className="text-xs font-mono text-sky-400 font-bold">{booking.bookingReference}</bdi>');
+  });
+
+  it('omits dangling aria-controls when gift-card form is closed and mirrors Send with rtl:-scale-x-100', () => {
+    const html = renderInLanguage(
+      'he',
+      React.createElement(MemberVoucherConverter, {
+        language: 'he',
+        balanceIls: 2000,
+        copy: {
+          ...translations.he.member.dashboard,
+          convertTitle: 'המרה',
+          convertSubtitle: 'המרה לשובר',
+          convertMinOrderHint: '',
+          convertingLabel: 'ממיר...',
+          convertError: 'שגיאה',
+          convertedCodeTitle: 'קוד',
+          copiedLabel: 'הועתק',
+          copyCodeLabel: 'העתק',
+          insufficientBalanceError: 'אין יתרה',
+          rankNames: { cadet: 'צוער', first_officer: 'קצין ראשון', captain: 'קברניט' },
+        } as unknown as import('@/lib/loyalty/member-copy/types').CrewClubDashboardCopy,
+        onBalanceUpdated: vi.fn(),
+      })
+    );
+    expect(html).not.toContain('aria-controls="crew-gc-form"');
+    expect(html).toContain('rtl:-scale-x-100');
+  });
+
+  it('renders 7-locale t.contact.addressLine1 on BoardingPassCertificate and marks selected swatch', () => {
+    for (const lang of ['he', 'fr', 'ar'] as const) {
+      const certHtml = renderInLanguage(
+        lang,
+        React.createElement(BoardingPassCertificate, {
+          designId: 'skyline',
+          activeAmount: 690,
+          activeTierObj: undefined,
+          recipientName: 'Pilot',
+          senderName: 'Sender',
+          personalMessage: 'Enjoy',
+          hidePrice: false,
+        })
+      );
+      expect(certHtml, lang).toContain(translations[lang].contact.addressLine1.replace(/"/g, '&quot;'));
+    }
+    const swatchHtml = renderInLanguage(
+      'en',
+      React.createElement(GiftDesignSwatchGroup, {
+        selectedId: 'skyline',
+        onSelect: vi.fn(),
+        ariaLabel: 'Design',
+        dataAttribute: 'certificate',
+      })
+    );
+    expect(swatchHtml).toContain('data-gift-swatch-selected=""');
   });
 });

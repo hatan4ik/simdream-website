@@ -96,6 +96,7 @@ export function GiftDesignSwatchGroup({
           >
             <span
               aria-hidden="true"
+              data-gift-swatch-selected={isSelected ? '' : undefined}
               className={`inline-flex ${swatchSizeClass} items-center justify-center rounded-full border-2 transition ${
                 isSelected
                   ? 'border-white ring-2 ring-sky-400 ring-offset-2 ring-offset-slate-950'

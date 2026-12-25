@@ -217,7 +217,7 @@ export function DashboardView() {
   }
 
   if (authLoading || !user) {
-    return <Card className="p-10 text-center text-sm text-slate-400">{copy.loadingFlightDeck}</Card>;
+    return <Card role="status" aria-live="polite" className="p-10 text-center text-sm text-slate-400">{copy.loadingFlightDeck}</Card>;
   }
 
   const actionCopy = CALENDAR_ACTION_COPY[language] ?? CALENDAR_ACTION_COPY.he;
@@ -234,12 +234,12 @@ export function DashboardView() {
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={bookingStatusVariant(booking)}>{copy.status[bookingStatusKey(booking)]}</Badge>
-            <span className="text-xs font-mono text-sky-400 font-bold" dir="ltr">{booking.bookingReference}</span>
+            <bdi dir="ltr" className="text-xs font-mono text-sky-400 font-bold">{booking.bookingReference}</bdi>
           </div>
           <h3 className="text-base font-bold text-white">{resolvedTitle}</h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 tabular-nums">
             <span>{formatMissionDate(booking.bookingDate, language)}</span>
-            <span className="font-mono" dir="ltr">{booking.startTime}–{booking.endTime} {israelTimeZoneLabel(booking.bookingDate)}</span>
+            <bdi dir="ltr" className="font-mono">{booking.startTime}–{booking.endTime} {israelTimeZoneLabel(booking.bookingDate)}</bdi>
             <span>{copy.durationMinutes.replace('{minutes}', String(booking.durationMinutes))}</span>
           </div>
         </div>
@@ -248,14 +248,14 @@ export function DashboardView() {
             <button
               type="button"
               onClick={handleAddCalendar}
-              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition-colors cursor-pointer"
+              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors cursor-pointer"
             >
               <CalendarPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{actionCopy.addToCalendar}</span>
             </button>
             <Link
               href={localHref(`/refund?${refundParams.toString()}`)}
-              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:text-sky-400 hover:border-sky-500/40 transition-colors"
+              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:text-sky-400 hover:border-sky-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{actionCopy.rescheduleOrCancel}</span>
@@ -315,7 +315,8 @@ export function DashboardView() {
               type="button"
               onClick={() => void loadUserData(true)}
               disabled={loading || refreshing}
-              className="inline-flex min-h-11 sm:min-h-8 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:text-sky-400 hover:border-sky-500/40 disabled:opacity-50 transition-colors cursor-pointer"
+              aria-busy={refreshing}
+              className="inline-flex min-h-11 sm:min-h-8 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:text-sky-400 hover:border-sky-500/40 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{listCopy.refreshBookingsLabel}</span>
@@ -326,20 +327,15 @@ export function DashboardView() {
           <div role="alert" className="p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-sm">{copy.errors[loadError]}</div>
         )}
         {loading ? (
-          <Card className="p-6 text-center text-sm text-slate-400">{copy.loadingReservations}</Card>
-        ) : upcomingBookings.length === 0 ? (
+          <Card role="status" aria-live="polite" className="p-6 text-center text-sm text-slate-400">{copy.loadingReservations}</Card>
+        ) : !loadError && upcomingBookings.length === 0 ? (
           <Card className="p-6 text-center space-y-3">
             <p className="text-slate-400 text-sm">{copy.noUpcoming}</p>
-            <Link
-              href={localHref('/book')}
-              data-ui-control="button"
-              data-button-variant="outline"
-              className={buttonClassName('outline', 'sm')}
-            >
+            <Link href={localHref('/book')} data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
               {copy.bookCockpitSlot}
             </Link>
           </Card>
-        ) : (
+        ) : upcomingBookings.length > 0 ? (
           <div className="space-y-3">
             {visibleUpcoming.map((booking) => renderBooking(booking, true))}
             {upcomingBookings.length > INITIAL_VISIBLE_BOOKINGS && (
@@ -352,7 +348,7 @@ export function DashboardView() {
               </div>
             )}
           </div>
-        )}
+        ) : null}
       </section>
 
       <WixMemberSubscriptionPanel language={language} compact />
@@ -369,10 +365,10 @@ export function DashboardView() {
         </div>
         <p className="text-xs text-slate-400">{copy.receiptNotice}</p>
         {loading ? (
-          <Card className="p-6 text-center text-sm text-slate-400">{copy.loadingHistory}</Card>
-        ) : historyBookings.length === 0 ? (
+          <Card role="status" aria-live="polite" className="p-6 text-center text-sm text-slate-400">{copy.loadingHistory}</Card>
+        ) : !loadError && historyBookings.length === 0 ? (
           <Card className="p-6 text-center text-sm text-slate-400">{copy.noHistory}</Card>
-        ) : (
+        ) : historyBookings.length > 0 ? (
           <div className="space-y-3">
             {visibleHistory.map((booking) => renderBooking(booking, false))}
             {historyBookings.length > INITIAL_VISIBLE_BOOKINGS && (
@@ -385,7 +381,7 @@ export function DashboardView() {
               </div>
             )}
           </div>
-        )}
+        ) : null}
       </section>
 
       <Card className="p-4 text-xs text-slate-400 flex gap-3">

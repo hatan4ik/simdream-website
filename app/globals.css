@@ -504,7 +504,7 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-950\/90, .bg-slate-950\/95, .bg-slate-950\/98) {
   background-color: var(--sd-chrome-high);
 }
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(nav:not([data-dashboard-nav]):not([data-related-guides]):not([data-experiences-quick-jump]), nav.bg-slate-950\/85) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) nav[data-site-navbar] {
   background-color: var(--sd-nav-bg);
   border-bottom-color: var(--sd-border);
   box-shadow: var(--sd-nav-shadow);
@@ -749,6 +749,9 @@ html[data-ui="brand"] :is(.hover\:bg-sky-500\/10:hover, .hover\:bg-sky-500\/25:h
 }
 html[data-ui="brand"] :is(.border-sky-500\/30, .border-sky-500\/40) {
   border-color: #91d0f2;
+}
+html[data-ui="brand"] [data-gift-swatch-selected] {
+  --tw-ring-color: var(--color-sky-700);
 }
 
 html[data-ui="brand"] :is(.text-orange-400, .text-orange-500) {
