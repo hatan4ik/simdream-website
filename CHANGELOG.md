@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.110.0](https://github.com/hatan4ik/simdream-website/compare/v1.109.0...v1.110.0) (2026-12-25)
+
+
+### Features
+
+* **crew-club:** redesign #earn calculator, wire /dashboard social claim & fix 7-locale P0 copy ([#889](https://github.com/hatan4ik/simdream-website/issues/889)) ([19cf34f](https://github.com/hatan4ik/simdream-website/commit/19cf34f20c1bb9d52e0de891924a60492db4ffb7))
+
 ## [1.109.0](https://github.com/hatan4ik/simdream-website/compare/v1.108.3...v1.109.0) (2026-12-25)
 
 
