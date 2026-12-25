@@ -48,7 +48,7 @@ import { stubFetchRoutes } from './_support/fetch-stub';
 import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT, withDiskAbsent } from './_support/source';
 
 // ---------------------------------------------------------------------------
-// Legal content: 2026.12.2 23-chapter Terms + Chapter 24 Crew Club (245 clauses)
+// Legal content: 2026.12.2 23-chapter Terms + Chapter 24 Crew Club (246 clauses)
 // ---------------------------------------------------------------------------
 
 const numbersOf = (body: { sections: ReadonlyArray<{ clauses: ReadonlyArray<{ number?: string }> }> }) =>
@@ -61,11 +61,11 @@ const clauseText = (body: Parameters<typeof allClauses>[0], number: string) => {
 };
 
 describe('rules: 2026.12.2 23-chapter Terms in all seven languages', () => {
-  it('has 23 chapters and 240 clauses in Hebrew core, plus 5 Crew Club clauses = 245 total', () => {
+  it('has 23 chapters and 241 clauses in Hebrew core, plus 5 Crew Club clauses = 246 total', () => {
     expect(RULES_CORE.he.sections).toHaveLength(23);
-    expect(allClauses(RULES_CORE.he)).toHaveLength(240);
+    expect(allClauses(RULES_CORE.he)).toHaveLength(241);
     expect(allClauses(RULES_EXTRA.he)).toHaveLength(5);
-    expect(allClauses(RULES_CORE.he).length + allClauses(RULES_EXTRA.he).length).toBe(245);
+    expect(allClauses(RULES_CORE.he).length + allClauses(RULES_EXTRA.he).length).toBe(246);
   });
 
   it.each(LANGUAGES)('gives %s the exact same section ids, clause numbers, list sizes and actions as Hebrew', (language) => {
@@ -77,15 +77,20 @@ describe('rules: 2026.12.2 23-chapter Terms in all seven languages', () => {
     expect(shape(RULES_CORE[language])).toEqual(shape(RULES_CORE.he));
   });
 
-  it.each(LANGUAGES)('pins 56 items in clause 5.1, 4 items in clause 6.3, and actions on 4.21 & 18.12 in %s', (language) => {
+  it.each(LANGUAGES)('pins 56 items in clause 5.1, 4 items in clause 6.3, 5 items in clause 15.9, and actions on 4.21 & 18.12 in %s', (language) => {
     const core = RULES_CORE[language];
     const c51 = allClauses(core).find((c) => c.number === '5.1');
     const c63 = allClauses(core).find((c) => c.number === '6.3');
+    const c159 = allClauses(core).find((c) => c.number === '15.9');
     const c421 = allClauses(core).find((c) => c.number === '4.21');
     const c1812 = allClauses(core).find((c) => c.number === '18.12');
 
     expect(c51?.items).toHaveLength(56);
     expect(c63?.items).toHaveLength(4);
+    expect(c159?.items).toHaveLength(5);
+    expect(clauseText(core, '15.9')).toContain('1981');
+    expect(clauseText(core, '15.9')).toContain('1965');
+    expect(clauseText(core, '15.9')).toContain(FACILITY_INFO.contact.email);
     expect(c421?.action?.href).toBe(LEGAL_PATHS.refundForm);
     expect(c421?.action?.label.trim()).not.toBe('');
     expect(c1812?.action?.href).toBe(LEGAL_PATHS.privacyPolicy);
@@ -218,7 +223,7 @@ describe('headings, anchors, page copy & checkout consent (zero media bundling)'
       const media = CONSENT_COPY[language].mediaRelease;
       expect(media.optionalBadge.trim(), `media.${language}`).not.toBe('');
       expect(media.label.trim(), `media.${language}`).not.toBe('');
-      expect(media.clauses, `media.${language}`).toHaveLength(4);
+      expect(media.clauses, `media.${language}`).toHaveLength(5);
       expect(media.clauses.join(' '), `media.${language}`).toContain('15.7');
       expect(media.clauses.join(' '), `media.${language}`).toContain(FACILITY_INFO.contact.email);
     }
@@ -332,7 +337,7 @@ describe('rules page rendering', () => {
   const KEY_CLAUSE_IDS = [
     'clause-1-1', 'clause-4-3', 'clause-4-4-1', 'clause-4-4-2', 'clause-4-4-6',
     'clause-4-10', 'clause-4-21', 'clause-5-1', 'clause-6-3', 'clause-6-15',
-    'clause-15-4', 'clause-16-2', 'clause-18-12', 'clause-23-5', 'clause-24-1', 'clause-24-5',
+    'clause-15-4', 'clause-15-9', 'clause-16-2', 'clause-18-12', 'clause-23-5', 'clause-24-1', 'clause-24-5',
   ];
 
   it.each(LANGUAGES)('renders all 24 chapters, anchors, actions, localized copy, and clean scripts in %s', (language) => {
@@ -507,13 +512,13 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = '26e01e86c0815386';
-const CONSENT_DIGEST = '9141508d426e12a7';
+const LEGAL_DOCUMENT_DIGEST = '2b5821cde90fed79';
+const CONSENT_DIGEST = 'aaab89ba10ec9e4a';
 
 describe('legal versions', () => {
   it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-25.1');
-    expect(CONSENT_VERSION).toBe('2026-12-25.1');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-25.2');
+    expect(CONSENT_VERSION).toBe('2026-12-25.2');
     expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
     for (const language of LANGUAGES) {
       const s1 = PRIVACY[language].sections[0]?.clauses[0]?.text ?? '';
@@ -536,7 +541,7 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-25.1', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-25.2', digest: LEGAL_DOCUMENT_DIGEST });
   });
 
   it('publishes an RFC 9116 security.txt pointing to the designated IP/abuse contact and Chapter 14 policy', () => {
@@ -564,6 +569,6 @@ describe('legal versions', () => {
       ])
     );
     const current = digest({ copy: CONSENT_COPY, consentChapters });
-    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-25.1', digest: CONSENT_DIGEST });
+    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-25.2', digest: CONSENT_DIGEST });
   });
 });

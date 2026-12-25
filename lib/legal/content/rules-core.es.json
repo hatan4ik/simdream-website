@@ -935,6 +935,19 @@
         {
           "number": "15.8",
           "text": "Los participantes que tomen fotografías en las instalaciones deberán respetar la privacidad de otros participantes, visitantes y del personal."
+        },
+        {
+          "number": "15.9",
+          "term": "Condiciones de cesión de imagen, propiedad intelectual y renuncia (opcional) —",
+          "text": "Cuando un participante o madre, padre o tutor legal otorga libremente un consentimiento promocional separado y opcional (en el proceso de compra o mediante un formulario firmado en el centro), se aplicarán las siguientes condiciones sujetas a las cláusulas 15.2–15.7 y a la ley:",
+          "items": [
+            "Concesión de derechos: Permiso completo, sin límite de tiempo ni territorio, otorgado a Sim Dream LTD, incluidos sus representantes, directivos, empleados y cualquier persona que actúe en su nombre, para usar fotografías, imágenes fijas, vídeos y grabaciones de audio en los que aparezca el participante y producidos con su participación directa durante su estancia en el centro (\"los Materiales\").",
+            "Fines de uso: Publicidad y marketing en los sitios web de la empresa, publicaciones comerciales y promocionales (incluidos anuncios y campañas patrocinadas), y publicación, promoción y difusión en redes sociales (incluidos Facebook, Instagram, TikTok y YouTube) y en cualquier otra plataforma digital o impresa.",
+            "Propiedad intelectual y edición: Todos los derechos de autor y de propiedad intelectual sobre los Materiales, incluidos el material en bruto y las versiones editadas, pertenecen exclusiva e íntegramente a la empresa; la empresa podrá editar, cortar, modificar, adaptar y combinar los Materiales con otros contenidos a su sola discreción, con renuncia previa a derechos morales y a cualquier reclamación sobre la edición.",
+            "Sin compensación y renuncia a reclamaciones: Salvo acuerdo expreso por escrito en contrato separado, no corresponde pago monetario, regalías ni compensación adicional, y la persona renuncia a cualquier reclamación, demanda o acción legal contra la empresa por el uso autorizado de los Materiales, incluidas las derivadas de la Ley de Protección de la Privacidad de 1981 o la Ley contra la Difamación de 1965, conforme a la ley.",
+            "Capacidad legal, menores, formulario firmado y revocación futura: El consentimiento se otorga libremente por un adulto capaz de 18+ años (o madre, padre o tutor legal en nombre de un menor). Para rodajes comerciales planificados, modelos o menores identificables, la empresa podrá solicitar además un formulario firmado específico (con documento de identidad y firma de madre/padre/tutor). Puedes escribir en cualquier momento a desk@simdream.co.il para retirar el consentimiento para usos futuros según la cláusula 15.7."
+          ],
+          "added": true
         }
       ]
     },
