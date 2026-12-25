@@ -143,6 +143,16 @@ const nextConfig = {
         destination: '/:lang/post/:slug',
         statusCode: 301,
       },
+      {
+        source: '/world-tour',
+        destination: '/experiences?category=world-tour',
+        statusCode: 301,
+      },
+      {
+        source: '/:lang(en|ru|fr|ar|es|de)/world-tour',
+        destination: '/:lang/experiences?category=world-tour',
+        statusCode: 301,
+      },
     ];
   },
   async headers() {

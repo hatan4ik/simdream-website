@@ -28,6 +28,13 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
         'Pilotez {worldTrioCount} itinéraires World Trio parmi 24 000+ aéroports — posez-vous là où seuls quelques commandants sont qualifiés. Premier Trio inclus en {captainMinutes} min.',
       cta: 'Choisir votre itinéraire',
     },
+    'world-tour-80': {
+      tag: 'Expédition phare · 10 étapes Boeing 737 MAX 8',
+      headline: 'Le Tour du monde en 80 jours — Nord ou Sud, gagnez un jour à la ligne de date',
+      subline:
+        'Bouclez le globe cap à l’est en 10 étapes réelles (Londres–Tokyo–JFK ou Le Cap–Tahiti–Rio) avec un commandant actif — ou en Express {grandMinutes} min.',
+      cta: 'Découvrir le Tour 80 jours',
+    },
     'daytime-special-45': {
       tag: 'Plein gaz immédiat · Dim–Mar {daytimePrice}',
       headline: 'Pas de blabla — plein gaz en 737 MAX en quelques minutes ({daytimeMinutes} min)',
@@ -85,6 +92,13 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       subline:
         'قُد {worldTrioCount} مسار World Trio عبر 24,000+ مطار عالمي — اهبط حيث لا يؤهَّل إلا قلة من القباطنة. أول Trio مشمول في {captainMinutes} دقيقة.',
       cta: 'اختر مسارك الآن',
+    },
+    'world-tour-80': {
+      tag: 'الرحلة الرائدة · 10 مراحل Boeing 737 MAX 8',
+      headline: 'حول العالم في 80 يوماً — شمالاً أو جنوباً، اكسب يوماً عند خط التاريخ',
+      subline:
+        'حلّق شرقاً حول الكرة الأرضية في 10 مراحل حقيقية (لندن–طوكيو–نيويورك أو كيب تاون–تاهيتي–ريو) مع كابتن نشط — أو في إكسبريس {grandMinutes} دقيقة.',
+      cta: 'استكشف رحلة 80 يوماً',
     },
     'daytime-special-45': {
       tag: 'إقلاع فوري · الأحد–الثلاثاء {daytimePrice}',
@@ -144,6 +158,13 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
         'Vuela {worldTrioCount} rutas World Trio entre 24,000+ aeropuertos y aterriza donde solo unos pocos comandantes operan. Primer Trio incluido en {captainMinutes} min.',
       cta: 'Elegir tu ruta',
     },
+    'world-tour-80': {
+      tag: 'Expedición insignia · 10 etapas Boeing 737 MAX 8',
+      headline: 'La Vuelta al Mundo en 80 Días — Norte o Sur, gana un día al cruzar 180°',
+      subline:
+        'Rodea el planeta rumbo al este en 10 etapas reales (Londres–Tokio–JFK o Ciudad del Cabo–Tahití–Río) con un comandante — o en Exprés {grandMinutes} min.',
+      cta: 'Explorar la Vuelta 80 Días',
+    },
     'daytime-special-45': {
       tag: 'Acción directa · Dom–Mar {daytimePrice}',
       headline: 'Sin rodeos — gases a fondo en un 737 MAX en minutos ({daytimeMinutes} min)',
@@ -201,6 +222,13 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       subline:
         'Fliegen Sie {worldTrioCount} World Trio Routen aus 24.000+ Flughäfen — landen Sie dort, wo nur wenige Kapitäne zugelassen sind. Erstes Trio ab {captainMinutes} Min. inklusive.',
       cta: 'Route wählen',
+    },
+    'world-tour-80': {
+      tag: 'Flaggschiff-Expedition · 10 Boeing 737 MAX 8 Etappen',
+      headline: 'In 80 Tagen um die Welt — Nord oder Süd, ein Tag Gewinn an der Datumsgrenze',
+      subline:
+        'Umrunden Sie den Globus ostwärts in 10 echten Etappen (London–Tokio–JFK oder Kapstadt–Tahiti–Rio) mit aktivem Kapitän — oder als {grandMinutes}-Min.-Express.',
+      cta: '80-Tage-Tour entdecken',
     },
     'daytime-special-45': {
       tag: 'Direkt auf die Bahn · So–Di {daytimePrice}',

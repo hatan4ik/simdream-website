@@ -28,6 +28,13 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
         'בחרו מתוך {worldTrioCount} מסלולי World Trio ו-24,000+ שדות תעופה בעולם — נחתו איפה שרק קברניטים נבחרים מוסמכים. טריו ראשון כלול ב-{captainMinutes} דק׳.',
       cta: 'לבחור את המסלול שלכם',
     },
+    'world-tour-80': {
+      tag: 'מסע הדגל · 10 מקטעי Boeing 737 MAX 8',
+      headline: 'מסביב לעולם ב-80 יום — צפון או דרום, מרוויחים יום בקו התאריך',
+      subline:
+        'הקיפו את כדור הארץ ב-10 מקטעים אמיתיים (לונדון–טוקיו–ניו יורק או קייפטאון–טהיטי–ריו) עם קברניט פעיל — או באקספרס {grandMinutes} דק׳.',
+      cta: 'לצאת למסביב לעולם',
+    },
     'daytime-special-45': {
       tag: 'אפס שעמום · א׳–ג׳ ב-{daytimePrice}',
       headline: 'בלי הקדמות ארוכות — מצערת קדימה ב-737 MAX תוך דקות ({daytimeMinutes} דק׳)',
@@ -86,6 +93,13 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
         'Command {worldTrioCount} World Trio routes across 24,000+ airports — land where only a handful of captains are certified. First Trio included in {captainMinutes}m.',
       cta: 'Pick Your Route',
     },
+    'world-tour-80': {
+      tag: 'Flagship Expedition · 10 Boeing 737 MAX 8 Legs',
+      headline: 'Around the World in 80 Days — North or South, gain a day across the Date Line',
+      subline:
+        'Circle the globe eastbound in 10 real-range legs (London–Tokyo–JFK or Cape Town–Tahiti–Rio) with an active captain — or fly the {grandMinutes}m Express.',
+      cta: 'Explore the 80-Day Tour',
+    },
     'daytime-special-45': {
       tag: 'Midweek Value · Sun–Tue {daytimePrice}',
       headline: 'Taking off midweek — more flight time, almost the same price ({daytimeMinutes}m)',
@@ -143,6 +157,13 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       subline:
         '{worldTrioCount} маршрутов «Три аэропорта» и более 24 000 аэродромов мира — садитесь там, куда допускают лишь избранных командиров. Первый маршрут включён в полёт {captainMinutes} мин.',
       cta: 'Выбрать маршрут',
+    },
+    'world-tour-80': {
+      tag: 'Флагманский тур · 10 этапов Boeing 737 MAX 8',
+      headline: 'Вокруг света за 80 дней — Север или Юг, выигрываем сутки на линии дат',
+      subline:
+        'Облетите земной шар на восток за 10 реальных по дальности этапов (Лондон–Токио–Нью-Йорк или Кейптаун–Таити–Рио) с командиром — или в Экспрессе {grandMinutes} мин.',
+      cta: 'Открыть кругосветку',
     },
     'daytime-special-45': {
       tag: 'Дневной вылет · Вс–Вт за {daytimePrice}',

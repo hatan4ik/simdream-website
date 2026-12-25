@@ -110,6 +110,7 @@ const HERO_SPOTLIGHT_ALT_RECORDS: Readonly<Record<HeroSpotlightSlideId, Localize
   'offers-birthday-salute': HOME_HERO_MEDIA.alt,
   'google-reviews': CAPTAIN_MEDIA.alt,
   'world-trios': HOME_HERO_MEDIA.alt,
+  'world-tour-80': HOME_HERO_MEDIA.alt,
   'daytime-special-45': FINAL_APPROACH_STILL_ALT,
   'crew-club-loyalty': CREW_CLUB_SPOTLIGHT_ALT,
   'pro-airline-screening': HOME_HERO_MEDIA.alt,
