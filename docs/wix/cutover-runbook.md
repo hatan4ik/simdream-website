@@ -245,6 +245,16 @@ Then check the rendered deployment in a clean browser:
    then run an immediate Day-1 Wayback Machine / archive capture of `/`, `/book`,
    `/gifts`, and `/rules` right after DNS cutover so the live launch state is
    independently timestamped.
+9. **On-site signed media releases (planned shoots, models & identifiable minors):** Online
+   session checkouts (`/book`, `/ground-school`) record the separate, strictly optional
+   Chapter 15 (`Clauses 15.2–15.7`, `15.9`) promotional filming & media release in the Wix
+   order note (`PR #913`). For planned commercial shoots, models, or identifiable minors
+   where a drawn/typed signature and Israeli ID (`ת.ז.`) are required, continue using the
+   standalone signed Wix Form (`https://undercover730.wixforms.com/f/7478355740344714241`,
+   internal operator form — never link `wixforms.com` in customer-facing copy), and confirm
+   signed marketing releases are archived offline for the identifiable guests in
+   `captain-mentorship.webp` (`IMG_4581.HEIC`) and `captain-seat-daylight.webp`
+   (`IMG_4467.HEIC`, flagged in `PR #381`) plus Idan Eisenberg's ramp photo (`PR #878`).
 
 Items 3–5 that create or settle an order become payment-launch tests once the
 provider is enabled. Until then, use only Wix sandbox/test data and immediately

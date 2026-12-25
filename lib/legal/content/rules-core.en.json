@@ -935,6 +935,19 @@
         {
           "number": "15.8",
           "text": "Participants taking photographs on the premises must respect the privacy of other participants, visitors and staff."
+        },
+        {
+          "number": "15.9",
+          "term": "Optional Media Release, IP Ownership & Waiver Terms —",
+          "text": "Where a participant or parent/legal guardian freely grants separate, optional promotional consent (via checkout or a standalone signed on-site release), the following terms apply subject to Clauses 15.2–15.7 and applicable law:",
+          "items": [
+            "Grant of rights: Full permission, unlimited in time or place, granted to Sim Dream LTD, including its representatives, directors, employees and anyone acting on its behalf, to use photographs, still images, video footage and audio recordings in which the participant appears that were produced with their direct participation during their stay on the premises (\"the Materials\").",
+            "Purposes of use: Advertising and marketing on Company websites, commercial and promotional publications (including advertisements and sponsored campaigns), and publication, promotion and sharing on social networks (including Facebook, Instagram, TikTok and YouTube) and on any other digital or printed platform.",
+            "Intellectual property and editing: All copyright and intellectual property in the Materials, including raw footage and edited versions, belong exclusively and fully to the Company; the Company may edit, cut, change, adapt and combine the Materials with other content at its sole discretion, with an advance waiver of moral rights and any claim regarding the manner of editing.",
+            "No claims and no payment: Except for payment expressly agreed in writing in a separate agreement, no monetary payment, royalties or additional compensation is owed, and the consenting party waives any claim, demand or legal action against the Company for authorized use of the Materials, including under the Protection of Privacy Law, 5741-1981, or the Prohibition of Defamation Law, 5725-1965, subject to applicable law.",
+            "Legal capacity, minors, signed release & future withdrawal: Consent is given freely by a legally competent adult aged 18+ (or a parent/legal guardian on behalf of a minor). For planned commercial shoots, models or identifiable minors, the Company may also require a dedicated signed release form (including ID verification and parent/guardian signature). You may contact desk@simdream.co.il at any time to request withdrawal of consent for future use under Clause 15.7."
+          ],
+          "added": true
         }
       ]
     },
