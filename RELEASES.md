@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.114.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.114.0) — 2026-12-25
+
+#### Features
+
+- **legal,checkout:** add separate optional Ch.15 media release consent & cutover hygiene (#913) (8e0d318)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.114.0).
+
 ### [v1.113.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.113.2) — 2026-12-25
 
 #### Bug Fixes
