@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.112.2](https://github.com/hatan4ik/simdream-website/compare/v1.112.1...v1.112.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** fix quick-jump nav chrome, G201 hints, and consolidate test stubs ([#905](https://github.com/hatan4ik/simdream-website/issues/905)) ([f897146](https://github.com/hatan4ik/simdream-website/commit/f8971461e6732ca7d2f86aeec429f04495fde6e0))
+* **wix:** fix Wingman disabled-card cap, fail-closed coupons, and social claim ([#904](https://github.com/hatan4ik/simdream-website/issues/904)) ([b8f43d9](https://github.com/hatan4ik/simdream-website/commit/b8f43d90f3bd83f0b238d2662f003d4f8e33cc15))
+
 ## [1.112.1](https://github.com/hatan4ik/simdream-website/compare/v1.112.0...v1.112.1) (2026-12-25)
 
 
