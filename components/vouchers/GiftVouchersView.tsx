@@ -161,11 +161,11 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
             {/* Mobile & tablet sticky summary bar keeps selected gift + jump CTA reachable while browsing */}
             <div
               data-testid="gift-sticky-bar"
-              className="lg:hidden sticky bottom-safe-area-3 z-30 flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md"
+              className="lg:hidden sticky bottom-safe-area-3 z-30 flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/95 p-3 shadow-2xl backdrop-blur-md"
             >
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-white">
-                  {activeTierObj?.label ?? t.vouchers.giftTeaserBadge}
+                  {isCardMode ? t.vouchers.cardOptionTitle : (activeTierObj?.label ?? t.vouchers.giftTeaserBadge)}
                 </p>
                 <bdi dir="ltr" className="text-sm font-mono font-bold tabular-nums text-sky-400">
                   {checkoutAmount}

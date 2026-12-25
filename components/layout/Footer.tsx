@@ -30,7 +30,7 @@ export function Footer() {
   const regLabel = t.footer.companyRegLabel;
 
   return (
-    // pb-safe-area-0: the last line clears the iPhone home indicator when installed.
+    // Safe-area padding below clears the iPhone home indicator when installed.
     <footer className="bg-slate-950 border-t border-slate-900 text-slate-400 text-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] md:pt-16 md:pb-[max(4rem,env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
@@ -268,7 +268,7 @@ export function Footer() {
               {...({ name: 'footer-legal' } as React.DetailsHTMLAttributes<HTMLDetailsElement>)}
               className="group rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-xs"
             >
-              <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white">
+              <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
                 <span className="flex items-center gap-2">
                   <FileText aria-hidden="true" className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                   <span>{t.footer.rulesDrawerTitle}</span>
@@ -294,7 +294,7 @@ export function Footer() {
               {...({ name: 'footer-legal' } as React.DetailsHTMLAttributes<HTMLDetailsElement>)}
               className="group rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-xs"
             >
-              <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white">
+              <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
                 <span className="flex items-center gap-2">
                   <ShieldCheck aria-hidden="true" className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span>{t.footer.privacyDrawerTitle}</span>

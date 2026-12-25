@@ -25,6 +25,7 @@ import { GET as getRssFeed } from '@/app/rss.xml/route';
 import { blogPostPath } from '@/lib/seo/site-routes';
 import * as wixClient from '@/lib/wix/client';
 import * as wixConfig from '@/lib/wix/config';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { ARABIC_RE, EASTERN_ARABIC_DIGITS_RE, HEBREW_RE, renderInLanguage } from './_support/i18n-helpers';
 import { getReactHookHarness } from './_support/react-hook-harness';
 import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT, withDiskAbsent as runDiskAbsent } from './_support/source';
@@ -284,8 +285,8 @@ describe('blog-seo.json registry & short canonical URLs', () => {
     const appOrigin = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
     const files = ['blog-posts.json', 'blog-seo.json', 'blog-slug-map.json'] as const;
     vi.stubEnv('NEXT_PUBLIC_APP_URL', `${appOrigin}/`);
-    const httpFetch = makeBlogStaticFetch(appOrigin, 'p1', 'legacy-test-slug', 'en', 'tid-1');
-    vi.stubGlobal('fetch', httpFetch);
+    const baseHttpFetch = makeBlogStaticFetch(appOrigin, 'p1', 'legacy-test-slug', 'en', 'tid-1');
+    const httpFetch = stubFetchRoutes([], (url) => baseHttpFetch(url)).spy;
 
     await withDiskAbsent(async ({ blogPosts, blogSeo, blogLegacySlugs }) => {
       expect(await blogPosts.loadBlogPosts()).toHaveLength(1);
@@ -296,8 +297,7 @@ describe('blog-seo.json registry & short canonical URLs', () => {
 
     const assetsFetch = makeBlogStaticFetch('https://assets.local', 'cf-1', 'cf-legacy-slug', 'fr', 'cf-tid');
     (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
-    const fallbackHttp = vi.fn();
-    vi.stubGlobal('fetch', fallbackHttp);
+    const fallbackHttp = stubFetchRoutes([]).spy;
 
     await withDiskAbsent(async ({ blogPosts, blogSeo, blogLegacySlugs }) => {
       expect((await blogPosts.loadBlogPosts())[0]?.id).toBe('cf-1');
@@ -310,7 +310,7 @@ describe('blog-seo.json registry & short canonical URLs', () => {
       blogSeo.resetBlogSeoCacheForTests();
       blogLegacySlugs.resetBlogSlugMapCacheForTests();
       delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
-      fallbackHttp.mockRejectedValue(new Error('network down'));
+      stubFetchSequence([new Error('network down')]);
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       expect(await blogPosts.loadBlogPosts()).toEqual([]);
@@ -535,8 +535,9 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
   });
 
   it('skips mount fetch when SSR matched initialLanguage, fetches on language switch or degraded Hebrew fallback', () => {
-    const fetchMock = vi.fn(async (_url: string) => ({ ok: true, json: async () => ({ posts: FRENCH_POSTS }) }));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetchRoutes([
+      ['/api/blog', () => Response.json({ posts: FRENCH_POSTS })],
+    ]).spy;
     hookHarness.active = true;
 
     const renderView = (lang: Language, initialPosts: readonly BlogPost[] = ENGLISH_POSTS) => {

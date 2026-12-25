@@ -17,6 +17,7 @@ import {
   type WorldTour80NamespaceCopy,
   type WorldTourHemisphereId,
 } from '@/lib/data/world-tour-80-meta';
+import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { formatCurrency } from '@/lib/utils';
@@ -45,6 +46,7 @@ export function WorldTour80Section({
   pendingPassId,
   onSelectTrack,
 }: WorldTour80SectionProps) {
+  const { t } = useLanguage();
   const [hemisphere, setHemisphere] = useState<WorldTourHemisphereId>('northern');
   const copy = useNamespaceCopyForLanguage('world-tour-80', language, initialLanguage, initialCopy);
   const passesCopy = useNamespaceCopyForLanguage(
@@ -277,7 +279,7 @@ export function WorldTour80Section({
                     <bdi dir="ltr">{formatCurrency(GRAND_120_PACKAGE.priceIls)}</bdi>
                   </span>
                   <span className="text-xs font-mono text-slate-400 tabular-nums">
-                    <bdi dir="ltr">{GRAND_120_PACKAGE.durationMinutes}m</bdi>
+                    <bdi dir="ltr">{GRAND_120_PACKAGE.durationMinutes} {t.booking.minutesShort}</bdi>
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">

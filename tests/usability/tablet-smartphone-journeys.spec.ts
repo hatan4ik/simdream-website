@@ -100,17 +100,16 @@ test('tablet touch screens keep all form inputs >= 16px (no Safari auto-zoom) an
         .filter((entry) => entry.fontSize < 15.9);
     });
     expect(zoomOffenders, `${route} iPad inputs >= 16px`).toEqual([]);
+    if (route === '/en/book') {
+      // 2. Package (i) info buttons & guest sign-in link on /book meet >= 44px touch target floor.
+      const bookInfoBox = await page.locator('[data-package-info]').first().boundingBox();
+      expect(bookInfoBox?.width ?? 0, '/book package info width >= 44').toBeGreaterThanOrEqual(43.5);
+      expect(bookInfoBox?.height ?? 0, '/book package info height >= 44').toBeGreaterThanOrEqual(43.5);
+
+      const signInLinkBox = await page.getByRole('link', { name: /Sign in to save bookings/i }).first().boundingBox();
+      expect(signInLinkBox?.height ?? 0, '/book sign-in link height >= 44').toBeGreaterThanOrEqual(43.5);
+    }
   }
-
-  // 2. Package (i) info buttons & guest sign-in link on /book meet >= 44px touch target floor.
-  await gotoSettled(page, '/en/book');
-  await afterNextPaint(page);
-  const bookInfoBox = await page.locator('[data-package-info]').first().boundingBox();
-  expect(bookInfoBox?.width ?? 0, '/book package info width >= 44').toBeGreaterThanOrEqual(43.5);
-  expect(bookInfoBox?.height ?? 0, '/book package info height >= 44').toBeGreaterThanOrEqual(43.5);
-
-  const signInLinkBox = await page.getByRole('link', { name: /Sign in to save bookings/i }).first().boundingBox();
-  expect(signInLinkBox?.height ?? 0, '/book sign-in link height >= 44').toBeGreaterThanOrEqual(43.5);
 
   // 3. Home spotlight carousel dots meet >= 44x44px on touch tablets.
   await gotoSettled(page, '/en');
@@ -127,12 +126,13 @@ test('tablet touch screens keep all form inputs >= 16px (no Safari auto-zoom) an
 });
 
 test('/gifts exposes above-the-fold hero jump CTA and sticky mobile/tablet purchase bar', async ({ page }) => {
-  for (const [label, width, height] of [
-    ['iPhone 15', 390, 844],
-    ['iPad Portrait', 768, 1024],
+  for (const [label, route, width, height] of [
+    ['iPhone 15 EN', '/en/gifts', 390, 844],
+    ['iPhone 15 HE RTL', '/he/gifts', 390, 844],
+    ['iPad Portrait EN', '/en/gifts', 768, 1024],
   ] as const) {
     await enableTouchViewport(page, width, height);
-    await gotoSettled(page, '/en/gifts');
+    await gotoSettled(page, route);
     await freezeCssMotion(page);
     await afterNextPaint(page);
 
@@ -143,12 +143,16 @@ test('/gifts exposes above-the-fold hero jump CTA and sticky mobile/tablet purch
 
     const stickyBar = page.getByTestId('gift-sticky-bar');
     await expect(stickyBar, `${label} sticky bar visible`).toBeVisible();
+    if (route === '/he/gifts') {
+      const paddingBottom = await stickyBar.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+      expect(paddingBottom, `${label} sticky bar uses single p-3 inset`).toBeLessThanOrEqual(16);
+    }
 
     // Tapping the hero CTA scrolls directly to Step 2 (#gift-details) with zero overflow.
     await heroJump.click();
     await expect(page.locator('#gift-details')).toBeInViewport();
     await expect(page.getByTestId('gift-checkout-submit')).toBeVisible();
-    expect(await measureHorizontalOverflow(page), `${label} /en/gifts`).toEqual({
+    expect(await measureHorizontalOverflow(page), `${label} ${route}`).toEqual({
       documentWidth: width,
       viewportWidth: width,
       offenders: [],

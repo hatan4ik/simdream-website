@@ -98,9 +98,7 @@ export function VoucherSenderFields({
           onChange={(e) => onSenderEmailChange(e.target.value)}
           onBlur={(e) => {
             onFieldBlur(e);
-            if (e.currentTarget.value.trim() !== '') {
-              setTouched((prev) => ({ ...prev, email: true }));
-            }
+            setTouched((prev) => ({ ...prev, email: true }));
           }}
           placeholder={t.vouchers.senderEmailPlaceholder}
           className={`${INPUT_BASE_CLASS} ${emailError ? INPUT_ERR_CLASS : INPUT_OK_CLASS}`}
@@ -132,9 +130,7 @@ export function VoucherSenderFields({
           onChange={(e) => onSenderPhoneChange(e.target.value)}
           onBlur={(e) => {
             onFieldBlur(e);
-            if (e.currentTarget.value.trim() !== '') {
-              setTouched((prev) => ({ ...prev, phone: true }));
-            }
+            setTouched((prev) => ({ ...prev, phone: true }));
           }}
           placeholder={t.vouchers.senderPhonePlaceholder}
           className={`${INPUT_BASE_CLASS} ${phoneError ? INPUT_ERR_CLASS : INPUT_OK_CLASS} text-start`}
