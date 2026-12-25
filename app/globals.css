@@ -661,8 +661,11 @@ html[data-ui="brand"] :is(.fixed.inset-0, dialog).bg-slate-950\/80 {
 html[data-ui="brand"] .bg-sky-500\/5 {
   background-color: #f0f9ff;
 }
-html[data-ui="brand"] .border-sky-500\/25 {
+html[data-ui="brand"] :is(.border-sky-500\/20, .border-sky-500\/25) {
   border-color: #bae6fd;
+}
+html[data-ui="brand"] .bg-slate-500 {
+  background-color: #64748b;
 }
 
 /* Daylight card elevation & borders (declared before coloured borders & featured card).
@@ -754,7 +757,7 @@ html[data-ui="brand"] :is(.text-orange-400, .text-orange-500) {
 html[data-ui="brand"] :is(.bg-orange-500\/10, .bg-orange-500\/15) {
   background-color: var(--color-orange-50);
 }
-html[data-ui="brand"] :is(.border-orange-500\/30, .border-orange-500\/40) {
+html[data-ui="brand"] :is(.border-orange-500\/20, .border-orange-500\/30, .border-orange-500\/40) {
   border-color: var(--color-orange-200);
 }
 
@@ -765,7 +768,7 @@ html[data-ui="brand"] :is(.bg-emerald-500\/10, .bg-emerald-500\/15, .bg-emerald-
 html[data-ui="brand"] .hover\:bg-emerald-500\/25:hover {
   background-color: #d1fae5;
 }
-html[data-ui="brand"] :is(.border-emerald-500\/30, .border-emerald-500\/40) {
+html[data-ui="brand"] :is(.border-emerald-500\/25, .border-emerald-500\/30, .border-emerald-500\/40) {
   border-color: #6ee7b7;
 }
 

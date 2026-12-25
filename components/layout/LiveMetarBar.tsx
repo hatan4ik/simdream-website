@@ -5,6 +5,7 @@ import { ChevronDown, ExternalLink, Star, X } from 'lucide-react';
 import { INTL_DATE_LOCALES } from '@/lib/i18n/calendar-presentation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
+import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
 import { fillTemplate } from '@/lib/utils';
 import { resolveReviewNoun, reviewDirection, type ReviewNouns } from '@/lib/reviews/review-language';
 import { useGoogleReviewsFeed, type LiveGoogleReviewsSnapshot } from '@/lib/reviews/use-google-reviews';
@@ -92,6 +93,7 @@ function RatingRow({
 export function LiveMetarBar() {
   const { language, t } = useLanguage();
   const copy = t.reviewsBar;
+  const opensInNewTab = OPENS_IN_NEW_TAB_LABELS[language] ?? OPENS_IN_NEW_TAB_LABELS.en;
   const { snapshot, loadingMore, loadMoreFailed, loadMore } = useGoogleReviewsFeed();
   const [isOpen, setIsOpen] = useState(false);
   const [originals, setOriginals] = useState<Record<string, boolean>>({});
@@ -192,7 +194,7 @@ export function LiveMetarBar() {
               <RatingRow snapshot={snapshot} language={language} formattedCount={formattedCount} nouns={copy.nouns} />
               <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
               <span className="sr-only" suppressHydrationWarning>
-                {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount, noun: resolveReviewNoun(language, snapshot.totalReviewsCount, copy.nouns) })}. {copy.unavailable}
+                {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount, noun: resolveReviewNoun(language, snapshot.totalReviewsCount, copy.nouns) })}. {copy.unavailable} ({opensInNewTab})
               </span>
             </a>
           )}
@@ -247,7 +249,13 @@ export function LiveMetarBar() {
                             <span className="shrink-0 text-xs text-slate-400">{fillTemplate(copy.review, { current: index + 1, total: dropdownReviews.length })}</span>
                           </div>
                           <blockquote className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-slate-200" lang={shown.language} dir={reviewDirection(shown.language)}>
-                            {language === 'ru' ? `«${shown.text}»` : `“${shown.text}”`}
+                            {language === 'ru' || language === 'es'
+                              ? `«${shown.text}»`
+                              : language === 'fr'
+                                ? `«\u00a0${shown.text}\u00a0»`
+                                : language === 'de'
+                                  ? `„${shown.text}“`
+                                  : `“${shown.text}”`}
                           </blockquote>
                           <footer className="mt-2.5 border-t border-slate-800 pt-2.5">
                             <ReviewMeta
@@ -292,11 +300,13 @@ export function LiveMetarBar() {
                 >
                   <span>{copy.readAll}</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="sr-only"> ({opensInNewTab})</span>
                 </a>
                 <p className="mt-1 px-2 text-xs leading-relaxed text-slate-400">
                   {copy.policyNote}{' '}
                   <a href={GOOGLE_REVIEW_POLICY_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-slate-300">
                     {copy.policyLink}
+                    <span className="sr-only"> ({opensInNewTab})</span>
                   </a>
                 </p>
               </div>

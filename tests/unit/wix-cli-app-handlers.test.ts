@@ -16,6 +16,7 @@ import {
   JUMPSEAT_ADDON_ID, PROMO_45_ID, SITE_ORIGIN, TEST_SECRET, ULTIMATE_90_ID,
   durationForWixServiceId, mkBirthdayClaim, mkBooking, mkBookingRecord, mkLoyaltyClaim, mkPeer, rasterSlots,
 } from './_support/wix-cli-handlers-fixtures';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { stubNoopFetch } from './_support/wix-mock-harness';
 import { splitWindowsByNonBookingBlocks } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/availability-slots';
 import { PACKAGE_DURATION_MINUTES, isOnCapacityPreservingGrid } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/schedule-grid';
@@ -549,38 +550,35 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
 
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
+  });
 
-    // BRAVO15 (90m only) + PRO/Corporate coupon isolation parity in Wix CLI handler.
-    const PRO_60_ID = wixServiceIdFor('pkg-pro-60')!;
-    const CORP_ID = wixServiceIdFor('pkg-corporate-crm')!;
-    for (const [svcId, appliedDiscounts, blocked] of [
-      [ULTIMATE_90_ID, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], false],
-      [CAPTAIN_60_ID, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
-      ['unmapped-service-id', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
-      ['', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
-      [PRO_60_ID, [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }], true],
-      [PRO_60_ID, [{ discountType: 'COUPON', coupon: { id: 'nameless-id' } }], true],
-      [PRO_60_ID, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], false],
-      [PRO_60_ID, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], false],
-      [CORP_ID, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], true],
-    ] as const) {
-      mocks.queryExtendedBookings.mockResolvedValueOnce({ extendedBookings: [mkBookingRecord('bk-scope', svcId)] });
-      const v = await couponViolations({
-        lineItems: [{ id: 'li-scope', catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bk-scope' } }],
-        appliedDiscounts: [...appliedDiscounts],
-      });
-      expect(v.length > 0, `${svcId} ${JSON.stringify(appliedDiscounts)}`).toBe(blocked);
-    }
+  it.each([
+    [ULTIMATE_90_ID, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], false],
+    [CAPTAIN_60_ID, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+    ['unmapped-service-id', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+    ['', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }], true],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { id: 'nameless-id' } }], true],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], false],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], false],
+    [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], true],
+  ] as const)('enforces coupon scope isolation (%s %j -> blocked=%s)', async (svcId, appliedDiscounts, blocked) => {
+    mocks.queryExtendedBookings.mockResolvedValueOnce({ extendedBookings: [mkBookingRecord('bk-scope', svcId)] });
+    const v = await couponViolations({
+      lineItems: [{ id: 'li-scope', catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'bk-scope' } }],
+      appliedDiscounts: [...appliedDiscounts],
+    });
+    expect(v.length > 0).toBe(blocked);
   });
 });
 
 describe('Wix CLI handlers — order-approved, order-canceled, order-payment-updated', () => {
   it('forwards HMAC-signed PAID/CANCELED/FULLY_REFUNDED events, ignores non-final events, and fails loud on config/network errors', async () => {
     const calls: Array<{ url: string; headers: Headers; body: string }> = [];
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      calls.push({ url: String(input), headers: new Headers(init?.headers), body: String(init?.body ?? '') });
+    stubFetchRoutes([], (input, init) => {
+      calls.push({ url: input, headers: new Headers(init?.headers), body: String(init?.body ?? '') });
       return new Response('{"ok":true}', { status: 200 });
-    }));
+    });
 
     await mocks.orderApprovedHandler!({ data: { order: { ...BASE_ORDER, paymentStatus: 'NOT_PAID' } } });
     expect(calls).toHaveLength(0);
@@ -612,7 +610,7 @@ describe('Wix CLI handlers — order-approved, order-canceled, order-payment-upd
     await expect(mocks.orderApprovedHandler!({ data: { order: BASE_ORDER } })).rejects.toThrow(/SIMDREAM_SITE_ORIGIN/);
 
     vi.stubEnv('SIMDREAM_SITE_ORIGIN', SITE_ORIGIN);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('fail', { status: 502 })));
+    stubFetchSequence([new Response('fail', { status: 502 })]);
     await expect(mocks.orderPaymentUpdatedHandler!({ data: { order: BASE_ORDER } })).rejects.toThrow(/HTTP 502/);
 
     const spyFetch = stubNoopFetch();
@@ -625,7 +623,7 @@ describe('Wix CLI handlers — order-approved, order-canceled, order-payment-upd
     expect(spyFetch).not.toHaveBeenCalled();
 
     const timeoutErr = new DOMException('request timed out', 'TimeoutError');
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(timeoutErr).mockRejectedValueOnce('raw-net-error'));
+    stubFetchSequence([timeoutErr, 'raw-net-error']);
     await expect(mocks.orderApprovedHandler!({ data: { order: BASE_ORDER } })).rejects.toMatchObject({
       message: expect.stringContaining('order_paid forward failed (TimeoutError: request timed out)'), cause: timeoutErr,
     });

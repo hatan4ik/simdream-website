@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasUsableValue } from '@/lib/config/server-env';
 import { createStaticJsonAssetCache, fetchStaticJsonFallback, resolveTrustedRequestOrigin } from '@/lib/data/static-json-loader';
 import { apiRequest } from '../support/http';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT } from './_support/source';
 
 /** `isProduction` is evaluated at import time, so cases that flip NODE_ENV re-import the module. */
@@ -138,15 +139,14 @@ describe('fetchStaticJsonFallback hardening & failover', () => {
       })),
     }));
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://www.simdream.co.il');
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      expect(init?.redirect).toBe('error');
-      expect(init?.cache).toBeUndefined();
-      expect(init?.signal).toBeInstanceOf(AbortSignal);
-      return url === 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/test.json'
-        ? Response.json({ ok: true })
-        : new Response('not found', { status: 404 });
-    });
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetchRoutes([
+      ['https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/test.json', (_url, init) => {
+        expect(init?.redirect).toBe('error');
+        expect(init?.cache).toBeUndefined();
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
+        return Response.json({ ok: true });
+      }],
+    ]).spy;
     const { fetchStaticJsonFallback: loadFresh } = await import('@/lib/data/static-json-loader');
     expect(await loadFresh<{ ok: boolean }>('/data/test.json', 'test')).toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -158,12 +158,12 @@ describe('fetchStaticJsonFallback hardening & failover', () => {
         'x-forwarded-host': 'abc123-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com',
       })),
     }));
-    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-      expect(init?.redirect).toBe('error');
-      return url === 'https://abc123-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/test.json'
-        ? Response.json({ source: 'xfh' })
-        : new Response('not found', { status: 404 });
-    }));
+    stubFetchRoutes([
+      ['https://abc123-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/test.json', (_url, init) => {
+        expect(init?.redirect).toBe('error');
+        return Response.json({ source: 'xfh' });
+      }],
+    ]);
     const { fetchStaticJsonFallback: loadXfh } = await import('@/lib/data/static-json-loader');
     expect(await loadXfh<{ source: string }>('data/test.json', 'test')).toEqual({ source: 'xfh' });
   });
@@ -177,11 +177,11 @@ describe('fetchStaticJsonFallback hardening & failover', () => {
 
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com');
     const cancelHttpBody = vi.fn().mockResolvedValue(undefined);
-    const httpFetch = vi.fn()
-      .mockResolvedValueOnce({ ok: false, status: 500, body: { cancel: cancelHttpBody } } as unknown as Response)
-      .mockResolvedValueOnce(Response.json({ recovered: 'from-primary' }))
-      .mockResolvedValueOnce(Response.json({ recovered: 'after-assets-throw' }));
-    vi.stubGlobal('fetch', httpFetch);
+    const httpFetch = stubFetchSequence([
+      () => ({ ok: false, status: 500, body: { cancel: cancelHttpBody } }) as unknown as Response,
+      () => Response.json({ recovered: 'from-primary' }),
+      () => Response.json({ recovered: 'after-assets-throw' }),
+    ]).spy;
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     expect(await fetchStaticJsonFallback<{ recovered: string }>('/data/test.json', 'test-tag')).toEqual({ recovered: 'from-primary' });
@@ -197,7 +197,7 @@ describe('fetchStaticJsonFallback hardening & failover', () => {
     (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = {
       env: { ASSETS: { fetch: vi.fn().mockRejectedValueOnce('raw-assets-err') } },
     };
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network unreachable')));
+    stubFetchSequence([new TypeError('network unreachable')]);
     expect(await fetchStaticJsonFallback('/data/missing.json', 'test-tag')).toBeNull();
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[test-tag] Cloudflare ASSETS read failed'), 'unknown');
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[test-tag] HTTP asset fallback failed'), 'network unreachable');
@@ -229,7 +229,7 @@ describe('fetchStaticJsonFallback hardening & failover', () => {
     expect(assetsFetch).toHaveBeenCalledTimes(1);
 
     delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue('offline'));
+    stubFetchSequence(['offline']);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await cache.load({ key: 'edge-miss', diskPath: missingPath, assetPath: '/data/miss.json' })).toBeNull();
   });

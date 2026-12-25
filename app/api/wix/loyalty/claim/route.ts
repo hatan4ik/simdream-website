@@ -185,7 +185,6 @@ export function POST(request: Request) {
           accountId: account.accountId,
           amount: -pointsToHold,
           description: formatLoyaltyHoldDescription(packageId, flightDate, holdId),
-          idempotencyKey: `loyalty-claim:${authenticated.id}:${holdId}`,
           revision,
           requireRevision: true,
         });
@@ -226,7 +225,6 @@ export function POST(request: Request) {
             `Crew Club hold rollback (${packageId} ${flightDate})`,
             `[hold-release:${holdId}]`
           ),
-          idempotencyKey: `loyalty-claim-rollback:${authenticated.id}:${holdId}`,
         };
         const errName = (err: unknown) => (err instanceof Error ? err.name : 'unknown');
         try {

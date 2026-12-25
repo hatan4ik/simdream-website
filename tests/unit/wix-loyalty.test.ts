@@ -24,7 +24,7 @@ import { issuePromotionClaim, verifyPromotionClaim, verifyPromotionClaimForSettl
 import { calculateWixBookingPrice, issueWixLoyaltyPricingClaimToken, type WixBirthdayPricingProviderConfig, type WixPricingContactDetails } from '@/lib/wix/birthday-pricing-server';
 import { wixDepartureFromStartDate } from '@/lib/wix/booking-grid-policy';
 import { WIX_ADDON_PRODUCT_IDS, wixServiceIdFor } from '@/lib/wix/catalog';
-import { issueWingmanReferrerGiftCard, sendWixGiftCardEmail, WixGiftCardIssueError } from '@/lib/wix/gift-cards-v1';
+import { disableWixGiftCardV1, issueWingmanReferrerGiftCard, listWixGiftCardsByEmail, sendWixGiftCardEmail, WixGiftCardIssueError } from '@/lib/wix/gift-cards-v1';
 import {
   adjustWixLoyaltyPoints,
   formatTaggedLoyaltyDescription,
@@ -188,6 +188,27 @@ describe('Crew Club rules, account reads, adjustments & rank resolution', () => 
     expect(curAcc?.transactions).toHaveLength(26);
     expect(wCur.bodiesFor<{ query: { cursorPaging?: Record<string, unknown> } }>('/loyalty-transactions/v1/loyalty-transactions/query').map((b) => b.query.cursorPaging)).toEqual([{ limit: 25 }, { limit: 25, cursor: 'cursor-page-2' }]);
 
+    // Strict ledger pagination throws 502 on missing cursor or maxPages truncation; non-strict returns partial
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-trunc', contactId: 'c-trunc' }),
+      loyaltyTransactions: () => ({
+        loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({ id: `tx-t-${i}`, transactionType: 'EARN', amount: 10, description: `T ${i}`, createdDate: '2026-11-01T10:00:00Z' })),
+        pagingMetadata: { hasNext: true },
+      }),
+    });
+    await expect(getWixLoyaltyAccountByContactId('c-trunc', { strict: true, maxPages: 2 })).rejects.toMatchObject({ name: 'WixLoyaltyUpstreamError', status: 502 });
+    expect((await getWixLoyaltyAccountByContactId('c-trunc', { strict: false, maxPages: 2 }))?.transactions).toHaveLength(25);
+
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-cap', contactId: 'c-cap' }),
+      loyaltyTransactions: () => ({
+        loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({ id: `tx-c-${i}`, transactionType: 'EARN', amount: 10, description: `C ${i}`, createdDate: '2026-11-01T10:00:00Z' })),
+        pagingMetadata: { hasNext: true, cursors: { next: 'more-pages' } },
+      }),
+    });
+    await expect(getWixLoyaltyAccountByContactId('c-cap', { strict: true, maxPages: 1 })).rejects.toMatchObject({ name: 'WixLoyaltyUpstreamError', status: 502 });
+    expect((await getWixLoyaltyAccountByContactId('c-cap', { strict: false, maxPages: 1 }))?.transactions).toHaveLength(25);
+
     createWixMockRouter({ loyaltyAccount: null });
     expect(await getWixLoyaltyAccountByContactId('missing-contact')).toBeNull();
     createWixMockRouter({ loyaltyAccount: { loyaltyAccounts: [{ id: 'acc-2', contactId: 'contact-2', points: { balance: -15, earned: 90 } }] }, loyaltyTransactions: jsonResponse({ message: 'err' }, 500) });
@@ -219,7 +240,7 @@ describe('Crew Club rules, account reads, adjustments & rank resolution', () => 
 
   it('adjusts/earns points with 401 retry/OCC/truncation and resolves Cadet..Fleet Captain ranks & 90-day currency window', async () => {
     stubManagedWixEnv();
-    for (const bad of [{ accountId: '', amount: -50, description: 'd', idempotencyKey: 'k1' }, { accountId: 'acc-1', amount: 0, description: 'd', idempotencyKey: 'k1' }, { accountId: 'acc-1', amount: 12.5, description: 'd', idempotencyKey: 'k1' }, { accountId: 'acc-1', amount: 50, description: 'd', idempotencyKey: '   ' }, { accountId: 'acc-rev0', amount: 50, description: 'Earn', mode: 'earn' as const }]) {
+    for (const bad of [{ accountId: '', amount: -50, description: 'd' }, { accountId: 'acc-1', amount: 0, description: 'd' }, { accountId: 'acc-1', amount: 12.5, description: 'd' }, { accountId: 'acc-1', amount: 50, description: 'd', mode: 'earn' as const, idempotencyKey: '   ' }, { accountId: 'acc-rev0', amount: 50, description: 'Earn', mode: 'earn' as const } as unknown as Parameters<typeof adjustWixLoyaltyPoints>[0]]) {
       await expect(adjustWixLoyaltyPoints(bad)).rejects.toMatchObject({ status: 400 });
     }
 
@@ -234,21 +255,21 @@ describe('Crew Club rules, account reads, adjustments & rank resolution', () => 
         return { account: { id: 'acc-1', revision: 5, points: { balance: 300 } }, transaction: { _id: 'tx-rb' } };
       },
     });
-    expect(await adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -100, description: 'hold', idempotencyKey: 'k-hold', revision: '3' })).toEqual({ newBalanceIls: 200, transactionId: 'tx-deduct', revision: '4' });
+    expect(await adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -100, description: 'hold', revision: '3' })).toEqual({ newBalanceIls: 200, transactionId: 'tx-deduct', revision: '4' });
     expect(wix.callsFor('/loyalty-accounts/v1/accounts/acc-1', 'GET')).toHaveLength(0);
-    expect(await adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: 100, description: 'rollback', idempotencyKey: 'k-rb' })).toEqual({ newBalanceIls: 300, transactionId: 'tx-rb', revision: '5' });
+    expect(await adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: 100, description: 'rollback' })).toEqual({ newBalanceIls: 300, transactionId: 'tx-rb', revision: '5' });
     expect(wix.callsFor('/loyalty-accounts/v1/accounts/acc-1', 'GET')).toHaveLength(1);
 
     for (const [resp, status] of [[jsonResponse({ error: 'fail' }, 500), 500], [new Response('not-json', { status: 200 }), 502], [jsonResponse({ account: { id: 'acc-1', points: {} } }), 502]] as const) {
       createWixMockRouter({ adjustPoints: resp });
-      await expect(adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-err', revision: '5' })).rejects.toMatchObject({ name: 'WixLoyaltyUpstreamError', status });
+      await expect(adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', revision: '5' })).rejects.toMatchObject({ name: 'WixLoyaltyUpstreamError', status });
     }
 
     const longDesc = `Crew Club flight earn ${'x'.repeat(120)}`;
     const wEarn = createWixMockRouter({ earnPoints: { account: { id: 'acc-earn', revision: 2, points: { balance: 120 } }, transactionId: 'tx-e1' }, loyaltyAccountById: jsonResponse({}, 404), adjustPoints: { account: { id: 'acc-earn', points: { balance: 70 } } } });
     expect(await adjustWixLoyaltyPoints({ accountId: 'acc-earn', amount: 120, description: longDesc, idempotencyKey: 'earn:ord-900', mode: 'earn' })).toEqual({ newBalanceIls: 120, transactionId: 'tx-e1', revision: '2' });
     expect(wEarn.bodiesFor('/earn-points')[0]).toEqual({ amount: 120, description: longDesc.slice(0, 100), appId: MANAGED_WIX_TEST_ENV.WIX_CLIENT_ID, idempotencyKey: 'earn:ord-900' });
-    expect(await adjustWixLoyaltyPoints({ accountId: 'acc-earn', amount: -50, description: longDesc, idempotencyKey: 'adj-long' })).toEqual({ newBalanceIls: 70 });
+    expect(await adjustWixLoyaltyPoints({ accountId: 'acc-earn', amount: -50, description: longDesc })).toEqual({ newBalanceIls: 70 });
     expect(wEarn.bodiesFor('/adjust-points')[0]).toEqual({ amount: -50, description: longDesc.slice(0, 100) });
 
     const wRev0 = createWixMockRouter({ loyaltyAccountById: { account: { id: 'acc-rev0', revision: 99 } }, adjustPoints: { account: { id: 'acc-rev0', revision: 1, points: { balance: 100 } } } });
@@ -519,6 +540,25 @@ describe('lib/wix/loyalty-coupon-convert & loyalty-gift-card-convert', () => {
     await expect(listMemberLoyaltyGiftCards('pilot@test.io')).rejects.toMatchObject({ status: 500 });
     createWixMockRouter({ giftCardsGet: () => { throw new DOMException('timed out', 'TimeoutError'); } });
     await expect(listMemberLoyaltyGiftCards('pilot@test.io')).rejects.toMatchObject({ status: 504 });
+    // listWixGiftCardsByEmail multi-page cursor pagination & disableWixGiftCardV1 catch warning
+    stubManagedWixEnv();
+    const wPaged = createWixMockRouter({
+      giftCardsGet: (c) =>
+        c.url.includes('cursorPaging.cursor=gc-p2')
+          ? { giftCards: [{ id: 'gc-page-2', currency: 'ILS', balance: { amount: 100 } }], pagingMetadata: { hasNext: false } }
+          : { giftCards: [{ id: 'gc-page-1', currency: 'ILS', balance: { amount: 200 } }], pagingMetadata: { hasNext: true, cursors: { next: 'gc-p2' } } },
+    });
+    expect((await listWixGiftCardsByEmail('paged@test.io')).map((c) => c.id)).toEqual(['gc-page-1', 'gc-page-2']);
+    expect(wPaged.callsFor('/gift-cards/v1/gift-cards?email=').map((c) => c.url)).toEqual([
+      'https://www.wixapis.com/gift-cards/v1/gift-cards?email=paged%40test.io',
+      'https://www.wixapis.com/gift-cards/v1/gift-cards?email=paged%40test.io&cursorPaging.cursor=gc-p2',
+    ]);
+    const warnSpyGc = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    createWixMockRouter({ giftCardDisable: () => { throw new TypeError('socket closed'); } });
+    expect(await disableWixGiftCardV1('gc-boom')).toBe(false);
+    expect(warnSpyGc).toHaveBeenCalledWith('Wix Gift Card disable failed', 'WixGiftCardIssueError');
+    warnSpyGc.mockRestore();
+
     vi.stubEnv('WIX_CLIENT_ID', '');
     await expect(listMemberLoyaltyGiftCards('pilot@test.io')).rejects.toMatchObject({ status: 503 });
   });
@@ -1044,7 +1084,12 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
 
     const wPhone = createWixMockRouter({ contactsQuery: [{ id: 'c-vet' }], loyaltyAccount: makeLoyaltyAccount({ id: 'acc-vet', contactId: 'c-vet', balance: 0, earned: 1500 }), loyaltyCouponsQuery: [{ id: 'lc-arch', status: 'ARCHIVED', couponReference: { code: 'OLD' } }] });
     expect(await checkGuestLoyaltyBenefits({ phone: '050-123-4567' }, P2_NOW)).toEqual({ hasBenefits: true, benefitKinds: ['rank_perks'] });
-    expect(wPhone.bodiesFor<{ query: { filter: unknown } }>('/contacts/v4/contacts/query')[0]?.query.filter).toEqual({ 'info.phones.e164Phone': { $eq: '+972501234567' } });
+    expect(wPhone.bodiesFor<{ query: { filter: unknown } }>('/contacts/v4/contacts/query')[0]?.query.filter).toEqual({
+      $or: [
+        { 'info.phones.e164Phone': { $eq: '+972501234567' } },
+        { 'info.phones.phone': { $in: ['050-123-4567', '0501234567', '972501234567'] } },
+      ],
+    });
 
     createWixMockRouter({ contactsQuery: [{ id: 'c-tp' }], loyaltyAccount: makeLoyaltyAccount({ id: 'acc-tp', contactId: 'c-tp', tier: { id: 'tier-fo', points: 1800 }, balance: 0, earned: 0 }), loyaltyCouponsQuery: [] });
     expect(await checkGuestLoyaltyBenefits({ email: 'tierpts@example.com' }, P2_NOW)).toEqual({ hasBenefits: true, benefitKinds: ['rank_perks'] });

@@ -125,18 +125,18 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
       {submitSuccess ? (
         <div role="status" aria-live="polite" className="p-8 rounded-xl border border-emerald-500/40 bg-emerald-950/20 text-center space-y-4">
           <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-6 h-6" />
+            <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
           </div>
           <h3 className="text-xl font-bold text-white">{t.workshops.inquirySuccessTitle}</h3>
           <p className="text-slate-300 text-sm max-w-md mx-auto">
-            {t.workshops.inquirySuccessMsg} <strong>{formData.email}</strong>.
+            {t.workshops.inquirySuccessMsg} <strong><bdi dir="ltr">{formData.email}</bdi></strong>.
           </p>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
           {errorMessage && (
             <div role="alert" className="p-4 rounded-lg bg-red-950/40 border border-red-500/30 text-red-300 text-sm flex items-center gap-2">
-              <AlertCircle className="w-5 h-5 shrink-0" />
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -209,7 +209,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                   }}
                   placeholder={language === 'ru' ? 'elena@company.com' : 'sharon@company.com'}
                   dir="ltr"
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 ps-10 pe-4 rtl:pe-10 py-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 ps-10 pe-4 rtl:ps-4 rtl:pe-10 py-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
                 />
               </div>
             </div>
@@ -236,7 +236,7 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
                   }}
                   placeholder="+972-54-000-0000"
                   dir="ltr"
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 ps-10 pe-4 rtl:ps-4 rtl:pe-10 py-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
                 />
               </div>
             </div>

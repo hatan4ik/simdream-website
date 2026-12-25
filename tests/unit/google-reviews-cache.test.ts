@@ -14,6 +14,7 @@ import { REVIEW_LANGUAGES } from '@/lib/reviews/review-language';
 import { MAX_TRANSLATE_SEGMENTS_PER_REQUEST, translateTexts } from '@/lib/reviews/review-translation';
 import { snapshotWindowId } from '@/lib/reviews/snapshot-window';
 import { fetchRating, PLACE_ID, runCli } from '../../scripts/refresh-google-rating.mjs';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { jsonResponse, makeGoogleReview, stubNoopFetch } from './_support/wix-mock-harness';
 
 function resetPlacesCache(placesKey = 'test-google-places-key') {
@@ -118,10 +119,10 @@ function gbpFetch(
 function setupGbpPages(pages: Parameters<typeof gbpFetch>[0], options: Parameters<typeof gbpFetch>[1] & { env?: Partial<Record<string, string>> } = {}) {
   const { env, ...fetchOpts } = options;
   stubGbpEnv(env);
-  const fetchSpy = gbpFetch(pages, fetchOpts);
-  vi.stubGlobal('fetch', fetchSpy);
+  const fetchImpl = gbpFetch(pages, fetchOpts);
+  const spy = stubFetchRoutes([], (url, init) => fetchImpl(url, init)).spy;
   resetGoogleReviewsCacheForTests();
-  return fetchSpy;
+  return spy;
 }
 
 const callsMatching = (spy: ReturnType<typeof vi.fn>, needle: string) => spy.mock.calls.filter(([u]) => String(u).includes(needle));
@@ -223,8 +224,8 @@ describe('Google reviews source (legacy Place Details newest first + Cloud Trans
 
 describe('Google reviews cache (stored snapshot)', () => {
   it('returns zeros without key, caches per 06:00/17:00 Israel window, retains prior window on failure, and redacts API keys', async () => {
-    const fetchSpy = googleFetch();
-    vi.stubGlobal('fetch', fetchSpy);
+    const fetchImpl = googleFetch();
+    const fetchSpy = stubFetchRoutes([], (url, init) => fetchImpl(url, init)).spy;
     resetPlacesCache('');
     expect(await getCachedGoogleReviews('he')).toMatchObject({ language: 'he', overallRating: 0, totalReviewsCount: 0, directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl, reviews: [], source: expect.stringMatching(/GOOGLE_PLACES_API_KEY/i) });
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -255,7 +256,7 @@ describe('Google reviews cache (stored snapshot)', () => {
 
     const secretKey = 'SUPER_SECRET_PLACES_KEY_999';
     warnSpy.mockClear();
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError(`fetch failed for https://maps.googleapis.com/maps/api/place/details/json?key=${secretKey}`)));
+    stubFetchSequence([new TypeError(`fetch failed for https://maps.googleapis.com/maps/api/place/details/json?key=${secretKey}`)]);
     resetPlacesCache(secretKey);
     expect((await getCachedGoogleReviews('en')).totalReviewsCount).toBe(0);
     const logged = warnSpy.mock.calls.flat().map(String).join(' ');
@@ -266,8 +267,7 @@ describe('Google reviews cache (stored snapshot)', () => {
   it('backs off for 5 minutes on error or incomplete translations, then retries/seals, and guards concurrent stampedes', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.useFakeTimers({ now: new Date('2026-11-09T09:00:00Z') });
-    const errFetch = vi.fn().mockResolvedValue(new Response('outage', { status: 503 }));
-    vi.stubGlobal('fetch', errFetch);
+    const errFetch = stubFetchRoutes([], () => new Response('outage', { status: 503 })).spy;
     resetPlacesCache();
 
     await getCachedGoogleReviews('en');
@@ -279,10 +279,10 @@ describe('Google reviews cache (stored snapshot)', () => {
     expect(errFetch).toHaveBeenCalledTimes(2);
 
     let failTranslations = true;
-    const txFetch = googleFetch(LEGACY_ORIGINALS, (body) =>
+    const txImpl = googleFetch(LEGACY_ORIGINALS, (body) =>
       failTranslations ? jsonResponse({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'disabled' } }, 403) : translatePayload(body)
     );
-    vi.stubGlobal('fetch', txFetch);
+    const txFetch = stubFetchRoutes([], (url, init) => txImpl(url, init)).spy;
     resetPlacesCache();
     expect(await getCachedGoogleReviews('en')).toMatchObject({ totalReviewsCount: 127, source: expect.stringMatching(/originals only/) });
     const callsAfterFirst = txFetch.mock.calls.length;
@@ -300,13 +300,13 @@ describe('Google reviews cache (stored snapshot)', () => {
     // Concurrent stampede guards (cold-start + boundary rollover)
     const baseFetch = googleFetch();
     let releaseCold!: () => void; let releaseBoundary!: () => void; let placesCalls = 0;
-    vi.stubGlobal('fetch', vi.fn((input: string | URL, init?: RequestInit) => {
-      if (String(input).includes('/place/details/json')) {
+    stubFetchRoutes([
+      ['/place/details/json', (input, init) => {
         if (++placesCalls === 1) return new Promise<Response>((r) => { releaseCold = () => r(baseFetch(input, init)); });
         if (placesCalls === 2) return new Promise<Response>((r) => { releaseBoundary = () => r(baseFetch(input, init)); });
-      }
-      return baseFetch(input, init);
-    }));
+        return baseFetch(input, init);
+      }],
+    ], (input, init) => baseFetch(input, init));
     vi.setSystemTime(new Date('2026-11-09T09:00:00Z'));
     resetPlacesCache();
     const coldFirst = getCachedGoogleReviews('en');
@@ -381,18 +381,18 @@ describe('Google Business Profile paginated reviews', () => {
     const baseFetch = gbpFetch(TWO_GBP_PAGES());
     let releaseP1!: () => void; let releaseP2!: () => void; let releaseDe!: () => void;
     let p1Calls = 0; let p2Calls = 0; let deCalls = 0;
-    vi.stubGlobal('fetch', vi.fn((input: string | URL, init?: RequestInit) => {
-      const url = new URL(String(input));
-      if (url.hostname === 'mybusiness.googleapis.com') {
-        const tok = url.searchParams.get('pageToken');
+    stubFetchRoutes([
+      [(url) => new URL(url).hostname === 'mybusiness.googleapis.com', (input, init) => {
+        const tok = new URL(input).searchParams.get('pageToken');
         if (!tok && ++p1Calls === 1) return new Promise<Response>((r) => { releaseP1 = () => r(baseFetch(input, init)); });
         if (tok === 'page-1' && ++p2Calls === 1) return new Promise<Response>((r) => { releaseP2 = () => r(baseFetch(input, init)); });
-      }
-      if (url.hostname === 'translation.googleapis.com' && (JSON.parse(String(init?.body)) as { target: string }).target === 'de' && ++deCalls === 1) {
+        return baseFetch(input, init);
+      }],
+      [(url, init) => new URL(url).hostname === 'translation.googleapis.com' && (JSON.parse(String(init?.body)) as { target: string }).target === 'de' && deCalls === 0, (input, init) => {
+        deCalls += 1;
         return new Promise<Response>((r) => { releaseDe = () => r(baseFetch(input, init)); });
-      }
-      return baseFetch(input, init);
-    }));
+      }],
+    ], (input, init) => baseFetch(input, init));
     resetGoogleReviewsCacheForTests();
 
     const p1First = getCachedGoogleReviews('he', 1); await Promise.resolve(); await Promise.resolve();
@@ -414,13 +414,10 @@ describe('Google Business Profile paginated reviews', () => {
     // Cold ?page=2+ sequential walk, exhaustion, page-2 failure & incomplete translations
     let failPage2 = false; let failTranslation = false;
     const walkBase = gbpFetch(TWO_GBP_PAGES());
-    const walkSpy = vi.fn((input: string | URL, init?: RequestInit) => {
-      const url = new URL(String(input));
-      if (url.hostname === 'mybusiness.googleapis.com' && url.searchParams.get('pageToken') === 'page-1' && failPage2) return Promise.resolve(new Response('gateway timeout', { status: 504 }));
-      if (url.hostname === 'translation.googleapis.com' && failTranslation) return Promise.resolve(jsonResponse({ error: { code: 503, status: 'UNAVAILABLE' } }, 503));
-      return walkBase(input, init);
-    });
-    vi.stubGlobal('fetch', walkSpy);
+    const walkSpy = stubFetchRoutes([
+      [(url) => new URL(url).hostname === 'mybusiness.googleapis.com' && new URL(url).searchParams.get('pageToken') === 'page-1' && failPage2, () => new Response('gateway timeout', { status: 504 })],
+      [(url) => new URL(url).hostname === 'translation.googleapis.com' && failTranslation, () => jsonResponse({ error: { code: 503, status: 'UNAVAILABLE' } }, 503)],
+    ], (input, init) => walkBase(input, init)).spy;
     resetGoogleReviewsCacheForTests();
     const coldP2 = await getCachedGoogleReviews('he', 2);
     expect(coldP2).toMatchObject({ overallRating: 5, totalReviewsCount: 455, hasMore: false, nextPage: null });
@@ -447,13 +444,13 @@ describe('Google Business Profile paginated reviews', () => {
     const lruPages = Array.from({ length: 5 }, (_, idx) => gbpPage([gbpReview(`r-lru-${idx + 1}`, `Pilot ${idx + 1}`, `טיסה מדהימה ${idx + 1}`, `2026-11-0${9 - idx}T10:00:00Z`)], idx < 4 ? `page-${idx + 1}` : undefined));
     const lruBase = gbpFetch(lruPages);
     const translatedCalls: string[] = [];
-    vi.stubGlobal('fetch', vi.fn((input: string | URL, init?: RequestInit) => {
-      if (new URL(String(input)).hostname === 'translation.googleapis.com') {
+    stubFetchRoutes([
+      [(url) => new URL(url).hostname === 'translation.googleapis.com', (input, init) => {
         const b = JSON.parse(String(init?.body)) as { target: string; q: string[] };
         translatedCalls.push(`${b.target}:${b.q[0]}`);
-      }
-      return lruBase(input, init);
-    }));
+        return lruBase(input, init);
+      }],
+    ], (input, init) => lruBase(input, init));
     resetGoogleReviewsCacheForTests();
     expect(MAX_TRANSLATED_GBP_PAGES).toBe(28);
     for (let p = 1; p <= 4; p += 1) for (const lang of ['en', 'ru', 'fr', 'ar', 'es', 'de'] as const) await getCachedGoogleReviews(lang, p);

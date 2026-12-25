@@ -22,6 +22,9 @@ export async function POST(request: Request) {
   const crossOrigin = rejectCrossOrigin(request);
   if (crossOrigin) return crossOrigin;
 
+  const limited = await throttleRequest(request, 'wix-gift-card-checkout-ip');
+  if (limited) return limited;
+
   const read = await readJsonBody(request, { maxBytes: CHECKOUT_MAX_BODY_BYTES, requireJsonContentType: true });
   if (!read.ok) return read.response;
 
@@ -48,9 +51,6 @@ export async function POST(request: Request) {
       { status: 503, headers: PRIVATE_NO_STORE }
     );
   }
-
-  const limited = await throttleRequest(request, 'wix-gift-card-checkout-ip');
-  if (limited) return limited;
 
   try {
     const result = await createWixGiftCardCheckout(parsed.data);

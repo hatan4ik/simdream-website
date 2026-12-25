@@ -86,7 +86,7 @@ export function Navbar() {
               long short Book label): it scales down proportionally instead of pushing the menu
               trigger off screen. With room to spare nothing changes, so no layout shifts by a pixel. */}
           <Link href={localHref('/')} className="flex items-center group min-w-0 shrink">
-            <BrandLogo className="h-6 sm:h-7 w-auto min-w-0 object-contain group-hover:opacity-90 transition-opacity" />
+            <BrandLogo loading="eager" className="h-6 sm:h-7 w-auto min-w-0 object-contain group-hover:opacity-90 transition-opacity" />
           </Link>
 
           <DesktopNavTriggers groups={navigationGroups} pathname={normalizedPathname} menu={menus.desktop} />

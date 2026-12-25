@@ -6,13 +6,20 @@ import Image from 'next/image';
 // (t.nav.brandSub). Logos are never mirrored in RTL.
 
 /** Airplane mark and "SIM DREAM" wordmark. Size it with a height class, e.g. "h-8 w-auto". */
-export function BrandLogo({ className = 'h-8 w-auto' }: { className?: string }) {
+export function BrandLogo({
+  className = 'h-8 w-auto',
+  loading,
+}: {
+  className?: string;
+  loading?: 'eager' | 'lazy';
+}) {
   return (
     <Image
       src="/brand/simdream-logo.webp"
       alt="SIM DREAM"
       width={540}
       height={74}
+      loading={loading}
       className={className}
     />
   );

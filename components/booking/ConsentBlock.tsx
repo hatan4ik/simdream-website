@@ -10,6 +10,7 @@ import {
 } from '@/lib/legal/consent-copy-he';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
+import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -68,16 +69,6 @@ function ConsentRulesLabel({
  * the Chapter 4 cancellation & refund policy, and the privacy policy. Starts unchecked.
  * Copy hydrates on demand via the `legal-consent` JSON namespace (Hebrew inline default).
  */
-const OPENS_IN_NEW_TAB_FALLBACK: Record<Language, string> = {
-  he: 'נפתח בלשונית חדשה',
-  en: 'opens in a new tab',
-  ru: 'откроется в новой вкладке',
-  fr: 's’ouvre dans un nouvel onglet',
-  ar: 'يفتح في علامة تبويب جديدة',
-  es: 'se abre en una nueva pestaña',
-  de: 'öffnet in einem neuen Tab',
-};
-
 export function ConsentBlock({
   consent,
   variant = 'booking',
@@ -97,7 +88,7 @@ export function ConsentBlock({
     initialOpensInNewTab && (!initialLanguage || initialLanguage === language)
       ? initialOpensInNewTab
       : activeLanguage !== 'he'
-        ? OPENS_IN_NEW_TAB_FALLBACK[activeLanguage]
+        ? OPENS_IN_NEW_TAB_LABELS[activeLanguage]
         : schedulerCopy.extras.opensInNewTab;
 
   const isGift = variant === 'gift';
