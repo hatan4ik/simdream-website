@@ -90,7 +90,7 @@ const SALUTE_COUPON_CODE = 'BRAVO15';
 const SALUTE_DISCOUNT_PERCENT = 15;
 
 /**
- * Single featured Flight Deck Journal article pinned for Slide 7 without importing
+ * Single featured Flight Deck Journal article pinned for Slide 8 without importing
  * the 89 KB full blog slug registry into the home client bundle.
  * `tests/unit/home-hero-spotlight.test.ts` asserts exact parity against the live
  * slug registry and `lib/seo/site-routes.ts` (`blogPostPath`).

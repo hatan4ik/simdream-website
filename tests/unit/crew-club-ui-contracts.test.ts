@@ -18,6 +18,7 @@ vi.mock('@/lib/auth/auth-context', () => ({
 }));
 
 import { resolveWixPaidAddonIds } from '@/components/booking/hooks/use-booking-extras';
+import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
 import { buildGuestBenefitsLookup } from '@/components/booking/hooks/use-guest-loyalty-benefits';
 import { BidiText } from '@/components/ui/BidiText';
 import {
@@ -363,9 +364,10 @@ describe('Crew Club Dashboard UI fixes', () => {
     expect(vouchersHtml).not.toContain('₪0');
     expect(vouchersHtml).not.toContain('voucher=MISC-0');
     expect(html.slice(idx1111)).not.toContain(vCopy.receivedForYouLabel);
-    for (const cta of [vCopy.redeemVoucherCta, vCopy.copyCodeCta, vCopy.shareWhatsappCta, vCopy.shareEmailCta]) {
+    for (const cta of [vCopy.redeemVoucherCta, vCopy.copyCodeCta, vCopy.shareEmailCta]) {
       expect(html).toContain(`aria-label="${cta} (FLT-100)"`);
     }
+    expect(html).toContain(`aria-label="${vCopy.shareWhatsappCta} (FLT-100, ${OPENS_IN_NEW_TAB_LABELS.he})"`);
     expect(html).toContain('<bdi dir="ltr" class="text-slate-300">wingman@example.com</bdi>');
     expect(html).toContain(`aria-label="${vCopy.redeemVoucherCta} (****-3333)"`);
     expect(html).not.toContain(`aria-label="${vCopy.redeemVoucherCta} (****-1111)"`);

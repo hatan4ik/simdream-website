@@ -156,10 +156,25 @@ describe('active route rules', () => {
     expect(isNavPathActive('/simulator', '/workshops')).toBe(false);
   });
 
+  it('matches query-scoped /experiences?category=... entries without lighting plain /experiences', () => {
+    expect(isNavPathActive('/experiences', '/experiences', '')).toBe(true);
+    expect(isNavPathActive('/experiences', '/experiences', 'utm_source=ig')).toBe(true);
+    expect(isNavPathActive('/experiences', '/experiences?category=recreational', '')).toBe(false);
+    expect(isNavPathActive('/experiences', '/experiences?category=recreational', 'category=recreational')).toBe(true);
+    expect(isNavPathActive('/experiences', '/experiences?category=recreational', '?category=recreational&ref=nav')).toBe(true);
+    expect(isNavPathActive('/experiences', '/experiences', 'category=recreational')).toBe(false);
+    expect(isNavPathActive('/experiences', '/experiences?category=world-tour', 'category=world-tour')).toBe(true);
+    expect(isNavPathActive('/experiences', '/experiences?category=world-tour', 'category=recreational')).toBe(false);
+    expect(isNavPathActive('/experiences', '/experiences', 'category=world-tour')).toBe(false);
+    expect(isNavPathActive('/experiences', '/experiences', 'category=all')).toBe(true);
+    expect(isNavPathActive('/subscriptions', '/experiences?category=world-tour', 'category=world-tour')).toBe(false);
+  });
+
   it('lights a group trigger while the visitor is on one of its destinations', () => {
     const byId = Object.fromEntries(groups.map((group) => [group.id, group]));
     expect(isNavGroupActive(byId.experiences, '/offers')).toBe(true);
     expect(isNavGroupActive(byId.experiences, '/crew-club')).toBe(true);
+    expect(isNavGroupActive(byId.experiences, '/experiences', 'category=world-tour')).toBe(true);
     expect(isNavGroupActive(byId.experiences, '/pro')).toBe(false);
     expect(isNavGroupActive(byId.professional, '/simulator')).toBe(true);
     expect(isNavGroupActive(byId.visit, '/about')).toBe(true);

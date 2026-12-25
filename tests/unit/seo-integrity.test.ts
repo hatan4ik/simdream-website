@@ -891,7 +891,16 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
     }
   };
 
-  it('loads localized ground-school, crew-club, points-guide, offers, contact, legal-consent, booking-scheduler, page-faqs, and blog-cta slices and SSR-renders zero Hebrew for non-Hebrew locales', async () => {
+  const withRealNamespaceLoader = async (fn: () => Promise<void>) => {
+    setNamespaceFallbackForTests(null);
+    try {
+      await fn();
+    } finally {
+      setNamespaceFallbackForTests((namespace, language) => readNsJson(namespace, language) as never);
+    }
+  };
+
+  it('loads localized namespace slices without Hebrew leakage for non-Hebrew locales', async () => {
     const [enGroundSchool, enConsent, enScheduler, enCrewClub, enPointsGuide, ruOffers, enContact, enPageFaqs, enBlogCta] =
       await Promise.all([
         getServerNamespaceCopy('ground-school', 'en'),
@@ -918,9 +927,16 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
     expect(JSON.stringify(enContact)).not.toMatch(HEBREW_RE);
     expect(JSON.stringify(enPageFaqs)).not.toMatch(HEBREW_RE);
     expect(JSON.stringify(enBlogCta)).not.toMatch(HEBREW_RE);
+  });
 
-    setNamespaceFallbackForTests(null);
-    try {
+  it('SSR-renders GroundSchoolView in English with zero Hebrew', async () => {
+    const [enGroundSchool, enConsent, enScheduler, enPageFaqs] = await Promise.all([
+      getServerNamespaceCopy('ground-school', 'en'),
+      getServerNamespaceCopy('legal-consent', 'en'),
+      getServerNamespaceCopy('booking-scheduler', 'en'),
+      getServerNamespaceCopy('page-faqs', 'en'),
+    ]);
+    await withRealNamespaceLoader(async () => {
       const groundSchoolHtml = renderInLanguage(
         'en',
         React.createElement(GroundSchoolView, {
@@ -934,62 +950,66 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
       const gsH1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(groundSchoolHtml)?.[1] ?? '';
       expect(gsH1).toContain('FAA Private Pilot Ground School &amp; Knowledge Test Preparation');
       expect(groundSchoolHtml).not.toMatch(HEBREW_RE);
+    });
+  });
 
-      const giftsHtml = renderInLanguage(
+  it.each([
+    ['vouchers', PAGE_SEO_PATHS.vouchers],
+    ['workshops', PAGE_SEO_PATHS.workshops],
+  ] as const)('SSR-renders %s FAQ accordion and matching FAQPage JSON-LD in English', async (faqKey, seoPath) => {
+    const [enConsent, enScheduler, enPageFaqs] = await Promise.all([
+      getServerNamespaceCopy('legal-consent', 'en'),
+      getServerNamespaceCopy('booking-scheduler', 'en'),
+      getServerNamespaceCopy('page-faqs', 'en'),
+    ]);
+    await withRealNamespaceLoader(async () => {
+      const html = renderInLanguage(
         'en',
-        React.createElement(GiftVouchersView, {
-          initialLanguage: 'en',
-          initialPageFaqs: enPageFaqs,
-          initialConsentCopy: enConsent,
-          initialSchedulerCopy: enScheduler,
-        })
+        faqKey === 'vouchers'
+          ? React.createElement(GiftVouchersView, {
+              initialLanguage: 'en',
+              initialPageFaqs: enPageFaqs,
+              initialConsentCopy: enConsent,
+              initialSchedulerCopy: enScheduler,
+            })
+          : React.createElement(WorkshopsView, {
+              initialLanguage: 'en',
+              initialPageFaqs: enPageFaqs,
+            })
       );
-      expect(giftsHtml).not.toMatch(HEBREW_RE);
-      const giftsFaqSection = /<section[^>]*data-faq-section=""[\s\S]*?<\/section>/.exec(giftsHtml)?.[0] ?? '';
-      expect(giftsFaqSection).toBeTruthy();
-      expect(giftsFaqSection).not.toMatch(HEBREW_RE);
-      for (const faq of enPageFaqs.vouchers.faqs) {
-        expect(giftsFaqSection).toContain(escapeHtml(faq.question));
+      expect(html).not.toMatch(HEBREW_RE);
+      if (faqKey === 'workshops') {
+        expect(html).toContain(formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls));
+        expect(html).toContain(formatWholeIls(WORKSHOP_TIERS.fullDay.priceIls));
       }
-      const giftsJsonLdMatch = /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(giftsFaqSection);
-      expect(giftsJsonLdMatch).not.toBeNull();
-      const giftsFaqJsonLd = JSON.parse(giftsJsonLdMatch![1]) as JsonObject;
-      expect(giftsFaqJsonLd).toMatchObject({
+      const faqSection = /<section[^>]*data-faq-section=""[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+      expect(faqSection).toBeTruthy();
+      expect(faqSection).not.toMatch(HEBREW_RE);
+      for (const faq of enPageFaqs[faqKey].faqs) {
+        expect(faqSection).toContain(escapeHtml(faq.question));
+      }
+      const jsonLdMatch = /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(faqSection);
+      expect(jsonLdMatch).not.toBeNull();
+      const faqJsonLd = JSON.parse(jsonLdMatch![1]) as JsonObject;
+      expect(faqJsonLd).toMatchObject({
         '@type': 'FAQPage',
-        url: siteUrl(BASE_URL, localizeInternalHref(PAGE_SEO_PATHS.vouchers, 'en')),
+        url: siteUrl(BASE_URL, localizeInternalHref(seoPath, 'en')),
         inLanguage: 'en',
       });
-      expect((giftsFaqJsonLd.mainEntity as JsonObject[]).map((q) => [q.name, (q.acceptedAnswer as JsonObject).text])).toEqual(
-        enPageFaqs.vouchers.faqs.map((f) => [f.question, f.answer])
+      expect((faqJsonLd.mainEntity as JsonObject[]).map((q) => [q.name, (q.acceptedAnswer as JsonObject).text])).toEqual(
+        enPageFaqs[faqKey].faqs.map((f) => [f.question, f.answer])
       );
+    });
+  });
 
-      const workshopsHtml = renderInLanguage(
-        'en',
-        React.createElement(WorkshopsView, {
-          initialLanguage: 'en',
-          initialPageFaqs: enPageFaqs,
-        })
-      );
-      expect(workshopsHtml).toContain(formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls));
-      expect(workshopsHtml).toContain(formatWholeIls(WORKSHOP_TIERS.fullDay.priceIls));
-      expect(workshopsHtml).not.toMatch(HEBREW_RE);
-      const workshopsFaqSection = /<section[^>]*data-faq-section=""[\s\S]*?<\/section>/.exec(workshopsHtml)?.[0] ?? '';
-      expect(workshopsFaqSection).toBeTruthy();
-      for (const faq of enPageFaqs.workshops.faqs) {
-        expect(workshopsFaqSection).toContain(escapeHtml(faq.question));
-      }
-      const workshopsJsonLdMatch = /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(workshopsFaqSection);
-      expect(workshopsJsonLdMatch).not.toBeNull();
-      const workshopsFaqJsonLd = JSON.parse(workshopsJsonLdMatch![1]) as JsonObject;
-      expect(workshopsFaqJsonLd).toMatchObject({
-        '@type': 'FAQPage',
-        url: siteUrl(BASE_URL, localizeInternalHref(PAGE_SEO_PATHS.workshops, 'en')),
-        inLanguage: 'en',
-      });
-      expect((workshopsFaqJsonLd.mainEntity as JsonObject[]).map((q) => [q.name, (q.acceptedAnswer as JsonObject).text])).toEqual(
-        enPageFaqs.workshops.faqs.map((f) => [f.question, f.answer])
-      );
-
+  it('SSR-renders CrewClubView, OffersPageContent (ru), and ContactPageView without Hebrew leakage', async () => {
+    const [enCrewClub, enPointsGuide, ruOffers, enContact] = await Promise.all([
+      getServerNamespaceCopy('crew-club', 'en'),
+      getServerNamespaceCopy('points-guide', 'en'),
+      getServerNamespaceCopy('offers', 'ru'),
+      getServerNamespaceCopy('contact', 'en'),
+    ]);
+    await withRealNamespaceLoader(async () => {
       const crewClubHtml = renderInLanguage(
         'en',
         React.createElement(CrewClubView, {
@@ -1032,16 +1052,19 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
       expect(contactHtml).not.toContain('bg-amber-400');
       expect(contactHtml).not.toContain('Google Maps ↗');
       expect(contactHtml).not.toMatch(HEBREW_RE);
+    });
+  });
 
-      // home-readouts & legal-pages SSR parity (#16)
-      const [enHeroSpotlight, enHomeReadouts, enExperiences, enLegalPages] = await Promise.all([
-        getServerNamespaceCopy('hero-spotlight', 'en'),
-        getServerNamespaceCopy('home-readouts', 'en'),
-        getServerNamespaceCopy('experiences', 'en'),
-        getServerNamespaceCopy('legal-pages', 'en'),
-      ]);
-      expect(JSON.stringify(enHomeReadouts)).not.toMatch(HEBREW_RE);
-      expect(JSON.stringify(enLegalPages)).not.toMatch(HEBREW_RE);
+  it('SSR-renders HomePageView with home-readouts, hero-spotlight, and legal-pages parity in English', async () => {
+    const [enHeroSpotlight, enHomeReadouts, enExperiences, enLegalPages] = await Promise.all([
+      getServerNamespaceCopy('hero-spotlight', 'en'),
+      getServerNamespaceCopy('home-readouts', 'en'),
+      getServerNamespaceCopy('experiences', 'en'),
+      getServerNamespaceCopy('legal-pages', 'en'),
+    ]);
+    expect(JSON.stringify(enHomeReadouts)).not.toMatch(HEBREW_RE);
+    expect(JSON.stringify(enLegalPages)).not.toMatch(HEBREW_RE);
+    await withRealNamespaceLoader(async () => {
       const homeHtml = renderInLanguage(
         'en',
         React.createElement(HomePageView, {
@@ -1055,9 +1078,7 @@ describe('non-JS AI-crawler SSR parity via getServerNamespaceCopy', () => {
       expect(homeHtml).toContain(escapeHtml(enHomeReadouts.readouts.timeline.phaseLabel));
       expect(homeHtml).toContain(escapeHtml(enExperiences.modal.whatIsWorldTrio));
       expect(homeHtml).not.toMatch(HEBREW_RE);
-    } finally {
-      setNamespaceFallbackForTests((namespace, language) => readNsJson(namespace, language) as never);
-    }
+    });
   });
 });
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import {
   applyBirthdayDiscount,
@@ -332,11 +333,11 @@ describe('Wix CLI Custom App — order webhook forwarder & status classification
     vi.stubEnv('SIMDREAM_SITE_ORIGIN', 'https://simdream.co.il');
     vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', TEST_SECRET);
     const cancelSpy = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503, body: { cancel: cancelSpy } }));
+    stubFetchRoutes([], () => ({ ok: false, status: 503, body: { cancel: cancelSpy } }) as unknown as Response);
     await expect(forwardSimDreamOrderEvent('order_paid', order)).rejects.toThrow(/HTTP 503/);
     expect(cancelSpy).toHaveBeenCalledTimes(1);
 
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network timeout')));
+    stubFetchSequence([new Error('network timeout')]);
     await expect(forwardSimDreamOrderEvent('order_refunded', order)).rejects.toThrow(/network timeout/);
   });
 
@@ -345,13 +346,10 @@ describe('Wix CLI Custom App — order webhook forwarder & status classification
     vi.stubEnv('SIMDREAM_SITE_ORIGIN', 'https://simdream.co.il/');
 
     const calls: Array<{ url: string; headers: Headers; body: string }> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        calls.push({ url: String(input), headers: new Headers(init?.headers), body: String(init?.body ?? '') });
-        return new Response('{"ok":true}', { status: 200 });
-      })
-    );
+    stubFetchRoutes([], (input, init) => {
+      calls.push({ url: input, headers: new Headers(init?.headers), body: String(init?.body ?? '') });
+      return new Response('{"ok":true}', { status: 200 });
+    });
 
     const sampleOrder = {
       id: 'ord-hmac-200',

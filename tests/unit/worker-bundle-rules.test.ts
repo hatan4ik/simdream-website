@@ -16,6 +16,7 @@ import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { LANGUAGES } from '@/lib/i18n/translations';
 import { importEdges, importEdgesOf, rel } from './_support/import-graph';
 import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT, parseSource, sourceFiles, walk, withDiskAbsent } from './_support/source';
+import { stubFetchRoutes } from './_support/fetch-stub';
 
 /**
  * Guards for the Wix worker budget (docs/modules/wix-bundle-diet.md). The worker is bundled from
@@ -549,7 +550,7 @@ describe('the Wix browser boundary', () => {
 });
 
 describe('getServerNamespaceCopy static JSON asset loader', () => {
-  const stub404Fetch = () => vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response('not found', { status: 404 })));
+  const stub404Fetch = () => stubFetchRoutes([]);
 
   afterEach(() => {
     vi.doUnmock('next/headers');
@@ -573,14 +574,13 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
       }));
       vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://www.simdream.co.il');
 
-      const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const fetchMock = stubFetchRoutes([], (url, init) => {
         expect(init?.cache).toBeUndefined();
         expect(init?.redirect).toBe('error');
         return url === 'https://q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/data/i18n/ns/hero-spotlight/he.json'
           ? Response.json({ controls: { carouselLabel: 'PREVIEW OK' } })
           : new Response('not found', { status: 404 });
-      });
-      vi.stubGlobal('fetch', fetchMock);
+      }).spy;
       vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const diskless = await import('@/lib/i18n/server-namespace');

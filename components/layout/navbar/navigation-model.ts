@@ -122,12 +122,32 @@ export function buildAboutLinks(t: Copy): NavigationLink[] {
   ];
 }
 
-/** `/simulator` permanently redirects to `/pro`, so the Professional entry stays lit on both. */
-export function isNavPathActive(pathname: string, path: string): boolean {
-  return pathname === path || (path === '/pro' && pathname === '/simulator');
+/**
+ * Matches a destination against the current `pathname` and optional query string (`search`).
+ * `/simulator` permanently redirects to `/pro`, so the Professional entry stays lit on both.
+ * Query-scoped `/experiences?category=...` entries match their exact parameter while plain
+ * `/experiences` yields when a specific category pill (`recreational` or `world-tour`) is active.
+ */
+export function isNavPathActive(pathname: string, path: string, search?: string): boolean {
+  const [targetPath, targetQuery = ''] = path.split('?');
+  const normalizedSearch = search?.startsWith('?') ? search.slice(1) : (search ?? '');
+  if (targetQuery) {
+    if (pathname !== targetPath) return false;
+    const expected = new URLSearchParams(targetQuery);
+    const actual = new URLSearchParams(normalizedSearch);
+    for (const [key, value] of expected.entries()) {
+      if (actual.get(key) !== value) return false;
+    }
+    return true;
+  }
+  if (targetPath === '/experiences' && pathname === '/experiences' && normalizedSearch) {
+    const category = new URLSearchParams(normalizedSearch).get('category');
+    if (category === 'recreational' || category === 'world-tour') return false;
+  }
+  return pathname === targetPath || (targetPath === '/pro' && pathname === '/simulator');
 }
 
 /** A desktop trigger is lit while the visitor is on any of its destinations. */
-export function isNavGroupActive(group: NavigationGroup, pathname: string): boolean {
-  return group.items.some((item) => isNavPathActive(pathname, item.href));
+export function isNavGroupActive(group: NavigationGroup, pathname: string, search?: string): boolean {
+  return group.items.some((item) => isNavPathActive(pathname, item.href, search));
 }

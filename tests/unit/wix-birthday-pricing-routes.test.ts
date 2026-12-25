@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest, readJson, TEST_ORIGIN } from '../support/http';
+import { stubFetchRoutes } from './_support/fetch-stub';
 import type { RateLimitRule } from '@/lib/security/rate-limit';
 
 // The route's own limiter, spied on so a test can make its store unavailable.
@@ -185,14 +186,11 @@ describe('browser birthday claim request', () => {
   const INPUT = { ...SELECTION, pilotEmail: ' Captain@Example.com ', pilotPhone: '050-123 4567' };
 
   function issuingFetch() {
-    const fetchMock = vi.fn(async (_input: string, _init?: RequestInit) => Response.json({ applied: true, ...FIELD }));
-    vi.stubGlobal('fetch', fetchMock);
-    return fetchMock;
+    return stubFetchRoutes([], () => Response.json({ applied: true, ...FIELD })).spy;
   }
 
   it('sends the normalized email and the phone, which the route hands to the issuer', async () => {
-    const fetchMock = vi.fn((input: string, init?: RequestInit) => issueClaim(new Request(new URL(input, TEST_ORIGIN), init)));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetchRoutes([], (input, init) => issueClaim(new Request(new URL(input, TEST_ORIGIN), init))).spy;
 
     await expect(
       requestWixBirthdayPricingClaim({ ...SELECTION, pilotEmail: ' Captain@Example.com ', pilotPhone: ' 050-123 4567 ' }, 'pricing failed')
@@ -208,7 +206,7 @@ describe('browser birthday claim request', () => {
       Response.json({ applied: false }),
       new Response('not json', { status: 200 }),
     ]) {
-      vi.stubGlobal('fetch', vi.fn(async () => response));
+      stubFetchRoutes([], () => response);
       await expect(requester.request({ ...SELECTION, pilotEmail: 'a@example.com' }, 'pricing failed')).rejects.toThrow('pricing failed');
     }
     // None of those answers was kept: the next request asks again and gets the claim.

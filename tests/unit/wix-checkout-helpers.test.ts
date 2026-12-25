@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubFetchRoutes } from './_support/fetch-stub';
 import { buildWixConsentNote, recordNoteOnWixDraft } from '@/lib/booking/client';
 import { prepareWixCheckoutDraft, WixDraftPrepareError } from '@/lib/booking/client/wix-checkout-cart';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
@@ -64,7 +65,7 @@ const DRAFT_CART = { inputKey: 'k', cartId: CART_ID, totalIls: 690 };
 
 describe('prepareWixCheckoutDraft', () => {
   beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json(SLOT_PAYLOAD)));
+    stubFetchRoutes([], () => Response.json(SLOT_PAYLOAD));
     vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({} as ReturnType<typeof memberClient.getWixMemberClient>);
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -334,8 +335,7 @@ describe('POST /api/wix/bookings/checkout validation and guards', () => {
     }
 
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'cid-test');
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+    const fetchSpy = stubFetchRoutes([]).spy;
     await expect(
       resolveWixBookingCheckout({ packageId: 'pkg-promo-45', bookingDate: '2026-12-30', startTime: '10:00' })
     ).rejects.toBeInstanceOf(WixBookingUnavailableError);

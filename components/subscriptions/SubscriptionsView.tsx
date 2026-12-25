@@ -32,6 +32,7 @@ import { getWorldTourNavLabel } from '@/lib/data/world-tour-nav-label';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { ConsentCopy } from '@/lib/legal/consent-copy-he';
 import type { Language } from '@/lib/i18n/languages';
+import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { siteUrl } from '@/lib/seo/site-routes';
@@ -52,6 +53,7 @@ export function SubscriptionsView({
   initialWorldTourCopy,
 }: SubscriptionsViewProps = {}) {
   const { language, isRTL, localizedAddons } = useLanguage();
+  const opensNewTab = OPENS_IN_NEW_TAB_LABELS[language] ?? OPENS_IN_NEW_TAB_LABELS.en;
   const localHref = useLocalizedInternalHref();
   const [selectedFilter, setSelectedFilter] = useState<'all' | '5' | '10'>('all');
   const [checkoutTarget, setCheckoutTarget] = useState<TrackCheckoutTarget | null>(null);
@@ -87,7 +89,7 @@ export function SubscriptionsView({
       />
 
       {/* 3. SUBSCRIPTION CARDS GRID (With Interactive Filter) */}
-      <section className="space-y-8" id="plans">
+      <section className="scroll-mt-28 space-y-8" id="plans">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-800 pb-6">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-white">
@@ -234,7 +236,7 @@ export function SubscriptionsView({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
           <a href="#plans" data-ui-control="button" data-button-variant="primary" className={buttonClassName('primary', 'md')}>
             <span>{pageCopy.bottomCtaButton}</span>
-            <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+            <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </a>
           <a
             href={FACILITY_INFO.contact.whatsappHref}
@@ -245,6 +247,7 @@ export function SubscriptionsView({
             <MessageSquare className="w-4 h-4 text-emerald-400" />
             <span>
               {pageCopy.whatsappDispatchButton} (<bdi dir="ltr">{FACILITY_INFO.contact.phoneDisplay}</bdi>)
+              <span className="sr-only"> ({opensNewTab})</span>
             </span>
           </a>
         </div>

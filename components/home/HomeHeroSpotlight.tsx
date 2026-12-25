@@ -39,7 +39,7 @@ interface HomeHeroSpotlightProps {
 
 /**
  * Flight Deck Spotlight Carousel for the Home hero right column.
- * Crossfades 8 approved real Tel Aviv Boeing 737 MAX cockpit photographs with a
+ * Crossfades 9 approved real Tel Aviv Boeing 737 MAX cockpit photographs with a
  * docked briefing card below a cerulean progress hairline (zero overlays on photos).
  */
 export function HomeHeroSpotlight({
@@ -291,7 +291,7 @@ export function HomeHeroSpotlight({
                 {slideCounter}
               </span>
 
-              {/* 8 slide indicator pills with WCAG 2.2 AA (>=24px) 28x44 accessible hit wrappers */}
+              {/* 9 slide indicator pills with WCAG 2.2 AA (>=24px) 28x44 accessible hit wrappers */}
               <div className="hidden sm:flex flex-wrap items-center">
                 {slides.map((slide, index) => {
                   const isActive = index === state.activeIndex;

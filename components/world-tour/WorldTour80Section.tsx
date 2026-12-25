@@ -218,6 +218,7 @@ export function WorldTour80Section({
                   {pendingPassId === tour60.id
                     ? passesCopy.section.redirectingToPayment
                     : copy.startTourCta}
+                  <span className="sr-only"> — {passesCopy.passes[tour60.id].title}</span>
                 </span>
                 <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
               </Button>
@@ -264,6 +265,7 @@ export function WorldTour80Section({
                   {pendingPassId === tour90.id
                     ? passesCopy.section.redirectingToPayment
                     : copy.startTourCta}
+                  <span className="sr-only"> — {passesCopy.passes[tour90.id].title}</span>
                 </span>
                 <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
               </Button>

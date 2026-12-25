@@ -18,6 +18,7 @@ type MobileNavigationProps = {
   /** The links inside the "About" disclosure. */
   aboutLinks: NavigationLink[];
   pathname: string;
+  search?: string;
   menu: NavbarMobileMenu;
 };
 
@@ -25,7 +26,7 @@ type MobileNavigationProps = {
  * The phone and tablet drawer (`#mobile-navigation`, below xl): the member entry, the destinations,
  * the "About" group, and the interface switches. Rendered while `menu.open`.
  */
-export function MobileNavigation({ links, aboutLinks, pathname, menu }: MobileNavigationProps) {
+export function MobileNavigation({ links, aboutLinks, pathname, search, menu }: MobileNavigationProps) {
   const { t } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const { user, logout, memberName } = useNavbarMember();
@@ -77,7 +78,7 @@ export function MobileNavigation({ links, aboutLinks, pathname, menu }: MobileNa
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
         {links.map((link) => {
-          const isActive = isNavPathActive(pathname, link.href);
+          const isActive = isNavPathActive(pathname, link.href, search);
           return (
             <Link
               key={link.href}
