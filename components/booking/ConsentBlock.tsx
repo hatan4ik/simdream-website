@@ -95,13 +95,14 @@ function OptionalMediaReleaseAgreement({
   return (
     <div
       data-consent-optional="media-release"
+      data-consent-layout="slim"
       data-consent-state={checked ? 'checked' : 'idle'}
       className={cn(
-        'rounded-xl border p-3.5 space-y-2.5 transition-colors',
-        checked ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-slate-700 bg-slate-950/50'
+        'rounded-xl px-2 py-1.5 space-y-2 transition-colors',
+        checked && 'bg-emerald-500/10'
       )}
     >
-      <label htmlFor={id} className="flex min-h-11 cursor-pointer items-start gap-3">
+      <div className="flex items-start gap-2.5">
         <input
           id={id}
           type="checkbox"
@@ -112,58 +113,59 @@ function OptionalMediaReleaseAgreement({
           aria-required="false"
           className="mt-0.5 size-6 shrink-0 cursor-pointer accent-sky-500"
         />
-        <span className="text-sm font-semibold leading-snug text-white">
-          <span className="me-2 inline-flex items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
-            {copy.optionalBadge}
-          </span>
-          <span>{copy.label}</span>
-        </span>
-      </label>
-      <p id={summaryId} className="ps-9 text-xs leading-relaxed text-slate-300">
+        <div className="min-w-0 flex-1 text-xs leading-relaxed text-slate-300">
+          <label htmlFor={id} className="cursor-pointer">
+            <span className="me-1.5 inline-flex items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-xs font-semibold text-sky-300">
+              {copy.optionalBadge}
+            </span>
+            <span className="font-medium text-white">{copy.label}</span>
+          </label>
+          <button
+            type="button"
+            onClick={() => setExpanded((current) => !current)}
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            data-media-release-toggle
+            className="ms-1.5 inline-flex min-h-7 items-center gap-1 rounded-md px-1 font-semibold text-sky-400 underline-offset-2 hover:text-sky-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
+            <span>{expanded ? copy.collapse : copy.expand}</span>
+            <ChevronDown
+              className={cn('h-3.5 w-3.5 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </div>
+      <p id={summaryId} className="sr-only">
         {copy.summary}
       </p>
-      <div className="ps-9 space-y-2">
-        <button
-          type="button"
-          onClick={() => setExpanded((current) => !current)}
-          aria-expanded={expanded}
-          aria-controls={panelId}
-          data-media-release-toggle
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-xs font-semibold text-sky-400 underline-offset-2 hover:text-sky-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+      {expanded && (
+        <div
+          id={panelId}
+          role="region"
+          aria-label={copy.fullTextTitle}
+          data-media-release-fulltext
+          className="ms-8 space-y-2.5 rounded-lg border border-slate-700 bg-slate-950/70 p-3.5 text-xs leading-relaxed text-slate-300"
         >
-          <span>{expanded ? copy.collapse : copy.expand}</span>
-          <ChevronDown
-            className={cn('h-4 w-4 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')}
-            aria-hidden="true"
-          />
-        </button>
-        {expanded && (
-          <div
-            id={panelId}
-            role="region"
-            aria-label={copy.fullTextTitle}
-            data-media-release-fulltext
-            className="space-y-2.5 rounded-lg border border-slate-700 bg-slate-950/70 p-3.5 text-xs leading-relaxed text-slate-300"
+          <p className="font-bold text-white">{copy.fullTextTitle}</p>
+          <p>{copy.summary}</p>
+          <ul className="list-disc space-y-1.5 ps-4">
+            {copy.clauses.map((clause, index) => (
+              <li key={index}>{clause}</li>
+            ))}
+          </ul>
+          <a
+            href={localHref(LEGAL_PATHS.mediaRelease)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-media-release-link
+            className="inline-block py-1 font-semibold text-sky-400 underline underline-offset-2 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"
           >
-            <p className="font-bold text-white">{copy.fullTextTitle}</p>
-            <ul className="list-disc space-y-1.5 ps-4">
-              {copy.clauses.map((clause, index) => (
-                <li key={index}>{clause}</li>
-              ))}
-            </ul>
-            <a
-              href={localHref(LEGAL_PATHS.mediaRelease)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-media-release-link
-              className="inline-block py-1 font-semibold text-sky-400 underline underline-offset-2 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"
-            >
-              {copy.linkChapter15}
-              <span className="sr-only"> ({newTabHint})</span>
-            </a>
-          </div>
-        )}
-      </div>
+            {copy.linkChapter15}
+            <span className="sr-only"> ({newTabHint})</span>
+          </a>
+        </div>
+      )}
     </div>
   );
 }
