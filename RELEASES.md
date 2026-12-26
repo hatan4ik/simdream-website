@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.115.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.115.0) — 2026-12-25
+
+#### Features
+
+- **legal:** add Ch.15 Clause 15.9 media release terms & full checkout parity across 7 locales (#918) (9f667a9)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.115.0).
+
 ### [v1.114.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.114.0) — 2026-12-25
 
 #### Features

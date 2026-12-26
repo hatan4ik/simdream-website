@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.115.0](https://github.com/hatan4ik/simdream-website/compare/v1.114.0...v1.115.0) (2026-12-25)
+
+
+### Features
+
+* **legal:** add Ch.15 Clause 15.9 media release terms & full checkout parity across 7 locales ([#918](https://github.com/hatan4ik/simdream-website/issues/918)) ([9f667a9](https://github.com/hatan4ik/simdream-website/commit/9f667a9b4ecd2f62c80a304727b038cac974bec5))
+
 ## [1.114.0](https://github.com/hatan4ik/simdream-website/compare/v1.113.2...v1.114.0) (2026-12-25)
 
 
