@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.116.0](https://github.com/hatan4ik/simdream-website/compare/v1.115.0...v1.116.0) (2026-12-26)
+
+
+### Features
+
+* **seo:** add proprietary licence notice and site copyright metadata ([#920](https://github.com/hatan4ik/simdream-website/issues/920)) ([d9eb368](https://github.com/hatan4ik/simdream-website/commit/d9eb368a0515b483f5afb9d30283e6ab44ec94d0))
+
 ## [1.115.0](https://github.com/hatan4ik/simdream-website/compare/v1.114.0...v1.115.0) (2026-12-25)
 
 

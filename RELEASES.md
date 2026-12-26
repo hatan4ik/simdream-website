@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.116.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.116.0) — 2026-12-26
+
+#### Features
+
+- **seo:** add proprietary licence notice and site copyright metadata (#920) (d9eb368)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.116.0).
+
 ### [v1.115.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.115.0) — 2026-12-25
 
 #### Features
