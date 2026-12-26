@@ -392,8 +392,10 @@ describe('ConsentBlock unified checkout consent', () => {
       expect(bookingHtml.match(/type="checkbox"/g)).toHaveLength(2);
       expect(bookingHtml).toContain('data-consent-agreement="rules"');
       expect(bookingHtml).toContain('data-consent-optional="media-release"');
+      expect(bookingHtml).toContain('data-consent-layout="slim"');
       expect(bookingHtml).toContain('aria-required="false"');
       expect(bookingHtml).toContain('data-media-release-toggle');
+      expect(bookingHtml).toContain('class="sr-only"');
       expect(bookingHtml).not.toContain('checked=""');
 
       const giftHtml = renderInLanguage(
