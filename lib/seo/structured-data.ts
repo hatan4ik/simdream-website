@@ -269,6 +269,10 @@ export function buildSiteStructuredData(
         publisher: {
           '@id': `${baseUrl}/#localbusiness`,
         },
+        copyrightHolder: {
+          '@id': `${baseUrl}/#localbusiness`,
+        },
+        usageInfo: siteUrl(baseUrl, localizeInternalHref('/rules', language)),
       },
     ],
   };
