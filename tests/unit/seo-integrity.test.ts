@@ -107,6 +107,8 @@ describe('site-wide JSON-LD graph', () => {
     expect(siteGraph['@context']).toBe('https://schema.org');
     expect(localBusiness).toBeDefined();
     expect(website.publisher).toEqual({ '@id': localBusiness['@id'] });
+    expect(website.copyrightHolder).toEqual({ '@id': localBusiness['@id'] });
+    expect(website.usageInfo).toBe(`${BASE_URL}/en/rules`);
     expect(localBusiness.logo).toBe(`${BASE_URL}/brand/simdream-logo.png`);
 
     const images = localBusiness.image as string[];
