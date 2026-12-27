@@ -12,7 +12,12 @@ import { MemberVoucherConverter } from '@/components/crew-club/MemberVoucherConv
 import { WingmanInviteComposer } from '@/components/crew-club/WingmanInviteComposer';
 import { BoardingPassCertificate } from '@/components/vouchers/BoardingPassCertificate';
 import { GiftDesignSwatchGroup } from '@/components/vouchers/GiftDesignSwatchGroup';
-import { getWorldTourNavLabel, getWorldTourQuickJumpLabels } from '@/lib/data/world-tour-nav-label';
+import {
+  getExperiencesCategorySubtitle,
+  getShortMinutesLabel,
+  getWorldRoutesPreviewLabels,
+  getWorldTourNavLabel,
+} from '@/lib/data/world-tour-nav-label';
 import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
 import { translations, type Language } from '@/lib/i18n/translations';
 import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
@@ -42,56 +47,61 @@ describe('globals.css navbar allowlist & daylight swatch ring contrast', () => {
   });
 });
 
-describe('getWorldTourQuickJumpLabels', () => {
-  it.each(ALL_LANGUAGES)('returns non-empty localized labels for %s', (language) => {
-    const labels = getWorldTourQuickJumpLabels(language);
-    expect(labels.worldRoutes.trim().length).toBeGreaterThan(0);
-    expect(labels.worldTour.trim().length).toBeGreaterThan(0);
-    expect(labels.charityRelay.trim().length).toBeGreaterThan(0);
+describe('experiences discovery nav-label helpers', () => {
+  it.each(ALL_LANGUAGES)('returns non-empty localized category subtitles, short minutes, and preview labels for %s', (language) => {
+    for (const id of ['all', 'recreational', 'world-tour', 'subscriptions', 'fear_of_flying'] as const) {
+      const sub = getExperiencesCategorySubtitle(language, id, 33);
+      expect(sub?.trim().length, `${language}.${id}`).toBeGreaterThan(0);
+      if (id === 'subscriptions') expect(sub, `${language}.subscriptions`).toContain('33');
+    }
+    expect(getShortMinutesLabel(language).trim().length).toBeGreaterThan(0);
+    const preview = getWorldRoutesPreviewLabels(language);
+    expect(preview.showAll(39)).toContain('39');
+    expect(preview.showFeatured.trim().length).toBeGreaterThan(0);
+    expect(preview.showingSummary(6, 39)).toContain('6');
+    expect(preview.showingSummary(6, 39)).toContain('39');
   });
 
-  it('falls back to English for an unknown locale', () => {
-    expect(getWorldTourQuickJumpLabels('zz' as Language)).toEqual(getWorldTourQuickJumpLabels('en'));
+  it('falls back to English for an unknown locale and omits empty savings subtitles', () => {
+    expect(getExperiencesCategorySubtitle('zz' as Language, 'all')).toBe(
+      getExperiencesCategorySubtitle('en', 'all')
+    );
+    expect(getExperiencesCategorySubtitle('en', 'subscriptions')).toBeUndefined();
+    expect(getShortMinutesLabel('zz' as Language)).toBe('min');
+    expect(getWorldRoutesPreviewLabels('zz' as Language).showAll(39)).toBe('View all 39 World Trios');
   });
 });
 
 describe('ExperiencesCategoryBar', () => {
   const categories = [
-    { id: 'all', label: 'All' },
-    { id: 'recreational', label: 'Recreational' },
-    { id: 'world-tour', label: '80-Day World Tour' },
+    { id: 'all', label: 'All', subtitle: 'Every flight & track' },
+    { id: 'recreational', label: 'Recreational', subtitle: '30–120 min · 39 routes' },
+    { id: 'world-tour', label: '80-Day World Tour', subtitle: 'North, South & Charity' },
   ] as const;
 
-  it('marks active pill with aria-pressed, toggles quick-jump nav, and invokes onSelectCategory', () => {
+  it('renders a single-row discovery bar with icons, subtitles, aria-pressed state, and zero duplicate quick-jump nav', () => {
     const onSelect = vi.fn();
-    const withJump = ExperiencesCategoryBar({
-      language: 'en',
+    const bar = ExperiencesCategoryBar({
       categories,
       selectedCategory: 'recreational',
-      showQuickJump: true,
+      ariaLabel: 'Flight experiences',
       onSelectCategory: onSelect,
     });
-    const htmlWithJump = renderToStaticMarkup(withJump);
-    expect(htmlWithJump).toContain('data-experiences-quick-jump');
-    expect(htmlWithJump).toContain('focus-visible:ring-2');
-    expect(htmlWithJump).toMatch(/data-experiences-category="recreational"[^>]*aria-pressed="true"/);
-    expect(htmlWithJump).toMatch(/data-experiences-category="world-tour"[^>]*aria-pressed="false"/);
+    const html = renderToStaticMarkup(bar);
+    expect(html).toContain('data-experiences-category-bar');
+    expect(html).toContain('sd-scroll-tabs');
+    expect(html).not.toContain('data-experiences-quick-jump');
+    expect(html).toContain('data-tab-icon');
+    expect(html).toContain('data-tab-subtitle');
+    expect(html).toContain('Every flight &amp; track');
+    expect(html).toContain('focus-visible:ring-2');
+    expect(html).toMatch(/data-experiences-category="recreational"[^>]*aria-pressed="true"/);
+    expect(html).toMatch(/data-experiences-category="world-tour"[^>]*aria-pressed="false"/);
 
-    const tourBtn = findEl(withJump, (el) => el.props?.['data-experiences-category'] === 'world-tour');
+    const tourBtn = findEl(bar, (el) => el.props?.['data-experiences-category'] === 'world-tour');
     expect(tourBtn).not.toBeNull();
     (tourBtn!.props!.onClick as () => void)();
     expect(onSelect).toHaveBeenCalledWith('world-tour');
-
-    const htmlWithoutJump = renderToStaticMarkup(
-      ExperiencesCategoryBar({
-        language: 'en',
-        categories,
-        selectedCategory: 'world-tour',
-        showQuickJump: false,
-        onSelectCategory: onSelect,
-      })
-    );
-    expect(htmlWithoutJump).not.toContain('data-experiences-quick-jump');
   });
 });
 
