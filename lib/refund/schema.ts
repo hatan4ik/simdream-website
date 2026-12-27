@@ -22,10 +22,14 @@ export const refundSubmissionSchema = z
     productKind: z.enum(REFUND_PRODUCT_KINDS),
     purchaseChannel: z.enum(REFUND_PURCHASE_CHANNELS).optional(),
     extendedConsumerRight: z.boolean().optional(),
-    orderReference: z
-      .string()
-      .transform(normalizeOrderReference)
-      .refine((value) => checkOrderReference(value) === null, 'Enter the invoice, booking reference, or voucher code.'),
+    orderReference: z.preprocess(
+      blankToUndefined,
+      z
+        .string()
+        .transform(normalizeOrderReference)
+        .refine((value) => checkOrderReference(value) === null, 'Enter a valid invoice, booking reference, or voucher code.')
+        .optional()
+    ),
     orderDate: z.preprocess(
       blankToUndefined,
       z.string().trim().refine(isCalendarDate, 'Use a real calendar date (YYYY-MM-DD).').optional()

@@ -224,6 +224,16 @@ describe('POST /api/refund-requests', () => {
       expect(Object.keys(response.body.fields as object)).toContain(field);
     });
 
+    it('accepts a statutory cancellation request without orderReference (Clause 4.21)', async () => {
+      await loadApp({ reuseModules: true, env: MAIL_ENV });
+      await mockMail();
+      const response = await (await routes()).post(submission({ orderReference: '   ', orderDate: undefined }));
+      expect(response.status).toBe(201);
+      expect(response.body.reference).toBeTruthy();
+      const staff = sent.find((mail) => mail.to === 'desk@simdream.co.il');
+      expect(staff?.html).toContain('not provided');
+    });
+
     it('answers 403 to a cross-origin browser request', async () => {
       await loadApp({ reuseModules: true });
       const api = await routes();
@@ -378,6 +388,7 @@ describe('POST /api/refund-requests/lookup', () => {
       [{ orderReference: '#10042', email: 'dana@pilots.test' }, 'orderDate'],
       [{ orderReference: '#10042', orderDate: '2026-11-01' }, 'email'],
       [{ orderReference: '#10042', orderDate: '2026-11-01', email: 'not-an-email' }, 'email'],
+      [{ orderReference: '', orderDate: '2026-11-01', email: 'dana@pilots.test' }, 'orderReference'],
       [{ orderReference: '<script>', orderDate: '2026-11-01', email: 'dana@pilots.test' }, 'orderReference'],
     ] as const) {
       const res = await lookupPost(body);

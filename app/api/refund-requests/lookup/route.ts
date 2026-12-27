@@ -24,7 +24,7 @@ const refundLookupSchema = z.object({
   orderReference: z
     .string()
     .transform(normalizeOrderReference)
-    .refine((value) => checkOrderReference(value) === null, 'Enter the invoice or order number.'),
+    .refine((value) => value.length > 0 && checkOrderReference(value) === null, 'Enter the invoice or order number.'),
   orderDate: z
     .string()
     .trim()

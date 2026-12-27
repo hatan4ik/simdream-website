@@ -60,9 +60,10 @@ export function normalizeOrderReference(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
 
+/** Optional per Clause 4.21: blank is allowed so a missing order number never blocks cancellation. */
 export function checkOrderReference(value: string): FieldErrorCode | null {
   const reference = normalizeOrderReference(value);
-  if (!reference) return 'required';
+  if (!reference) return null;
   const { referenceMin, referenceMax } = REFUND_FIELD_LIMITS;
   if (reference.length < referenceMin || reference.length > referenceMax || !ORDER_REFERENCE_PATTERN.test(reference)) {
     return 'invalid';

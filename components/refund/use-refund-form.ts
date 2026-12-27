@@ -119,7 +119,7 @@ export function useRefundForm(language: string) {
   const checkEligibility = useCallback(async () => {
     lookupAbortRef.current?.abort();
     lookupAbortRef.current = null;
-    const refError = checkOrderReference(values.orderReference);
+    const refError = !normalizeOrderReference(values.orderReference) ? 'required' : checkOrderReference(values.orderReference);
     const dateError = !values.orderDate.trim() ? 'required' : checkOrderDate(values.orderDate);
     const emailError = checkEmail(values.email);
     if (refError || dateError || emailError) {

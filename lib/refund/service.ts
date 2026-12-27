@@ -52,7 +52,7 @@ export interface StoredRefundRequest {
   purchaseChannel: RefundPurchaseChannel;
   extendedConsumerRight: boolean;
   reason: RefundReason;
-  orderReference: string;
+  orderReference: string | null;
   orderDate: string | null;
   paidIls: number | null;
   contactName: string;
@@ -165,7 +165,7 @@ const recentByDedupeKey = createTtlCache<string, RecentRefundEntry>({
 const allowLocalSimulation = (): boolean => !isProduction || process.env.ALLOW_IN_MEMORY_STORE === 'true';
 
 function refundDedupeKey(submission: RefundSubmission): Promise<string> {
-  return sha256Hex(`${submission.clientRequestId}\0${submission.email.toLowerCase()}\0${submission.orderReference}`);
+  return sha256Hex(`${submission.clientRequestId}\0${submission.email.toLowerCase()}\0${submission.orderReference ?? ''}`);
 }
 
 export function resetRefundRequestsForTests(): void {
@@ -202,7 +202,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     let alreadyCanceled = false;
     let sessionDateOverriddenFromOrder = false;
 
-    if (resolvedOrderDate && getManagedWixAppCredentials()) {
+    if (resolvedOrderDate && submission.orderReference && getManagedWixAppCredentials()) {
       try {
         const lookup = await lookupWixOrderForRefund(submission.orderReference, resolvedOrderDate, submission.email);
         if (lookup.status === 'matched') {
@@ -310,7 +310,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
       purchaseChannel,
       extendedConsumerRight,
       reason: submission.reason,
-      orderReference: submission.orderReference,
+      orderReference: submission.orderReference ?? null,
       orderDate: resolvedOrderDate,
       paidIls: resolvedPaidIls,
       contactName: submission.contactName,
