@@ -66,7 +66,7 @@ const PRIVACY_FR: PrivacyBody = {
           ],
         },
         {
-          text: 'D’autres prestataires d’infrastructure qui hébergent ou exploitent pour nous le système de réservation et la base de données (par exemple des services cloud), selon leurs propres conditions de sécurité.',
+          text: 'D’autres prestataires d’infrastructure et de services soutiennent le site, les réservations et les communications (selon leurs propres conditions de sécurité) : SendGrid (Twilio) pour les e-mails transactionnels et confirmations, Cloudflare pour la sécurité et le CDN, Google (Maps / Places) pour la carte et les avis publics, et WhatsApp (Meta) uniquement si vous choisissez de nous écrire via ce lien.',
           added: true,
         },
       ],
@@ -109,7 +109,7 @@ const PRIVACY_FR: PrivacyBody = {
         },
         {
           term: 'Date de naissance :',
-          text: 'Si une date de naissance est fournie pour bénéficier de la remise d’anniversaire, nous l’utilisons uniquement pour déterminer si la remise s’applique. Nous ne l’utilisons à aucune autre fin et ne conservons que les informations nécessaires à cet objectif.',
+          text: 'La date de naissance du pilote est utilisée strictement pour vérifier l’âge minimal de participation (10+) et l’éligibilité à la remise d’anniversaire ; elle n’est utilisée à aucune autre fin. L’année de naissance n’est pas conservée après vérification — seuls le jour et le mois sont enregistrés (et lors de l’utilisation d’un parcours Flight Track sans remise d’anniversaire, la date est uniquement vérifiée et non enregistrée).',
           added: true,
         },
         {
@@ -172,6 +172,10 @@ const PRIVACY_FR: PrivacyBody = {
       title: 'Version de la présente politique',
       added: true,
       clauses: [
+        {
+          text: 'Durées de conservation : les dossiers de commande, factures et preuves de consentement sont conservés pendant 7 ans (ou plus longtemps si la loi l’exige à des fins fiscales ou de prescription). Les demandes générales, entreprises et Ground School n’ayant pas abouti à une commande sont conservées jusqu’à 24 mois après la fin de leur traitement (voir l’article 18.7 du Règlement).',
+          added: true,
+        },
         {
           text: 'La date de version figure en haut de la page. Elle est mise à jour à chaque modification de la politique ou du Règlement, et la commande conserve la version affichée lors du paiement.',
           added: true,

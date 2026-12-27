@@ -159,7 +159,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Wie viele Personen können teilnehmen und wie lauten die Preise?',
         answer:
-          `Es gibt zwei Formate: einen Halbtags-Workshop über ${F.workshopHalfHours} Stunden für bis zu ${F.workshopHalfGuests} Teilnehmende zum Preis von ${F.workshopHalfPrice} sowie ein Ganztages-Executive-Format über ${F.workshopFullHours} Stunden für bis zu ${F.workshopFullGuests} Teilnehmende zum Preis von ${F.workshopFullPrice} (individuelle Anfrage). Größere Teams buchen gestaffelte Gruppen.`,
+          `Es gibt zwei Formate: einen Halbtags-Workshop über ${F.workshopHalfHours} Stunden für bis zu ${F.workshopHalfGuests} Teilnehmende zum Preis von ${F.workshopHalfPrice} (zzgl. MwSt.) sowie ein Ganztages-Executive-Format über ${F.workshopFullHours} Stunden für bis zu ${F.workshopFullGuests} Teilnehmende zum Preis von ${F.workshopFullPrice} (zzgl. MwSt., individuelle Anfrage). Größere Teams buchen gestaffelte Gruppen.`,
       },
       {
         question: 'Braucht das Team Luftfahrterfahrung und welche Sprachen sind möglich?',

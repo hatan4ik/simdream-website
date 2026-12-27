@@ -130,7 +130,7 @@ export const FEAR_COPY_ES: FearCopy = {
   companion: 'Hasta 2 personas de confianza — pareja, familiar, amigo o tu propio terapeuta CBT — te acompañan gratis en el asiento de observador (jumpseat).',
   cbtAddonBadge: 'Co-facilitación clínica opcional',
   cbtAddonTitle: 'Añadir terapeuta CBT titulado',
-  cbtAddonDesc: 'Une al comandante de aerolínea con un psicólogo o terapeuta CBT titulado durante los 60 minutos para reencuadre clínico y exposición guiada.',
+  cbtAddonDesc: 'Une al comandante de aerolínea con un terapeuta CBT titulado durante los 60 minutos para reencuadre clínico y exposición guiada.',
   cbtAddonToggleAdd: 'Incluir terapeuta CBT titulado',
   cbtAddonToggleAdded: 'Terapeuta CBT titulado añadido',
   cbtBreakdownLabel: 'Total de la sesión',

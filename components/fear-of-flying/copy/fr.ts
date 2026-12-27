@@ -130,7 +130,7 @@ export const FEAR_COPY_FR: FearCopy = {
   companion: 'Jusqu’à 2 accompagnants de confiance — conjoint, proche, ami ou votre thérapeute TCC — sont accueillis gratuitement sur les sièges observateurs (jumpseats).',
   cbtAddonBadge: 'Co-animation clinique optionnelle',
   cbtAddonTitle: 'Ajouter un thérapeute TCC (CBT) diplômé',
-  cbtAddonDesc: 'Associez le commandant de ligne à un psychologue ou thérapeute CBT diplômé durant les 60 minutes pour un recadrage clinique et une exposition guidée.',
+  cbtAddonDesc: 'Associez le commandant de ligne à un thérapeute CBT diplômé durant les 60 minutes pour un recadrage clinique et une exposition guidée.',
   cbtAddonToggleAdd: 'Ajouter le thérapeute CBT diplômé',
   cbtAddonToggleAdded: 'Thérapeute CBT diplômé ajouté',
   cbtBreakdownLabel: 'Total de la séance',

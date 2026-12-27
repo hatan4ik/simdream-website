@@ -38,13 +38,13 @@ const FORMAT_CTA_LABEL: Record<Language, string> = {
 };
 
 const PRICE_UNIT_LABEL: Record<Language, string> = {
-  en: 'per workshop',
-  he: 'לסדנה',
-  ru: 'за тренинг',
-  fr: 'par atelier',
-  ar: 'للورشة',
-  es: 'por taller',
-  de: 'pro Workshop',
+  en: 'per workshop · excl. VAT',
+  he: 'לסדנה · לא כולל מע״מ',
+  ru: 'за тренинг · без НДС',
+  fr: 'par atelier · HT',
+  ar: 'للورشة · غير شامل ضريبة القيمة المضافة',
+  es: 'por taller · sin IVA',
+  de: 'pro Workshop · zzgl. MwSt.',
 };
 
 const CUSTOM_QUOTE_NOTE: Record<Language, string> = {
