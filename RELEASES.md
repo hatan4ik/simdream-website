@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.118.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.118.0) — 2026-12-27
+
+#### Features
+
+- **experiences:** single-row visual discovery tabs & featured routes preview (#941) (e1fe7d3)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.118.0).
+
 ### [v1.117.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.4) — 2026-12-27
 
 #### Bug Fixes
