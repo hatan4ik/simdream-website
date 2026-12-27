@@ -43,7 +43,14 @@ test.describe('flight subscriptions', () => {
     await expect(page.locator('[data-subscription-pass]')).toHaveCount(2);
 
     await page.locator('[data-experiences-category="recreational"]').click();
-    await expect(page.locator('[data-experiences-quick-jump]')).toBeVisible();
+    await expect(page.locator('[data-experiences-category-bar]')).toBeVisible();
+    await expect(page.locator('[data-experiences-quick-jump]')).toHaveCount(0);
+    await expect(page.locator('[data-experiences-category="recreational"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-world-route]')).toHaveCount(6);
+    await expect(page.locator('[data-world-routes-toggle]')).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('[data-world-routes-toggle]').click();
+    await expect(page.locator('[data-world-routes-toggle]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('[data-world-route]')).toHaveCount(39);
     await expect(page.locator('[data-world-tour-80]')).toBeVisible();
     await page.locator('[data-experiences-category="subscriptions"]').click();
 

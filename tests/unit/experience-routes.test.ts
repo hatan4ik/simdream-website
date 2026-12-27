@@ -18,6 +18,7 @@ vi.mock('next/navigation', () => ({
 
 import ExperiencesPage from '@/app/(public)/experiences/page';
 import { RouteIntentBanner } from '@/components/booking/RouteIntentBanner';
+import { WorldRoutesSection } from '@/components/experiences/WorldRoutesSection';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioDialogBody } from '@/components/experiences/WorldTrioDialogBody';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
@@ -368,17 +369,32 @@ describe('World Trio explainer modal and triggers', () => {
     expect(focusedHtml).toContain(WORLD_TRIO_MODAL_COPY.en.inspectTrioRoute.replace('&', '&amp;'));
   });
 
-  it('wires 90-minute on-request Wave 2 trios to ultimate-aviator-90 and renders their 90m badges', async () => {
-    const html = await renderExperiencesSsr('en');
+  it('wires 90-minute on-request Wave 2 trios to ultimate-aviator-90 and caps default /experiences preview at 6 featured routes', async () => {
+    const ssrHtml = await renderExperiencesSsr('en');
+    expect(ssrHtml).toContain('data-world-routes-toggle');
+    expect(ssrHtml).toContain('View all 39 World Trios');
+    expect((ssrHtml.match(/data-world-route="/g) ?? []).length).toBe(6);
+
+    setNamespaceFallbackForTests((namespace, language) => resolveNamespaceCopy(namespace, language));
+    navMockState.pathname = '/en/experiences';
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, {
+        initialLanguage: 'en',
+        children: React.createElement(WorldRoutesSection, {
+          initialLanguage: 'en',
+          initialCopy: EXPERIENCES_NAMESPACE_COPY.en,
+        }),
+      })
+    );
     expect(html).toContain('data-world-route="route-isafjordur-aurora"');
     expect(html).toContain('data-world-route="route-ifr-easter-eggs"');
     expect(html).toContain('data-world-route="route-new-seven-wonders"');
     expect(html).toContain('data-world-route="route-ifr-torture-test"');
-    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-new-seven-wonders');
-    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-ifr-torture-test');
-    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-spaceports-test-pilots');
-    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-forbidden-edge-runways');
-    expect(html).toContain('/en/book?package=ultimate-aviator-90&route=route-etops-ocean-lifelines');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&amp;route=route-new-seven-wonders');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&amp;route=route-ifr-torture-test');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&amp;route=route-spaceports-test-pilots');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&amp;route=route-forbidden-edge-runways');
+    expect(html).toContain('/en/book?package=ultimate-aviator-90&amp;route=route-etops-ocean-lifelines');
     expect(html).toContain(EXPERIENCE_ROUTES_COPY.en.onRequest90Badge);
     expect(html).toContain(EXPERIENCE_ROUTES_COPY.en.requestRoute90Cta);
 

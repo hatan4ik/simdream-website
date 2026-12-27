@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, BookOpen, Clock, CloudLightning, Compass, Globe, GraduationCap,
+  ArrowRight, BookOpen, ChevronDown, ChevronUp, Clock, CloudLightning, Compass, Globe, GraduationCap,
   HeartHandshake, MapPin, Plane, Quote, Users, Video, Zap, type LucideIcon,
 } from 'lucide-react';
 import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
+import { getWorldRoutesPreviewLabels } from '@/lib/data/world-tour-nav-label';
 import {
   ADVENTURES_META,
   WORLD_ROUTES_META,
@@ -55,26 +56,58 @@ function bookHref(route: WorldRouteMeta): string {
   return `/book?${new URLSearchParams({ package: 'captains-command-60', addons: addon.id, route: route.id }).toString()}`;
 }
 
+/** Curated 6-route preview covering all 6 world regions (5 bookable + Israel home skies). */
+const FEATURED_ROUTE_IDS: readonly string[] = [
+  'route-extreme-airports',
+  'route-classical-eu',
+  'route-israel-home-skies',
+  'route-us-megacities',
+  'route-night-neon',
+  'route-middle-east-legends',
+];
+
 interface WorldRoutesSectionProps {
   initialLanguage?: Language;
   initialCopy?: ExperiencesNamespaceCopy;
+  /** Optional preview cap when viewing all regions; deep links (`#world-routes`) and filters auto-expand. */
+  previewCount?: number;
 }
 
 /**
  * Experience Flights ("טיסות חוויה"): the World Trio route catalog and flight adventures,
  * written in the captain's voice. Rendered on /experiences under the package grid.
  */
-export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutesSectionProps = {}) {
-  const { t, isRTL } = useLanguage();
+export function WorldRoutesSection({ initialLanguage, initialCopy, previewCount }: WorldRoutesSectionProps) {
+  const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const experiencesCopy = useNamespaceCopy('experiences', initialLanguage, initialCopy);
   const copy = useMemo(() => hydrateExperienceRoutesCopy(experiencesCopy.section), [experiencesCopy.section]);
+  const previewLabels = useMemo(() => getWorldRoutesPreviewLabels(language), [language]);
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
+  const [expandedAll, setExpandedAll] = useState(false);
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      if (window.location.hash === '#world-routes') setExpandedAll(true);
+    };
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
 
   const visibleRoutes = useMemo(
     () => (region === 'all' ? WORLD_ROUTES_META : WORLD_ROUTES_META.filter((route) => route.region === region)),
     [region]
   );
+  const canCollapse = Boolean(previewCount && region === 'all' && visibleRoutes.length > previewCount);
+  const displayedRoutes = useMemo(() => {
+    if (!canCollapse || expandedAll || !previewCount) return visibleRoutes;
+    const featured = FEATURED_ROUTE_IDS
+      .map((id) => visibleRoutes.find((route) => route.id === id))
+      .filter((route): route is WorldRouteMeta => Boolean(route));
+    const featuredIds = new Set(featured.map((route) => route.id));
+    return [...featured, ...visibleRoutes.filter((route) => !featuredIds.has(route.id))].slice(0, previewCount);
+  }, [canCollapse, expandedAll, previewCount, visibleRoutes]);
   const airportCount = countRouteAirports();
   const arrowFlip = isRTL ? 'rotate-180' : '';
   const sampleTrioOffer = resolveWorldTrioOffer('addon-extreme-airports');
@@ -137,7 +170,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
 
       {/* Trio cards */}
       <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 list-none p-0 m-0" data-world-routes>
-        {visibleRoutes.map((route) => {
+        {displayedRoutes.map((route) => {
           const text = experiencesCopy.routes[route.id];
           if (!text) return null;
           const addon = addonFor(route);
@@ -253,6 +286,30 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
           );
         })}
       </ul>
+
+      {canCollapse && (
+        <div className="flex flex-col items-center gap-2.5 pt-2">
+          {!expandedAll && (
+            <p className="text-xs text-slate-400 tabular-nums" data-world-routes-summary>
+              {previewLabels.showingSummary(displayedRoutes.length, visibleRoutes.length)}
+            </p>
+          )}
+          <button
+            type="button"
+            data-world-routes-toggle
+            aria-expanded={expandedAll}
+            onClick={() => setExpandedAll((prev) => !prev)}
+            data-ui-control="button"
+            data-button-variant="outline"
+            className={buttonClassName('outline', 'md', 'min-h-[44px]')}
+          >
+            <span>{expandedAll ? previewLabels.showFeatured : previewLabels.showAll(visibleRoutes.length)}</span>
+            {expandedAll
+              ? <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+              : <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />}
+          </button>
+        </div>
+      )}
 
       <p className="text-center text-xs text-slate-400 max-w-2xl mx-auto leading-relaxed">
         {copy.bookableHint} {copy.onRequestHint}

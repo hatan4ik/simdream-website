@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Clock, Users, Award, CheckCircle2, Gift, ArrowRight } from 'lucide-react';
@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { fillTemplate, formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -18,9 +19,13 @@ import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
-import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
+import { SUBSCRIPTION_PASSES_META, type SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
 import type { WorldTour80NamespaceCopy } from '@/lib/data/world-tour-80-meta';
-import { getWorldTourNavLabel } from '@/lib/data/world-tour-nav-label';
+import {
+  getExperiencesCategorySubtitle,
+  getShortMinutesLabel,
+  getWorldTourNavLabel,
+} from '@/lib/data/world-tour-nav-label';
 import { ExperiencesCategoryBar } from './ExperiencesCategoryBar';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
@@ -89,13 +94,31 @@ export function ExperiencesView({
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   };
 
+  const maxTrackSavingPercent = useMemo(() => {
+    let max = 0;
+    for (const pass of SUBSCRIPTION_PASSES_META) {
+      if (pass.audience !== 'consumer') continue;
+      const pkg = SIMULATOR_PACKAGES.find((entry) => entry.id === pass.packageId);
+      if (!pkg) continue;
+      const standardValue = pkg.priceIls * pass.sessions;
+      if (standardValue <= 0) continue;
+      const pct = Math.round(((standardValue - pass.priceIls) / standardValue) * 100);
+      if (pct > max) max = pct;
+    }
+    return max;
+  }, []);
+  const shortMinutes = getShortMinutesLabel(language);
+
   const categories = [
     { id: 'all', label: t.experiences.all },
     { id: 'recreational', label: t.experiences.recreational },
     { id: 'world-tour', label: getWorldTourNavLabel(language) },
     { id: 'subscriptions', label: t.experiences.subscriptions },
     { id: 'fear_of_flying', label: t.experiences.fearOfFlying },
-  ];
+  ].map((cat) => ({
+    ...cat,
+    subtitle: getExperiencesCategorySubtitle(language, cat.id, maxTrackSavingPercent),
+  }));
 
   // Exclude B2B corporate and professional training packages from the consumer catalog
   // (Corporate workshops live on /workshops; Professional airline assessment prep lives on /pro)
@@ -111,38 +134,24 @@ export function ExperiencesView({
   const showFlightPackages = selectedCategory !== 'subscriptions' && selectedCategory !== 'world-tour';
   const showSubscriptionsGrid = selectedCategory === 'all' || selectedCategory === 'subscriptions';
   const showWorldTour = selectedCategory !== 'fear_of_flying';
-  const showQuickJump = selectedCategory === 'all' || selectedCategory === 'recreational';
 
   return (
-    <div className="flex-1 w-full min-w-0 py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12 sm:space-y-16">
+    <div className="flex-1 w-full min-w-0 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8 sm:space-y-10">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-5">
+      <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
         <Badge variant="sky">{t.experiences.badge}</Badge>
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.15]">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-[1.15]">
           {t.experiences.title}
         </h1>
         <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
           {t.experiences.subtitle}
         </p>
-
-        {/* Direct Launch Bar to Live Kantorovich Calendar */}
-        <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href={localHref('/book')}
-            data-ui-control="button"
-            data-button-variant="primary"
-            className={buttonClassName('primary', 'lg')}
-          >
-            {t.nav.bookFlight}
-          </Link>
-        </div>
       </div>
 
       <ExperiencesCategoryBar
-        language={language}
         categories={categories}
         selectedCategory={selectedCategory}
-        showQuickJump={showQuickJump}
+        ariaLabel={t.experiences.badge}
         onSelectCategory={selectCategory}
       />
 
@@ -158,10 +167,10 @@ export function ExperiencesView({
             >
               <div className="space-y-5">
                 <div className="space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-sky-400 pt-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-sky-400 whitespace-nowrap">
                       <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{pkg.durationMinutes} {t.experiences.minutesTime}</span>
+                      <span>{pkg.durationMinutes} {shortMinutes}</span>
                     </div>
                     {pkg.badge && (
                       <Badge variant={pkg.featured ? 'sky' : 'slate'} className="shrink-0">
@@ -251,6 +260,7 @@ export function ExperiencesView({
         <WorldRoutesSection
           initialLanguage={initialLanguage}
           initialCopy={initialExperiencesCopy}
+          previewCount={6}
         />
       )}
 

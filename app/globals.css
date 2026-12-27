@@ -1188,3 +1188,133 @@ html[data-look="studio"] .sd-bc {
 .sd-bc-arr { transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .sd-bc[dir="ltr"]:hover .sd-bc-arr { transform: translateX(0.25rem); }
 .sd-bc[dir="rtl"]:hover .sd-bc-arr { transform: translateX(-0.25rem); }
+
+/* ==========================================================================
+   EXPERIENCES SINGLE-ROW DISCOVERY TABS (scroll-snap + progressive edge fades)
+   ========================================================================== */
+@property --sd-tab-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --sd-tab-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.sd-scroll-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overflow-y: visible;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 2.5rem;
+  scrollbar-width: none;
+  padding-block: 0.25rem 0.5rem;
+  --sd-tab-fade-dir: right;
+}
+.sd-scroll-tabs:dir(rtl) {
+  --sd-tab-fade-dir: left;
+}
+.sd-scroll-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  @keyframes sd-tab-fade-in-start {
+    0% { --sd-tab-fade-start: 0px; }
+    6%, 100% { --sd-tab-fade-start: 28px; }
+  }
+  @keyframes sd-tab-fade-out-end {
+    0%, 94% { --sd-tab-fade-end: 28px; }
+    100% { --sd-tab-fade-end: 0px; }
+  }
+  .sd-scroll-tabs {
+    animation: sd-tab-fade-in-start linear both, sd-tab-fade-out-end linear both;
+    animation-timeline: scroll(self inline);
+    mask-image:
+      linear-gradient(to var(--sd-tab-fade-dir), transparent, #000 var(--sd-tab-fade-start)),
+      linear-gradient(to var(--sd-tab-fade-dir), #000 calc(100% - var(--sd-tab-fade-end)), transparent);
+    mask-composite: intersect;
+    -webkit-mask-composite: source-in;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sd-scroll-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem;
+    overflow-x: visible;
+    animation: none;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}
+
+/* WCAG 1.4.1 shape + color active indicator (pseudo-element border survives forced-colors). */
+.sd-discovery-tab {
+  position: relative;
+  border-radius: 0.875rem;
+  border: 1px solid var(--sd-border);
+  background-color: var(--sd-card-low);
+  color: var(--sd-ink-secondary);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.sd-discovery-tab:hover {
+  background-color: var(--sd-well);
+  color: var(--sd-ink-primary);
+  border-color: var(--sd-border-strong);
+}
+.sd-discovery-tab[aria-pressed="true"] {
+  background-color: rgba(32, 150, 199, 0.14);
+  border-color: rgba(86, 185, 233, 0.45);
+  color: var(--sd-ink-primary);
+}
+.sd-discovery-tab[aria-pressed="true"] [data-tab-subtitle] {
+  color: var(--sd-ink-secondary);
+}
+.sd-discovery-tab[aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.75rem;
+  inset-block-end: 0;
+  border-block-end: 3px solid var(--color-sky-400);
+  border-radius: 9999px;
+}
+html[data-ui="brand"] .sd-discovery-tab {
+  background-color: var(--sd-card);
+  border-color: var(--sd-border);
+  color: var(--sd-ink-secondary);
+}
+html[data-ui="brand"] .sd-discovery-tab[aria-pressed="true"] {
+  background-color: #e3f1f9;
+  border-color: #91d0f2;
+  color: #0f172a;
+}
+html[data-ui="brand"] .sd-discovery-tab[aria-pressed="true"]::after {
+  border-block-end-color: var(--color-sky-700);
+}
+html[data-ui="brand"] .sd-discovery-tab[aria-pressed="true"] [data-tab-icon] {
+  color: #136c91;
+}
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .sd-discovery-tab[aria-pressed="true"]::after {
+  border-block-end-color: var(--color-orange-500);
+}
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .sd-discovery-tab[aria-pressed="true"] [data-tab-icon] {
+  color: var(--color-orange-400);
+}
+html[data-look="studio"] .sd-discovery-tab {
+  border-color: rgba(0, 0, 0, 0.08);
+  background-color: #f5f5f7;
+}
+html[data-look="studio"] .sd-discovery-tab:hover {
+  background-color: #ebebef;
+}
+html[data-look="studio"] .sd-discovery-tab[aria-pressed="true"] {
+  background-color: #e3f1f9;
+  border-color: #91d0f2;
+}
