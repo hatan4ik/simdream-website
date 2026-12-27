@@ -159,7 +159,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'How many participants can attend and what are the pricing formats?',
         answer:
-          `We run two formats: a half-day ${F.workshopHalfHours}-hour Flight Deck Decision Lab for up to ${F.workshopHalfGuests} participants at ${F.workshopHalfPrice}, and a full-day ${F.workshopFullHours}-hour Executive Command Mastery summit for up to ${F.workshopFullGuests} participants at ${F.workshopFullPrice} (tailored by custom inquiry). Larger organizations can arrange consecutive group cohorts.`,
+          `We run two formats: a half-day ${F.workshopHalfHours}-hour Flight Deck Decision Lab for up to ${F.workshopHalfGuests} participants at ${F.workshopHalfPrice} (excl. VAT), and a full-day ${F.workshopFullHours}-hour Executive Command Mastery summit for up to ${F.workshopFullGuests} participants at ${F.workshopFullPrice} (excl. VAT, tailored by custom inquiry). Larger organizations can arrange consecutive group cohorts.`,
       },
       {
         question: 'Do team members need aviation background, and which languages are available?',

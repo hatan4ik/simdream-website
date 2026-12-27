@@ -159,7 +159,7 @@ export const PAGE_FAQS_COPY_HE: PageFaqsNamespaceCopy = {
       {
         question: 'כמה משתתפים מתאימים לסדנה ומהם פורמטי התמחור?',
         answer:
-          `קיימים שני פורמטים: סדנת חצי יום של ${F.workshopHalfHours} שעות לעד ${F.workshopHalfGuests} משתתפים במחיר ${F.workshopHalfPrice}, וסדנת יום מלא למנהלים של ${F.workshopFullHours} שעות לעד ${F.workshopFullGuests} משתתפים במחיר ${F.workshopFullPrice} (בתיאום והצעה אישית). לארגונים גדולים ניתן לתאם סבבים עוקבים.`,
+          `קיימים שני פורמטים: סדנת חצי יום של ${F.workshopHalfHours} שעות לעד ${F.workshopHalfGuests} משתתפים במחיר ${F.workshopHalfPrice} (לא כולל מע״מ), וסדנת יום מלא למנהלים של ${F.workshopFullHours} שעות לעד ${F.workshopFullGuests} משתתפים במחיר ${F.workshopFullPrice} (לא כולל מע״מ, בתיאום והצעה אישית). לארגונים גדולים ניתן לתאם סבבים עוקבים.`,
       },
       {
         question: 'האם הצוות צריך רקע תעופתי, ובאילו שפות מועברות הסדנאות?',

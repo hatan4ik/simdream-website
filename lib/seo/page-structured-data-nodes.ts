@@ -390,7 +390,21 @@ export function buildWorkshopsServiceNode(language: Language, baseUrl: string) {
     areaServed: { '@type': 'Country', name: 'Israel' },
     url: workshopsUrl,
     ...(crmPkg
-      ? { offers: { '@type': 'Offer', price: String(crmPkg.priceIls), priceCurrency: 'ILS', availability: 'https://schema.org/InStock', url: workshopsUrl } }
+      ? {
+          offers: {
+            '@type': 'Offer',
+            price: String(crmPkg.priceIls),
+            priceCurrency: 'ILS',
+            availability: 'https://schema.org/InStock',
+            url: workshopsUrl,
+            priceSpecification: {
+              '@type': 'UnitPriceSpecification',
+              price: String(crmPkg.priceIls),
+              priceCurrency: 'ILS',
+              valueAddedTaxIncluded: false,
+            },
+          },
+        }
       : {}),
   };
 }

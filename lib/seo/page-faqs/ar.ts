@@ -159,7 +159,7 @@ export const PAGE_FAQS_COPY_AR: PageFaqsNamespaceCopy = {
       {
         question: 'كم عدد المشاركين المسموح وما هي صيغ الأسعار؟',
         answer:
-          `تتوفر صيغتان: ورشة نصف يوم لمدة ${F.workshopHalfHours} ساعات حتى ${F.workshopHalfGuests} مشاركين بسعر ${F.workshopHalfPrice}، وقمة تنفيذية ليوم كامل لمدة ${F.workshopFullHours} ساعات حتى ${F.workshopFullGuests} مشاركاً بسعر ${F.workshopFullPrice} (وفق عرض مخصص). ويمكن تنسيق مجموعات متتالية للمؤسسات الكبيرة.`,
+          `تتوفر صيغتان: ورشة نصف يوم لمدة ${F.workshopHalfHours} ساعات حتى ${F.workshopHalfGuests} مشاركين بسعر ${F.workshopHalfPrice} (غير شامل ضريبة القيمة المضافة)، وقمة تنفيذية ليوم كامل لمدة ${F.workshopFullHours} ساعات حتى ${F.workshopFullGuests} مشاركاً بسعر ${F.workshopFullPrice} (غير شامل ضريبة القيمة المضافة، وفق عرض مخصص). ويمكن تنسيق مجموعات متتالية للمؤسسات الكبيرة.`,
       },
       {
         question: 'هل يحتاج الفريق إلى خلفية طيران، وما هي اللغات المتوفرة؟',
