@@ -1,20 +1,8 @@
 import type { Request, Route } from '@playwright/test';
-import { expect, test } from '../support/e2e';
-import {
-  SOLD_OUT_HEADING,
-  addDays,
-  checkoutButton,
-  expectDepartureSelected,
-  fulfillOpenSlots,
-  gate,
-  isSlotsApi,
-  openBookingPage,
-  openStartTimes,
-  requestedDate,
-  settleFrames,
-  slotButton,
-  slotsPayload,
-} from './helpers';
+import { DST_WEEK_ANCHOR, NEW_YORK_TZ, addDays, checkoutButton } from '../support/booking-harness';
+import { afterNextPaint, expect, test } from '../support/e2e';
+import { fulfillOpenSlots, gate, isSlotsApi, openStartTimes, requestedDate, slotsPayload } from '../support/playwright-routes';
+import { SOLD_OUT_HEADING, expectDepartureSelected, openBookingPage, slotButton } from './helpers';
 
 // Screencast recording and its finalisation in context teardown made passing tests
 // exceed the 45 s budget on a contended host; failure screenshots are kept.
@@ -110,7 +98,7 @@ test.describe('/book when the slots API fails', () => {
       baseURL,
     }) => {
       const api = await openFailingBookingPage(page, baseURL, mode.fail);
-      await settleFrames(page);
+      await afterNextPaint(page);
 
       await expect(page.getByText(/could(n['’]t| not) load|unable to load|temporarily unavailable/i)).toBeVisible();
       await expect(page.getByRole('heading', { name: SOLD_OUT_HEADING })).toBeHidden();
@@ -174,7 +162,7 @@ test.describe('/book "Check Next Day" on a sold-out day', () => {
   test('moves the calendar to the following day', ({ page, baseURL }) => expectCheckNextDayAdvances(page, baseURL));
 
   test.describe('for a visitor whose device is west of UTC', () => {
-    test.use({ timezoneId: 'America/New_York' });
+    test.use({ timezoneId: NEW_YORK_TZ });
 
     test('moves the calendar to the following day (REL-15)', ({ page, baseURL }) =>
       expectCheckNextDayAdvances(page, baseURL)
@@ -257,7 +245,7 @@ test.describe('/book when the slots API is slow', () => {
     expect(weekdayTimes).not.toContain(saturdayOnlyStart);
     holdSaturday.open();
     await late;
-    await settleFrames(page);
+    await afterNextPaint(page);
 
     await expect(slotButton(page, saturdayOnlyStart)).toHaveCount(0);
     await expect(slotButton(page, weekdayTimes[0])).toBeVisible();
@@ -302,7 +290,7 @@ test.describe('/book when the slots API is slow', () => {
 
     holdEarlier.open();
     await staleSettled;
-    await settleFrames(page);
+    await afterNextPaint(page);
 
     await expect(page.locator(`[data-calendar-date="${secondCandidate}"][aria-pressed="true"]`)).toBeVisible();
     await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60 min\)$/ }).first()).toBeVisible();
@@ -310,12 +298,12 @@ test.describe('/book when the slots API is slow', () => {
 });
 
 test.describe('/book default week calendar', () => {
-  for (const { label, iso, expectedDate } of [
-    { label: 'defaults to a week strip with its seven upcoming dates selectable (control)', iso: '2026-11-10T12:00:00+02:00', expectedDate: '2026-11-10' },
-    { label: 'keeps upcoming dates unique across the October DST change (REL-14)', iso: '2026-10-20T12:00:00+03:00', expectedDate: '2026-10-20' },
+  for (const { label, anchor, expectedDate } of [
+    { label: 'defaults to a week strip with its seven upcoming dates selectable (control)', anchor: new Date('2026-11-10T12:00:00+02:00'), expectedDate: '2026-11-10' },
+    { label: 'keeps upcoming dates unique across the October DST change (REL-14)', anchor: DST_WEEK_ANCHOR, expectedDate: '2026-10-20' },
   ] as const) {
     test(label, async ({ page, baseURL }) => {
-      await page.clock.setFixedTime(new Date(iso));
+      await page.clock.setFixedTime(anchor);
       await openBookingPage(page, baseURL);
       await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(visibleWeekDates.bind(null, page)).toContain(expectedDate);

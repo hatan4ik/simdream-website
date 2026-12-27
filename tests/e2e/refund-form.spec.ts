@@ -5,6 +5,7 @@ import { measureHorizontalOverflow } from '../usability/support/geometry';
 import { israelDate } from '../support/booking-harness';
 import { preferLanguage } from '../support/e2e';
 import { expect, recordRequests, test } from './fixtures';
+import { fillRefundOrder as fillOrder } from './pages/forms';
 import { waitUntilInteractive } from './pages/hydration';
 
 /**
@@ -19,29 +20,6 @@ async function openForm(page: Page): Promise<void> {
   await page.goto('/refund');
   await expect(page.getByRole('heading', { level: 1, name: 'Ask for a refund' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Which order is this about?' })).toBeVisible();
-}
-
-async function fillOrder(
-  page: Page,
-  order: {
-    reference: string;
-    email: string;
-    orderDate?: string;
-    paidIls?: string;
-    sessionDate?: string;
-    sessionTime?: string;
-    voucher?: boolean;
-  }
-) {
-  if (order.voucher) await page.getByTestId('refund-kind-voucher').check();
-  await page.getByTestId('refund-order-ref').fill(order.reference);
-  if (order.orderDate) await page.getByTestId('refund-order-date').fill(order.orderDate);
-  if (order.paidIls) await page.getByTestId('refund-paid-ils').fill(order.paidIls);
-  if (order.sessionDate) await page.getByTestId('refund-session-date').fill(order.sessionDate);
-  if (order.sessionTime) await page.getByTestId('refund-session-time').fill(order.sessionTime);
-  await page.getByTestId('refund-email').fill(order.email);
-  await page.getByTestId('refund-name').fill('Dana Pilot');
-  await page.getByTestId('refund-phone').fill('+972501234567');
 }
 
 const next = (page: Page) => page.getByTestId('refund-next');

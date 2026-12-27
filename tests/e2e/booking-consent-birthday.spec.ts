@@ -48,6 +48,10 @@ async function openPilotStep(
 }
 
 const views = (booking: BookingPage, view: PilotStep['view']) => (view === 'wizard' ? booking.wizard : booking.storefront);
+const switchToStorefront = async (booking: BookingPage) => {
+  await booking.page.getByTestId('booking-mode-express').click();
+  await expect(booking.page.locator('#storefront-buy-box')).toBeVisible();
+};
 const birthDate = (page: Page) => page.locator('[data-birthday-field] input[type="date"]').filter({ visible: true });
 const agreement = (page: Page) => page.locator('[data-consent-agreement="rules"] input[type="checkbox"]').filter({ visible: true });
 /** The control's distance from the top of its form: unaffected by scrolling, changed by anything that grows above it. */
@@ -55,20 +59,23 @@ const offsetInForm = (locator: Locator) =>
   locator.evaluate((element) => element.getBoundingClientRect().top - (element.closest('form') as HTMLElement).getBoundingClientRect().top);
 const tap = (locator: Locator, mobile: boolean) => (mobile ? locator.tap() : locator.click());
 
-for (const view of ['wizard', 'storefront'] as const) {
-  test.describe(`mandatory consent and birthday, ${view} view`, () => {
-    test.beforeEach(({ isMobile }) => {
-      test.skip(view === 'storefront' && isMobile, 'Phones never expose the Express Shop.');
-    });
+test.describe('mandatory consent and birthday (wizard + storefront)', () => {
+  test('requires pilot date of birth and unchecked checkout confirmation, focusing and announcing each before payment', async ({
+    page,
+    booking,
+    schedule,
+    isMobile,
+  }) => {
+    await openPilotStep(booking, schedule, 'wizard');
+    const checkoutRequests = recordRequests(page, '/api/checkout');
 
-    test('requires pilot date of birth and unchecked checkout confirmation, focusing and announcing each before payment', async ({
-      page,
-      booking,
-      schedule,
-      isMobile,
-    }) => {
-      await openPilotStep(booking, schedule, view);
-      const checkoutRequests = recordRequests(page, '/api/checkout');
+    const activeViews: readonly PilotStep['view'][] = isMobile ? ['wizard'] : ['wizard', 'storefront'];
+    for (const view of activeViews) {
+      if (view === 'storefront') {
+        await switchToStorefront(booking);
+        await birthDate(page).fill('');
+        await agreement(page).uncheck();
+      }
       const ui = views(booking, view);
 
       // 1. Missing pilot DOB (with consent ticked) focuses DOB and announces BIRTHDAY.required.
@@ -110,15 +117,21 @@ for (const view of ['wizard', 'storefront'] as const) {
         page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
       ).toBeVisible();
       expect(checkoutRequests).toHaveLength(0);
-    });
+    }
+  });
 
-    test('shows the congratulations and takes the birthday discount off the total, in the summary and on the button, for a birthday in the flight month', async ({
-      page,
-      booking,
-      schedule,
-    }) => {
-      const { date, slot } = await openPilotStep(booking, schedule, view);
-      const price = slot.dynamicPriceIls;
+  test('shows the congratulations and takes the birthday discount off the total, in the summary and on the button, for a birthday in the flight month', async ({
+    page,
+    booking,
+    schedule,
+    isMobile,
+  }) => {
+    const { date, slot } = await openPilotStep(booking, schedule, 'wizard');
+    const price = slot.dynamicPriceIls;
+
+    const activeViews: readonly PilotStep['view'][] = isMobile ? ['wizard'] : ['wizard', 'storefront'];
+    for (const view of activeViews) {
+      if (view === 'storefront') await switchToStorefront(booking);
       const ui = views(booking, view);
       await expect(ui.submit()).toHaveText(ilsPattern(price));
       await expect(page.locator('[data-birthday-banner]')).toHaveCount(0);
@@ -140,43 +153,57 @@ for (const view of ['wizard', 'storefront'] as const) {
       await expect(page.locator('[data-birthday-discount-line]')).toHaveCount(0);
       await expect(page.getByText(BIRTHDAY.notEligible)).toBeVisible();
       await expect(ui.submit()).toHaveText(ilsPattern(price));
+    }
+  });
+
+  test('shows no banner and no reduction on a package that cannot carry the offer (PRO training)', async ({
+    page,
+    booking,
+    schedule,
+    isMobile,
+  }) => {
+    const { date } = await openPilotStep(booking, schedule, 'wizard', {
+      query: '?package=airline-interview-prep-90-pro',
+      duration: 90,
+      noiseFree: true,
     });
 
-    test('shows no banner and no reduction on a package that cannot carry the offer (PRO training)', async ({
-      page,
-      booking,
-      schedule,
-    }) => {
-      const { date } = await openPilotStep(booking, schedule, view, {
-        query: '?package=airline-interview-prep-90-pro',
-        duration: 90,
-        noiseFree: true,
-      });
+    await birthDate(page).fill(sameMonthBirthDate(date));
 
-      await birthDate(page).fill(sameMonthBirthDate(date));
-
+    const activeViews: readonly PilotStep['view'][] = isMobile ? ['wizard'] : ['wizard', 'storefront'];
+    for (const view of activeViews) {
+      if (view === 'storefront') await switchToStorefront(booking);
       await expect(page.getByText('The birthday discount does not apply to this booking.')).toBeVisible();
       await expect(page.locator('[data-birthday-banner]')).toHaveCount(0);
       await expect(page.locator('[data-birthday-discount-line]')).toHaveCount(0);
       await expect(views(booking, view).submit()).toHaveText(ilsPattern(PRO_90_PRICE_ILS));
-    });
+    }
+  });
 
-    test('promises no price reduction while Wix Bookings is the checkout authority', async ({ page, booking, schedule }) => {
-      await mockWixAuthoritativeSlots(page);
-      const { date } = await openPilotStep(booking, schedule, view);
-      await expect(birthDate(page)).toBeVisible();
-      await expect(page.locator('[data-birthday-field]')).toHaveAttribute('data-birthday-mode', 'wix');
-      // The honest notice is there from the start, so nothing appears or disappears with the date.
-      await expect(page.getByText(/cannot be applied automatically in this checkout/)).toBeVisible();
+  test('promises no price reduction while Wix Bookings is the checkout authority', async ({
+    page,
+    booking,
+    schedule,
+    isMobile,
+  }) => {
+    await mockWixAuthoritativeSlots(page);
+    const { date } = await openPilotStep(booking, schedule, 'wizard');
+    await expect(birthDate(page)).toBeVisible();
+    await expect(page.locator('[data-birthday-field]')).toHaveAttribute('data-birthday-mode', 'wix');
+    // The honest notice is there from the start, so nothing appears or disappears with the date.
+    await expect(page.getByText(/cannot be applied automatically in this checkout/)).toBeVisible();
 
-      await birthDate(page).fill(sameMonthBirthDate(date));
+    await birthDate(page).fill(sameMonthBirthDate(date));
 
+    const activeViews: readonly PilotStep['view'][] = isMobile ? ['wizard'] : ['wizard', 'storefront'];
+    for (const view of activeViews) {
+      if (view === 'storefront') await switchToStorefront(booking);
       await expect(page.locator('[data-birthday-banner]')).toHaveCount(0);
       await expect(page.locator('[data-birthday-discount-line]')).toHaveCount(0);
       await expect(page.getByText(/cannot be applied automatically in this checkout/)).toBeVisible();
-    });
+    }
   });
-}
+});
 
 test.describe('the unified checkout consent in checkout', () => {
   test('links rules, cancellation & refund policy and privacy policy in a new tab while keeping the booking draft (no media-release bundling)', async ({

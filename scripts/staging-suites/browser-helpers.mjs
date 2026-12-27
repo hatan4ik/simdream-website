@@ -2,15 +2,7 @@
  * Shared Playwright booking, add-on, sticky-chrome, and case-runner helpers
  * used across all staging purchase verification suites.
  */
-import {
-  STAGING_ORIGIN,
-  addDaysYmd,
-  attachStaticAssetCache,
-  createStaticAssetCache,
-  israelTodayYmd,
-  nextWeekdayYmd,
-  openStagingPage,
-} from './shared.mjs';
+import { STAGING_ORIGIN, addDaysYmd, attachStaticAssetCache, createStaticAssetCache, israelTodayYmd, nextWeekdayYmd, openStagingPage, sleep } from './shared.mjs';
 
 const sharedStaticAssetCache = createStaticAssetCache();
 
@@ -40,16 +32,10 @@ export async function assertClearOfStickyChrome(locator, label) {
   });
   const stickyBottomTop = await locator.evaluate(() => {
     const stickies = [...document.querySelectorAll('.sticky')].filter((el) => {
-      const style = getComputedStyle(el);
-      return (
-        style.display !== 'none' &&
-        style.position === 'sticky' &&
-        parseFloat(style.bottom) >= 0 &&
-        el.getBoundingClientRect().top > window.innerHeight * 0.5
-      );
+      const s = getComputedStyle(el);
+      return s.display !== 'none' && s.position === 'sticky' && parseFloat(s.bottom) >= 0 && el.getBoundingClientRect().top > window.innerHeight * 0.5;
     });
-    if (!stickies.length) return window.innerHeight;
-    return Math.min(...stickies.map((el) => el.getBoundingClientRect().top));
+    return stickies.length ? Math.min(...stickies.map((el) => el.getBoundingClientRect().top)) : window.innerHeight;
   });
   const bannerTop = await locator.evaluate(() => {
     const b = document.querySelector('[role="region"][aria-label*="cookie" i], [data-consent-banner]');
@@ -111,7 +97,7 @@ export async function selectCalendarDate(page, dateStr, { waitForLtrSlot = false
     }
     const nextWeek = page.locator('[data-calendar-next-week="true"]:visible').first();
     if (await nextWeek.count()) await nextWeek.click();
-    await page.waitForTimeout(500);
+    await sleep(500);
   }
   throw new Error(`Date not found in calendar: ${dateStr}`);
 }
@@ -210,22 +196,8 @@ export async function removeStorefrontAddonAt(page, idx = 0) {
   }
 }
 
-export async function fillPilot(
-  page,
-  {
-    name = 'Nat Nat',
-    email,
-    phone = '0547773074',
-    birthDate = '1990-05-15',
-    notes = '',
-    checkClearance = false,
-    prefix = '',
-    consentOnly = false,
-  }
-) {
-  const nameInput = page
-    .locator('input[autocomplete="name"]:visible, input[id$="-pilot-name"]:visible, input[type="text"]:visible')
-    .first();
+export async function fillPilot(page, { name = 'Nat Nat', email, phone = '0547773074', birthDate = '1990-05-15', notes = '', checkClearance = false, prefix = '', consentOnly = false }) {
+  const nameInput = page.locator('input[autocomplete="name"]:visible, input[id$="-pilot-name"]:visible, input[type="text"]:visible').first();
   const emailInput = page.locator('input[type="email"]:visible').first();
   const phoneInput = page.locator('input[type="tel"]:visible').first();
 
@@ -249,9 +221,7 @@ export async function fillPilot(
     if (await notesEl.count()) await notesEl.fill(notes);
   }
 
-  const cbSelector = consentOnly
-    ? '[data-consent-agreement] input[type="checkbox"]:visible, input[type="checkbox"][aria-required="true"]:visible'
-    : 'input[type="checkbox"]:visible';
+  const cbSelector = consentOnly ? '[data-consent-agreement] input[type="checkbox"]:visible, input[type="checkbox"][aria-required="true"]:visible' : 'input[type="checkbox"]:visible';
   const cbs = page.locator(cbSelector);
   for (let i = 0; i < (await cbs.count()); i += 1) {
     const cb = cbs.nth(i);
@@ -268,14 +238,54 @@ export async function submitAndWait(page, { timeoutMs = 25_000, settleMs = 1000 
   await submitBtn.click();
   await Promise.race([
     page.waitForURL((u) => u.toString() !== startUrl, { timeout: timeoutMs }).catch(() => null),
-    page
-      .locator('[role="alert"]')
-      .filter({ hasText: /\S+/ })
-      .first()
-      .waitFor({ state: 'visible', timeout: timeoutMs })
-      .catch(() => null),
+    page.locator('[role="alert"]').filter({ hasText: /\S+/ }).first().waitFor({ state: 'visible', timeout: timeoutMs }).catch(() => null),
   ]);
-  await page.waitForTimeout(settleMs);
+  await sleep(settleMs);
+}
+
+/** Runs a `/book` staging scenario inside `runBrowserCase` so every case gets `openStagingPage` 429 retries. */
+export function runBookingScenario(browser, results, name, { path, baseUrl, viewport, defaultTimeout, expect, captureHttp, showStack }, fn) {
+  return runBrowserCase(browser, results, name, async (page, ctx) => { await waitReady(page, { waitForSlot: false }); await fn(page, ctx); }, { baseUrl, path, viewport, defaultTimeout, expect, captureHttp, showStack });
+}
+
+/** Runs a `/gifts` voucher checkout scenario inside `runBrowserCase` with `openStagingPage` 429 retries. */
+export function runVoucherScenario(
+  browser,
+  results,
+  name,
+  { path, baseUrl, viewport, defaultTimeout = 18_000, expect = { type: 'checkout' }, captureHttp = 'api', showStack = false, fill = 'indexed', email = 'nat-voucher@gmail.com', submitOpts }
+) {
+  return runBrowserCase(
+    browser,
+    results,
+    name,
+    async (page) => {
+      if (fill === 'form') {
+        const inputs = page.locator('form input:visible');
+        await inputs.first().waitFor({ state: 'visible', timeout: 15_000 });
+        for (const [idx, value] of ['Recipient Test', 'recipient-v@example.com', 'Nat Nat', email, '0547773074'].entries()) {
+          await inputs.nth(idx).fill(value);
+        }
+        await page.locator('input[id$="-consent-rules"]:visible').first().check();
+      } else {
+        const textInputs = page.locator('input[type="text"]:visible');
+        await textInputs.first().waitFor({ state: 'visible', timeout: 15_000 });
+        for (let i = 0; i < (await textInputs.count()); i += 1) {
+          await textInputs.nth(i).fill(i === 0 ? 'Aviad Tester' : 'Nat Nat');
+        }
+        await page.locator('input[type="email"]:visible').last().fill(email);
+        await page.locator('input[type="tel"]:visible').first().fill('0547773074');
+        const cbs = page.locator('input[type="checkbox"]:visible');
+        for (let i = 0; i < (await cbs.count()); i += 1) {
+          const cb = cbs.nth(i);
+          await cb.scrollIntoViewIfNeeded();
+          if (!(await cb.isChecked())) await cb.check();
+        }
+      }
+      await submitAndWait(page, submitOpts);
+    },
+    { baseUrl, path, viewport, defaultTimeout, expect, captureHttp, showStack }
+  );
 }
 
 export async function runBrowserCase(
@@ -304,11 +314,9 @@ export async function runBrowserCase(
   const cspErrors = [];
 
   page.on('console', (msg) => {
-    if (msg.type() === 'error') {
-      const text = msg.text();
-      if (/Content Security Policy/i.test(text)) cspErrors.push(text);
-      else consoleErrors.push(text);
-    }
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    (/Content Security Policy/i.test(text) ? cspErrors : consoleErrors).push(text);
   });
   page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
 

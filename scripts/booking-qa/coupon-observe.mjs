@@ -1,31 +1,18 @@
 // Observe only, nothing submitted (the birthday case uses one of the 5 birthday claims per e-mail per hour): coupon on a birthday price (booking page) and coupon under its minimum (30 min flight).
-import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { STAGING_ORIGIN as BASE } from './oracle.mjs';
+import { fillQaPilotDetails, launchQaBrowser, openQaPage, pickQaCalendarDate } from './browser.mjs';
 const CONTACT = JSON.parse(readFileSync('/secrets/contact.json', 'utf8')); // the one real test contact, never a made-up address
 const DATE = process.argv[2]; // usage: coupon-observe.mjs <YYYY-MM-DD, an open weekday>
 if (!/^\d{4}-\d\d-\d\d$/.test(DATE || '')) throw new Error('usage: coupon-observe.mjs <YYYY-MM-DD>');
-const browser = await chromium.launch();
+const browser = await launchQaBrowser();
 const run = async (label, url, date, birth) => {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Jerusalem' });
-  await context.addInitScript(() => { try { localStorage.setItem('simdream_lang', 'en'); } catch {} });
-  const page = await context.newPage(); page.setDefaultTimeout(30000);
-  await page.goto(`${BASE}${url}`);
-  await page.locator('[data-slots-state="ready"]').first().waitFor({ state: 'attached', timeout: 40000 });
-  const banner = page.getByRole('button', { name: /got it|necessary|reject|essential/i }).first();
-  if (await banner.isVisible().catch(() => false)) await banner.click();
-  const day = page.locator(`[data-calendar-date="${date}"]:visible`).first();
-  for (let w = 0; w < 8 && !(await day.count()); w++) { await page.locator('[data-calendar-next-week]:visible').first().click(); await sleep(500); }
-  await day.click(); await sleep(7000);
+  const { context, page } = await openQaPage(browser, { url, waitForSlots: true, dismissBanner: true });
+  await pickQaCalendarDate(page, date, { awaitSlots: true });
   const btns = page.locator('[data-slots-state="ready"] button:enabled:has(span[dir="ltr"])');
   await btns.nth(1).click();
   for (let k = 0; k < 3 && !(await page.locator('input[name="pilotName"]:visible').count()); k++) { await page.getByRole('button', { name: /^Continue/ }).first().click(); await sleep(900); }
-  await page.locator('input[name="pilotName"]:visible').first().fill(CONTACT.name);
-  await page.locator('input[name="pilotEmail"]:visible').first().fill(CONTACT.email);
-  await page.locator('input[name="pilotPhone"]:visible').first().fill(CONTACT.phone);
-  await page.locator('input[name="pilotBirthDate"]:visible').first().fill(birth);
-  await page.locator('input[id$="-consent-rules"]:visible').first().check();
+  await fillQaPilotDetails(page, CONTACT, birth);
   await sleep(2500);
   const total = (await page.locator('body').innerText()).match(/Proceed to Secure Checkout \([^)]*\)/)?.[0];
   const selector = page.locator('[data-booking-code-type-selector]').first();

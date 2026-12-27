@@ -1,10 +1,20 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { israelDate, nextWeekdayAfter } from './booking-harness';
 
 export type Language = 'he' | 'en' | 'ru' | 'fr' | 'ar' | 'es' | 'de';
 export type UiTheme = 'cockpit' | 'brand' | 'studio';
 
 export const LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 export const RTL_LANGUAGES: readonly Language[] = ['he', 'ar'];
+export const NATIVE_LANGUAGE_NAMES: Record<Language, string> = {
+  he: 'עברית',
+  en: 'English',
+  ru: 'Русский',
+  fr: 'Français',
+  ar: 'العربية',
+  es: 'Español',
+  de: 'Deutsch',
+};
 
 export function directionOf(language: Language): 'rtl' | 'ltr' {
   return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
@@ -134,25 +144,30 @@ export async function expectThemeApplied(page: Page, theme: UiTheme): Promise<vo
   else await expect(html).not.toHaveAttribute('data-look', /./);
 }
 
-/** Aborts requests to any host other than the app under test, for deterministic rendering. */
-export async function blockThirdPartyRequests(page: Page, baseURL: string): Promise<void> {
+/** Aborts (or stubs document embeds on) requests to any host other than the app under test. */
+export async function blockThirdPartyRequests(
+  page: Page,
+  baseURL: string,
+  options: { documentStub?: string } = {}
+): Promise<void> {
   const appOrigin = new URL(baseURL).origin;
   await page.route(
     (url) => url.origin !== appOrigin && url.protocol.startsWith('http'),
-    (route) => route.abort('blockedbyclient')
+    (route) =>
+      options.documentStub && route.request().resourceType() === 'document'
+        ? route.fulfill({ status: 200, contentType: 'text/html', body: options.documentStub })
+        : route.abort('blockedbyclient')
+  );
+}
+
+/** Resolves after two animation frames, by which time React has flushed effects for the last paint. */
+export async function afterNextPaint(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   );
 }
 
 /** Next calendar date (YYYY-MM-DD, Israel time) falling on the given weekday (0 = Sunday). */
 export function nextIsraelWeekday(weekday: number, from = new Date()): string {
-  const israelToday = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jerusalem',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(from);
-  const date = new Date(`${israelToday}T12:00:00Z`);
-  const offset = (weekday - date.getUTCDay() + 7) % 7 || 7;
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
+  return nextWeekdayAfter(israelDate(0, from), weekday);
 }

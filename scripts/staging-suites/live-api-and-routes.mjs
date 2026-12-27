@@ -246,7 +246,7 @@ export async function checkLiveRoutes(base, context, browser, helpers) {
     pageErrors.length = 0;
     cspViolations.length = 0;
     await helpers.open(base, page, path);
-    await page.waitForTimeout(800);
+    await helpers.sleep(800);
 
     let extraOk = true;
     let extraDetail = '';

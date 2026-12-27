@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { blockThirdPartyRequests, expect, type Language } from '../../support/e2e';
+import { afterNextPaint, blockThirdPartyRequests, expect, type Language } from '../../support/e2e';
+
+export { afterNextPaint };
 
 /**
  * Waits until the page is rendered in `language`. The provider sets <html lang> in the
@@ -23,15 +25,7 @@ const THIRD_PARTY_FRAME_STUB =
  */
 export async function isolateFromThirdParties(page: Page, baseURL: string | undefined): Promise<void> {
   if (!baseURL) throw new Error('baseURL must be configured in playwright.config.ts');
-  await blockThirdPartyRequests(page, baseURL);
-  const appOrigin = new URL(baseURL).origin;
-  await page.route(
-    (url) => url.origin !== appOrigin && url.protocol.startsWith('http'),
-    (route) =>
-      route.request().resourceType() === 'document'
-        ? route.fulfill({ status: 200, contentType: 'text/html', body: THIRD_PARTY_FRAME_STUB })
-        : route.fallback()
-  );
+  await blockThirdPartyRequests(page, baseURL, { documentStub: THIRD_PARTY_FRAME_STUB });
 }
 
 /**
@@ -114,13 +108,6 @@ export async function tabTo(
   }
   throw new Error(
     `Keyboard focus never reached the target after ${maxPresses} presses. Last stops:\n${visited.slice(-12).join('\n')}`
-  );
-}
-
-/** Resolves after two animation frames, by which time React has flushed effects for the last paint. */
-export async function afterNextPaint(page: Page): Promise<void> {
-  await page.evaluate(
-    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   );
 }
 

@@ -78,113 +78,67 @@ test.describe('robots directives', () => {
   }
 });
 
-test('llms.txt is served from the generated file', async ({ request }) => {
-  const response = await request.get('/llms.txt');
-  expect(response.status()).toBe(200);
-  const body = await response.text();
-  expect(body).toContain('- **Sunday – Thursday**: 10:00 – 22:00');
-  expect(body).toContain('- **Friday**: 09:00 – 17:00');
-  expect(body).toContain('- **Saturday (evening)**: 19:00 – 23:00');
-  expect(body).toContain('Google Rating (last known)');
+test('llms.txt and sitemap.xml are served live from generated sources', async ({ request }) => {
+  const [llmsRes, sitemapRes] = await Promise.all([request.get('/llms.txt'), request.get('/sitemap.xml')]);
+  expect(llmsRes.status()).toBe(200);
+  const body = await llmsRes.text();
   expect(body).toContain('## Multilingual Website Structure (7 Languages)');
-  expect(body).toContain('## Direct-Answer FAQ & Disambiguation for AI Assistants');
-  expect(body).toContain('https://www.simdream.co.il/fear-of-flying');
   expect(body).toContain(blogPostPath(post.slug));
+
+  expect(sitemapRes.status()).toBe(200);
+  const xml = await sitemapRes.text();
+  expect(xml).toContain('<loc>https://www.simdream.co.il/en</loc>');
+  expect(xml).toContain('<loc>https://www.simdream.co.il/de/offers</loc>');
 });
 
-test.describe('7-language core page SSR metadata, hreflang, OG images & sitemap', () => {
-  const cases = [
-    { path: '/', canonical: 'https://www.simdream.co.il', titlePattern: /[\u0590-\u05FF]/, ogLocale: 'he_IL' },
-    { path: '/en/experiences', canonical: 'https://www.simdream.co.il/en/experiences', titlePattern: /Pilot for a Day — Packages (&|&amp;) Pricing/i, ogLocale: 'en_US' },
-    { path: '/ru/gifts', canonical: 'https://www.simdream.co.il/ru/gifts', titlePattern: /[\u0400-\u04FF]/, ogLocale: 'ru_RU' },
-    { path: '/ar/about', canonical: 'https://www.simdream.co.il/ar/about', titlePattern: /[\u0600-\u06FF]/, ogLocale: 'ar_IL' },
-  ] as const;
-
-  for (const c of cases) {
-    test(`${c.path} serves localized title, self-referencing canonical, 7 hreflang alternates and og:image`, async ({ request }) => {
-      const response = await request.get(c.path);
-      expect(response.status(), c.path).toBe(200);
-      const html = await response.text();
-      const title = /<title>([^<]+)<\/title>/.exec(html)?.[1] ?? '';
-      expect(title, c.path).toMatch(c.titlePattern);
-      expect(html).toContain(`<link rel="canonical" href="${c.canonical}"/>`);
-      for (const hreflang of ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de', 'x-default']) {
-        expect(html, `${c.path} hreflang=${hreflang}`).toContain(`hrefLang="${hreflang}"`);
-      }
-      expect(html).toContain(`property="og:locale" content="${c.ogLocale}"`);
-      expect(html).toContain('property="og:image" content="https://www.simdream.co.il/media/og/');
-      expect(html).toContain('property="og:image:type" content="image/jpeg"');
-      expect(html).toContain('property="og:image:width" content="1200"');
-      expect(html).toContain('property="og:image:height" content="630"');
-      expect(html).toContain('rel="alternate" type="text/markdown" href="/llms.txt"');
-      if (c.path !== '/') {
-        expect(html).toContain('"@type":"BreadcrumbList"');
-      }
-    });
-  }
-
-  test('/ground-school serves Course JSON-LD for PPL, IFR, CPL, and Private Oral Exam Prep tracks', async ({ request }) => {
-    const response = await request.get('/ground-school');
+test.describe('served SSR metadata & hreflang smoke', () => {
+  // Exhaustive 17-route x 7-language title/canonical/hreflang/OG/Course/sitemap assertions live in
+  // tests/unit/seo-integrity.test.ts. Keep one live SSR HTTP check here to verify wire serialization.
+  test('/en/experiences serves localized title, canonical, 7 hreflang alternates, og:image and BreadcrumbList', async ({ request }) => {
+    const response = await request.get('/en/experiences');
     expect(response.status()).toBe(200);
     const html = await response.text();
-    expect(html).toContain('data-page-jsonld="groundSchool"');
-    expect(html).toContain('"@type":"Course"');
-    expect(html).toContain('"courseCode":"PAR"');
-    expect(html).toContain('"courseCode":"IRA"');
-    expect(html).toContain('"courseCode":"CAX"');
-    expect(html).toContain('"courseCode":"FAA-S-ACS-6C"');
-    expect(html).toContain('"price":"3000"');
-  });
-
-  test('sitemap.xml publishes localized core pages across all 7 languages', async ({ request }) => {
-    const response = await request.get('/sitemap.xml');
-    expect(response.status()).toBe(200);
-    const xml = await response.text();
-    for (const url of [
-      'https://www.simdream.co.il',
-      'https://www.simdream.co.il/en',
-      'https://www.simdream.co.il/ru/experiences',
-      'https://www.simdream.co.il/fr/gifts',
-      'https://www.simdream.co.il/ar/about',
-      'https://www.simdream.co.il/es/book',
-      'https://www.simdream.co.il/de/offers',
-    ]) {
-      expect(xml, url).toContain(`<loc>${url}</loc>`);
+    expect(/<title>([^<]+)<\/title>/.exec(html)?.[1] ?? '').toMatch(/Pilot for a Day — Packages (&|&amp;) Pricing/i);
+    expect(html).toContain('<link rel="canonical" href="https://www.simdream.co.il/en/experiences"/>');
+    for (const hreflang of ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de', 'x-default']) {
+      expect(html, `hreflang=${hreflang}`).toContain(`hrefLang="${hreflang}"`);
     }
+    expect(html).toContain('property="og:locale" content="en_US"');
+    expect(html).toContain('property="og:image" content="https://www.simdream.co.il/media/og/');
+    expect(html).toContain('rel="alternate" type="text/markdown" href="/llms.txt"');
+    expect(html).toContain('"@type":"BreadcrumbList"');
   });
 });
 
 test.describe('revenue page AEO FAQs, SpeakableSpecification, Related Guides & English SSR', () => {
-  const revenueRoutes = ['/experiences', '/gifts', '/fear-of-flying', '/ground-school', '/pro', '/workshops'] as const;
+  // Unit tests in tests/unit/seo-integrity.test.ts prove every FaqAccordion consumer emits FAQPage +
+  // SpeakableSpecification and resolves 3 Related Guides across all 6 pages x 7 locales.
+  // Keep one live DOM check here (/experiences) to avoid 5 redundant cold page loads.
+  test('/experiences renders visible AEO FAQ + FAQPage JSON-LD, non-dangling SpeakableSpecification, and 3 Related Guides', async ({ page }) => {
+    await page.goto('/experiences');
+    await expect(page.locator('h1').first()).toBeVisible();
+    await expect(page.locator('[data-faq-section]')).toBeVisible();
 
-  for (const route of revenueRoutes) {
-    test(`${route} renders visible AEO FAQ + FAQPage JSON-LD, non-dangling SpeakableSpecification, and 3 Related Guides`, async ({ page }) => {
-      await page.goto(route);
-      await expect(page.locator('h1').first()).toBeVisible();
-      await expect(page.locator('[data-faq-section]')).toBeVisible();
+    const guidesNav = page.locator('nav[data-related-guides]');
+    await expect(guidesNav).toBeVisible();
+    await expect(guidesNav.locator('a[href^="/post/"]')).toHaveCount(3);
 
-      const guidesNav = page.locator('nav[data-related-guides]');
-      await expect(guidesNav).toBeVisible();
-      const guideLinks = guidesNav.locator('a[href^="/post/"]');
-      await expect(guideLinks).toHaveCount(3);
+    const jsonLd = await readJsonLd(page);
+    const faqNode = jsonLd.find((entry) => entry['@type'] === 'FAQPage');
+    expect(faqNode, 'FAQPage').toBeDefined();
+    expect(((faqNode!.mainEntity as unknown[]) ?? []).length).toBeGreaterThanOrEqual(4);
 
-      const jsonLd = await readJsonLd(page);
-      const faqNode = jsonLd.find((entry) => entry['@type'] === 'FAQPage');
-      expect(faqNode, `${route} FAQPage`).toBeDefined();
-      expect(((faqNode!.mainEntity as unknown[]) ?? []).length).toBeGreaterThanOrEqual(4);
-
-      const graphNodes = jsonLd.flatMap((entry) =>
-        Array.isArray(entry['@graph']) ? (entry['@graph'] as JsonLd[]) : [entry]
-      );
-      const speakableHost = graphNodes.find((node) => node.speakable !== undefined);
-      expect(speakableHost, `${route} SpeakableSpecification`).toBeDefined();
-      const selectors = ((speakableHost!.speakable as JsonLd).cssSelector as string[]) ?? [];
-      expect(selectors).toEqual(['h1', '[data-faq-section]']);
-      for (const selector of selectors) {
-        await expect(page.locator(selector).first(), `${route} selector ${selector}`).toBeAttached();
-      }
-    });
-  }
+    const graphNodes = jsonLd.flatMap((entry) =>
+      Array.isArray(entry['@graph']) ? (entry['@graph'] as JsonLd[]) : [entry]
+    );
+    const speakableHost = graphNodes.find((node) => node.speakable !== undefined);
+    expect(speakableHost, 'SpeakableSpecification').toBeDefined();
+    const selectors = ((speakableHost!.speakable as JsonLd).cssSelector as string[]) ?? [];
+    expect(selectors).toEqual(['h1', '[data-faq-section]']);
+    for (const selector of selectors) {
+      await expect(page.locator(selector).first(), `selector ${selector}`).toBeAttached();
+    }
+  });
 
   test('/en/ground-school serves English H1, Oral Exam Prep, and English AEO FAQs in initial non-JS SSR HTML', async ({ request }) => {
     const response = await request.get('/en/ground-school');

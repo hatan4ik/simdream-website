@@ -1,8 +1,7 @@
 // Read-only: asks the site's own "check balance" drawer on /gifts about each gift card. Codes never printed.
-import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { STAGING_ORIGIN as SITE } from './oracle.mjs';
+import { launchQaBrowser, openQaPage } from './browser.mjs';
 const rd = (f) => (existsSync(f) ? readFileSync(f, 'utf8').trim() : null);
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 const cards = [
@@ -10,14 +9,12 @@ const cards = [
   ['35k card', rd('/secrets/giftcard-35k.txt')],
   ['35k card B', rd('/secrets/giftcard-35k-b.txt')],
 ].filter(([l]) => !only || only.some((k) => l.includes(k)));
-const browser = await chromium.launch();
+const browser = await launchQaBrowser();
 const out = [];
 for (const [label, code] of cards) {
   if (!code) { out.push({ label, result: 'no code on file' }); continue; }
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US' });
-  const page = await ctx.newPage();
+  const { context: ctx, page } = await openQaPage(browser, { url: '/en/gifts', locale: 'en-US', timeout: 60_000 });
   try {
-    await page.goto(`${SITE}/en/gifts`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.locator('[data-voucher-balance-drawer]').waitFor({ timeout: 90000 });
     const input = page.locator('#voucher-balance-code');
     await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});

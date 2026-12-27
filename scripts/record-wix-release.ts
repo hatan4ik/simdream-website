@@ -38,13 +38,15 @@ function assertIsoTimestamp(value: string): string {
   return timestamp.toISOString();
 }
 
+const releasesBaseUrl = (repository: string) => `https://api.github.com/repos/${repository}/releases`;
+
 export function releaseApiUrl(repository: string, tag: string): string {
-  return `https://api.github.com/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`;
+  return `${releasesBaseUrl(repository)}/tags/${encodeURIComponent(tag)}`;
 }
 
 export function releaseUpdateApiUrl(repository: string, releaseId: number): string {
   if (!Number.isSafeInteger(releaseId) || releaseId < 1) throw new Error('GitHub Release id is invalid.');
-  return `https://api.github.com/repos/${repository}/releases/${releaseId}`;
+  return `${releasesBaseUrl(repository)}/${releaseId}`;
 }
 
 export function updateReleaseRequest(body: string, evidence: WixPublicationEvidence): { body: string } {
@@ -56,16 +58,15 @@ interface GitHubRelease {
   body: string | null;
 }
 
-async function githubRequest(url: string, token: string, init?: RequestInit): Promise<Response> {
+async function githubJson<T>(url: string, token: string, errorPrefix: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set('Accept', 'application/vnd.github+json');
   headers.set('Authorization', `Bearer ${token}`);
   headers.set('X-GitHub-Api-Version', '2022-11-28');
 
-  return fetch(url, {
-    ...init,
-    headers,
-  });
+  const response = await fetch(url, { ...init, headers });
+  if (!response.ok) throw new Error(`${errorPrefix}: HTTP ${response.status}.`);
+  return (await response.json()) as T;
 }
 
 export async function recordWixRelease(args: string[]): Promise<void> {
@@ -104,15 +105,12 @@ export async function recordWixRelease(args: string[]): Promise<void> {
     workflowRunUrl: `${serverUrl}/${repository}/actions/runs/${runId}`,
   };
   const url = releaseApiUrl(repository, tag);
-  const current = await githubRequest(url, token);
-  if (!current.ok) throw new Error(`Unable to read GitHub Release for ${tag}: HTTP ${current.status}.`);
-  const release = (await current.json()) as GitHubRelease;
-  const update = await githubRequest(releaseUpdateApiUrl(repository, release.id), token, {
+  const release = await githubJson<GitHubRelease>(url, token, `Unable to read GitHub Release for ${tag}`);
+  await githubJson(releaseUpdateApiUrl(repository, release.id), token, `Unable to update GitHub Release for ${tag}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(updateReleaseRequest(release.body ?? '', evidence)),
   });
-  if (!update.ok) throw new Error(`Unable to update GitHub Release for ${tag}: HTTP ${update.status}.`);
 
   await writeFile(output, `${upsertWixPublicationEvidence('', evidence)}\n`);
 }

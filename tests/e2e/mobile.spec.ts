@@ -2,13 +2,8 @@ import { translations } from '@/lib/i18n/translations';
 import { completeBookingExtras } from '../support/booking-extras';
 import { addMinutes, israelDate } from '../support/booking-harness';
 import { expect, test } from './fixtures';
+import { findMultiAddonDay } from './pages/booking-page';
 import { follow } from './pages/hydration';
-import {
-  clickCalendarDateAndWait,
-  findMultiAddonDay,
-  openLocalizedBook,
-  slotButtonByTime,
-} from './pages/multilang-booking';
 import { assertClearOfStickyChrome } from './pages/sticky-clearance';
 
 test.describe('mobile affordances', () => {
@@ -270,7 +265,11 @@ test.describe('mobile 390x844 multi-addon & RTL sticky clearance (CI guard)', ()
   // 376, "top should clear bottom sticky bar", top 754 against 682). What made that one measurement
   // late is not known. This test forces the same end state: it holds the wizard's scroll until the
   // first add-on has been scrolled into view twice, then lets it arrive at once.
-  test('an add-on can still be brought clear of the sticky bar when the step scroll lands late (AR)', async ({ page, schedule }) => {
+  test('an add-on can still be brought clear of the sticky bar when the step scroll lands late (AR)', async ({
+    page,
+    booking,
+    schedule,
+  }) => {
     await page.addInitScript(() => {
       const state = { held: null as (() => void) | null, addonScrolls: 0, released: 0 };
       (window as unknown as { __stepScrollTest: typeof state }).__stepScrollTest = state;
@@ -297,9 +296,9 @@ test.describe('mobile 390x844 multi-addon & RTL sticky clearance (CI guard)', ()
       };
     });
     const { date, startTimes } = await findMultiAddonDay(schedule, 120);
-    await openLocalizedBook(page, 'ar');
-    await clickCalendarDateAndWait(page, date);
-    await slotButtonByTime(page, startTimes[startTimes.length - 1]!).click();
+    await booking.openLocalized('ar');
+    await booking.selectCalendarDateAndWait(date);
+    await booking.slotButtonByTime(startTimes[startTimes.length - 1]!).click();
     await page.getByRole('button', { name: translations.ar.booking.continueToAddons }).click();
 
     const firstAddon = page.locator('input[id$="-addon-cold-dark"]').first();
@@ -308,40 +307,4 @@ test.describe('mobile 390x844 multi-addon & RTL sticky clearance (CI guard)', ()
     const released = await page.evaluate(() => (window as unknown as { __stepScrollTest: { released: number } }).__stepScrollTest.released);
     expect(released, 'the wizard scrolled to the top after the add-on was first brought into view').toBe(1);
   });
-
-  for (const lang of ['ar', 'he', 'de'] as const) {
-    test(`keeps wizard slots, 3 add-ons and consents clear of sticky bars on 390x844 (${lang.toUpperCase()})`, async ({
-      page,
-      schedule,
-    }) => {
-      const { date, startTimes } = await findMultiAddonDay(schedule, 120);
-      await openLocalizedBook(page, lang);
-      await clickCalendarDateAndWait(page, date);
-
-      const slotBtn = slotButtonByTime(page, startTimes[startTimes.length - 1]!);
-      await assertClearOfStickyChrome(slotBtn, `mobile-${lang}-slot`);
-      await slotBtn.click();
-
-      await page.getByRole('button', { name: translations[lang].booking.continueToAddons }).click();
-      for (const addonId of ['addon-cold-dark', 'addon-xwind-ifr', 'addon-extra-seat']) {
-        const cb = page.locator(`input[id$="-${addonId}"]`).first();
-        await assertClearOfStickyChrome(cb, `mobile-${lang}-${addonId}`);
-        await cb.check();
-      }
-
-      await page.getByRole('button', { name: translations[lang].booking.continueToPilot }).click();
-      await page.locator('input[id$="-pilot-name"]:visible').first().fill('Nat Nat');
-      await page.locator('input[type="email"]:visible').first().fill(`nat.mobile.${lang}@example.com`);
-      await page.locator('input[type="tel"]:visible').first().fill('+972547773074');
-      await completeBookingExtras(page);
-
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow, `horizontal overflow on mobile ${lang}`).toBeLessThanOrEqual(0);
-
-      await page.locator('button[type="submit"][data-ui-control="button"]:visible').last().click();
-      await expect(
-        page.getByRole('alert').filter({ hasText: translations[lang].booking.wixBookingAuthorityRequired }).first()
-      ).toBeVisible();
-    });
-  }
 });

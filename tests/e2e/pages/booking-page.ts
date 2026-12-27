@@ -1,17 +1,42 @@
 import type { Locator, Page, Response } from '@playwright/test';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import type { Language } from '@/lib/i18n/translations';
 import {
   BookingFormControls,
   PAYMENTS_UNAVAILABLE_MESSAGE,
   displayDatePattern,
   escapeRegExp,
+  israelDate,
   openStorefrontView,
   revealCalendarDate,
   ribbonLabel,
   waitForSlotsResponse,
   type PilotDetails,
 } from '../../support/booking-harness';
-import { expect } from '../../support/e2e';
+import { expect, preferLanguage } from '../../support/e2e';
 import { waitUntilInteractive } from './hydration';
+import type { ScheduleApi } from './schedule-api';
+
+/** Same ribbon window as `ScheduleApi.findOpenSlot`: not tomorrow (preselected), nothing past the week strip. */
+const FIRST_DAY_OFFSET = 2;
+const LAST_DAY_OFFSET = 12;
+
+/** Finds a day inside the date ribbon offering both a 60m slot (`>= minWindowMinutes`) and a 120m slot. */
+export async function findMultiAddonDay(
+  schedule: ScheduleApi,
+  minWindowMinutes = 120
+): Promise<{ date: string; startTimes: string[] }> {
+  for (let offset = FIRST_DAY_OFFSET; offset <= LAST_DAY_OFFSET; offset++) {
+    const date = israelDate(offset);
+    const startTimes = (await schedule.day(date, 60)).slots
+      .filter((slot) => slot.available && (slot.maxAvailableMinutes ?? 0) >= minWindowMinutes)
+      .map((slot) => slot.startTime);
+    if (startTimes.length === 0) continue;
+    const upgraded = (await schedule.day(date, 120)).slots.filter((slot) => slot.available);
+    if (upgraded.length > 0) return { date, startTimes };
+  }
+  throw new Error(`No day inside the date ribbon offers both a 60m slot with a ${minWindowMinutes}m window and a 120m slot.`);
+}
 
 export const PAYMENTS_UNAVAILABLE = PAYMENTS_UNAVAILABLE_MESSAGE;
 export type { PilotDetails };
@@ -89,6 +114,35 @@ export class BookingPage {
 
   slotsResponse(query: { date?: string; duration?: number }): Promise<Response> {
     return waitForSlotsResponse(this.page, query);
+  }
+
+  async openLocalized(lang: Language, query = ''): Promise<void> {
+    await preferLanguage(this.page, lang);
+    await this.page.goto(localizeInternalHref(`/book${query}`, lang));
+    await expect(this.page.locator('[data-slots-state]').filter({ visible: true }).first()).toHaveAttribute(
+      'data-slots-state',
+      /^(ready|failed)$/,
+      { timeout: 30_000 }
+    );
+  }
+
+  async selectCalendarDateAndWait(isoDate: string): Promise<void> {
+    const dateBtn = await revealCalendarDate(this.page, isoDate, {
+      locator: this.page.locator(`[data-calendar-date="${isoDate}"]:visible`).first(),
+      maxSteps: 12,
+    });
+    if ((await dateBtn.getAttribute('aria-pressed')) === 'true') return;
+    const loaded = waitForSlotsResponse(this.page, { date: isoDate });
+    await dateBtn.click();
+    expect((await loaded).status()).toBe(200);
+  }
+
+  slotButtonByTime(startTime: string): Locator {
+    return this.page
+      .locator('[data-slots-state="ready"] button:not([data-booking-package-card])', {
+        has: this.page.locator(`[dir="ltr"]:text-is("${startTime}")`),
+      })
+      .first();
   }
 
   alert(text: string | RegExp): Locator {

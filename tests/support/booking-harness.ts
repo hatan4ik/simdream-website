@@ -1,7 +1,10 @@
-import type { Locator, Page, Response } from '@playwright/test';
+import { expect, type Locator, type Page, type Response } from '@playwright/test';
 import { addDaysToYmd } from '../../lib/utils';
 import { completeBookingExtras, type CompleteExtrasOptions } from './booking-extras';
-import { expect } from './e2e';
+
+/** Shared anchor inside the week preceding Israel's October 2026 DST fallback. */
+export const DST_WEEK_ANCHOR = new Date('2026-10-20T12:00:00+03:00');
+export const NEW_YORK_TZ = 'America/New_York';
 
 /** Error returned by production checkout while card payments are disabled. */
 export const PAYMENTS_UNAVAILABLE_MESSAGE = 'Online payments are temporarily unavailable. Please contact us to book.';
