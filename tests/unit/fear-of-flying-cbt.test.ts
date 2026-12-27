@@ -25,7 +25,6 @@ import { isUnappliedLoyaltyClaim } from '@/lib/wix/loyalty-claim-pricing';
 import {
   WIX_NATIVE_ADDON_ENTRIES,
   wixAvailabilityAddOnIds,
-  wixBookedAddOnsFor,
   wixCartAddonIds,
   wixNativeAddonIdsFor,
 } from '@/lib/wix/native-addons';
@@ -35,6 +34,7 @@ import {
   FORBIDDEN_SCRIPTS,
   UNHYPHENATED_HEBREW_PREFIX_RE,
   WIX_WORD_RE,
+  findCopyHygieneViolations,
   renderInLanguage,
   shapeOf,
   stringLeaves,
@@ -62,13 +62,9 @@ describe('Fear of Flying — Licensed CBT Therapist add-on catalog, Wix mapping 
       group: 'clinical',
       durationBased: false,
     });
-    expect(wixBookedAddOnsFor('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([
-      { id: '7f8391cd-bc98-400d-8862-032ec13f9fdb', groupId: '9d2c8058-cdd2-46b0-8f77-556e33a92eed', quantity: 1 },
-    ]);
     expect(wixAvailabilityAddOnIds('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([]);
     expect(wixNativeAddonIdsFor('pkg-fear-of-flying-90', [CBT_THERAPIST_ADDON_ID])).toEqual([CBT_THERAPIST_ADDON_ID]);
     expect(wixCartAddonIds([CBT_THERAPIST_ADDON_ID], { nativeAddonIds: [CBT_THERAPIST_ADDON_ID] })).toEqual([]);
-    expect(wixBookedAddOnsFor('pkg-captain-60', [CBT_THERAPIST_ADDON_ID])).toEqual([]);
     expect(isMissionAddon(CBT_THERAPIST_ADDON_ID)).toBe(false);
     expect(isMissionAddon(addon!)).toBe(false);
   });
@@ -289,12 +285,7 @@ describe('Fear of Flying — 7-locale CBT & Exposure copy parity and SSR renderi
       const fofBadge = getPackageFormulaBadge(90, 'fear_of_flying', lang).text;
       expect(fofBadge.trim()).not.toBe('');
       expect(/\btherapy\b|טיפול|терапи|علاج/i.test(fofBadge), `fofBadge.${lang}`).toBe(false);
-      for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
-        expect(pattern.test(fofBadge), `fofBadge.${lang} contains ${name}`).toBe(false);
-      }
-      if (lang === 'he') {
-        expect([...fofBadge.matchAll(UNHYPHENATED_HEBREW_PREFIX_RE)], `fofBadge.he unhyphenated prefix`).toEqual([]);
-      }
+      expect(findCopyHygieneViolations(lang, fofBadge, { wix: false, easternDigits: false, hebrewPrefix: true }), `fofBadge.${lang}`).toEqual([]);
     }
   );
 

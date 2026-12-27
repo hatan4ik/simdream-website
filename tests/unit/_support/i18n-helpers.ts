@@ -15,7 +15,40 @@ export const HEBREW_RE = /[\u0590-\u05FF]/;
 export const ARABIC_RE = /[\u0600-\u06FF]/;
 export const EASTERN_ARABIC_DIGITS_RE = /[\u0660-\u0669]/;
 export const WIX_WORD_RE = /\bwix\b|וויקס|ויקס|викс|ويكس/i;
+export const SOFT_HYPHEN_RE = /\u00AD/;
 export const UNHYPHENATED_HEBREW_PREFIX_RE = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/g;
+
+export interface CopyHygieneOptions {
+  /** Flag "Wix" brand leaks (default: true). */
+  wix?: boolean;
+  /** Flag Eastern Arabic-Indic digits ٠-٩ (default: true). */
+  easternDigits?: boolean;
+  /** Flag soft hyphen U+00AD (default: false). */
+  softHyphen?: boolean;
+  /** Flag unhyphenated Hebrew prefixes before Latin/digit/₪ (default: false). */
+  hebrewPrefix?: boolean;
+}
+
+/** Checks a single localized string against AGENTS.md §2 script/digit/debranding rules. */
+export function findCopyHygieneViolations(
+  lang: Language,
+  text: string,
+  opts: CopyHygieneOptions = {}
+): string[] {
+  const { wix = true, easternDigits = true, softHyphen = false, hebrewPrefix = false } = opts;
+  const violations: string[] = [];
+  for (const { name, pattern } of FORBIDDEN_SCRIPTS[lang]) {
+    if (pattern.test(text)) violations.push(name);
+  }
+  if (easternDigits && EASTERN_ARABIC_DIGITS_RE.test(text)) violations.push('Eastern Arabic-Indic digit');
+  if (softHyphen && SOFT_HYPHEN_RE.test(text)) violations.push('soft hyphen');
+  if (wix && WIX_WORD_RE.test(text)) violations.push('Wix leak');
+  if (hebrewPrefix && lang === 'he') {
+    UNHYPHENATED_HEBREW_PREFIX_RE.lastIndex = 0;
+    if (UNHYPHENATED_HEBREW_PREFIX_RE.test(text)) violations.push('unhyphenated Hebrew prefix');
+  }
+  return violations;
+}
 
 const BOTH_RTL_SCRIPTS: Array<{ name: string; pattern: RegExp }> = [
   { name: 'Hebrew', pattern: HEBREW_RE },

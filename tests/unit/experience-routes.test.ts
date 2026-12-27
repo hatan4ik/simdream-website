@@ -50,6 +50,7 @@ import {
   ARABIC_RE as ARABIC,
   FORBIDDEN_SCRIPTS,
   HEBREW_RE as HEBREW,
+  findCopyHygieneViolations,
   stringLeaves as collectStringLeaves,
 } from './_support/i18n-helpers';
 
@@ -332,8 +333,7 @@ describe('World Trio explainer modal and triggers', () => {
     for (const locale of CODES) {
       for (const [key, value] of Object.entries(WORLD_TRIO_MODAL_COPY[locale])) {
         expect(value.trim().length, `${locale}.${key}`).toBeGreaterThan(0);
-        expect(value.toLowerCase(), `${locale}.${key}`).not.toContain('wix');
-        for (const { pattern } of FORBIDDEN_SCRIPTS[locale]) expect(pattern.test(value), `${locale}.${key} leaked script`).toBe(false);
+        expect(findCopyHygieneViolations(locale, value, { easternDigits: false }), `${locale}.${key}`).toEqual([]);
       }
     }
   });

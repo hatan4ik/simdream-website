@@ -13,6 +13,7 @@ import { wixGridEnforcement, wixGridEnforcementReport } from '@/lib/wix/readines
 import { resetWixAvailabilityCacheForTests } from '@/lib/wix/availability-adapter';
 import { resetWixClientForTests } from '@/lib/wix/client';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
+import { clearEnv, stubEnv } from './_support/env';
 import { createWixMockRouter, signRawClaimPayload, stubManagedWixEnv } from './_support/wix-mock-harness';
 import { BIRTHDAY_TEST_CONFIG, BIRTHDAY_TEST_SECRET as SECRET, LOYALTY_DEFAULT_APP_ID, makePricingProviderEnv, mkBirthdayClaim, signOrderWebhook } from './_support/loyalty-fixtures';
 
@@ -227,7 +228,7 @@ describe('Wix pricing provider Israel clock, auth & grid enforcement', () => {
 
     const { POST } = await import('@/app/api/wix/birthday-pricing/v1/calculate-price/route');
     const providerAppId = LOYALTY_DEFAULT_APP_ID;
-    for (const [k, v] of Object.entries(makePricingProviderEnv({ providerPublicKey: spki }))) vi.stubEnv(k, v);
+    stubEnv(makePricingProviderEnv({ providerPublicKey: spki }));
     const liveNowSec = Math.floor(Date.now() / 1_000);
     const booking = makeBooking({ serviceId: CAPTAIN_60, startDate: '2026-11-13T08:15:00.000Z', timezone: 'Asia/Jerusalem' });
     const b64url = (v: unknown) => Buffer.from(JSON.stringify(v), 'utf8').toString('base64url');
@@ -337,7 +338,7 @@ describe('calculateWixBookingPrice integrated with unmocked offeredWixDepartureF
     expect(warnSpy).toHaveBeenCalled();
 
     warnSpy.mockClear();
-    for (const k of ['WIX_BOOKINGS_READ_API_KEY', 'WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']) vi.stubEnv(k, '');
+    clearEnv(['WIX_BOOKINGS_READ_API_KEY', 'WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']);
     await expect(priceBooking({ ...base, id: 'bk-nocreds' }, { full: true })).resolves.toMatchObject({ ok: true, calculatedPrice: 690, discountApplied: false, promoKind: 'loyalty' });
     expect(warnSpy).toHaveBeenCalled();
 

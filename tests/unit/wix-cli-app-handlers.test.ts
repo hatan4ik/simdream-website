@@ -114,47 +114,50 @@ const mockSlots = (openMin: number, blocked: ReadonlyArray<readonly [number, num
   );
 
 describe('Wix CLI Custom App — duration parity & grid edge cases', () => {
-  it('keeps PACKAGE_DURATION_MINUTES aligned with SIMULATOR_PACKAGES and handles tight gaps, DST, missing endDate, right-side capacity, and non-booking splits', () => {
+  const tightPeers = [
+    { _id: 'p1', status: 'CONFIRMED', startDate: T.sun0930, endDate: T.sun1030 },
+    { _id: 'p2', status: 'CONFIRMED', startDate: T.sun1230, endDate: T.sun1400 },
+  ];
+  const dstPeer = [{ _id: 'dst-peer', status: 'CONFIRMED', startDate: '2026-10-24T22:45:00.000Z', endDate: '2026-10-24T23:30:00.000Z' }];
+  const peerMissingEnd = [{ _id: 'peer-no-end', status: 'CONFIRMED', bookedEntity: { slot: { serviceId: CAPTAIN_60_ID, startDate: T.sun1000 } } }];
+  const rightSidePeers = [
+    { _id: 'left-p', status: 'CONFIRMED', startDate: '2026-12-27T07:00:00.000Z', endDate: '2026-12-27T08:05:00.000Z' },
+    { _id: 'right-p', status: 'CONFIRMED', startDate: '2026-12-27T10:00:00.000Z', endDate: '2026-12-27T11:00:00.000Z' },
+  ];
+
+  it.each([
+    [{ packageId: 'pkg-promo-45', startDate: T.sun1035, activeBookings: tightPeers }, true],
+    [{ packageId: 'pkg-promo-45', startDate: T.sun1135, activeBookings: tightPeers }, true],
+    [{ packageId: 'pkg-promo-45', startDate: T.sun1045, activeBookings: tightPeers }, true],
+    [{ startDate: T.sun1045, activeBookings: tightPeers }, true],
+    [{ startDate: T.sun1035, activeBookings: tightPeers }, false],
+    [{ startDate: T.sun0900, endDate: T.sun0930 }, false],
+    [{ startDate: '2026-12-27T07:00:30.000Z' }, false],
+    [{ startDate: '2026-10-25T08:00:00.000Z', flightDate: '2026-10-25', activeBookings: dstPeer }, true],
+    [{ startDate: T.sun1015, activeBookings: peerMissingEnd }, false],
+    [{ startDate: '2026-12-27T09:15:00.000Z', activeBookings: peerMissingEnd }, true],
+    [{ startDate: '2026-12-27T08:20:00.000Z', activeBookings: rightSidePeers }, true],
+    [{ startDate: '2026-12-27T08:25:00.000Z', activeBookings: rightSidePeers }, false],
+    // Weekday operating-hours parity (Sun–Thu 10:00–22:00, Fri 09:00–17:00, Sat 19:00–23:00 IST=UTC+2)
+    [{ flightDate: '2026-12-27', startDate: '2026-12-27T07:45:00.000Z' }, false],
+    [{ flightDate: '2026-12-27', startDate: '2026-12-27T08:00:00.000Z' }, true],
+    [{ flightDate: '2026-12-27', startDate: '2026-12-27T18:00:00.000Z' }, true],
+    [{ flightDate: '2026-12-27', startDate: '2026-12-27T19:15:00.000Z' }, false],
+    [{ flightDate: '2026-12-25', startDate: '2026-12-25T06:45:00.000Z' }, false],
+    [{ flightDate: '2026-12-25', startDate: '2026-12-25T07:00:00.000Z' }, true],
+    [{ flightDate: '2026-12-25', startDate: '2026-12-25T13:15:00.000Z' }, true],
+    [{ flightDate: '2026-12-25', startDate: '2026-12-25T14:15:00.000Z' }, false],
+    [{ flightDate: '2026-12-26', startDate: '2026-12-26T16:45:00.000Z' }, false],
+    [{ flightDate: '2026-12-26', startDate: '2026-12-26T17:00:00.000Z' }, true],
+    [{ flightDate: '2026-12-26', startDate: '2026-12-26T19:30:00.000Z' }, true],
+    [{ flightDate: '2026-12-26', startDate: '2026-12-26T20:15:00.000Z' }, false],
+  ] as const)('isOnCapacityPreservingGrid(%j) -> %s', (opts, expected) => {
+    expect(onGrid(opts)).toBe(expected);
+  });
+
+  it('keeps PACKAGE_DURATION_MINUTES aligned with SIMULATOR_PACKAGES and handles non-booking splits & operatingClose clipping', () => {
     expect(Object.keys(PACKAGE_DURATION_MINUTES)).toHaveLength(SIMULATOR_PACKAGES.length);
     for (const pkg of SIMULATOR_PACKAGES) expect(PACKAGE_DURATION_MINUTES[pkg.id]).toBe(pkg.durationMinutes);
-
-    const tightPeers = [
-      { _id: 'p1', status: 'CONFIRMED', startDate: T.sun0930, endDate: T.sun1030 },
-      { _id: 'p2', status: 'CONFIRMED', startDate: T.sun1230, endDate: T.sun1400 },
-    ];
-    const dstPeer = [{ _id: 'dst-peer', status: 'CONFIRMED', startDate: '2026-10-24T22:45:00.000Z', endDate: '2026-10-24T23:30:00.000Z' }];
-    const peerMissingEnd = [{ _id: 'peer-no-end', status: 'CONFIRMED', bookedEntity: { slot: { serviceId: CAPTAIN_60_ID, startDate: T.sun1000 } } }];
-    const rightSidePeers = [
-      { _id: 'left-p', status: 'CONFIRMED', startDate: '2026-12-27T07:00:00.000Z', endDate: '2026-12-27T08:05:00.000Z' },
-      { _id: 'right-p', status: 'CONFIRMED', startDate: '2026-12-27T10:00:00.000Z', endDate: '2026-12-27T11:00:00.000Z' },
-    ];
-    for (const [opts, expected] of [
-      [{ packageId: 'pkg-promo-45', startDate: T.sun1035, activeBookings: tightPeers }, true],
-      [{ packageId: 'pkg-promo-45', startDate: T.sun1135, activeBookings: tightPeers }, true],
-      [{ packageId: 'pkg-promo-45', startDate: T.sun1045, activeBookings: tightPeers }, true],
-      [{ startDate: T.sun1045, activeBookings: tightPeers }, true],
-      [{ startDate: T.sun1035, activeBookings: tightPeers }, false],
-      [{ startDate: T.sun0900, endDate: T.sun0930 }, false],
-      [{ startDate: '2026-12-27T07:00:30.000Z' }, false],
-      [{ startDate: '2026-10-25T08:00:00.000Z', flightDate: '2026-10-25', activeBookings: dstPeer }, true],
-      [{ startDate: T.sun1015, activeBookings: peerMissingEnd }, false],
-      [{ startDate: '2026-12-27T09:15:00.000Z', activeBookings: peerMissingEnd }, true],
-      [{ startDate: '2026-12-27T08:20:00.000Z', activeBookings: rightSidePeers }, true],
-      [{ startDate: '2026-12-27T08:25:00.000Z', activeBookings: rightSidePeers }, false],
-      // Weekday operating-hours parity (Sun–Thu 10:00–22:00, Fri 09:00–17:00, Sat 19:00–23:00 IST=UTC+2)
-      [{ flightDate: '2026-12-27', startDate: '2026-12-27T07:45:00.000Z' }, false], // Sun 09:45
-      [{ flightDate: '2026-12-27', startDate: '2026-12-27T08:00:00.000Z' }, true],  // Sun 10:00
-      [{ flightDate: '2026-12-27', startDate: '2026-12-27T18:00:00.000Z' }, true],  // Sun 20:00–21:00
-      [{ flightDate: '2026-12-27', startDate: '2026-12-27T19:15:00.000Z' }, false], // Sun 21:15–22:15
-      [{ flightDate: '2026-12-25', startDate: '2026-12-25T06:45:00.000Z' }, false], // Fri 08:45
-      [{ flightDate: '2026-12-25', startDate: '2026-12-25T07:00:00.000Z' }, true],  // Fri 09:00
-      [{ flightDate: '2026-12-25', startDate: '2026-12-25T13:15:00.000Z' }, true],  // Fri 15:15–16:15
-      [{ flightDate: '2026-12-25', startDate: '2026-12-25T14:15:00.000Z' }, false], // Fri 16:15–17:15
-      [{ flightDate: '2026-12-26', startDate: '2026-12-26T16:45:00.000Z' }, false], // Sat 18:45
-      [{ flightDate: '2026-12-26', startDate: '2026-12-26T17:00:00.000Z' }, true],  // Sat 19:00
-      [{ flightDate: '2026-12-26', startDate: '2026-12-26T19:30:00.000Z' }, true],  // Sat 21:30–22:30
-      [{ flightDate: '2026-12-26', startDate: '2026-12-26T20:15:00.000Z' }, false], // Sat 22:15–23:15
-    ] as const) expect(onGrid(opts)).toBe(expected);
 
     const fullWindow = [{ startMinutes: 540, endMinutes: 900, leftBooking: { startMinutes: 480, endMinutes: 530 }, rightBooking: { startMinutes: 910, endMinutes: 970 } }];
     expect(splitWindowsByNonBookingBlocks(fullWindow, [])).toEqual(fullWindow);
@@ -575,24 +578,20 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
 
 describe('Wix CLI handlers — order-approved, order-canceled, order-payment-updated', () => {
   it('forwards HMAC-signed PAID/CANCELED/FULLY_REFUNDED events, ignores non-final events, and fails loud on config/network errors', async () => {
-    const calls: Array<{ url: string; headers: Headers; body: string }> = [];
-    stubFetchRoutes([], (input, init) => {
-      calls.push({ url: input, headers: new Headers(init?.headers), body: String(init?.body ?? '') });
-      return new Response('{"ok":true}', { status: 200 });
-    });
+    const fetchStub = stubFetchRoutes([], () => new Response('{"ok":true}', { status: 200 }));
 
     await mocks.orderApprovedHandler!({ data: { order: { ...BASE_ORDER, paymentStatus: 'NOT_PAID' } } });
-    expect(calls).toHaveLength(0);
+    expect(fetchStub.calls).toHaveLength(0);
     await mocks.orderApprovedHandler!({ data: { order: BASE_ORDER } });
     await mocks.orderCanceledHandler!({ data: { order: BASE_ORDER } });
     await mocks.orderPaymentUpdatedHandler!({ data: { order: { ...BASE_ORDER, paymentStatus: 'PARTIALLY_REFUNDED' } } });
-    expect(calls).toHaveLength(2);
+    expect(fetchStub.calls).toHaveLength(2);
     await mocks.orderPaymentUpdatedHandler!({ data: { order: { ...BASE_ORDER, status: 'CANCELED', paymentStatus: 'PARTIALLY_REFUNDED' } } });
-    expect(calls).toHaveLength(3);
+    expect(fetchStub.calls).toHaveLength(3);
     await mocks.orderPaymentUpdatedHandler!({ data: { order: { ...BASE_ORDER, paymentStatus: 'FULLY_REFUNDED' } } });
     await mocks.orderPaymentUpdatedHandler!({ data: { order: { ...BASE_ORDER, paymentStatus: 'PAID' } } });
 
-    expect(calls.map((c) => c.url)).toEqual([
+    expect(fetchStub.calls.map((c) => c.url)).toEqual([
       `${SITE_ORIGIN}/api/wix/loyalty/webhooks/order-paid`,
       `${SITE_ORIGIN}/api/wix/loyalty/webhooks/order-reversed`,
       `${SITE_ORIGIN}/api/wix/loyalty/webhooks/order-reversed`,
@@ -600,7 +599,8 @@ describe('Wix CLI handlers — order-approved, order-canceled, order-payment-upd
       `${SITE_ORIGIN}/api/wix/loyalty/webhooks/order-paid`,
     ]);
     for (const [idx, eventType] of [[0, 'order_paid'], [1, 'order_canceled']] as const) {
-      await expect(verifyWixLoyaltyWebhookRequest({ rawBody: calls[idx].body, headers: calls[idx].headers, webhookConfig: null, claimSecret: TEST_SECRET }))
+      const call = fetchStub.calls[idx]!;
+      await expect(verifyWixLoyaltyWebhookRequest({ rawBody: String(call.init?.body ?? ''), headers: new Headers(call.init?.headers), webhookConfig: null, claimSecret: TEST_SECRET }))
         .resolves.toMatchObject({ eventType, orderId: 'ord-handler-1' });
     }
 

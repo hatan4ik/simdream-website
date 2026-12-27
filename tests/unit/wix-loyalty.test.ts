@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearEnv } from './_support/env';
 import { MemberLedgerList, stripInternalLedgerTags } from '@/components/crew-club/MemberLedgerList';
 import { resolveReferralClaim409Message } from '@/components/crew-club/WingmanFriendClaimCard';
 import { WixBirthdayClaimContactError } from '@/lib/booking/client/wix-birthday-claim';
@@ -920,7 +921,7 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     expect(JSON.stringify(errSpy.mock.calls)).not.toMatch(/GC-FAIL-500|pilot@example\.test/);
 
     // Health check
-    for (const k of ['WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']) vi.stubEnv(k, '');
+    clearEnv(['WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']);
     vi.stubEnv('WIX_LOYALTY_ENABLED', 'true');
     expect((await runWixLoyaltyHealthCheck(P2_NOW)).ok).toBe(false);
     stubManagedWixEnv();
