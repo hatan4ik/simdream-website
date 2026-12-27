@@ -1,5 +1,6 @@
 'use client';
 
+import { inputClassName } from '@/components/refund/FormField';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import type { GroundSchoolModality, GroundSchoolPathway } from '@/types';
 
@@ -21,8 +22,7 @@ interface GroundSchoolStudentFieldsProps {
   ) => void;
 }
 
-const INPUT_CLASS_NAME =
-  'min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus-visible:ring-2 focus-visible:ring-sky-400/30';
+const INPUT_CLASS_NAME = `${inputClassName} min-w-0 outline-none transition-colors`;
 
 export function GroundSchoolStudentFields({
   fieldId,

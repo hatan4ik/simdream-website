@@ -2,12 +2,13 @@
 
 import { useId, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, CircleAlert, Send } from 'lucide-react';
+import { CheckCircle2, Send } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { HoneypotField } from '@/components/ui/HoneypotField';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
@@ -170,10 +171,9 @@ export function GroundSchoolInquiryCard({ copy, courseId = 'ppl' }: GroundSchool
           <HoneypotField label={copy.formFocus} value={honeypot} onChange={setHoneypot} />
 
           {errorMessage && (
-            <p role="alert" className="flex gap-2 rounded-xl border border-red-500/30 bg-red-950/20 p-3 text-sm text-red-100">
-              <CircleAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>{errorMessage}</span>
-            </p>
+            <ErrorAlert className="bg-red-950/20 text-red-100" iconClassName="h-5 w-5">
+              {errorMessage}
+            </ErrorAlert>
           )}
 
           <Button type="submit" variant="secondary" size="lg" isLoading={isSubmitting} className="w-full">

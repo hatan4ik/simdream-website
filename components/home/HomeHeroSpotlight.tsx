@@ -323,49 +323,38 @@ export function HomeHeroSpotlight({
               </div>
 
               <div className="flex items-center gap-0.5 shrink-0">
-                {/* Pause / Play toggle */}
-                <button
-                  type="button"
-                  onClick={() => controller.togglePause()}
-                  aria-label={
-                    state.isUserPaused
-                      ? copy.controls.resumeRotation
-                      : copy.controls.pauseRotation
-                  }
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-                >
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
-                    {state.isUserPaused ? (
-                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </span>
-                </button>
-
-                {/* Previous slide */}
-                <button
-                  type="button"
-                  onClick={() => controller.prev()}
-                  aria-label={copy.controls.previousSlide}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-                >
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
-                    <PrevArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                </button>
-
-                {/* Next slide */}
-                <button
-                  type="button"
-                  onClick={() => controller.next()}
-                  aria-label={copy.controls.nextSlide}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-                >
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
-                    <NextArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                </button>
+                {([
+                  {
+                    key: 'pause',
+                    onClick: () => controller.togglePause(),
+                    label: state.isUserPaused ? copy.controls.resumeRotation : copy.controls.pauseRotation,
+                    Icon: state.isUserPaused ? Play : Pause,
+                  },
+                  {
+                    key: 'prev',
+                    onClick: () => controller.prev(),
+                    label: copy.controls.previousSlide,
+                    Icon: PrevArrowIcon,
+                  },
+                  {
+                    key: 'next',
+                    onClick: () => controller.next(),
+                    label: copy.controls.nextSlide,
+                    Icon: NextArrowIcon,
+                  },
+                ]).map(({ key, onClick, label, Icon }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={onClick}
+                    aria-label={label}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                  >
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
           </div>

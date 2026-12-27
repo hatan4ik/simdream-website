@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import {
   WINGMAN_ANNUAL_CAP,
   WINGMAN_FRIEND_PROMO_ILS,
@@ -20,6 +20,7 @@ import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import { WingmanInviteComposer } from './WingmanInviteComposer';
 import { formatCrewNumber } from './format-crew-date';
+import { useDashboardVouchersCopy } from './hooks/use-crew-club-copy';
 
 export interface WingmanReferralStatusSummary {
   unlocked: boolean;
@@ -43,35 +44,44 @@ interface MemberWingmanReferralCardProps {
   vouchersCopy?: DashboardVouchersCopy;
 }
 
+function clampInt(value: unknown, fallback: number, min = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.floor(value)) : fallback;
+}
+
+function ReferralNotice({
+  icon: Icon,
+  text,
+  locked = false,
+}: {
+  icon: typeof AlertCircle;
+  text: string;
+  locked?: boolean;
+}) {
+  return (
+    <div
+      className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 flex items-start gap-2.5 text-xs text-slate-300"
+      data-wingman-locked={locked ? '' : undefined}
+      data-wingman-unavailable={locked ? undefined : ''}
+    >
+      <Icon className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+      <p className="leading-relaxed">
+        <BidiText text={text} />
+      </p>
+    </div>
+  );
+}
+
 function normalizeReferralFields(parsed: Record<string, unknown>): ReferralStatusResponse {
   return {
     enabled: true,
     unlocked: parsed.unlocked === true,
     referralCode: typeof parsed.referralCode === 'string' && parsed.referralCode.trim() ? parsed.referralCode.trim() : null,
-    annualRewardedCount:
-      typeof parsed.annualRewardedCount === 'number' && Number.isFinite(parsed.annualRewardedCount)
-        ? Math.max(0, Math.floor(parsed.annualRewardedCount))
-        : 0,
-    pendingCount:
-      typeof parsed.pendingCount === 'number' && Number.isFinite(parsed.pendingCount)
-        ? Math.max(0, Math.floor(parsed.pendingCount))
-        : 0,
-    annualCap:
-      typeof parsed.annualCap === 'number' && Number.isFinite(parsed.annualCap)
-        ? Math.max(1, Math.floor(parsed.annualCap))
-        : WINGMAN_ANNUAL_CAP,
-    friendDiscountIls:
-      typeof parsed.friendDiscountIls === 'number' && Number.isFinite(parsed.friendDiscountIls)
-        ? Math.max(0, Math.floor(parsed.friendDiscountIls))
-        : WINGMAN_FRIEND_PROMO_ILS,
-    referrerGiftCardIls:
-      typeof parsed.referrerGiftCardIls === 'number' && Number.isFinite(parsed.referrerGiftCardIls)
-        ? Math.max(0, Math.floor(parsed.referrerGiftCardIls))
-        : WINGMAN_REFERRER_GIFTCARD_ILS,
-    minFlightMinutes:
-      typeof parsed.minFlightMinutes === 'number' && Number.isFinite(parsed.minFlightMinutes)
-        ? Math.max(0, Math.floor(parsed.minFlightMinutes))
-        : WINGMAN_REFERRAL_MIN_DURATION_MINUTES,
+    annualRewardedCount: clampInt(parsed.annualRewardedCount, 0),
+    pendingCount: clampInt(parsed.pendingCount, 0),
+    annualCap: clampInt(parsed.annualCap, WINGMAN_ANNUAL_CAP, 1),
+    friendDiscountIls: clampInt(parsed.friendDiscountIls, WINGMAN_FRIEND_PROMO_ILS),
+    referrerGiftCardIls: clampInt(parsed.referrerGiftCardIls, WINGMAN_REFERRER_GIFTCARD_ILS),
+    minFlightMinutes: clampInt(parsed.minFlightMinutes, WINGMAN_REFERRAL_MIN_DURATION_MINUTES),
   };
 }
 
@@ -86,12 +96,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
   const { user } = useAuth();
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopyForLanguage('crew-club-phase2', language, 'he', CREW_CLUB_PHASE2_COPY_HE).referralDashboard;
-  const vCopy = useNamespaceCopyForLanguage(
-    'dashboard-vouchers',
-    language,
-    vouchersCopy ? undefined : 'he',
-    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
-  );
+  const vCopy = useDashboardVouchersCopy(language, vouchersCopy);
 
   const [status, setStatus] = useState<ReferralStatusResponse | null>(() =>
     prefetchedStatus ? normalizeReferralFields(prefetchedStatus as unknown as Record<string, unknown>) : null
@@ -159,35 +164,11 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
       </div>
 
       {!status ? (
-        <div
-          className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 flex items-start gap-2.5 text-xs text-slate-300"
-          data-wingman-unavailable
-        >
-          <AlertCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="leading-relaxed">
-            <BidiText text={vCopy.referralUnavailableNotice} />
-          </p>
-        </div>
+        <ReferralNotice icon={AlertCircle} text={vCopy.referralUnavailableNotice} />
       ) : !status.unlocked ? (
-        <div
-          className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 flex items-start gap-2.5 text-xs text-slate-300"
-          data-wingman-locked
-        >
-          <Lock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="leading-relaxed">
-            <BidiText text={copy.lockedNotice} />
-          </p>
-        </div>
+        <ReferralNotice icon={Lock} text={copy.lockedNotice} locked />
       ) : !status.referralCode ? (
-        <div
-          className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 flex items-start gap-2.5 text-xs text-slate-300"
-          data-wingman-unavailable
-        >
-          <AlertCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="leading-relaxed">
-            <BidiText text={vCopy.referralUnavailableNotice} />
-          </p>
-        </div>
+        <ReferralNotice icon={AlertCircle} text={vCopy.referralUnavailableNotice} />
       ) : (
         <div className="space-y-3" data-wingman-unlocked>
           <div className="space-y-1.5">
@@ -221,22 +202,19 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 space-y-0.5">
-              <p className="text-xs text-slate-400">
-                <BidiText text={copy.friendGetsLabel} />
-              </p>
-              <p className="text-base font-bold font-mono text-sky-400 tabular-nums">
-                <bdi dir="ltr">₪{formatCrewNumber(status.friendDiscountIls, language)}</bdi>
-              </p>
-            </div>
-            <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 space-y-0.5">
-              <p className="text-xs text-slate-400">
-                <BidiText text={copy.youGetLabel} />
-              </p>
-              <p className="text-base font-bold font-mono text-emerald-400 tabular-nums">
-                <bdi dir="ltr">₪{formatCrewNumber(status.referrerGiftCardIls, language)}</bdi>
-              </p>
-            </div>
+            {([
+              { label: copy.friendGetsLabel, amount: status.friendDiscountIls, colorClass: 'text-sky-400' },
+              { label: copy.youGetLabel, amount: status.referrerGiftCardIls, colorClass: 'text-emerald-400' },
+            ]).map(({ label, amount, colorClass }) => (
+              <div key={label} className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 space-y-0.5">
+                <p className="text-xs text-slate-400">
+                  <BidiText text={label} />
+                </p>
+                <p className={`text-base font-bold font-mono tabular-nums ${colorClass}`}>
+                  <bdi dir="ltr">₪{formatCrewNumber(amount, language)}</bdi>
+                </p>
+              </div>
+            ))}
           </div>
 
           {status.pendingCount > 0 && (

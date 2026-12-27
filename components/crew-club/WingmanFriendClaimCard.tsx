@@ -7,11 +7,12 @@ import { Check, Copy, Gift } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
+import { inputClassName } from '@/components/refund/FormField';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
-import { useNamespaceCopy, useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import type { CrewClubReferralClaimCopy } from '@/lib/loyalty/phase2-copy/types';
 import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
@@ -19,6 +20,7 @@ import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
 import { formatCrewNumber } from './format-crew-date';
+import { useDashboardVouchersCopy } from './hooks/use-crew-club-copy';
 
 export function resolveReferralClaim409Message(
   code: unknown,
@@ -39,9 +41,6 @@ interface ClaimedReferralCode {
   minOrderIls: number;
 }
 
-const INPUT_CLASS =
-  'w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500';
-
 export function WingmanFriendClaimCard({ vouchersCopy }: { vouchersCopy?: DashboardVouchersCopy } = {}) {
   const searchParams = useSearchParams();
   const referralCode = searchParams.get('ref')?.trim() ?? '';
@@ -61,12 +60,7 @@ function WingmanFriendClaimCardContent({
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopy('crew-club-phase2', 'he', CREW_CLUB_PHASE2_COPY_HE).referralClaim;
   const { guestBenefits: guestBenefitsCopy } = useBookingSchedulerCopy();
-  const vCopy = useNamespaceCopyForLanguage(
-    'dashboard-vouchers',
-    language,
-    vouchersCopy ? undefined : 'he',
-    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
-  );
+  const vCopy = useDashboardVouchersCopy(language, vouchersCopy);
 
   const [friendName, setFriendName] = useState('');
   const [friendEmail, setFriendEmail] = useState('');
@@ -230,7 +224,7 @@ function WingmanFriendClaimCardContent({
                 maxLength={100}
                 value={friendName}
                 onChange={(event) => setFriendName(event.target.value)}
-                className={INPUT_CLASS}
+                className={inputClassName}
               />
             </div>
             <div className="space-y-1">
@@ -256,7 +250,7 @@ function WingmanFriendClaimCardContent({
                   setFriendEmail(event.target.value);
                   if (emailInvalid) setEmailInvalid(false);
                 }}
-                className={INPUT_CLASS}
+                className={inputClassName}
               />
             </div>
             <div className="space-y-1">
@@ -280,7 +274,7 @@ function WingmanFriendClaimCardContent({
                   setFriendPhone(event.target.value);
                   if (phoneInvalid) setPhoneInvalid(false);
                 }}
-                className={INPUT_CLASS}
+                className={inputClassName}
               />
             </div>
           </div>

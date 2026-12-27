@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef } from 'react';
-import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { CheckCircle2, Info } from 'lucide-react';
 import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -10,6 +10,7 @@ import type { RefundCopy } from '@/lib/refund/copy/refund-copy-types';
 import { fillTemplate, formatIls } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { ExpectationPanel } from './ExpectationPanel';
 import { OrderStep } from './OrderStep';
 import { ReasonStep } from './ReasonStep';
@@ -122,10 +123,9 @@ export function RefundRequestView({
           </div>
 
           {(hasErrors || bannerText) && !showingRescheduleGuide && (
-            <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-950/40 p-3 text-sm font-medium text-red-300">
-              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{bannerText ?? copy.errors.fixFields}</span>
-            </p>
+            <ErrorAlert className="rounded-lg font-medium">
+              {bannerText ?? copy.errors.fixFields}
+            </ErrorAlert>
           )}
 
           {step > 1 && (

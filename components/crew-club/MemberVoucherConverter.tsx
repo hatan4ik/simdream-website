@@ -6,9 +6,9 @@ import { ArrowUpRight, Check, Copy, Gift, Mail, Send } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
+import { inputClassName } from '@/components/refund/FormField';
 import type { Language } from '@/lib/i18n/translations';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import {
   FRIEND_GIFTCARD_CONVERSION_POINTS,
   REDEEM_MIN_POINTS,
@@ -28,15 +28,13 @@ import {
   type CreatedGiftCardResult, type CreatedVoucherResult,
   type PendingIdempotencyState, type VoucherScope,
 } from './voucher-converter-helpers';
+import { useDashboardVouchersCopy } from './hooks/use-crew-club-copy';
 
 export {
   acquirePendingIdempotencyKey, buildGiftCardConvertPayload, parseGiftCardConvertResult,
   resolveCoupon409Error, resolveGiftCard409Error, shouldClearPendingIdempotencyKey,
   type CreatedGiftCardResult, type CreatedVoucherResult, type PendingIdempotencyState,
 } from './voucher-converter-helpers';
-
-const INPUT_CLASS =
-  'w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-base sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-500';
 
 interface MemberVoucherConverterProps {
   language: Language;
@@ -68,12 +66,7 @@ export function MemberVoucherConverter({
   onUnauthorized,
 }: MemberVoucherConverterProps) {
   const localHref = useLocalizedInternalHref();
-  const vCopy = useNamespaceCopyForLanguage(
-    'dashboard-vouchers',
-    language,
-    vouchersCopy ? undefined : 'he',
-    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
-  );
+  const vCopy = useDashboardVouchersCopy(language, vouchersCopy);
   const shortLabels = getConverterShortLabels(language);
   const [convertingKey, setConvertingKey] = useState<string | null>(null);
   const [convertError, setConvertError] = useState<string | null>(null);
@@ -305,16 +298,16 @@ export function MemberVoucherConverter({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="crew-gc-friend-name" className="block text-xs font-semibold text-slate-300">{vCopy.friendNameLabel}</label>
-                <input id="crew-gc-friend-name" name="recipientName" type="text" autoComplete="section-recipient name" maxLength={80} value={friendName} onChange={(e) => setFriendName(e.target.value)} placeholder={vCopy.friendNamePlaceholder} className={INPUT_CLASS} />
+                <input id="crew-gc-friend-name" name="recipientName" type="text" autoComplete="section-recipient name" maxLength={80} value={friendName} onChange={(e) => setFriendName(e.target.value)} placeholder={vCopy.friendNamePlaceholder} className={inputClassName} />
               </div>
               <div className="space-y-1">
                 <label htmlFor="crew-gc-friend-email" className="block text-xs font-semibold text-slate-300">{vCopy.friendEmailLabel}</label>
-                <input ref={giftCardEmailRef} id="crew-gc-friend-email" name="recipientEmail" type="email" dir="ltr" autoComplete="section-recipient email" autoCorrect="off" autoCapitalize="none" spellCheck={false} maxLength={120} aria-invalid={giftCardEmailInvalid || undefined} aria-describedby={giftCardEmailInvalid && giftCardError ? 'crew-gc-error' : undefined} value={friendEmail} onChange={(e) => { setFriendEmail(e.target.value); if (giftCardEmailInvalid) setGiftCardEmailInvalid(false); }} placeholder={vCopy.friendEmailPlaceholder} className={`${INPUT_CLASS} aria-[invalid=true]:border-red-500/70`} />
+                <input ref={giftCardEmailRef} id="crew-gc-friend-email" name="recipientEmail" type="email" dir="ltr" autoComplete="section-recipient email" autoCorrect="off" autoCapitalize="none" spellCheck={false} maxLength={120} aria-invalid={giftCardEmailInvalid || undefined} aria-describedby={giftCardEmailInvalid && giftCardError ? 'crew-gc-error' : undefined} value={friendEmail} onChange={(e) => { setFriendEmail(e.target.value); if (giftCardEmailInvalid) setGiftCardEmailInvalid(false); }} placeholder={vCopy.friendEmailPlaceholder} className={inputClassName} />
               </div>
             </div>
             <div className="space-y-1">
               <label htmlFor="crew-gc-message" className="block text-xs font-semibold text-slate-300">{vCopy.personalMessageLabel}</label>
-              <textarea id="crew-gc-message" name="personalMessage" dir="auto" rows={2} maxLength={300} value={personalMessage} onChange={(e) => setPersonalMessage(e.target.value)} placeholder={vCopy.personalMessagePlaceholder} className={INPUT_CLASS} />
+              <textarea id="crew-gc-message" name="personalMessage" dir="auto" rows={2} maxLength={300} value={personalMessage} onChange={(e) => setPersonalMessage(e.target.value)} placeholder={vCopy.personalMessagePlaceholder} className={inputClassName} />
             </div>
             <Button type="submit" variant="primary" size="sm" disabled={issuingGiftCard}>
               <span><BidiText text={issuingGiftCard ? vCopy.sendingLabel : vCopy.sendGiftCardSubmit} /></span>

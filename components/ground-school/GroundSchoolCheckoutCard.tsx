@@ -1,13 +1,14 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { CircleAlert, CreditCard, Lock } from 'lucide-react';
+import { CreditCard, Lock } from 'lucide-react';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import { useBookingConsent } from '@/components/booking/hooks';
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { IntlText } from '@/components/ui/IntlText';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import { GROUND_SCHOOL_OFFERING_IDS } from '@/lib/ground-school/constants';
@@ -210,10 +211,9 @@ export function GroundSchoolCheckoutCard({
         </div>
 
         {errorMessage && (
-          <p role="alert" className="flex gap-2 rounded-xl border border-red-500/30 bg-red-950/20 p-3 text-sm text-red-100">
-            <CircleAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>{errorMessage}</span>
-          </p>
+          <ErrorAlert className="bg-red-950/20 text-red-100" iconClassName="h-5 w-5">
+            {errorMessage}
+          </ErrorAlert>
         )}
 
         <Button
