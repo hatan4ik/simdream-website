@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.118.0](https://github.com/hatan4ik/simdream-website/compare/v1.117.4...v1.118.0) (2026-12-27)
+
+
+### Features
+
+* **experiences:** single-row visual discovery tabs & featured routes preview ([#941](https://github.com/hatan4ik/simdream-website/issues/941)) ([e1fe7d3](https://github.com/hatan4ik/simdream-website/commit/e1fe7d30c1ce70a703a596fb825027c1818c9fa3))
+
 ## [1.117.4](https://github.com/hatan4ik/simdream-website/compare/v1.117.3...v1.117.4) (2026-12-27)
 
 
