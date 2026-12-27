@@ -753,6 +753,16 @@ html[data-ui="brand"] :is(.border-sky-500\/30, .border-sky-500\/40) {
 html[data-ui="brand"] [data-gift-swatch-selected] {
   --tw-ring-color: var(--color-sky-700);
 }
+html[data-ui="brand"] .focus-visible\:ring-sky-400:focus-visible {
+  --tw-ring-color: var(--color-sky-700);
+}
+html[data-ui="brand"] [data-certificate-tier-selected] {
+  border-color: var(--color-sky-700);
+  --tw-ring-color: var(--color-sky-700);
+}
+html[data-ui="brand"] [data-crew-club-panel] [role="progressbar"] > .bg-sky-400 {
+  background-color: var(--color-sky-700);
+}
 
 html[data-ui="brand"] :is(.text-orange-400, .text-orange-500) {
   color: #cb3200;
@@ -1141,6 +1151,9 @@ html[data-ui="brand"] .sd-bc:hover {
   backdrop-filter: blur(12px);
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
+html:not([data-ui="brand"]) .sd-bc-tag {
+  background-color: color-mix(in srgb, var(--sd-chrome) 88%, transparent);
+}
 html[data-look="studio"] .sd-bc {
   border-color: transparent;
   box-shadow: none;
@@ -1206,11 +1219,15 @@ html[data-look="studio"] .sd-bc {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  padding-block: 0.5rem;
   font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 700;
   color: var(--sd-bc-link);
   transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (max-width: 639px) {
+  .sd-bc-cta { min-height: 2.75rem; }
 }
 .sd-bc:hover .sd-bc-cta { color: var(--sd-bc-link-hover); }
 .sd-bc-arr { transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1); }

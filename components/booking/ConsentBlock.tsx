@@ -19,6 +19,7 @@ import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { cn } from '@/lib/utils';
+import { BidiText } from '@/components/ui/BidiText';
 import { ConsentAgreement } from './ConsentAgreement';
 import type { BookingConsent } from './hooks';
 
@@ -102,7 +103,7 @@ function OptionalMediaReleaseAgreement({
         checked && 'bg-emerald-500/10'
       )}
     >
-      <div className="flex items-start gap-2.5">
+      <label htmlFor={id} className="flex min-h-11 cursor-pointer items-start gap-2.5">
         <input
           id={id}
           type="checkbox"
@@ -111,34 +112,34 @@ function OptionalMediaReleaseAgreement({
           aria-label={copy.ariaLabel}
           aria-describedby={summaryId}
           aria-required="false"
-          className="mt-0.5 size-6 shrink-0 cursor-pointer accent-sky-500"
+          className="mt-0.5 size-6 shrink-0 cursor-pointer accent-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
         />
-        <div className="min-w-0 flex-1 text-xs leading-relaxed text-slate-300">
-          <label htmlFor={id} className="cursor-pointer">
-            <span className="me-1.5 inline-flex items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-xs font-semibold text-sky-300">
-              {copy.optionalBadge}
-            </span>
-            <span className="font-medium text-white">{copy.label}</span>
-          </label>
-          <button
-            type="button"
-            onClick={() => setExpanded((current) => !current)}
-            aria-expanded={expanded}
-            aria-controls={panelId}
-            data-media-release-toggle
-            className="ms-1.5 inline-flex min-h-7 items-center gap-1 rounded-md px-1 font-semibold text-sky-400 underline-offset-2 hover:text-sky-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-          >
-            <span>{expanded ? copy.collapse : copy.expand}</span>
-            <ChevronDown
-              className={cn('h-3.5 w-3.5 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+        <span className="min-w-0 flex-1 text-xs leading-relaxed text-slate-300">
+          <span className="me-1.5 inline-flex items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-xs font-semibold text-sky-300">
+            {copy.optionalBadge}
+          </span>
+          <span className="font-medium text-white">{copy.label}</span>
+        </span>
+      </label>
+      <div className="ps-8 space-y-1">
+        <p id={summaryId} className="text-xs leading-relaxed text-slate-400">
+          <BidiText text={copy.summary} />
+        </p>
+        <button
+          type="button"
+          onClick={() => setExpanded((current) => !current)}
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          data-media-release-toggle
+          className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-xs font-semibold text-sky-400 underline-offset-2 hover:text-sky-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        >
+          <span>{expanded ? copy.collapse : copy.expand}</span>
+          <ChevronDown
+            className={cn('h-3.5 w-3.5 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </button>
       </div>
-      <p id={summaryId} className="sr-only">
-        {copy.summary}
-      </p>
       {expanded && (
         <div
           id={panelId}
@@ -147,11 +148,11 @@ function OptionalMediaReleaseAgreement({
           data-media-release-fulltext
           className="ms-8 space-y-2.5 rounded-lg border border-slate-700 bg-slate-950/70 p-3.5 text-xs leading-relaxed text-slate-300"
         >
-          <p className="font-bold text-white">{copy.fullTextTitle}</p>
-          <p>{copy.summary}</p>
+          <p className="font-bold text-white"><BidiText text={copy.fullTextTitle} /></p>
+          <p><BidiText text={copy.summary} /></p>
           <ul className="list-disc space-y-1.5 ps-4">
             {copy.clauses.map((clause, index) => (
-              <li key={index}>{clause}</li>
+              <li key={index}><BidiText text={clause} /></li>
             ))}
           </ul>
           <a
@@ -159,7 +160,7 @@ function OptionalMediaReleaseAgreement({
             target="_blank"
             rel="noopener noreferrer"
             data-media-release-link
-            className="inline-block py-1 font-semibold text-sky-400 underline underline-offset-2 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"
+            className="inline-flex min-h-11 items-center py-2 font-semibold text-sky-400 underline underline-offset-2 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"
           >
             {copy.linkChapter15}
             <span className="sr-only"> ({newTabHint})</span>

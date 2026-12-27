@@ -308,7 +308,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
                 role="tab"
                 tabIndex={selected ? 0 : -1}
                 aria-selected={selected}
-                aria-controls={`crew-panel-${id}`}
+                aria-controls={selected ? `crew-panel-${id}` : undefined}
                 onClick={() => setActiveTab(id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={`flex-1 min-h-[44px] min-w-[120px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
