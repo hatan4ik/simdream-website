@@ -66,7 +66,7 @@ const PRIVACY_ES: PrivacyBody = {
           ],
         },
         {
-          text: 'Otros proveedores de infraestructura que alojan o hacen funcionar para nosotros el sistema de reservas y la base de datos (por ejemplo, servicios en la nube), con sus propias condiciones de seguridad.',
+          text: 'Otros proveedores de infraestructura y servicios que dan soporte al sitio, a las reservas y a las comunicaciones (bajo sus propias condiciones de seguridad): SendGrid (Twilio) para correos transaccionales y confirmaciones, Cloudflare para seguridad y CDN, Google (Maps / Places) para mapas y reseñas públicas, y WhatsApp (Meta) únicamente si eliges escribirnos a través de ese enlace.',
           added: true,
         },
       ],
@@ -109,7 +109,7 @@ const PRIVACY_ES: PrivacyBody = {
         },
         {
           term: 'Fecha de nacimiento:',
-          text: 'Si se facilita una fecha de nacimiento para obtener el descuento de cumpleaños, la usamos únicamente para decidir si el descuento es aplicable. No la utilizamos para ningún otro fin y conservamos solo la información necesaria para ese fin.',
+          text: 'La fecha de nacimiento del piloto se utiliza estrictamente para verificar la edad mínima de participación (10+) y la elegibilidad para el descuento de cumpleaños; no se utiliza para ningún otro fin. El año de nacimiento no se conserva tras la verificación — solo se guardan el día y el mes (y al canjear una sesión de un recorrido Flight Track sin descuento de cumpleaños, la fecha solo se comprueba y no se almacena).',
           added: true,
         },
         {
@@ -172,6 +172,10 @@ const PRIVACY_ES: PrivacyBody = {
       title: 'Versión de esta política',
       added: true,
       clauses: [
+        {
+          text: 'Plazos de conservación: los registros de pedidos, facturas y consentimientos se conservan durante 7 años (o más tiempo si la ley lo exige por motivos fiscales o de prescripción). Las consultas generales, corporativas y de Ground School que no culminen en reserva se conservan hasta 24 meses tras finalizar su gestión (véase la cláusula 18.7 de las Normas).',
+          added: true,
+        },
         {
           text: 'La fecha de la versión figura en la parte superior de la página. Se actualiza cada vez que cambia la política o las Normas, y la reserva conserva la versión mostrada al pagar.',
           added: true,

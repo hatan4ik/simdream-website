@@ -159,7 +159,7 @@ export const PAGE_FAQS_COPY_RU: PageFaqsNamespaceCopy = {
       {
         question: 'Сколько человек может участвовать и какие форматы доступны?',
         answer:
-          `Доступны два формата: полдня (${F.workshopHalfHours} часа) для групп до ${F.workshopHalfGuests} человек за ${F.workshopHalfPrice} и полный день (${F.workshopFullHours} часов) для управленческих команд до ${F.workshopFullGuests} участников за ${F.workshopFullPrice} (по индивидуальному запросу). Для крупных компаний мы организуем несколько последовательных потоков.`,
+          `Доступны два формата: полдня (${F.workshopHalfHours} часа) для групп до ${F.workshopHalfGuests} человек за ${F.workshopHalfPrice} (без НДС) и полный день (${F.workshopFullHours} часов) для управленческих команд до ${F.workshopFullGuests} участников за ${F.workshopFullPrice} (без НДС, по индивидуальному запросу). Для крупных компаний мы организуем несколько последовательных потоков.`,
       },
       {
         question: 'Нужны ли авиационные знания и на каких языках ведутся тренинги?',

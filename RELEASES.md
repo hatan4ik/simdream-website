@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.117.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.3) — 2026-12-27
+
+#### Bug Fixes
+
+- **legal:** align marketing, privacy, VAT, and disclaimer copy (v2026-12-27.1) (#930) (7c21b6c)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.3).
+
 ### [v1.117.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.2) — 2026-12-27
 
 #### Bug Fixes

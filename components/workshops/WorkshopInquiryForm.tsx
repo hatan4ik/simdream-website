@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { HoneypotField } from '@/components/ui/HoneypotField';
+import { LeadFormPrivacyNotice } from '@/components/legal/LeadFormPrivacyNotice';
 import { CorporateGoal } from '@/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
@@ -316,6 +317,8 @@ export function WorkshopInquiryForm({ selectedFormat, selectionKey }: WorkshopIn
             value={formData[HONEYPOT_FIELD]}
             onChange={(value) => setFormData((current) => ({ ...current, [HONEYPOT_FIELD]: value }))}
           />
+
+          <LeadFormPrivacyNotice />
 
           <Button
             type="submit"

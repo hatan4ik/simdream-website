@@ -65,7 +65,7 @@ const PRIVACY_DE: PrivacyBody = {
           ],
         },
         {
-          text: 'Weitere Infrastruktur-Dienstleister, die unser Buchungssystem und unsere Datenbank für uns hosten oder betreiben (z. B. Cloud-Dienste), gemäß deren eigenen Sicherheitsbedingungen.',
+          text: 'Weitere Infrastruktur- und Dienstleister unterstützen den Betrieb der Website, der Buchungen und der Kommunikation (gemäß deren eigenen Sicherheitsbedingungen): SendGrid (Twilio) für transaktionale E-Mails und Buchungsbestätigungen, Cloudflare für Sicherheit und CDN, Google (Maps / Places) für Karten und öffentliche Bewertungen sowie WhatsApp (Meta) nur, wenn Sie uns selbst über diesen Link kontaktieren.',
           added: true,
         },
       ],
@@ -108,7 +108,7 @@ const PRIVACY_DE: PrivacyBody = {
         },
         {
           term: 'Geburtsdatum:',
-          text: 'Wird ein Geburtsdatum für den Geburtstagsrabatt angegeben, verwenden wir es ausschließlich zur Prüfung, ob der Rabatt gilt. Wir nutzen es für keinen anderen Zweck und speichern nur die dafür erforderlichen Angaben.',
+          text: 'Das Geburtsdatum des Piloten wird ausschließlich verwendet, um das Mindestalter für die Teilnahme (10+) und den Anspruch auf den Geburtstagsrabatt zu prüfen; eine andere Nutzung erfolgt nicht. Das Geburtsjahr wird nach der Prüfung nicht gespeichert — es werden nur Tag und Monat aufbewahrt (und bei der Einlösung einer Flight-Track-Einheit ohne Geburtstagsrabatt wird das Datum lediglich geprüft und nicht gespeichert).',
           added: true,
         },
         {
@@ -171,6 +171,10 @@ const PRIVACY_DE: PrivacyBody = {
       title: 'Version dieser Richtlinie',
       added: true,
       clauses: [
+        {
+          text: 'Aufbewahrungsfristen: Bestellunterlagen, Rechnungen und Einwilligungsnachweise werden 7 Jahre lang gespeichert (oder länger, sofern gesetzlich aus Steuer- oder Verjährungsgründen erforderlich). Allgemeine, geschäftliche und Ground-School-Anfragen ohne anschließende Buchung werden bis zu 24 Monate nach Abschluss der Bearbeitung aufbewahrt (siehe Ziffer 18.7 der Regeln).',
+          added: true,
+        },
         {
           text: 'Das Versionsdatum steht oben auf der Seite. Bei jeder Änderung der Richtlinie oder der Regeln wird das Datum aktualisiert, und eine Bestellung behält die beim Checkout angezeigte Version.',
           added: true,

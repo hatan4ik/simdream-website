@@ -5,6 +5,7 @@ import { CheckCircle2, Send } from 'lucide-react';
 import { BidiText } from '@/components/ui/BidiText';
 import { Button } from '@/components/ui/Button';
 import { HoneypotField } from '@/components/ui/HoneypotField';
+import { LeadFormPrivacyNotice } from '@/components/legal/LeadFormPrivacyNotice';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -168,6 +169,8 @@ export function DispatchInquiryForm({ initialLanguage, initialCopy }: DispatchIn
               {formError}
             </p>
           ) : null}
+
+          <LeadFormPrivacyNotice />
 
           <Button type="submit" size="md" data-testid="contact-submit" isLoading={isSubmitting} className="w-full">
             <Send aria-hidden="true" className="w-4 h-4 rtl:rotate-180" />

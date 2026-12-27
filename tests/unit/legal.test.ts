@@ -271,7 +271,7 @@ describe('privacy policy', () => {
     const cookies = section('cookies');
     expect(cookies?.clauses).toHaveLength(3);
     expect(cookies?.clauses[2].needsLegalReview).toBe(true);
-    expect(section('version')?.clauses).toHaveLength(1);
+    expect(section('version')?.clauses).toHaveLength(2);
   });
 });
 
@@ -516,13 +516,13 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = '2b5821cde90fed79';
-const CONSENT_DIGEST = 'aaab89ba10ec9e4a';
+const LEGAL_DOCUMENT_DIGEST = '49299aa2412059dd';
+const CONSENT_DIGEST = 'ccf9df457ef3bbaf';
 
 describe('legal versions', () => {
   it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-25.2');
-    expect(CONSENT_VERSION).toBe('2026-12-25.2');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-27.1');
+    expect(CONSENT_VERSION).toBe('2026-12-27.1');
     expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
     for (const language of LANGUAGES) {
       const s1 = PRIVACY[language].sections[0]?.clauses[0]?.text ?? '';
@@ -545,7 +545,7 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-25.2', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-27.1', digest: LEGAL_DOCUMENT_DIGEST });
   });
 
   it('publishes an RFC 9116 security.txt pointing to the designated IP/abuse contact and Chapter 14 policy', () => {
@@ -586,6 +586,6 @@ describe('legal versions', () => {
       ])
     );
     const current = digest({ copy: CONSENT_COPY, consentChapters });
-    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-25.2', digest: CONSENT_DIGEST });
+    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-27.1', digest: CONSENT_DIGEST });
   });
 });

@@ -159,7 +159,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Combien de participants accueillez-vous et quels sont les tarifs ?',
         answer:
-          `Deux formules existent : la demi-journée de ${F.workshopHalfHours} h jusqu’à ${F.workshopHalfGuests} participants au tarif de ${F.workshopHalfPrice}, et le séminaire journée complète de ${F.workshopFullHours} h jusqu’à ${F.workshopFullGuests} participants au tarif de ${F.workshopFullPrice} (sur devis personnalisé). Des groupes plus larges peuvent enchaîner plusieurs sessions.`,
+          `Deux formules existent : la demi-journée de ${F.workshopHalfHours} h jusqu’à ${F.workshopHalfGuests} participants au tarif de ${F.workshopHalfPrice} HT, et le séminaire journée complète de ${F.workshopFullHours} h jusqu’à ${F.workshopFullGuests} participants au tarif de ${F.workshopFullPrice} HT (sur devis personnalisé). Des groupes plus larges peuvent enchaîner plusieurs sessions.`,
       },
       {
         question: 'Faut-il connaître l’aviation et dans quelles langues se tiennent les ateliers ?',
