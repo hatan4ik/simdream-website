@@ -46,6 +46,15 @@ test.describe('flight subscriptions', () => {
     await expect(page.locator('[data-experiences-category-bar]')).toBeVisible();
     await expect(page.locator('[data-experiences-quick-jump]')).toHaveCount(0);
     await expect(page.locator('[data-experiences-category="recreational"]')).toHaveAttribute('aria-pressed', 'true');
+    // Captain's Logbook (#world-routes) leads immediately below the discovery bar on Recreational Flights.
+    const logbookBeforePackages = await page.evaluate(() => {
+      const logbook = document.querySelector('#world-routes');
+      const packagesGrid = document.querySelector('[data-experiences-packages-grid]');
+      return Boolean(
+        logbook && packagesGrid && (logbook.compareDocumentPosition(packagesGrid) & Node.DOCUMENT_POSITION_FOLLOWING)
+      );
+    });
+    expect(logbookBeforePackages).toBe(true);
     await expect(page.locator('[data-world-route]')).toHaveCount(6);
     await expect(page.locator('[data-world-routes-toggle]')).toHaveAttribute('aria-expanded', 'false');
     await page.locator('[data-world-routes-toggle]').click();
