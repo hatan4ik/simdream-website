@@ -1,6 +1,6 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 
-export interface MediaReleaseClause {
+interface MediaReleaseClause {
   number: string;
   title: string;
   body: string;

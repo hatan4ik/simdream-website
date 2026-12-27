@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WINGMAN_REFERRAL_MIN_DURATION_MINUTES } from '@/lib/loyalty/loyalty-rules';

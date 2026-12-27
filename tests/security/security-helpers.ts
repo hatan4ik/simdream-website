@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
+import type { VerifiedMemberIdentity } from '@/lib/utils';
 import { bearer, internalDetailsIn } from '../support/http';
 
 export const BOOKING_DATE = '2026-11-01';

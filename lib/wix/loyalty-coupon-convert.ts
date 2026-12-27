@@ -13,7 +13,14 @@ import { fetchWixRest } from './http';
 import { fetchManagedWixApi, fetchManagedWixJson, formatBearerHeader, getManagedWixAppAuthEpoch, WixUpstreamError } from './managed-app-auth';
 import { paginateWixCursor } from './pagination';
 import { upsertPromoLedgerEntry } from './promo-traceability-ledger';
-import { cursorMetaSchema, moneyLike, numericLike, parseMoneyNumber } from './schemas';
+import { parseMoneyNumber } from './schemas';
+import {
+  listCouponsResponseSchema,
+  listRewardsResponseSchema,
+  loyaltyCouponSchema,
+  redeemCouponResponseSchema,
+  type RewardItem,
+} from './loyalty-coupon-schemas';
 
 const WIX_LOYALTY_REWARDS_URL = 'https://www.wixapis.com/loyalty-rewards/v1/rewards';
 const WIX_LOYALTY_REDEEM_MY_COUPON_URL = 'https://www.wixapis.com/loyalty-coupons/v1/coupons/redeem-my-coupon';
@@ -55,30 +62,6 @@ export class WixLoyaltyTierMismatchError extends WixLoyaltyConversionError {
   readonly code = 'tier-mismatch' as const;
   constructor(message = 'Requested voucher amount does not match your current Crew Club rank tier.') { super(message, 409); }
 }
-
-const rewardItemSchema = z.object({
-  id: z.string().optional(), _id: z.string().optional(), active: z.boolean().optional(), type: z.string().optional(),
-  couponReward: z.object({
-    scope: z.object({ namespace: z.string().optional() }).loose().optional(),
-    minimumSubtotal: moneyLike.optional(),
-    fixedAmount: z.object({ amount: numericLike.optional(), configsByTier: z.array(z.object({ tierId: z.string().optional(), amount: numericLike.optional(), costInPoints: numericLike.optional() }).loose()).optional() }).loose().optional(),
-    pointsCost: numericLike.optional(),
-  }).loose().optional(),
-}).loose();
-type RewardItem = z.infer<typeof rewardItemSchema>;
-const listRewardsResponseSchema = z.object({ rewards: z.array(rewardItemSchema).default([]) }).loose();
-
-const loyaltyCouponSchema = z.object({
-  id: z.string().optional(), _id: z.string().optional(), status: z.string().optional(),
-  rewardId: z.string().optional(), rewardName: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
-  refundable: z.boolean().optional(),
-  couponReference: z.object({
-    code: z.string().optional(), name: z.string().optional(), deleted: z.boolean().optional(),
-    specification: z.object({ name: z.string().optional(), moneyOffAmount: numericLike.optional(), minimumSubtotal: moneyLike.optional(), scope: z.object({ namespace: z.string().optional() }).loose().optional() }).loose().optional(),
-  }).loose().optional(),
-}).loose();
-const redeemCouponResponseSchema = z.object({ coupon: loyaltyCouponSchema.optional() }).loose();
-const listCouponsResponseSchema = z.object({ loyaltyCoupons: z.array(loyaltyCouponSchema).optional(), coupons: z.array(loyaltyCouponSchema).optional(), pagingMetadata: cursorMetaSchema.optional(), metadata: cursorMetaSchema.optional() }).loose();
 
 const rewardsListCache = createTtlCache<string, RewardItem[]>({ maxEntries: 1, ttlMs: REWARD_CACHE_TTL_MS, epoch: getManagedWixAppAuthEpoch });
 const conversionIdempotencyCache = createTtlCache<string, { status: 'pending' | 'done' }>({ maxEntries: MAX_IDEMPOTENCY_ENTRIES, ttlMs: IDEMPOTENCY_TTL_MS });

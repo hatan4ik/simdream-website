@@ -1,11 +1,8 @@
 import 'server-only';
 
-import { NextResponse } from 'next/server';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { hasUsableValue, isProduction } from '@/lib/config/server-env';
-import { readJsonBody } from '@/lib/http/read-json-body';
-import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { sha256Hex } from '@/lib/security/web-crypto';
 import { defaultSenderEmail, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 import { getManagedWixAppCredentials } from '@/lib/wix/managed-app-auth';
@@ -25,11 +22,8 @@ import type { RefundSubmission } from './schema';
 import { customerReceiptHtml, customerReceiptSubject, staffNoticeHtml } from './staff-notice';
 import { lookupWixOrderForRefund } from './wix-order-lookup';
 
-export { rejectCrossOrigin };
-
 const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const REF_LENGTH = 6;
-const REFUND_MAX_BODY_BYTES = 16 * 1024;
 const MAX_RECENT_IDS = 500;
 const DEDUPE_TTL_MS = 30 * 60 * 1_000;
 
@@ -103,11 +97,6 @@ export interface RefundReceipt {
 export function refundDeskContact() {
   const { email, phoneInternational, whatsappHref } = FACILITY_INFO.contact;
   return { email, phone: phoneInternational, whatsapp: whatsappHref };
-}
-
-export async function readRefundJson(request: Request): Promise<{ body: unknown } | { error: NextResponse }> {
-  const read = await readJsonBody(request, { maxBytes: REFUND_MAX_BODY_BYTES, requireJsonContentType: true });
-  return read.ok ? { body: read.body } : { error: read.response };
 }
 
 export const isRefundMailConfigured = (): boolean => isSendgridConfiguredNow();

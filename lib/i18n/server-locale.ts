@@ -1,7 +1,7 @@
 import 'server-only';
 
 import path from 'node:path';
-import { createStaticJsonAssetCache } from '@/lib/data/static-json-loader';
+import { createStaticJsonAssetCache, loadWithLocaleFallback } from '@/lib/data/static-json-loader';
 import type { Language } from './languages';
 import type { LocaleBundle } from './locale-bundle';
 
@@ -13,7 +13,7 @@ export function resetServerLocaleCacheForTests(): void {
   serverLocaleCache.clear();
 }
 
-function loadServerLocaleAsset(language: Language): Promise<LocaleBundle | null> {
+function loadServerLocaleAsset(language: string): Promise<LocaleBundle | null> {
   return serverLocaleCache.load({
     key: language,
     diskPath: path.join(PUBLIC_I18N_DIR, `${language}.json`),
@@ -27,19 +27,10 @@ function loadServerLocaleAsset(language: Language): Promise<LocaleBundle | null>
  * in `workerd`). Keeps `lib/i18n/translations.ts` and `lib/i18n/de.ts` out of both the browser
  * bundle and `.wix-worker/worker.js` while preserving genuine 7-locale SSR first paint.
  */
-export async function getServerLocaleBundle(language: Language): Promise<LocaleBundle> {
-  const direct = await loadServerLocaleAsset(language);
-  if (direct !== null) return direct;
-
-  if (language !== 'en') {
-    const enFallback = await loadServerLocaleAsset('en');
-    if (enFallback !== null) return enFallback;
-  }
-
-  if (language !== 'he') {
-    const heFallback = await loadServerLocaleAsset('he');
-    if (heFallback !== null) return heFallback;
-  }
-
-  throw new Error(`[server-locale] Failed to load static JSON for locale "${language}".`);
+export function getServerLocaleBundle(language: Language): Promise<LocaleBundle> {
+  return loadWithLocaleFallback(
+    language,
+    loadServerLocaleAsset,
+    `[server-locale] Failed to load static JSON for locale "${language}".`
+  );
 }

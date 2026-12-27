@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
+import { readJsonBody } from '@/lib/http/read-json-body';
+import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { scopeRule, throttleRequest } from '@/lib/security/throttle';
 import { isCalendarDate } from '@/lib/utils';
 import { validationError } from '@/lib/validation';
@@ -12,13 +15,9 @@ import {
 import {
   lookupWixOrderForRefund,
   parseWixOrderNumber,
-  readRefundJson,
-  rejectCrossOrigin,
 } from '@/lib/refund/server';
 
 export const runtime = 'nodejs';
-
-const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 const refundLookupSchema = z.object({
   orderReference: z
@@ -45,12 +44,12 @@ export async function POST(request: Request) {
   const crossOrigin = rejectCrossOrigin(request);
   if (crossOrigin) return crossOrigin;
 
-  const read = await readRefundJson(request);
-  if ('error' in read) return read.error;
+  const read = await readJsonBody(request, { maxBytes: 16 * 1024, requireJsonContentType: true });
+  if (!read.ok) return read.response;
 
   const parsed = refundLookupSchema.safeParse(read.body);
   if (!parsed.success) {
-    return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });
+    return NextResponse.json(validationError(parsed.error), { status: 400, headers: PRIVATE_NO_STORE });
   }
 
   const orderSubject = parseWixOrderNumber(parsed.data.orderReference) ?? parsed.data.orderReference.toLowerCase();
@@ -64,5 +63,5 @@ export async function POST(request: Request) {
   if (limited) return limited;
 
   const result = await lookupWixOrderForRefund(parsed.data.orderReference, parsed.data.orderDate, parsed.data.email);
-  return NextResponse.json(result, { status: 200, headers: NO_STORE });
+  return NextResponse.json(result, { status: 200, headers: PRIVATE_NO_STORE });
 }

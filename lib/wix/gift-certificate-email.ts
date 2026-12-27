@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { isSecondaryWixLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { encodeQrPngBase64 } from '@/lib/qr';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
@@ -31,16 +31,18 @@ interface GiftCertificateEmailResult {
 }
 
 const SITE_BASE_URL = 'https://www.simdream.co.il';
-const VALID_SECONDARY_LANGS = new Set(['en', 'ru', 'fr', 'ar', 'es', 'de']);
 const BOARDING_PASS_QR_CID = 'simdream-gift-qr';
+
+function normalizeGiftLang(language?: string) {
+  const lang = language?.trim().toLowerCase();
+  return isSecondaryWixLanguage(lang) ? lang : 'he';
+}
 
 export function buildGiftCertificateQrUrl(options: {
   code: string;
   language?: string;
 }): string {
-  const lang = options.language?.trim().toLowerCase();
-  const prefix = lang && VALID_SECONDARY_LANGS.has(lang) ? `/${lang}` : '';
-  return `${SITE_BASE_URL}${prefix}/r/${encodeURIComponent(options.code.trim())}`;
+  return `${SITE_BASE_URL}${localizeInternalHref(`/r/${encodeURIComponent(options.code.trim())}`, normalizeGiftLang(options.language))}`;
 }
 
 export function buildGiftCertificateRedeemUrl(options: {
@@ -48,8 +50,6 @@ export function buildGiftCertificateRedeemUrl(options: {
   code: string;
   language?: string;
 }): string {
-  const lang = options.language?.trim().toLowerCase();
-  const prefix = lang && VALID_SECONDARY_LANGS.has(lang) ? `/${lang}` : '';
   const packageSlug =
     SIMULATOR_PACKAGES.find((p) => p.id === options.packageId || p.slug === options.packageId)?.slug ??
     options.packageId;
@@ -57,7 +57,7 @@ export function buildGiftCertificateRedeemUrl(options: {
     package: packageSlug,
     code: options.code,
   });
-  return `${SITE_BASE_URL}${prefix}/book?${params.toString()}`;
+  return `${SITE_BASE_URL}${localizeInternalHref(`/book?${params.toString()}`, normalizeGiftLang(options.language))}`;
 }
 
 function formatExpiryDate(expiresAtIso: string): string {

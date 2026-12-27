@@ -131,3 +131,11 @@ export function israelTimeZoneLabel(input: string | Date = new Date()): 'IST' | 
   if (!Number.isFinite(instantMs)) return 'IST';
   return israelOffsetMs(instantMs) >= 3 * 3_600_000 ? 'IDT' : 'IST';
 }
+
+/** Departure window of the 45-minute Discounted Promotion, in minutes from midnight; both ends are sold. */
+const PROMO_45_FIRST_DEPARTURE_MINUTES = 10 * 60;
+const PROMO_45_LAST_DEPARTURE_MINUTES = 18 * 60;
+
+export function isWithin45MinutePromoWindow(startMinutes: number): boolean {
+  return startMinutes >= PROMO_45_FIRST_DEPARTURE_MINUTES && startMinutes <= PROMO_45_LAST_DEPARTURE_MINUTES;
+}

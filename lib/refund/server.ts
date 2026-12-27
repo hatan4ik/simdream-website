@@ -4,10 +4,8 @@ import 'server-only';
 export { refundSubmissionSchema, type RefundSubmission } from './schema';
 export {
   isRefundMailConfigured,
-  readRefundJson,
   refundDeskContact,
   refundInbox,
-  rejectCrossOrigin,
   RefundInProgressError,
   RefundUnavailableError,
   resetRefundRequestsForTests,

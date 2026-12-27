@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import { hmacSha256Hex, sha256Hex } from '@/lib/security/web-crypto';
 import {
   WELCOME_JUMPSEAT_MIN_ORDER_ILS, WINGMAN_ANNUAL_CAP, WINGMAN_FRIEND_PROMO_ILS,
