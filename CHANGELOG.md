@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.117.2](https://github.com/hatan4ik/simdream-website/compare/v1.117.1...v1.117.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **wix,tests:** honor blog limit fallback, tighten retryable errors, and add helper tests ([#926](https://github.com/hatan4ik/simdream-website/issues/926)) ([c052fc0](https://github.com/hatan4ik/simdream-website/commit/c052fc013d855babb73a24ff01240c190fdd5f28))
+
 ## [1.117.1](https://github.com/hatan4ik/simdream-website/compare/v1.117.0...v1.117.1) (2026-12-27)
 
 
