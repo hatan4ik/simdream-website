@@ -6,7 +6,7 @@ const MAX_SIGNATURE_DATA_URL_LENGTH = 160_000;
 const PNG_DATA_URL_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/;
 const ID_NUMBER_RE = /^[A-Za-z0-9\-/\s]{5,24}$/;
 
-export const signatureInputSchema = z
+const signatureInputSchema = z
   .discriminatedUnion('mode', [
     z.object({
       mode: z.literal('draw'),

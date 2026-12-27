@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
+import type { VerifiedMemberIdentity } from '@/lib/utils';
 import { loadApp, type TestApp } from '../support/app';
 import { apiRequest, bearer, readJson } from '../support/http';
 import { errorBody, expectContract } from './contracts';

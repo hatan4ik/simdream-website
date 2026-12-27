@@ -2,8 +2,8 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 import { hasUsableValue } from '@/lib/config/server-env';
+import { NO_STORE } from '@/lib/http/read-json-body';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
 const WIX_HOST_SUFFIX = '.wix-site-host.com';
 const WIX_PREVIEW_PREFIX = /^[a-z0-9]{4,16}$/;
 

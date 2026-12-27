@@ -13,7 +13,7 @@ export type MoneyLikeValue = z.infer<typeof moneyLike>;
 export const cursorMetaSchema = z
   .object({
     hasNext: z.boolean().optional(),
-    cursors: z.object({ next: z.string().optional() }).loose().optional(),
+    cursors: z.object({ next: z.string().nullish() }).loose().optional(),
   })
   .loose();
 

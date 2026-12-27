@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { base64url } from 'jose';
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import { bytesToHex, importHmacKey, signHmacSha256 } from '@/lib/security/web-crypto';
 import { phoneDigitVariants } from './loyalty-referral-wix';
 

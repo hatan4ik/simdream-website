@@ -1,4 +1,4 @@
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import type { WixBirthdayPricingClaimField } from '@/lib/wix/cart-v2-client';
 import { normalizeWixEmail } from '@/lib/wix/checkout-prefill';
 

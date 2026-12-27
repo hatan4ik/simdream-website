@@ -6,6 +6,7 @@ import {
   type GiftCertificatePackageId,
 } from '@/lib/catalog/gift-voucher-packages';
 import { isSendgridConfiguredNow } from '@/lib/sendgrid-transport';
+import { isBasicEmailAddress, normalizeMemberEmail } from '@/lib/utils';
 import { giftCertificatePackageIdForWixProduct, wixServiceIdFor } from './catalog';
 import {
   encodeGiftCertificateOrderNote,
@@ -38,7 +39,6 @@ export {
 const GIFT_CERT_LEDGER_QUERY_LIMIT = 100;
 const MAX_GIFT_CERT_QUANTITY_PER_LINE = 100;
 const EMAIL_CLAIM_RETRY_COOLDOWN_MS = 60_000;
-const VALID_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function shouldRetryExistingBoardingPassEmail(existingNotes: string, nowMs: number): boolean {
   if (parseLedgerNoteTag(existingNotes, 'emailSent') === '1') return false;
@@ -50,9 +50,9 @@ function shouldRetryExistingBoardingPassEmail(existingNotes: string, nowMs: numb
 }
 
 function parseSafeEmail(raw?: string): string | undefined {
-  const normalized = raw?.trim().toLowerCase();
-  if (!normalized || normalized.length > 254 || !VALID_EMAIL_RE.test(normalized)) return undefined;
-  return normalized;
+  if (!raw) return undefined;
+  const normalized = normalizeMemberEmail(raw);
+  return isBasicEmailAddress(normalized) ? normalized : undefined;
 }
 
 interface IssuedGiftCertificateSummary {

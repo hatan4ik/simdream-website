@@ -21,6 +21,7 @@ export const isoDate = z
 const money = z.number().finite().nonnegative().max(100_000).multipleOf(0.01, 'Use at most two decimal places.');
 const safeText = (max: number) => z.string().trim().min(1).max(max);
 const phone = z.string().trim().min(6).max(32);
+const email = z.string().trim().max(254).pipe(z.email());
 const giftCardDesignIds = GIFT_CARD_DESIGNS.map((design) => design.id) as unknown as [
   GiftCardDesignId,
   ...GiftCardDesignId[],
@@ -59,7 +60,7 @@ export const voucherCheckoutSchema = z.object({
     z.union([z.literal(''), z.email().max(254)]).optional()
   ),
   senderName: safeText(120),
-  senderEmail: z.string().trim().email().max(254),
+  senderEmail: email,
   senderPhone: phone,
   senderBirthDate: isoDate.optional(),
   personalMessage: z.string().trim().max(1_500).default(''),
@@ -85,8 +86,8 @@ export const voucherCheckoutSchema = z.object({
 export const workshopInquirySchema = z.object({
   companyName: safeText(160),
   contactName: safeText(120),
-  email: z.string().trim().email().max(254),
-  phone: z.string().trim().min(6).max(32),
+  email,
+  phone,
   teamSize: z.number().int().min(1).max(500),
   targetDate: isoDate.optional(),
   primaryGoal: z.enum(['leadership', 'team_communication', 'high_stress_decision_making', 'vip_incentive']),
@@ -96,33 +97,32 @@ export const workshopInquirySchema = z.object({
 /** Public Dispatch inquiry. Keep this independent from B2B workshop lead fields. */
 export const contactInquirySchema = z.object({
   name: safeText(120),
-  email: z.string().trim().email().max(254),
+  email,
   phone: z.string().trim().max(32).optional().default(''),
   subject: safeText(160),
   message: safeText(2_000),
 });
 
-/** Public course-detail request. This intentionally has no price, payment or cohort-capacity field. */
-export const groundSchoolInquirySchema = z.object({
+const groundSchoolBaseFields = {
   courseId: z.enum(['ppl', 'ifr', 'cpl', 'ppl-oral']).default('ppl'),
   fullName: safeText(120),
-  email: z.string().trim().email().max(254),
-  phone: z.string().trim().min(6).max(32),
+  email,
+  phone,
   pathway: z.enum(['faa', 'easa', 'exploring']),
   modality: z.enum(['online', 'in_person', 'hybrid']),
+};
+
+/** Public course-detail request. This intentionally has no price, payment or cohort-capacity field. */
+export const groundSchoolInquirySchema = z.object({
+  ...groundSchoolBaseFields,
   focusTopics: z.string().trim().max(2_000).optional(),
   consent: z.literal(true),
 });
 
 /** Ground School registration & tuition checkout request (authoritative ILS price lives in Wix Stores). */
 export const groundSchoolCheckoutSchema = z.object({
-  courseId: z.enum(['ppl', 'ifr', 'cpl', 'ppl-oral']).default('ppl'),
-  fullName: safeText(120),
-  email: z.string().trim().email().max(254),
-  phone: phone,
+  ...groundSchoolBaseFields,
   birthDate: isoDate.optional(),
-  pathway: z.enum(['faa', 'easa', 'exploring']),
-  modality: z.enum(['online', 'in_person', 'hybrid']),
   consent: voucherConsentSchema,
 });
 

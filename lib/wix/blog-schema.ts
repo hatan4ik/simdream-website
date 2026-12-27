@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cursorMetaSchema } from './schemas';
 
 /** The shape of a Wix Blog v3 post as `lib/wix/blog.ts` reads it. */
 export const wixBlogPostSchema = z
@@ -62,12 +63,6 @@ export const queryBlogPostsResponseSchema = z
   .object({
     posts: z.array(wixBlogPostSchema).default([]),
     totalCount: z.number().optional(),
-    pagingMetadata: z
-      .object({
-        cursors: z.object({ next: z.string().nullable().optional() }).loose().optional(),
-        hasNext: z.boolean().optional(),
-      })
-      .loose()
-      .optional(),
+    pagingMetadata: cursorMetaSchema.optional(),
   })
   .loose();

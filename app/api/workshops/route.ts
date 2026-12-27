@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
-import { handlePublicInquiry } from '@/lib/http/api-route';
+import { handlePublicInquiry, NO_STORE } from '@/lib/http/api-route';
 import { sendWorkshopInquiryEmail } from '@/lib/sendgrid';
 import { workshopInquirySchema } from '@/lib/validation';
-
-const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
  * Public corporate lead form delivered directly to Dispatch via SendGrid.

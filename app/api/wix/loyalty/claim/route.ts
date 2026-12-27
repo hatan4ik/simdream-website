@@ -7,7 +7,7 @@ import {
   issueWixLoyaltyPricingClaimToken,
 } from '@/lib/wix/birthday-pricing-server';
 import { z } from 'zod';
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { PRIVATE_NO_STORE, withPrivateJsonPost } from '@/lib/http/api-route';
 import {

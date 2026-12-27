@@ -11,7 +11,7 @@ import {
   savePendingFlightCalendar,
 } from '@/lib/booking/calendar-ics';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { whenConsented } from '@/lib/consent/gate';
+import { whenConsented } from '@/lib/consent/store';
 import { createConsentStore } from '@/lib/consent/store';
 import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
 import { israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';

@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
+import { NO_STORE } from '@/lib/http/api-route';
 import { clientAddressDiagnosticIsOpen, describeClientAddressHeaders } from '@/lib/security/client-address-diagnostic';
 
 // The answer follows a runtime environment value and the request's own headers; it is never prerendered.
 export const dynamic = 'force-dynamic';
-
-const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
  * Closed (404, empty body) unless `CLIENT_ADDRESS_DIAGNOSTIC_UNTIL` names a UTC instant at most 48
