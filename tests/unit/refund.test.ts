@@ -40,8 +40,8 @@ import {
 } from '@/lib/wix/catalog';
 import * as managedAppAuth from '@/lib/wix/managed-app-auth';
 import {
-  ALL_LANGUAGES, ARABIC_RE, EASTERN_ARABIC_DIGITS_RE, HEBREW_RE,
-  UNHYPHENATED_HEBREW_PREFIX_RE, WIX_WORD_RE, stringLeaves,
+  ALL_LANGUAGES, EASTERN_ARABIC_DIGITS_RE,
+  findCopyHygieneViolations, stringLeaves,
 } from './_support/i18n-helpers';
 import { atIsrael as at, lookupWithOrder, makeRefundSubmission as makeSubmission, MANAGED_WIX_TEST_CREDS, matchedWixOrder } from './_support/refund-fixtures';
 import { REPO_ROOT, sourceFiles } from './_support/source';
@@ -598,12 +598,7 @@ describe('Wix order lookup adapter, SSR ReviewStep & 7-locale copy hygiene', () 
       expect(current.map(([k]) => k).sort()).toEqual(heKeys);
       for (const [key, text] of current) {
         expect(text.trim(), `${lang}.${key}`).not.toBe('');
-        expect(WIX_WORD_RE.test(text), `${lang}.${key}`).toBe(false);
-        expect(EASTERN_ARABIC_DIGITS_RE.test(text), `${lang}.${key}`).toBe(false);
-        expect(text.includes('\u00AD'), `${lang}.${key}`).toBe(false);
-        if (lang !== 'he') expect(HEBREW_RE.test(text), `${lang}.${key}`).toBe(false);
-        if (lang !== 'ar') expect(ARABIC_RE.test(text), `${lang}.${key}`).toBe(false);
-        if (lang === 'he') expect([...text.matchAll(UNHYPHENATED_HEBREW_PREFIX_RE)].map((m) => m[0]), `he.${key}`).toEqual([]);
+        expect(findCopyHygieneViolations(lang, text, { softHyphen: true, hebrewPrefix: true }), `${lang}.${key}`).toEqual([]);
         expect((text.match(PLACEHOLDER) ?? []).sort(), `${lang}.${key}`).toEqual((heMap.get(key)?.match(PLACEHOLDER) ?? []).sort());
       }
     }

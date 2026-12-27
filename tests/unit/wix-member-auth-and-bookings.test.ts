@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubEnv } from './_support/env';
 import { stubFetchSequence } from './_support/fetch-stub';
 import { dynamic as myBookingsDynamic, GET as myBookingsGet } from '@/app/api/my-bookings/route';
 import {
@@ -450,7 +451,7 @@ describe('Wix member appointment projection & /api/my-bookings throttling', () =
 
     // (a) warmBookingsReaderAuth() throws (managed-app OAuth 500) while Calendar V3 succeeds
     resetManagedWixAppAuthForTests();
-    for (const [k, v] of Object.entries(MANAGED_WIX_TEST_ENV)) vi.stubEnv(k, v);
+    stubEnv(MANAGED_WIX_TEST_ENV);
     let calSeq = 0;
     createWixMockRouter({
       oauthToken: jsonResponse({ error: 'oauth down' }, 500),
@@ -838,27 +839,20 @@ describe('lib/wix/member-client-config, member-client & member-rest browser help
   it('DashboardView background focus/visibility refresh failure preserves existing bookings and enforces lastAttemptAtRef backoff', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
-    const { getReactHookHarness, wrapReactWithHookHarness } = await import('./_support/react-hook-harness');
-    const hookHarness = getReactHookHarness();
-    hookHarness.reset();
-    hookHarness.active = true;
+    const { createFakeEventTarget, withMockedReact } = await import('./_support/react-hook-harness');
 
-    const winListeners = new Map<string, Set<() => void>>();
-    const docListeners = new Map<string, Set<() => void>>();
-    const addTo = (m: Map<string, Set<() => void>>, k: string, fn: () => void) => {
-      (m.get(k) ?? m.set(k, new Set()).get(k)!).add(fn);
-    };
-    const delFrom = (m: Map<string, Set<() => void>>, k: string, fn: () => void) => { m.get(k)?.delete(fn); };
+    const winEvents = createFakeEventTarget<void>();
+    const docEvents = createFakeEventTarget<void>();
     vi.stubGlobal('window', {
       location: { origin: 'https://simdream.co.il', pathname: '/dashboard', href: 'https://simdream.co.il/dashboard' },
-      addEventListener: (k: string, fn: () => void) => addTo(winListeners, k, fn),
-      removeEventListener: (k: string, fn: () => void) => delFrom(winListeners, k, fn),
+      addEventListener: winEvents.addEventListener,
+      removeEventListener: winEvents.removeEventListener,
     });
     vi.stubGlobal('document', {
       visibilityState: 'visible',
       documentElement: { dir: 'ltr', lang: 'en', removeAttribute: () => undefined },
-      addEventListener: (k: string, fn: () => void) => addTo(docListeners, k, fn),
-      removeEventListener: (k: string, fn: () => void) => delFrom(docListeners, k, fn),
+      addEventListener: docEvents.addEventListener,
+      removeEventListener: docEvents.removeEventListener,
     });
 
     const sampleBooking = {
@@ -870,31 +864,7 @@ describe('lib/wix/member-client-config, member-client & member-rest browser help
       jsonResponse({ error: 'Booking data is temporarily unavailable.' }, 503),
     ]).spy;
 
-    const origBeginRender = hookHarness.beginRender;
-    try {
-      vi.resetModules();
-      vi.doMock('react', async () => {
-        const base = wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react'));
-        const cbCache = new Map<number, { fn: unknown; deps?: readonly unknown[] }>();
-        let cbIdx = 0;
-        const origUseCallback = base.useCallback;
-        const wrapped = {
-          ...base,
-          useCallback: <T extends (...args: never[]) => unknown>(fn: T, deps: React.DependencyList) => {
-            if (!hookHarness.active) return origUseCallback(fn, deps);
-            const idx = cbIdx++;
-            const prev = cbCache.get(idx);
-            if (prev && prev.deps && prev.deps.length === deps.length && deps.every((d, i) => Object.is(d, prev.deps![i]))) {
-              return prev.fn as T;
-            }
-            cbCache.set(idx, { fn, deps: [...deps] });
-            return fn;
-          },
-        };
-        const origBegin = origBeginRender;
-        hookHarness.beginRender = () => { cbIdx = 0; origBegin(); };
-        return { ...wrapped, default: wrapped };
-      });
+    await withMockedReact(async ({ harness: hookHarness }) => {
       vi.doMock('@/lib/auth/auth-context', () => ({
         useAuth: () => ({ user: { id: 'm-1', email: 'pilot@example.com', fullName: 'Capt. Ada', emailVerified: true, provider: 'wix' }, isLoading: false }),
       }));
@@ -937,7 +907,7 @@ describe('lib/wix/member-client-config, member-client & member-rest browser help
 
       // Advance past min interval: focus triggers background refresh which fails 503
       vi.advanceTimersByTime(DASHBOARD_AUTO_REFRESH_MIN_INTERVAL_MS);
-      for (const fn of winListeners.get('focus') ?? []) fn();
+      winEvents.dispatch('focus', undefined);
       await flushMicrotasks();
       expect(fetchMock).toHaveBeenCalledTimes(2);
       const afterFail = renderDash();
@@ -946,24 +916,22 @@ describe('lib/wix/member-client-config, member-client & member-rest browser help
 
       // Immediate focus & visibilitychange must respect lastAttemptAtRef backoff (no 3rd fetch)
       vi.advanceTimersByTime(500);
-      for (const fn of winListeners.get('focus') ?? []) fn();
-      for (const fn of docListeners.get('visibilitychange') ?? []) fn();
+      winEvents.dispatch('focus', undefined);
+      docEvents.dispatch('visibilitychange', undefined);
       await flushMicrotasks();
       expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(shouldAutoRefreshBookings(10_000, 10_500, false, 10_000)).toBe(false);
       expect(shouldAutoRefreshBookings(10_000, 20_500, false, 20_000)).toBe(false);
       expect(shouldAutoRefreshBookings(10_000, 30_000, false, 20_000)).toBe(true);
-    } finally {
-      hookHarness.beginRender = origBeginRender;
-      hookHarness.reset();
-      vi.doUnmock('react');
-      vi.doUnmock('@/lib/auth/auth-context');
-      vi.doUnmock('@/lib/wix/member-client-config');
-      vi.doUnmock('@/components/crew-club/MemberCrewClubPanel');
-      vi.doUnmock('@/components/wix/WixMemberSubscriptionPanel');
-      vi.doUnmock('@/components/layout/navbar/use-localized-internal-href');
-      vi.doUnmock('@/lib/i18n/use-namespace-copy');
-      vi.resetModules();
-    }
+    }, {
+      unmock: [
+        '@/lib/auth/auth-context',
+        '@/lib/wix/member-client-config',
+        '@/components/crew-club/MemberCrewClubPanel',
+        '@/components/wix/WixMemberSubscriptionPanel',
+        '@/components/layout/navbar/use-localized-internal-href',
+        '@/lib/i18n/use-namespace-copy',
+      ],
+    });
   });
 });

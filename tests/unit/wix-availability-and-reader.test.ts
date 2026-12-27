@@ -13,6 +13,7 @@ import {
   type WixNormalizedAvailability,
 } from '@/lib/wix/capacity-preserving-availability';
 import * as wixClient from '@/lib/wix/client';
+import { clearEnv } from './_support/env';
 import { WIX_CAPACITY_TEST_DATE as DATE, wixTimeSlot as slot } from './_support/scheduler';
 import {
   createWixMockRouter,
@@ -359,7 +360,7 @@ describe('Wix Bookings Reader capacity projection', () => {
     expect(wix.callsFor('/extended-bookings/query').slice(1).map((c) => c.headers.authorization)).toEqual(['oauth-token-2', 'oauth-token-2']);
 
     resetWixBookingsReaderAuthForTests();
-    for (const k of ['WIX_BOOKINGS_READ_API_KEY', 'WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']) vi.stubEnv(k, '');
+    clearEnv(['WIX_BOOKINGS_READ_API_KEY', 'WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']);
     vi.stubEnv('WIX_SITE_ID', SITE_ID);
     const noopFetch = stubNoopFetch();
     await expect(listConfirmedWixBookingIntervals('2026-12-27')).rejects.toThrow('WIX_BOOKINGS_READ_API_KEY');

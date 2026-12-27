@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
+import { withMockedReact } from './_support/react-hook-harness';
 import BookLayout from '@/app/(public)/book/layout';
 import { AddonCard } from '@/components/booking/AddonCard';
 import { DateSlotStep } from '@/components/booking/DateSlotStep';
@@ -82,6 +83,11 @@ function captureCheckout(overrides: Partial<CheckoutArgs> = {}) {
 const renderInEn = (node: React.ReactNode) =>
   renderToStaticMarkup(React.createElement(LanguageProvider, { initialLanguage: 'en', children: node }));
 
+const NON_STACKING_CASES = [
+  [{ birthdayDiscountApplied: true, loyaltyDiscountApplied: false }, translations.en.booking.wixBirthdayCouponNotCombinable],
+  [{ birthdayDiscountApplied: false, loyaltyDiscountApplied: true }, CREW_CLUB_MEMBER_COPY.en.booking.blockedByOtherOffer],
+] as const;
+
 const makeFakeWindow = () => ({
   location: { origin: 'https://simdream.test', href: 'https://simdream.test/subscriptions', assign: vi.fn() },
   sessionStorage: { getItem: vi.fn(() => '{}'), removeItem: vi.fn() },
@@ -160,10 +166,7 @@ describe('useBookingCheckout draft & auth session recovery', () => {
     expect(ensureFresh).not.toHaveBeenCalled();
 
     // 4. Non-stacking: Birthday or Loyalty active blocks a preserved coupon before creating a cart
-    for (const [offerFlags, expectedMsg] of [
-      [{ birthdayDiscountApplied: true, loyaltyDiscountApplied: false }, translations.en.booking.wixBirthdayCouponNotCombinable],
-      [{ birthdayDiscountApplied: false, loyaltyDiscountApplied: true }, CREW_CLUB_MEMBER_COPY.en.booking.blockedByOtherOffer],
-    ] as const) {
+    for (const [offerFlags, expectedMsg] of NON_STACKING_CASES) {
       const errSpy = vi.fn();
       const reapplySpy = vi.fn();
       const blocked = captureCheckout({
@@ -539,26 +542,17 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
   });
 
   it('exercises real useBookingVoucher (offer guard, SDGC auto-apply, mismatch switch & error) and useNativeModal drag-release safety', async () => {
-    vi.resetModules();
-    const { getReactHookHarness, wrapReactWithHookHarness } = await import('./_support/react-hook-harness');
-    const h = getReactHookHarness();
-    h.reset();
-    h.active = true;
-
     const applyCouponMock = vi.fn();
-    vi.doMock('react', async () => {
-      const actual = await vi.importActual<typeof import('react')>('react');
-      return wrapReactWithHookHarness(actual);
-    });
-    vi.doMock('@/lib/i18n/use-namespace-copy', () => ({
-      useNamespaceCopy: () => CREW_CLUB_MEMBER_COPY.en,
-    }));
-    vi.doMock('@/lib/booking/client', async () => {
-      const actual = await vi.importActual<typeof import('@/lib/booking/client')>('@/lib/booking/client');
-      return { ...actual, applyCouponToDraft: applyCouponMock };
-    });
 
-    try {
+    await withMockedReact(async ({ harness: h }) => {
+      vi.doMock('@/lib/i18n/use-namespace-copy', () => ({
+        useNamespaceCopy: () => CREW_CLUB_MEMBER_COPY.en,
+      }));
+      vi.doMock('@/lib/booking/client', async () => {
+        const actual = await vi.importActual<typeof import('@/lib/booking/client')>('@/lib/booking/client');
+        return { ...actual, applyCouponToDraft: applyCouponMock };
+      });
+
       const { useBookingVoucher: realUseBookingVoucher } = await import('@/components/booking/hooks/use-booking-voucher');
       const { useNativeModal: realUseNativeModal } = await import('@/lib/ui/use-native-modal');
 
@@ -583,6 +577,7 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
         h.flushChangedEffects();
         return res;
       };
+      const resetHarness = () => { h.reset(); h.active = true; };
 
       // 1. Defense-in-depth guard: applyGiftCertificateForCheckout returns null when Birthday/Loyalty offer is active
       const blocked = renderVoucher({ birthdayDiscountApplied: true });
@@ -590,8 +585,7 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       expect(applyCouponMock).not.toHaveBeenCalled();
 
       // 2. Auto-apply happy path
-      h.reset();
-      h.active = true;
+      resetHarness();
       const appliedDraft = { ...baseDraft, couponId: 'cpn-ok', couponCode: 'SDGC-60-A7K3M9Q2', couponDiscountIls: 690, totalIls: 0 };
       applyCouponMock.mockResolvedValueOnce({ kind: 'applied', draft: appliedDraft, discountIls: 690, percentageOff: 100, totalIls: 0 });
       const okHook = renderVoucher();
@@ -610,8 +604,7 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       await expect(renderVoucher().applyGiftCertificateForCheckout(baseDraft, 'SDGC-60-ERR50300')).rejects.toThrow('Wix coupon service 503');
 
       // 4b. Draft invalidation (e.g. entering Date of Birth after applying 100-off) preserves coupon for re-apply
-      h.reset();
-      h.active = true;
+      resetHarness();
       let storedDraft: typeof baseDraft & { couponId?: string; couponCode?: string; couponDiscountIls?: number } | null = null;
       const syncSetDraft = vi.fn((next) => { storedDraft = next; });
       const cart1 = { inputKey: 'dob-empty', cartId: 'cart-dob-1', totalIls: 850 };
@@ -672,8 +665,7 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       expect(vState.preservedCouponCode).toBeNull();
 
       // 4c. URL-prefilled promo codes (?code= / ?voucher=) seed preservedCouponCode and sync when initialVoucherCode changes
-      h.reset();
-      h.active = true;
+      resetHarness();
       storedDraft = null;
       let urlVoucher = renderVoucher({ initialVoucherCode: 'WINGMAN-AB12CD34', draft: { draft: null, activeDraft: null, setDraft: syncSetDraft, ensureDraft: vi.fn(async () => baseDraft) } });
       expect(urlVoucher.voucherCode).toBe('WINGMAN-AB12CD34');
@@ -686,8 +678,7 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       expect(urlVoucher.preservedCouponCode).toBe('100-OFF');
 
       // 4d. Mounted ?code= transition after an older coupon is already applied invalidates the stale coupon draft, discount, and success banner
-      h.reset();
-      h.active = true;
+      resetHarness();
       storedDraft = null;
       syncSetDraft.mockClear();
       const cartOld = { inputKey: 'k-url', cartId: 'cart-old-1', totalIls: 690 };
@@ -724,8 +715,7 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       expect(mounted.preservedCouponCode).toBe('NEW20');
 
       // 5. useNativeModal: drag from inside dialog panel onto backdrop MUST NOT dismiss; direct backdrop click MUST dismiss
-      h.reset();
-      h.active = true;
+      resetHarness();
       const onClose = vi.fn();
       h.beginRender();
       const modal = realUseNativeModal(onClose);
@@ -742,12 +732,6 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       modal.lightDismissPointerDown({ target: fakeDialog, currentTarget: fakeDialog } as unknown as React.PointerEvent<HTMLDialogElement>);
       modal.lightDismiss({ target: fakeDialog, currentTarget: fakeDialog } as unknown as React.MouseEvent<HTMLDialogElement>);
       expect(onClose).toHaveBeenCalledTimes(1);
-    } finally {
-      h.reset();
-      vi.doUnmock('react');
-      vi.doUnmock('@/lib/i18n/use-namespace-copy');
-      vi.doUnmock('@/lib/booking/client');
-      vi.resetModules();
-    }
+    }, { unmock: ['@/lib/i18n/use-namespace-copy', '@/lib/booking/client'] });
   });
 });

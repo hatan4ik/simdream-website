@@ -1,4 +1,3 @@
-import type React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   formatReviewDate,
@@ -8,33 +7,7 @@ import {
   resolveReviewNoun,
   type ReviewNouns,
 } from '@/lib/reviews/review-language';
-import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
-
-async function withMockedReact<T>(fn: (ctx: {
-  harness: ReturnType<typeof getReactHookHarness>;
-  mountEffects: () => Array<() => void>;
-}) => Promise<T>): Promise<T> {
-  const harness = getReactHookHarness();
-  harness.reset();
-  harness.active = true;
-  vi.resetModules();
-  vi.doMock('react', async () => wrapReactWithHookHarness(await vi.importActual<typeof React>('react')));
-  const mountEffects = () => {
-    const cleanups: Array<() => void> = [];
-    for (const effect of harness.effects) {
-      const cleanup = effect.cb();
-      if (typeof cleanup === 'function') cleanups.push(cleanup);
-    }
-    return cleanups;
-  };
-  try {
-    return await fn({ harness, mountEffects });
-  } finally {
-    harness.reset();
-    vi.doUnmock('react');
-    vi.resetModules();
-  }
-}
+import { createFakeEventTarget, withMockedReact } from './_support/react-hook-harness';
 
 describe('useCopyToClipboard', () => {
   afterEach(() => {
@@ -178,23 +151,17 @@ describe('useNativeModal', () => {
     await withMockedReact(async ({ harness, mountEffects }) => {
       const { useNativeModal } = await import('@/lib/ui/use-native-modal');
 
-      const listeners = new Map<string, Set<() => void>>();
+      const events = createFakeEventTarget<void>();
       const dialog = {
         open: false,
         showModal: vi.fn(() => { dialog.open = true; }),
         close: vi.fn(() => {
           if (!dialog.open) return;
           dialog.open = false;
-          for (const listener of listeners.get('close') ?? []) listener();
+          events.dispatch('close', undefined);
         }),
-        addEventListener: vi.fn((type: string, cb: () => void) => {
-          const set = listeners.get(type) ?? new Set<() => void>();
-          set.add(cb);
-          listeners.set(type, set);
-        }),
-        removeEventListener: vi.fn((type: string, cb: () => void) => {
-          listeners.get(type)?.delete(cb);
-        }),
+        addEventListener: vi.fn(events.addEventListener),
+        removeEventListener: vi.fn(events.removeEventListener),
       };
 
       const onClose = vi.fn();
@@ -208,7 +175,7 @@ describe('useNativeModal', () => {
       expect(dialog.addEventListener).toHaveBeenCalledWith('close', expect.any(Function));
 
       // Native close event fires onClose
-      for (const listener of listeners.get('close') ?? []) listener();
+      events.dispatch('close', undefined);
       expect(onClose).toHaveBeenCalledTimes(1);
 
       // requestClose while open delegates to dialog.close() (which fires 'close')

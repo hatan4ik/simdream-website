@@ -16,6 +16,7 @@ import {
 } from '@/lib/reviews/use-google-reviews';
 import { REPO_ROOT } from './_support/source';
 import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
+import { withMockedReact } from './_support/react-hook-harness';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -199,35 +200,11 @@ describe('Google reviews browser data', () => {
   });
 
   it('sets loadMoreFailed on failed or zero-add pagination so observers do not loop, and clears it on manual retry', async () => {
-    vi.resetModules();
-    const states: unknown[] = [];
-    const refs: Array<{ current: unknown }> = [];
-    let stateIdx = 0;
-    let refIdx = 0;
-    vi.doMock('react', () => ({
-      useState: (init: unknown) => {
-        const idx = stateIdx++;
-        if (idx >= states.length) states.push(typeof init === 'function' ? (init as () => unknown)() : init);
-        return [
-          states[idx],
-          (next: unknown) => {
-            states[idx] = typeof next === 'function' ? (next as (prev: unknown) => unknown)(states[idx]) : next;
-          },
-        ];
-      },
-      useRef: (init: unknown) => {
-        const idx = refIdx++;
-        if (idx >= refs.length) refs.push({ current: init });
-        return refs[idx];
-      },
-      useEffect: () => undefined,
-    }));
-    vi.doMock('@/lib/i18n/language-context', () => ({
-      useLanguage: () => ({ language: 'en', languageResolved: true }),
-    }));
-    const waitDone = () => vi.waitFor(() => expect(render().loadingMore).toBe(false));
-    let render!: () => ReturnType<(typeof import('@/lib/reviews/use-google-reviews'))['useGoogleReviewsFeed']>;
-    try {
+    await withMockedReact(async ({ harness }) => {
+      vi.doMock('@/lib/i18n/language-context', () => ({
+        useLanguage: () => ({ language: 'en', languageResolved: true }),
+      }));
+      const waitDone = () => vi.waitFor(() => expect(render().loadingMore).toBe(false));
       const hookMod = await import('@/lib/reviews/use-google-reviews');
       hookMod.resetGoogleReviewsHookForTests();
       const fetchSpy = stubFetchSequence([
@@ -238,9 +215,8 @@ describe('Google reviews browser data', () => {
       ]).spy;
 
       await hookMod.loadGoogleReviews(false, 'en');
-      render = () => {
-        stateIdx = 0;
-        refIdx = 0;
+      const render = () => {
+        harness.beginRender();
         return hookMod.useGoogleReviewsFeed();
       };
 
@@ -263,11 +239,7 @@ describe('Google reviews browser data', () => {
       expect(render()).toMatchObject({ loadingMore: false, loadMoreFailed: false });
       expect(render().snapshot.reviews.map((r) => r.id)).toEqual(['r1', 'r2']);
       expect(fetchSpy).toHaveBeenCalledTimes(4);
-    } finally {
-      vi.doUnmock('react');
-      vi.doUnmock('@/lib/i18n/language-context');
-      vi.resetModules();
-    }
+    }, { unmock: ['@/lib/i18n/language-context'] });
   });
 
   it('LiveMetarBar renders Western Latin digits (never Arabic-Indic ٠-٩) for Arabic review counts', () => {

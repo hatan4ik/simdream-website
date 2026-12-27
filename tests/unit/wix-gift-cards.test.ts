@@ -54,6 +54,7 @@ import * as managedAuth from '@/lib/wix/managed-app-auth';
 import { WixUpstreamError } from '@/lib/wix/managed-app-auth';
 import { verifyWixVoucherOrCouponCode } from '@/lib/wix/voucher-verify-server';
 import { validConsentBody } from '../support/app';
+import { apiRequest } from '../support/http';
 import {
   createWixMockRouter,
   jsonResponse,
@@ -79,10 +80,10 @@ const BASE_GC = {
 };
 
 function voucherReq(overrides: Record<string, unknown> = {}, headers: Record<string, string> = {}) {
-  return new Request('http://localhost:3000/api/checkout', {
+  return apiRequest('/api/checkout', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...headers },
-    body: JSON.stringify({
+    headers,
+    body: {
       kind: 'voucher',
       ...BASE_GC,
       amountIls: 300,
@@ -90,7 +91,7 @@ function voucherReq(overrides: Record<string, unknown> = {}, headers: Record<str
       personalMessage: 'Clear skies!',
       consent: validConsentBody('he'),
       ...overrides,
-    }),
+    },
   });
 }
 
@@ -281,7 +282,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     await expect(createWixGiftCardCheckout({ ...BASE_GC, packageId: 'pkg-captain-60', amountIls: 690, deliveryMethod: 'direct', recipientEmail: '' })).rejects.toMatchObject({ status: 400, code: 'invalid_recipient_email' });
     await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 300, senderPhone: '12345' })).rejects.toMatchObject({ status: 400, code: 'invalid_phone' });
     await expect(createWixGiftCardCheckout({ ...BASE_GC, amountIls: 690, packageId: 'pkg-not-a-gift-certificate' })).rejects.toBeInstanceOf(CheckoutError);
-    const bookingRefused = await checkoutPost(new Request('http://localhost:3000/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'booking' }) }));
+    const bookingRefused = await checkoutPost(apiRequest('/api/checkout', { body: { kind: 'booking' } }));
     expect(bookingRefused.status).toBe(409);
     expect(bookingRefused.headers.get('cache-control')).toBe('private, no-store');
     expect(wixPostSpy).not.toHaveBeenCalled();

@@ -4,13 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasUsableValue } from '@/lib/config/server-env';
 import { createStaticJsonAssetCache, fetchStaticJsonFallback, resolveTrustedRequestOrigin } from '@/lib/data/static-json-loader';
 import { apiRequest } from '../support/http';
+import { stubEnv } from './_support/env';
 import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT } from './_support/source';
 
 /** `isProduction` is evaluated at import time, so cases that flip NODE_ENV re-import the module. */
 async function loadServerEnv(env: Record<string, string>) {
   vi.resetModules();
-  for (const [name, value] of Object.entries({ NODE_ENV: 'test', ...env })) vi.stubEnv(name, value);
+  stubEnv({ NODE_ENV: 'test', ...env });
   return import('@/lib/config/server-env');
 }
 
