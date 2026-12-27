@@ -29,6 +29,7 @@ import {
   mkLoyaltyClaim,
   signOrderWebhook,
 } from './_support/loyalty-fixtures';
+import { clearEnv, stubEnv } from './_support/env';
 import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { createWixMockRouter, jsonResponse, makeExtendedBooking, stubManagedWixEnv } from './_support/wix-mock-harness';
 
@@ -118,7 +119,7 @@ describe('verifyWixVoucherOrCouponCode (read-only server verifier)', () => {
   });
 
   it('refreshes OAuth on 401, fails closed without creds, uses indexed $hasSome query, and falls back across Gift Card 5xx', async () => {
-    for (const k of ['WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']) vi.stubEnv(k, '');
+    clearEnv(['WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']);
     await expect(verifyWixVoucherOrCouponCode('100-OFF')).rejects.toBeInstanceOf(WixVoucherVerifyUnavailableError);
 
     stubManagedWixEnv();
@@ -187,7 +188,7 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
   });
 
   it('answers 503 when credentials are missing or upstream/unexpected errors occur, and client calls only /api/wix/vouchers/verify', async () => {
-    for (const k of ['WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']) vi.stubEnv(k, '');
+    clearEnv(['WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']);
     const req = () => makeReq({ code: '15-OFF' }, { 'x-forwarded-for': '203.0.113.10' });
 
     const unconfigured = await vouchersVerifyPost(req());
@@ -243,7 +244,7 @@ const EXPECTED_VIOLATION = {
 async function setupSignedEnv() {
   const { privateKey, publicKey } = await generateKeyPair('RS256');
   const spkiPublicKey = await exportSPKI(publicKey);
-  for (const [k, v] of Object.entries(makePricingProviderEnv({ providerPublicKey: spkiPublicKey }))) vi.stubEnv(k, v);
+  stubEnv(makePricingProviderEnv({ providerPublicKey: spkiPublicKey }));
 
   const nowSec = Math.floor(Date.now() / 1_000);
   const signRequest = (request: Record<string, unknown>, opts: { iss?: string; aud?: string; iat?: number; exp?: number } = {}) =>
@@ -368,22 +369,91 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     expect(JSON.stringify(errSpy.mock.calls)).not.toContain('sensitive-secret-detail');
   });
 
-  it('blocks stacking via booking-level additionalFields (birthday, loyalty, promo-45) and fails closed when Bookings Reader is down', async () => {
+  it.each([
+    [
+      'booking-level birthday claim + promo coupon',
+      '99999999-aaaa-4bbb-8ccc-111111111111',
+      { code: 'SAVE15' },
+    ],
+    [
+      'booking-level loyalty claim + flight voucher',
+      'aaaaaaaa-bbbb-4ccc-8ddd-111111111111',
+      { code: '7278R54R4TVT', name: 'SimDream Flight Voucher' },
+    ],
+    [
+      'booking-level loyalty claim + SDGC gift cert',
+      'aaaaaaaa-bbbb-4ccc-8ddd-111111111111',
+      { code: 'SDGC-60-9K4M7X2P' },
+    ],
+    [
+      'booking-level birthday claim + SDGC gift cert',
+      '99999999-aaaa-4bbb-8ccc-111111111111',
+      { code: 'SDGC-60-9K4M7X2P' },
+    ],
+    [
+      'promo-45 booking + promo coupon',
+      'aaaaaaaa-bbbb-4ccc-8ddd-222222222222',
+      { code: 'SAVE10' },
+    ],
+    [
+      'promo-45 booking + SDGC gift cert',
+      'aaaaaaaa-bbbb-4ccc-8ddd-222222222222',
+      { code: 'SDGC-60-9K4M7X2P' },
+    ],
+  ] as const)('blocks stacking for %s', async (_label, bkId, coupon) => {
+    stubManagedWixEnv();
+    const bdayTok = await mkBirthdayClaim({ secret: CLAIM_SECRET, now: new Date('2026-11-15T12:00:00Z') });
+    const loyTok = await mkLoyaltyClaim({ holdId: 'hold-test-300', packageId: 'pkg-grand-120', serviceId: wixServiceIdFor('pkg-grand-120')!, flightDate: '2026-12-14', discountIls: 300, identityKeys: ['e:member@example.com'], secret: CLAIM_SECRET, now: new Date('2026-12-11T16:00:00Z') });
+    createWixMockRouter({
+      extendedBookings: (c) => {
+        if (c.rawBody?.includes('99999999-aaaa-4bbb-8ccc-111111111111')) return { extendedBookings: [makeExtendedBooking({ id: '99999999-aaaa-4bbb-8ccc-111111111111', claimFieldId: CLAIM_FIELD_ID, claimToken: bdayTok })] };
+        if (c.rawBody?.includes('aaaaaaaa-bbbb-4ccc-8ddd-111111111111')) return { extendedBookings: [makeExtendedBooking({ id: 'aaaaaaaa-bbbb-4ccc-8ddd-111111111111', claimFieldId: CLAIM_FIELD_ID, claimToken: loyTok })] };
+        return { extendedBookings: [makeExtendedBooking({ id: 'aaaaaaaa-bbbb-4ccc-8ddd-222222222222', serviceId: wixServiceIdFor('pkg-promo-45')! })] };
+      },
+    });
+    const res = await evaluateBirthdayCouponViolationsWithBookings(
+      { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: bkId } }], appliedDiscounts: [{ discountType: 'GLOBAL', coupon }] } },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(res.violations).toHaveLength(1);
+    expect(res.violations[0]?.severity).toBe('ERROR');
+  });
+
+  it.each([
+    [wixServiceIdFor('pkg-ultimate-90')!, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], false],
+    [wixServiceIdFor('pkg-captain-60')!, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+    ['unmapped-service-id', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+    [undefined, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }], true],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { id: 'nameless-promo' } }], true],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], false],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], false],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
+    [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], true],
+    [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], true],
+    [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
+  ] as const)('enforces coupon scope for %s %j -> blocked=%s', async (svcId, appliedDiscounts, expectBlocked) => {
+    stubManagedWixEnv();
+    const bkId = 'cccccccc-0000-4000-8000-000000000001';
+    createWixMockRouter({
+      extendedBookings: () => ({ extendedBookings: [makeExtendedBooking({ id: bkId, serviceId: svcId })] }),
+    });
+    const res = await evaluateBirthdayCouponViolationsWithBookings(
+      { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: bkId } }], appliedDiscounts: [...appliedDiscounts] } },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(res.violations.length > 0).toBe(expectBlocked);
+  });
+
+  it('blocks stacking via signed HTTP request, fails closed on missing/tampered/down Bookings Reader, and blocks duplicate loyalty holds', async () => {
     const { signRequest } = await setupSignedEnv();
     stubManagedWixEnv();
 
     const BDAY_BK = '99999999-aaaa-4bbb-8ccc-111111111111';
-    const LOY_BK = 'aaaaaaaa-bbbb-4ccc-8ddd-111111111111';
-    const PROMO_BK = 'aaaaaaaa-bbbb-4ccc-8ddd-222222222222';
     const bdayTok = await mkBirthdayClaim({ secret: CLAIM_SECRET, now: new Date('2026-11-15T12:00:00Z') });
-    const loyTok = await mkLoyaltyClaim({ holdId: 'hold-test-300', packageId: 'pkg-grand-120', serviceId: wixServiceIdFor('pkg-grand-120')!, flightDate: '2026-12-14', discountIls: 300, identityKeys: ['e:member@example.com'], secret: CLAIM_SECRET, now: new Date('2026-12-11T16:00:00Z') });
 
     createWixMockRouter({
-      extendedBookings: (c) => {
-        if (c.rawBody?.includes(BDAY_BK)) return { extendedBookings: [makeExtendedBooking({ id: BDAY_BK, claimFieldId: CLAIM_FIELD_ID, claimToken: bdayTok })] };
-        if (c.rawBody?.includes(LOY_BK)) return { extendedBookings: [makeExtendedBooking({ id: LOY_BK, claimFieldId: CLAIM_FIELD_ID, claimToken: loyTok })] };
-        return { extendedBookings: [makeExtendedBooking({ id: PROMO_BK, serviceId: wixServiceIdFor('pkg-promo-45')! })] };
-      },
+      extendedBookings: () => ({ extendedBookings: [makeExtendedBooking({ id: BDAY_BK, claimFieldId: CLAIM_FIELD_ID, claimToken: bdayTok })] }),
     });
 
     const bdayRes = await ecomValidationsPost(postValidation(await signRequest({
@@ -392,21 +462,6 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     })));
     expect(bdayRes.status).toBe(200);
     expect(await bdayRes.json()).toEqual(EXPECTED_VIOLATION);
-
-    for (const [bkId, coupon] of [
-      [LOY_BK, { code: '7278R54R4TVT', name: 'SimDream Flight Voucher' }],
-      [LOY_BK, { code: 'SDGC-60-9K4M7X2P' }],
-      [BDAY_BK, { code: 'SDGC-60-9K4M7X2P' }],
-      [PROMO_BK, { code: 'SAVE10' }],
-      [PROMO_BK, { code: 'SDGC-60-9K4M7X2P' }],
-    ] as const) {
-      const res = await evaluateBirthdayCouponViolationsWithBookings(
-        { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: bkId } }], appliedDiscounts: [{ discountType: 'GLOBAL', coupon }] } },
-        { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
-      );
-      expect(res.violations).toHaveLength(1);
-      expect(res.violations[0]?.severity).toBe('ERROR');
-    }
 
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const CLEAN_BK = 'bbbbbbbb-cccc-4ddd-8eee-111111111111';
@@ -436,32 +491,6 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
       )
     ).toEqual(EXPECTED_VIOLATION);
     expect(warnSpy).toHaveBeenCalled();
-
-    // BRAVO15 (90m only) + PRO/Corporate coupon isolation (exempts Crew Club LOYALTY/CREW-* on PRO, fails closed on nameless coupon).
-    for (const [svcId, appliedDiscounts, expectBlocked] of [
-      [wixServiceIdFor('pkg-ultimate-90')!, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], false],
-      [wixServiceIdFor('pkg-captain-60')!, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
-      ['unmapped-service-id', [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
-      [undefined, [{ discountType: 'COUPON', coupon: { code: 'BRAVO15' } }], true],
-      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }], true],
-      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { id: 'nameless-promo' } }], true],
-      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], false],
-      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], false],
-      [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
-      [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], true],
-      [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], true],
-      [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-9K4M7X2P' } }], false],
-    ] as const) {
-      const bkId = `cccccccc-0000-4000-8000-000000000001`;
-      createWixMockRouter({
-        extendedBookings: () => ({ extendedBookings: [makeExtendedBooking({ id: bkId, serviceId: svcId })] }),
-      });
-      const res = await evaluateBirthdayCouponViolationsWithBookings(
-        { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: bkId } }], appliedDiscounts: [...appliedDiscounts] } },
-        { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
-      );
-      expect(res.violations.length > 0, `${String(svcId)} ${JSON.stringify(appliedDiscounts)}`).toBe(expectBlocked);
-    }
 
     createWixMockRouter({
       extendedBookings: () => ({ extendedBookings: [makeExtendedBooking({ id: CLEAN_BK, serviceId: wixServiceIdFor('pkg-captain-60')! })] }),
@@ -493,10 +522,7 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
 
     // Missing Bookings Reader credentials MUST fail closed (never silently allow coupon stacking).
     warnSpy.mockClear();
-    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
-    vi.stubEnv('WIX_CLIENT_ID', '');
-    vi.stubEnv('WIX_CLIENT_SECRET', '');
-    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
+    clearEnv(['WIX_BOOKINGS_READ_API_KEY', 'WIX_CLIENT_ID', 'WIX_CLIENT_SECRET', 'WIX_CLIENT_INSTANCE_ID']);
     resetManagedWixAppAuthForTests();
     expect(
       await evaluateBirthdayCouponViolationsWithBookings(

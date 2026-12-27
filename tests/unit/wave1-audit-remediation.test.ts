@@ -22,7 +22,7 @@ import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import { CONSENT_COPY } from '@/lib/legal/consent-copy';
 import { getPromo45IneligibleCopy } from '@/lib/scheduler/promo-45-copy';
 import { stubFetchRoutes } from './_support/fetch-stub';
-import { ALL_LANGUAGES, FORBIDDEN_SCRIPTS, getLocalizedPackages } from './_support/i18n-helpers';
+import { ALL_LANGUAGES, findCopyHygieneViolations, getLocalizedPackages } from './_support/i18n-helpers';
 import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 
 vi.mock('react', async (importOriginal) => {
@@ -63,11 +63,7 @@ describe('Wave 1 — G1: Gift Direct vs Sender-Only Email Validation & Copy', ()
       const c = VOUCHER_DELIVERY_COPY[lang];
       for (const value of Object.values(c)) {
         expect(value.trim().length, `${lang}: empty`).toBeGreaterThan(0);
-        expect(value, `${lang}: wix leak`).not.toMatch(/\bwix\b/i);
-        expect(value, `${lang}: Eastern Arabic-Indic digit`).not.toMatch(/[\u0660-\u0669]/);
-        for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
-          expect(pattern.test(value), `${lang}: ${name}`).toBe(false);
-        }
+        expect(findCopyHygieneViolations(lang, value), lang).toEqual([]);
       }
     }
   });
@@ -248,11 +244,7 @@ describe('Wave 1 — B2: 45m Daytime Special Wed–Sat Empty State & Neutral Zer
       const copy = getPromo45IneligibleCopy(lang);
       for (const s of [copy.ineligibleBadge, copy.ineligibleTitle, copy.ineligibleHint, copy.jumpToNextPromoDay('2026-12-27')]) {
         expect(s.trim().length, `${lang}: empty`).toBeGreaterThan(0);
-        expect(s, `${lang}: wix leak`).not.toMatch(/\bwix\b/i);
-        expect(s, `${lang}: Eastern Arabic-Indic digit`).not.toMatch(/[\u0660-\u0669]/);
-        for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
-          expect(pattern.test(s), `${lang}: ${name}`).toBe(false);
-        }
+        expect(findCopyHygieneViolations(lang, s), lang).toEqual([]);
       }
     }
   });
@@ -270,11 +262,7 @@ describe('Wave 1 — F1: Pre-Contact Parent / Age Guidance & Immediate DOB <10 V
       const c = MINOR_GUIDANCE_COPY[lang];
       for (const value of [c.preContactNotice, c.minorAccompanimentReminder]) {
         expect(value.trim().length, `${lang}: empty`).toBeGreaterThan(0);
-        expect(value, `${lang}: wix leak`).not.toMatch(/\bwix\b/i);
-        expect(value, `${lang}: Eastern Arabic-Indic digit`).not.toMatch(/[\u0660-\u0669]/);
-        for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
-          expect(pattern.test(value), `${lang}: ${name}`).toBe(false);
-        }
+        expect(findCopyHygieneViolations(lang, value), lang).toEqual([]);
       }
     }
   });

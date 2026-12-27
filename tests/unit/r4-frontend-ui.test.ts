@@ -13,24 +13,17 @@ import { WingmanInviteComposer } from '@/components/crew-club/WingmanInviteCompo
 import { BoardingPassCertificate } from '@/components/vouchers/BoardingPassCertificate';
 import { GiftDesignSwatchGroup } from '@/components/vouchers/GiftDesignSwatchGroup';
 import { getWorldTourNavLabel, getWorldTourQuickJumpLabels } from '@/lib/data/world-tour-nav-label';
-import { LanguageProvider } from '@/lib/i18n/language-context';
 import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
 import { translations, type Language } from '@/lib/i18n/translations';
 import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
-import { ALL_LANGUAGES } from './_support/i18n-helpers';
+import { ALL_LANGUAGES, renderInLanguage } from './_support/i18n-helpers';
 import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { findEl, getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
 import { REPO_ROOT } from './_support/source';
 
 const hookHarness = getReactHookHarness();
-
-function renderInLanguage(language: Language, element: React.ReactElement): string {
-  return renderToStaticMarkup(
-    React.createElement(LanguageProvider, { initialLanguage: language, children: element })
-  );
-}
 
 afterEach(() => {
   hookHarness.reset();

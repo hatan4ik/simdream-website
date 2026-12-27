@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { stubFetchSequence } from './_support/fetch-stub';
-import { findEl, getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
+import { findEl, withMockedReact } from './_support/react-hook-harness';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/en/dashboard',
@@ -422,20 +422,14 @@ describe('Crew Club Dashboard UI fixes', () => {
   });
 
   it('(h) MemberVoucherConverter keeps the Friend Gift Card form mounted while submitting and blocks double-submit', async () => {
-    vi.resetModules();
-    const h = getReactHookHarness();
-    h.reset();
-    h.active = true;
     const vCopy = DASHBOARD_VOUCHERS_COPY.en;
-
     let resolveAuthHeaders!: (headers: HeadersInit) => void;
     const getAuthHeaders = vi.fn(() => new Promise<HeadersInit>((r) => { resolveAuthHeaders = r; }));
     const fetchStub = stubFetchSequence([
       Response.json({ giftCard: { id: 'gc-1', code: 'GC-NEW', codeSuffix: '1234', amountIls: 200, emailSent: true }, remainingBalanceIls: 300 }),
     ]);
-    vi.doMock('react', async () => wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react')));
 
-    try {
+    await withMockedReact(async ({ harness: h }) => {
       const { MemberVoucherConverter: FreshConverter } = await import('@/components/crew-club/MemberVoucherConverter');
       const renderTree = () => {
         h.beginRender();
@@ -465,12 +459,8 @@ describe('Crew Club Dashboard UI fixes', () => {
       resolveAuthHeaders({ Authorization: 'Bearer tok' });
       await new Promise((r) => setTimeout(r, 0));
       expect(fetchStub.spy).toHaveBeenCalledTimes(1);
-    } finally {
-      h.reset();
-      vi.doUnmock('react');
-      vi.unstubAllGlobals();
-      vi.resetModules();
-    }
+    });
+    vi.unstubAllGlobals();
   });
 
   it('(i) Crew Club Earn overhaul: calculator math, 3-card bonus strip, social claim card, Cadet perks, and 7-locale truth guards', () => {

@@ -2,7 +2,7 @@ import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { languagePreferenceBootstrap } from '@/lib/i18n/language-bootstrap';
 import { stubFetchRoutes } from './_support/fetch-stub';
-import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
+import { withMockedReact } from './_support/react-hook-harness';
 import { DEFAULT_LANGUAGE, selectPreferredLanguage } from '@/lib/i18n/language-preference';
 import type { LocaleBundle } from '@/lib/i18n/locale-bundle';
 import {
@@ -87,11 +87,6 @@ describe('LanguageProvider switch persistence and out-of-order fetch race', () =
   });
 
   it('persists language synchronously before awaiting fetch and ignores stale mount/switch fetches', async () => {
-    vi.resetModules();
-    const h = getReactHookHarness();
-    h.reset();
-    h.active = true;
-
     const store = new Map<string, string>();
     const storageStub = {
       getItem: (key: string) => store.get(key) ?? null,
@@ -129,11 +124,9 @@ describe('LanguageProvider switch persistence and out-of-order fetch race', () =
         throw new Error(`Unexpected fetch: ${url}`);
       }
     );
-    vi.doMock('react', async () => wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react')));
-
     let latestContext: { language: Language; setLanguage: (lang: Language) => void; languageResolved: boolean } | null = null;
 
-    try {
+    await withMockedReact(async ({ harness: h }) => {
       const mod = await import('@/lib/i18n/language-context');
       mod.resetClientLocaleCacheForTests();
       mod.setLocaleBundleFallbackForTests(null);
@@ -183,11 +176,7 @@ describe('LanguageProvider switch persistence and out-of-order fetch race', () =
       render();
       expect(latestContext!.language).toBe('de');
       expect(store.get('simdream_lang')).toBe('de');
-    } finally {
-      h.reset();
-      vi.doUnmock('react');
-      vi.resetModules();
-    }
+    });
   });
 });
 

@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { createFakeEventTarget } from './react-hook-harness';
 import { resetLoyaltyCouponIdempotencyForTests, resetLoyaltyRewardCacheForTests } from '@/lib/wix/loyalty-coupon-convert';
 import { resetWingmanReferralReadCacheForTests } from '@/lib/wix/loyalty-referral';
 import { resetWingmanContactLabelCacheForTests } from '@/lib/wix/loyalty-referral-contacts';
@@ -376,7 +377,7 @@ export function makeGoogleReview(overrides: Record<string, unknown> = {}): Recor
 
 export function makeFakeBrowser(initialStorage: Record<string, string> = {}) {
   const store = new Map<string, string>(Object.entries(initialStorage));
-  const listeners = new Map<string, Set<(e?: Event) => void>>();
+  const events = createFakeEventTarget<Event | undefined>();
   const sessionStorage = {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => { store.set(key, value); },
@@ -385,14 +386,12 @@ export function makeFakeBrowser(initialStorage: Record<string, string> = {}) {
   const window = {
     location: { href: 'https://simdream.co.il/dashboard', origin: 'https://simdream.co.il', assign: vi.fn() },
     sessionStorage,
-    addEventListener: (event: string, fn: (e?: Event) => void) => {
-      (listeners.get(event) ?? listeners.set(event, new Set()).get(event)!).add(fn);
-    },
-    removeEventListener: (event: string, fn: (e?: Event) => void) => { listeners.get(event)?.delete(fn); },
+    addEventListener: events.addEventListener,
+    removeEventListener: events.removeEventListener,
     dispatchEvent: vi.fn((event: Event) => {
-      for (const fn of listeners.get(event.type) ?? []) fn(event);
+      events.dispatch(event.type, event);
       return true;
     }),
   };
-  return { store, listeners, sessionStorage, window };
+  return { store, listeners: events.listeners, sessionStorage, window };
 }

@@ -4,17 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INCLUDED_TRIO_PICKER_COPY } from '@/lib/booking/client/included-trio-picker-copy';
 import { MISSION_ADDONS_TRANSLATIONS, PROMO_45_TRANSLATIONS, translations } from '@/lib/i18n/translations';
 import { isBasicEmailAddress } from '@/lib/utils';
-import { ALL_LANGUAGES, FORBIDDEN_SCRIPTS } from './_support/i18n-helpers';
-import { getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
+import { ALL_LANGUAGES, findCopyHygieneViolations } from './_support/i18n-helpers';
+import { withMockedReact } from './_support/react-hook-harness';
 import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 
-const hookHarness = getReactHookHarness();
-
 afterEach(() => {
-  hookHarness.reset();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  vi.doUnmock('react');
   vi.doUnmock('@/lib/i18n/use-namespace-copy');
   vi.resetModules();
 });
@@ -75,9 +71,6 @@ describe('Wave C — useContactUrlPrefill aerophobia empty-message guard', () =>
     { subject: 'aerophobia-byot', copy: null, expected: null },
     { subject: 'aerophobia-track', copy: { aerophobiaTrackPrefill: '' }, expected: null },
   ])('handles $subject with copy=$copy cleanly', async ({ subject, copy, expected }) => {
-    hookHarness.reset();
-    hookHarness.active = true;
-
     const scrollIntoView = vi.fn();
     vi.stubGlobal('window', {
       location: { search: `?subject=${subject}` },
@@ -86,45 +79,46 @@ describe('Wave C — useContactUrlPrefill aerophobia empty-message guard', () =>
     vi.stubGlobal('document', {
       getElementById: () => ({ scrollIntoView }),
     });
-    vi.doMock('react', async () => wrapReactWithHookHarness(await vi.importActual<typeof import('react')>('react')));
-    vi.doMock('@/lib/i18n/use-namespace-copy', () => ({
-      fetchNamespaceCopy: vi.fn().mockResolvedValue(copy),
-    }));
+    await withMockedReact(async ({ harness }) => {
+      vi.doMock('@/lib/i18n/use-namespace-copy', () => ({
+        fetchNamespaceCopy: vi.fn().mockResolvedValue(copy),
+      }));
 
-    const { LanguageProvider } = await import('@/lib/i18n/language-context');
-    const { useContactUrlPrefill } = await import('@/components/contact/use-contact-url-prefill');
-    const setFormData = vi.fn();
-    const Probe = () => {
-      useContactUrlPrefill(setFormData);
-      return null;
-    };
-
-    hookHarness.beginRender();
-    renderToStaticMarkup(
-      React.createElement(LanguageProvider, {
-        initialLanguage: 'en',
-        initialBundle: { t: translations.en, promo45: PROMO_45_TRANSLATIONS.en, missionAddons: MISSION_ADDONS_TRANSLATIONS.en },
-        children: React.createElement(Probe),
-      })
-    );
-    hookHarness.flushChangedEffects();
-    await new Promise((r) => setTimeout(r, 0));
-
-    if (expected === null) {
-      expect(setFormData).not.toHaveBeenCalled();
-      expect(scrollIntoView).not.toHaveBeenCalled();
-    } else {
-      expect(setFormData).toHaveBeenCalledTimes(1);
-      const updater = setFormData.mock.calls[0]![0] as (prev: { subject: string; message: string }) => {
-        subject: string;
-        message: string;
+      const { LanguageProvider } = await import('@/lib/i18n/language-context');
+      const { useContactUrlPrefill } = await import('@/components/contact/use-contact-url-prefill');
+      const setFormData = vi.fn();
+      const Probe = () => {
+        useContactUrlPrefill(setFormData);
+        return null;
       };
-      expect(updater({ subject: '', message: '' })).toEqual({
-        subject: 'Aerophobia & CBT Consultation',
-        message: expected,
-      });
-      expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    }
+
+      harness.beginRender();
+      renderToStaticMarkup(
+        React.createElement(LanguageProvider, {
+          initialLanguage: 'en',
+          initialBundle: { t: translations.en, promo45: PROMO_45_TRANSLATIONS.en, missionAddons: MISSION_ADDONS_TRANSLATIONS.en },
+          children: React.createElement(Probe),
+        })
+      );
+      harness.flushChangedEffects();
+      await new Promise((r) => setTimeout(r, 0));
+
+      if (expected === null) {
+        expect(setFormData).not.toHaveBeenCalled();
+        expect(scrollIntoView).not.toHaveBeenCalled();
+      } else {
+        expect(setFormData).toHaveBeenCalledTimes(1);
+        const updater = setFormData.mock.calls[0]![0] as (prev: { subject: string; message: string }) => {
+          subject: string;
+          message: string;
+        };
+        expect(updater({ subject: '', message: '' })).toEqual({
+          subject: 'Aerophobia & CBT Consultation',
+          message: expected,
+        });
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      }
+    }, { unmock: ['@/lib/i18n/use-namespace-copy'] });
   });
 });
 
@@ -141,11 +135,7 @@ describe('Wave C — shared email helper & route-picker error copy hygiene', () 
     for (const lang of ALL_LANGUAGES) {
       const value = INCLUDED_TRIO_PICKER_COPY[lang].loadError;
       expect(value.trim().length, `${lang}: empty`).toBeGreaterThan(0);
-      expect(value, `${lang}: wix leak`).not.toMatch(/\bwix\b/i);
-      expect(value, `${lang}: Eastern Arabic-Indic digit`).not.toMatch(/[\u0660-\u0669]/);
-      for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
-        expect(pattern.test(value), `${lang}: ${name}`).toBe(false);
-      }
+      expect(findCopyHygieneViolations(lang, value), lang).toEqual([]);
     }
   });
 });

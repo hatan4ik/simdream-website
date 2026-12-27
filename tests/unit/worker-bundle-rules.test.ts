@@ -11,7 +11,6 @@ import { restoreUtf8Literals } from '../../scripts/wix-worker-charset.mjs';
 import { findBrokenCookieImports } from '../../scripts/wix-worker-guards.mjs';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import blogSitemapEntries from '@/lib/data/blog-sitemap-entries.json';
-import { resolveTrustedRequestOrigin } from '@/lib/data/static-json-loader';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { LANGUAGES } from '@/lib/i18n/translations';
 import { importEdges, importEdgesOf, rel } from './_support/import-graph';
@@ -559,15 +558,6 @@ describe('getServerNamespaceCopy static JSON asset loader', () => {
   });
 
   it('resolves trusted Wix preview/staging request hosts over primaryDomain without force-cache and blocks SSRF hosts', async () => {
-    expect(resolveTrustedRequestOrigin('q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com')).toBe(
-      'https://q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com'
-    );
-    expect(resolveTrustedRequestOrigin('www.simdream.co.il')).toBe('https://www.simdream.co.il');
-    expect(resolveTrustedRequestOrigin('simdream.co.il')).toBe('https://simdream.co.il');
-    for (const bad of ['evil.example.com', 'evil.wix-site-host.com.attacker.test', 'a.b.wix-site-host.com', 'user@www.simdream.co.il']) {
-      expect(resolveTrustedRequestOrigin(bad), bad).toBeNull();
-    }
-
     await withDiskAbsent(async () => {
       vi.doMock('next/headers', () => ({
         headers: vi.fn().mockResolvedValue(new Headers({ host: 'q6l18q-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com' })),

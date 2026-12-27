@@ -33,7 +33,7 @@ import { createGroundSchoolWixCheckout, submitGroundSchoolWixInquiry } from '@/l
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { stubFetchRoutes } from './_support/fetch-stub';
 import { ALL_LANGUAGES } from './_support/i18n-helpers';
-import { findEl, getReactHookHarness, wrapReactWithHookHarness } from './_support/react-hook-harness';
+import { findEl, createFakeEventTarget, withMockedReact } from './_support/react-hook-harness';
 import { createWixMockRouter, jsonResponse, stubManagedWixEnv } from './_support/wix-mock-harness';
 
 const checkoutInput = (overrides: Partial<GroundSchoolCheckoutCommand> = {}): GroundSchoolCheckoutCommand => ({
@@ -479,112 +479,94 @@ describe('submitGroundSchoolWixInquiry', () => {
 
 describe('GroundSchoolCheckoutCard bfcache recovery and double-submit guard', () => {
   it('blocks duplicate concurrent submits via inFlightRef and resets redirecting state on persisted pageshow', async () => {
-    vi.resetModules();
-    const h = getReactHookHarness();
-    h.reset();
-    h.active = true;
-
-    const listeners = new Map<string, Array<(e: PageTransitionEvent) => void>>();
+    const events = createFakeEventTarget<PageTransitionEvent>();
     const assign = vi.fn();
     vi.stubGlobal('window', {
       location: { assign },
-      addEventListener: (type: string, cb: (e: PageTransitionEvent) => void) => {
-        const list = listeners.get(type) ?? [];
-        list.push(cb);
-        listeners.set(type, list);
-      },
-      removeEventListener: (type: string, cb: (e: PageTransitionEvent) => void) => {
-        listeners.set(type, (listeners.get(type) ?? []).filter((fn) => fn !== cb));
-      },
+      addEventListener: events.addEventListener,
+      removeEventListener: events.removeEventListener,
     });
 
     let resolveFetch!: (res: Response) => void;
     const fetchStub = stubFetchRoutes([], () => new Promise<Response>((resolve) => { resolveFetch = resolve; }));
 
-    vi.doMock('react', async () => {
-      const actual = await vi.importActual<typeof import('react')>('react');
-      const wrapped = wrapReactWithHookHarness(actual);
-      return { ...wrapped, useId: () => 'gs-checkout-id', default: { ...wrapped.default, useId: () => 'gs-checkout-id' } };
-    });
-    vi.doMock('@/components/booking/hooks', () => ({
-      useBookingConsent: () => ({ validate: () => null, accepted: true, setAccepted: vi.fn(), error: '' }),
-    }));
-    vi.doMock('@/lib/customer/customer-draft', () => ({
-      useCustomerContactSeed: () => ({
-        draft: { fullName: '', email: '', phone: '', birthDate: '1991-06-15' },
-        updateCustomerDraft: vi.fn(),
-      }),
-    }));
-
     try {
-      const { GROUND_SCHOOL_COPY_HE } = await import('@/lib/ground-school/copy/he');
-      const { GroundSchoolCheckoutCard } = await import('@/components/ground-school/GroundSchoolCheckoutCard');
-      const renderTree = () => {
+      await withMockedReact(async ({ harness: h }) => {
+        vi.doMock('@/components/booking/hooks', () => ({
+          useBookingConsent: () => ({ validate: () => null, accepted: true, setAccepted: vi.fn(), error: '' }),
+        }));
+        vi.doMock('@/lib/customer/customer-draft', () => ({
+          useCustomerContactSeed: () => ({
+            draft: { fullName: '', email: '', phone: '', birthDate: '1991-06-15' },
+            updateCustomerDraft: vi.fn(),
+          }),
+        }));
+
+        const { GROUND_SCHOOL_COPY_HE } = await import('@/lib/ground-school/copy/he');
+        const { GroundSchoolCheckoutCard } = await import('@/components/ground-school/GroundSchoolCheckoutCard');
+        const renderTree = () => {
+          h.beginRender();
+          const tree = GroundSchoolCheckoutCard({ copy: GROUND_SCHOOL_COPY_HE, language: 'he' });
+          h.flushChangedEffects();
+          return tree;
+        };
+
+        const tree1 = renderTree();
+        const form1 = findEl(tree1, (el) => el.type === 'form');
+        expect(form1).not.toBeNull();
+        const onSubmit1 = form1!.props!.onSubmit as (e: { preventDefault: () => void }) => Promise<void>;
+
+        // Rapid double-submit fires only one /api/ground-school/checkout request (inheriting customerDraft.birthDate)
+        const firstSubmit = onSubmit1({ preventDefault: vi.fn() });
+        const secondSubmit = onSubmit1({ preventDefault: vi.fn() });
+        expect(fetchStub.spy).toHaveBeenCalledTimes(1);
+        const postedInit = fetchStub.calls[0]?.init;
+        expect(JSON.parse(String(postedInit?.body ?? '{}'))).toMatchObject({ birthDate: '1991-06-15' });
+
+        resolveFetch(jsonResponse({ url: 'https://checkout.wix.com/gs-bfcache' }));
+        await Promise.all([firstSubmit, secondSubmit]);
+        expect(assign).toHaveBeenCalledWith('https://checkout.wix.com/gs-bfcache');
+
+        // While redirecting, button is disabled and another submit is ignored
+        const treeRedirecting = renderTree();
+        const btnRedirecting = findEl(treeRedirecting, (el) => el.props?.type === 'submit');
+        expect(btnRedirecting?.props?.disabled).toBe(true);
+        const onSubmitRedirecting = findEl(treeRedirecting, (el) => el.type === 'form')!.props!.onSubmit as (e: { preventDefault: () => void }) => Promise<void>;
+        await onSubmitRedirecting({ preventDefault: vi.fn() });
+        expect(fetchStub.spy).toHaveBeenCalledTimes(1);
+
+        // Persisted pageshow (Browser Back from Wix Checkout) unlocks button and inFlightRef
+        events.dispatch('pageshow', { persisted: true } as PageTransitionEvent);
+        const treeRestored = renderTree();
+        const btnRestored = findEl(treeRestored, (el) => el.props?.type === 'submit');
+        expect(btnRestored?.props?.disabled).toBe(false);
+
+        // Selecting ppl-oral renders all 4 offering pills and switches heading/tuition to oralPrep copy
+        const onSelectCourse = vi.fn();
         h.beginRender();
-        const tree = GroundSchoolCheckoutCard({ copy: GROUND_SCHOOL_COPY_HE, language: 'he' });
+        const oralTree = GroundSchoolCheckoutCard({
+          copy: GROUND_SCHOOL_COPY_HE,
+          language: 'he',
+          courseId: 'ppl-oral',
+          onSelectCourse,
+        });
         h.flushChangedEffects();
-        return tree;
-      };
-
-      const tree1 = renderTree();
-      const form1 = findEl(tree1, (el) => el.type === 'form');
-      expect(form1).not.toBeNull();
-      const onSubmit1 = form1!.props!.onSubmit as (e: { preventDefault: () => void }) => Promise<void>;
-
-      // Rapid double-submit fires only one /api/ground-school/checkout request (inheriting customerDraft.birthDate)
-      const firstSubmit = onSubmit1({ preventDefault: vi.fn() });
-      const secondSubmit = onSubmit1({ preventDefault: vi.fn() });
-      expect(fetchStub.spy).toHaveBeenCalledTimes(1);
-      const postedInit = fetchStub.calls[0]?.init;
-      expect(JSON.parse(String(postedInit?.body ?? '{}'))).toMatchObject({ birthDate: '1991-06-15' });
-
-      resolveFetch(jsonResponse({ url: 'https://checkout.wix.com/gs-bfcache' }));
-      await Promise.all([firstSubmit, secondSubmit]);
-      expect(assign).toHaveBeenCalledWith('https://checkout.wix.com/gs-bfcache');
-
-      // While redirecting, button is disabled and another submit is ignored
-      const treeRedirecting = renderTree();
-      const btnRedirecting = findEl(treeRedirecting, (el) => el.props?.type === 'submit');
-      expect(btnRedirecting?.props?.disabled).toBe(true);
-      const onSubmitRedirecting = findEl(treeRedirecting, (el) => el.type === 'form')!.props!.onSubmit as (e: { preventDefault: () => void }) => Promise<void>;
-      await onSubmitRedirecting({ preventDefault: vi.fn() });
-      expect(fetchStub.spy).toHaveBeenCalledTimes(1);
-
-      // Persisted pageshow (Browser Back from Wix Checkout) unlocks button and inFlightRef
-      for (const cb of listeners.get('pageshow') ?? []) {
-        cb({ persisted: true } as PageTransitionEvent);
-      }
-      const treeRestored = renderTree();
-      const btnRestored = findEl(treeRestored, (el) => el.props?.type === 'submit');
-      expect(btnRestored?.props?.disabled).toBe(false);
-
-      // Selecting ppl-oral renders all 4 offering pills and switches heading/tuition to oralPrep copy
-      const onSelectCourse = vi.fn();
-      h.beginRender();
-      const oralTree = GroundSchoolCheckoutCard({
-        copy: GROUND_SCHOOL_COPY_HE,
-        language: 'he',
-        courseId: 'ppl-oral',
-        onSelectCourse,
+        for (const id of ['ppl', 'ifr', 'cpl', 'ppl-oral'] as const) {
+          const pill = findEl(oralTree, (el) => el.props?.['data-testid'] === `ground-school-checkout-${id}`);
+          expect(pill, `checkout pill ${id}`).not.toBeNull();
+          expect(pill?.props?.['aria-pressed']).toBe(id === 'ppl-oral');
+        }
+        const oralHeading = findEl(oralTree, (el) => el.props?.id === 'ground-school-checkout');
+        expect(JSON.stringify(oralHeading)).toContain(GROUND_SCHOOL_COPY_HE.oralPrep.checkoutTitle);
+        expect(JSON.stringify(oralTree)).toContain(GROUND_SCHOOL_COPY_HE.oralPrep.tuitionLabel);
+        expect(JSON.stringify(oralTree)).toContain(GROUND_SCHOOL_COPY_HE.oralPrep.tuitionDetail);
+        expect(JSON.stringify(oralTree)).toContain(formatGroundSchoolTuition('he', 'ppl-oral'));
+      }, {
+        extraReact: () => ({ useId: () => 'gs-checkout-id' }),
+        unmock: ['@/components/booking/hooks', '@/lib/customer/customer-draft'],
       });
-      h.flushChangedEffects();
-      for (const id of ['ppl', 'ifr', 'cpl', 'ppl-oral'] as const) {
-        const pill = findEl(oralTree, (el) => el.props?.['data-testid'] === `ground-school-checkout-${id}`);
-        expect(pill, `checkout pill ${id}`).not.toBeNull();
-        expect(pill?.props?.['aria-pressed']).toBe(id === 'ppl-oral');
-      }
-      const oralHeading = findEl(oralTree, (el) => el.props?.id === 'ground-school-checkout');
-      expect(JSON.stringify(oralHeading)).toContain(GROUND_SCHOOL_COPY_HE.oralPrep.checkoutTitle);
-      expect(JSON.stringify(oralTree)).toContain(GROUND_SCHOOL_COPY_HE.oralPrep.tuitionLabel);
-      expect(JSON.stringify(oralTree)).toContain(GROUND_SCHOOL_COPY_HE.oralPrep.tuitionDetail);
-      expect(JSON.stringify(oralTree)).toContain(formatGroundSchoolTuition('he', 'ppl-oral'));
     } finally {
-      h.reset();
-      vi.doUnmock('react');
-      vi.doUnmock('@/components/booking/hooks');
-      vi.doUnmock('@/lib/customer/customer-draft');
       vi.unstubAllGlobals();
-      vi.resetModules();
     }
   });
 });

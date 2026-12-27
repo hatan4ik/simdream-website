@@ -70,6 +70,58 @@ describe('same-origin, CSRF & edge proxy guards', () => {
     expect(isReceivingOrigin(new Request(`https://${canonicalHost}/api/bookings`, { method: 'POST', headers }), origin)).toBe(expected);
   });
 
+  it.each([
+    ['no referer', undefined],
+    ['same-site www', 'https://www.simdream.co.il/gifts'],
+    ['simdream.aero', 'https://simdream.aero/'],
+    ['google.com', 'https://www.google.com/'],
+    ['google.co.il', 'https://www.google.co.il/'],
+    ['facebook', 'https://l.facebook.com/'],
+    ['whatsapp', 'https://whatsapp.com/'],
+    ['wix preview host', 'https://9prbxd-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/gifts'],
+  ] as const)('allows protected media Referer (%s) with X-Robots-Tag: noai, noimageai', async (_label, referer) => {
+    const allowedMedia = await proxy(
+      new NextRequest('https://www.simdream.co.il/gift-cards/skyline.jpg', {
+        headers: { host: 'www.simdream.co.il', ...(referer ? { referer } : {}) },
+      })
+    );
+    expect(allowedMedia.status).toBe(200);
+    expect(allowedMedia.headers.get('x-robots-tag')).toBe('noai, noimageai');
+  });
+
+  it.each([
+    ['foreign referer', 'https://copycat-competitor.example/clone'],
+    ['malformed referer', 'not-a-valid-url'],
+    ['google.evil.com', 'https://google.evil.com/search'],
+    ['google.com.copycat.io', 'https://google.com.copycat.io/page'],
+    ['evil-simdream.co.il', 'https://evil-simdream.co.il/page'],
+    ['simdream.co.il.evil.com', 'https://simdream.co.il.evil.com/page'],
+    ['copycat.wix-site-host.com', 'https://copycat.wix-site-host.com/page'],
+  ] as const)('blocks hotlinking for %s with 403 no-store', async (_label, referer) => {
+    const blocked = await proxy(
+      new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', {
+        headers: { host: 'www.simdream.co.il', referer },
+      })
+    );
+    expect(blocked.status).toBe(403);
+    expect(blocked.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it.each([
+    'http://localhost:3000/gifts',
+    'http://127.0.0.1:3000/gifts',
+    'http://[::1]:3000/gifts',
+  ])('allows loopback Referer %s in dev and rejects in prod', async (loopbackReferer) => {
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(
+      (await proxy(new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', { headers: { host: 'www.simdream.co.il', referer: loopbackReferer } }))).status
+    ).toBe(200);
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(
+      (await proxy(new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', { headers: { host: 'www.simdream.co.il', referer: loopbackReferer } }))).status
+    ).toBe(403);
+  });
+
   it('enforces POST /api/checkout CSRF (403) & Content-Type (415), proxy locale/CSP/noindex, /api 404s, and /api/packages Cache-Control', async () => {
     expect((await checkoutPost(new Request('https://simdream.co.il/api/checkout', { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: '{}' }))).status).toBe(403);
     expect((await checkoutPost(new Request('https://simdream.co.il/api/checkout', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{}' }))).status).toBe(415);
@@ -151,41 +203,6 @@ describe('same-origin, CSRF & edge proxy guards', () => {
     expect(missingRes.status).toBe(404);
     expect(missingRes.headers.get('cache-control')).toBe('no-store');
 
-    // Protected visual assets reject foreign Referer hotlinking (403) and emit X-Robots-Tag: noai, noimageai.
-    const hotlinkBlocked = await proxy(
-      new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', {
-        headers: { host: 'www.simdream.co.il', referer: 'https://copycat-competitor.example/clone' },
-      })
-    );
-    expect(hotlinkBlocked.status).toBe(403);
-    expect(hotlinkBlocked.headers.get('cache-control')).toBe('no-store');
-
-    const badRefererBlocked = await proxy(
-      new NextRequest('https://www.simdream.co.il/gift-cards/skyline.webp', {
-        headers: { host: 'www.simdream.co.il', referer: 'not-a-valid-url' },
-      })
-    );
-    expect(badRefererBlocked.status).toBe(403);
-
-    for (const referer of [
-      undefined,
-      'https://www.simdream.co.il/gifts',
-      'https://simdream.aero/',
-      'https://www.google.com/',
-      'https://www.google.co.il/',
-      'https://l.facebook.com/',
-      'https://whatsapp.com/',
-      'https://9prbxd-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/gifts',
-    ]) {
-      const allowedMedia = await proxy(
-        new NextRequest('https://www.simdream.co.il/gift-cards/skyline.jpg', {
-          headers: { host: 'www.simdream.co.il', ...(referer ? { referer } : {}) },
-        })
-      );
-      expect(allowedMedia.status, referer ?? 'no-referer').toBe(200);
-      expect(allowedMedia.headers.get('x-robots-tag'), referer ?? 'no-referer').toBe('noai, noimageai');
-    }
-
     // /brand/* emits X-Robots-Tag: noai, noimageai without blocking foreign Referers.
     const brandRes = await proxy(
       new NextRequest('https://www.simdream.co.il/brand/simdream-logo.svg', {
@@ -203,50 +220,6 @@ describe('same-origin, CSRF & edge proxy guards', () => {
     );
     expect(previewMedia.status).toBe(200);
     expect(previewMedia.headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
-
-    // Spoofed Google, SimDream, and foreign Wix-host Referers are rejected with 403.
-    for (const spoofedReferer of [
-      'https://google.evil.com/search',
-      'https://google.com.copycat.io/page',
-      'https://evil-simdream.co.il/page',
-      'https://simdream.co.il.evil.com/page',
-      'https://copycat.wix-site-host.com/page',
-    ]) {
-      const blocked = await proxy(
-        new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', {
-          headers: { host: 'www.simdream.co.il', referer: spoofedReferer },
-        })
-      );
-      expect(blocked.status, spoofedReferer).toBe(403);
-      expect(blocked.headers.get('cache-control'), spoofedReferer).toBe('no-store');
-    }
-
-    // Loopback Referers are allowed in dev/test and rejected in production.
-    for (const loopbackReferer of ['http://localhost:3000/gifts', 'http://127.0.0.1:3000/gifts', 'http://[::1]:3000/gifts']) {
-      vi.stubEnv('NODE_ENV', 'development');
-      expect(
-        (
-          await proxy(
-            new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', {
-              headers: { host: 'www.simdream.co.il', referer: loopbackReferer },
-            })
-          )
-        ).status,
-        `dev ${loopbackReferer}`
-      ).toBe(200);
-      vi.stubEnv('NODE_ENV', 'production');
-      expect(
-        (
-          await proxy(
-            new NextRequest('https://www.simdream.co.il/media/cockpit/alpine-approach.webp', {
-              headers: { host: 'www.simdream.co.il', referer: loopbackReferer },
-            })
-          )
-        ).status,
-        `prod ${loopbackReferer}`
-      ).toBe(403);
-    }
-    vi.unstubAllEnvs();
 
     // GET /api/packages enforces per-IP rate limiting (packages-read-ip: 120/1m) against bulk scraping.
     resetInMemoryRateLimitsForTests();
@@ -347,7 +320,40 @@ describe('allowedDevOrigins & JSON-LD sink guards', () => {
 // ---------------------------------------------------------------------------
 
 describe('lib/http/api-route wrappers & lib/sendgrid inquiry mailers', () => {
-  it('enforces withPrivateJsonPost guard order (403 -> 429 -> 401 -> 503 -> 415/413/400) with private, no-store', async () => {
+  it.each([
+    ['cross-origin (403)', { Origin: 'https://evil.example', 'Content-Type': 'text/plain' }, '{"code":"OK"}', { hasReady: true, readyReturns: null }, 403, true],
+    ['not ready (503)', { Origin: 'https://simdream.co.il', 'Content-Type': 'text/plain', 'x-forwarded-for': '198.51.100.12' }, '{"code":"OK"}', { hasReady: true, readyReturns: 503 }, 503, false],
+    ['wrong content-type (415)', { Origin: 'https://simdream.co.il', 'Content-Type': 'text/plain', 'x-forwarded-for': '198.51.100.13' }, '{"code":"OK"}', {}, 415, false],
+    ['oversized body (413)', { Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.14' }, JSON.stringify({ code: 'x'.repeat(200) }), { maxBytes: 64 }, 413, false],
+    ['invalid schema (400)', { Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.15' }, JSON.stringify({ code: '' }), {}, 400, false],
+  ] as const)('withPrivateJsonPost enforces %s with private, no-store', async (_label, headers, body, cfg, expectedStatus, expectReadySkipped) => {
+    resetInMemoryRateLimitsForTests();
+    const schema = z.object({ code: z.string().min(1) });
+    const readySpy = vi.fn(() =>
+      'readyReturns' in cfg && cfg.readyReturns === 503
+        ? NextResponse.json({ error: 'Not ready' }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } })
+        : null
+    );
+    const handlerSpy = vi.fn(async ({ json }: { json: (b: unknown, s?: number) => NextResponse }) => json({ ok: true }));
+    const res = await withPrivateJsonPost(
+      new Request('https://simdream.co.il/api/test', { method: 'POST', headers, body }),
+      {
+        scope: 'birthday-claim-ip',
+        tooManyMessage: 'Slow down',
+        schema,
+        invalidBodyMessage: 'Bad body',
+        ...('hasReady' in cfg && cfg.hasReady ? { checkReady: readySpy } : {}),
+        ...('maxBytes' in cfg ? { maxBytes: cfg.maxBytes } : {}),
+      },
+      handlerSpy
+    );
+    expect(res.status).toBe(expectedStatus);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    if (expectedStatus === 400) expect(await res.json()).toEqual({ error: 'Bad body' });
+    if (expectReadySkipped) expect(readySpy).not.toHaveBeenCalled();
+  });
+
+  it('enforces withPrivateJsonPost auth (401) and rate-limit (429) before checkReady', async () => {
     resetInMemoryRateLimitsForTests();
     const schema = z.object({ code: z.string().min(1) });
     const post = (headers: Record<string, string>, body = '{"code":"OK"}') =>
@@ -355,21 +361,7 @@ describe('lib/http/api-route wrappers & lib/sendgrid inquiry mailers', () => {
     const readySpy = vi.fn(() => null);
     const handlerSpy = vi.fn(async ({ json }: { json: (b: unknown, s?: number) => NextResponse }) => json({ ok: true }));
     const auth = { logContext: 'test', unavailableError: 'down', unverifiedError: 'unauth' };
-
     const baseOpts = { scope: 'birthday-claim-ip' as const, tooManyMessage: 'Slow down', schema, invalidBodyMessage: 'Bad body' };
-    for (const [headers, body, opts, expectedStatus, expectReadySkipped] of [
-      [{ Origin: 'https://evil.example', 'Content-Type': 'text/plain' }, '{"code":"OK"}', { checkReady: readySpy }, 403, true],
-      [{ Origin: 'https://simdream.co.il', 'Content-Type': 'text/plain', 'x-forwarded-for': '198.51.100.12' }, '{"code":"OK"}', { checkReady: () => NextResponse.json({ error: 'Not ready' }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } }) }, 503, false],
-      [{ Origin: 'https://simdream.co.il', 'Content-Type': 'text/plain', 'x-forwarded-for': '198.51.100.13' }, '{"code":"OK"}', {}, 415, false],
-      [{ Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.14' }, JSON.stringify({ code: 'x'.repeat(200) }), { maxBytes: 64 }, 413, false],
-      [{ Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.15' }, JSON.stringify({ code: '' }), {}, 400, false],
-    ] as const) {
-      const res = await withPrivateJsonPost(post(headers, body), { ...baseOpts, ...opts }, handlerSpy);
-      expect(res.status).toBe(expectedStatus);
-      expect(res.headers.get('cache-control')).toBe('private, no-store');
-      if (expectedStatus === 400) expect(await res.json()).toEqual({ error: 'Bad body' });
-      if (expectReadySkipped) expect(readySpy).not.toHaveBeenCalled();
-    }
     const res401 = await withPrivateJsonPost(
       post({ Origin: 'https://simdream.co.il', 'Content-Type': 'text/plain', 'x-forwarded-for': '198.51.100.11' }),
       { ...baseOpts, auth, checkReady: readySpy },
@@ -518,8 +510,8 @@ describe('honeypot, readJsonBody & request-auth guards', () => {
       expect(AUTOFILL_TOKENS.filter((t) => label.toLowerCase().includes(t))).toEqual([]);
     }
 
-    expect((await contactPost(new Request('http://localhost:3000/api/contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Bot', email: 'bot@spam.test', subject: 'Spam', message: 'Buy links', [HONEYPOT_FIELD]: 'filled-by-bot' }) }))).status).toBe(202);
-    expect((await groundSchoolPost(new Request('http://localhost:3000/api/ground-school/inquiries', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fullName: 'Bot', email: 'bot@spam.test', phone: '+972501234567', pathway: 'faa', modality: 'hybrid', consent: true, [HONEYPOT_FIELD]: 'filled-by-bot' }) }))).status).toBe(201);
+    expect((await contactPost(apiRequest('/api/contact', { body: { name: 'Bot', email: 'bot@spam.test', subject: 'Spam', message: 'Buy links', [HONEYPOT_FIELD]: 'filled-by-bot' } }))).status).toBe(202);
+    expect((await groundSchoolPost(apiRequest('/api/ground-school/inquiries', { body: { fullName: 'Bot', email: 'bot@spam.test', phone: '+972501234567', pathway: 'faa', modality: 'hybrid', consent: true, [HONEYPOT_FIELD]: 'filled-by-bot' } }))).status).toBe(201);
   });
 
   it('readJsonBody parses valid JSON and rejects malformed payloads', async () => {
