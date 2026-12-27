@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { exportSPKI, generateKeyPair } from 'jose';
-import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
+import type { VerifiedMemberIdentity } from '@/lib/utils';
 import { verifyPromotionClaim } from '@/lib/wix/birthday-pricing-claim';
 import { WIX_GIFT_CERTIFICATE_PRODUCT_IDS, wixServiceIdFor } from '@/lib/wix/catalog';
 import { formatLoyaltyHoldDescription, LOYALTY_HOLD_TTL_MS } from '@/lib/wix/loyalty-hold-reconcile';

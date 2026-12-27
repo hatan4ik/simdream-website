@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import { queryWixExtendedBookings } from './bookings-reader';
 import { eqOrIn, findWixReferralContactsByPhone } from './loyalty-referral-contacts';
 import {

@@ -1,5 +1,5 @@
 import { is45MinutePromoDay } from '@/lib/scheduler/kantorovich-engine';
-import { isWithin45MinutePromoWindow } from '@/lib/scheduler/promo-45-window';
+import { isWithin45MinutePromoWindow } from '@/lib/scheduler/israel-clock';
 import type { WixTimeSlot } from './bookings';
 
 const NORMAL_CLEARANCE_MINUTES = 15;

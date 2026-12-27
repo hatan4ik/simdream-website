@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { splitWixContactName } from './checkout-prefill';

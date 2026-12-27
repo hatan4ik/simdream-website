@@ -276,98 +276,78 @@ export async function prepareWixBookingCheckout(
   return { cartId, price: priceFromCalculation(calculation) };
 }
 
-/** Applies one native Wix coupon and returns Wix's freshly calculated price. */
-export async function applyWixCoupon(
-  client: WixBrowserClient,
-  cartId: string,
-  couponCode: string,
-  previousTotalIls?: number
-): Promise<WixAppliedCoupon> {
-  const code = couponCode.trim();
-  if (!code) throw new WixBookingCheckoutClientError('Enter a coupon code before applying it.');
-
-  let coupon: WixCartCouponResponse;
+async function applyCartDiscountItem<TRes, TMeta, TOut>(input: {
+  client: WixBrowserClient; cartId: string; rawCode: string; label: string;
+  addAction: Parameters<typeof wixCartUrl>[1]; removeAction: Parameters<typeof wixCartUrl>[1]; removeKey: string;
+  buildBody: (code: string) => Record<string, unknown>;
+  extractApplied: (res: TRes, code: string) => { id: string; meta: TMeta } | null;
+  finalize: (calculation: Awaited<ReturnType<typeof calculateWixCart>>, res: TRes, applied: { id: string; meta: TMeta }) => TOut;
+}): Promise<TOut> {
+  const code = input.rawCode.trim();
+  if (!code) throw new WixBookingCheckoutClientError(`Enter a ${input.label} code before applying it.`);
+  let res: TRes;
+  try { res = await wixPost<TRes>(input.client, wixCartUrl(input.cartId, input.addAction), input.buildBody(code)); }
+  catch { throw new WixBookingCheckoutClientError(`We could not apply this ${input.label}.`); }
+  const applied = input.extractApplied(res, code);
+  if (!applied) throw new WixBookingCheckoutClientError(`We could not apply this ${input.label}.`);
   try {
-    coupon = await wixPost<WixCartCouponResponse>(client, wixCartUrl(cartId, 'add-coupon'), {
-      coupon: { code },
-    });
-  } catch {
-    throw new WixBookingCheckoutClientError('We could not apply this coupon.');
-  }
-
-  const appliedCoupon = coupon.cart?.coupons?.find((candidate) => candidate.code === code) ?? coupon.cart?.coupons?.[0];
-  const couponId = appliedCoupon?.id ?? appliedCoupon?._id;
-  if (!couponId) throw new WixBookingCheckoutClientError('We could not apply this coupon.');
-
-  try {
-    const calculation = await calculateWixCart(client, cartId);
-    const tcCoupon =
-      calculation.cart?.tcAppliedDiscounts?.find((d) => d.coupon?.id === couponId)?.coupon ??
-      coupon.cart?.tcAppliedDiscounts?.find((d) => d.coupon?.id === couponId)?.coupon ??
-      calculation.cart?.tcAppliedDiscounts?.[0]?.coupon ??
-      coupon.cart?.tcAppliedDiscounts?.[0]?.coupon;
-    const pct = tcCoupon?.percentage ? Number(tcCoupon.percentage) : NaN;
-    const percentageOff = Number.isFinite(pct) && pct > 0 ? pct : undefined;
-    return { couponId, price: priceAfterCoupon(calculation, previousTotalIls), ...(percentageOff ? { percentageOff } : {}) };
+    return input.finalize(await calculateWixCart(input.client, input.cartId), res, applied);
   } catch (error) {
-    await removeWixCoupon(client, cartId, couponId).catch(() => undefined);
+    await wixPost(input.client, wixCartUrl(input.cartId, input.removeAction), { [input.removeKey]: applied.id })
+      .then(() => calculateWixCart(input.client, input.cartId))
+      .catch(() => undefined);
     throw error;
   }
+}
+
+/** Applies one native Wix coupon and returns Wix's freshly calculated price. */
+export function applyWixCoupon(client: WixBrowserClient, cartId: string, couponCode: string, previousTotalIls?: number): Promise<WixAppliedCoupon> {
+  return applyCartDiscountItem<WixCartCouponResponse, null, WixAppliedCoupon>({
+    client, cartId, rawCode: couponCode, label: 'coupon',
+    addAction: 'add-coupon', removeAction: 'remove-coupon', removeKey: 'couponId',
+    buildBody: (code) => ({ coupon: { code } }),
+    extractApplied: (coupon, code) => {
+      const id = (coupon.cart?.coupons?.find((c) => c.code === code) ?? coupon.cart?.coupons?.[0])?.id ?? coupon.cart?.coupons?.[0]?._id;
+      return id ? { id, meta: null } : null;
+    },
+    finalize: (calculation, coupon, { id: couponId }) => {
+      const tcCoupon =
+        calculation.cart?.tcAppliedDiscounts?.find((d) => d.coupon?.id === couponId)?.coupon ??
+        coupon.cart?.tcAppliedDiscounts?.find((d) => d.coupon?.id === couponId)?.coupon ??
+        calculation.cart?.tcAppliedDiscounts?.[0]?.coupon ??
+        coupon.cart?.tcAppliedDiscounts?.[0]?.coupon;
+      const pct = tcCoupon?.percentage ? Number(tcCoupon.percentage) : NaN;
+      const percentageOff = Number.isFinite(pct) && pct > 0 ? pct : undefined;
+      return { couponId, price: priceAfterCoupon(calculation, previousTotalIls), ...(percentageOff ? { percentageOff } : {}) };
+    },
+  });
 }
 
 /** Removes an applied coupon, then returns Wix's recalculated original total. */
-export async function removeWixCoupon(
-  client: WixBrowserClient,
-  cartId: string,
-  couponId: string
-): Promise<WixCartPrice> {
+export async function removeWixCoupon(client: WixBrowserClient, cartId: string, couponId: string): Promise<WixCartPrice> {
   await wixPost<WixCartCouponResponse>(client, wixCartUrl(cartId, 'remove-coupon'), { couponId });
-  const calculation = await calculateWixCart(client, cartId);
-  return priceFromCalculation(calculation);
+  return priceFromCalculation(await calculateWixCart(client, cartId));
 }
 
-/**
- * Applies one Wix-managed Gift Card to the already-created booking cart.
- * The raw bearer code never leaves this request path or client input state;
- * Wix returns only an obfuscated code for subsequent display/removal.
- */
-export async function applyWixGiftCard(
-  client: WixBrowserClient,
-  cartId: string,
-  giftCardCode: string
-): Promise<WixAppliedGiftCard> {
-  const code = giftCardCode.trim();
-  if (!code) throw new WixBookingCheckoutClientError('Enter a Gift Card code before applying it.');
-
-  let giftCard: WixCartGiftCardResponse;
-  try {
-    giftCard = await wixPost<WixCartGiftCardResponse>(client, wixCartUrl(cartId, 'add-gift-card'), {
-      giftCard: { code },
-    });
-  } catch {
-    throw new WixBookingCheckoutClientError('We could not apply this Gift Card.');
-  }
-
-  const appliedGiftCard = giftCard.cart?.paymentInfo?.giftCards?.at(-1);
-  const giftCardId = appliedGiftCard?.id ?? appliedGiftCard?._id;
-  if (!giftCardId || !appliedGiftCard?.obfuscatedCode) {
-    throw new WixBookingCheckoutClientError('We could not apply this Gift Card.');
-  }
-
-  let price: WixCartPrice;
-  try {
-    const calculation = await calculateWixCart(client, cartId);
-    price = priceFromCalculation(calculation);
-  } catch (error) {
-    await removeWixGiftCard(client, cartId, giftCardId).catch(() => undefined);
-    throw error;
-  }
-  if (!price.giftCardAppliedIls || price.giftCardAppliedIls <= 0) {
-    await removeWixGiftCard(client, cartId, giftCardId).catch(() => undefined);
-    throw new WixBookingCheckoutClientError('This Gift Card has no available balance for this booking.');
-  }
-
-  return { giftCardId, obfuscatedCode: appliedGiftCard.obfuscatedCode, price };
+/** Applies one Wix-managed Gift Card; raw code never leaves this request path. */
+export function applyWixGiftCard(client: WixBrowserClient, cartId: string, giftCardCode: string): Promise<WixAppliedGiftCard> {
+  return applyCartDiscountItem<WixCartGiftCardResponse, string, WixAppliedGiftCard>({
+    client, cartId, rawCode: giftCardCode, label: 'Gift Card',
+    addAction: 'add-gift-card', removeAction: 'remove-gift-card', removeKey: 'giftCardId',
+    buildBody: (code) => ({ giftCard: { code } }),
+    extractApplied: (giftCard) => {
+      const applied = giftCard.cart?.paymentInfo?.giftCards?.at(-1);
+      const id = applied?.id ?? applied?._id;
+      return id && applied?.obfuscatedCode ? { id, meta: applied.obfuscatedCode } : null;
+    },
+    finalize: (calculation, _giftCard, { id: giftCardId, meta: obfuscatedCode }) => {
+      const price = priceFromCalculation(calculation);
+      if (!price.giftCardAppliedIls || price.giftCardAppliedIls <= 0) {
+        throw new WixBookingCheckoutClientError('This Gift Card has no available balance for this booking.');
+      }
+      return { giftCardId, obfuscatedCode, price };
+    },
+  });
 }
 
 /** Removes one native Gift Card from a visitor-owned cart and recalculates it. */

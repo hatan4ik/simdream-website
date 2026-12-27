@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server';
-import { handlePublicInquiry } from '@/lib/http/api-route';
+import { handlePublicInquiry, NO_STORE } from '@/lib/http/api-route';
 import { sendContactInquiryEmail } from '@/lib/sendgrid';
 import { contactInquirySchema } from '@/lib/validation';
 
 export const runtime = 'nodejs';
-
-const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
  * Sends a public Dispatch inquiry. The response intentionally contains no

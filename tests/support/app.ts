@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
+import type { VerifiedMemberIdentity } from '@/lib/utils';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { generateKantorovichSlots } from '@/lib/scheduler/kantorovich-engine';
 import { IN_MEMORY_STORE_ENV, SANDBOX_ENV } from './test-env';

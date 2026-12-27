@@ -7,7 +7,7 @@ import {
   issueWixBirthdayPricingClaim,
   parseWixBirthdayClaimRequest,
 } from '@/lib/wix/birthday-pricing-server';
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { throttleRequest } from '@/lib/security/throttle';

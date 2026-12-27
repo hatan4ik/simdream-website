@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-
-const NO_STORE = { 'Cache-Control': 'no-store' };
+import { NO_STORE } from '@/lib/http/api-route';
 
 /**
  * Catch-all API 404 handler so unknown `/api/*` paths return JSON with `no-store`

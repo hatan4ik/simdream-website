@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import { accountsQueryResponseSchema, resolveLiveWixAccountRank } from './loyalty';
 import { listMemberWixLoyaltyCoupons } from './loyalty-coupon-convert';
 import { buildPhoneQueryFilter, queryFirstWixContactId } from './loyalty-referral-contacts';

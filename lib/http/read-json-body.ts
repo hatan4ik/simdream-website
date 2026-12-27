@@ -20,7 +20,8 @@ interface ReadJsonBodyOptions {
 export type ReadJsonBodyResult = { ok: true; body: unknown } | { ok: false; response: NextResponse };
 type ReadTextBodyResult = { ok: true; text: string } | { ok: false; response: NextResponse };
 
-const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
+export const NO_STORE = { 'Cache-Control': 'no-store' } as const;
+export const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' } as const;
 
 function refuse(error: string, status: number): { ok: false; response: NextResponse } {
   return { ok: false, response: NextResponse.json({ error }, { status, headers: PRIVATE_NO_STORE }) };
