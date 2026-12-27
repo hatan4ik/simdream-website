@@ -50,17 +50,54 @@ async function withPageDeadline<T>(work: Promise<T>, deadlineAtMs: number, opera
   }
 }
 
-async function fetchDayAvailabilityTimeSlots(
+interface CursorPagingMeta {
+  hasNext?: boolean;
+  cursors?: { next?: string };
+}
+
+async function fetchCursorPages<T, TRes>(options: {
+  maxPages: number;
+  deadlineAtMs: number;
+  operation: string;
+  fetchPage: (cursor: string | undefined) => Promise<TRes>;
+  extractItems: (res: TRes) => T[];
+  extractPaging: (res: TRes) => CursorPagingMeta | undefined;
+}): Promise<T[]> {
+  const items: T[] = [];
+  let cursor: string | undefined;
+
+  for (let page = 0; page < options.maxPages; page += 1) {
+    const result = await withPageDeadline(
+      options.fetchPage(cursor),
+      options.deadlineAtMs,
+      options.operation
+    );
+    items.push(...options.extractItems(result));
+    const paging = options.extractPaging(result);
+    if (!paging?.hasNext) return items;
+    if (page + 1 >= options.maxPages) {
+      throw new Error(`${options.operation} exceeded ${options.maxPages}-page limit`);
+    }
+    if (!paging.cursors?.next) {
+      throw new Error(`${options.operation} reported another page without a cursor`);
+    }
+    cursor = paging.cursors.next;
+  }
+
+  throw new Error(`${options.operation} exceeded ${options.maxPages}-page limit`);
+}
+
+function fetchDayAvailabilityTimeSlots(
   serviceId: string,
   flightDate: string,
   deadlineAtMs: number = Date.now() + DAY_QUERY_DEADLINE_MS
 ): Promise<AvailabilityTimeSlotRecord[]> {
   const elevatedListTimeSlots = auth.elevate(availabilityTimeSlots.listAvailabilityTimeSlots);
-  const timeSlots: AvailabilityTimeSlotRecord[] = [];
-  let cursor: string | undefined;
-
-  for (let page = 0; page < TIME_SLOTS_MAX_PAGES; page += 1) {
-    const result = await withPageDeadline(
+  return fetchCursorPages({
+    maxPages: TIME_SLOTS_MAX_PAGES,
+    deadlineAtMs,
+    operation: 'Wix availability time slots',
+    fetchPage: (cursor) =>
       elevatedListTimeSlots(
         cursor
           ? { cursorPaging: { limit: TIME_SLOTS_PAGE_LIMIT, cursor } }
@@ -73,31 +110,17 @@ async function fetchDayAvailabilityTimeSlots(
               cursorPaging: { limit: TIME_SLOTS_PAGE_LIMIT },
             }
       ),
-      deadlineAtMs,
-      'Wix availability time slots'
-    );
-    for (const entry of result.timeSlots ?? []) {
-      timeSlots.push(entry as AvailabilityTimeSlotRecord);
-    }
-    const paging = (
-      result as { cursorPagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } } }
-    ).cursorPagingMetadata;
-    if (!paging?.hasNext) return timeSlots;
-    if (!paging.cursors?.next) {
-      throw new Error('Wix availability time slots reported another page without a cursor');
-    }
-    cursor = paging.cursors.next;
-  }
-
-  throw new Error(`Wix availability time slots exceeded ${TIME_SLOTS_MAX_PAGES}-page limit`);
+    extractItems: (result) => (result.timeSlots ?? []) as AvailabilityTimeSlotRecord[],
+    extractPaging: (result) => (result as { cursorPagingMetadata?: CursorPagingMeta }).cursorPagingMetadata,
+  });
 }
 
-async function fetchDayActiveBookings(
+function fetchDayActiveBookings(
   flightDate: string,
   deadlineAtMs: number = Date.now() + DAY_QUERY_DEADLINE_MS
 ): Promise<DayBookingRecord[]> {
   const dayMs = Date.parse(`${flightDate}T00:00:00.000Z`);
-  if (!Number.isFinite(dayMs)) return [];
+  if (!Number.isFinite(dayMs)) return Promise.resolve([]);
 
   const elevatedQuery = auth.elevate(extendedBookings.queryExtendedBookings);
   const filter = {
@@ -108,38 +131,26 @@ async function fetchDayActiveBookings(
     ],
   };
 
-  const activeBookings: DayBookingRecord[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < DAY_BOOKINGS_MAX_PAGES; page += 1) {
-    const result = await withPageDeadline(
+  return fetchCursorPages({
+    maxPages: DAY_BOOKINGS_MAX_PAGES,
+    deadlineAtMs,
+    operation: 'Wix extended bookings',
+    fetchPage: (cursor) =>
       elevatedQuery(
         cursor
           ? { cursorPaging: { limit: DAY_BOOKINGS_PAGE_LIMIT, cursor } }
           : { filter, cursorPaging: { limit: DAY_BOOKINGS_PAGE_LIMIT } }
       ),
-      deadlineAtMs,
-      'Wix extended bookings'
-    );
-    for (const entry of result.extendedBookings ?? []) {
-      const candidate = (entry as { booking?: DayBookingRecord } | undefined)?.booking;
-      if (candidate && isActiveBookingStatus(candidate.status)) {
-        activeBookings.push(candidate);
+    extractItems: (result) => {
+      const active: DayBookingRecord[] = [];
+      for (const entry of result.extendedBookings ?? []) {
+        const candidate = (entry as { booking?: DayBookingRecord } | undefined)?.booking;
+        if (candidate && isActiveBookingStatus(candidate.status)) active.push(candidate);
       }
-    }
-    const paging = (
-      result as { pagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } } }
-    ).pagingMetadata;
-    if (!paging?.hasNext) return activeBookings;
-    if (page + 1 >= DAY_BOOKINGS_MAX_PAGES) {
-      throw new Error(`Wix extended bookings exceeded ${DAY_BOOKINGS_MAX_PAGES}-page limit`);
-    }
-    if (!paging.cursors?.next) {
-      throw new Error('Wix extended bookings reported another page without a cursor');
-    }
-    cursor = paging.cursors.next;
-  }
-
-  throw new Error(`Wix extended bookings exceeded ${DAY_BOOKINGS_MAX_PAGES}-page limit`);
+      return active;
+    },
+    extractPaging: (result) => (result as { pagingMetadata?: CursorPagingMeta }).pagingMetadata,
+  });
 }
 
 async function isLoyaltyHoldUsedByPeerBooking(input: {

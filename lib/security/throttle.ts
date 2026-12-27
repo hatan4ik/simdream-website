@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
+import { NO_STORE } from '@/lib/http/read-json-body';
 import { shouldUseSharedRateLimit } from '@/lib/security/client-address';
 import {
   consumeRateLimit,
@@ -10,7 +11,6 @@ import {
   type RateLimitRule,
 } from '@/lib/security/rate-limit';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
 const ONE_MINUTE = 60;
 const TEN_MINUTES = 10 * 60;
 const ONE_HOUR = 60 * 60;

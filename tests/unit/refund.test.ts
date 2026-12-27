@@ -412,7 +412,7 @@ describe('Israel clock, statutory holidays, subscription refund, /refund SEO & v
     const robotsText = JSON.stringify(robots().rules);
     expect(robotsText).not.toMatch(/refund/);
     expect(robotsText).toContain('/api');
-    expect(readRepoFile('app/api/refund-requests/route.ts')).toContain("'Cache-Control': 'private, no-store'");
+    expect(readRepoFile('app/api/refund-requests/route.ts')).toContain('PRIVATE_NO_STORE');
 
     const linkers = sourceFiles('app', 'components', 'lib')
       .map((f) => path.relative(REPO_ROOT, f))

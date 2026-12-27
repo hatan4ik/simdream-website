@@ -2,7 +2,7 @@ import type { Booking, FlightSlot, SlotBlockPeriod } from '@/types';
 import { getHoursForDayOfWeek } from '@/lib/config/facility-info';
 import { hasDeparted } from './israel-clock';
 import { getKantorovichPricing } from './kantorovich-pricing';
-import { isWithin45MinutePromoWindow } from './promo-45-window';
+import { isWithin45MinutePromoWindow } from './israel-clock';
 
 export { getKantorovichPricing } from './kantorovich-pricing';
 

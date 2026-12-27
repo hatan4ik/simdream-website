@@ -176,3 +176,22 @@ export function createStaticJsonAssetCache<T>(logTag: string): StaticJsonAssetCa
     },
   };
 }
+
+/** Loads a localized static asset with `requested -> 'en' -> 'he'` fallback, throwing when all three fail. */
+export async function loadWithLocaleFallback<T>(
+  language: string,
+  load: (lang: string) => Promise<T | null>,
+  errorMessage: string
+): Promise<T> {
+  const direct = await load(language);
+  if (direct !== null) return direct;
+  if (language !== 'en') {
+    const enFallback = await load('en');
+    if (enFallback !== null) return enFallback;
+  }
+  if (language !== 'he') {
+    const heFallback = await load('he');
+    if (heFallback !== null) return heFallback;
+  }
+  throw new Error(errorMessage);
+}

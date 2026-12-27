@@ -244,7 +244,7 @@ export async function listConfirmedWixBookingIntervals(
       return {
         items: capacityProjection(parsed),
         hasNext: Boolean(parsed.pagingMetadata?.hasNext),
-        nextCursor: parsed.pagingMetadata?.cursors?.next,
+        nextCursor: parsed.pagingMetadata?.cursors?.next ?? undefined,
       };
     }
   );

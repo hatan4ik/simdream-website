@@ -19,7 +19,7 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import { is45MinutePromoDay, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
-import { isWithin45MinutePromoWindow } from '@/lib/scheduler/promo-45-window';
+import { isWithin45MinutePromoWindow } from '@/lib/scheduler/israel-clock';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import { encodeBase64Url } from '@/lib/wix/birthday-pricing-claim';
 import {

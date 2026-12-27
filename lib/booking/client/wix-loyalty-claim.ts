@@ -1,4 +1,4 @@
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import type { OffPeakUpgradeId } from '@/lib/loyalty/loyalty-rules';
 import { isWixBirthdayClaimEmail, WixBirthdayClaimContactError } from './wix-birthday-claim';
 

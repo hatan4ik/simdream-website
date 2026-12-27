@@ -6,7 +6,7 @@ import { computeRequiredMissionMinutes } from '@/lib/booking/client/slot-selecti
 import { is45MinutePromoDay, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
 import { CBT_THERAPIST_ADDON_ID, isAddonAllowedForPackage } from '@/lib/scheduler/mission-calculator';
-import { isWithin45MinutePromoWindow } from '@/lib/scheduler/promo-45-window';
+import { isWithin45MinutePromoWindow } from '@/lib/scheduler/israel-clock';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
 import { getWixCapacityPreservingSlots } from './availability-adapter';

@@ -1,10 +1,8 @@
 import { NextResponse } from 'next/server';
-import { handlePublicInquiry } from '@/lib/http/api-route';
+import { handlePublicInquiry, NO_STORE } from '@/lib/http/api-route';
 import { sendGroundSchoolInquiryEmail } from '@/lib/sendgrid';
 import { groundSchoolInquirySchema } from '@/lib/validation';
 import { submitGroundSchoolWixInquiry } from '@/lib/wix/ground-school';
-
-const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
  * Public Ground School cohort-details request with dual delivery:
