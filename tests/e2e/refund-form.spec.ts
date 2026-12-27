@@ -243,12 +243,14 @@ test.describe('refund request form', () => {
 
     await expect(page.getByRole('alert').filter({ hasText: 'Please check the highlighted fields.' })).toBeVisible();
     const reference = page.getByTestId('refund-order-ref');
-    await expect(reference).toBeFocused();
-    await expect(reference).toHaveAttribute('aria-invalid', 'true');
+    const email = page.getByTestId('refund-email');
+    await expect(reference).toHaveAttribute('aria-invalid', 'false');
+    await expect(email).toBeFocused();
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByText('This field is required.').first()).toBeVisible();
 
     await reference.fill('SD-737-ABCD');
-    await page.getByTestId('refund-email').fill('not-an-email');
+    await email.fill('not-an-email');
     await page.getByTestId('refund-phone').fill('12');
     await next(page).click();
     await expect(page.getByText('Enter a valid email address.')).toBeVisible();
