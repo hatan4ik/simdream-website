@@ -430,7 +430,7 @@ describe('Israel clock, statutory holidays, subscription refund, /refund SEO & v
       [checkSessionDate, [['', null], ['   ', null], ['2026-12-17', null], ['2026-02-30', 'invalid'], ['not-a-date', 'invalid']]],
       [checkOrderDate, [['2026-12-01', null]]],
       [checkSessionTime, [['', null], ['   ', null], ['00:00', null], ['09:30', null], ['14:45', null], ['23:59', null], ['24:00', 'invalid'], ['9:00', 'invalid'], ['12:60', 'invalid'], ['noon', 'invalid']]],
-      [checkOrderReference, [['   ', 'required'], ['ab', 'invalid'], ['#10042', null]]],
+      [checkOrderReference, [['   ', null], ['ab', 'invalid'], ['#10042', null]]],
       [checkEmail, [['', 'required'], ['bad-email', 'invalid'], ['pilot@example.com', null]]],
       [checkPhone, [['', 'required'], ['123', 'invalid'], ['+972-50-123-4567', null]]],
     ] as Array<[(v: string) => unknown, ReadonlyArray<readonly [string, unknown]>]>) {

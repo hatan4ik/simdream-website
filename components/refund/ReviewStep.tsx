@@ -72,7 +72,7 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
         <Row label={copy.review.summary.productKind}>{copy.order.kinds[values.productKind].title}</Row>
         <Row label={copy.review.summary.order}>
           <bdi dir="ltr" className="inline-block font-mono">
-            {values.orderReference}
+            {values.orderReference.trim() || copy.review.summary.sessionUnknown}
           </bdi>
         </Row>
         <Row label={copy.review.summary.channel}>{copy.order.channels[values.purchaseChannel].title}</Row>

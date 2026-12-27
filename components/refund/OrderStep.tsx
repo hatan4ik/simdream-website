@@ -135,6 +135,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
             <FormField
               id={`${idBase}-reference`}
               label={copy.order.referenceLabel}
+              optional={copy.labels.optional}
               hint={withLtrTokens(copy.order.referenceHints[values.productKind])}
               error={e('orderReference')}
             >
@@ -150,7 +151,6 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
                   autoCapitalize="characters"
                   spellCheck={false}
                   maxLength={64}
-                  aria-required="true"
                   aria-invalid={invalid}
                   aria-describedby={describedBy}
                   value={values.orderReference}

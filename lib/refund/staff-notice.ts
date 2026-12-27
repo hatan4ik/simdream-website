@@ -47,7 +47,7 @@ export function staffNoticeHtml(request: StoredRefundRequest): string {
     row('Product', escapeHtml(request.productKind)),
     row('Purchase channel', escapeHtml(request.purchaseChannel)),
     row('Protected consumer (§14C1)', escapeHtml(request.extendedConsumerRight ? 'Yes — verify certificate if needed (Clause 4.20)' : 'No')),
-    row('Order / Invoice ref', escapeHtml(request.orderReference)),
+    row('Order / Invoice ref', escapeHtml(request.orderReference ?? 'not provided — locate by name/email/phone')),
     row('Purchase date', escapeHtml(orderDateText)),
     row('Paid & est. refund', escapeHtml(formatAmountRow(request))),
     ...(request.subscriptionUsage
@@ -99,7 +99,7 @@ export function customerReceiptHtml(request: StoredRefundRequest): string {
   const dir = isRtl ? 'rtl' : 'ltr';
   const rows = [
     row('Reference / אסמכתא', `<strong>${escapeHtml(request.reference)}</strong>`),
-    row('Order / הזמנה', escapeHtml(request.orderReference)),
+    row('Order / הזמנה', escapeHtml(request.orderReference ?? 'לא צוין / not provided')),
     row('Received (UTC) / מועד קבלה', escapeHtml(request.submittedAt)),
     ...(request.sessionDate
       ? [row('Session / מועד טיסה', escapeHtml(`${request.sessionDate}${request.sessionTime ? ` ${request.sessionTime}` : ''}`))]

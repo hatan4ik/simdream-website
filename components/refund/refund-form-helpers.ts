@@ -162,7 +162,7 @@ export function buildRefundSubmitPayload(
     productKind: values.productKind,
     purchaseChannel: values.purchaseChannel,
     extendedConsumerRight: values.purchaseChannel === 'distance' ? values.extendedConsumerRight : false,
-    orderReference: normalizeOrderReference(values.orderReference),
+    orderReference: normalizeOrderReference(values.orderReference) || undefined,
     orderDate: values.orderDate || undefined,
     paidIls: paidAmount ?? undefined,
     ...(values.productKind === 'subscription' && usedSessionsCount !== null
