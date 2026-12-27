@@ -93,7 +93,7 @@ export function WixMemberSubscriptionPanel({
               .filter((order) => isActiveOrder(order.status ?? ''))
               .map((order) => ({
                 id: order.id ?? order._id ?? order.planId ?? order.planName ?? 'subscription',
-                name: order.planName ?? 'SimDream subscription',
+                name: order.planName ?? '',
                 bookingPackageId: order.planId
                   ? wixSubscriptionBookingPackageForPlan(order.planId, order.planName ?? undefined)
                   : null,
@@ -133,36 +133,42 @@ export function WixMemberSubscriptionPanel({
 
   const renderOrderList = (isCompact: boolean) => (
     <ul className="space-y-2">
-      {orders.map((order) => (
-        <li
-          key={order.id}
-          className={
-            isCompact
-              ? 'flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-200'
-              : 'flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm text-slate-200'
-          }
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-          <span className={isCompact ? 'min-w-0 flex-1 font-medium truncate' : 'min-w-0 flex-1 truncate'}>
-            {order.name}
-          </span>
-          <span className={isCompact ? 'text-xs font-semibold text-emerald-400' : 'text-xs text-emerald-300'}>
-            {copy.active}
-          </span>
-          {order.bookingPackageId && (
-            <Link
-              href={localHref(`/book?package=${bookingSlugFor(order.bookingPackageId)}&subscription=wix`)}
-              className={
-                isCompact
-                  ? 'shrink-0 text-xs font-semibold text-sky-400 hover:underline'
-                  : 'shrink-0 text-xs font-semibold text-sky-300 hover:text-sky-200 hover:underline'
-              }
+      {orders.map((order) => {
+        const displayName = order.name || copy.title;
+        return (
+          <li
+            key={order.id}
+            className={
+              isCompact
+                ? 'flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-200'
+                : 'flex flex-wrap sm:flex-nowrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm text-slate-200'
+            }
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+            <span
+              title={displayName}
+              className={isCompact ? 'min-w-0 flex-1 font-medium sm:truncate' : 'min-w-0 flex-1 sm:truncate'}
             >
-              {copy.redeem}
-            </Link>
-          )}
-        </li>
-      ))}
+              {displayName}
+            </span>
+            <span className={isCompact ? 'text-xs font-semibold text-emerald-400' : 'text-xs text-emerald-300'}>
+              {copy.active}
+            </span>
+            {order.bookingPackageId && (
+              <Link
+                href={localHref(`/book?package=${bookingSlugFor(order.bookingPackageId)}&subscription=wix`)}
+                className={
+                  isCompact
+                    ? 'shrink-0 text-xs font-semibold text-sky-400 hover:underline'
+                    : 'shrink-0 text-xs font-semibold text-sky-300 hover:text-sky-200 hover:underline'
+                }
+              >
+                {copy.redeem}
+              </Link>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 
@@ -217,7 +223,7 @@ export function WixMemberSubscriptionPanel({
         </div>
 
         {loading ? null : signedIn ? (
-          <Button variant="outline" onClick={logout}>
+          <Button type="button" variant="outline" onClick={logout}>
             <LogOut className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             <span>{copy.signOut}</span>
           </Button>

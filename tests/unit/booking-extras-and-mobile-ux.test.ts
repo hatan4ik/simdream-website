@@ -394,8 +394,16 @@ describe('ConsentBlock unified checkout consent', () => {
       expect(bookingHtml).toContain('data-consent-optional="media-release"');
       expect(bookingHtml).toContain('data-consent-layout="slim"');
       expect(bookingHtml).toContain('aria-required="false"');
-      expect(bookingHtml).toContain('data-media-release-toggle');
-      expect(bookingHtml).toContain('class="sr-only"');
+      expect(bookingHtml).toContain('id="test-consent-media-summary" class="text-xs leading-relaxed text-slate-400"');
+      expect(bookingHtml).not.toMatch(/id="test-consent-media-summary"[^>]*sr-only/);
+      expect(bookingHtml).toMatch(/id="test-consent-media-summary"[^>]*>.*<bdi dir="ltr">15\.3–15\.6<\/bdi>/);
+      expect(bookingHtml).toMatch(/data-media-release-toggle="true"[^>]*class="[^"]*min-h-11/);
+      expect(bookingHtml).not.toMatch(/<label\b[^>]*>(?:(?!<\/label>)[\s\S])*<button\b/);
+      const checkboxTags = bookingHtml.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? [];
+      expect(checkboxTags).toHaveLength(2);
+      for (const checkbox of checkboxTags) {
+        expect(checkbox).toContain('focus-visible:ring-2');
+      }
       expect(bookingHtml).not.toContain('checked=""');
 
       const giftHtml = renderInLanguage(

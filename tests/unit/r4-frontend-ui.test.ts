@@ -375,3 +375,41 @@ describe('Round 5 frontend a11y, RTL & contrast contracts', () => {
     expect(swatchHtml).toContain('data-gift-swatch-selected=""');
   });
 });
+
+describe('Round 6 frontend a11y, focus-ring & contrast contracts', () => {
+  it('enforces daylight focus-visible ring, tier/progress overrides, and Cockpit Night .sd-bc-tag backdrop', () => {
+    const css = readFileSync(path.join(REPO_ROOT, 'app', 'globals.css'), 'utf8');
+    expect(css).toMatch(/html\[data-ui="brand"\]\s+\.focus-visible\\:ring-sky-400:focus-visible\s*\{\s*--tw-ring-color:\s*var\(--color-sky-700\);/);
+    expect(css).toMatch(/html\[data-ui="brand"\]\s+\[data-certificate-tier-selected\]\s*\{[^}]*--tw-ring-color:\s*var\(--color-sky-700\);/);
+    expect(css).toMatch(/html\[data-ui="brand"\]\s+\[data-crew-club-panel\]\s+\[role="progressbar"\]\s*>\s*\.bg-sky-400\s*\{\s*background-color:\s*var\(--color-sky-700\);/);
+    expect(css).toMatch(/html:not\(\[data-ui="brand"\]\)\s+\.sd-bc-tag\s*\{\s*background-color:\s*color-mix\(in srgb,\s*var\(--sd-chrome\)\s*88%,\s*transparent\);/);
+    expect(css).toMatch(/\.sd-bc-cta\s*\{[^}]*padding-block:\s*0\.5rem;/);
+  });
+
+  it('keeps BlogIndexView search/chips accessible, BlogCard cover clickable without extra tab stop, and VoucherValueStep legible', () => {
+    const indexSrc = readFileSync(path.join(REPO_ROOT, 'components/blog/BlogIndexView.tsx'), 'utf8');
+    expect(indexSrc).not.toContain('focus:border-sky-500');
+    expect(indexSrc).toContain('focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400');
+    expect(indexSrc).toContain('max-sm:min-h-11');
+    expect(indexSrc).toContain('<Compass className="w-4 h-4" aria-hidden="true" />');
+    expect(indexSrc).toContain('<Loader2 className="w-3.5 h-3.5 animate-spin ms-2 text-slate-500" aria-hidden="true" />');
+    expect(indexSrc).toContain('<BookOpen className="w-10 h-10 text-slate-500 mx-auto mb-3" aria-hidden="true" />');
+
+    const cardSrc = readFileSync(path.join(REPO_ROOT, 'components/blog/BlogCard.tsx'), 'utf8');
+    expect(cardSrc).toContain('<Link href={postUrl} tabIndex={-1} aria-hidden="true" className="block absolute inset-0">');
+
+    const voucherSrc = readFileSync(path.join(REPO_ROOT, 'components/vouchers/VoucherValueStep.tsx'), 'utf8');
+    expect(voucherSrc).toContain("data-certificate-tier-selected={isSelected ? '' : undefined}");
+    expect(voucherSrc).not.toContain('text-[11px]');
+  });
+
+  it('gates MemberCrewClubPanel aria-controls on active tab and removes hardcoded English fallback in WixMemberSubscriptionPanel', () => {
+    const crewSrc = readFileSync(path.join(REPO_ROOT, 'components/crew-club/MemberCrewClubPanel.tsx'), 'utf8');
+    expect(crewSrc).toContain('aria-controls={selected ? `crew-panel-${id}` : undefined}');
+
+    const wixSrc = readFileSync(path.join(REPO_ROOT, 'components/wix/WixMemberSubscriptionPanel.tsx'), 'utf8');
+    expect(wixSrc).not.toContain('SimDream subscription');
+    expect(wixSrc).toContain('title={displayName}');
+    expect(wixSrc).toContain('<Button type="button" variant="outline" onClick={logout}>');
+  });
+});
