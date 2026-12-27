@@ -40,7 +40,7 @@ export function CrewClubView({
     initialCopy ? (initialLanguage ?? 'he') : 'he',
     initialCopy ?? CREW_CLUB_COPY_HE
   );
-  const pointsGuideCopy = usePointsGuideCopy(language, initialPointsGuideCopy);
+  const pointsGuideCopy = usePointsGuideCopy(language, initialPointsGuideCopy, initialLanguage ?? 'he');
   const vouchersCopy = useDashboardVouchersCopy(language);
 
   const canonicalUrl = siteUrl(FACILITY_INFO.primaryDomain, localizeInternalHref('/crew-club', language));

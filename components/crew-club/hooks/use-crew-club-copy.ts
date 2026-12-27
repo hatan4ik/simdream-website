@@ -19,12 +19,13 @@ export function useDashboardVouchersCopy(
 
 export function usePointsGuideCopy(
   language: Language,
-  guideCopy?: PointsGuideCopy
+  guideCopy?: PointsGuideCopy,
+  initialLanguage?: Language
 ): PointsGuideCopy {
   return useNamespaceCopyForLanguage(
     'points-guide',
     language,
-    guideCopy ? undefined : 'he',
+    guideCopy ? initialLanguage : 'he',
     guideCopy ?? POINTS_GUIDE_COPY_HE
   );
 }
