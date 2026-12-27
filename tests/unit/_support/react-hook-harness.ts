@@ -4,8 +4,10 @@ export interface ReactHookHarness {
   active: boolean;
   stateIndex: number;
   refIndex: number;
+  callbackIndex: number;
   states: Map<number, unknown>;
   refs: Map<number, { current: unknown }>;
+  callbacks: Map<number, { fn: unknown; deps?: readonly unknown[] }>;
   effects: Array<{ cb: () => void | (() => void); deps?: readonly unknown[] }>;
   prevDeps: Array<readonly unknown[] | undefined>;
   storeUnsubscribes: Array<() => void>;
@@ -24,8 +26,10 @@ export function getReactHookHarness(): ReactHookHarness {
       active: false,
       stateIndex: 0,
       refIndex: 0,
+      callbackIndex: 0,
       states: new Map(),
       refs: new Map(),
+      callbacks: new Map(),
       effects: [],
       prevDeps: [],
       storeUnsubscribes: [],
@@ -33,6 +37,7 @@ export function getReactHookHarness(): ReactHookHarness {
       beginRender() {
         h.stateIndex = 0;
         h.refIndex = 0;
+        h.callbackIndex = 0;
         h.effects = [];
       },
       flushChangedEffects() {
@@ -56,8 +61,10 @@ export function getReactHookHarness(): ReactHookHarness {
         h.active = false;
         h.stateIndex = 0;
         h.refIndex = 0;
+        h.callbackIndex = 0;
         h.states.clear();
         h.refs.clear();
+        h.callbacks.clear();
         h.effects = [];
         h.prevDeps = [];
       },
@@ -91,8 +98,22 @@ export function wrapReactWithHookHarness(actual: typeof React) {
     },
     useMemo: (factory: () => unknown, deps: React.DependencyList) =>
       h.active ? factory() : actual.useMemo(factory, deps),
-    useCallback: <T extends (...args: never[]) => unknown>(fn: T, deps: React.DependencyList) =>
-      h.active ? fn : actual.useCallback(fn, deps),
+    useCallback: <T extends (...args: never[]) => unknown>(fn: T, deps?: React.DependencyList) => {
+      if (!h.active) return actual.useCallback(fn, deps ?? []);
+      const idx = h.callbackIndex++;
+      const prev = h.callbacks.get(idx);
+      if (
+        prev &&
+        deps &&
+        prev.deps &&
+        prev.deps.length === deps.length &&
+        deps.every((dep, i) => Object.is(dep, prev.deps![i]))
+      ) {
+        return prev.fn as T;
+      }
+      h.callbacks.set(idx, { fn, deps: deps ? [...deps] : undefined });
+      return fn;
+    },
     useEffect: (cb: () => void | (() => void), deps?: readonly unknown[]) =>
       h.active ? void h.effects.push({ cb, deps }) : actual.useEffect(cb, deps),
     useSyncExternalStore: <T>(
@@ -127,4 +148,81 @@ export function findEl(node: unknown, pred: (el: TestReactElement) => boolean): 
   }
   const el = node as TestReactElement;
   return pred(el) ? el : el.props?.children ? findEl(el.props.children, pred) : null;
+}
+
+type EventListener<E> = undefined extends E ? (event?: E) => void : (event: E) => void;
+
+export interface FakeEventTarget<E = Event> {
+  listeners: Map<string, Set<EventListener<E>>>;
+  addEventListener: (type: string, cb: EventListener<E>) => void;
+  removeEventListener: (type: string, cb: EventListener<E>) => void;
+  dispatch: (type: string, event: E) => void;
+}
+
+/** Lightweight listener registry for mocked `window`, `document`, and `dialog` targets. */
+export function createFakeEventTarget<E = Event>(): FakeEventTarget<E> {
+  const listeners = new Map<string, Set<EventListener<E>>>();
+  return {
+    listeners,
+    addEventListener(type, cb) {
+      let set = listeners.get(type);
+      if (!set) {
+        set = new Set();
+        listeners.set(type, set);
+      }
+      set.add(cb);
+    },
+    removeEventListener(type, cb) {
+      listeners.get(type)?.delete(cb);
+    },
+    dispatch(type, event) {
+      for (const cb of listeners.get(type) ?? []) (cb as (event: E) => void)(event);
+    },
+  };
+}
+
+export interface MockedReactContext {
+  harness: ReactHookHarness;
+  mountEffects: () => Array<() => void>;
+}
+
+/**
+ * Runs a test callback with `react` mocked through `wrapReactWithHookHarness`,
+ * resetting modules and hook state cleanly before and after.
+ */
+export async function withMockedReact<T>(
+  fn: (ctx: MockedReactContext) => Promise<T>,
+  options: {
+    extraReact?: (actual: typeof React, wrapped: ReturnType<typeof wrapReactWithHookHarness>) => Record<string, unknown>;
+    unmock?: readonly string[];
+  } = {}
+): Promise<T> {
+  const { vi } = await import('vitest');
+  const harness = getReactHookHarness();
+  harness.reset();
+  harness.active = true;
+  vi.resetModules();
+  vi.doMock('react', async () => {
+    const actual = await vi.importActual<typeof React>('react');
+    const wrapped = wrapReactWithHookHarness(actual);
+    if (!options.extraReact) return wrapped;
+    const merged = { ...wrapped, ...options.extraReact(actual, wrapped) };
+    return { ...merged, default: merged };
+  });
+  const mountEffects = () => {
+    const cleanups: Array<() => void> = [];
+    for (const effect of harness.effects) {
+      const cleanup = effect.cb();
+      if (typeof cleanup === 'function') cleanups.push(cleanup);
+    }
+    return cleanups;
+  };
+  try {
+    return await fn({ harness, mountEffects });
+  } finally {
+    harness.reset();
+    vi.doUnmock('react');
+    for (const id of options.unmock ?? []) vi.doUnmock(id);
+    vi.resetModules();
+  }
 }

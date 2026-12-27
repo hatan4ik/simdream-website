@@ -8,7 +8,7 @@ import { mediaReleaseSubmissionSchema } from '@/lib/media-release/schema';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 import { stubFetchRoutes } from './_support/fetch-stub';
-import { ALL_LANGUAGES, FORBIDDEN_SCRIPTS, renderInLanguage, stringLeaves } from './_support/i18n-helpers';
+import { ALL_LANGUAGES, findCopyHygieneViolations, renderInLanguage, stringLeaves } from './_support/i18n-helpers';
 
 const SAMPLE_PNG_DATA_URL =
   'data:image/png;base64,' +
@@ -26,6 +26,13 @@ const VALID_ADULT_BODY = {
   acceptedTerms: true as const,
   language: 'he' as const,
   legalDocumentVersion: LEGAL_DOCUMENT_VERSION,
+};
+
+const VALID_GUARDIAN = {
+  fullName: 'Danielle Stern',
+  idNumber: '098765432',
+  signedDate: '2026-12-25',
+  signature: { mode: 'draw' as const, dataUrl: SAMPLE_PNG_DATA_URL },
 };
 
 function makeRequest(body: unknown, headers: Record<string, string> = {}): Request {
@@ -50,12 +57,9 @@ describe('standalone /media-release 7-locale copy & rendering', () => {
     expect(copy.clauses[3]?.body).toContain('1981');
     expect(copy.clauses[3]?.body).toContain('1965');
 
-    const violations = stringLeaves(copy).flatMap(([leafPath, text]) => [
-      ...FORBIDDEN_SCRIPTS[lang].filter(({ pattern }) => pattern.test(text)).map(({ name }) => `${leafPath}: ${name}`),
-      ...(/[\u0660-\u0669]/.test(text) ? [`${leafPath}: Eastern Arabic-Indic digit`] : []),
-      ...(/\u00AD/.test(text) ? [`${leafPath}: soft hyphen`] : []),
-      ...(/\bwix\b/i.test(text) ? [`${leafPath}: Wix leak`] : []),
-    ]);
+    const violations = stringLeaves(copy).flatMap(([leafPath, text]) =>
+      findCopyHygieneViolations(lang, text, { softHyphen: true }).map((reason) => `${leafPath}: ${reason}`)
+    );
     expect(violations).toEqual([]);
   });
 
@@ -86,16 +90,7 @@ describe('mediaReleaseSubmissionSchema validation', () => {
     ).toBe(false);
 
     expect(
-      mediaReleaseSubmissionSchema.safeParse({
-        ...VALID_ADULT_BODY,
-        isMinor: true,
-        guardian: {
-          fullName: 'Danielle Stern',
-          idNumber: '098765432',
-          signedDate: '2026-12-25',
-          signature: { mode: 'draw', dataUrl: SAMPLE_PNG_DATA_URL },
-        },
-      }).success
+      mediaReleaseSubmissionSchema.safeParse({ ...VALID_ADULT_BODY, isMinor: true, guardian: VALID_GUARDIAN }).success
     ).toBe(true);
 
     expect(
@@ -146,18 +141,7 @@ describe('POST /api/media-release', () => {
     vi.stubEnv('SENDGRID_API_KEY', 'SG.test-media-release-key');
     const mockFetch = stubFetchRoutes([['api.sendgrid.com', () => new Response('', { status: 202 })]]);
 
-    const minorRes = await POST(
-      makeRequest({
-        ...VALID_ADULT_BODY,
-        isMinor: true,
-        guardian: {
-          fullName: 'Danielle Stern',
-          idNumber: '098765432',
-          signedDate: '2026-12-25',
-          signature: { mode: 'draw', dataUrl: SAMPLE_PNG_DATA_URL },
-        },
-      })
-    );
+    const minorRes = await POST(makeRequest({ ...VALID_ADULT_BODY, isMinor: true, guardian: VALID_GUARDIAN }));
     expect(minorRes.status).toBe(202);
     const json = (await minorRes.json()) as { accepted: boolean; referenceId: string; signedAtIso: string };
     expect(json.accepted).toBe(true);

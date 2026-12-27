@@ -25,7 +25,7 @@ import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { LanguageProvider } from '@/lib/i18n/language-context';
 import { MISSION_ADDONS_TRANSLATIONS, PROMO_45_TRANSLATIONS, translations, type Language } from '@/lib/i18n/translations';
 import type { FlightSlot } from '@/types';
-import { ALL_LANGUAGES, FORBIDDEN_SCRIPTS } from './_support/i18n-helpers';
+import { ALL_LANGUAGES, findCopyHygieneViolations } from './_support/i18n-helpers';
 import { getReactHookHarness } from './_support/react-hook-harness';
 import { REPO_ROOT } from './_support/source';
 
@@ -72,9 +72,7 @@ function assertClean7LocaleRecord(record: Readonly<Record<Language, string[]>>) 
     expect(texts.length).toBeGreaterThan(0);
     for (const value of texts) {
       expect(value.trim().length).toBeGreaterThan(0);
-      expect(value.toLowerCase()).not.toContain('wix');
-      const forbidden = FORBIDDEN_SCRIPTS[lang];
-      for (const rule of forbidden) expect(value).not.toMatch(rule.pattern);
+      expect(findCopyHygieneViolations(lang, value, { easternDigits: false }), lang).toEqual([]);
     }
   }
 }

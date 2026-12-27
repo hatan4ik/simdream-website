@@ -39,6 +39,7 @@ import {
   HEBREW_RE as HEBREW,
   UNHYPHENATED_HEBREW_PREFIX_RE,
   WIX_WORD_RE,
+  findCopyHygieneViolations,
   stringLeaves as collectStringLeaves,
 } from './_support/i18n-helpers';
 
@@ -102,17 +103,10 @@ describe('flight subscription catalogue', () => {
       const copy = WORLD_TOUR_80_COPY[lang];
       const leaves = stringLeaves(copy);
       expect(leaves.filter((text) => text.trim() === ''), lang).toEqual([]);
-      expect(leaves.filter((text) => WIX_WORD_RE.test(text)), `${lang} no Wix leak`).toEqual([]);
       expect(
-        leaves.filter((text) => FORBIDDEN_SCRIPTS[lang].some(({ pattern }) => pattern.test(text))),
-        `${lang} script purity`
+        leaves.flatMap((text) => findCopyHygieneViolations(lang, text, { hebrewPrefix: true })),
+        `${lang} copy hygiene`
       ).toEqual([]);
-      if (lang === 'ar') {
-        expect(leaves.filter((text) => EASTERN_ARABIC_DIGITS_RE.test(text)), 'ar western digits').toEqual([]);
-      }
-      if (lang === 'he') {
-        expect(leaves.filter((text) => UNHYPHENATED_HEBREW_PREFIX_RE.test(text)), 'he hyphenated prefixes').toEqual([]);
-      }
     }
   });
 
@@ -149,10 +143,7 @@ describe('flight subscription catalogue', () => {
       const modalCopy = TRACK_CHECKOUT_UI_COPY[lang];
       for (const leaf of stringLeaves(modalCopy)) {
         expect(leaf.trim().length, lang).toBeGreaterThan(0);
-        expect(leaf, `${lang} no Wix brand leak`).not.toMatch(/\bwix\b/i);
-        for (const forbidden of FORBIDDEN_SCRIPTS[lang]) {
-          expect(leaf, `${lang} modal/scope script purity (${forbidden.name})`).not.toMatch(forbidden.pattern);
-        }
+        expect(findCopyHygieneViolations(lang, leaf, { easternDigits: false }), `${lang} modal/scope`).toEqual([]);
       }
 
       // Airline-prep blog hubs must never steer PRO candidates to consumer /subscriptions.

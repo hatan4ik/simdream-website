@@ -345,11 +345,7 @@ describe('Wix CLI Custom App — order webhook forwarder & status classification
     vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', TEST_SECRET);
     vi.stubEnv('SIMDREAM_SITE_ORIGIN', 'https://simdream.co.il/');
 
-    const calls: Array<{ url: string; headers: Headers; body: string }> = [];
-    stubFetchRoutes([], (input, init) => {
-      calls.push({ url: input, headers: new Headers(init?.headers), body: String(init?.body ?? '') });
-      return new Response('{"ok":true}', { status: 200 });
-    });
+    const fetchStub = stubFetchRoutes([], () => new Response('{"ok":true}', { status: 200 }));
 
     const sampleOrder = {
       id: 'ord-hmac-200',
@@ -362,12 +358,12 @@ describe('Wix CLI Custom App — order webhook forwarder & status classification
     await forwardSimDreamOrderEvent('order_paid', sampleOrder);
     await forwardSimDreamOrderEvent('order_refunded', { ...sampleOrder, paymentStatus: 'FULLY_REFUNDED' });
 
-    expect(calls[0].url).toBe('https://simdream.co.il/api/wix/loyalty/webhooks/order-paid');
-    expect(calls[1].url).toBe('https://simdream.co.il/api/wix/loyalty/webhooks/order-reversed');
+    expect(fetchStub.calls[0]?.url).toBe('https://simdream.co.il/api/wix/loyalty/webhooks/order-paid');
+    expect(fetchStub.calls[1]?.url).toBe('https://simdream.co.il/api/wix/loyalty/webhooks/order-reversed');
 
     const paid = await verifyWixLoyaltyWebhookRequest({
-      rawBody: calls[0].body,
-      headers: calls[0].headers,
+      rawBody: String(fetchStub.calls[0]?.init?.body ?? ''),
+      headers: new Headers(fetchStub.calls[0]?.init?.headers),
       webhookConfig: null,
       claimSecret: TEST_SECRET,
     });
@@ -381,8 +377,8 @@ describe('Wix CLI Custom App — order webhook forwarder & status classification
     });
 
     const refunded = await verifyWixLoyaltyWebhookRequest({
-      rawBody: calls[1].body,
-      headers: calls[1].headers,
+      rawBody: String(fetchStub.calls[1]?.init?.body ?? ''),
+      headers: new Headers(fetchStub.calls[1]?.init?.headers),
       webhookConfig: null,
       claimSecret: TEST_SECRET,
     });
