@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useId, useState } from 'react';
-import { ExternalLink, MessageSquareQuote, Star, X, ZoomIn } from 'lucide-react';
+import { ExternalLink, MessageSquareQuote, Star, ZoomIn } from 'lucide-react';
 import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { DialogCloseButton } from '@/components/ui/DialogCloseButton';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
 import type { FearTestimonialId, FearTestimonialItem, FearTestimonialsCopy } from './fear-copy-types';
@@ -65,14 +66,7 @@ function ReviewScreenshotDialog({ item, copy, onClose }: ReviewScreenshotDialogP
               {item.author}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={requestClose}
-            aria-label={copy.closeDialog}
-            className="h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+          <DialogCloseButton onClick={requestClose} label={copy.closeDialog} />
         </div>
 
         <div className="overflow-hidden rounded-xl border border-slate-700">

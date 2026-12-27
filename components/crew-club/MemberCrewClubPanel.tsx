@@ -8,8 +8,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useNamespaceCopy, useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { DIRECT_REDEEM_POINTS_PER_ILS, REDEEM_MIN_POINTS } from '@/lib/loyalty/loyalty-rules';
 import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
@@ -30,6 +30,7 @@ import { MemberSocialFollowCard } from './MemberSocialFollowCard';
 import { MemberVoucherConverter } from './MemberVoucherConverter';
 import { MemberVouchersTracker } from './MemberVouchersTracker';
 import { MemberWingmanReferralCard } from './MemberWingmanReferralCard';
+import { useDashboardVouchersCopy } from './hooks/use-crew-club-copy';
 
 export {
   parseLoyaltyAccountResponse,
@@ -57,12 +58,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopy('crew-club-member', 'he', CREW_CLUB_MEMBER_COPY_HE).dashboard;
-  const vCopy = useNamespaceCopyForLanguage(
-    'dashboard-vouchers',
-    language,
-    vouchersCopy ? undefined : 'he',
-    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
-  );
+  const vCopy = useDashboardVouchersCopy(language, vouchersCopy);
   const shortLabels = getConverterShortLabels(language);
 
   const [loading, setLoading] = useState(true);

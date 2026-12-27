@@ -2,9 +2,11 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Compass, ExternalLink, Globe, Plane, Quote, X } from 'lucide-react';
+import { ArrowRight, Compass, ExternalLink, Globe, Plane, Quote } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
+import { DialogCloseButton } from '@/components/ui/DialogCloseButton';
+import { SKELETON_CLASS } from '@/components/ui/skeleton';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import {
   WORLD_ROUTES_META,
@@ -110,14 +112,10 @@ export function WorldTrioDialogBody({
             )}
           </div>
 
-          <button
-            type="button"
+          <DialogCloseButton
             onClick={requestClose}
-            aria-label={modalCopy?.closeDialogLabel ?? t.nav.closeMenu}
-            className="h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+            label={modalCopy?.closeDialogLabel ?? t.nav.closeMenu}
+          />
         </div>
 
         {/* Scrollable Content */}
@@ -125,12 +123,12 @@ export function WorldTrioDialogBody({
           {!experiencesCopy || !routesCopy || !modalCopy ? (
             <div className="space-y-4" aria-busy="true" data-world-trio-loading>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
-                <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
+                <div className={`h-24 ${SKELETON_CLASS}`} />
+                <div className={`h-24 ${SKELETON_CLASS}`} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="h-36 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
-                <div className="h-36 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
+                <div className={`h-36 ${SKELETON_CLASS}`} />
+                <div className={`h-36 ${SKELETON_CLASS}`} />
               </div>
             </div>
           ) : focusedRoute && focusedText ? (

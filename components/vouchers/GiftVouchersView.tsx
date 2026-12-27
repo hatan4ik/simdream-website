@@ -15,6 +15,7 @@ import { VoucherLivePreview } from '@/components/vouchers/VoucherLivePreview';
 import { VoucherReturnBanner } from '@/components/vouchers/VoucherReturnBanner';
 import { useVoucherCheckout } from '@/components/vouchers/use-voucher-checkout';
 import { Button, buttonClassName } from '@/components/ui/Button';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { giftCertificateAmount } from '@/lib/catalog/gift-voucher-packages';
@@ -228,34 +229,21 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
                     {t.vouchers.occasionLabel}
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPersonalMessage(t.vouchers.msgBirthday)}
-                      className="max-sm:min-h-11 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-sky-500/50 text-xs text-slate-300 transition-colors"
-                    >
-                      {t.vouchers.occasionBirthday}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPersonalMessage(t.vouchers.msgAnniversary)}
-                      className="max-sm:min-h-11 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-sky-500/50 text-xs text-slate-300 transition-colors"
-                    >
-                      {t.vouchers.occasionAnniversary}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPersonalMessage(t.vouchers.msgGraduation)}
-                      className="max-sm:min-h-11 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-sky-500/50 text-xs text-slate-300 transition-colors"
-                    >
-                      {t.vouchers.occasionGraduation}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPersonalMessage(t.vouchers.msgVip)}
-                      className="max-sm:min-h-11 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-sky-500/50 text-xs text-slate-300 transition-colors"
-                    >
-                      {t.vouchers.occasionVip}
-                    </button>
+                    {([
+                      [t.vouchers.occasionBirthday, t.vouchers.msgBirthday],
+                      [t.vouchers.occasionAnniversary, t.vouchers.msgAnniversary],
+                      [t.vouchers.occasionGraduation, t.vouchers.msgGraduation],
+                      [t.vouchers.occasionVip, t.vouchers.msgVip],
+                    ] as const).map(([label, message]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => setPersonalMessage(message)}
+                        className="max-sm:min-h-11 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-sky-500/50 text-xs text-slate-300 transition-colors"
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -285,12 +273,9 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
             </div>
 
             {checkoutError && (
-              <div
-                role="alert"
-                className={`${formBlockSpan} rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-xs text-red-300 font-medium`}
-              >
+              <ErrorAlert icon={false} className={`${formBlockSpan} bg-red-500/10 px-4 text-xs font-medium`}>
                 {checkoutError}
-              </div>
+              </ErrorAlert>
             )}
 
             {/* The site's primary action pill, the same component as the navbar Book button and the /book checkout. */}

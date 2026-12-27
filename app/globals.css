@@ -58,8 +58,6 @@
 :root {
   --background: #070b14;
   --foreground: #f8fafc;
-  --brand-primary: #56b9e9;
-  --brand-navy: #1a87b4;
   --site-chrome-offset: 7.25rem;
 
   /* iOS safe areas, mirrored once (viewport-fit=cover in app/layout.tsx). */
@@ -71,22 +69,12 @@
   /* Classic Cockpit Night semantic defaults */
   --sd-canvas: #070b14;
   --sd-chrome: #020617;
-  --sd-chrome-low: rgb(2 6 23 / 0.55);
-  --sd-chrome-mid: rgb(2 6 23 / 0.85);
-  --sd-chrome-high: rgb(2 6 23 / 0.94);
-  --sd-chrome-grad-80: rgb(2 6 23 / 0.82);
-  --sd-nav-bg: rgb(2 6 23 / 0.85);
+  --sd-nav-bg: color-mix(in srgb, var(--sd-chrome) 85%, transparent);
   --sd-nav-shadow: none;
   --sd-card: #0f172a;
-  --sd-card-low: rgb(15 23 42 / 0.5);
-  --sd-card-mid: rgb(15 23 42 / 0.72);
-  --sd-card-high: rgb(15 23 42 / 0.92);
-  --sd-card-grad: #0f172a;
   --sd-well: #1e293b;
-  --sd-well-translucent: rgb(30 41 59 / 0.88);
   --sd-well-hover: #334155;
   --sd-hover-card: #0f172a;
-  --sd-hover-well-subtle: rgb(30 41 59 / 0.45);
   --sd-hover-well: #1e293b;
   --sd-pip-empty: #334155;
   --sd-border: #1e293b;
@@ -99,6 +87,8 @@
   --scrollbar-track: #070b14;
   --sd-bc-link: var(--color-sky-400);
   --sd-bc-link-hover: var(--color-sky-300);
+  --sd-lift-shadow: 0 22px 44px -12px rgba(2, 6, 23, 0.72), 0 0 0 1px rgba(86, 185, 233, 0.28);
+  --sd-lift-focus-border: rgba(86, 185, 233, 0.55);
 }
 
 /* Native browser UI (pickers, selects, form chrome) follows the active theme. */
@@ -110,21 +100,10 @@ html[data-ui="cockpit"][data-cockpit-tone="cobalt"] {
   --background: #0C1A33;
   --sd-canvas: #0C1A33;
   --sd-chrome: #091428;
-  --sd-chrome-low: rgb(9 20 40 / 0.55);
-  --sd-chrome-mid: rgb(9 20 40 / 0.85);
-  --sd-chrome-high: rgb(9 20 40 / 0.94);
-  --sd-chrome-grad-80: rgb(9 20 40 / 0.82);
-  --sd-nav-bg: rgb(9 20 40 / 0.9);
   --sd-card: #13264A;
-  --sd-card-low: rgb(19 38 74 / 0.5);
-  --sd-card-mid: rgb(19 38 74 / 0.72);
-  --sd-card-high: rgb(19 38 74 / 0.92);
-  --sd-card-grad: #13264A;
   --sd-well: #1B335E;
-  --sd-well-translucent: rgb(27 51 94 / 0.88);
   --sd-well-hover: #234073;
   --sd-hover-card: #13264A;
-  --sd-hover-well-subtle: rgb(27 51 94 / 0.45);
   --sd-hover-well: #1B335E;
   --sd-pip-empty: #234073;
   --sd-border: #28467A;
@@ -139,21 +118,10 @@ html[data-ui="cockpit"][data-cockpit-tone="squadron"] {
   --background: #102547;
   --sd-canvas: #102547;
   --sd-chrome: #0C1D38;
-  --sd-chrome-low: rgb(12 29 56 / 0.55);
-  --sd-chrome-mid: rgb(12 29 56 / 0.85);
-  --sd-chrome-high: rgb(12 29 56 / 0.94);
-  --sd-chrome-grad-80: rgb(12 29 56 / 0.82);
-  --sd-nav-bg: rgb(12 29 56 / 0.9);
   --sd-card: #17325E;
-  --sd-card-low: rgb(23 50 94 / 0.5);
-  --sd-card-mid: rgb(23 50 94 / 0.72);
-  --sd-card-high: rgb(23 50 94 / 0.92);
-  --sd-card-grad: #17325E;
   --sd-well: #21437A;
-  --sd-well-translucent: rgb(33 67 122 / 0.88);
   --sd-well-hover: #2A5394;
   --sd-hover-card: #17325E;
-  --sd-hover-well-subtle: rgb(33 67 122 / 0.45);
   --sd-hover-well: #21437A;
   --sd-pip-empty: #2A5394;
   --sd-border: #315896;
@@ -166,12 +134,30 @@ html[data-ui="cockpit"][data-cockpit-tone="squadron"] {
   --sd-bc-link-hover: var(--color-sky-200);
 }
 
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) {
+  --sd-nav-bg: color-mix(in srgb, var(--sd-chrome) 90%, transparent);
+  --sd-lift-shadow: 0 22px 44px -12px rgba(6, 15, 32, 0.68), 0 0 0 1px var(--sd-border-strong);
+  --sd-lift-focus-border: var(--sd-border-strong);
+}
+
+/* Derived dark-palette translucencies (re-evaluated per tone from its base surface tokens). */
+:root,
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) {
+  --sd-chrome-low: color-mix(in srgb, var(--sd-chrome) 55%, transparent);
+  --sd-chrome-mid: color-mix(in srgb, var(--sd-chrome) 85%, transparent);
+  --sd-chrome-high: color-mix(in srgb, var(--sd-chrome) 94%, transparent);
+  --sd-chrome-grad-80: color-mix(in srgb, var(--sd-chrome) 82%, transparent);
+  --sd-card-low: color-mix(in srgb, var(--sd-card) 50%, transparent);
+  --sd-card-mid: color-mix(in srgb, var(--sd-card) 72%, transparent);
+  --sd-card-high: color-mix(in srgb, var(--sd-card) 92%, transparent);
+  --sd-well-translucent: color-mix(in srgb, var(--sd-well) 88%, transparent);
+  --sd-hover-well-subtle: color-mix(in srgb, var(--sd-well) 45%, transparent);
+}
+
 html[data-ui="brand"] {
   color-scheme: light;
   --background: #f8fafc;
   --foreground: #0f172a;
-  --brand-primary: #1a87b4;
-  --brand-navy: #136c91;
   --sd-canvas: #f8fafc;
   --sd-chrome: #f8fafc;
   --sd-chrome-low: #f8fafc;
@@ -184,7 +170,6 @@ html[data-ui="brand"] {
   --sd-card-low: rgba(255, 255, 255, 0.9);
   --sd-card-mid: #ffffff;
   --sd-card-high: #ffffff;
-  --sd-card-grad: #ffffff;
   --sd-well: #f1f5f9;
   --sd-well-translucent: #f1f5f9;
   --sd-well-hover: #e2e8f0;
@@ -203,6 +188,8 @@ html[data-ui="brand"] {
   --scrollbar-track: #f1f5f9;
   --sd-bc-link: #136c91;
   --sd-bc-link-hover: #195a77;
+  --sd-lift-shadow: 0 22px 42px -12px rgba(15, 23, 42, 0.16), 0 8px 18px -6px rgba(32, 150, 199, 0.12);
+  --sd-lift-focus-border: #2096c7;
 }
 
 /* Clean Studio (layered on Brand Daylight): white canvas, #f5f5f7 borderless cards, 17px root scale. */
@@ -229,6 +216,8 @@ html[data-look="studio"] {
   /* #616166 clears 4.5:1 on every studio surface including sky-100 /gifts wells. */
   --sd-ink-muted: #616166;
   --scrollbar-track: #ffffff;
+  --sd-lift-shadow: 0 16px 34px -10px rgba(0, 0, 0, 0.1);
+  --sd-lift-focus-border: rgba(32, 150, 199, 0.45);
 }
 
 /* ==========================================================================
@@ -332,7 +321,7 @@ h4 {
 }
 
 /* Tabular numerals keep prices, hours, schedules, and telemetry vertically aligned. */
-:is(time, table td, table th, bdi[dir="ltr"], [data-tabular-nums]) {
+:is(time, table td, table th, bdi[dir="ltr"]) {
   font-variant-numeric: tabular-nums;
 }
 
@@ -347,7 +336,7 @@ main blockquote {
 }
 
 /* RTL letter-spacing protection: keep Hebrew/Arabic intact while preserving LTR telemetry tracking. */
-:dir(rtl) :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag, [data-ui-control="button"]):not([dir="ltr"]):not([dir="ltr"] *) {
+:dir(rtl) :is(.tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag, [data-ui-control="button"]):not([dir="ltr"]):not([dir="ltr"] *) {
   letter-spacing: normal;
 }
 
@@ -376,8 +365,7 @@ label {
   touch-action: manipulation;
 }
 
-/* Universal rem-based legibility floor so no 9px-11px copy becomes unreadable. */
-.text-\[9px\],
+/* Universal rem-based legibility floor so no 10px-11px copy becomes unreadable. */
 .text-\[10px\],
 .text-\[11px\] {
   font-size: 0.75rem;
@@ -408,8 +396,7 @@ label {
   .grid:has(> button[aria-pressed]) {
     gap: 0.5rem;
   }
-  .min-w-\[44px\],
-  .min-w-\[40px\] {
+  .min-w-\[44px\] {
     min-width: 48px;
   }
   select:not([multiple]):not([size]) {
@@ -549,7 +536,7 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
 
 /* Slate Gradient Stops (from-slate-950/80 stays dark in Brand for BlogCard cover scrims) */
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .from-slate-900 {
-  --tw-gradient-from: var(--sd-card-grad);
+  --tw-gradient-from: var(--sd-card);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .via-slate-950\/80 {
   --tw-gradient-via: var(--sd-chrome-grad-80);
@@ -669,7 +656,7 @@ html[data-ui="brand"] .bg-slate-500 {
 }
 
 /* Daylight card elevation & borders (declared before coloured borders & featured card).
-   Sticky buy box (.bg-slate-900/85, /95) intentionally excluded so its amber border stays. */
+   Sticky buy box (.bg-slate-900/95) intentionally excluded so its border stays. */
 html[data-ui="brand"] :is(.bg-slate-900, .bg-slate-900\/60, .bg-slate-900\/70, .bg-slate-900\/80, .bg-slate-900\/90) {
   border-color: var(--sd-border);
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
@@ -929,7 +916,7 @@ html[data-look="studio"] .font-mono:not(:is(span, p, time, code, a)[dir="ltr"]):
 /* RTL protection inside Clean Studio: negative tracking breaks connected Arabic letters. */
 html[data-look="studio"][dir="rtl"] body,
 html[data-look="studio"][dir="rtl"] :is(h1, h2, h3, [data-navbar-menu-trigger]),
-html[data-look="studio"][dir="rtl"] :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag, [data-ui-control="button"]):not([dir="ltr"]):not([dir="ltr"] *),
+html[data-look="studio"][dir="rtl"] :is(.tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag, [data-ui-control="button"]):not([dir="ltr"]):not([dir="ltr"] *),
 html[data-look="studio"] :dir(rtl):is(body, h1, h2, h3, [data-navbar-menu-trigger]) {
   letter-spacing: normal;
 }
@@ -1056,47 +1043,16 @@ html[data-look="studio"] footer {
     }
   }
 
-  html[data-ui="cockpit"] .sd-card-lift:hover,
-  html[data-ui="cockpit"] .group:hover > .sd-card-lift,
-  html[data-ui="cockpit"] .sd-panel-lift:hover {
-    box-shadow:
-      0 22px 44px -12px rgba(2, 6, 23, 0.72),
-      0 0 0 1px rgba(86, 185, 233, 0.28);
-  }
-  html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .sd-card-lift:hover,
-  html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .group:hover > .sd-card-lift,
-  html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .sd-panel-lift:hover {
-    box-shadow:
-      0 22px 44px -12px rgba(6, 15, 32, 0.68),
-      0 0 0 1px var(--sd-border-strong);
-  }
-  html[data-ui="brand"] .sd-card-lift:hover,
-  html[data-ui="brand"] .group:hover > .sd-card-lift,
-  html[data-ui="brand"] .sd-panel-lift:hover {
-    box-shadow:
-      0 22px 42px -12px rgba(15, 23, 42, 0.16),
-      0 8px 18px -6px rgba(32, 150, 199, 0.12);
-  }
-  html[data-look="studio"] .sd-card-lift:hover,
-  html[data-look="studio"] .group:hover > .sd-card-lift,
-  html[data-look="studio"] .sd-panel-lift:hover {
-    box-shadow: 0 16px 34px -10px rgba(0, 0, 0, 0.1);
+  :is(.sd-card-lift, .sd-panel-lift):hover,
+  .group:hover > .sd-card-lift {
+    box-shadow: var(--sd-lift-shadow);
   }
 }
 
 /* Keyboard focus parity without interfering with Button's own focus ring. */
 :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
   z-index: 10;
-  border-color: rgba(86, 185, 233, 0.55);
-}
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
-  border-color: var(--sd-border-strong);
-}
-html[data-ui="brand"] :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
-  border-color: #2096c7;
-}
-html[data-look="studio"] :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
-  border-color: rgba(32, 150, 199, 0.45);
+  border-color: var(--sd-lift-focus-border);
 }
 
 /* ==========================================================================
@@ -1196,8 +1152,7 @@ html[data-look="studio"] .sd-bc {
   margin-bottom: 0.5rem;
 }
 .sd-bc:hover .sd-bc-t { color: var(--sd-bc-link); }
-.sd-bc-t a:focus-visible { outline: 2px solid var(--sd-bc-link); outline-offset: 2px; border-radius: 0.25rem; text-decoration: underline; }
-.sd-bc-cta:focus-visible { outline: 2px solid var(--sd-bc-link); outline-offset: 2px; border-radius: 0.25rem; text-decoration: underline; }
+:is(.sd-bc-t a, .sd-bc-cta):focus-visible { outline: 2px solid var(--sd-bc-link); outline-offset: 2px; border-radius: 0.25rem; text-decoration: underline; }
 .sd-bc-x {
   font-size: 0.875rem;
   line-height: 1.625;

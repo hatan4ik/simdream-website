@@ -19,6 +19,64 @@ import { ConsentSettingsLink } from '@/components/consent';
 import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-label';
 import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
 
+interface FooterLinkItem {
+  href: string;
+  label: string;
+  icon?: React.ElementType;
+  iconClassName?: string;
+  linkClassName?: string;
+  trailingArrow?: boolean;
+}
+
+const FOOTER_LINK_CLASS = 'inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors';
+const FOOTER_LEGAL_LINK_CLASS = 'inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2';
+
+function FooterLegalDrawer({
+  icon: Icon,
+  iconClassName,
+  title,
+  points,
+  href,
+  linkLabel,
+  linkClassName,
+}: {
+  icon: React.ElementType;
+  iconClassName: string;
+  title: string;
+  points: readonly string[];
+  href: string;
+  linkLabel: string;
+  linkClassName: string;
+}) {
+  return (
+    <details
+      {...({ name: 'footer-legal' } as React.DetailsHTMLAttributes<HTMLDetailsElement>)}
+      className="group rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-xs"
+    >
+      <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+        <span className="flex items-center gap-2">
+          <Icon aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 ${iconClassName}`} />
+          <span>{title}</span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0"
+        />
+      </summary>
+      <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2 text-xs leading-relaxed text-slate-400">
+        {points.map((point) => (
+          <p key={point}>{point}</p>
+        ))}
+        <p className="pt-1">
+          <Link href={href} className={`inline-flex min-h-11 md:min-h-0 items-center hover:underline font-semibold ${linkClassName}`}>
+            {linkLabel}
+          </Link>
+        </p>
+      </div>
+    </details>
+  );
+}
+
 export function Footer() {
   const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -28,6 +86,60 @@ export function Footer() {
   const legalEntityName =
     language === 'he' ? FACILITY_INFO.legalNameHe : FACILITY_INFO.legalNameEn;
   const regLabel = t.footer.companyRegLabel;
+  const accessibilityLabel = ACCESSIBILITY_FOOTER_LABEL[language] ?? ACCESSIBILITY_FOOTER_LABEL.en;
+
+  const quickLinks: readonly FooterLinkItem[] = [
+    { href: '/book?package=discovery-30', label: t.packages['pkg-discovery-30'].title },
+    { href: '/book?package=captains-command-60', label: t.packages['pkg-captain-60'].title },
+    { href: '/book?package=ultimate-aviator-90', label: t.packages['pkg-ultimate-90'].title },
+    { href: '/book?package=grand-odyssey-120', label: t.packages['pkg-grand-120'].title },
+    { href: '/experiences', label: t.nav.experiences },
+    { href: '/subscriptions', label: t.nav.subscriptions },
+    { href: '/fear-of-flying', label: t.nav.fearOfFlying },
+    { href: '/offers', label: getOffersNavLabel(language) },
+    { href: '/crew-club', label: getCrewClubNavLabel(language) },
+    { href: '/gifts', label: t.nav.vouchers, linkClassName: 'gap-1 text-sky-400 font-semibold', trailingArrow: true },
+  ];
+
+  const corporateLinks: readonly FooterLinkItem[] = [
+    { href: '/about', label: t.nav.about },
+    { href: '/pro', label: t.nav.simulator },
+    { href: '/book?package=airline-assessment-prep', label: t.packages['pkg-assessment-prep-120'].title },
+    { href: '/ground-school', label: t.nav.groundSchool },
+    { href: '/workshops', label: t.nav.workshops },
+    { href: '/blog', label: t.nav.blog },
+    { href: '/rules', label: t.footer.termsRules, icon: FileText, iconClassName: 'text-sky-400', linkClassName: 'gap-1.5 text-slate-300' },
+    { href: '/privacy-policy', label: t.footer.privacyPolicy, icon: ShieldCheck, iconClassName: 'text-emerald-400', linkClassName: 'gap-1.5 text-slate-300' },
+    { href: '/accessibility', label: accessibilityLabel, icon: Accessibility, iconClassName: 'text-sky-400', linkClassName: 'gap-1.5 text-slate-300' },
+    { href: '/refund', label: t.footer.cancelTransaction, icon: RotateCcw, iconClassName: 'text-amber-400', linkClassName: 'gap-1.5 text-slate-300' },
+    { href: '/dashboard', label: t.nav.logbook },
+  ];
+
+  const bottomLegalLinks: readonly { href: string; label: string }[] = [
+    { href: '/rules', label: t.footer.termsRules },
+    { href: '/privacy-policy', label: t.footer.privacyPolicy },
+    { href: '/accessibility', label: accessibilityLabel },
+    { href: '/refund', label: t.footer.cancelTransaction },
+  ];
+
+  const renderColumnLinks = (items: readonly FooterLinkItem[]) => (
+    <ul className="space-y-1 text-sm">
+      {items.map(({ href, label, icon: Icon, iconClassName, linkClassName, trailingArrow }) => (
+        <li key={href}>
+          <Link
+            href={localHref(href)}
+            className={linkClassName ? `${FOOTER_LINK_CLASS} ${linkClassName}` : FOOTER_LINK_CLASS}
+          >
+            {Icon && <Icon className={`w-3.5 h-3.5 shrink-0 ${iconClassName ?? ''}`} aria-hidden="true" />}
+            {Icon || trailingArrow ? <span>{label}</span> : label}
+            {trailingArrow && (
+              <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
+            )}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     // Safe-area padding below clears the iPhone home indicator when installed.
@@ -91,59 +203,7 @@ export function Footer() {
             <h2 className="text-sm font-semibold text-white mb-4">
               {t.footer.flightExperiences}
             </h2>
-            <ul className="space-y-1 text-sm">
-              <li>
-                <Link href={localHref('/book?package=discovery-30')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.packages['pkg-discovery-30'].title}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/book?package=captains-command-60')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.packages['pkg-captain-60'].title}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/book?package=ultimate-aviator-90')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.packages['pkg-ultimate-90'].title}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/book?package=grand-odyssey-120')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.packages['pkg-grand-120'].title}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/experiences')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.nav.experiences}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/subscriptions')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.nav.subscriptions}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/fear-of-flying')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.nav.fearOfFlying}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/offers')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {getOffersNavLabel(language)}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/crew-club')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {getCrewClubNavLabel(language)}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/gifts')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-sky-400 font-semibold">
-                  <span>{t.nav.vouchers}</span>
-                  <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
-                </Link>
-              </li>
-            </ul>
+            {renderColumnLinks(quickLinks)}
           </div>
 
           {/* Corporate, About & Legal */}
@@ -151,67 +211,7 @@ export function Footer() {
             <h2 className="text-sm font-semibold text-white mb-4">
               {t.footer.aviationCorporate}
             </h2>
-            <ul className="space-y-1 text-sm">
-              <li>
-                <Link href={localHref('/about')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.nav.about}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/pro')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.nav.simulator}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/book?package=airline-assessment-prep')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.packages['pkg-assessment-prep-120'].title}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/ground-school')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.nav.groundSchool}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/workshops')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.nav.workshops}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/blog')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.nav.blog}
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/rules')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
-                  <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
-                  <span>{t.footer.termsRules}</span>
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/privacy-policy')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                  <span>{t.footer.privacyPolicy}</span>
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/accessibility')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
-                  <Accessibility className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
-                  <span>{ACCESSIBILITY_FOOTER_LABEL[language] ?? ACCESSIBILITY_FOOTER_LABEL.en}</span>
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/refund')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
-                  <RotateCcw className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-                  <span>{t.footer.cancelTransaction}</span>
-                </Link>
-              </li>
-              <li>
-                <Link href={localHref('/dashboard')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
-                  {t.nav.logbook}
-                </Link>
-              </li>
-            </ul>
+            {renderColumnLinks(corporateLinks)}
           </div>
 
           {/* Contact & Hours */}
@@ -264,56 +264,24 @@ export function Footer() {
         {/* Official Facility Rules & Privacy Policy Summary Drawer at the Bottom */}
         <div className="border-t border-slate-900 mt-10 md:mt-12 pt-6 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <details
-              {...({ name: 'footer-legal' } as React.DetailsHTMLAttributes<HTMLDetailsElement>)}
-              className="group rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-xs"
-            >
-              <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
-                <span className="flex items-center gap-2">
-                  <FileText aria-hidden="true" className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                  <span>{t.footer.rulesDrawerTitle}</span>
-                </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0"
-                />
-              </summary>
-              <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2 text-xs leading-relaxed text-slate-400">
-                <p>{t.footer.rulesPoint1}</p>
-                <p>{t.footer.rulesPoint2}</p>
-                <p>{t.footer.rulesPoint3}</p>
-                <p className="pt-1">
-                  <Link href={localHref('/rules')} className="inline-flex min-h-11 md:min-h-0 items-center text-sky-400 hover:underline font-semibold">
-                    {t.footer.readFullRules}
-                  </Link>
-                </p>
-              </div>
-            </details>
-
-            <details
-              {...({ name: 'footer-legal' } as React.DetailsHTMLAttributes<HTMLDetailsElement>)}
-              className="group rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-xs"
-            >
-              <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
-                <span className="flex items-center gap-2">
-                  <ShieldCheck aria-hidden="true" className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>{t.footer.privacyDrawerTitle}</span>
-                </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0"
-                />
-              </summary>
-              <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2 text-xs leading-relaxed text-slate-400">
-                <p>{t.footer.privacyPoint1}</p>
-                <p>{t.footer.privacyPoint2}</p>
-                <p className="pt-1">
-                  <Link href={localHref('/privacy-policy')} className="inline-flex min-h-11 md:min-h-0 items-center text-emerald-400 hover:underline font-semibold">
-                    {t.footer.readFullPrivacy}
-                  </Link>
-                </p>
-              </div>
-            </details>
+            <FooterLegalDrawer
+              icon={FileText}
+              iconClassName="text-sky-400"
+              title={t.footer.rulesDrawerTitle}
+              points={[t.footer.rulesPoint1, t.footer.rulesPoint2, t.footer.rulesPoint3]}
+              href={localHref('/rules')}
+              linkLabel={t.footer.readFullRules}
+              linkClassName="text-sky-400"
+            />
+            <FooterLegalDrawer
+              icon={ShieldCheck}
+              iconClassName="text-emerald-400"
+              title={t.footer.privacyDrawerTitle}
+              points={[t.footer.privacyPoint1, t.footer.privacyPoint2]}
+              href={localHref('/privacy-policy')}
+              linkLabel={t.footer.readFullPrivacy}
+              linkClassName="text-emerald-400"
+            />
           </div>
         </div>
 
@@ -324,20 +292,13 @@ export function Footer() {
               &copy; {year} {legalEntityName} ({regLabel}{' '}
               <bdi dir="ltr" className="font-mono tabular-nums">{FACILITY_INFO.companyRegistrationNumber}</bdi>). {t.footer.rightsReserved}
             </p>
-            <Link href={localHref('/rules')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
-              {t.footer.termsRules}
-            </Link>
-            <Link href={localHref('/privacy-policy')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
-              {t.footer.privacyPolicy}
-            </Link>
-            <Link href={localHref('/accessibility')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
-              {ACCESSIBILITY_FOOTER_LABEL[language] ?? ACCESSIBILITY_FOOTER_LABEL.en}
-            </Link>
-            <Link href={localHref('/refund')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
-              {t.footer.cancelTransaction}
-            </Link>
-            <ConsentSettingsLink className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2" />
-            <Link href={localHref('/pro')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
+            {bottomLegalLinks.map(({ href, label }) => (
+              <Link key={href} href={localHref(href)} className={FOOTER_LEGAL_LINK_CLASS}>
+                {label}
+              </Link>
+            ))}
+            <ConsentSettingsLink className={FOOTER_LEGAL_LINK_CLASS} />
+            <Link href={localHref('/pro')} className={FOOTER_LEGAL_LINK_CLASS}>
               {t.footer.proTraining}
             </Link>
           </div>

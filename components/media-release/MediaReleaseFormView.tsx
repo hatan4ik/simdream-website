@@ -1,13 +1,15 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, CircleAlert, FileSignature, Printer, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, FileSignature, Printer, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { HoneypotField } from '@/components/ui/HoneypotField';
+import { inputClassName } from '@/components/refund/FormField';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -15,16 +17,9 @@ import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { LEGAL_PATHS } from '@/lib/legal/anchors';
 import { LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { MEDIA_RELEASE_COPY_HE, type SignatureInput } from '@/lib/media-release';
+import { israelToday } from '@/lib/scheduler/israel-clock';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 import { SignaturePadField } from './SignaturePadField';
-
-function todayIsoDate(): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-}
 
 interface ReceiptState {
   referenceId: string;
@@ -33,15 +28,36 @@ interface ReceiptState {
   signedDate: string;
 }
 
-const INPUT_CLASS =
-  'w-full min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white placeholder:text-slate-400 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/40';
+interface MediaFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'className'> {
+  id: string;
+  label: string;
+  wrapperClassName?: string;
+}
+
+function MediaField({ id, label, wrapperClassName, ...inputProps }: MediaFieldProps) {
+  return (
+    <div className={wrapperClassName ? `space-y-1.5 ${wrapperClassName}` : 'space-y-1.5'}>
+      <label htmlFor={id} className="text-sm font-semibold text-white">
+        {label} <span className="text-orange-400">*</span>
+      </label>
+      <input id={id} className={inputClassName} {...inputProps} />
+    </div>
+  );
+}
 
 export function MediaReleaseFormView() {
   const { language, isRTL } = useLanguage();
   const copy = useNamespaceCopy('media-release', 'he', MEDIA_RELEASE_COPY_HE);
   const localHref = useLocalizedInternalHref();
   const baseId = useId();
-  const defaultDate = todayIsoDate();
+  const defaultDate = israelToday();
+  const padLabels = {
+    drawTabLabel: copy.signatureDrawTab,
+    typeTabLabel: copy.signatureTypeTab,
+    clearLabel: copy.signatureClearBtn,
+    drawHint: copy.signatureDrawHint,
+    typePlaceholder: copy.signatureTypePlaceholder,
+  };
 
   const [signedDate, setSignedDate] = useState(defaultDate);
   const [firstName, setFirstName] = useState('');
@@ -74,7 +90,7 @@ export function MediaReleaseFormView() {
   });
 
   const resetForm = () => {
-    const today = todayIsoDate();
+    const today = israelToday();
     setSignedDate(today);
     setFirstName('');
     setLastName('');
@@ -248,108 +264,17 @@ export function MediaReleaseFormView() {
             <h2 className="text-lg font-bold text-white">{copy.formHeading}</h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label htmlFor={`${baseId}-date`} className="text-sm font-semibold text-white">
-                  {copy.dateLabel} <span className="text-orange-400">*</span>
-                </label>
-                <input
-                  id={`${baseId}-date`}
-                  type="date"
-                  required
-                  value={signedDate}
-                  onChange={(e) => setSignedDate(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor={`${baseId}-id`} className="text-sm font-semibold text-white">
-                  {copy.idNumberLabel} <span className="text-orange-400">*</span>
-                </label>
-                <input
-                  id={`${baseId}-id`}
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  minLength={5}
-                  maxLength={24}
-                  value={idNumber}
-                  onChange={(e) => setIdNumber(e.target.value)}
-                  placeholder={copy.idNumberPlaceholder}
-                  className={INPUT_CLASS}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor={`${baseId}-first`} className="text-sm font-semibold text-white">
-                  {copy.firstNameLabel} <span className="text-orange-400">*</span>
-                </label>
-                <input
-                  id={`${baseId}-first`}
-                  type="text"
-                  autoComplete="given-name"
-                  required
-                  maxLength={80}
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor={`${baseId}-last`} className="text-sm font-semibold text-white">
-                  {copy.lastNameLabel} <span className="text-orange-400">*</span>
-                </label>
-                <input
-                  id={`${baseId}-last`}
-                  type="text"
-                  autoComplete="family-name"
-                  required
-                  maxLength={80}
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor={`${baseId}-phone`} className="text-sm font-semibold text-white">
-                  {copy.phoneLabel} <span className="text-orange-400">*</span>
-                </label>
-                <input
-                  id={`${baseId}-phone`}
-                  type="tel"
-                  autoComplete="tel"
-                  dir="ltr"
-                  required
-                  minLength={6}
-                  maxLength={32}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor={`${baseId}-email`} className="text-sm font-semibold text-white">
-                  {copy.emailLabel} <span className="text-orange-400">*</span>
-                </label>
-                <input
-                  id={`${baseId}-email`}
-                  type="email"
-                  autoComplete="email"
-                  dir="ltr"
-                  required
-                  maxLength={254}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
+              <MediaField id={`${baseId}-date`} label={copy.dateLabel} type="date" required value={signedDate} onChange={(e) => setSignedDate(e.target.value)} />
+              <MediaField id={`${baseId}-id`} label={copy.idNumberLabel} type="text" inputMode="numeric" required minLength={5} maxLength={24} value={idNumber} onChange={(e) => setIdNumber(e.target.value)} placeholder={copy.idNumberPlaceholder} />
+              <MediaField id={`${baseId}-first`} label={copy.firstNameLabel} type="text" autoComplete="given-name" required maxLength={80} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+              <MediaField id={`${baseId}-last`} label={copy.lastNameLabel} type="text" autoComplete="family-name" required maxLength={80} value={lastName} onChange={(e) => setLastName(e.target.value)} />
+              <MediaField id={`${baseId}-phone`} label={copy.phoneLabel} type="tel" autoComplete="tel" dir="ltr" required minLength={6} maxLength={32} value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <MediaField id={`${baseId}-email`} label={copy.emailLabel} type="email" autoComplete="email" dir="ltr" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
 
             <SignaturePadField
               label={copy.signatureLabel}
-              drawTabLabel={copy.signatureDrawTab}
-              typeTabLabel={copy.signatureTypeTab}
-              clearLabel={copy.signatureClearBtn}
-              drawHint={copy.signatureDrawHint}
-              typePlaceholder={copy.signatureTypePlaceholder}
+              {...padLabels}
               required
               value={participantSignature}
               onChange={setParticipantSignature}
@@ -376,57 +301,13 @@ export function MediaReleaseFormView() {
                 <div className="space-y-4 border-t border-slate-800 pt-4">
                   <p className="text-xs leading-relaxed text-slate-300">{copy.guardianIntro}</p>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div className="space-y-1.5 sm:col-span-1">
-                      <label htmlFor={`${baseId}-gname`} className="text-sm font-semibold text-white">
-                        {copy.guardianFullNameLabel} <span className="text-orange-400">*</span>
-                      </label>
-                      <input
-                        id={`${baseId}-gname`}
-                        type="text"
-                        required={isMinor}
-                        maxLength={120}
-                        value={guardianFullName}
-                        onChange={(e) => setGuardianFullName(e.target.value)}
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor={`${baseId}-gid`} className="text-sm font-semibold text-white">
-                        {copy.guardianIdLabel} <span className="text-orange-400">*</span>
-                      </label>
-                      <input
-                        id={`${baseId}-gid`}
-                        type="text"
-                        inputMode="numeric"
-                        required={isMinor}
-                        minLength={5}
-                        maxLength={24}
-                        value={guardianIdNumber}
-                        onChange={(e) => setGuardianIdNumber(e.target.value)}
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor={`${baseId}-gdate`} className="text-sm font-semibold text-white">
-                        {copy.guardianDateLabel} <span className="text-orange-400">*</span>
-                      </label>
-                      <input
-                        id={`${baseId}-gdate`}
-                        type="date"
-                        required={isMinor}
-                        value={guardianDate}
-                        onChange={(e) => setGuardianDate(e.target.value)}
-                        className={INPUT_CLASS}
-                      />
-                    </div>
+                    <MediaField id={`${baseId}-gname`} wrapperClassName="sm:col-span-1" label={copy.guardianFullNameLabel} type="text" required={isMinor} maxLength={120} value={guardianFullName} onChange={(e) => setGuardianFullName(e.target.value)} />
+                    <MediaField id={`${baseId}-gid`} label={copy.guardianIdLabel} type="text" inputMode="numeric" required={isMinor} minLength={5} maxLength={24} value={guardianIdNumber} onChange={(e) => setGuardianIdNumber(e.target.value)} />
+                    <MediaField id={`${baseId}-gdate`} label={copy.guardianDateLabel} type="date" required={isMinor} value={guardianDate} onChange={(e) => setGuardianDate(e.target.value)} />
                   </div>
                   <SignaturePadField
                     label={copy.guardianSignatureLabel}
-                    drawTabLabel={copy.signatureDrawTab}
-                    typeTabLabel={copy.signatureTypeTab}
-                    clearLabel={copy.signatureClearBtn}
-                    drawHint={copy.signatureDrawHint}
-                    typePlaceholder={copy.signatureTypePlaceholder}
+                    {...padLabels}
                     required={isMinor}
                     value={guardianSignature}
                     onChange={setGuardianSignature}
@@ -448,10 +329,9 @@ export function MediaReleaseFormView() {
             </label>
 
             {errorMessage && (
-              <p role="alert" className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-950/40 p-3 text-sm text-red-200">
-                <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>{errorMessage}</span>
-              </p>
+              <ErrorAlert className="border-red-500/40 text-red-200" iconClassName="h-5 w-5">
+                {errorMessage}
+              </ErrorAlert>
             )}
 
             <Button type="submit" variant="primary" size="lg" isLoading={submitting} disabled={submitting} className="w-full">
