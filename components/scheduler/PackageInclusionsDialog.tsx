@@ -1,7 +1,8 @@
-import { Check, ChevronRight, Plane, X } from 'lucide-react';
+import { Check, ChevronRight, Plane } from 'lucide-react';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import { Button } from '@/components/ui/Button';
+import { DialogCloseButton } from '@/components/ui/DialogCloseButton';
 import type { BookingBlueprintCopy } from '@/lib/i18n/booking-blueprint-copy';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
 import { formatCurrency } from '@/lib/utils';
@@ -59,14 +60,7 @@ export function PackageInclusionsDialog({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={requestClose}
-            aria-label={copy.closeDialogLabel}
-            className="h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
+          <DialogCloseButton onClick={requestClose} label={copy.closeDialogLabel} />
         </div>
 
         {/* Inclusions Breakdown */}

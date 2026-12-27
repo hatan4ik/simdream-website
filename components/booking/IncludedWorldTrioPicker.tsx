@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Compass, Globe, X } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { SKELETON_CLASS } from '@/components/ui/skeleton';
 import { RouteRegionFilter } from '@/components/experiences/WorldTrioPrimitives';
 import {
   MINIMUM_ROUTE_REQUEST_MINUTES,
@@ -164,8 +165,8 @@ export function IncludedWorldTrioPicker({
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" aria-busy="true">
-                <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
-                <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
+                <div className={`h-24 ${SKELETON_CLASS}`} />
+                <div className={`h-24 ${SKELETON_CLASS}`} />
               </div>
             )
           ) : (

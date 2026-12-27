@@ -6,10 +6,10 @@ import { Award, Infinity as InfinityIcon, Plane, Zap } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { CrewClubCopy } from '@/lib/loyalty/crew-club-copy';
-import { POINTS_GUIDE_COPY_HE, type PointsGuideCopy } from '@/lib/loyalty/points-guide-he';
+import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-he';
 import { BidiText } from '@/components/ui/BidiText';
+import { usePointsGuideCopy } from './hooks/use-crew-club-copy';
 
 const chipClass =
   'inline-flex min-h-11 items-center rounded-full border border-slate-700 bg-slate-900/60 px-4 text-sm font-medium text-slate-200 transition-colors hover:border-sky-400 hover:text-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400';
@@ -17,12 +17,7 @@ const chipClass =
 export function CrewClubHero({ copy, guideCopy }: { copy: CrewClubCopy; guideCopy?: PointsGuideCopy }) {
   const localHref = useLocalizedInternalHref();
   const { language } = useLanguage();
-  const guide = useNamespaceCopyForLanguage(
-    'points-guide',
-    language,
-    guideCopy ? undefined : 'he',
-    guideCopy ?? POINTS_GUIDE_COPY_HE
-  );
+  const guide = usePointsGuideCopy(language, guideCopy);
   const checkoutHighlight = guide.highlights.find((item) => item.id === 'checkout');
 
   return (

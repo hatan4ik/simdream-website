@@ -3,6 +3,7 @@
 import React from 'react';
 import { Check, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { SKELETON_CLASS } from '@/components/ui/skeleton';
 import type { FlightSlot, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -99,8 +100,8 @@ export function DepartureSlotGrid({
             aria-hidden="true"
             className={
               isWizard
-                ? 'h-16 rounded-xl bg-slate-950/60 border border-slate-800 animate-pulse'
-                : 'h-14 rounded-xl bg-slate-950/60 border border-slate-800/60 animate-pulse'
+                ? `h-16 ${SKELETON_CLASS}`
+                : `h-14 ${SKELETON_CLASS} border-slate-800/60`
             }
           />
         ))}
