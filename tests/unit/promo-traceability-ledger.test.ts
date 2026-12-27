@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
+import * as giftCertificateCoupons from '@/lib/wix/gift-certificate-coupons';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { convertWixLoyaltyCreditsToCoupon } from '@/lib/wix/loyalty-coupon-convert';
 import { convertWixLoyaltyCreditsToGiftCard } from '@/lib/wix/loyalty-gift-card-convert';
@@ -504,5 +505,46 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
       giftCardPaidIls: 123.45,
       orderTotalIls: 888.89,
     });
+  });
+
+  it('treats only network/abort/timeout non-Wix errors as transient on strict coupon reversal', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const restoreSpy = vi.spyOn(giftCertificateCoupons, 'restoreUsedWixCouponByCode');
+
+    for (const [label, err] of [
+      ['RangeError', new RangeError('bad index')],
+      ['ReferenceError', new ReferenceError('missing ref')],
+    ] as const) {
+      const orderId = `ord-det-${label}`;
+      const wix = mountTraceability({
+        contactExtendedFields: [],
+        inMemoryCms: [cmsRow(`row-${label}`, { orderId, code: 'PROMO10', instrumentKind: 'PROMO_COUPON', status: 'REDEEMED' })],
+      });
+      restoreSpy.mockRejectedValueOnce(err);
+      await expect(
+        recordOrderReversedTraceability(makeOrderEvent({ orderId, eventType: 'order_canceled' }), NOW, { strict: true })
+      ).resolves.toBeUndefined();
+      expect(rowData(wix, `row-${label}`)?.status, label).toBe('REVERSED');
+    }
+
+    for (const [label, err] of [
+      ['TypeError', new TypeError('fetch failed')],
+      ['AbortError', new DOMException('aborted', 'AbortError')],
+      ['TimeoutError', new DOMException('timed out', 'TimeoutError')],
+    ] as const) {
+      const orderId = `ord-trans-${label}`;
+      const wix = mountTraceability({
+        contactExtendedFields: [],
+        inMemoryCms: [cmsRow(`row-${label}`, { orderId, code: 'PROMO10', instrumentKind: 'PROMO_COUPON', status: 'REDEEMED' })],
+      });
+      restoreSpy.mockRejectedValueOnce(err);
+      await expect(
+        recordOrderReversedTraceability(makeOrderEvent({ orderId, eventType: 'order_canceled' }), NOW, { strict: true })
+      ).rejects.toBe(err);
+      expect(rowData(wix, `row-${label}`)?.status, label).toBe('REDEEMED');
+    }
+
+    restoreSpy.mockRestore();
+    warnSpy.mockRestore();
   });
 });

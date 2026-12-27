@@ -216,7 +216,12 @@ function isTransientCouponRestoreError(error: unknown): boolean {
     if (error.status === undefined) return true;
     return error.status === 429 || error.status === 408 || error.status >= 500;
   }
-  return true;
+  if (error instanceof TypeError) return true;
+  if (typeof error === 'object' && error !== null && 'name' in error) {
+    const name = String((error as { name?: unknown }).name);
+    return name === 'TimeoutError' || name === 'AbortError' || name === 'TypeError';
+  }
+  return false;
 }
 
 /**

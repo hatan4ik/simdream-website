@@ -276,6 +276,25 @@ describe('createGroundSchoolWixCheckout & createWixCartHostedCheckout', () => {
       'Wix did not create a Ground School checkout cart.'
     );
   });
+
+  it('forwards optional mediaReleaseAccepted (true, false, omitted) into the Cart V2 consent note', async () => {
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-id');
+    const router = mockCartRouter('cart-gs-media', undefined, { checkoutUrl: 'https://checkout.wix.com/gs-media' });
+    const baseConsent = checkoutInput().consent;
+
+    await createGroundSchoolWixCheckout(checkoutInput({ consent: { ...baseConsent, mediaReleaseAccepted: true } }));
+    await createGroundSchoolWixCheckout(checkoutInput({ consent: { ...baseConsent, mediaReleaseAccepted: false } }));
+    await createGroundSchoolWixCheckout(checkoutInput({ consent: baseConsent }));
+
+    const notes = router
+      .bodiesFor<{ cart: { note?: string } }>(/\/ecom\/v2\/carts\/cart-gs-media$/, 'PATCH')
+      .map((body) => body.cart.note ?? '');
+
+    expect(notes).toHaveLength(3);
+    expect(notes[0]).toContain('optional promotional filming & media release (Ch. 15) = accepted;');
+    expect(notes[1]).toContain('optional promotional filming & media release (Ch. 15) = declined;');
+    expect(notes[2]).not.toContain('optional promotional filming & media release');
+  });
 });
 
 describe('submitGroundSchoolWixInquiry', () => {

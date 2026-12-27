@@ -36,6 +36,7 @@ import {
 import { RULES_HEADINGS } from '@/lib/legal/rules-headings';
 import type { LegalIntlLanguage, LegalLanguage } from '@/lib/legal/types';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
+import { buildSiteStructuredData } from '@/lib/seo/structured-data';
 import {
   ALL_LANGUAGES as LANGUAGES,
   ARABIC_RE as ARABIC,
@@ -223,6 +224,9 @@ describe('headings, anchors, page copy & checkout consent (zero media bundling)'
       const media = CONSENT_COPY[language].mediaRelease;
       expect(media.optionalBadge.trim(), `media.${language}`).not.toBe('');
       expect(media.label.trim(), `media.${language}`).not.toBe('');
+      for (const field of ['summary', 'expand', 'collapse', 'fullTextTitle', 'linkChapter15'] as const) {
+        expect(media[field].trim(), `media.${language}.${field}`).not.toBe('');
+      }
       expect(media.clauses, `media.${language}`).toHaveLength(5);
       expect(media.clauses.join(' '), `media.${language}`).toContain('15.7');
       expect(media.clauses.join(' '), `media.${language}`).toContain(FACILITY_INFO.contact.email);
@@ -553,6 +557,19 @@ describe('legal versions', () => {
     const expiresMatch = /^Expires:\s*(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/m.exec(body);
     expect(expiresMatch).not.toBeNull();
     expect(Date.parse(expiresMatch![1]!)).toBeGreaterThan(Date.now());
+  });
+
+  it('publishes a proprietary LICENSE with corporate copyright and contact email, plus Hebrew /rules JSON-LD usageInfo', () => {
+    const license = readFileSync(path.join(REPO_ROOT, 'LICENSE'), 'utf8');
+    expect(license).toContain('Copyright (c) 2026');
+    expect(license).toContain('All rights reserved');
+    expect(license).toContain('proprietary');
+    expect(license).toContain(FACILITY_INFO.legalNameEn);
+    expect(license).toContain(FACILITY_INFO.contact.email);
+
+    const heGraph = buildSiteStructuredData(FACILITY_INFO.primaryDomain, 'he')['@graph'];
+    const website = heGraph.find((node) => node['@type'] === 'WebSite') as { usageInfo?: string } | undefined;
+    expect(website?.usageInfo).toBe(`${FACILITY_INFO.primaryDomain}/rules`);
   });
 
   it('includes the designated contact email in Chapter 14.10 across all 7 locales', () => {

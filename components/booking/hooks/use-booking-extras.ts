@@ -54,7 +54,6 @@ interface UseBookingExtrasArgs {
  * The mandatory extras of the booking checkout in one place: the checkout consent confirmation and the pilot's
  * birthday (with its discount preview). Both flows (the guided steps and the Express Shop) render the same
  * state, validate it on submit, and send it the same way:
- *  - local checkout: `payload` goes into `POST /api/checkout` (the server stamps and prices it);
  *  - Wix-hosted checkout: `wixCartNote()` records the stamp and the birthday day and month on the Wix cart;
  *  - Wix subscription redemption: required and checked here, nothing is stored (docs/modules/checkout-consent-birthday.md).
  */
