@@ -7,7 +7,7 @@ import { NO_SEEDED_CONSENT } from '../support/consent';
 import { gate } from '../support/playwright-routes';
 import { validityOf } from './pages/forms';
 import { type BookingPage, type PilotDetails } from './pages/booking-page';
-import { addDays, addMinutes, displayDatePattern, ilsPattern, israelDate, nextWeekdayAfter, ribbonLabel } from '../support/booking-harness';
+import { DST_WEEK_ANCHOR, NEW_YORK_TZ, addDays, addMinutes, displayDatePattern, ilsPattern, israelDate, nextWeekdayAfter, ribbonLabel } from '../support/booking-harness';
 import { activate, follow } from './pages/hydration';
 import type { ScheduleApi } from './pages/schedule-api';
 import { expect, recordRequests, test } from './fixtures';
@@ -547,7 +547,7 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', (
   });
 
   test.describe('for a visitor browsing from New York', () => {
-    test.use({ timezoneId: 'America/New_York' });
+    test.use({ timezoneId: NEW_YORK_TZ });
 
     test('still advances to the next day with "Check Next Day" (E2E-5)', async ({ page, booking }) => {
       const saturday = nextSaturday();
@@ -561,12 +561,10 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', (
 });
 
 test.describe('localized calendar views', () => {
-  const TUESDAY_BEFORE_DST_END = new Date('2026-10-20T12:00:00+03:00');
-
   test('defaults to the seven-day week in both storefront and wizard and keeps the month available across DST (E2E-6)', async ({
     page, booking,
   }) => {
-    await page.clock.setFixedTime(TUESDAY_BEFORE_DST_END);
+    await page.clock.setFixedTime(DST_WEEK_ANCHOR);
     await booking.goto();
 
     const month = page.getByRole('button', { name: 'Month', exact: true });

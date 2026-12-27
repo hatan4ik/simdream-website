@@ -1,16 +1,10 @@
 import type { Page } from '@playwright/test';
 import { translations } from '@/lib/i18n/translations';
+import { GiftVoucherPage } from '../e2e/pages/forms';
+import { PAYMENTS_UNAVAILABLE_MESSAGE, checkoutButton, fillPilotDetails } from '../support/booking-harness';
 import { blockThirdPartyRequests, expect, preferLanguage, test } from '../support/e2e';
-import {
-  PAYMENTS_DISABLED_MESSAGE,
-  RAW_NETWORK_ERROR,
-  checkoutButton,
-  expectDepartureSelected,
-  fillPilotDetails,
-  gate,
-  isCheckoutApi,
-  openBookingPage,
-} from './helpers';
+import { gate, isCheckoutApi } from '../support/playwright-routes';
+import { RAW_NETWORK_ERROR, expectDepartureSelected, openBookingPage } from './helpers';
 
 // The browser-test server runs production rules without live Stripe keys, so
 // every checkout answers 503 with PAYMENTS_DISABLED_MESSAGE. These tests assert
@@ -40,16 +34,17 @@ async function openVoucherForm(page: Page, baseURL: string | undefined) {
   if (!baseURL) throw new Error('baseURL is required');
   await blockThirdPartyRequests(page, baseURL);
   await preferLanguage(page, 'en');
-  await page.goto('/gifts');
-  await page.getByTestId('gift-recipient-name').fill('Resilience Recipient');
-  await page.getByTestId('gift-buyer-name').fill('Resilience Sender');
-  await page.getByTestId('gift-recipient-email').fill('recipient.resilience@example.test');
-  await page.getByTestId('gift-buyer-email').fill('sender.resilience@example.test');
-  await page.getByTestId('gift-buyer-phone').fill('054-555-0102');
-  await page.locator('input[id$="-consent-rules"]').check();
+  const vouchers = new GiftVoucherPage(page);
+  await vouchers.goto();
+  await vouchers.fill({
+    recipientName: 'Resilience Recipient',
+    senderName: 'Resilience Sender',
+    recipientEmail: 'recipient.resilience@example.test',
+    senderEmail: 'sender.resilience@example.test',
+    senderPhone: '054-555-0102',
+  });
+  return vouchers;
 }
-
-const voucherPurchaseButton = (page: Page) => page.getByTestId('gift-checkout-submit');
 
 test.describe('/book checkout', () => {
   test('explains that Wix checkout is required offline and re-enables checkout', async ({ page, baseURL }) => {
@@ -87,13 +82,13 @@ test.describe('/book checkout', () => {
 
 test.describe('/gifts purchase', () => {
   test('explains that online payment is unavailable and re-enables the purchase button', async ({ page, baseURL }) => {
-    await openVoucherForm(page, baseURL);
+    const vouchers = await openVoucherForm(page, baseURL);
 
-    await voucherPurchaseButton(page).click();
+    await vouchers.submit().click();
 
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_DISABLED_MESSAGE })).toBeVisible();
-    await expect(voucherPurchaseButton(page)).toBeEnabled();
-    await expect(page.getByTestId('gift-buyer-email')).toHaveValue('sender.resilience@example.test');
+    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE })).toBeVisible();
+    await expect(vouchers.submit()).toBeEnabled();
+    await expect(vouchers.senderEmail()).toHaveValue('sender.resilience@example.test');
   });
 
   test('sends a single checkout request when the customer double-clicks', async ({ page, baseURL }) => {
@@ -103,13 +98,13 @@ test.describe('/gifts purchase', () => {
       await release.promise;
       await route.continue();
     });
-    await openVoucherForm(page, baseURL);
+    const vouchers = await openVoucherForm(page, baseURL);
 
-    await voucherPurchaseButton(page).dblclick();
-    await expect(voucherPurchaseButton(page)).toBeDisabled();
+    await vouchers.submit().dblclick();
+    await expect(vouchers.submit()).toBeDisabled();
     release.open();
 
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_DISABLED_MESSAGE })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE })).toBeVisible();
     expect(checkoutRequests()).toBe(1);
   });
 
@@ -117,17 +112,17 @@ test.describe('/gifts purchase', () => {
     page,
     baseURL,
   }) => {
-    await openVoucherForm(page, baseURL);
+    const vouchers = await openVoucherForm(page, baseURL);
     const errorAlert = page.getByRole('alert').filter({ hasText: /\S/ });
     await expect(errorAlert).toHaveCount(0);
     await page.context().setOffline(true);
 
-    await voucherPurchaseButton(page).click();
+    await vouchers.submit().click();
 
     await expect(errorAlert).toBeVisible();
     await expect(errorAlert).toHaveText(OFFLINE_HINT);
     await expect(errorAlert).not.toHaveText(RAW_NETWORK_ERROR);
-    await expect(voucherPurchaseButton(page)).toBeEnabled();
-    await expect(page.getByTestId('gift-recipient-email')).toHaveValue('recipient.resilience@example.test');
+    await expect(vouchers.submit()).toBeEnabled();
+    await expect(vouchers.recipientEmail()).toHaveValue('recipient.resilience@example.test');
   });
 });

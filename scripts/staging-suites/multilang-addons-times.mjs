@@ -6,18 +6,24 @@ import {
   fillPilot,
   pickSlot,
   printSuiteSummary,
-  runBrowserCase,
+  runBookingScenario,
+  runVoucherScenario,
   selectCalendarDate,
   submitAndWait,
   toggleWizardAddons,
-  waitReady,
 } from './browser-helpers.mjs';
 
 export async function runMultilangAddonsSuite(browser, { baseUrl } = {}) {
   const BASE_URL = resolveStagingBaseUrl(baseUrl);
   const results = [];
-  const runCase = (name, fn) =>
-    runBrowserCase(browser, results, name, fn, { defaultTimeout: 15_000, captureHttp: 'all' });
+  const runCase = (name, path, fn) =>
+    runBookingScenario(
+      browser,
+      results,
+      name,
+      { baseUrl: BASE_URL, path, defaultTimeout: 15_000, captureHttp: 'all' },
+      fn
+    );
 
   // Part 1: ALL 7 languages with multiple add-ons across different time slots
   const langCases = [
@@ -81,9 +87,7 @@ export async function runMultilangAddonsSuite(browser, { baseUrl } = {}) {
   ];
 
   for (const c of langCases) {
-    await runCase(c.label, async (page) => {
-      await page.goto(`${BASE_URL}${c.path}`, { waitUntil: 'domcontentloaded' });
-      await waitReady(page, { waitForSlot: false });
+    await runCase(c.label, c.path, async (page) => {
       if (c.date) await selectCalendarDate(page, c.date).catch(() => null);
       const chosenSlot = await pickSlot(page, { ...c.slotOpts, readyScoped: true });
       console.log(`  Slot chosen (${c.path}): ${chosenSlot}`);
@@ -96,9 +100,7 @@ export async function runMultilangAddonsSuite(browser, { baseUrl } = {}) {
   }
 
   // Part 2: Heavy Add-on + Time Stress Tests
-  await runCase('S1. EN Captain-60 + 6 add-ons (+180m -> 240m!) on 18:00', async (page) => {
-    await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('S1. EN Captain-60 + 6 add-ons (+180m -> 240m!) on 18:00', '/en/book?package=captains-command-60', async (page) => {
     const chosen = await pickSlot(page, { hour: '18:00', index: 6, readyScoped: true });
     console.log('  Slot:', chosen);
     await clickPrimaryNext(page);
@@ -112,23 +114,20 @@ export async function runMultilangAddonsSuite(browser, { baseUrl } = {}) {
     await submitAndWait(page);
   });
 
-  await runCase('S2. EN Captain-60 with 4 URL add-ons -> pick LAST visible slot', async (page) => {
-    await page.goto(
-      `${BASE_URL}/en/book?package=captains-command-60&addons=addon-cold-dark,addon-xwind-ifr,addon-classical-eu,addon-med-islands`,
-      { waitUntil: 'domcontentloaded' }
-    );
-    await waitReady(page, { waitForSlot: false });
-    const chosen = await pickSlot(page, { fromEnd: true, readyScoped: true });
-    console.log('  Last visible slot with 4 add-ons:', chosen);
-    await clickPrimaryNext(page);
-    await clickPrimaryNext(page);
-    await fillPilot(page, { email: 'nat-ml+s2@gmail.com' });
-    await submitAndWait(page);
-  });
+  await runCase(
+    'S2. EN Captain-60 with 4 URL add-ons -> pick LAST visible slot',
+    '/en/book?package=captains-command-60&addons=addon-cold-dark,addon-xwind-ifr,addon-classical-eu,addon-med-islands',
+    async (page) => {
+      const chosen = await pickSlot(page, { fromEnd: true, readyScoped: true });
+      console.log('  Last visible slot with 4 add-ons:', chosen);
+      await clickPrimaryNext(page);
+      await clickPrimaryNext(page);
+      await fillPilot(page, { email: 'nat-ml+s2@gmail.com' });
+      await submitAndWait(page);
+    }
+  );
 
-  await runCase('S3. EN discovery-30 + 3 add-ons (+100m -> 130m) midday slot', async (page) => {
-    await page.goto(`${BASE_URL}/en/book?package=discovery-30`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('S3. EN discovery-30 + 3 add-ons (+100m -> 130m) midday slot', '/en/book?package=discovery-30', async (page) => {
     const chosen = await pickSlot(page, { index: 3, readyScoped: true });
     console.log('  Slot:', chosen);
     await clickPrimaryNext(page);
@@ -138,9 +137,7 @@ export async function runMultilangAddonsSuite(browser, { baseUrl } = {}) {
     await submitAndWait(page);
   });
 
-  await runCase('S4. Pick slot -> add 3 add-ons -> Back -> change date/slot -> Proceed', async (page) => {
-    await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('S4. Pick slot -> add 3 add-ons -> Back -> change date/slot -> Proceed', '/en/book?package=captains-command-60', async (page) => {
     await pickSlot(page, { index: 1, readyScoped: true });
     await clickPrimaryNext(page);
     await toggleWizardAddons(page, ['addon-cold-dark', 'addon-classical-eu', 'addon-med-islands'], { logSkipped: true });
@@ -154,11 +151,9 @@ export async function runMultilangAddonsSuite(browser, { baseUrl } = {}) {
     await submitAndWait(page);
   });
 
-  await runCase('S5. DE (/de/book) Express Shop + 4 add-ons + change slot', async (page) => {
-    await page.goto(`${BASE_URL}/de/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('S5. DE (/de/book) Express Shop + 4 add-ons + change slot', '/de/book', async (page) => {
     await page.locator('[data-booking-view="storefront"]').click();
-    await page.waitForTimeout(400);
+    await page.locator('[data-addon-card="addon-cold-dark"]').waitFor({ state: 'visible', timeout: 10_000 });
     for (const id of ['addon-cold-dark', 'addon-classical-eu', 'addon-med-islands', 'addon-extra-seat']) {
       await page.locator(`[data-addon-card="${id}"] button`).first().click();
     }
@@ -170,17 +165,22 @@ export async function runMultilangAddonsSuite(browser, { baseUrl } = {}) {
     await submitAndWait(page);
   });
 
-  await runCase('S6. FR (/fr/book) add 3 add-ons -> remove 1 in OrderSummary -> Proceed', async (page) => {
-    await page.goto(`${BASE_URL}/fr/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('S6. FR (/fr/book) add 3 add-ons -> remove 1 in OrderSummary -> Proceed', '/fr/book?package=captains-command-60', async (page) => {
     await pickSlot(page, { index: 2, readyScoped: true });
     await clickPrimaryNext(page);
     await toggleWizardAddons(page, ['addon-cold-dark', 'addon-classical-eu', 'addon-extra-seat'], { logSkipped: true });
     await clickPrimaryNext(page);
     const removeBtns = page.locator('[aria-label*="Retirer" i], [aria-label*="Supprimer" i], [aria-label*="Remove" i]');
-    if ((await removeBtns.count()) > 0) {
+    const beforeCount = await removeBtns.count();
+    if (beforeCount > 0) {
       await removeBtns.first().click();
-      await page.waitForTimeout(300);
+      await page
+        .waitForFunction(
+          (prev) => document.querySelectorAll('[aria-label*="Retirer" i], [aria-label*="Supprimer" i], [aria-label*="Remove" i]').length < prev,
+          beforeCount,
+          { timeout: 5_000 }
+        )
+        .catch(() => null);
     }
     await fillPilot(page, { email: 'nat-ml+s6@gmail.com', birthDate: '2000-11-11' });
     await submitAndWait(page);
@@ -188,16 +188,14 @@ export async function runMultilangAddonsSuite(browser, { baseUrl } = {}) {
 
   // Gifts across remaining languages (DE, FR, RU, AR)
   for (const vLang of ['/de/gifts', '/fr/gifts', '/ru/gifts', '/ar/gifts']) {
-    await runCase(`V. Voucher checkout (${vLang})`, async (page) => {
-      await page.goto(`${BASE_URL}${vLang}`, { waitUntil: 'domcontentloaded' });
-      const inputs = page.locator('form input:visible');
-      await inputs.nth(0).fill('Recipient Test');
-      await inputs.nth(1).fill('recipient-v@example.com');
-      await inputs.nth(2).fill('Nat Nat');
-      await inputs.nth(3).fill('nat-ml+voucher@gmail.com');
-      await inputs.nth(4).fill('0547773074');
-      await page.locator('input[id$="-consent-rules"]:visible').first().check();
-      await submitAndWait(page);
+    await runVoucherScenario(browser, results, `V. Voucher checkout (${vLang})`, {
+      baseUrl: BASE_URL,
+      path: vLang,
+      defaultTimeout: 15_000,
+      captureHttp: 'all',
+      expect: { type: 'checkout-id' },
+      fill: 'form',
+      email: 'nat-ml+voucher@gmail.com',
     });
   }
 

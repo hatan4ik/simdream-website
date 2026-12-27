@@ -86,7 +86,7 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
     await openStagingPage(BASE_URL, page, '/book');
     await waitReady(page);
     await page.getByRole('button', { name: 'חנות מהירה (עמוד אחד)' }).click();
-    await page.waitForTimeout(400);
+    await page.locator('#storefront-buy-box').waitFor({ state: 'visible', timeout: 10_000 });
     const addBtns = page.getByRole('button', { name: /\+\s*הוספה לטיסה|הוספה להזמנה/ });
     if ((await addBtns.count()) >= 2) {
       await addBtns.nth(0).click();
@@ -100,7 +100,7 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
     await openStagingPage(BASE_URL, page, '/en/book');
     await waitReady(page);
     await page.getByRole('button', { name: 'Express Shop View (1-Page)' }).click();
-    await page.waitForTimeout(400);
+    await page.locator('#storefront-buy-box').waitFor({ state: 'visible', timeout: 10_000 });
     const addBtns = page.getByRole('button', { name: /Add to Flight/ });
     await addBtns.nth(0).click();
     await addBtns.nth(1).click();
@@ -148,8 +148,12 @@ export async function runBaselinePurchasesSuite(browser, { baseUrl } = {}) {
     await waitReady(page);
     const sat = page.locator(`[data-calendar-date="${NEXT_SAT}"]`);
     if (await sat.isVisible().catch(() => false)) {
+      const satResp = page
+        .waitForResponse((r) => new URL(r.url()).pathname === '/api/slots' && r.url().includes(`date=${NEXT_SAT}`), { timeout: 25_000 })
+        .catch(() => null);
       await sat.click();
-      await page.waitForTimeout(800);
+      await satResp;
+      await waitReady(page);
     }
     await advanceWizard(page, { addons: [ADDON_COLD] });
     await fillPilot(page, { email: 'hatan4ik@gmail.com', birthDate: '2000-11-11' });
