@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.117.4](https://github.com/hatan4ik/simdream-website/compare/v1.117.3...v1.117.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* **refund:** make orderReference optional on statutory cancellation (Cl. 4.21) ([#932](https://github.com/hatan4ik/simdream-website/issues/932)) ([f974564](https://github.com/hatan4ik/simdream-website/commit/f974564f2b7b9df1d44960cbbb2edd94c563e509))
+
 ## [1.117.3](https://github.com/hatan4ik/simdream-website/compare/v1.117.2...v1.117.3) (2026-12-27)
 
 
