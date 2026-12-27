@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.117.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.4) — 2026-12-27
+
+#### Bug Fixes
+
+- **refund:** make orderReference optional on statutory cancellation (Cl. 4.21) (#932) (f974564)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.4).
+
 ### [v1.117.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.3) — 2026-12-27
 
 #### Bug Fixes
