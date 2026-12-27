@@ -174,6 +174,7 @@ describe('extended public & Wix API CSRF coverage', () => {
   it.each([
     ['POST /api/checkout', () => import('@/app/api/checkout/route'), '/api/checkout', {}],
     ['POST /api/contact', () => import('@/app/api/contact/route'), '/api/contact', { name: 'A', email: 'a@b.test', subject: 'Hi', message: 'Hello world!' }],
+    ['POST /api/media-release', () => import('@/app/api/media-release/route'), '/api/media-release', {}],
     ['POST /api/refund-requests', () => import('@/app/api/refund-requests/route'), '/api/refund-requests', {}],
     ['POST /api/refund-requests/lookup', () => import('@/app/api/refund-requests/lookup/route'), '/api/refund-requests/lookup', { orderReference: '#10042', orderDate: '2026-11-01', email: 'a@b.test' }],
     ['POST /api/workshops', () => import('@/app/api/workshops/route'), '/api/workshops', {}],

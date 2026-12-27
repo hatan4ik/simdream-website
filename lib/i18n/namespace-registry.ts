@@ -42,6 +42,8 @@ import {
 import { CREW_CLUB_MEMBER_COPY, type CrewClubMemberCopy } from '@/lib/loyalty/member-copy';
 import { CREW_CLUB_PHASE2_COPY, type CrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
 import { POINTS_GUIDE_COPY, type PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import { MEDIA_RELEASE_COPY } from '@/lib/media-release/copy';
+import type { MediaReleasePageCopy } from '@/lib/media-release/copy-he';
 import { OFFERS_COPY, type OffersNamespaceCopy } from '@/lib/offers/offers-copy';
 import { SALUTE_HEROES_COPY } from '@/lib/offers/salute-heroes-copy';
 import { REFUND_COPY, type RefundCopy } from '@/lib/refund/copy';
@@ -83,6 +85,7 @@ export interface NamespaceCopyMap {
   'ground-school': GroundSchoolCopy;
   'legal-consent': LegalConsentCopy;
   'legal-pages': LegalPagesNamespaceCopy;
+  'media-release': MediaReleasePageCopy;
   accessibility: AccessibilityCopy;
   'page-faqs': PageFaqsNamespaceCopy;
 }
@@ -148,6 +151,7 @@ const NAMESPACE_REGISTRY: {
   'ground-school': GROUND_SCHOOL_COPY,
   'legal-consent': LEGAL_CONSENT_COPY,
   'legal-pages': LEGAL_PAGES_NAMESPACE_COPY,
+  'media-release': MEDIA_RELEASE_COPY,
   accessibility: ACCESSIBILITY_COPY,
   'page-faqs': PAGE_FAQS_COPY,
 };

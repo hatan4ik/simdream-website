@@ -48,6 +48,7 @@ const SCOPE_LIMITS: Record<string, ScopeLimitSpec> = {
   'wix-loyalty-guest-benefits-ip': { perAddress: 12, shared: 90, windowSeconds: TEN_MINUTES },
   'birthday-claim-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
   'contact-inquiry-ip': { perAddress: 5, shared: 30, windowSeconds: ONE_HOUR },
+  'media-release-submit-ip': { perAddress: 6, shared: 40, windowSeconds: ONE_HOUR },
   'workshop-inquiry-ip': { perAddress: 5, shared: 30, windowSeconds: ONE_HOUR },
   'ground-school-inquiry-ip': { perAddress: 5, shared: 30, windowSeconds: ONE_HOUR },
   'ground-school-checkout-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
@@ -78,6 +79,7 @@ export type ThrottleScope =
   | 'wix-loyalty-guest-benefits-ip'
   | 'birthday-claim-ip'
   | 'contact-inquiry-ip'
+  | 'media-release-submit-ip'
   | 'workshop-inquiry-ip'
   | 'ground-school-inquiry-ip'
   | 'ground-school-checkout-ip'
