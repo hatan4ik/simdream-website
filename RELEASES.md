@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.117.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.1) — 2026-12-27
+
+#### Bug Fixes
+
+- **a11y:** fix daylight focus rings, #921 ConsentBlock touch/disclosure, and blog contrast (#925) (8ae9454)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.1).
+
 ### [v1.117.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.0) — 2026-12-27
 
 #### Features
