@@ -20,6 +20,7 @@ import { WIX_SERVICE_IDS } from '@/lib/wix/catalog';
 import { WIX_CAPACITY_TEST_DATE as DATE, wixTimeSlot as timeSlot } from './_support/scheduler';
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-01T00:00:00.000Z') });
   listWixAvailability.mockReset();
   listConfirmedWixBookingIntervals.mockReset();
   resetWixAvailabilityCacheForTests();
@@ -243,8 +244,6 @@ describe('Wix capacity-preserving adapter', () => {
   });
 
   it('preserves confirmed bookings across Israel autumn DST fall-back (2026-10-25) and spring-forward (2027-03-26)', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-01T00:00:00.000Z') });
-
     // Fall-back (2026-10-25, clocks repeat 01:00–02:00):
     // 2026-10-24T22:45Z is 01:45 IDT (105m); 2026-10-24T23:30Z is 01:30 IST (90m -> endMinutes < startMinutes).
     // The guard must preserve the true 45m UTC duration (01:45–02:30), blocking 01:45 and 02:30 while allowing 02:45.
