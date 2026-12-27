@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.117.0](https://github.com/hatan4ik/simdream-website/compare/v1.116.0...v1.117.0) (2026-12-27)
+
+
+### Features
+
+* **legal:** add standalone 7-locale signable /media-release waiver page & API ([#923](https://github.com/hatan4ik/simdream-website/issues/923)) ([111c334](https://github.com/hatan4ik/simdream-website/commit/111c3345cd491d83ad2eca269e1c44354d33256b))
+
 ## [1.116.0](https://github.com/hatan4ik/simdream-website/compare/v1.115.0...v1.116.0) (2026-12-26)
 
 
