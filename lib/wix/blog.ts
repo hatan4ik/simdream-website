@@ -225,7 +225,8 @@ export async function listWixBlogPosts(
 
   const [rawLocalPosts, loadedSlugMap] = await Promise.all([loadBlogPosts(), loadBlogSlugMap()]);
   const blogSlugMap = loadedSlugMap ?? EMPTY_BLOG_SLUG_MAP;
-  const localPosts = rawLocalPosts.toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
+  const sortedLocalPosts = rawLocalPosts.toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
+  const localPosts = explicitLimit !== undefined ? sortedLocalPosts.slice(0, explicitLimit) : sortedLocalPosts;
   return localPosts.map((p) => {
     const entry = blogSlugMap.bySlug[p.slug];
     const group = entry ? blogSlugMap.byTranslationId[entry.translationId] : undefined;

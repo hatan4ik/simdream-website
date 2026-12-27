@@ -187,6 +187,23 @@ describe('voucherConsentSchema', () => {
     const parsed = voucherCheckoutSchema.parse({ ...voucherCheckoutBody(), packageTitle: 'Legacy Title' });
     expect('packageTitle' in parsed).toBe(false);
   });
+
+  it('handles optional boolean mediaReleaseAccepted and rejects non-boolean values', () => {
+    const accepted = voucherConsentSchema.parse({ ...validConsentBody('he'), mediaReleaseAccepted: true });
+    expect(accepted.mediaReleaseAccepted).toBe(true);
+
+    const declined = voucherConsentSchema.parse({ ...validConsentBody('en'), mediaReleaseAccepted: false });
+    expect(declined.mediaReleaseAccepted).toBe(false);
+
+    const omitted = voucherConsentSchema.parse(validConsentBody('he'));
+    expect('mediaReleaseAccepted' in omitted).toBe(false);
+
+    for (const invalid of ['true', 1, null, {}]) {
+      expect(failedFields(voucherConsentSchema, { ...validConsentBody(), mediaReleaseAccepted: invalid })).toEqual([
+        'mediaReleaseAccepted',
+      ]);
+    }
+  });
 });
 
 describe('workshop inquiry schema', () => {

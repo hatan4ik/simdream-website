@@ -50,6 +50,12 @@ describe('Wix Headless Blog System & 41-Article Content Engine', () => {
 
     // Local/test fallback mode + translated slug group
     expect(await listWixBlogPosts()).toHaveLength(41);
+    const limitedFallback = await listWixBlogPosts({ language: 'he', limit: 3 });
+    expect(limitedFallback).toHaveLength(3);
+    expect(limitedFallback.map((p) => p.datePublished)).toEqual(
+      [...limitedFallback.map((p) => p.datePublished)].toSorted((a, b) => b.localeCompare(a))
+    );
+    expect(await listWixBlogPosts({ language: 'he', limit: 0 })).toEqual([]);
     expect((await resolveBlogPost(HE_SLUG))?.category).toBe('airline_prep');
     expect(await resolveBlogPost('non-existent-slug-xyz')).toBeUndefined();
     const translated = await resolveBlogPost(EN_SLUG);

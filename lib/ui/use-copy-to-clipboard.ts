@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  */
 export function useCopyToClipboard(resetMs = 2500) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const mountedRef = useRef(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearTimer = useCallback(() => {
@@ -17,7 +18,13 @@ export function useCopyToClipboard(resetMs = 2500) {
     }
   }, []);
 
-  useEffect(() => clearTimer, [clearTimer]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearTimer();
+    };
+  }, [clearTimer]);
 
   const reset = useCallback(() => {
     clearTimer();
@@ -29,13 +36,15 @@ export function useCopyToClipboard(resetMs = 2500) {
       if (!text || typeof navigator === 'undefined' || !navigator.clipboard) return false;
       try {
         await navigator.clipboard.writeText(text);
-        setCopiedKey(key);
-        clearTimer();
-        if (resetMs > 0) {
-          timerRef.current = setTimeout(() => {
-            setCopiedKey(null);
-            timerRef.current = null;
-          }, resetMs);
+        if (mountedRef.current) {
+          setCopiedKey(key);
+          clearTimer();
+          if (resetMs > 0) {
+            timerRef.current = setTimeout(() => {
+              setCopiedKey(null);
+              timerRef.current = null;
+            }, resetMs);
+          }
         }
         return true;
       } catch {
