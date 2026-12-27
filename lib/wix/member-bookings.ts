@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { normalizeMemberEmail, type VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail, type VerifiedMemberIdentity } from '@/lib/utils';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { ISRAEL_TIME_ZONE, israelTimeOf, israelToday, israelWallClock } from '@/lib/scheduler/israel-clock';

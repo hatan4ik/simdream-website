@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
+import type { VerifiedMemberIdentity } from '@/lib/utils';
 import { AUTH_READ_TIMEOUT_MS, cancelResponseBody } from '@/lib/http/timeouts';
 import { fetchWixRest } from './http';
 import { readWixMemberProfile } from './member-profile';

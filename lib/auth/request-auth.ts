@@ -1,12 +1,11 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
-import type { VerifiedMemberIdentity } from './member-ownership';
+import type { VerifiedMemberIdentity } from '@/lib/utils';
+import { PRIVATE_NO_STORE } from '@/lib/http/read-json-body';
 import { getWixMemberIdentity, WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
 export type AuthenticatedUser = VerifiedMemberIdentity & { provider: 'wix' };
-
-const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 interface RequireVerifiedMemberMessages {
   logContext: string;

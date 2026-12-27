@@ -192,18 +192,16 @@ function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return result;
 }
 
+function importClaimHmacKey(secret: Uint8Array, usage: KeyUsage): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', copyToArrayBuffer(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
+}
+
 export async function hmacSha256Digests(
   secret: string,
   value: string
 ): Promise<{ hex: string; base64url: string }> {
   const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    copyToArrayBuffer(encoder.encode(secret)),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
+  const key = await importClaimHmacKey(encoder.encode(secret), 'sign');
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, copyToArrayBuffer(encoder.encode(value))));
   let hex = '';
   let binary = '';
@@ -292,13 +290,7 @@ export async function verifyClaimToken(
   const secretBytes = new TextEncoder().encode(secret);
   if (secretBytes.byteLength < 32) return null;
 
-  const key = await crypto.subtle.importKey(
-    'raw',
-    copyToArrayBuffer(secretBytes),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['verify']
-  );
+  const key = await importClaimHmacKey(secretBytes, 'verify');
   const valid = await crypto.subtle.verify(
     'HMAC',
     key,

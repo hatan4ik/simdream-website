@@ -5,7 +5,7 @@ import { WixUpstreamError } from './managed-app-auth';
 interface WixCursorPage<T> {
   items: readonly T[];
   hasNext: boolean;
-  nextCursor?: string;
+  nextCursor?: string | null;
   /** Optional early-stop signal (e.g. caller already collected enough items). */
   stop?: boolean;
 }
@@ -68,12 +68,17 @@ function checkDeadline(
   return { timedOut: false, remainingMs };
 }
 
-/** Shared cursor-based Wix pagination with deadline enforcement and optional strict truncation/cursor guards. */
-export async function paginateWixCursor<T>(options: PaginateWixCursorOptions<T>): Promise<PaginatedResult<T>> {
+async function runPaginatedLoop<T>(
+  options: SharedPaginationOptions,
+  step: (ctx: { page: number; remainingMs: number; count: number }) => Promise<{
+    items: readonly T[];
+    done: boolean;
+    truncate?: boolean;
+  }>
+): Promise<PaginatedResult<T>> {
   const maxPages = Math.max(1, options.maxPages);
   const deadlineAtMs = options.deadlineAtMs ?? (options.timeoutMs !== undefined ? Date.now() + options.timeoutMs : undefined);
   const items: T[] = [];
-  let cursor: string | undefined;
   let truncated = false;
 
   for (let page = 0; page < maxPages; page += 1) {
@@ -82,26 +87,16 @@ export async function paginateWixCursor<T>(options: PaginateWixCursorOptions<T>)
       truncated = true;
       break;
     }
-    const result = await options.fetchPage({ page, cursor, remainingMs });
+    const result = await step({ page, remainingMs, count: items.length });
     items.push(...result.items);
-    if (result.stop || !result.hasNext) {
-      truncated = false;
-      break;
-    }
-    const next = result.nextCursor?.trim();
-    if (!next) {
-      if (options.strict) {
-        const op = options.operation ?? 'Wix query';
-        throw makePaginationError(options, 502, `${op} reported another page without a cursor.`);
-      }
-      truncated = true;
+    if (result.done) {
+      truncated = Boolean(result.truncate);
       break;
     }
     if (page === maxPages - 1) {
       truncated = true;
       break;
     }
-    cursor = next;
   }
 
   if (truncated && options.strict) {
@@ -111,37 +106,30 @@ export async function paginateWixCursor<T>(options: PaginateWixCursorOptions<T>)
   return { items, truncated };
 }
 
+/** Shared cursor-based Wix pagination with deadline enforcement and optional strict truncation/cursor guards. */
+export function paginateWixCursor<T>(options: PaginateWixCursorOptions<T>): Promise<PaginatedResult<T>> {
+  let cursor: string | undefined;
+  return runPaginatedLoop<T>(options, async ({ page, remainingMs }) => {
+    const result = await options.fetchPage({ page, cursor, remainingMs });
+    if (result.stop || !result.hasNext) return { items: result.items, done: true };
+    const next = result.nextCursor?.trim();
+    if (!next) {
+      if (options.strict) {
+        const op = options.operation ?? 'Wix query';
+        throw makePaginationError(options, 502, `${op} reported another page without a cursor.`);
+      }
+      return { items: result.items, done: true, truncate: true };
+    }
+    cursor = next;
+    return { items: result.items, done: false };
+  });
+}
+
 /** Shared offset-based Wix pagination with deadline enforcement and optional strict truncation guard. */
-export async function paginateWixOffset<T>(options: PaginateWixOffsetOptions<T>): Promise<PaginatedResult<T>> {
-  const maxPages = Math.max(1, options.maxPages);
-  const deadlineAtMs = options.deadlineAtMs ?? (options.timeoutMs !== undefined ? Date.now() + options.timeoutMs : undefined);
-  const items: T[] = [];
-  let offset = 0;
-  let truncated = false;
-
-  for (let page = 0; page < maxPages; page += 1) {
-    const { timedOut, remainingMs } = checkDeadline(options, deadlineAtMs, page);
-    if (timedOut) {
-      truncated = true;
-      break;
-    }
-    const pageOffset = options.advanceByCount ? offset : page * options.pageSize;
+export function paginateWixOffset<T>(options: PaginateWixOffsetOptions<T>): Promise<PaginatedResult<T>> {
+  return runPaginatedLoop<T>(options, async ({ page, remainingMs, count }) => {
+    const pageOffset = options.advanceByCount ? count : page * options.pageSize;
     const result = await options.fetchPage({ page, offset: pageOffset, remainingMs });
-    items.push(...result.items);
-    offset += result.items.length;
-    if (result.stop || !result.hasMore) {
-      truncated = false;
-      break;
-    }
-    if (page === maxPages - 1) {
-      truncated = true;
-      break;
-    }
-  }
-
-  if (truncated && options.strict) {
-    const op = options.operation ?? 'Wix query';
-    throw makePaginationError(options, 502, `${op} exceeded the safe ${maxPages}-page limit.`);
-  }
-  return { items, truncated };
+    return { items: result.items, done: Boolean(result.stop || !result.hasMore) };
+  });
 }

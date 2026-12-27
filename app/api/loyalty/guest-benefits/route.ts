@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { normalizeMemberEmail } from '@/lib/utils';
 import { PRIVATE_NO_STORE, withPrivateJsonPost } from '@/lib/http/api-route';
 import type { RateLimitRule } from '@/lib/security/rate-limit';
 import { blankToUndefined } from '@/lib/validation';

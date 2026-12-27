@@ -1,7 +1,8 @@
 import 'server-only';
 
-import { randomBytes } from 'node:crypto';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { bytesToHex } from '@/lib/security/web-crypto';
+import { getContactInquiryRecipient } from '@/lib/sendgrid';
 import {
   defaultSenderEmail,
   escapeHtml,
@@ -13,13 +14,9 @@ import type { MediaReleaseSubmission, SignatureInput } from './schema';
 
 const PNG_PREFIX = 'data:image/png;base64,';
 
-function getMediaReleaseRecipient(): string {
-  return process.env.CONTACT_INQUIRY_RECIPIENT?.trim() || FACILITY_INFO.contact.email;
-}
-
 function buildReferenceId(now: Date): string {
   const dateToken = now.toISOString().slice(0, 10).replace(/-/g, '');
-  const suffix = randomBytes(3).toString('hex').toUpperCase();
+  const suffix = bytesToHex(crypto.getRandomValues(new Uint8Array(3))).toUpperCase();
   return `SD-MR-${dateToken}-${suffix}`;
 }
 
@@ -44,7 +41,7 @@ function renderSignatureHtml(
   return `<p><strong>${escapeHtml(label)} (typed):</strong> <span style="font-family:Georgia,serif;font-style:italic;font-size:18px">${escapeHtml(typed)}</span></p>`;
 }
 
-export interface MediaReleaseDeliveryResult {
+interface MediaReleaseDeliveryResult {
   success: boolean;
   referenceId: string;
   signedAtIso: string;
@@ -130,7 +127,7 @@ export async function deliverSignedMediaRelease(
 
   try {
     await sendSendgridMail({
-      to: getMediaReleaseRecipient(),
+      to: getContactInquiryRecipient(),
       from: defaultSenderEmail(),
       replyTo: submission.email,
       subject: `[SimDream Media Release] ${referenceId} — ${fullName}`,
