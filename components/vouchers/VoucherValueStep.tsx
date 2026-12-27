@@ -121,6 +121,7 @@ export function VoucherValueStep({
           return (
             <div
               key={tier.packageId}
+              data-certificate-tier-selected={isSelected ? '' : undefined}
               className={`relative rounded-xl border transition-colors flex flex-col justify-between ${
                 isSelected
                   ? 'bg-sky-500/15 border-sky-400 ring-2 ring-sky-400'
@@ -146,7 +147,7 @@ export function VoucherValueStep({
                       {formatCurrency(tier.amount)}
                     </span>
                     <span
-                      className="rounded-md bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-[11px] font-mono font-semibold text-sky-300 tabular-nums"
+                      className="rounded-md bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-xs font-mono font-semibold text-sky-300 tabular-nums"
                       dir="ltr"
                     >
                       {tier.durationMinutes} {t.booking.minutesShort}
@@ -158,7 +159,7 @@ export function VoucherValueStep({
                   </span>
                 </span>
 
-                <span className="block pt-2.5 border-t border-slate-800/80 text-[11px] font-medium text-sky-400">
+                <span className="block pt-2.5 border-t border-slate-800/80 text-xs font-medium text-sky-400">
                   {t.vouchers.observersIncluded}
                 </span>
               </button>

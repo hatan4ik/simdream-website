@@ -146,7 +146,9 @@ export function BlogCard({ post, featured = false, useIconSprite = false, cardCo
   return (
     <article dir={isRTL ? 'rtl' : 'ltr'} className="group sd-bc sd-card-lift">
       <div className="sd-bc-m">
-        <img src={post.coverImage} alt={post.title} loading="lazy" decoding="async" className="sd-bc-img" />
+        <Link href={postUrl} tabIndex={-1} aria-hidden="true" className="block absolute inset-0">
+          <img src={post.coverImage} alt={post.title} loading="lazy" decoding="async" className="sd-bc-img" />
+        </Link>
         <div className="sd-bc-tag-wrap">
           <span className={`sd-bc-tag ${categoryMeta.badgeColor}`}>{categoryLabel}</span>
         </div>

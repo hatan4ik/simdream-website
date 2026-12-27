@@ -178,9 +178,9 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
       {showFeatured && featuredPost && (
         <section aria-label={copy.featuredBadge}>
           <div className="flex items-center gap-2 mb-4 text-xs font-mono font-semibold text-sky-400">
-            <Compass className="w-4 h-4" />
+            <Compass className="w-4 h-4" aria-hidden="true" />
             <span>{copy.featuredBadge}</span>
-            {isLoadingLanguage && <Loader2 className="w-3.5 h-3.5 animate-spin ms-2 text-slate-500" />}
+            {isLoadingLanguage && <Loader2 className="w-3.5 h-3.5 animate-spin ms-2 text-slate-500" aria-hidden="true" />}
           </div>
           <BlogCard post={featuredPost} featured useIconSprite cardCopy={blogNamespaceCopy.card} />
         </section>
@@ -203,7 +203,7 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
               type="button"
               aria-pressed={selectedCategory === 'all'}
               onClick={() => setSelectedCategory('all')}
-              className={`snap-start px-4 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+              className={`snap-start max-sm:min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 selectedCategory === 'all'
                   ? 'bg-sky-500 text-slate-950'
                   : 'bg-slate-950/60 border border-slate-800 text-slate-300 hover:border-slate-700'
@@ -221,7 +221,7 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`snap-start px-3.5 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+                  className={`snap-start max-sm:min-h-11 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     active
                       ? 'bg-sky-500 text-slate-950'
                       : 'bg-slate-950/60 border border-slate-800 text-slate-300 hover:border-slate-700'
@@ -245,7 +245,7 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
               placeholder={copy.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full ps-10 pe-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+              className="w-full ps-10 pe-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             />
           </search>
         </div>
@@ -255,7 +255,7 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
       <section aria-label={copy.articlesGridLabel}>
         {filteredPosts.length === 0 ? (
           <div className="text-center py-16 px-4 rounded-3xl bg-slate-900/40 border border-slate-800">
-            <BookOpen className="w-10 h-10 text-slate-500 mx-auto mb-3" />
+            <BookOpen className="w-10 h-10 text-slate-500 mx-auto mb-3" aria-hidden="true" />
             <h3 className="text-lg font-bold text-white mb-1">{copy.noResultsTitle}</h3>
             <p className="text-sm text-slate-400 mb-4">{copy.noResultsText}</p>
             <button
@@ -264,7 +264,7 @@ export function BlogIndexView({ initialPosts, initialLanguage, initialBlogCopy }
                 setSelectedCategory('all');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-colors"
+              className="max-sm:min-h-11 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               {copy.resetSearch}
             </button>

@@ -61,7 +61,7 @@ export function ConsentAgreement({
           aria-describedby={described}
           aria-invalid={error ? true : undefined}
           aria-required="true"
-          className="max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] mt-0.5 size-6 shrink-0 cursor-pointer accent-sky-500"
+          className="max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] mt-0.5 size-6 shrink-0 cursor-pointer accent-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
         />
         <span className="text-sm font-semibold leading-snug text-white">{label}</span>
       </label>
