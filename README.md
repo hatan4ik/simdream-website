@@ -80,3 +80,7 @@ npm run start:local
 | [`docs/specs/`](docs/specs/) | Scheduler, Dashboard, Calendar i18n, Crew Club Loyalty & slot study specs |
 | [`docs/wix/`](docs/wix/) | Wix Headless architecture, pricing/validations SPI, CLI Custom App (`wix-apps/sim-dream-birthday-pricing/`) & cutover runbook |
 | [`docs/ops/`](docs/ops/) | CI/CD delivery, Google reviews, blog languages, booking QA, client bundle ops & [World Tour fundraising kit](docs/ops/world-tour-fundraising-kit.md) |
+
+## License
+
+Proprietary — all rights reserved; see [`LICENSE`](LICENSE) (JSON-LD `copyrightHolder` / `usageInfo` metadata via `#920`).
