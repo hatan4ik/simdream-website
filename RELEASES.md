@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.117.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.2) — 2026-12-27
+
+#### Bug Fixes
+
+- **wix,tests:** honor blog limit fallback, tighten retryable errors, and add helper tests (#926) (c052fc0)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.2).
+
 ### [v1.117.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.1) — 2026-12-27
 
 #### Bug Fixes
