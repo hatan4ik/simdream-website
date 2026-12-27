@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.117.1](https://github.com/hatan4ik/simdream-website/compare/v1.117.0...v1.117.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **a11y:** fix daylight focus rings, [#921](https://github.com/hatan4ik/simdream-website/issues/921) ConsentBlock touch/disclosure, and blog contrast ([#925](https://github.com/hatan4ik/simdream-website/issues/925)) ([8ae9454](https://github.com/hatan4ik/simdream-website/commit/8ae94544590a59a1aa61c0cdbf88fd8343e4521f))
+
 ## [1.117.0](https://github.com/hatan4ik/simdream-website/compare/v1.116.0...v1.117.0) (2026-12-27)
 
 
