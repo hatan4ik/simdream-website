@@ -27,7 +27,7 @@ Condensed record of the foundational architectural decisions settled during 2026
 
 ## 5. Canonical `/gifts` Storefront & 7-Locale Gift Taxonomy
 
-- **Decision:** Rename `/vouchers` → `/gifts` with permanent `301` redirects from `/vouchers`, `/:lang/vouchers`, and `/לקנות-כמתנה` (preserving `/api/wix/vouchers/verify`), and separate customer-facing gift terms across all 7 locales: **Gifts & Gift Cards** (hub), **Gift a Flight** (CTA), **Flight Gift Certificate** (package voucher), **Digital Gift Card** (stored-value card), and **Gift Code or Promo Code** (checkout input).
+- **Decision:** Rename `/vouchers` → `/gifts` with permanent `301` redirects from `/vouchers` and `/:lang/vouchers` and a `308` (`permanent: true`) redirect from `/לקנות-כמתנה` (preserving `/api/wix/vouchers/verify`), and separate customer-facing gift terms across all 7 locales: **Gifts & Gift Cards** (hub), **Gift a Flight** (CTA), **Flight Gift Certificate** (package voucher), **Digital Gift Card** (stored-value card), and **Gift Code or Promo Code** (checkout input).
 
 ## 6. Hybrid CI Runners & Artifact Hygiene
 
