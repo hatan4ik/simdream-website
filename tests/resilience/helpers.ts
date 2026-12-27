@@ -1,35 +1,7 @@
 import type { Page, Route } from '@playwright/test';
-import {
-  PAYMENTS_UNAVAILABLE_MESSAGE as PAYMENTS_DISABLED_MESSAGE,
-  addDays,
-  checkoutButton,
-  fillPilotDetails,
-  openStorefrontView,
-} from '../support/booking-harness';
+import { openStorefrontView } from '../support/booking-harness';
 import { blockThirdPartyRequests, expect, preferLanguage } from '../support/e2e';
-import {
-  fulfillOpenSlots,
-  gate,
-  isCheckoutApi,
-  isSlotsApi,
-  openStartTimes,
-  requestedDate,
-  slotsPayload,
-} from '../support/playwright-routes';
-
-export {
-  PAYMENTS_DISABLED_MESSAGE,
-  addDays,
-  checkoutButton,
-  fillPilotDetails,
-  fulfillOpenSlots,
-  gate,
-  isCheckoutApi,
-  isSlotsApi,
-  openStartTimes,
-  requestedDate,
-  slotsPayload,
-};
+import { fulfillOpenSlots, isSlotsApi } from '../support/playwright-routes';
 
 export const SOLD_OUT_HEADING = /No open departure times/;
 /** Raw browser network errors (Chromium, Firefox, WebKit) that customers should never see verbatim. */
@@ -60,10 +32,4 @@ export function slotButton(page: Page, startTime: string) {
 
 export async function expectDepartureSelected(page: Page): Promise<void> {
   await expect(page.locator('[data-storefront-status="ready"]')).toBeVisible();
-}
-
-export async function settleFrames(page: Page): Promise<void> {
-  await page.evaluate(
-    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  );
 }

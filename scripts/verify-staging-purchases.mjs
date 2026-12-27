@@ -24,10 +24,10 @@ import {
   fillPilot,
   pickSlot,
   printSuiteSummary,
+  runBookingScenario,
   runBrowserCase,
   submitAndWait,
   toggleWizardAddons,
-  waitReady,
 } from './staging-suites/browser-helpers.mjs';
 
 const BASE_URL = resolveStagingBaseUrl();
@@ -59,19 +59,20 @@ async function runCouponAndGiftCardSuite(browser) {
   console.log('================================================================================');
 
   const results = [];
-  const runCase = (name, fn, { expectCheckout = true } = {}) =>
-    runBrowserCase(browser, results, name, fn, {
-      defaultTimeout: 20_000,
-      expect: expectCheckout ? { type: 'checkout-id' } : { type: 'none' },
-      captureHttp: 'none',
-    });
+  const runCase = (name, path, fn) =>
+    runBookingScenario(
+      browser,
+      results,
+      name,
+      { baseUrl: BASE_URL, path, defaultTimeout: 20_000, expect: { type: 'checkout-id' }, captureHttp: 'none' },
+      fn
+    );
 
   // CG1: Guided Wizard — Apply Coupon 100-OFF FIRST, verify Gift Card stays visible, then apply Gift Card
   await runCase(
     'CG1. Guided Wizard (/en/book): Apply Coupon (100-OFF = 100% off service) -> Gift Card option stays visible -> Apply Gift Card (8AQMJWNT1V5RK98D) -> Checkout',
+    '/en/book?package=captains-command-60',
     async (page) => {
-      await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-      await waitReady(page);
       await pickSlot(page, { index: 1 });
       await clickPrimaryNext(page);
       await toggleWizardAddons(page, ['addon-cold-dark', 'addon-classical-eu']);
@@ -96,9 +97,8 @@ async function runCouponAndGiftCardSuite(browser) {
   // CG2: Guided Wizard — Apply Gift Card FIRST, verify Coupon stays visible, then apply Coupon 15-OFF
   await runCase(
     'CG2. Guided Wizard (/book HE): Apply Gift Card (8AQMJWNT1V5RK98D) -> Coupon option stays visible -> Apply Coupon (15-OFF = 15% off) -> Checkout',
+    '/book?package=captains-command-60',
     async (page) => {
-      await page.goto(`${BASE_URL}/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-      await waitReady(page);
       await pickSlot(page, { index: 2 });
       await clickPrimaryNext(page);
       await toggleWizardAddons(page, ['addon-xwind-ifr']);
@@ -123,9 +123,8 @@ async function runCouponAndGiftCardSuite(browser) {
   // CG3: Express Shop (1-Page) — Apply Coupon (100-OFF) + Gift Card together
   await runCase(
     'CG3. Express Shop (/en/book): Apply Coupon (100-OFF = 100% off service) + Gift Card (8AQMJWNT1V5RK98D) -> Checkout',
+    '/en/book?package=captains-command-60',
     async (page) => {
-      await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-      await waitReady(page);
       await page.locator('[data-booking-view="storefront"]').click();
       await pickSlot(page, { index: 3 });
       const addonCard = page.locator('[data-addon-card="addon-cold-dark"]');
@@ -147,10 +146,9 @@ async function runCouponAndGiftCardSuite(browser) {
   // CG4: Birthday 15% + Gift Card (Coupon tab blocked, Gift Card applies cleanly)
   await runCase(
     'CG4. Birthday 15% + Gift Card (8AQMJWNT1V5RK98D): Coupon blocked while Gift Card applies on top of Birthday 15%',
+    '/en/book?package=captains-command-60',
     async (page) => {
       const tomorrow = addDaysYmd(israelTodayYmd(), 1);
-      await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-      await waitReady(page);
       await pickSlot(page, { index: 4 });
       await clickPrimaryNext(page);
       await clickPrimaryNext(page);
@@ -167,14 +165,15 @@ async function runCouponAndGiftCardSuite(browser) {
   );
 
   // CG5: /gifts Bottom Balance & Code Verification Drawer
-  await runCase(
+  await runBrowserCase(
+    browser,
+    results,
     'CG5. /gifts Bottom Verification Drawer: Verify Gift Card (8AQMJWNT1V5RK98D), Coupon (100-OFF = 100% OFF), and Coupon (15-OFF = 15% OFF)',
     async (page) => {
-      await page.goto(`${BASE_URL}/en/gifts?check=1`, { waitUntil: 'domcontentloaded' });
       const drawer = page.locator('[data-voucher-balance-drawer]');
       await drawer.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(800);
       const input = drawer.locator('#voucher-balance-code');
+      await input.or(drawer.locator('button[aria-expanded]')).first().waitFor({ state: 'visible', timeout: 10_000 });
       if (!(await input.isVisible())) {
         await drawer.locator('button[aria-expanded]').click();
         await input.waitFor({ state: 'visible', timeout: 10_000 });
@@ -187,7 +186,7 @@ async function runCouponAndGiftCardSuite(browser) {
       await input.fill(COUPON_PRIMARY);
       await drawer.locator('button[type="submit"]').click();
       const couponResult = drawer.locator('[data-verified-voucher-kind="wix-coupon"]');
-      await couponResult.waitFor({ state: 'visible', timeout: 25_000 });
+      await couponResult.filter({ hasText: COUPON_PRIMARY }).waitFor({ state: 'visible', timeout: 25_000 });
       const text100 = await couponResult.innerText();
       if (!text100.includes('100-OFF') || !text100.includes('100% OFF')) {
         throw new Error(`Expected 100-OFF to report 100% OFF on /gifts, got: ${text100}`);
@@ -195,14 +194,13 @@ async function runCouponAndGiftCardSuite(browser) {
 
       await input.fill(COUPON_SECONDARY);
       await drawer.locator('button[type="submit"]').click();
-      await page.waitForTimeout(1000);
-      await couponResult.waitFor({ state: 'visible', timeout: 25_000 });
+      await couponResult.filter({ hasText: COUPON_SECONDARY }).waitFor({ state: 'visible', timeout: 25_000 });
       const text15 = await couponResult.innerText();
       if (!text15.includes('15-OFF') || !text15.includes('15% OFF')) {
         throw new Error(`Expected 15-OFF to report 15% OFF on /gifts, got: ${text15}`);
       }
     },
-    { expectCheckout: false }
+    { baseUrl: BASE_URL, path: '/en/gifts?check=1', defaultTimeout: 20_000, expect: { type: 'none' }, captureHttp: 'none' }
   );
 
   return printSuiteSummary('COUPON + GIFT CARD SUMMARY', results);

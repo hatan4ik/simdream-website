@@ -1,6 +1,16 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { translations } from '@/lib/i18n/translations';
-import { directionOf, expect, LANGUAGES, preferLanguage, PUBLIC_ROUTES, RTL_LANGUAGES, test, type Language } from '../support/e2e';
+import {
+  directionOf,
+  expect,
+  LANGUAGES,
+  NATIVE_LANGUAGE_NAMES,
+  preferLanguage,
+  PUBLIC_ROUTES,
+  RTL_LANGUAGES,
+  test,
+  type Language,
+} from '../support/e2e';
 import { findBookableDate, openStorefrontOn } from './support/booking';
 import { ARABIC_LETTERS, BROKEN_TEXT_PATTERNS, HEBREW_LETTERS, inspectTelemetryDirection } from './support/i18n';
 import { expectLanguageRendered, gotoSettled, isolateFromThirdParties, showPaidBoardingPass } from './support/page';
@@ -11,16 +21,6 @@ test.describe.configure({ timeout: 90_000 });
 test.beforeEach(async ({ page, baseURL }) => {
   await isolateFromThirdParties(page, baseURL);
 });
-
-const NATIVE_NAMES: Record<Language, string> = {
-  he: 'עברית',
-  en: 'English',
-  ru: 'Русский',
-  fr: 'Français',
-  ar: 'العربية',
-  es: 'Español',
-  de: 'Deutsch',
-};
 
 /**
  * Representative locales for the full public-route DOM sweep (Hebrew default RTL, Arabic RTL,
@@ -85,7 +85,7 @@ test.describe('document language, direction and /book controls', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
     await page.locator('[data-site-utility-bar] button[data-language-selector-trigger]').filter({ visible: true }).first().click();
-    await page.getByRole('option', { name: NATIVE_NAMES.ar }).click();
+    await page.getByRole('option', { name: NATIVE_LANGUAGE_NAMES.ar }).click();
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');

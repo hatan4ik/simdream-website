@@ -1,6 +1,6 @@
-import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { fetchSlotsWithRetry, fillQaPilotDetails, launchQaBrowser, openQaPage, pickQaCalendarDate } from './browser.mjs';
 import { PKG, STAGING_ORIGIN as BASE, israelMinutes, toDate, toHm } from './oracle.mjs';
 const [planFile, ...flags] = process.argv.slice(2);
 const PEEK = flags.includes('--peek'); // stop before submit: nothing is created
@@ -35,25 +35,10 @@ async function snapshot(item, wait = true) {
   const pk = requested.map((candidate) => ALLOWED_PKGS.find((allowed) => allowed === candidate)).filter(Boolean);
   const out = { bookedAt: new Date().toISOString() };
   for (const pkg of pk) {
-    for (let a = 1; a <= 3; a++) {
-      await sleep(7000);
-      const r = await fetch(`${BASE}/api/slots?date=${safeDate}&packageId=${pkg}`);
-      const status = Number(r.status);
-      const entry = { status, at: new Date().toISOString(), failures: out[`${safeDate}|${pkg}`]?.failures || [] };
-      if (status === 200) {
-        const j = await r.json();
-        const raw = Array.isArray(j) ? j : j.slots;
-        const l = Array.isArray(raw) ? raw.filter((x) => x && x.available === true) : [];
-        entry.starts = l.map((x) => toHm(x.startTime)).filter(Boolean);
-        entry.ends = l.map((x) => toHm(x.endTime)).filter(Boolean);
-      } else {
-        entry.failures.push(status);
-        const retryAfter = Number(r.headers.get('retry-after') || 0);
-        await sleep(Math.max((Number.isFinite(retryAfter) ? retryAfter : 0) * 1000, 30000 * a));
-      }
-      out[`${safeDate}|${pkg}`] = entry;
-      if (status === 200) break;
-    }
+    out[`${safeDate}|${pkg}`] = await fetchSlotsWithRetry(`${BASE}/api/slots?date=${safeDate}&packageId=${pkg}`, {
+      attempts: 3,
+      initialDelayMs: 7000,
+    });
   }
   writeFileSync(`${O}/snapshots/${Number(item.n)}-${safeDate}.json`, JSON.stringify(out));
 }
@@ -90,10 +75,7 @@ async function stalePoll(item, res) {
 }
 async function order(browser, item) {
   const res = { addons: [], ...item, startedAt: new Date().toISOString(), status: 'failed', http: [] };
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Jerusalem' });
-  await context.addInitScript(() => { try { localStorage.setItem('simdream_lang', 'en'); } catch {} });
-  const page = await context.newPage();
-  page.setDefaultTimeout(30000);
+  const { context, page } = await openQaPage(browser);
   page.on('response', async r => {
     const u = r.url(); const s = r.status();
     if (s >= 400 && /wixapis|\/api\//.test(u)) { let b=''; try { b=(await r.text()).slice(0,300); } catch {} res.http.push({ s, u: u.split('?')[0], b }); }
@@ -138,15 +120,8 @@ async function order(browser, item) {
     if (await banner.isVisible().catch(()=>false)) await banner.click();
     if (item.express) { await page.getByRole('button', { name: /Express Shop/ }).first().click(); await sleep(6000); await ready(); }
     step = 'date';
-    const day = page.locator(`[data-calendar-date="${item.date}"]:visible`).first();
-    for (let w = 0; w < 12 && !(await day.count()); w++) {
-      await page.locator('[data-calendar-next-week]:visible').first().click(); await sleep(400);
-    }
-    if ((await day.getAttribute('aria-pressed')) !== 'true') {
-      const resp = page.waitForResponse(r => r.url().includes('/api/slots') && r.url().includes(`date=${item.date}`), { timeout: 40000 });
-      await day.click(); await resp;
-    }
-    await ready(); await sleep(1500);
+    await pickQaCalendarDate(page, item.date, { maxWeeks: 12, waitMs: 400, awaitSlots: true });
+    await sleep(1500);
     step = 'slot';
     const btns = page.locator('[data-slots-state="ready"] button:enabled:has(span[dir="ltr"])');
     const open = [];
@@ -178,11 +153,7 @@ async function order(browser, item) {
       const next = page.getByRole('button', { name: /^Continue/ }).first();
       await next.waitFor(); await next.click(); await sleep(900);
     }
-    await name.fill(CONTACT.name);
-    await page.locator('input[name="pilotEmail"]:visible').first().fill(CONTACT.email);
-    await page.locator('input[name="pilotPhone"]:visible').first().fill(CONTACT.phone);
-    await page.locator('input[name="pilotBirthDate"]:visible').first().fill(item.birth || '2000-06-19');
-    await page.locator('input[id$="-consent-rules"]:visible').first().check();
+    await fillQaPilotDetails(page, CONTACT, item.birth || '2000-06-19');
     step = 'preview';
     await sleep(2500);
     res.preview = await priceFacts(page);
@@ -276,7 +247,7 @@ async function order(browser, item) {
   return res;
 }
 
-const browser = await chromium.launch();
+const browser = await launchQaBrowser();
 let last = 0, bad = 0;
 for (const item of plan) {
   if (load().some(e => e.n === item.n && ['booked', 'not-submitted'].includes(e.status))) continue;

@@ -10,12 +10,12 @@ import {
   pickSlot,
   printSuiteSummary,
   removeStorefrontAddonAt,
-  runBrowserCase,
+  runBookingScenario,
+  runVoucherScenario,
   selectCalendarDate,
   submitAndWait,
   toggleStorefrontAddons,
   toggleWizardAddons,
-  waitReady,
 } from './browser-helpers.mjs';
 
 export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
@@ -23,13 +23,21 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
   const results = [];
   const MOBILE = { width: 390, height: 844 };
 
-  const runCase = (name, opts, fn) =>
-    runBrowserCase(browser, results, name, fn, {
-      viewport: opts?.viewport,
-      defaultTimeout: 18_000,
-      expect: { type: 'checkout' },
-      showStack: true,
-    });
+  const runCase = (name, path, opts, fn) =>
+    runBookingScenario(
+      browser,
+      results,
+      name,
+      {
+        baseUrl: BASE_URL,
+        path,
+        viewport: opts?.viewport,
+        defaultTimeout: 18_000,
+        expect: { type: 'checkout' },
+        showStack: true,
+      },
+      fn
+    );
 
   const selectDate = (page, dateStr) => selectCalendarDate(page, dateStr, { waitForLtrSlot: true });
   const pickClearSlot = (page, opts) => pickSlot(page, { ...opts, checkClearance: true, readyScoped: true });
@@ -38,28 +46,18 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
   const submit = (page) => submitAndWait(page, { timeoutMs: 35_000, settleMs: 700 });
 
   const runVoucherCase = (name, path, { viewport, email } = {}) =>
-    runCase(name, { viewport }, async (page) => {
-      await page.goto(`${BASE_URL}${path}`, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(1800);
-      const textInputs = page.locator('input[type="text"]:visible');
-      for (let i = 0; i < (await textInputs.count()); i += 1) {
-        await textInputs.nth(i).fill(i === 0 ? 'Aviad Tester' : 'Nat Nat');
-      }
-      await page.locator('input[type="email"]:visible').last().fill(email);
-      await page.locator('input[type="tel"]:visible').first().fill('0547773074');
-      const cbs = page.locator('input[type="checkbox"]:visible');
-      for (let i = 0; i < (await cbs.count()); i += 1) {
-        const cb = cbs.nth(i);
-        await cb.scrollIntoViewIfNeeded();
-        if (!(await cb.isChecked())) await cb.check();
-      }
-      await submit(page);
+    runVoucherScenario(browser, results, name, {
+      baseUrl: BASE_URL,
+      path,
+      viewport,
+      email,
+      expect: { type: 'checkout' },
+      showStack: true,
+      submitOpts: { timeoutMs: 35_000, settleMs: 700 },
     });
 
   // MOBILE MULTI-LANGUAGE + RTL + MULTI-ADDON + BACK/SLOT CHANGE (390x844)
-  await runCase('M1. Mobile AR RTL (/ar/book) + 3 add-ons + evening slot', { viewport: MOBILE }, async (page) => {
-    await page.goto(`${BASE_URL}/ar/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('M1. Mobile AR RTL (/ar/book) + 3 add-ons + evening slot', '/ar/book', { viewport: MOBILE }, async (page) => {
     await selectDate(page, DAY_PLUS_1);
     await pickClearSlot(page, { hourRegex: /\b(18|19|20|21):/ });
     await clickPrimaryNext(page);
@@ -69,9 +67,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
     await submit(page);
   });
 
-  await runCase('M2. Mobile DE (/de/book) + morning slot + 3 add-ons + Birthday 2000-11-11', { viewport: MOBILE }, async (page) => {
-    await page.goto(`${BASE_URL}/de/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('M2. Mobile DE (/de/book) + morning slot + 3 add-ons + Birthday 2000-11-11', '/de/book', { viewport: MOBILE }, async (page) => {
     await selectDate(page, DAY_PLUS_2);
     await pickClearSlot(page, { hourRegex: /\b(09|10|11):/ });
     await clickPrimaryNext(page);
@@ -81,9 +77,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
     await submit(page);
   });
 
-  await runCase('M3. Mobile RU (/ru/book) + Back + change slot + 3 add-ons', { viewport: MOBILE }, async (page) => {
-    await page.goto(`${BASE_URL}/ru/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('M3. Mobile RU (/ru/book) + Back + change slot + 3 add-ons', '/ru/book', { viewport: MOBILE }, async (page) => {
     await selectDate(page, DAY_PLUS_1);
     await pickClearSlot(page, { index: 0 });
     await clickPrimaryNext(page);
@@ -97,9 +91,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
     await submit(page);
   });
 
-  await runCase('M4. Mobile FR (/fr/book) + late evening slot + 2 add-ons', { viewport: MOBILE }, async (page) => {
-    await page.goto(`${BASE_URL}/fr/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('M4. Mobile FR (/fr/book) + late evening slot + 2 add-ons', '/fr/book', { viewport: MOBILE }, async (page) => {
     await selectDate(page, DAY_PLUS_2);
     await pickClearSlot(page, { fromEnd: true });
     await clickPrimaryNext(page);
@@ -110,9 +102,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
   });
 
   // EXPRESS SHOP ACROSS LANGUAGES + MULTI-ADDON + REMOVE + CHANGE SLOT
-  await runCase('E1. Express Shop AR RTL (/ar/book) + 4 add-ons -> remove 1 -> switch slot', {}, async (page) => {
-    await page.goto(`${BASE_URL}/ar/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('E1. Express Shop AR RTL (/ar/book) + 4 add-ons -> remove 1 -> switch slot', '/ar/book', {}, async (page) => {
     await page.locator('[data-booking-view="storefront"]').click();
     await selectDate(page, DAY_PLUS_1);
     await pickClearSlot(page, { index: 0 });
@@ -123,9 +113,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
     await submit(page);
   });
 
-  await runCase('E2. Express Shop RU (/ru/book) + 5 add-ons + midday slot', {}, async (page) => {
-    await page.goto(`${BASE_URL}/ru/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('E2. Express Shop RU (/ru/book) + 5 add-ons + midday slot', '/ru/book', {}, async (page) => {
     await page.locator('[data-booking-view="storefront"]').click();
     await selectDate(page, DAY_PLUS_2);
     await pickClearSlot(page, { hourRegex: /\b1[2-4]:/ });
@@ -134,9 +122,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
     await submit(page);
   });
 
-  await runCase('E3. Express Shop ES (/es/book) + 18:00 prime + 3 add-ons -> remove 1', {}, async (page) => {
-    await page.goto(`${BASE_URL}/es/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('E3. Express Shop ES (/es/book) + 18:00 prime + 3 add-ons -> remove 1', '/es/book', {}, async (page) => {
     await page.locator('[data-booking-view="storefront"]').click();
     await selectDate(page, DAY_PLUS_1);
     await pickClearSlot(page, { hourRegex: /\b18:/ });
@@ -146,9 +132,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
     await submit(page);
   });
 
-  await runCase('E4. Express Shop HE (/book) + last slot + 3 add-ons + Birthday 2000-11-11', {}, async (page) => {
-    await page.goto(`${BASE_URL}/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('E4. Express Shop HE (/book) + last slot + 3 add-ons + Birthday 2000-11-11', '/book', {}, async (page) => {
     await page.locator('[data-booking-view="storefront"]').click();
     await selectDate(page, DAY_PLUS_2);
     await pickClearSlot(page, { index: 0 });
@@ -159,9 +143,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
   });
 
   // DIFFERENT HOURS & PACKAGES & FRIDAY
-  await runCase('T1. Friday earliest morning slot + 4 add-ons (+120m -> 180m)', {}, async (page) => {
-    await page.goto(`${BASE_URL}/en/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('T1. Friday earliest morning slot + 4 add-ons (+120m -> 180m)', '/en/book', {}, async (page) => {
     await selectDate(page, NEXT_FRI);
     await pickClearSlot(page, { index: 0 });
     await clickPrimaryNext(page);
@@ -171,9 +153,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
     await submit(page);
   });
 
-  await runCase('T2. EN discovery-30 morning slot + 4 add-ons', {}, async (page) => {
-    await page.goto(`${BASE_URL}/en/book?package=discovery-30`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('T2. EN discovery-30 morning slot + 4 add-ons', '/en/book?package=discovery-30', {}, async (page) => {
     await selectDate(page, DAY_PLUS_2);
     await pickClearSlot(page, { hourRegex: /\b(09|10|11):/ });
     await clickPrimaryNext(page);
@@ -183,9 +163,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
     await submit(page);
   });
 
-  await runCase('T3. EN ultimate-aviator-90 midday slot + 3 add-ons', {}, async (page) => {
-    await page.goto(`${BASE_URL}/en/book?package=ultimate-aviator-90`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('T3. EN ultimate-aviator-90 midday slot + 3 add-ons', '/en/book?package=ultimate-aviator-90', {}, async (page) => {
     await selectDate(page, DAY_PLUS_1);
     await pickClearSlot(page, { hourRegex: /\b1[2-5]:/ });
     await clickPrimaryNext(page);
@@ -195,9 +173,7 @@ export async function runExpandedMatrixSuite(browser, { baseUrl } = {}) {
     await submit(page);
   });
 
-  await runCase('T4. ES (/es/book) late evening slot + 2 add-ons', {}, async (page) => {
-    await page.goto(`${BASE_URL}/es/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page, { waitForSlot: false });
+  await runCase('T4. ES (/es/book) late evening slot + 2 add-ons', '/es/book', {}, async (page) => {
     await selectDate(page, DAY_PLUS_2);
     await pickClearSlot(page, { hourRegex: /\b(20|21):/ });
     await clickPrimaryNext(page);

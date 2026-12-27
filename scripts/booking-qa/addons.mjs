@@ -1,30 +1,25 @@
 // Read-only: on an empty day, are the time-adding add-ons selectable?
 // usage: addons.mjs <empty Wed/Thu date> <empty Sun-Tue date for the 45-min promotion>
-import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { STAGING_ORIGIN as BASE } from './oracle.mjs';
+import { launchQaBrowser, openQaPage, pickQaCalendarDate } from './browser.mjs';
 const [ANY, PROMO] = process.argv.slice(2);
 if (!ANY || !PROMO) throw new Error('usage: addons.mjs <YYYY-MM-DD> <YYYY-MM-DD Sun-Tue>');
-const browser = await chromium.launch();
+const browser = await launchQaBrowser();
 const open = async (slug) => {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Jerusalem' });
-  await context.addInitScript(() => { try { localStorage.setItem('simdream_lang', 'en'); } catch {} });
-  const page = await context.newPage();
-  page.setDefaultTimeout(30000);
   const http = [];
-  page.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 400) http.push(`${r.status()} ${r.url()}`); });
-  await page.goto(`${BASE}/en/book?package=${slug}`);
-  await page.locator('[data-slots-state="ready"]').first().waitFor({ state: 'attached', timeout: 40000 });
-  const banner = page.getByRole('button', { name: /got it|necessary|reject|essential/i }).first();
-  if (await banner.isVisible().catch(() => false)) await banner.click();
+  const { context, page } = await openQaPage(browser, {
+    url: `/en/book?package=${slug}`,
+    waitForSlots: true,
+    dismissBanner: true,
+    onResponse: (r) => {
+      if (r.url().includes('/api/') && r.status() >= 400) http.push(`${r.status()} ${r.url()}`);
+    },
+  });
   return { context, page, http };
 };
 const pickDay = async (page, date) => {
-  const day = page.locator(`[data-calendar-date="${date}"]:visible`).first();
-  for (let w = 0; w < 8 && !(await day.count()); w++) { await page.locator('[data-calendar-next-week]:visible').first().click(); await sleep(500); }
-  await day.click(); await sleep(7000);
-  await page.locator('[data-slots-state="ready"]').first().waitFor({ state: 'attached', timeout: 40000 });
+  await pickQaCalendarDate(page, date, { awaitSlots: true });
 };
 const facts = async (page) => {
   const text = (await page.locator('body').innerText()).replace(/\s+/g, ' ');

@@ -90,39 +90,23 @@ function parseCliArgs(argv: readonly string[]): {
   };
 }
 
-async function wixAdminMutation(
-  method: 'POST' | 'PATCH',
+async function wixAdminFetch(
+  method: 'GET' | 'POST' | 'PATCH',
   url: string,
   siteId: string,
   adminApiKey: string,
-  body: Record<string, unknown>
-): Promise<Record<string, unknown>> {
+  body?: Record<string, unknown>
+): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
   const res = await fetch(url, {
     method,
     headers: {
       Authorization: adminApiKey,
       'wix-site-id': siteId,
-      'Content-Type': 'application/json',
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
-    body: JSON.stringify(body),
+    ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Wix Admin API ${res.status} on ${url}: ${text.slice(0, 300)}`);
-  }
-  return (await res.json()) as Record<string, unknown>;
-}
-
-async function wixAdminGet(
-  url: string,
-  siteId: string,
-  adminApiKey: string
-): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
-  const res = await fetch(url, {
-    method: 'GET',
-    headers: { Authorization: adminApiKey, 'wix-site-id': siteId },
-  });
-  if (res.status === 404) {
+  if (method === 'GET' && res.status === 404) {
     await res.body?.cancel().catch(() => undefined);
     return { ok: false, status: 404, data: null };
   }
@@ -132,6 +116,17 @@ async function wixAdminGet(
   }
   return { ok: true, status: res.status, data: (await res.json()) as Record<string, unknown> };
 }
+
+const wixAdminMutation = async (
+  method: 'POST' | 'PATCH',
+  url: string,
+  siteId: string,
+  adminApiKey: string,
+  body: Record<string, unknown>
+): Promise<Record<string, unknown>> => (await wixAdminFetch(method, url, siteId, adminApiKey, body)).data!;
+
+const wixAdminGet = (url: string, siteId: string, adminApiKey: string) =>
+  wixAdminFetch('GET', url, siteId, adminApiKey);
 
 async function inspectPromoTraceabilityLiveState(
   siteId: string,

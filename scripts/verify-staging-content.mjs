@@ -76,10 +76,6 @@ function record(group, name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  [${group}] ${name}${detail ? ` | ${detail}` : ''}`);
 }
 
-function guard429(response) {
-  if (response.status() === 429) throw new Error('HTTP 429 from staging: stopping (go slowly, then retry later).');
-}
-
 const requestGet = (context, url, options) => with429Retry(() => context.request.get(url, options));
 const requestPost = (context, url, options) => with429Retry(() => context.request.post(url, options));
 
@@ -132,7 +128,7 @@ async function checkLanguageLoop(base, browser, short) {
   });
   const path = articlePath(short, 'he');
   await open(base, page, path, { onRetry: () => { visited.length = 0; } });
-  await page.waitForTimeout(4000);
+  await sleep(4000);
   const state = await page.evaluate(() => ({ saved: localStorage.getItem('simdream_lang'), history: history.length, path: location.pathname }));
   const stayed = visited.every((entry) => entry === path) && state.path === path;
   record('loop', `Hebrew article with English saved (${path})`, stayed && visited.length <= 3 && state.history <= 4 && state.saved === 'he', `navigations ${visited.length}, history ${state.history}, saved ${state.saved}`);
@@ -218,7 +214,7 @@ async function checkLegal(base, browser, language, { path, id }, { stall = false
       { timeout: stall ? 15_000 : 12_000 }
     )
     .catch(() => undefined);
-  await page.waitForTimeout(stall ? 900 : 300);
+  await sleep(stall ? 900 : 300);
   const info = await page.evaluate((target) => {
     const main = document.querySelector('main')?.innerText ?? '';
     const element = document.getElementById(target);
@@ -346,7 +342,6 @@ async function main() {
     cookieHeader: COOKIE_HEADER,
     pauseMs: PAUSE_MS,
     sleep,
-    guard429,
     requestGet,
     record,
     open,
