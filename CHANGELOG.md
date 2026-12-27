@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.117.3](https://github.com/hatan4ik/simdream-website/compare/v1.117.2...v1.117.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **legal:** align marketing, privacy, VAT, and disclaimer copy (v2026-12-27.1) ([#930](https://github.com/hatan4ik/simdream-website/issues/930)) ([7c21b6c](https://github.com/hatan4ik/simdream-website/commit/7c21b6cb0265577bc2ffd03465e1fbc7f42b1151))
+
 ## [1.117.2](https://github.com/hatan4ik/simdream-website/compare/v1.117.1...v1.117.2) (2026-12-27)
 
 
