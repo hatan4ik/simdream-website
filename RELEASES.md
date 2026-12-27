@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.117.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.0) — 2026-12-27
+
+#### Features
+
+- **legal:** add standalone 7-locale signable /media-release waiver page & API (#923) (111c334)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.117.0).
+
 ### [v1.116.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.116.0) — 2026-12-26
 
 #### Features
