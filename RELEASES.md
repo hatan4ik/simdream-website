@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.119.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.119.0) — 2026-12-27
+
+#### Features
+
+- **experiences:** lead Recreational Flights tab with Captain's Logbook (#943) (936e1a4)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.119.0).
+
 ### [v1.118.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.118.0) — 2026-12-27
 
 #### Features

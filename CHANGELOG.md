@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.119.0](https://github.com/hatan4ik/simdream-website/compare/v1.118.0...v1.119.0) (2026-12-27)
+
+
+### Features
+
+* **experiences:** lead Recreational Flights tab with Captain's Logbook ([#943](https://github.com/hatan4ik/simdream-website/issues/943)) ([936e1a4](https://github.com/hatan4ik/simdream-website/commit/936e1a4c437f4778ffb845b226f350e7d978c3af))
+
 ## [1.118.0](https://github.com/hatan4ik/simdream-website/compare/v1.117.4...v1.118.0) (2026-12-27)
 
 
