@@ -4,7 +4,6 @@ import React from 'react';
 import { ArrowRight, Award, Cake, CheckCircle2, Compass, Crown, Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { CrewClubCopy } from '@/lib/loyalty/crew-club-copy';
 import {
   CREW_RANKS,
@@ -13,9 +12,10 @@ import {
   PLAN_VOUCHER_BY_RANK,
   type CrewRankId,
 } from '@/lib/loyalty/loyalty-rules';
-import { POINTS_GUIDE_COPY_HE, type PointsGuideCopy } from '@/lib/loyalty/points-guide-he';
+import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-he';
 import { BidiText } from '@/components/ui/BidiText';
 import { formatCrewNumber } from './format-crew-date';
+import { usePointsGuideCopy } from './hooks/use-crew-club-copy';
 
 const RANK_ICONS: Record<CrewRankId, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>> = {
   cadet: Compass,
@@ -37,12 +37,7 @@ function formatMultiplier(multiplier: number): string {
 export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; guideCopy?: PointsGuideCopy }) {
   const { language, isRTL } = useLanguage();
   const arrowIcon = <ArrowRight className={`inline h-3 w-3 align-middle ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />;
-  const guide = useNamespaceCopyForLanguage(
-    'points-guide',
-    language,
-    guideCopy ? undefined : 'he',
-    guideCopy ?? POINTS_GUIDE_COPY_HE
-  );
+  const guide = usePointsGuideCopy(language, guideCopy);
 
   return (
     <section id="ranks" aria-labelledby="crew-ranks-title" className="scroll-mt-28 space-y-6" data-crew-club-ranks>

@@ -6,6 +6,7 @@ import { Calendar, CalendarPlus, CheckCircle2, Clock, Plane, RefreshCw, RotateCc
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { MemberCrewClubPanel } from '@/components/crew-club/MemberCrewClubPanel';
 import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscriptionPanel';
@@ -324,7 +325,9 @@ export function DashboardView() {
           </div>
         </div>
         {loadError && (
-          <div role="alert" className="p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-sm">{copy.errors[loadError]}</div>
+          <ErrorAlert icon={false} className="p-4">
+            {copy.errors[loadError]}
+          </ErrorAlert>
         )}
         {loading ? (
           <Card role="status" aria-live="polite" className="p-6 text-center text-sm text-slate-400">{copy.loadingReservations}</Card>

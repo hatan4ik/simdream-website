@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import { Mail, MessageCircle, Share2 } from 'lucide-react';
 import { Button, buttonClassName } from '@/components/ui/Button';
+import { inputClassName } from '@/components/refund/FormField';
 import type { Language } from '@/lib/i18n/translations';
 import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { BidiText } from '@/components/ui/BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
 import { formatCrewNumber } from './format-crew-date';
+import { useDashboardVouchersCopy } from './hooks/use-crew-club-copy';
 
 interface WingmanInviteComposerProps {
   language: Language;
@@ -17,9 +18,6 @@ interface WingmanInviteComposerProps {
   friendDiscountIls: number;
   vouchersCopy?: DashboardVouchersCopy;
 }
-
-const INPUT_CLASS =
-  'w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-base sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-500';
 
 /**
  * Normalizes a phone number into E.164 digits (without leading `+`) for `https://wa.me/<digits>`.
@@ -68,12 +66,7 @@ export function WingmanInviteComposer({
   friendDiscountIls,
   vouchersCopy,
 }: WingmanInviteComposerProps) {
-  const copy = useNamespaceCopyForLanguage(
-    'dashboard-vouchers',
-    language,
-    vouchersCopy ? undefined : 'he',
-    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
-  );
+  const copy = useDashboardVouchersCopy(language, vouchersCopy);
   const opensNewTab = OPENS_IN_NEW_TAB_LABELS[language] ?? OPENS_IN_NEW_TAB_LABELS.en;
   const [friendName, setFriendName] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
@@ -137,7 +130,7 @@ export function WingmanInviteComposer({
             value={friendName}
             onChange={(event) => setFriendName(event.target.value)}
             placeholder={copy.friendNameInputPlaceholder}
-            className={INPUT_CLASS}
+            className={inputClassName}
           />
         </div>
         <div className="space-y-1">
@@ -155,7 +148,7 @@ export function WingmanInviteComposer({
             value={phoneInput}
             onChange={(event) => setPhoneInput(event.target.value)}
             placeholder={copy.whatsappPlaceholder}
-            className={INPUT_CLASS}
+            className={inputClassName}
           />
         </div>
         <div className="space-y-1">
@@ -175,7 +168,7 @@ export function WingmanInviteComposer({
             value={emailInput}
             onChange={(event) => setEmailInput(event.target.value)}
             placeholder={copy.emailPlaceholder}
-            className={INPUT_CLASS}
+            className={inputClassName}
           />
         </div>
       </div>

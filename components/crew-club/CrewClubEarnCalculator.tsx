@@ -9,19 +9,18 @@ import { buttonClassName } from '@/components/ui/Button';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { SUBSCRIPTION_PASSES_META } from '@/lib/data/subscription-passes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import {
   calculateFlightCreditsEarn,
   calculatePlanOrderCreditsEarn,
   DIRECT_REDEEM_POINTS_PER_ILS,
   isEligibleLoyaltyPackage,
 } from '@/lib/loyalty/loyalty-rules';
-import {
-  POINTS_GUIDE_COPY_HE,
-  type PointsGuideCalculatorCopy,
-  type PointsGuideCopy,
+import type {
+  PointsGuideCalculatorCopy,
+  PointsGuideCopy,
 } from '@/lib/loyalty/points-guide-he';
 import { formatCrewNumber } from './format-crew-date';
+import { usePointsGuideCopy } from './hooks/use-crew-club-copy';
 
 type CalculatorOptionId = keyof PointsGuideCalculatorCopy['optionLabels'];
 
@@ -113,12 +112,7 @@ export function computeEarnCalculatorResult(
 export function CrewClubEarnCalculator({ guideCopy }: { guideCopy?: PointsGuideCopy } = {}) {
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const guide = useNamespaceCopyForLanguage(
-    'points-guide',
-    language,
-    guideCopy ? undefined : 'he',
-    guideCopy ?? POINTS_GUIDE_COPY_HE
-  );
+  const guide = usePointsGuideCopy(language, guideCopy);
   const calc = guide.calculator;
 
   const [selectedId, setSelectedId] = useState<CalculatorOptionId>('captain60');

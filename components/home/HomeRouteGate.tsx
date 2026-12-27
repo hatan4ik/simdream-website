@@ -28,12 +28,25 @@ interface RouteCardItem {
   cta: string;
   icon: React.ElementType;
   accent: 'sky' | 'amber' | 'emerald';
-  colorClass: string;
-  badgeClass: string;
   /** Readouts of an anchor card, with the colour of each value. */
   readouts?: readonly HomeReadout[];
   readoutColors?: readonly string[];
 }
+
+const ACCENT_STYLES: Record<RouteCardItem['accent'], { colorClass: string; badgeClass: string }> = {
+  sky: {
+    colorClass: 'text-sky-400 bg-sky-500/10 border-sky-500/30 group-hover:bg-sky-500/20',
+    badgeClass: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
+  },
+  amber: {
+    colorClass: 'text-amber-400 bg-amber-500/10 border-amber-500/30 group-hover:bg-amber-500/20',
+    badgeClass: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+  },
+  emerald: {
+    colorClass: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30 group-hover:bg-emerald-500/20',
+    badgeClass: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+  },
+};
 
 interface HomeRouteGateProps {
   initialLanguage?: Language;
@@ -50,137 +63,146 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
     initialHomeReadoutsCopy ?? HOME_READOUTS_NAMESPACE_COPY_HE
   ).readouts;
 
-  // Group 1, flights for everyone. Anchor: Consumer Flight Experiences
-  const experiencesAnchor: RouteCardItem = {
-    href: '/experiences',
-    badge: rg.experiencesBadge,
-    title: rg.experiencesTitle,
-    desc: rg.experiencesDesc,
-    cta: rg.experiencesCta,
-    icon: Compass,
-    accent: 'sky',
-    colorClass: 'text-sky-400 bg-sky-500/10 border-sky-500/30 group-hover:bg-sky-500/20',
-    badgeClass: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-    readouts: readouts.experiences,
-    readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-amber-400'],
-  };
-
-  // Group 1, secondary: Gifts & Gift Cards
-  const vouchersCard: RouteCardItem = {
-    href: '/gifts',
-    badge: rg.vouchersBadge,
-    title: rg.vouchersTitle,
-    desc: rg.vouchersDesc,
-    cta: rg.vouchersCta,
-    icon: Gift,
-    accent: 'amber',
-    colorClass: 'text-amber-400 bg-amber-500/10 border-amber-500/30 group-hover:bg-amber-500/20',
-    badgeClass: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  };
-
-  // Group 1, secondary: Multi-Session Flight Tracks
-  const subscriptionsCard: RouteCardItem = {
-    href: '/subscriptions',
-    badge: rg.subscriptionsBadge,
-    title: rg.subscriptionsTitle,
-    desc: rg.subscriptionsDesc,
-    cta: rg.subscriptionsCta,
-    icon: Route,
-    accent: 'sky',
-    colorClass: 'text-sky-400 bg-sky-500/10 border-sky-500/30 group-hover:bg-sky-500/20',
-    badgeClass: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-  };
-
-  // Group 2, specialist programmes. Anchor: Professional Airline Assessment & Interview Prep
-  const proAnchor: RouteCardItem = {
-    href: '/pro',
-    badge: rg.proBadge,
-    title: rg.proTitle,
-    desc: rg.proDesc,
-    cta: rg.proCta,
-    icon: GraduationCap,
-    accent: 'sky',
-    colorClass: 'text-sky-400 bg-sky-500/10 border-sky-500/30 group-hover:bg-sky-500/20',
-    badgeClass: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-    readouts: readouts.pro,
-    readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-sky-400'],
-  };
-
-  // Group 2, secondary: Fear of Flying Coaching
-  const fearOfFlyingCard: RouteCardItem = {
-    href: '/fear-of-flying',
-    badge: rg.fearOfFlyingBadge,
-    title: rg.fearOfFlyingTitle,
-    desc: rg.fearOfFlyingDesc,
-    cta: rg.fearOfFlyingCta,
-    icon: HeartPulse,
-    accent: 'emerald',
-    colorClass: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30 group-hover:bg-emerald-500/20',
-    badgeClass: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-  };
-
-  // Group 2, secondary: Corporate CRM & Leadership Workshops
-  const workshopsCard: RouteCardItem = {
-    href: '/workshops',
-    badge: rg.workshopsBadge,
-    title: rg.workshopsTitle,
-    desc: rg.workshopsDesc,
-    cta: rg.workshopsCta,
-    icon: Briefcase,
-    accent: 'amber',
-    colorClass: 'text-amber-400 bg-amber-500/10 border-amber-500/30 group-hover:bg-amber-500/20',
-    badgeClass: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  };
-
   // Source order is reading order: each group is its anchor, then its two secondary routes.
-  const routeGroups = [
-    { id: 'consumer', anchor: experiencesAnchor, secondary: [vouchersCard, subscriptionsCard] },
-    { id: 'specialist', anchor: proAnchor, secondary: [fearOfFlyingCard, workshopsCard] },
+  const routeGroups: { id: string; anchor: RouteCardItem; secondary: RouteCardItem[] }[] = [
+    {
+      id: 'consumer',
+      anchor: {
+        href: '/experiences',
+        badge: rg.experiencesBadge,
+        title: rg.experiencesTitle,
+        desc: rg.experiencesDesc,
+        cta: rg.experiencesCta,
+        icon: Compass,
+        accent: 'sky',
+        readouts: readouts.experiences,
+        readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-amber-400'],
+      },
+      secondary: [
+        {
+          href: '/gifts',
+          badge: rg.vouchersBadge,
+          title: rg.vouchersTitle,
+          desc: rg.vouchersDesc,
+          cta: rg.vouchersCta,
+          icon: Gift,
+          accent: 'amber',
+        },
+        {
+          href: '/subscriptions',
+          badge: rg.subscriptionsBadge,
+          title: rg.subscriptionsTitle,
+          desc: rg.subscriptionsDesc,
+          cta: rg.subscriptionsCta,
+          icon: Route,
+          accent: 'sky',
+        },
+      ],
+    },
+    {
+      id: 'specialist',
+      anchor: {
+        href: '/pro',
+        badge: rg.proBadge,
+        title: rg.proTitle,
+        desc: rg.proDesc,
+        cta: rg.proCta,
+        icon: GraduationCap,
+        accent: 'sky',
+        readouts: readouts.pro,
+        readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-sky-400'],
+      },
+      secondary: [
+        {
+          href: '/fear-of-flying',
+          badge: rg.fearOfFlyingBadge,
+          title: rg.fearOfFlyingTitle,
+          desc: rg.fearOfFlyingDesc,
+          cta: rg.fearOfFlyingCta,
+          icon: HeartPulse,
+          accent: 'emerald',
+        },
+        {
+          href: '/workshops',
+          badge: rg.workshopsBadge,
+          title: rg.workshopsTitle,
+          desc: rg.workshopsDesc,
+          cta: rg.workshopsCta,
+          icon: Briefcase,
+          accent: 'amber',
+        },
+      ],
+    },
   ];
 
-  const renderAnchorCard = (item: RouteCardItem) => {
+  const renderRouteCard = (item: RouteCardItem, variant: 'anchor' | 'secondary') => {
+    const isAnchor = variant === 'anchor';
     const Icon = item.icon;
+    const accentStyle = ACCENT_STYLES[item.accent];
     return (
       <Link
         href={localHref(item.href)}
-        data-route-card="anchor"
+        data-route-card={variant}
         data-testid={`home-route-${item.href.slice(1)}`}
         className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl sd-card-lift h-full"
       >
         <Card
           borderAccent={item.accent}
-          className="h-full flex flex-col justify-between p-6 sm:p-8 transition-colors duration-200 group-hover:border-slate-700 relative overflow-hidden"
+          className={`h-full flex flex-col justify-between transition-colors duration-200 group-hover:border-slate-700 ${
+            isAnchor ? 'p-6 sm:p-8 relative overflow-hidden' : 'p-6'
+          }`}
         >
           {/* Subtle cockpit corner tint. The curve and the fade are physical, so both are mirrored for right-to-left pages. */}
-          <div
-            data-route-backdrop
-            className="absolute top-0 end-0 w-64 h-64 bg-gradient-to-bl rtl:bg-gradient-to-br from-sky-500/5 to-transparent rounded-bl-full rtl:rounded-bl-none rtl:rounded-br-full pointer-events-none"
-          />
+          {isAnchor && (
+            <div
+              data-route-backdrop
+              className="absolute top-0 end-0 w-64 h-64 bg-gradient-to-bl rtl:bg-gradient-to-br from-sky-500/5 to-transparent rounded-bl-full rtl:rounded-bl-none rtl:rounded-br-full pointer-events-none"
+            />
+          )}
 
-          <div className="flex flex-1 flex-col gap-6 relative z-10">
+          <div className={isAnchor ? 'flex flex-1 flex-col gap-6 relative z-10' : 'space-y-4'}>
             <div className="flex items-center justify-between">
-              <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
-                <Icon className="w-7 h-7" aria-hidden="true" />
+              <div
+                className={`border flex items-center justify-center transition-colors ${
+                  isAnchor ? 'w-14 h-14 rounded-2xl' : 'w-12 h-12 rounded-xl'
+                } ${accentStyle.colorClass}`}
+              >
+                <Icon className={isAnchor ? 'w-7 h-7' : 'w-6 h-6'} aria-hidden="true" />
               </div>
-              <span className={`text-xs font-medium border px-3 py-1 rounded-full ${item.badgeClass}`}>
+              <span
+                className={`text-xs font-medium border rounded-full ${
+                  isAnchor ? 'px-3 py-1' : 'px-2.5 py-1'
+                } ${accentStyle.badgeClass}`}
+              >
                 {item.badge}
               </span>
             </div>
 
-            <div className="space-y-3">
-              <h3 className="text-xl sm:text-2xl font-bold text-white group-hover:text-sky-300 transition-colors tracking-tight leading-snug">
-                {item.title}
-              </h3>
-              <p className="text-slate-300 text-sm sm:text-base xl:text-lg leading-relaxed max-w-xl">
-                {item.desc}
-              </p>
-            </div>
+            {isAnchor ? (
+              <div className="space-y-3">
+                <h3 className="text-xl sm:text-2xl font-bold text-white group-hover:text-sky-300 transition-colors tracking-tight leading-snug">
+                  {item.title}
+                </h3>
+                <p className="text-slate-300 text-sm sm:text-base xl:text-lg leading-relaxed max-w-xl">
+                  {item.desc}
+                </p>
+              </div>
+            ) : (
+              <>
+                <h3 className="text-xl font-bold text-white group-hover:text-sky-300 transition-colors">
+                  {item.title}
+                </h3>
+                <p className="text-slate-400 text-sm leading-relaxed">
+                  {item.desc}
+                </p>
+              </>
+            )}
 
             {/* Instrument-style readouts (home-readouts-copy.ts): labels and words are copy in the page
                 language; codes (designations and numbers) are the same everywhere and stay left-to-right
                 (AGENTS.md §5.3). Text wraps instead of being cut off; a 2 x 2 block from `lg`; `mt-auto`
                 rests the panel on the link row when the card is stretched to the pair's height. */}
-            {item.readouts && (
+            {isAnchor && item.readouts && (
               <div
                 data-route-telemetry
                 className="mt-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 lg:gap-x-6 lg:gap-y-4 p-3.5 lg:p-5 rounded-xl bg-slate-950/70 border border-slate-800/90 font-mono text-xs lg:text-sm"
@@ -205,48 +227,11 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
             )}
           </div>
 
-          <div className="pt-6 mt-6 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-sky-400 group-hover:text-sky-300 relative z-10">
-            <span className="font-mono">{item.cta}</span>
-            <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </div>
-        </Card>
-      </Link>
-    );
-  };
-
-  const renderSecondaryCard = (item: RouteCardItem) => {
-    const Icon = item.icon;
-    return (
-      <Link
-        href={localHref(item.href)}
-        data-route-card="secondary"
-        data-testid={`home-route-${item.href.slice(1)}`}
-        className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl sd-card-lift h-full"
-      >
-        <Card
-          borderAccent={item.accent}
-          className="h-full flex flex-col justify-between p-6 transition-colors duration-200 group-hover:border-slate-700"
-        >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
-                <Icon className="w-6 h-6" aria-hidden="true" />
-              </div>
-              <span className={`text-xs font-medium border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
-                {item.badge}
-              </span>
-            </div>
-
-            <h3 className="text-xl font-bold text-white group-hover:text-sky-300 transition-colors">
-              {item.title}
-            </h3>
-
-            <p className="text-slate-400 text-sm leading-relaxed">
-              {item.desc}
-            </p>
-          </div>
-
-          <div className="pt-4 mt-4 border-t border-slate-800 flex items-center justify-between text-xs font-semibold text-sky-400 group-hover:text-sky-300">
+          <div
+            className={`border-t border-slate-800 flex items-center justify-between font-semibold text-sky-400 group-hover:text-sky-300 ${
+              isAnchor ? 'pt-6 mt-6 text-sm relative z-10' : 'pt-4 mt-4 text-xs'
+            }`}
+          >
             <span className="font-mono">{item.cta}</span>
             <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </div>
@@ -281,10 +266,10 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
                 index > 0 ? 'pt-8 sm:pt-10 border-t border-slate-800/60' : ''
               }`}
             >
-              <div className="md:col-span-2 lg:col-span-7 lg:row-span-2">{renderAnchorCard(group.anchor)}</div>
+              <div className="md:col-span-2 lg:col-span-7 lg:row-span-2">{renderRouteCard(group.anchor, 'anchor')}</div>
               {group.secondary.map((item) => (
                 <div key={item.href} className="lg:col-span-5">
-                  {renderSecondaryCard(item)}
+                  {renderRouteCard(item, 'secondary')}
                 </div>
               ))}
             </div>

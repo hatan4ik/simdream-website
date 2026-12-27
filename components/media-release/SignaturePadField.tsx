@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Eraser, PenTool, Type } from 'lucide-react';
+import { inputClassName } from '@/components/refund/FormField';
 import type { SignatureInput } from '@/lib/media-release/schema';
 import { cn } from '@/lib/utils';
 
@@ -138,32 +139,25 @@ export function SignaturePadField({
         </label>
         <div className="inline-flex items-center gap-1.5">
           <div className="inline-flex rounded-full border border-slate-700 bg-slate-950 p-0.5" role="group" aria-label={label}>
-            <button
-              type="button"
-              aria-pressed={mode === 'draw'}
-              onClick={() => switchMode('draw')}
-              data-testid={`${testIdPrefix}-mode-draw`}
-              className={cn(
-                'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
-                mode === 'draw' ? 'bg-sky-500/20 text-white' : 'text-slate-300 hover:text-white'
-              )}
-            >
-              <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{drawTabLabel}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === 'type'}
-              onClick={() => switchMode('type')}
-              data-testid={`${testIdPrefix}-mode-type`}
-              className={cn(
-                'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
-                mode === 'type' ? 'bg-sky-500/20 text-white' : 'text-slate-300 hover:text-white'
-              )}
-            >
-              <Type className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{typeTabLabel}</span>
-            </button>
+            {([
+              { id: 'draw' as const, text: drawTabLabel, Icon: PenTool },
+              { id: 'type' as const, text: typeTabLabel, Icon: Type },
+            ]).map(({ id, text, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={mode === id}
+                onClick={() => switchMode(id)}
+                data-testid={`${testIdPrefix}-mode-${id}`}
+                className={cn(
+                  'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
+                  mode === id ? 'bg-sky-500/20 text-white' : 'text-slate-300 hover:text-white'
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{text}</span>
+              </button>
+            ))}
           </div>
           <button
             type="button"
@@ -207,7 +201,7 @@ export function SignaturePadField({
             placeholder={typePlaceholder}
             maxLength={120}
             data-testid={`${testIdPrefix}-type-input`}
-            className="w-full min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white placeholder:text-slate-400 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/40"
+            className={inputClassName}
           />
           {typedName.trim() && (
             <div className="rounded-xl border border-slate-700 bg-white px-4 py-3 text-center font-serif text-2xl italic text-slate-900">

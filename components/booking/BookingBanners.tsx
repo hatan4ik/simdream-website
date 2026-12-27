@@ -1,20 +1,19 @@
 'use client';
 
-import { AlertCircle } from 'lucide-react';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import type { WixSubscriptionBookingCopy } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
 
 /** A booking failure announced to assistive technology. The storefront announces its own in the buy box. */
 export function BookingErrorAlert({ message }: { message: string }) {
   return (
-    <div
-      role="alert"
-      aria-live="assertive"
-      className="max-w-4xl mx-auto p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-sm flex items-center gap-3"
+    <ErrorAlert
+      live="assertive"
+      className="max-w-4xl mx-auto p-4 items-center gap-3"
+      iconClassName="mt-0 w-5 h-5"
     >
-      <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
-      <span>{message}</span>
-    </div>
+      {message}
+    </ErrorAlert>
   );
 }
 
