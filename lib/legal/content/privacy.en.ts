@@ -67,7 +67,7 @@ const PRIVACY_EN: PrivacyBody = {
           ],
         },
         {
-          text: 'Other infrastructure providers that host or run our booking system, database and transactional email delivery (for example cloud services and SendGrid), under their own security terms.',
+          text: 'Additional infrastructure and service providers that support the site, bookings and communications (under their own security terms): SendGrid (Twilio) for transactional emails and booking confirmations, Cloudflare for security and CDN delivery, Google (Maps / Places) for map display and public customer ratings, and WhatsApp (Meta) only if you choose to message us via that link.',
           added: true,
         },
       ],
@@ -110,7 +110,7 @@ const PRIVACY_EN: PrivacyBody = {
         },
         {
           term: 'Date of birth:',
-          text: 'A pilot’s date of birth is used strictly to verify minimum participation age (10+) and birthday discount eligibility; we do not use it for any other purpose and retain only the day and month.',
+          text: 'A pilot’s date of birth is used strictly to verify minimum participation age (10+) and birthday discount eligibility; we do not use it for any other purpose. The birth year is not retained after verification — only the day and month are kept (and when redeeming a Flight Track session without a birthday discount, the date is checked only and not stored).',
           added: true,
         },
         {
@@ -172,6 +172,10 @@ const PRIVACY_EN: PrivacyBody = {
       title: 'Version of this policy',
       added: true,
       clauses: [
+        {
+          text: 'Retention periods: Order records, invoices and consent records are retained for 7 years (or longer where required by law for tax and limitation purposes). General, corporate and Ground School inquiries that do not result in a booking are retained for up to 24 months after handling concludes (see clause 18.7 of the Terms).',
+          added: true,
+        },
         {
           text: 'The version date appears at the top of the page. Whenever the policy or the rules change the date is updated, and an order keeps the version that was shown at checkout.',
           added: true,

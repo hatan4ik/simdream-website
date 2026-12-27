@@ -159,7 +159,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Cuántos participantes asisten y cuáles son los formatos de precio?',
         answer:
-          `Ofrecemos dos formatos: media jornada de ${F.workshopHalfHours} horas hasta ${F.workshopHalfGuests} participantes por ${F.workshopHalfPrice}, y jornada ejecutiva completa de ${F.workshopFullHours} horas hasta ${F.workshopFullGuests} participantes por ${F.workshopFullPrice} (presupuesto a medida). Las empresas más grandes pueden organizar tandas consecutivas.`,
+          `Ofrecemos dos formatos: media jornada de ${F.workshopHalfHours} horas hasta ${F.workshopHalfGuests} participantes por ${F.workshopHalfPrice} (sin IVA), y jornada ejecutiva completa de ${F.workshopFullHours} horas hasta ${F.workshopFullGuests} participantes por ${F.workshopFullPrice} (sin IVA, presupuesto a medida). Las empresas más grandes pueden organizar tandas consecutivas.`,
       },
       {
         question: '¿Hace falta saber de aviación y en qué idiomas se imparten?',
