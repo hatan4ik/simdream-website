@@ -134,6 +134,15 @@ export function ExperiencesView({
   const showFlightPackages = selectedCategory !== 'subscriptions' && selectedCategory !== 'world-tour';
   const showSubscriptionsGrid = selectedCategory === 'all' || selectedCategory === 'subscriptions';
   const showWorldTour = selectedCategory !== 'fear_of_flying';
+  const logbookFirst = selectedCategory === 'recreational';
+
+  const worldRoutesSection = showFlightPackages ? (
+    <WorldRoutesSection
+      initialLanguage={initialLanguage}
+      initialCopy={initialExperiencesCopy}
+      previewCount={6}
+    />
+  ) : null;
 
   return (
     <div className="flex-1 w-full min-w-0 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8 sm:space-y-10">
@@ -155,9 +164,11 @@ export function ExperiencesView({
         onSelectCategory={selectCategory}
       />
 
+      {logbookFirst && worldRoutesSection}
+
       {/* 1. Single Flight Packages Grid */}
       {showFlightPackages && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-experiences-packages-grid>
           {filteredPackages.map((pkg) => (
             <Card
               key={pkg.id}
@@ -256,13 +267,7 @@ export function ExperiencesView({
       )}
 
       {/* 1b. Experience Flights: World Trio routes, sights and adventures in the captain's voice. */}
-      {showFlightPackages && (
-        <WorldRoutesSection
-          initialLanguage={initialLanguage}
-          initialCopy={initialExperiencesCopy}
-          previewCount={6}
-        />
-      )}
+      {!logbookFirst && worldRoutesSection}
 
       {/* 2. Single-payment flight tracks & Around the World in 80 Days showcase */}
       {(showSubscriptionsGrid || showWorldTour) && (
