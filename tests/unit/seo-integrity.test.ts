@@ -679,6 +679,7 @@ describe('public route coverage: sitemap vs app/(public)', () => {
       'app/dashboard/page.tsx',
       'app/wix/members/callback/layout.tsx',
       'app/(public)/book/success/layout.tsx',
+      'app/(public)/media-release/layout.tsx',
       'app/(public)/refund/layout.tsx',
       'app/(auth)/login/layout.tsx',
       'app/(public)/subscriptions/thank-you/layout.tsx',

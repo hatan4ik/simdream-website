@@ -1,0 +1,1 @@
+export { MediaReleaseFormView } from './MediaReleaseFormView';
