@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { fillRefundOrder } from '../e2e/pages/forms';
 import { expect, expectThemeApplied, preferLanguage, preferTheme, test } from '../support/e2e';
 import { afterNextPaint, gotoSettled, isolateFromThirdParties } from '../usability/support/page';
 import { scanThemesInPlace } from './support/axe-baseline';
@@ -14,12 +15,12 @@ const future = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(Date.now() + 10 * 86_400_000));
 
 async function fillOrderStep(page: Page) {
-  await page.getByTestId('refund-order-ref').fill('WIX-77231');
-  await page.getByTestId('refund-paid-ils').fill('690');
-  await page.getByTestId('refund-email').fill('dana@example.com');
-  await page.getByTestId('refund-name').fill('Dana Pilot');
-  await page.getByTestId('refund-phone').fill('+972501234567');
-  await page.getByTestId('refund-session-date').fill(future());
+  await fillRefundOrder(page, {
+    reference: 'WIX-77231',
+    paidIls: '690',
+    email: 'dana@example.com',
+    sessionDate: future(),
+  });
 }
 
 async function toReasonStep(page: Page) {

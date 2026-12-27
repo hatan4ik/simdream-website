@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, type Language } from '../../support/e2e';
+import { expect, NATIVE_LANGUAGE_NAMES, type Language } from '../../support/e2e';
 import { waitUntilInteractive } from './hydration';
 
 /** Tailwind `xl`: the grouped desktop flyouts become the touch-first drawer below this width. */
@@ -8,16 +8,6 @@ const DRAWER_BREAKPOINT_PX = 1280;
 const DRAWER_CONTROLS_BREAKPOINT_PX = 640;
 /** How many times the desktop flyout lookup goes round the triggers before it gives up. */
 const FLYOUT_LOOKUP_PASSES = 3;
-
-const NATIVE_LANGUAGE_NAMES: Record<Language, string> = {
-  en: 'English',
-  he: 'עברית',
-  ru: 'Русский',
-  fr: 'Français',
-  ar: 'العربية',
-  es: 'Español',
-  de: 'Deutsch',
-};
 
 /** Global header and footer shared by every public page. */
 export class SiteChrome {

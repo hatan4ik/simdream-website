@@ -1,8 +1,8 @@
 // Real subscription flow, step by step. usage: subs.mjs <passId> <explore|promo> [giftFile]  (neither pays)
 // explore: stops at the first hosted page and reports. pay: contact + gift card only; nothing is entered unless it is the owner's contact or a gift card.
-import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { launchQaBrowser, openQaPage } from './browser.mjs';
 import { STAGING_ORIGIN as BASE } from './oracle.mjs';
 const [passId, mode = 'explore', giftFile] = process.argv.slice(2);
 const CONTACT = JSON.parse(readFileSync('/secrets/contact.json', 'utf8'));
@@ -10,10 +10,8 @@ const GIFT = giftFile && existsSync(`/secrets/${giftFile}`) ? readFileSync(`/sec
 const mask = (t) => { let o = t; for (const v of [GIFT, CONTACT.email, CONTACT.phone, CONTACT.name]) if (v) o = o.split(v).join('***'); return o; };
 const steps = [];
 const note = (s, extra = {}) => { steps.push({ at: new Date().toISOString().slice(11, 19), s, ...extra }); console.log(JSON.stringify({ s, ...extra })); };
-const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Jerusalem' });
-await context.addInitScript(() => { try { localStorage.setItem('simdream_lang', 'en'); } catch {} });
-const page = await context.newPage(); page.setDefaultTimeout(30000);
+const browser = await launchQaBrowser();
+const { context, page } = await openQaPage(browser);
 const api = [];
 page.on('response', async (r) => { if (r.url().includes('/api/subscriptions/checkout')) { let b = ''; try { b = await r.text(); } catch {} api.push({ status: r.status(), keys: (() => { try { return Object.keys(JSON.parse(b)); } catch { return []; } })(), host: (() => { try { return new URL(JSON.parse(b).checkoutUrl).host; } catch { return null; } })() }); } });
 page.on('framenavigated', (f) => { if (f === page.mainFrame()) { const u = new URL(f.url()); note('navigated', { host: u.host, path: u.pathname.slice(0, 90), qkeys: [...u.searchParams.keys()].slice(0, 8) }); } });

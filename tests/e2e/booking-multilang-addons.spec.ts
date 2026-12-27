@@ -4,13 +4,8 @@ import { completeBookingExtras } from '../support/booking-extras';
 import { preferLanguage } from '../support/e2e';
 import { mockWixCheckoutCartFlow } from '../support/playwright-routes';
 import { expect, recordRequests, test } from './fixtures';
+import { findMultiAddonDay } from './pages/booking-page';
 import { waitUntilInteractive } from './pages/hydration';
-import {
-  clickCalendarDateAndWait,
-  findMultiAddonDay,
-  openLocalizedBook,
-  slotButtonByTime,
-} from './pages/multilang-booking';
 import { assertClearOfStickyChrome } from './pages/sticky-clearance';
 
 const LANGUAGES: ReadonlyArray<{
@@ -38,6 +33,7 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
   for (const scenario of LANGUAGES) {
     test(`completes guided wizard with ${scenario.addons.length} add-ons (${scenario.lang.toUpperCase()} / ${scenario.slotPosition} slot)`, async ({
       page,
+      booking,
       schedule,
     }, testInfo) => {
       test.skip(
@@ -48,13 +44,13 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       const chosenTime = pickTime(startTimes, scenario.slotPosition);
       const checkoutRequests = recordRequests(page, '/api/checkout');
 
-      await openLocalizedBook(page, scenario.lang);
+      await booking.openLocalized(scenario.lang);
       await expect(page.locator('html')).toHaveAttribute('lang', scenario.lang);
       await expect(page.locator(`[dir="${scenario.dir}"]`).first()).toBeVisible();
 
       await page.locator('[data-booking-view="wizard"]').filter({ visible: true }).first().click();
-      await clickCalendarDateAndWait(page, date);
-      const slotBtn = slotButtonByTime(page, chosenTime);
+      await booking.selectCalendarDateAndWait(date);
+      const slotBtn = booking.slotButtonByTime(chosenTime);
       await assertClearOfStickyChrome(slotBtn, `slot-${scenario.lang}-${chosenTime}`);
       await slotBtn.click();
 
@@ -74,7 +70,7 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       if (upgradedStarts.length > 1) {
         await page.getByRole('button', { name: translations[scenario.lang].booking.back }).click();
         const alternateTime = upgradedStarts.find((t) => t !== chosenTime) ?? upgradedStarts[0]!;
-        const altBtn = slotButtonByTime(page, alternateTime);
+        const altBtn = booking.slotButtonByTime(alternateTime);
         await altBtn.click();
         await page.getByRole('button', { name: translations[scenario.lang].booking.continueToAddons }).click();
         for (const addonId of scenario.addons) {
@@ -102,6 +98,7 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
   for (const lang of ['de', 'ar', 'es'] as const) {
     test(`Express Shop keeps selected slot across multi-addon add, remove & slot switch (${lang.toUpperCase()})`, async ({
       page,
+      booking,
       schedule,
       isMobile,
     }, testInfo) => {
@@ -113,12 +110,12 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       const { date, startTimes } = await findMultiAddonDay(schedule, 150);
       const checkoutRequests = recordRequests(page, '/api/checkout');
 
-      await openLocalizedBook(page, lang);
+      await booking.openLocalized(lang);
       await page.locator('[data-booking-view="storefront"]').click();
       await expect(page.locator('#storefront-buy-box')).toBeVisible();
-      await clickCalendarDateAndWait(page, date);
+      await booking.selectCalendarDateAndWait(date);
 
-      const firstSlot = slotButtonByTime(page, startTimes[0]!);
+      const firstSlot = booking.slotButtonByTime(startTimes[0]!);
       await firstSlot.click();
 
       const chosen = ['addon-cold-dark', 'addon-classical-eu', 'addon-extra-seat'] as const;
@@ -136,7 +133,7 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
         .filter((slot) => slot.available && (slot.maxAvailableMinutes ?? 0) >= 90)
         .map((slot) => slot.startTime);
       if (upgraded90Starts.length > 1) {
-        await slotButtonByTime(page, upgraded90Starts[upgraded90Starts.length - 1]!).click();
+        await booking.slotButtonByTime(upgraded90Starts[upgraded90Starts.length - 1]!).click();
       }
 
       await assertClearOfStickyChrome(page.locator('#storefront-pilot-name'), `storefront-${lang}-pilot-name`);
@@ -199,14 +196,15 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
 
   test('allows applying both a Coupon (OFF-100) and a Gift Card (8AQMJWNT1V5RK98D) on the same Wix cart without hiding the second option', async ({
     page,
+    booking,
     schedule,
   }) => {
     const { date, startTimes } = await findMultiAddonDay(schedule, 120);
     await mockWixCheckoutCartFlow(page, { date });
 
-    await openLocalizedBook(page, 'en');
-    await clickCalendarDateAndWait(page, date);
-    await slotButtonByTime(page, startTimes[0]!).click();
+    await booking.openLocalized('en');
+    await booking.selectCalendarDateAndWait(date);
+    await booking.slotButtonByTime(startTimes[0]!).click();
     await page.getByRole('button', { name: translations.en.booking.continueToAddons }).click();
     await page.getByRole('button', { name: translations.en.booking.continueToPilot }).click();
 

@@ -123,6 +123,31 @@ export class WorkshopsPage {
   }
 }
 
+export interface RefundOrderInput {
+  reference: string;
+  email: string;
+  name?: string;
+  phone?: string;
+  orderDate?: string;
+  paidIls?: string;
+  sessionDate?: string;
+  sessionTime?: string;
+  voucher?: boolean;
+}
+
+/** Fills step 1 of `/refund` using stable `data-testid` hooks. */
+export async function fillRefundOrder(page: Page, order: RefundOrderInput): Promise<void> {
+  if (order.voucher) await page.getByTestId('refund-kind-voucher').check();
+  await page.getByTestId('refund-order-ref').fill(order.reference);
+  if (order.orderDate) await page.getByTestId('refund-order-date').fill(order.orderDate);
+  if (order.paidIls) await page.getByTestId('refund-paid-ils').fill(order.paidIls);
+  if (order.sessionDate) await page.getByTestId('refund-session-date').fill(order.sessionDate);
+  if (order.sessionTime) await page.getByTestId('refund-session-time').fill(order.sessionTime);
+  await page.getByTestId('refund-email').fill(order.email);
+  await page.getByTestId('refund-name').fill(order.name ?? 'Dana Pilot');
+  await page.getByTestId('refund-phone').fill(order.phone ?? '+972501234567');
+}
+
 /** Native constraint-validation state of a form control. */
 export async function validityOf(control: Locator): Promise<{ valueMissing: boolean; typeMismatch: boolean; valid: boolean }> {
   return control.evaluate((element) => {

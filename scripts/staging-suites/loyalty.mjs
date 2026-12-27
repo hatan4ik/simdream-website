@@ -25,9 +25,28 @@ const SECRET_LEAK_RE =
 const with429Retry = (run, onRetry) =>
   sharedWith429Retry(run, { onRetry, stopMessage: 'HTTP 429 from staging: stopping loyalty QA suite.' });
 
-async function checkApiSecurityMatrix(base, apiRequest, logResult) {
+const parseJsonSafe = (raw) => {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+const isCleanResponse = (raw, secret) => !SECRET_LEAK_RE.test(raw) && !raw.includes(secret);
+
+async function apiGet(apiRequest, url, options) {
   await sleep(PAUSE_MS);
-  const capRes = await with429Retry(() => apiRequest.get(`${base}/api/offers/capabilities`));
+  return with429Retry(() => apiRequest.get(url, options));
+}
+
+async function apiPost(apiRequest, url, options) {
+  await sleep(PAUSE_MS);
+  return with429Retry(() => apiRequest.post(url, options));
+}
+
+async function checkApiSecurityMatrix(base, apiRequest, logResult) {
+  const capRes = await apiGet(apiRequest, `${base}/api/offers/capabilities`);
   const cap = await capRes.json().catch(() => ({}));
   logResult(
     'loyalty-api',
@@ -40,8 +59,7 @@ async function checkApiSecurityMatrix(base, apiRequest, logResult) {
   );
 
   for (const path of ['/api/loyalty/account', '/api/loyalty/referral']) {
-    await sleep(PAUSE_MS);
-    const res = await with429Retry(() => apiRequest.get(`${base}${path}`));
+    const res = await apiGet(apiRequest, `${base}${path}`);
     const cc = res.headers()['cache-control'] ?? '';
     logResult(
       'loyalty-api',
@@ -52,38 +70,32 @@ async function checkApiSecurityMatrix(base, apiRequest, logResult) {
   }
 
   for (const path of ['/api/loyalty/convert-coupon', '/api/wix/loyalty/claim', '/api/loyalty/referral/claim']) {
-    await sleep(PAUSE_MS);
-    const res = await with429Retry(() =>
-      apiRequest.post(`${base}${path}`, {
-        headers: { 'Content-Type': 'application/json', Origin: EVIL_ORIGIN, 'Sec-Fetch-Site': 'cross-site' },
-        data: {},
-      })
-    );
+    const res = await apiPost(apiRequest, `${base}${path}`, {
+      headers: { 'Content-Type': 'application/json', Origin: EVIL_ORIGIN, 'Sec-Fetch-Site': 'cross-site' },
+      data: {},
+    });
     logResult('loyalty-api', `POST ${path} (cross-origin 403)`, res.status() === 403, `HTTP ${res.status()}`);
   }
 
-  await sleep(PAUSE_MS);
-  const recRes = await with429Retry(() =>
-    apiRequest.post(`${base}/api/wix/loyalty/reconcile-holds`, {
-      headers: { 'Content-Type': 'application/json', Origin: base, 'Sec-Fetch-Site': 'same-origin' },
-      data: {},
-    })
-  );
+  const recRes = await apiPost(apiRequest, `${base}/api/wix/loyalty/reconcile-holds`, {
+    headers: { 'Content-Type': 'application/json', Origin: base, 'Sec-Fetch-Site': 'same-origin' },
+    data: {},
+  });
   logResult('loyalty-api', 'POST /api/wix/loyalty/reconcile-holds (unauthenticated 401)', recRes.status() === 401, `HTTP ${recRes.status()}`);
 
   for (const path of ['/api/wix/loyalty/webhooks/order-paid', '/api/wix/loyalty/webhooks/order-reversed']) {
-    await sleep(PAUSE_MS);
-    const res = await with429Retry(() =>
-      apiRequest.post(`${base}${path}`, { headers: { 'Content-Type': 'text/plain' }, data: 'unsigned.invalid.jwt' })
-    );
+    const res = await apiPost(apiRequest, `${base}${path}`, {
+      headers: { 'Content-Type': 'text/plain' },
+      data: 'unsigned.invalid.jwt',
+    });
     const s = res.status();
     logResult('loyalty-api', `POST ${path} (unsigned 401|503)`, s === 401 || s === 503, `HTTP ${s}`);
   }
 
-  await sleep(PAUSE_MS);
-  const settleRes = await with429Retry(() =>
-    apiRequest.post(`${base}/api/wix/loyalty/referrals/settle`, { headers: { 'Content-Type': 'application/json' }, data: {} })
-  );
+  const settleRes = await apiPost(apiRequest, `${base}/api/wix/loyalty/referrals/settle`, {
+    headers: { 'Content-Type': 'application/json' },
+    data: {},
+  });
   const settleStatus = settleRes.status();
   logResult(
     'loyalty-api',
@@ -92,8 +104,7 @@ async function checkApiSecurityMatrix(base, apiRequest, logResult) {
     `HTTP ${settleStatus}`
   );
 
-  await sleep(PAUSE_MS);
-  const healthRes = await with429Retry(() => apiRequest.get(`${base}/api/wix/loyalty/health`));
+  const healthRes = await apiGet(apiRequest, `${base}/api/wix/loyalty/health`);
   const healthStatus = healthRes.status();
   logResult(
     'loyalty-api',
@@ -193,20 +204,12 @@ async function checkAuthenticatedMemberSmoke(base, apiRequest, logResult) {
   }
 
   for (const path of ['/api/loyalty/account', '/api/loyalty/referral']) {
-    await sleep(PAUSE_MS);
-    const res = await with429Retry(() =>
-      apiRequest.get(`${base}${path}`, { headers: { Authorization: `Bearer ${token}` } })
-    );
+    const res = await apiGet(apiRequest, `${base}${path}`, { headers: { Authorization: `Bearer ${token}` } });
     const raw = await res.text();
-    let body = null;
-    try {
-      body = JSON.parse(raw);
-    } catch {
-      body = null;
-    }
+    const body = parseJsonSafe(raw);
     const cc = res.headers()['cache-control'] ?? '';
     const shapeOk = Boolean(body && typeof body === 'object' && !Array.isArray(body) && typeof body.enabled === 'boolean');
-    const clean = !SECRET_LEAK_RE.test(raw) && !raw.includes(token);
+    const clean = isCleanResponse(raw, token);
     logResult(
       'loyalty-member',
       `GET ${path} (authenticated 200, valid shape, no leaks)`,
@@ -223,20 +226,12 @@ async function checkLiveBackendHealthProbe(base, apiRequest, logResult) {
     return;
   }
 
-  await sleep(PAUSE_MS);
-  const res = await with429Retry(() =>
-    apiRequest.get(`${base}/api/wix/loyalty/health`, {
-      headers: { Authorization: `Bearer ${cronSecret}` },
-    })
-  );
+  const res = await apiGet(apiRequest, `${base}/api/wix/loyalty/health`, {
+    headers: { Authorization: `Bearer ${cronSecret}` },
+  });
   const raw = await res.text();
-  let body = null;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    body = null;
-  }
-  const clean = !SECRET_LEAK_RE.test(raw) && !raw.includes(cronSecret);
+  const body = parseJsonSafe(raw);
+  const clean = isCleanResponse(raw, cronSecret);
   const probesSummary =
     body && typeof body.probes === 'object' && body.probes
       ? Object.entries(body.probes)

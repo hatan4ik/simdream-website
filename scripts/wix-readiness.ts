@@ -11,6 +11,7 @@
  *   npm run wix:readiness
  *   npm run wix:smoke        (runs with --slots to also inspect tomorrow's 60m slots)
  */
+import { addDaysToYmd } from '../lib/utils';
 import { WIX_PLAN_ENV_KEYS } from '../lib/wix/catalog';
 import { loadWixLocalEnv } from './wix-env';
 
@@ -62,6 +63,7 @@ const [
   { assessWixReadiness, wixGridEnforcement, wixGridEnforcementReport },
   { getWixLoyaltyCronSecret, getWixLoyaltyWebhookConfig, isWixLoyaltyFlagEnabled },
   { fetchManagedWixJson, getManagedWixAppCredentials },
+  { israelToday },
 ] = await Promise.all([
   import('../lib/data/subscription-passes'),
   import('../lib/wix/bookings'),
@@ -72,6 +74,7 @@ const [
   import('../lib/wix/readiness'),
   import('../lib/wix/loyalty-config'),
   import('../lib/wix/managed-app-auth'),
+  import('../lib/scheduler/israel-clock'),
 ]);
 
 // Who binds Wix-created bookings to the local grid, from this environment alone: no Wix request,
@@ -146,7 +149,7 @@ try {
       const price = service.payment?.fixed?.price?.value ?? service.payment?.rateType ?? '?';
       console.log(`  ${service.id}  ${String(minutes).padStart(3)}m  ₪${String(price).padStart(5)}  ${service.name}`);
     }
-    const tomorrow = ymdInZone(WIX_TIME_ZONE, 1);
+    const tomorrow = addDaysToYmd(israelToday(), 1);
     const { timeSlots, timeZone } = await listWixAvailability({
       serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
       fromLocalDate: `${tomorrow}T00:00:00`,
@@ -191,9 +194,4 @@ async function probeWixSearchOrders(): Promise<{ ok: boolean; summary: string }>
   } catch (error) {
     return { ok: false, summary: error instanceof Error ? error.message : 'request error (unknown)' };
   }
-}
-
-function ymdInZone(timeZone: string, daysAhead: number): string {
-  const date = new Date(Date.now() + daysAhead * 86_400_000);
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 }

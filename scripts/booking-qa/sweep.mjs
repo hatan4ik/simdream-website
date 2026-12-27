@@ -1,7 +1,7 @@
 // usage: node sweep.mjs <outfile.json> <date,date|all> <pkg,pkg>   ('all' = QA_FROM..QA_TO, see oracle.mjs)   (resumable, 7s pacing, honours Retry-After)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { PKG, STAGING_ORIGIN as BASE, qaDates, toDate, toHm } from './oracle.mjs';
+import { fetchSlotsWithRetry } from './browser.mjs';
+import { PKG, STAGING_ORIGIN as BASE, qaDates, toDate } from './oracle.mjs';
 const [out, datesArg, pkgArg] = process.argv.slice(2);
 if (!out || !datesArg || !pkgArg) {
   console.error('usage: node sweep.mjs <outfile.json> <date,date|all> <pkg,pkg>');
@@ -34,25 +34,15 @@ try {
 for (const date of dates) for (const pkg of pkgs) {
   const key = `${date}|${pkg}`;
   if (data[key]?.status === 200) continue;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    let r, body;
-    try { r = await fetch(`${BASE}/api/slots?date=${date}&packageId=${pkg}`); body = await r.text(); }
-    catch { data[key] = { status: 'ERR' }; await sleep(20000); continue; }
-    const status = Number(r.status);
-    const entry = { status, at: new Date().toISOString(), attempt };
-    if (status === 200) {
-      const j = JSON.parse(body); const list = Array.isArray(j) ? j : j.slots;
-      const open = Array.isArray(list) ? list.filter((s) => s && s.available === true) : [];
-      entry.starts = open.map((s) => toHm(s.startTime)).filter(Boolean);
-      entry.ends = open.map((s) => toHm(s.endTime)).filter(Boolean);
-    }
-    entry.failures = [...(data[key]?.failures || []), ...(status === 200 ? [] : [status])];
-    data[key] = entry;
-    writeFileSync(out, JSON.stringify(data));
-    console.log(key, status, entry.starts?.length ?? '');
-    const retryAfter = Number(r.headers.get('retry-after') || 0);
-    await sleep(status === 200 ? 8000 : Math.max((Number.isFinite(retryAfter) ? retryAfter : 0) * 1000, 30000 * attempt));
-    if (status === 200) break;
-  }
+  data[key] = await fetchSlotsWithRetry(`${BASE}/api/slots?date=${date}&packageId=${pkg}`, {
+    attempts: 3,
+    successDelayMs: 8000,
+    previousFailures: data[key]?.failures || [],
+    onAttempt: (entry) => {
+      data[key] = entry;
+      writeFileSync(out, JSON.stringify(data));
+      if (entry.status !== 'ERR') console.log(key, entry.status, entry.starts?.length ?? '');
+    },
+  });
 }
 console.log('DONE');
