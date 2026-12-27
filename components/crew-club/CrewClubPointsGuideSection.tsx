@@ -8,12 +8,11 @@ import { SOCIAL_CHANNELS } from '@/components/layout/social-channels';
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import {
-  POINTS_GUIDE_COPY_HE,
-  type PointsGuideCopy,
-  type PointsGuideTriggerId,
+import type {
+  PointsGuideCopy,
+  PointsGuideTriggerId,
 } from '@/lib/loyalty/points-guide-he';
+import { usePointsGuideCopy } from './hooks/use-crew-club-copy';
 
 type BonusTriggerId = Extract<PointsGuideTriggerId, 'signup' | 'socials' | 'birthday_wingman'>;
 type IconComponent = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
@@ -34,12 +33,7 @@ const TRIGGER_ICONS: Record<BonusTriggerId, IconComponent> = {
 export function CrewClubPointsGuideSection({ guideCopy }: { guideCopy?: PointsGuideCopy } = {}) {
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = useNamespaceCopyForLanguage(
-    'points-guide',
-    language,
-    guideCopy ? undefined : 'he',
-    guideCopy ?? POINTS_GUIDE_COPY_HE
-  );
+  const copy = usePointsGuideCopy(language, guideCopy);
 
   const bonusTriggers = BONUS_TRIGGER_IDS.map((id) => copy.triggers.find((item) => item.id === id)).filter(
     (item): item is (typeof copy.triggers)[number] & { id: BonusTriggerId } => Boolean(item)

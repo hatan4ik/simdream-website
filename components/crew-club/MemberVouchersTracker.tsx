@@ -9,11 +9,11 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { Language } from '@/lib/i18n/translations';
 import { OPENS_IN_NEW_TAB_LABELS } from '@/lib/i18n/opens-in-new-tab';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { useCopyToClipboard } from '@/lib/ui/use-copy-to-clipboard';
 import { BidiText } from '@/components/ui/BidiText';
 import { formatCrewDate, formatCrewNumber } from './format-crew-date';
+import { useDashboardVouchersCopy } from './hooks/use-crew-club-copy';
 
 export type MemberVoucherStatus = 'ACTIVE' | 'APPLIED' | 'PENDING' | 'ARCHIVED';
 type MemberVoucherScope = 'flight' | 'plan' | 'other';
@@ -79,6 +79,56 @@ function giftCardCreatedMs(gc: MemberGiftCardItem): number {
   return Number.isFinite(ms) ? ms : 0;
 }
 
+function GiftCardPartyLine({
+  gc,
+  isForSelf,
+  active,
+  normalizedMemberEmail,
+  copy,
+}: {
+  gc: MemberGiftCardItem;
+  isForSelf: boolean;
+  active: boolean;
+  normalizedMemberEmail: string;
+  copy: DashboardVouchersCopy;
+}) {
+  const recipientEmail = gc.recipientEmail?.trim() ?? '';
+  const recipientName = gc.recipientName?.trim() ?? '';
+  const isSenderSelf = gc.senderEmail?.trim().toLowerCase() === normalizedMemberEmail;
+  const senderName = isSenderSelf ? '' : (gc.senderName?.trim() ?? '');
+  const senderEmail = isSenderSelf ? '' : (gc.senderEmail?.trim() ?? '');
+  const senderLabel = senderName || senderEmail;
+  const [sentBefore, sentAfter = ''] = copy.sentToLabel.split('{recipient}');
+  const [fromBefore, fromAfter = ''] = copy.fromSenderLabel.split('{sender}');
+
+  if (isForSelf) {
+    if (senderLabel) {
+      return (
+        <p className="text-xs text-slate-400 break-words">
+          <BidiText text={fromBefore} />
+          <bdi dir={senderName ? undefined : 'ltr'} className="text-slate-300">{senderLabel}</bdi>
+          <BidiText text={fromAfter} />
+        </p>
+      );
+    }
+    return active ? (
+      <p className="text-xs text-slate-400 break-words">
+        <BidiText text={copy.receivedForYouLabel} />
+      </p>
+    ) : null;
+  }
+  if (!recipientName && !recipientEmail) return null;
+  return (
+    <p className="text-xs text-slate-400 break-words">
+      <BidiText text={sentBefore} />
+      {recipientName && <bdi className="text-slate-300">{recipientName}</bdi>}
+      {recipientName && recipientEmail ? ' · ' : null}
+      {recipientEmail && <bdi dir="ltr" className="text-slate-300">{recipientEmail}</bdi>}
+      <BidiText text={sentAfter} />
+    </p>
+  );
+}
+
 export function MemberVouchersTracker({
   language,
   vouchers,
@@ -86,12 +136,7 @@ export function MemberVouchersTracker({
   memberEmail,
   vouchersCopy,
 }: MemberVouchersTrackerProps) {
-  const copy = useNamespaceCopyForLanguage(
-    'dashboard-vouchers',
-    language,
-    vouchersCopy ? undefined : 'he',
-    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
-  );
+  const copy = useDashboardVouchersCopy(language, vouchersCopy);
   const opensNewTab = OPENS_IN_NEW_TAB_LABELS[language] ?? OPENS_IN_NEW_TAB_LABELS.en;
   const localHref = useLocalizedInternalHref();
   const { copiedKey: copiedCode, copy: handleCopy } = useCopyToClipboard();
@@ -261,21 +306,9 @@ export function MemberVouchersTracker({
                     .replace('{balance}', `₪${formatCrewNumber(gc.balanceIls, language)}`)
                     .replace('{initial}', `₪${formatCrewNumber(gc.initialValueIls, language)}`);
                   const recipientEmail = gc.recipientEmail?.trim() ?? '';
-                  const recipientName = gc.recipientName?.trim() ?? '';
                   const isForSelf = Boolean(
                     normalizedMemberEmail && recipientEmail && recipientEmail.toLowerCase() === normalizedMemberEmail
                   );
-                  const senderName =
-                    gc.senderEmail?.trim().toLowerCase() !== normalizedMemberEmail
-                      ? (gc.senderName?.trim() ?? '')
-                      : '';
-                  const senderEmail =
-                    gc.senderEmail?.trim().toLowerCase() !== normalizedMemberEmail
-                      ? (gc.senderEmail?.trim() ?? '')
-                      : '';
-                  const senderLabel = senderName || senderEmail;
-                  const [sentBefore, sentAfter = ''] = copy.sentToLabel.split('{recipient}');
-                  const [fromBefore, fromAfter = ''] = copy.fromSenderLabel.split('{sender}');
 
                   return (
                     <li
@@ -291,31 +324,13 @@ export function MemberVouchersTracker({
                             <time dateTime={gc.createdAt} className="text-xs text-slate-400"><bdi>{dateLabel}</bdi></time>
                           )}
                         </div>
-                        {isForSelf ? (
-                          senderLabel ? (
-                            <p className="text-xs text-slate-400 break-words">
-                              <BidiText text={fromBefore} />
-                              {senderName ? (
-                                <bdi className="text-slate-300">{senderLabel}</bdi>
-                              ) : (
-                                <bdi dir="ltr" className="text-slate-300">{senderLabel}</bdi>
-                              )}
-                              <BidiText text={fromAfter} />
-                            </p>
-                          ) : active ? (
-                            <p className="text-xs text-slate-400 break-words">
-                              <BidiText text={copy.receivedForYouLabel} />
-                            </p>
-                          ) : null
-                        ) : (recipientName || recipientEmail) ? (
-                          <p className="text-xs text-slate-400 break-words">
-                            <BidiText text={sentBefore} />
-                            {recipientName && <bdi className="text-slate-300">{recipientName}</bdi>}
-                            {recipientName && recipientEmail ? ' · ' : null}
-                            {recipientEmail && <bdi dir="ltr" className="text-slate-300">{recipientEmail}</bdi>}
-                            <BidiText text={sentAfter} />
-                          </p>
-                        ) : null}
+                        <GiftCardPartyLine
+                          gc={gc}
+                          isForSelf={isForSelf}
+                          active={active}
+                          normalizedMemberEmail={normalizedMemberEmail}
+                          copy={copy}
+                        />
                       </div>
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <span className="text-xs font-semibold text-sky-400 tabular-nums whitespace-nowrap">
