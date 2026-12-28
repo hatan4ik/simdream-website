@@ -286,4 +286,51 @@ describe('sendgrid-transport', () => {
     );
     expect((JSON.parse(String((init as RequestInit).body)) as { subject: string }).subject).toBe('Workshop Acme Aviation');
   });
+
+  it('sends natively via Wix Email Transmission V1 when managed Wix credentials are set (no SENDGRID_API_KEY)', async () => {
+    vi.stubEnv('SENDGRID_API_KEY', '');
+    vi.stubEnv('WIX_CLIENT_ID', 'client-id-test');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'client-secret-test');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'instance-id-test');
+    expect(isSendgridConfiguredNow()).toBe(true);
+
+    const fetchMock = stubFetchRoutes(
+      [
+        ['oauth2/token', () => new Response(JSON.stringify({ access_token: 'wix-token', expires_in: 3600 }), { status: 200 })],
+        [
+          'emails/transmissions/v1/email-transmissions/send',
+          () => new Response(JSON.stringify({ emailTransmission: { id: 'tx-1', status: 'ACCEPTED' } }), { status: 200 }),
+        ],
+      ],
+      () => new Response('unexpected', { status: 500 })
+    ).spy;
+
+    await sendSendgridMail({
+      to: 'pilot@example.com',
+      from: 'desk@simdream.co.il',
+      subject: 'Boarding\r\nPass',
+      text: 'Hello pilot',
+      html: '<p>Hello pilot</p>',
+      attachments: [{ content: 'QUJD', filename: 'qr.png', type: 'image/png' }],
+    });
+
+    const sendCall = fetchMock.mock.calls.find(([u]) => String(u).includes('emails/transmissions/v1/email-transmissions/send'));
+    expect(sendCall).toBeDefined();
+    const payload = JSON.parse(String((sendCall![1] as RequestInit).body)) as {
+      idempotencyKey: string;
+      emailTransmission: {
+        emailSubject: string;
+        type: string;
+        toRecipients: Array<{ emailAddress: string }>;
+        attachments: Array<{ fileName: string; contentType: string; local: { contentBase64: string } }>;
+      };
+    };
+    expect(payload.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(payload.emailTransmission.emailSubject).toBe('Boarding Pass');
+    expect(payload.emailTransmission.type).toBe('TRANSACTIONAL');
+    expect(payload.emailTransmission.toRecipients).toEqual([{ emailAddress: 'pilot@example.com' }]);
+    expect(payload.emailTransmission.attachments).toEqual([
+      { fileName: 'qr.png', contentType: 'image/png', local: { contentBase64: 'QUJD' } },
+    ]);
+  });
 });
