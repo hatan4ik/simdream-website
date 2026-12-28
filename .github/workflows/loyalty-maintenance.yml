@@ -73,8 +73,13 @@ jobs:
             exit 1
           fi
           overall_ok="$(jq -r '.ok // false' /tmp/health.json)"
+          sendgrid_ok="$(jq -r '.config.sendgridConfigured // false' /tmp/health.json)"
           echo "- Overall ready: \`${overall_ok}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "Overall ready: ${overall_ok}"
+          echo "- SendGrid configured: \`${sendgrid_ok}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Overall ready: ${overall_ok} | sendgridConfigured: ${sendgrid_ok}"
+          if [ "${sendgrid_ok}" != "true" ]; then
+            echo "::warning::SENDGRID_API_KEY is missing or invalid on ${WIX_LOYALTY_SITE_URL}; Boarding Pass, Gift Card, and Wingman emails will not send."
+          fi
           jq -r '.probes | to_entries[] | "- \(.key): ok=\(.value.ok) status=\(.value.status // "err") \(.value.detail // "")"' /tmp/health.json | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "${overall_ok}" != "true" ]; then
             echo "::error::One or more Wix loyalty backend probes reported ok=false; inspect the step summary."
