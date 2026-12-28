@@ -10,6 +10,18 @@
 
 ## Product changes by version
 
+### [v1.120.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.120.0) — 2026-12-28
+
+#### Features
+
+- **workshops:** update corporate workshop pricing to 7,900 / 11,900 ILS excl. VAT (#949) (f914c65)
+
+#### Bug Fixes
+
+- **i18n:** localize Wingman, media release & refund customer emails to 7 locales (#947) (e86fa77)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.120.0).
+
 ### [v1.119.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.119.1) — 2026-12-28
 
 #### Bug Fixes
