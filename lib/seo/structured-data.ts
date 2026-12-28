@@ -37,7 +37,7 @@ const POSTAL_ADDRESS = {
 
 const ILS = (amount: number) => `₪${amount.toLocaleString('en-US')}`;
 
-/** `₪450 - ₪4,500`: the cheapest and the most expensive catalogue package. */
+/** `₪450 - ₪7,900`: the cheapest and the most expensive catalogue package. */
 function packagePriceRange(packages: readonly SimulatorPackage[] = SIMULATOR_PACKAGES): string {
   const prices = packages.map((pkg) => pkg.priceIls);
   return `${ILS(Math.min(...prices))} - ${ILS(Math.max(...prices))}`;
