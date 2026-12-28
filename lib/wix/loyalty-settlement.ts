@@ -17,6 +17,10 @@ import {
   WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
 } from './catalog';
 import {
+  fulfillDigitalGiftCardOrderPaid,
+  revokeDigitalGiftCardOrderReversed,
+} from './gift-card-fulfillment';
+import {
   fulfillGiftCertificateOrderPaid,
   revokeGiftCertificateOrderReversed,
 } from './gift-certificate-fulfillment';
@@ -177,8 +181,9 @@ async function resolveBookingServiceIds(bookingIds: readonly string[]): Promise<
 /** Settles a paid Wix eCom order against Crew Club (holds, No Double Discounts, single flights, Flight Tracks). */
 export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, options: LoyaltySettlementOptions = {}): Promise<LoyaltyPaidSettlementResult> {
   const now = options.now ?? new Date();
-  // Fulfill any Flight Gift Certificate Stores line items first (including guest buyers without a contactId).
+  // Fulfill any Flight Gift Certificate or Digital Gift Card line items first (including guest buyers without a contactId).
   await fulfillGiftCertificateOrderPaid(event, now);
+  await fulfillDigitalGiftCardOrderPaid(event, now);
   const finalize = async (result: LoyaltyPaidSettlementResult, claims: readonly VerifiedPromotionClaim[] = [], bookingId?: string) => {
     await recordOrderPaidTraceability({ event, claims, ...(bookingId ? { bookingId } : {}), now });
     return result;
@@ -325,8 +330,9 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
 
 /** Reverses loyalty ledger effects on order cancel/refund (restores spent holds, revokes earned credits up to balance). */
 export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: LoyaltySettlementOptions = {}): Promise<LoyaltyReverseSettlementResult> {
-  // Revoke any unredeemed Flight Gift Certificate coupons minted for this refunded/cancelled order first.
+  // Revoke any unredeemed Flight Gift Certificate coupons or fallback Digital Gift Cards minted for this order first.
   await revokeGiftCertificateOrderReversed(event, options.now);
+  await revokeDigitalGiftCardOrderReversed(event, options.now);
   const traceabilityOpts = options.strictTraceability ? { strict: true } : undefined;
   const contactId = event.contactId?.trim();
   if (!contactId) { await recordOrderReversedTraceability(event, options.now, traceabilityOpts); return { action: 'ignored-no-contact', restoredIls: 0, revokedIls: 0 }; }
