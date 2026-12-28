@@ -4,7 +4,13 @@ import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { isSecondaryWixLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { encodeQrPngBase64 } from '@/lib/qr';
 import { israelToday } from '@/lib/scheduler/israel-clock';
-import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
+import {
+  configuredSenderEmail,
+  escapeHtml,
+  isSendgridConfiguredNow,
+  isWixNativeEmailConfigured,
+  sendSendgridMail,
+} from '@/lib/sendgrid-transport';
 import { resolveGiftCertEmailCopy } from './gift-certificate-email-copy';
 
 interface GiftCertificateEmailInput {
@@ -164,7 +170,9 @@ export async function sendGiftCertificateBoardingPassEmails(
       : []),
     '<div style="margin:20px 0;padding:18px 20px;background:#f0f9ff;border:1px solid #7dd3fc;border-radius:10px;text-align:center">',
     `<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#0369a1;font-weight:700;margin-bottom:6px">${escapeHtml(copy.codeBoxLabel)}</div>`,
-    `<div style="margin:10px auto 12px"><a href="${safeQrUrl}" style="display:inline-block;padding:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px"><img src="cid:${BOARDING_PASS_QR_CID}" width="156" height="156" alt="${safeQrAlt}" style="display:block;border:0;image-rendering:pixelated" /></a></div>`,
+    ...(isWixNativeEmailConfigured()
+      ? []
+      : [`<div style="margin:10px auto 12px"><a href="${safeQrUrl}" style="display:inline-block;padding:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px"><img src="cid:${BOARDING_PASS_QR_CID}" width="156" height="156" alt="${safeQrAlt}" style="display:block;border:0;image-rendering:pixelated" /></a></div>`]),
     `<div dir="ltr" style="font-size:24px;font-weight:800;letter-spacing:0.08em;color:#0f172a;font-family:monospace">${safeCode}</div>`,
     priceLineHtml,
     `<div style="font-size:12px;color:#475569;margin-top:6px">${escapeHtml(copy.validUntilPrefix)} <strong dir="ltr">${safeExpiry}</strong> ${escapeHtml(copy.validUntilSuffix)}</div>`,

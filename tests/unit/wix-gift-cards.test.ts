@@ -513,7 +513,8 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     const redeemUrl = buildGiftCertificateRedeemUrl({ packageId: 'pkg-captain-60', code: first[0]!.code, language: 'en' });
     expect(mailSpy.mock.calls[0]?.[0].text).toContain(qrUrl);
     expect(mailSpy.mock.calls[0]?.[0].text).toContain(redeemUrl);
-    expect(mailSpy.mock.calls[0]?.[0].html).toContain('cid:simdream-gift-qr');
+    expect(mailSpy.mock.calls[0]?.[0].html).not.toContain('cid:simdream-gift-qr');
+    expect(mailSpy.mock.calls[0]?.[0].html).toContain(qrUrl);
     expect(mailSpy.mock.calls[0]?.[0].attachments).toEqual([
       expect.objectContaining({
         filename: 'simdream-boarding-pass-qr.png',
