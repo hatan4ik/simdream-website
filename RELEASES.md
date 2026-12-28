@@ -10,6 +10,18 @@
 
 ## Product changes by version
 
+### [v1.121.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.121.0) — 2026-12-28
+
+#### Features
+
+- **experiences:** add 39 bespoke 1-of-1 scenic approach banners for World Trio cards (#957) (602923a)
+
+#### Bug Fixes
+
+- **gift-certs:** switch to 4 DIGITAL Catalog V3 products and surface sendgridConfigured (#956) (dacbec5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.121.0).
+
 ### [v1.120.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.120.3) — 2026-12-28
 
 #### Bug Fixes
