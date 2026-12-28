@@ -11,11 +11,24 @@ import {
   getGiftCardDesign,
   giftCardDesignForAmount,
 } from '@/lib/catalog/gift-card-designs';
-import { WORLD_ROUTES } from '@/lib/data/experience-routes';
+import { ADVENTURES, WORLD_ROUTES } from '@/lib/data/experience-routes';
+import { WORLD_TOUR_80_HEMISPHERES } from '@/lib/data/world-tour-80-meta';
+import {
+  ADVENTURE_BANNER_DIMENSIONS,
+  getAdventureBannerSrc,
+} from '@/lib/media/adventure-banners';
 import {
   WORLD_ROUTE_BANNER_DIMENSIONS,
   getWorldRouteBannerSrc,
 } from '@/lib/media/world-route-banners';
+import {
+  WORLD_TOUR_CHARITY_BANNER_SRC,
+  WORLD_TOUR_CHARITY_DIMENSIONS,
+  WORLD_TOUR_HERO_DIMENSIONS,
+  WORLD_TOUR_LEG_DIMENSIONS,
+  getWorldTourHeroSrc,
+  getWorldTourLegBannerSrc,
+} from '@/lib/media/world-tour-media';
 import {
   ABOUT_REEL_TEASERS,
   ABOUT_SHOWCASE_MEDIA,
@@ -195,6 +208,54 @@ describe('cockpit media provenance and performance-safe contract', () => {
     }
 
     expect(seen.size).toBe(WORLD_ROUTES.length);
+  });
+
+  it('ships unique, optimized WebP scenic banners with SimDream XMP rights metadata for all 10 Flight Adventures and 23 World Tour assets', () => {
+    const verifyBanner = (src: string, expectedDims: [number, number], maxBytes: number) => {
+      expect(isApprovedMediaUrl(src), `Unapproved banner URL ${src}`).toBe(true);
+      const diskPath = join(process.cwd(), 'public', src.slice(1));
+      expect(existsSync(diskPath), `Missing public banner file ${src}`).toBe(true);
+      const raw = readFileSync(diskPath);
+      expect(raw.length, `Oversized banner ${src} (${raw.length} bytes)`).toBeLessThanOrEqual(maxBytes);
+      const webp = parseWebpMetadata(raw);
+      expect([webp.width, webp.height], `Unexpected dimensions for ${src}`).toEqual(expectedDims);
+      expect(raw.includes(Buffer.from('Simulation Systems (Israel) Sim Dream LTD')), `${src} XMP creator`).toBe(true);
+      expect(
+        raw.includes(Buffer.from('https://www.simdream.co.il/rules#intellectual-property')),
+        `${src} XMP WebStatement`
+      ).toBe(true);
+    };
+
+    // 10 Flight Adventures
+    expect(getAdventureBannerSrc('adventure-does-not-exist')).toBeUndefined();
+    const advSeen = new Set<string>();
+    for (const adventure of ADVENTURES) {
+      const src = getAdventureBannerSrc(adventure.id);
+      expect(src, `Missing adventure banner for ${adventure.id}`).toBe(`/media/adventures/${adventure.id}.webp`);
+      expect(advSeen.has(src!), `Duplicate adventure banner ${src}`).toBe(false);
+      advSeen.add(src!);
+      verifyBanner(src!, [ADVENTURE_BANNER_DIMENSIONS.width, ADVENTURE_BANNER_DIMENSIONS.height], 85 * 1024);
+    }
+    expect(advSeen.size).toBe(ADVENTURES.length);
+
+    // 2 World Tour Hemisphere Heroes + 1 Charity Relay Banner
+    verifyBanner(getWorldTourHeroSrc('northern'), [WORLD_TOUR_HERO_DIMENSIONS.width, WORLD_TOUR_HERO_DIMENSIONS.height], 130 * 1024);
+    verifyBanner(getWorldTourHeroSrc('southern'), [WORLD_TOUR_HERO_DIMENSIONS.width, WORLD_TOUR_HERO_DIMENSIONS.height], 130 * 1024);
+    verifyBanner(WORLD_TOUR_CHARITY_BANNER_SRC, [WORLD_TOUR_CHARITY_DIMENSIONS.width, WORLD_TOUR_CHARITY_DIMENSIONS.height], 120 * 1024);
+
+    // 20 World Tour Leg Banners (10 Northern + 10 Southern)
+    expect(getWorldTourLegBannerSrc('northern', 99)).toBeUndefined();
+    const legSeen = new Set<string>();
+    for (const hemisphere of ['northern', 'southern'] as const) {
+      for (const leg of WORLD_TOUR_80_HEMISPHERES[hemisphere].legs) {
+        const src = getWorldTourLegBannerSrc(hemisphere, leg.legNumber);
+        expect(src, `Missing leg banner for ${hemisphere}-${leg.legNumber}`).toBeDefined();
+        expect(legSeen.has(src!), `Duplicate leg banner ${src}`).toBe(false);
+        legSeen.add(src!);
+        verifyBanner(src!, [WORLD_TOUR_LEG_DIMENSIONS.width, WORLD_TOUR_LEG_DIMENSIONS.height], 85 * 1024);
+      }
+    }
+    expect(legSeen.size).toBe(20);
   });
 });
 

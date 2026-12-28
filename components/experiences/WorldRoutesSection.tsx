@@ -27,6 +27,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { AdventureBanner } from '@/components/experiences/AdventureBanner';
 import { RouteVisualShowcase } from '@/components/experiences/RouteVisualShowcase';
 import { WorldRouteBanner } from '@/components/experiences/WorldRouteBanner';
 import {
@@ -334,6 +335,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy, previewCount 
             return (
               <li key={adventure.id} className="min-w-0">
                 <Card borderAccent="amber" className="h-full flex flex-col gap-4 backdrop-blur-none sd-card-lift" data-adventure={adventure.id}>
+                  <AdventureBanner adventureId={adventure.id} />
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400">
                       <Icon className="h-5 w-5" aria-hidden="true" />

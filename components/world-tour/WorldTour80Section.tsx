@@ -22,6 +22,13 @@ import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { formatCurrency } from '@/lib/utils';
 import { WorldTourFundraisingCard } from './WorldTourFundraisingCard';
+import { WorldTourRouteMap } from './WorldTourRouteMap';
+import {
+  WORLD_TOUR_HERO_DIMENSIONS,
+  WORLD_TOUR_LEG_DIMENSIONS,
+  getWorldTourHeroSrc,
+  getWorldTourLegBannerSrc,
+} from '@/lib/media/world-tour-media';
 
 interface WorldTour80SectionProps {
   language: Language;
@@ -48,6 +55,7 @@ export function WorldTour80Section({
 }: WorldTour80SectionProps) {
   const { t } = useLanguage();
   const [hemisphere, setHemisphere] = useState<WorldTourHemisphereId>('northern');
+  const [activeLeg, setActiveLeg] = useState<number | null>(null);
   const copy = useNamespaceCopyForLanguage('world-tour-80', language, initialLanguage, initialCopy);
   const passesCopy = useNamespaceCopyForLanguage(
     'subscription-passes',
@@ -70,7 +78,23 @@ export function WorldTour80Section({
       className="scroll-mt-28 space-y-8 pt-4"
     >
       {/* 1. Header & Boeing 737 MAX 8 Telemetry Strip */}
-      <div className="rounded-3xl border border-sky-500/25 bg-slate-900/80 p-6 sm:p-10 space-y-6">
+      <div className="rounded-3xl border border-sky-500/25 bg-slate-900/80 p-6 sm:p-10 space-y-6 overflow-hidden">
+        <div
+          data-world-tour-hero={hemisphere}
+          className="-mx-6 -mt-6 sm:-mx-10 sm:-mt-10 overflow-hidden border-b border-slate-800 aspect-[16/6]"
+        >
+          <img
+            src={getWorldTourHeroSrc(hemisphere)}
+            alt=""
+            aria-hidden="true"
+            width={WORLD_TOUR_HERO_DIMENSIONS.width}
+            height={WORLD_TOUR_HERO_DIMENSIONS.height}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        </div>
+
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <Badge variant="sky">{copy.badge}</Badge>
           <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight leading-[1.2]">
@@ -109,7 +133,10 @@ export function WorldTour80Section({
                 type="button"
                 data-world-tour-hemisphere={id}
                 aria-pressed={hemisphere === id}
-                onClick={() => setHemisphere(id)}
+                onClick={() => {
+                  setHemisphere(id);
+                  setActiveLeg(null);
+                }}
                 className={`min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   hemisphere === id
                     ? 'bg-sky-700 text-white'
@@ -131,37 +158,62 @@ export function WorldTour80Section({
 
         <p className="text-sm text-slate-300 leading-relaxed">{activeCopy.subtitle}</p>
 
+        {/* 2b. Spherical Great-Circle Route Map */}
+        <WorldTourRouteMap hemisphere={hemisphere} activeLegNumber={activeLeg} />
+
         {/* 3. 10-Leg Route Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5" data-world-tour-legs={hemisphere}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4" data-world-tour-legs={hemisphere}>
           {activeMeta.legs.map((leg, index) => {
             const legCopy = activeCopy.legs[index];
+            const legBannerSrc = getWorldTourLegBannerSrc(hemisphere, leg.legNumber);
             return (
               <div
                 key={`${hemisphere}-${leg.legNumber}`}
-                className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 space-y-1.5"
+                onMouseEnter={() => setActiveLeg(leg.legNumber)}
+                onMouseLeave={() => setActiveLeg(null)}
+                className="rounded-2xl border border-slate-800 bg-slate-950/70 overflow-hidden transition-colors hover:border-sky-500/50"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-mono">
-                    <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300 font-semibold tabular-nums">
-                      {copy.legPrefix} {String(leg.legNumber).padStart(2, '0')}
-                    </span>
-                    <bdi dir="ltr" className="font-bold text-white tracking-wide">
-                      {leg.fromIcao} → {leg.toIcao}
-                    </bdi>
+                {legBannerSrc && (
+                  <div
+                    data-world-tour-leg-banner={`${hemisphere}-${leg.legNumber}`}
+                    className="aspect-[16/7] overflow-hidden border-b border-slate-800"
+                  >
+                    <img
+                      src={legBannerSrc}
+                      alt=""
+                      aria-hidden="true"
+                      width={WORLD_TOUR_LEG_DIMENSIONS.width}
+                      height={WORLD_TOUR_LEG_DIMENSIONS.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] font-mono">
-                    {leg.highlightTag && (
-                      <Badge variant="orange" className="text-[11px] font-mono py-0.5 px-2">
-                        {copy.tags[leg.highlightTag]}
-                      </Badge>
-                    )}
-                    <bdi dir="ltr" className="text-slate-400 tabular-nums">
-                      {leg.distanceNm.toLocaleString('en-US')} {copy.nmUnit}
-                    </bdi>
+                )}
+                <div className="p-4 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-mono">
+                      <span className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300 font-semibold tabular-nums">
+                        {copy.legPrefix} {String(leg.legNumber).padStart(2, '0')}
+                      </span>
+                      <bdi dir="ltr" className="font-bold text-white tracking-wide">
+                        {leg.fromIcao} → {leg.toIcao}
+                      </bdi>
+                    </div>
+                    <div className="flex items-center gap-2 text-[11px] font-mono">
+                      {leg.highlightTag && (
+                        <Badge variant="orange" className="text-[11px] font-mono py-0.5 px-2">
+                          {copy.tags[leg.highlightTag]}
+                        </Badge>
+                      )}
+                      <bdi dir="ltr" className="text-slate-400 tabular-nums">
+                        {leg.distanceNm.toLocaleString('en-US')} {copy.nmUnit}
+                      </bdi>
+                    </div>
                   </div>
+                  <p className="text-sm font-semibold text-white">{legCopy.routeName}</p>
+                  <p className="text-xs text-slate-300 leading-relaxed">{legCopy.brief}</p>
                 </div>
-                <p className="text-sm font-semibold text-white">{legCopy.routeName}</p>
-                <p className="text-xs text-slate-300 leading-relaxed">{legCopy.brief}</p>
               </div>
             );
           })}
