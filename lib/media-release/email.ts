@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import type { Language } from '@/lib/i18n/languages';
+import { isSecondaryWixLanguage } from '@/lib/i18n/locale-routing';
 import { bytesToHex } from '@/lib/security/web-crypto';
 import { getContactInquiryRecipient } from '@/lib/sendgrid';
 import {
@@ -11,6 +13,120 @@ import {
   type SendgridMailAttachment,
 } from '@/lib/sendgrid-transport';
 import type { MediaReleaseSubmission, SignatureInput } from './schema';
+
+interface ReceiptCopy {
+  dir: 'rtl' | 'ltr';
+  subject: (ref: string) => string;
+  heading: string;
+  greeting: (name: string) => string;
+  body: string;
+  referenceLabel: string;
+  signedDateLabel: string;
+  recordedLabel: string;
+  legalVersionLabel: string;
+  withdrawText: (email: string) => string;
+  withdrawHtml: (email: string) => string;
+}
+
+const SIGNER_RECEIPT_COPY: Record<Language, ReceiptCopy> = {
+  he: {
+    dir: 'rtl',
+    subject: (ref) => `אישור חתימה על טופס אישור צילום ומדיה — SimDream (${ref})`,
+    heading: 'אישור חתימה על אישור צילום ומדיה',
+    greeting: (name) => `שלום ${name},`,
+    body: 'אישור הצילום והמדיה הוולונטרי שלכם (תקנון פרק 15, סעיף 15.9) נקלט ונשמר.',
+    referenceLabel: 'אסמכתא',
+    signedDateLabel: 'תאריך חתימה',
+    recordedLabel: 'נרשם (UTC)',
+    legalVersionLabel: 'גרסת מסמך',
+    withdrawText: (email) => `למשיכת ההסכמה לשימוש עתידי לפי סעיף 15.7, פנו אל ${email}.`,
+    withdrawHtml: (email) => `למשיכת ההסכמה לשימוש עתידי לפי סעיף 15.7, פנו אל <a href="mailto:${email}" dir="ltr">${email}</a>.`,
+  },
+  en: {
+    dir: 'ltr',
+    subject: (ref) => `SimDream Media Release Confirmation · ${ref}`,
+    heading: 'SimDream Media Release Confirmation',
+    greeting: (name) => `Hello ${name},`,
+    body: 'Your voluntary Media Release & Waiver (Terms Chapter 15, Clause 15.9) has been recorded.',
+    referenceLabel: 'Reference',
+    signedDateLabel: 'Date signed',
+    recordedLabel: 'Recorded (UTC)',
+    legalVersionLabel: 'Legal version',
+    withdrawText: (email) => `To request withdrawal of consent for future use under Clause 15.7, contact ${email}.`,
+    withdrawHtml: (email) => `To request withdrawal of consent for future use under Clause 15.7, contact <a href="mailto:${email}">${email}</a>.`,
+  },
+  ru: {
+    dir: 'ltr',
+    subject: (ref) => `Подтверждение согласия на фото- и видеосъёмку — SimDream (${ref})`,
+    heading: 'Подтверждение согласия на съёмку и медиа',
+    greeting: (name) => `Здравствуйте, ${name}!`,
+    body: 'Ваше добровольное согласие на фото- и видеосъёмку (Условия, глава 15, пункт 15.9) зафиксировано.',
+    referenceLabel: 'Номер документа',
+    signedDateLabel: 'Дата подписания',
+    recordedLabel: 'Записано (UTC)',
+    legalVersionLabel: 'Версия документа',
+    withdrawText: (email) => `Чтобы отозвать согласие на дальнейшее использование (п. 15.7), напишите на ${email}.`,
+    withdrawHtml: (email) => `Чтобы отозвать согласие на дальнейшее использование (п. 15.7), напишите на <a href="mailto:${email}">${email}</a>.`,
+  },
+  fr: {
+    dir: 'ltr',
+    subject: (ref) => `Confirmation d’autorisation média — SimDream (${ref})`,
+    heading: 'Confirmation d’autorisation média SimDream',
+    greeting: (name) => `Bonjour ${name},`,
+    body: 'Votre autorisation média volontaire (Conditions, chapitre 15, clause 15.9) a bien été enregistrée.',
+    referenceLabel: 'Référence',
+    signedDateLabel: 'Date de signature',
+    recordedLabel: 'Enregistré (UTC)',
+    legalVersionLabel: 'Version juridique',
+    withdrawText: (email) => `Pour retirer votre consentement pour les utilisations futures (clause 15.7), écrivez à ${email}.`,
+    withdrawHtml: (email) => `Pour retirer votre consentement pour les utilisations futures (clause 15.7), écrivez à <a href="mailto:${email}">${email}</a>.`,
+  },
+  ar: {
+    dir: 'rtl',
+    subject: (ref) => `تأكيد توقيع إقرار التصوير والنشر — SimDream (${ref})`,
+    heading: 'تأكيد إقرار التصوير والنشر — SimDream',
+    greeting: (name) => `مرحباً ${name}،`,
+    body: 'تم تسجيل موافقتك الطوعية على التصوير والنشر (الشروط، الفصل 15، البند 15.9).',
+    referenceLabel: 'المرجع',
+    signedDateLabel: 'تاريخ التوقيع',
+    recordedLabel: 'وقت التسجيل (UTC)',
+    legalVersionLabel: 'نسخة الوثيقة',
+    withdrawText: (email) => `لسحب الموافقة للاستخدام المستقبلي بموجب البند 15.7، يرجى التواصل عبر ${email}.`,
+    withdrawHtml: (email) => `لسحب الموافقة للاستخدام المستقبلي بموجب البند 15.7، يرجى التواصل عبر <a href="mailto:${email}" dir="ltr">${email}</a>.`,
+  },
+  es: {
+    dir: 'ltr',
+    subject: (ref) => `Confirmación de autorización de imagen — SimDream (${ref})`,
+    heading: 'Confirmación de autorización de imagen SimDream',
+    greeting: (name) => `Hola ${name},`,
+    body: 'Tu autorización voluntaria de imagen y medios (Términos, capítulo 15, cláusula 15.9) ha quedado registrada.',
+    referenceLabel: 'Referencia',
+    signedDateLabel: 'Fecha de firma',
+    recordedLabel: 'Registrado (UTC)',
+    legalVersionLabel: 'Versión legal',
+    withdrawText: (email) => `Para retirar el consentimiento para usos futuros (cláusula 15.7), escribe a ${email}.`,
+    withdrawHtml: (email) => `Para retirar el consentimiento para usos futuros (cláusula 15.7), escribe a <a href="mailto:${email}">${email}</a>.`,
+  },
+  de: {
+    dir: 'ltr',
+    subject: (ref) => `Bestätigung der Medienfreigabe — SimDream (${ref})`,
+    heading: 'Bestätigung der SimDream-Medienfreigabe',
+    greeting: (name) => `Hallo ${name},`,
+    body: 'Ihre freiwillige Medienfreigabe (AGB Kapitel 15, Klausel 15.9) wurde gespeichert.',
+    referenceLabel: 'Referenz',
+    signedDateLabel: 'Unterschriftsdatum',
+    recordedLabel: 'Erfasst (UTC)',
+    legalVersionLabel: 'Dokumentversion',
+    withdrawText: (email) => `Für den Widerruf der Einwilligung für zukünftige Nutzung (Klausel 15.7) kontaktieren Sie ${email}.`,
+    withdrawHtml: (email) => `Für den Widerruf der Einwilligung für zukünftige Nutzung (Klausel 15.7) kontaktieren Sie <a href="mailto:${email}">${email}</a>.`,
+  },
+};
+
+function resolveReceiptLocale(language?: string): Language {
+  const key = language?.trim().toLowerCase();
+  if (key === 'en') return 'en';
+  return isSecondaryWixLanguage(key) ? key : 'he';
+}
 
 const PNG_PREFIX = 'data:image/png;base64,';
 
@@ -141,25 +257,31 @@ export async function deliverSignedMediaRelease(
   }
 
   // Best-effort signer confirmation receipt (never fails archival if recipient inbox bounces).
+  const receiptCopy = SIGNER_RECEIPT_COPY[resolveReceiptLocale(submission.language)];
+  const safeFullName = escapeHtml(fullName);
+  const safeReferenceId = escapeHtml(referenceId);
+  const safeSignedDate = escapeHtml(submission.signedDate);
+  const safeSignedAtIso = escapeHtml(signedAtIso);
+  const safeLegalVersion = escapeHtml(submission.legalDocumentVersion);
   try {
     await sendSendgridMail({
       to: submission.email,
       from: defaultSenderEmail(),
       replyTo: FACILITY_INFO.contact.email,
-      subject: `SimDream Media Release Confirmation · ${referenceId}`,
+      subject: receiptCopy.subject(referenceId),
       text: [
-        `Hello ${fullName},`,
+        receiptCopy.greeting(fullName),
         '',
-        'Thank you for signing the voluntary SimDream Media Release & Waiver (Terms Chapter 15, Clause 15.9).',
-        `Reference: ${referenceId}`,
-        `Date signed: ${submission.signedDate}`,
-        `Recorded (UTC): ${signedAtIso}`,
-        `Legal version: ${submission.legalDocumentVersion}`,
+        receiptCopy.body,
+        `${receiptCopy.referenceLabel}: ${referenceId}`,
+        `${receiptCopy.signedDateLabel}: ${submission.signedDate}`,
+        `${receiptCopy.recordedLabel}: ${signedAtIso}`,
+        `${receiptCopy.legalVersionLabel}: ${submission.legalDocumentVersion}`,
         '',
-        `To request withdrawal of consent for future use under Clause 15.7, contact ${FACILITY_INFO.contact.email}.`,
+        receiptCopy.withdrawText(FACILITY_INFO.contact.email),
         `${FACILITY_INFO.primaryDomain}/rules#media-release`,
       ].join('\n'),
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;color:#0f172a;line-height:1.55"><h1>SimDream Media Release Confirmation</h1><p>Hello ${escapeHtml(fullName)},</p><p>Your voluntary Media Release &amp; Waiver (Terms Chapter 15, Clause 15.9) has been recorded.</p><p><strong>Reference:</strong> ${escapeHtml(referenceId)}<br><strong>Date signed:</strong> ${escapeHtml(submission.signedDate)}<br><strong>Recorded (UTC):</strong> ${escapeHtml(signedAtIso)}<br><strong>Legal version:</strong> ${escapeHtml(submission.legalDocumentVersion)}</p><p style="font-size:12px;color:#475569">To request withdrawal of consent for future use under Clause 15.7, contact <a href="mailto:${FACILITY_INFO.contact.email}">${FACILITY_INFO.contact.email}</a>.</p></div>`,
+      html: `<div dir="${receiptCopy.dir}" style="font-family:Arial,sans-serif;max-width:600px;color:#0f172a;line-height:1.55"><h1>${escapeHtml(receiptCopy.heading)}</h1><p>${escapeHtml(receiptCopy.greeting(fullName))}</p><p>${escapeHtml(receiptCopy.body)}</p><p><strong>${escapeHtml(receiptCopy.referenceLabel)}:</strong> <span dir="ltr">${safeReferenceId}</span><br><strong>${escapeHtml(receiptCopy.signedDateLabel)}:</strong> <span dir="ltr">${safeSignedDate}</span><br><strong>${escapeHtml(receiptCopy.recordedLabel)}:</strong> <span dir="ltr">${safeSignedAtIso}</span><br><strong>${escapeHtml(receiptCopy.legalVersionLabel)}:</strong> <span dir="ltr">${safeLegalVersion}</span></p><p style="font-size:12px;color:#475569">${receiptCopy.withdrawHtml(FACILITY_INFO.contact.email)}</p></div>`,
     });
   } catch {
     console.warn('Media release signer receipt email failed (archival copy succeeded).');
