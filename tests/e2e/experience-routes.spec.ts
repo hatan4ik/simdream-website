@@ -19,6 +19,11 @@ test.describe('experience flights route catalog', () => {
     await expect(page.locator('[data-world-route]')).toHaveCount(WORLD_ROUTES.length);
     await expect(page.locator('[data-world-route-banner]')).toHaveCount(WORLD_ROUTES.length);
     await expect(page.locator('[data-adventure]')).toHaveCount(ADVENTURES.length);
+    await expect(page.locator('[data-adventure-banner]')).toHaveCount(ADVENTURES.length);
+    await expect(page.locator('[data-world-tour-hero="northern"]')).toBeVisible();
+    await expect(page.locator('[data-world-tour-map="northern"]')).toBeVisible();
+    await expect(page.locator('[data-world-tour-leg-banner]')).toHaveCount(10);
+    await expect(page.locator('[data-world-tour-charity-banner]')).toBeVisible();
     // Bookable trios show the catalog price; on-request routes never show a price.
     await expect(page.locator('[data-route-status="bookable"]')).toHaveCount(WORLD_ROUTES.filter((route) => route.addonId).length);
     await expect(page.locator('[data-route-status="on_request"]').first()).not.toContainText('₪');

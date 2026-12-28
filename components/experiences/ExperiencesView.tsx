@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Clock, Users, Award, CheckCircle2, Gift, ArrowRight } from 'lucide-react';
+import { Clock, Users, Award, CheckCircle2, ArrowRight } from 'lucide-react';
 import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -27,6 +27,10 @@ import {
   getWorldTourNavLabel,
 } from '@/lib/data/world-tour-nav-label';
 import { ExperiencesCategoryBar } from './ExperiencesCategoryBar';
+import {
+  ExperiencesBridgeCards,
+  ExperiencesGiftTeaser,
+} from './ExperiencesBottomTeasers';
 import { PAGE_FAQS_COPY_HE } from '@/lib/seo/page-faqs/he';
 import type { PageFaqsNamespaceCopy } from '@/lib/seo/page-faqs/types';
 import type { RelatedGuideCard } from '@/lib/seo/related-guides';
@@ -290,53 +294,18 @@ export function ExperiencesView({
       )}
 
       {/* 3 & 4. Professional Pilot Assessment + B2B Corporate Workshops Bridge Banners */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-orange-500/30 bg-slate-900/80 p-6 sm:p-8 flex flex-col justify-between gap-6 sd-panel-lift">
-          <div className="space-y-2.5 text-start">
-            <Badge variant="amber">{t.experiences.proBridgeBadge}</Badge>
-            <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug">
-              {t.experiences.proBridgeTitle}
-            </h2>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              {t.experiences.proBridgeDesc}
-            </p>
-          </div>
-          <div>
-            <Link
-              href={localHref('/pro')}
-              data-ui-control="button"
-              data-button-variant="outline"
-              className={buttonClassName('outline', 'lg', 'shrink-0 min-h-[44px]')}
-            >
-              <span>{t.experiences.proBridgeButton}</span>
-              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 flex flex-col justify-between gap-6 sd-panel-lift">
-          <div className="space-y-2.5 text-start">
-            <Badge variant="amber">{t.experiences.b2bBadge}</Badge>
-            <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug">
-              {t.experiences.b2bTitle}
-            </h2>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              {t.experiences.b2bDesc}
-            </p>
-          </div>
-          <div>
-            <Link
-              href={localHref('/workshops')}
-              data-ui-control="button"
-              data-button-variant="outline"
-              className={buttonClassName('outline', 'lg', 'shrink-0 min-h-[44px]')}
-            >
-              <span>{t.experiences.b2bButton}</span>
-              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </div>
+      <ExperiencesBridgeCards
+        isRTL={isRTL}
+        localHref={localHref}
+        proBridgeBadge={t.experiences.proBridgeBadge}
+        proBridgeTitle={t.experiences.proBridgeTitle}
+        proBridgeDesc={t.experiences.proBridgeDesc}
+        proBridgeButton={t.experiences.proBridgeButton}
+        b2bBadge={t.experiences.b2bBadge}
+        b2bTitle={t.experiences.b2bTitle}
+        b2bDesc={t.experiences.b2bDesc}
+        b2bButton={t.experiences.b2bButton}
+      />
 
       {/* 5. Visible FAQ Accordion + Synced FAQPage JSON-LD */}
       <FaqAccordion
@@ -356,28 +325,13 @@ export function ExperiencesView({
       <RelatedGuidesSection guides={relatedGuides} language={language} />
 
       {/* 6. Gift Voucher Teaser Banner */}
-      <div className="rounded-2xl border border-sky-500/25 bg-slate-900/80 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
-        <div className="space-y-2 text-center md:text-start">
-          <div className="inline-flex items-center gap-2 text-xs font-mono text-sky-400 font-semibold">
-            <Gift className="w-4 h-4" aria-hidden="true" />
-            <span>{t.experiences.giftTeaserBadge}</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">{t.experiences.giftTeaserTitle}</h2>
-          <p className="text-slate-300 text-sm max-w-xl">
-            {t.experiences.giftTeaserDesc}
-          </p>
-        </div>
-        {/* Wraps on phones: a no-wrap label made the page ~359px wide at 320px. */}
-        <Link
-          href={localHref('/gifts')}
-          data-ui-control="button"
-          data-button-variant="primary"
-          className={buttonClassName('primary', 'lg', 'text-center sm:whitespace-nowrap min-h-[44px]')}
-        >
-          <Gift className="w-5 h-5" aria-hidden="true" />
-          <span>{t.experiences.customizeVoucher}</span>
-        </Link>
-      </div>
+      <ExperiencesGiftTeaser
+        localHref={localHref}
+        giftTeaserBadge={t.experiences.giftTeaserBadge}
+        giftTeaserTitle={t.experiences.giftTeaserTitle}
+        giftTeaserDesc={t.experiences.giftTeaserDesc}
+        customizeVoucher={t.experiences.customizeVoucher}
+      />
     </div>
   );
 }
