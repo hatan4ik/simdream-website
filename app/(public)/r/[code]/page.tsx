@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AlertCircle } from 'lucide-react';
 import { buttonClassName } from '@/components/ui/Button';
+import { BoardingPassCertificate } from '@/components/vouchers/BoardingPassCertificate';
+import { PrintableBoardingPassActions } from '@/components/vouchers/PrintableBoardingPassActions';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { checkRateLimitScope } from '@/lib/security/throttle';
@@ -31,6 +34,7 @@ interface RedeemStatusCopy {
   throttledBody: string;
   codeLabel: string;
   bookCta: string;
+  printCta: string;
   contactCta: string;
 }
 
@@ -49,6 +53,7 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
     throttledBody: 'המתינו רגע קצר לפני סריקה נוספת של הקישור, או עברו ישירות להזמנת טיסה והזינו את קוד השובר בקופה.',
     codeLabel: 'קוד שנסרק',
     bookCta: 'להזמנת טיסה באתר',
+    printCta: 'הדפסה / שמירה כ-PDF',
     contactCta: 'יצירת קשר עם המוקד',
   },
   en: {
@@ -65,6 +70,7 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
     throttledBody: 'Please wait a moment before scanning this link again, or proceed directly to booking and enter your certificate code at checkout.',
     codeLabel: 'Scanned Code',
     bookCta: 'Book a Flight',
+    printCta: 'Print / Save PDF',
     contactCta: 'Contact Our Team',
   },
   ru: {
@@ -81,6 +87,7 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
     throttledBody: 'Подождите немного перед повторным сканированием ссылки или перейдите к бронированию и введите код сертификата при оформлении.',
     codeLabel: 'Отсканированный код',
     bookCta: 'Забронировать полёт',
+    printCta: 'Печать / Сохранить PDF',
     contactCta: 'Связаться с нами',
   },
   fr: {
@@ -97,6 +104,7 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
     throttledBody: 'Veuillez patienter un instant avant de scanner à nouveau ce lien, ou réservez directement en saisissant votre code au paiement.',
     codeLabel: 'Code scanné',
     bookCta: 'Réserver un vol',
+    printCta: 'Imprimer / Enregistrer en PDF',
     contactCta: 'Nous contacter',
   },
   ar: {
@@ -113,6 +121,7 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
     throttledBody: 'يرجى الانتظار قليلاً قبل إعادة مسح هذا الرابط، أو الانتقال مباشرةً إلى الحجز وإدخال رمز الشهادة عند الدفع.',
     codeLabel: 'الرمز الممسوح',
     bookCta: 'احجز رحلة',
+    printCta: 'طباعة / حفظ كملف PDF',
     contactCta: 'تواصل معنا',
   },
   es: {
@@ -129,6 +138,7 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
     throttledBody: 'Espera un momento antes de volver a escanear este enlace, o ve directamente a reservar e introduce tu código al pagar.',
     codeLabel: 'Código escaneado',
     bookCta: 'Reservar un vuelo',
+    printCta: 'Imprimir / Guardar PDF',
     contactCta: 'Contactar soporte',
   },
   de: {
@@ -145,6 +155,7 @@ const REDEEM_STATUS_COPY: Readonly<Record<Language, RedeemStatusCopy>> = {
     throttledBody: 'Bitte warten Sie einen kurzen Moment, bevor Sie diesen Link erneut scannen, oder buchen Sie direkt und geben Sie den Code an der Kasse ein.',
     codeLabel: 'Gescannter Code',
     bookCta: 'Flug buchen',
+    printCta: 'Drucken / Als PDF speichern',
     contactCta: 'Kontakt aufnehmen',
   },
 };
@@ -210,10 +221,14 @@ function RedeemStatusCard({
 
 export default async function GiftCertificateRedeemPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ code: string }>;
+  searchParams?: Promise<{ view?: string | string[] }>;
 }) {
   const { code: rawCode } = await params;
+  const sp = searchParams ? await searchParams : {};
+  const viewPass = (Array.isArray(sp.view) ? sp.view[0] : sp.view) === 'pass';
   const language = await resolveRequestLanguage();
   const requestHeaders = await headers();
   const rateLimit = await checkRateLimitScope({ headers: requestHeaders }, 'gift-cert-redeem-ip');
@@ -238,9 +253,48 @@ export default async function GiftCertificateRedeemPage({
     }
   })();
 
-  const resolution = await resolveGiftCertificateRedeemRedirect(decoded, language);
+  const resolution = await resolveGiftCertificateRedeemRedirect(decoded, language, { viewPass });
   if (resolution.action === 'redirect') {
     redirect(resolution.href);
+  }
+
+  if (resolution.action === 'pass') {
+    const { pass } = resolution;
+    const pkg = SIMULATOR_PACKAGES.find((entry) => entry.id === pass.packageId || entry.slug === pass.packageSlug);
+    const activeTierObj = pkg
+      ? {
+          amount: pass.amountIls,
+          label: pass.packageTitle,
+          description: pkg.shortDesc ?? pkg.description,
+          durationMinutes: pass.durationMinutes,
+          popular: Boolean(pkg.featured),
+          packageId: pkg.id,
+          pkg,
+        }
+      : undefined;
+    return (
+      <main className="min-h-[70dvh] bg-slate-950 py-10 sm:py-16 px-4 sm:px-6 print:min-h-0 print:bg-white print:p-0">
+        <div className="mx-auto max-w-4xl space-y-6">
+          <BoardingPassCertificate
+            designId={pass.designId}
+            activeAmount={pass.amountIls}
+            activeTierObj={activeTierObj}
+            recipientName={pass.recipientName}
+            senderName={pass.senderName}
+            personalMessage=""
+            hidePrice={pass.hidePrice}
+            code={pass.code}
+            qrTargetUrl={pass.qrTargetUrl}
+            expiresAtIso={pass.expiresAtIso}
+          />
+          <PrintableBoardingPassActions
+            bookHref={pass.bookHref}
+            bookLabel={copy.bookCta}
+            printLabel={copy.printCta}
+          />
+        </div>
+      </main>
+    );
   }
 
   const isInactive = resolution.action === 'inactive';

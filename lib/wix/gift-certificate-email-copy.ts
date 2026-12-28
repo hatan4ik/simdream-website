@@ -1,6 +1,6 @@
 import type { Language } from '@/lib/i18n/languages';
 
-interface GiftCertEmailCopy {
+export interface GiftCertEmailCopy {
   locale: Language;
   dir: 'rtl' | 'ltr';
   headerKicker: string;
@@ -23,6 +23,8 @@ interface GiftCertEmailCopy {
   validUntilPrefix: string;
   validUntilSuffix: string;
   ctaLabel: string;
+  printablePassLabel: string;
+  qrAttachedHint: string;
   preferLaterLead: string;
   preferLaterMid: string;
   preferLaterTail: string;
@@ -69,6 +71,8 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     validUntilPrefix: 'Valid until',
     validUntilSuffix: '· Price-locked for 2 years',
     ctaLabel: 'Book & Redeem Your Flight →',
+    printablePassLabel: 'Open Printable Boarding Pass',
+    qrAttachedHint: 'QR PNG attached · Tap to open pass',
     preferLaterLead: 'Prefer to book later? Visit',
     preferLaterMid: 'select the',
     preferLaterTail: 'and enter this code in the Gift Code or Promo Code box:',
@@ -110,6 +114,8 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     validUntilPrefix: 'בתוקף עד',
     validUntilSuffix: '· מחיר נעול לשנתיים',
     ctaLabel: 'תיאום ומימוש הטיסה ←',
+    printablePassLabel: 'פתיחת כרטיס עלייה למטוס להדפסה',
+    qrAttachedHint: 'קובץ QR מצורף · לחצו לפתיחת השובר',
     preferLaterLead: 'מעדיפים להזמין מאוחר יותר? היכנסו אל',
     preferLaterMid: 'בחרו את',
     preferLaterTail: 'והזינו את הקוד בשדה קוד שובר / קופון:',
@@ -151,6 +157,8 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     validUntilPrefix: 'Действителен до',
     validUntilSuffix: '· Цена зафиксирована на 2 года',
     ctaLabel: 'Выбрать дату полёта →',
+    printablePassLabel: 'Открыть посадочный талон для печати',
+    qrAttachedHint: 'QR-код во вложении · Открыть талон',
     preferLaterLead: 'Удобнее выбрать дату позже? Зайдите на',
     preferLaterMid: 'откройте программу',
     preferLaterTail: 'а затем введите этот код в поле сертификата:',
@@ -192,6 +200,8 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     validUntilPrefix: 'Valable jusqu’au',
     validUntilSuffix: '· Tarif bloqué 2 ans',
     ctaLabel: 'Réserver votre vol →',
+    printablePassLabel: 'Ouvrir la carte d’embarquement imprimable',
+    qrAttachedHint: 'QR en pièce jointe · Ouvrir la carte',
     preferLaterLead: 'Réserver plus tard ? Rendez-vous sur',
     preferLaterMid: 'sélectionnez',
     preferLaterTail: 'et saisissez ce code dans le champ code cadeau :',
@@ -233,6 +243,8 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     validUntilPrefix: 'صالح حتى',
     validUntilSuffix: '· السعر مثبت لمدة سنتين',
     ctaLabel: 'احجز واستخدم قسيمتك ←',
+    printablePassLabel: 'فتح بطاقة الصعود القابلة للطباعة',
+    qrAttachedHint: 'ملف QR مرفق · اضغط لفتح القسيمة',
     preferLaterLead: 'تفضّل الحجز لاحقاً؟ تفضّل بزيارة',
     preferLaterMid: 'واختر',
     preferLaterTail: 'ثم أدخل هذا الرمز في خانة رمز الهدية أو الكوبون:',
@@ -274,6 +286,8 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     validUntilPrefix: 'Válido hasta',
     validUntilSuffix: '· Precio bloqueado 2 años',
     ctaLabel: 'Reservar y canjear vuelo →',
+    printablePassLabel: 'Abrir tarjeta de embarque imprimible',
+    qrAttachedHint: 'QR adjunto · Abrir tarjeta',
     preferLaterLead: '¿Prefieres reservar después? Visita',
     preferLaterMid: 'selecciona',
     preferLaterTail: 'e introduce este código en el campo de código regalo:',
@@ -315,6 +329,8 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     validUntilPrefix: 'Gültig bis',
     validUntilSuffix: '· 2 Jahre Preisgarantie',
     ctaLabel: 'Flug buchen & einlösen →',
+    printablePassLabel: 'Druckbare Bordkarte öffnen',
+    qrAttachedHint: 'QR-PNG im Anhang · Bordkarte öffnen',
     preferLaterLead: 'Später buchen? Besuchen Sie',
     preferLaterMid: 'wählen Sie',
     preferLaterTail: 'und geben Sie diesen Code im Gutscheinfeld ein:',
