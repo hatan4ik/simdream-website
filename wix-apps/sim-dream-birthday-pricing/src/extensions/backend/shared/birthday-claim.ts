@@ -89,7 +89,7 @@ export const SERVICE_PRICING: Readonly<Record<string, PackagePricingSpec>> = {
   },
   '33a37201-2866-4bb3-9268-882d3b22ff8c': {
     packageId: 'pkg-corporate-crm',
-    priceIls: 4500,
+    priceIls: 7900,
     birthdayEligible: false,
     birthdayPercent: 0,
     loyaltyEligible: false,

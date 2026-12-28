@@ -731,7 +731,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       durationMinutes: 480,
       durationHours: 8,
       maxParticipants: 12,
-      priceIls: 8500,
+      priceIls: 11900,
     });
     expect(SIMULATOR_PACKAGES.some((p) => p.priceIls === WORKSHOP_TIERS.fullDay.priceIls)).toBe(false);
     expect(COPY_NAMESPACES).toContain('page-faqs');
@@ -827,7 +827,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       }
 
       const wsText = JSON.stringify(dict.workshops);
-      for (const token of ['₪4,500', '₪8,500', '4', '8', '10', '12']) {
+      for (const token of ['₪7,900', '₪11,900', '4', '8', '10', '12']) {
         expect(wsText, `pageFaqs.${lang}.workshops ${token}`).toContain(token);
       }
     }

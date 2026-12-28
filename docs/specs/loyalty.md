@@ -57,7 +57,7 @@ Under Option 1 (`1 ₪ = 1 Flight Point`), the **Fundamental Loyalty Equation** 
 | **PRO Interview `3×90`** (`pro-interview-3x90`) | ₪3,635 | 270m / 315m (`5.25h`) | ~₪911 | ₪2,724 | **74.9%** | ₪519/h | **3,635 pts** | Flat `1×` | 10.0% / 15.4% | **59.5%–64.9%** (`67.9%` w/ ₪800 voucher)* |
 | **PRO Interview `5×60`** (`pro-interview-5x60`) | ₪4,040 | 300m / 375m (`6.25h`) | ~₪1,042 | ₪2,998 | **74.2%** | ₪480/h | **4,040 pts** | Flat `1×` | 10.0% / 15.4% | **58.8%–64.2%** (`67.8%` w/ ₪800 voucher)* |
 | **Gift Cards (`₪50–₪1,000` / custom up to `₪5,000`) & Flight Gift Certificates (`₪450–₪1,200`)** | ₪50–₪5,000 | — | — | — | — | — | **0 pts** | 0 pts | 0.0% | `NON_BOOKING_CATALOG_IDS` — prevents circular farming |
-| **Corporate Workshops** (`/workshops`) | ₪4,500 | 240m / 255m (`4.25h`) | ~₪859 | ₪3,641 | **80.9%** | ₪857/h | **0 pts** | 0 pts | 0.0% | B2B excluded |
+| **Corporate Workshops** (`/workshops`) | ₪7,900 | 240m / 255m (`4.25h`) | ~₪934 | ₪6,966 | **88.2%** | ₪1,639/h | **0 pts** | 0 pts | 0.0% | B2B excluded |
 
 *\*Flight Track orders purchased with a `₪800` Plan Voucher earn `0` new points (No Double Discounts), keeping realized net-cash gross margin at **42.4%–69.4%** (`10×90`: `₪5,150` cash − `~₪2,963` direct cost = `₪2,187` gross profit = **42.5%**).*
 *†Even on SimDream's tightest-margin flagship (`10×90`, `49.9%` gross margin), accounting for realistic 10%–15% loyalty breakage and mix across `10:1` direct (`₪595`), `₪200` Friend Gift Card (`2,200 pts`), and `₪800` Track Vouchers (`5,200 pts`), post-redemption gross margin stays strictly inside the **41%–63%+** protection band — versus **−34% negative margin** under the retired Plan B `1:1` shekel credit model!*

@@ -529,7 +529,7 @@ describe('public/llms.txt is generated from the registries', () => {
   it('publishes FAA Ground School tracks, instructor credentials, disclosure, and Buyer-Intent Quick-Match matrix without PHAK or Wix leaks', () => {
     expect(generatedLlms).not.toMatch(/\bPHAK\b/i);
     expect(generatedLlms).not.toMatch(/\bwix\b/i);
-    expect(generatedLlms).not.toContain('₪8,500');
+    expect(generatedLlms).not.toContain('₪11,900');
 
     const gsStart = generatedLlms.indexOf('## FAA Ground School (PPL, IFR & CPL)');
     expect(gsStart, 'missing Ground School heading').toBeGreaterThan(-1);
@@ -582,7 +582,7 @@ describe('public/llms.txt is generated from the registries', () => {
     ]) {
       expect(bmSection, `Buyer-Intent ${pattern}`).toMatch(pattern);
     }
-    for (const price of ['₪450', '₪490', '₪350', '₪950', '₪1,285', '₪1,710', '₪3,000', '₪4,500']) {
+    for (const price of ['₪450', '₪490', '₪350', '₪950', '₪1,285', '₪1,710', '₪3,000', '₪7,900']) {
       expect(bmSection, `Buyer-Intent price ${price}`).toContain(price);
     }
     expect(bmSection).toContain(`${FACILITY_INFO.hours.daily.open}–${FACILITY_INFO.hours.daily.close}`);
@@ -847,7 +847,7 @@ describe('route-level BreadcrumbList and Course/Service/Offer JSON-LD', () => {
     const fofOffers = nodesOfType(buildPageGraphStructuredData('fearOfFlying', 'he'), 'Offer');
     expect(fofOffers.map((o) => o.price)).toEqual(['690', '350']);
 
-    expect(nodesOfType(buildPageGraphStructuredData('workshops', 'en'), 'Offer')[0]?.price).toBe('4500');
+    expect(nodesOfType(buildPageGraphStructuredData('workshops', 'en'), 'Offer')[0]?.price).toBe('7900');
     expect(nodesOfType(buildPageGraphStructuredData('contact', 'he'), 'ContactPage')).toHaveLength(1);
     expect(nodesOfType(buildPageGraphStructuredData('about', 'he'), 'AboutPage')).toHaveLength(1);
   });

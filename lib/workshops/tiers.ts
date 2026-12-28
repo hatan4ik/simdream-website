@@ -39,6 +39,6 @@ export const WORKSHOP_TIERS: {
     durationMinutes: 480,
     durationHours: 8,
     maxParticipants: 12,
-    priceIls: 8500,
+    priceIls: 11900,
   },
 } as const;
