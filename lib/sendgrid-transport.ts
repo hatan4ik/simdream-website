@@ -2,7 +2,9 @@ import 'server-only';
 
 import { FACILITY_INFO } from './config/facility-info';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from './http/timeouts';
+import { fetchManagedWixApi, getManagedWixAppCredentials } from './wix/managed-app-auth';
 
+const WIX_EMAIL_TRANSMISSIONS_URL = 'https://www.wixapis.com/emails/transmissions/v1/email-transmissions/send';
 const SENDGRID_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
 
 function configuredSendgridApiKey(): string {
@@ -10,8 +12,13 @@ function configuredSendgridApiKey(): string {
   return apiKey.startsWith('SG.') && !apiKey.includes('SG....') ? apiKey : '';
 }
 
+export function isWixNativeEmailConfigured(): boolean {
+  return Boolean(getManagedWixAppCredentials());
+}
+
+/** True when Wix native Email Transmission V1 (preferred) or legacy SendGrid fallback is configured. */
 export function isSendgridConfiguredNow(): boolean {
-  return Boolean(configuredSendgridApiKey());
+  return isWixNativeEmailConfigured() || Boolean(configuredSendgridApiKey());
 }
 
 export function defaultSenderEmail(): string {
@@ -50,13 +57,54 @@ export interface SendgridMailMessage {
   attachments?: readonly SendgridMailAttachment[];
 }
 
+async function sendViaWixEmailTransmission(message: SendgridMailMessage, subject: string): Promise<void> {
+  const emailTransmission: Record<string, unknown> = {
+    emailSubject: subject,
+    emailHtmlContent: message.html,
+    senderName: 'SimDream Tel Aviv',
+    senderEmailAddress: message.from,
+    replyTo: { emailAddress: message.replyTo ?? message.from },
+    toRecipients: [{ emailAddress: message.to }],
+    type: 'TRANSACTIONAL',
+  };
+  if (message.text) emailTransmission.emailTextContent = message.text;
+  if (message.attachments && message.attachments.length > 0) {
+    emailTransmission.attachments = message.attachments.map((att) => ({
+      fileName: att.filename,
+      contentType: att.type,
+      local: { contentBase64: att.content },
+    }));
+  }
+
+  const response = await fetchManagedWixApi(WIX_EMAIL_TRANSMISSIONS_URL, {
+    method: 'POST',
+    body: {
+      emailTransmission,
+      idempotencyKey: crypto.randomUUID(),
+    },
+    timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
+  });
+
+  await cancelResponseBody(response);
+  if (!response.ok) {
+    throw new Error(`Wix Email Transmission API responded with HTTP ${response.status}.`);
+  }
+}
+
 /**
- * Minimal SendGrid v3 Mail Send transport using native `fetch` with a hard timeout.
- * Replaces `@sendgrid/mail` (+ `@sendgrid/client` + `axios`), dropping ~395 KB from the Wix Worker.
+ * Transactional email transport: uses native **Wix Email Transmission V1** whenever
+ * Managed Wix App credentials are available (zero SendGrid dependency on Wix hosting).
+ * Falls back to SendGrid v3 only when Wix managed credentials are absent.
  */
 export async function sendSendgridMail(message: SendgridMailMessage): Promise<void> {
+  const subject = message.subject.replace(/[\r\n]+/g, ' ').trim();
+  if (isWixNativeEmailConfigured()) {
+    await sendViaWixEmailTransmission(message, subject);
+    return;
+  }
+
   const apiKey = configuredSendgridApiKey();
-  if (!apiKey) throw new Error('SendGrid is not configured.');
+  if (!apiKey) throw new Error('Neither Wix Email Transmission nor SendGrid is configured.');
 
   const content: Array<{ type: string; value: string }> = [];
   if (message.text) content.push({ type: 'text/plain', value: message.text });
@@ -65,7 +113,7 @@ export async function sendSendgridMail(message: SendgridMailMessage): Promise<vo
   const payload: Record<string, unknown> = {
     personalizations: [{ to: [{ email: message.to }] }],
     from: { email: message.from },
-    subject: message.subject.replace(/[\r\n]+/g, ' ').trim(),
+    subject,
     content,
   };
   if (message.replyTo) payload.reply_to = { email: message.replyTo };

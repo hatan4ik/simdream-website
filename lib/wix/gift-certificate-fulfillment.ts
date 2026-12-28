@@ -131,6 +131,7 @@ export async function fulfillGiftCertificateOrderPaid(
       packageTitle: resolveGiftCertPackageTitle(packageId, meta?.language, pkg.title),
       durationMinutes: pkg.durationMinutes,
       amountIls: giftCertificateAmount(pkg),
+      designId: meta?.designId,
       hidePrice: Boolean(meta?.hidePrice),
       expiresAtIso,
       recipientName,
