@@ -819,10 +819,10 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     expect(wIso.callsFor('api.sendgrid.com')).toHaveLength(0);
     expect(await sendWixGiftCardEmail('   ')).toBe(false);
 
-    for (const [sgStatus, apiKey, expectedSgCalls] of [[202, '', 0], [202, 'SG.test-key-for-unit-tests', 1], [500, 'SG.test-key-for-unit-tests', 1]] as const) {
-      const wSg = mountWingmanSettlement({ ordersSearch: [wingmanOrder('ord-sg-1', { contactId: 'f-sg', ref: 'ref-sg', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' })], contactById: (c) => (c.pathname.endsWith('/ref-sg') ? { contact: { primaryInfo: { email: 'captain.sg@pilots.test' }, info: { name: { first: 'Noa', last: 'Cohen' } } } } : jsonResponse({}, 404)), giftCardsCreate: { giftCard: { id: 'gc-sg-1', code: 'GC-SG-1001' } }, routes: [{ match: 'api.sendgrid.com', handle: new Response(sgStatus === 202 ? null : 'sg-err', { status: sgStatus }) }] }, { SENDGRID_API_KEY: apiKey });
+    for (const [txStatus, apiKey, expectedTxCalls] of [[200, '', 1], [200, 'SG.test-key-for-unit-tests', 1], [500, 'SG.test-key-for-unit-tests', 1]] as const) {
+      const wSg = mountWingmanSettlement({ ordersSearch: [wingmanOrder('ord-sg-1', { contactId: 'f-sg', ref: 'ref-sg', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' })], contactById: (c) => (c.pathname.endsWith('/ref-sg') ? { contact: { primaryInfo: { email: 'captain.sg@pilots.test' }, info: { name: { first: 'Noa', last: 'Cohen' } } } } : jsonResponse({}, 404)), giftCardsCreate: { giftCard: { id: 'gc-sg-1', code: 'GC-SG-1001' } }, routes: [{ match: '/emails/transmissions/v1/email-transmissions/send', method: 'POST', handle: new Response(txStatus === 200 ? JSON.stringify({ emailTransmission: { id: 'tx-sg-1', status: 'ACCEPTED' } }) : 'tx-err', { status: txStatus }) }] }, { SENDGRID_API_KEY: apiKey });
       expect((await settleEligibleWingmanReferrals({ now: P2_NOW })).issuedCount).toBe(1);
-      expect(wSg.callsFor('api.sendgrid.com')).toHaveLength(expectedSgCalls);
+      expect(wSg.callsFor('/emails/transmissions/v1/email-transmissions/send')).toHaveLength(expectedTxCalls);
     }
 
     const [BK_OK, BK_FUT, BK_UNK, BK_CAN, BK_EXP] = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333', '44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555'];
