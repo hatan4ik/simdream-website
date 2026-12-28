@@ -24,7 +24,7 @@ import { israelToday } from '@/lib/scheduler/israel-clock';
 
 /**
  * - `local`: Supabase + Stripe checkout; the server can apply and enforce the discount.
- * - `wix`: Wix-hosted checkout; the discount cannot be enforced there (docs/modules/birthday-offers.md, section 4).
+ * - `wix`: Wix-hosted checkout; the discount cannot be enforced there.
  * - `wix-pricing`: an active Wix Bookings Pricing provider verifies a server-signed claim at checkout.
  * - `subscription`: redemption of a prepaid flight-track session through Wix; no discount, nothing stored.
  */

@@ -3,7 +3,7 @@ import type { PackageCategory } from '@/types';
 /**
  * Birthday discount policy, in named constants so the owner can veto each decision on its own.
  * Nothing else in the module (or in the UI that reads it) may retype these numbers.
- * Decisions and open questions: docs/modules/birthday-offers.md.
+ * Architecture and enforcement notes: docs/wix/architecture.md.
  */
 
 /** Maximum percentage taken off the booking subtotal (package plus add-ons) for 90m+ missions. */

@@ -46,7 +46,7 @@ const RULE_SPECS: readonly RuleSpec[] = [
       'lib/contact/preset-localizations.ts',
       'lib/scheduler/package-selector-copy.ts',
       'components/**/*copy*.ts',
-      'public/data/i18n/*.json',
+      'public/data/i18n/**/*.json',
     ],
   },
 ];

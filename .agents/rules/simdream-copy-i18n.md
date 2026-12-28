@@ -1,7 +1,7 @@
 ---
 trigger: glob
 description: SimDream 7-language copy, Boeing 737 MAX terminology, fact-lock, and TS-to-JSON i18n guardrails
-globs: "lib/i18n/**, lib/data/**, lib/offers/**, lib/discounts/birthday/copy.ts, lib/legal/**, lib/refund/copy/**, lib/contact/preset-localizations.ts, lib/scheduler/package-selector-copy.ts, components/**/*copy*.ts, public/data/i18n/*.json"
+globs: "lib/i18n/**, lib/data/**, lib/offers/**, lib/discounts/birthday/copy.ts, lib/legal/**, lib/refund/copy/**, lib/contact/preset-localizations.ts, lib/scheduler/package-selector-copy.ts, components/**/*copy*.ts, public/data/i18n/**/*.json"
 ---
 
 <!-- Generated from .agents/rule-sources/simdream-copy-i18n.md via `npm run agents:sync`. Do not hand-edit generated rule files. -->
