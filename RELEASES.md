@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.122.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.122.0) — 2026-12-28
+
+#### Features
+
+- **email:** send transactional mail natively via Wix Email Transmission V1 (#958) (fa57f53)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.122.0).
+
 ### [v1.121.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.121.0) — 2026-12-28
 
 #### Features
