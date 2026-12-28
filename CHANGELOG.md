@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.120.3](https://github.com/hatan4ik/simdream-website/compare/v1.120.2...v1.120.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **gift-cards:** add ORDER_PAID fallback fulfillment & 7-locale designed email ([#954](https://github.com/hatan4ik/simdream-website/issues/954)) ([666af31](https://github.com/hatan4ik/simdream-website/commit/666af31fa996f15c56079fce3f002845971a380e))
+
 ## [1.120.2](https://github.com/hatan4ik/simdream-website/compare/v1.120.1...v1.120.2) (2026-12-28)
 
 
