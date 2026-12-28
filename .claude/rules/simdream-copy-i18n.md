@@ -9,7 +9,7 @@ paths:
   - "lib/contact/preset-localizations.ts"
   - "lib/scheduler/package-selector-copy.ts"
   - "components/**/*copy*.ts"
-  - "public/data/i18n/*.json"
+  - "public/data/i18n/**/*.json"
 ---
 
 <!-- Generated from .agents/rule-sources/simdream-copy-i18n.md via `npm run agents:sync`. Do not hand-edit generated rule files. -->

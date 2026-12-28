@@ -5,8 +5,7 @@ import type { SupportedLanguage } from '@/lib/i18n/translations';
  * file so the shared chrome never imports the page copy.
  *
  * "Offers & Benefits" rather than "Discounts" or "Sale": a premium aviation brand sells an experience,
- * and "offers" reads as a privilege where "discount" reads as a clearance. Alternatives and the
- * placement reasoning: docs/modules/birthday-offers.md.
+ * and "offers" reads as a privilege where "discount" reads as a clearance.
  */
 export const OFFERS_NAV_LABEL: Record<SupportedLanguage, string> = {
   en: 'Offers & Benefits',

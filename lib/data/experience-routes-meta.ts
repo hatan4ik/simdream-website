@@ -228,7 +228,7 @@ export const WORLD_TRIO_ADDON_IDS: ReadonlySet<string> = new Set(
   WORLD_ROUTES_META.flatMap((route) => (route.addonId ? [route.addonId] : []))
 );
 
-/** True when an add-on ID represents one of the 16 bookable World Trio routes. */
+/** True when an add-on ID represents one of the 18 bookable World Trio routes. */
 export function isWorldTrioAddonId(addonId: string): boolean {
   return WORLD_TRIO_ADDON_IDS.has(addonId);
 }
