@@ -25,6 +25,13 @@ const wixGiftCardEntitySchema = z
     _createdDate: z.string().optional(),
     expirationDate: z.string().nullable().optional(),
     disabledDate: z.string().nullable().optional(),
+    source: z.string().optional(),
+    sourceInfo: z
+      .object({
+        orderInfo: z.object({ orderId: z.string().optional(), orderNumber: z.string().optional() }).loose().optional(),
+      })
+      .loose()
+      .optional(),
     notificationInfo: z
       .object({
         personalizedMessage: z.string().optional(),
@@ -59,6 +66,7 @@ const onGiftCardIssueError = (status: number, message: string) => new WixGiftCar
 
 interface CreateWixGiftCardV1Input {
   amountIls: number;
+  expirationDate?: string;
   idempotencyKey: string;
   notificationInfo: Record<string, unknown>;
   onError?: (status: number, message: string) => Error;
@@ -84,6 +92,7 @@ export async function createWixGiftCardV1(input: CreateWixGiftCardV1Input): Prom
         initialValue: { amount: String(input.amountIls) },
         currency: 'ILS',
         source: 'MANUAL',
+        ...(input.expirationDate ? { expirationDate: input.expirationDate } : {}),
         notificationInfo: input.notificationInfo,
       },
       idempotencyKey: input.idempotencyKey,
@@ -231,4 +240,41 @@ export async function issueWingmanReferrerGiftCard(input: {
     onError: onGiftCardIssueError,
   });
   return { giftCardId, code, amountIls };
+}
+
+/** Finds native `source: "ORDER"` Gift Cards already created by Wix for a specific eCom order ID. */
+export async function findWixOrderGiftCards(orderId: string): Promise<WixGiftCardEntity[]> {
+  const targetOrderId = orderId.trim();
+  if (!targetOrderId) return [];
+  const deadlineAtMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
+  const { items } = await paginateWixCursor<WixGiftCardEntity>({
+    maxPages: 10,
+    deadlineAtMs,
+    strict: false,
+    onError: onGiftCardIssueError,
+    operation: 'Wix Gift Cards order lookup',
+    fetchPage: async ({ cursor, remainingMs }) => {
+      const parsed = await fetchManagedWixJson(`${WIX_GIFT_CARDS_BASE_URL}/query`, {
+        method: 'POST',
+        body: {
+          query: {
+            cursorPaging: cursor ? { limit: 100, cursor } : { limit: 100 },
+          },
+        },
+        readOnly: true,
+        timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
+        onError: onGiftCardIssueError,
+        operation: 'Wix Gift Cards order lookup',
+        parse: queryGiftCardsResponseSchema,
+      });
+      return {
+        items: parsed.giftCards,
+        hasNext: Boolean(parsed.pagingMetadata?.hasNext),
+        nextCursor: parsed.pagingMetadata?.cursors?.next,
+      };
+    },
+  });
+  return items.filter(
+    (card) => card.source === 'ORDER' && card.sourceInfo?.orderInfo?.orderId === targetOrderId
+  );
 }

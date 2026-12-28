@@ -1,3 +1,4 @@
+import { fulfillDigitalGiftCardOrderPaid } from '@/lib/wix/gift-card-fulfillment';
 import { fulfillGiftCertificateOrderPaid } from '@/lib/wix/gift-certificate-fulfillment';
 import { settlePaidOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import { handleLoyaltyOrderWebhook } from '@/lib/wix/loyalty-webhooks';
@@ -20,6 +21,7 @@ export function POST(request: Request) {
     handle: async (event, opts) => {
       if (!opts.loyaltyEnabled) {
         await fulfillGiftCertificateOrderPaid(event);
+        await fulfillDigitalGiftCardOrderPaid(event);
         await recordOrderPaidTraceability({ event });
         return { action: 'loyalty-disabled', earnedIls: 0 };
       }

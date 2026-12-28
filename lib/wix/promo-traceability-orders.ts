@@ -264,14 +264,16 @@ export async function recordOrderReversedTraceability(
 
     for (const row of existingRows) {
       const kind = typeof row.data.instrumentKind === 'string' ? row.data.instrumentKind : '';
-      if (kind === 'GIFT_CERTIFICATE') continue;
+      const rowStatus = typeof row.data.status === 'string' ? row.data.status.toUpperCase() : '';
+      const rowNotes = typeof row.data.notes === 'string' ? row.data.notes : '';
+      if (kind === 'GIFT_CERTIFICATE' || (kind === 'GIFT_CARD' && rowStatus === 'ISSUED' && parseLedgerNoteTag(rowNotes, 'giftCardId'))) {
+        continue;
+      }
       if (kind === 'WINGMAN_REFERRAL') isWingman = true;
       if (!ledgerContactId && typeof row.data.customerContactId === 'string' && row.data.customerContactId.trim()) {
         ledgerContactId = row.data.customerContactId.trim();
       }
-      const rowStatus = typeof row.data.status === 'string' ? row.data.status.toUpperCase() : '';
       const rowCode = typeof row.data.code === 'string' ? row.data.code.trim() : '';
-      const rowNotes = typeof row.data.notes === 'string' ? row.data.notes : '';
       const alreadyRestored = hasLedgerNoteToken(rowNotes, restoredNote);
       if (alreadyRestored && (KEEP_ISSUED_KINDS.has(kind) || (kind === 'PROMO_COUPON' && rowStatus === 'REVERSED'))) {
         continue;

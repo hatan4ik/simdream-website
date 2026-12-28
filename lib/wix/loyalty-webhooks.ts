@@ -7,7 +7,7 @@ import { importHmacKey, verifyHmacSha256 } from '@/lib/security/web-crypto';
 import { extractLineItemClaimToken } from './birthday-coupon-validation';
 import { decodeBase64Url } from './birthday-pricing-claim';
 import { verifyWixRs256Jwt } from './birthday-pricing-provider-auth';
-import { packageIdForWixService } from './catalog';
+import { packageIdForWixService, WIX_GIFT_CARD_PRODUCT_ID, WIX_GIFT_CARDS_APP_ID } from './catalog';
 import { isWixConfigured } from './config';
 import {
   getWixLoyaltyClaimFieldId,
@@ -22,10 +22,13 @@ type WixOrderWebhookEventType = 'order_paid' | 'order_canceled' | 'order_refunde
 
 export interface WixOrderWebhookLineItem {
   serviceId?: string;
+  appId?: string;
   packageId?: string;
   quantity: number;
   priceIls?: number;
   claimToken?: string;
+  imageUrl?: string;
+  catalogOptions?: Record<string, unknown>;
 }
 
 export interface WixOrderWebhookAppliedCoupon {
@@ -170,6 +173,18 @@ function extractOrder(outer: Record<string, unknown>, inner: Record<string, unkn
   return isRecord(outer.order) ? outer.order : inner;
 }
 
+function pickGiftCardOptions(options: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(options)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const key of ['variantId', 'recipientEmail', 'recipientName', 'senderName', 'message'] as const) {
+    const val = nonEmpty(options[key]);
+    if (val) out[key] = val.slice(0, key === 'message' ? 500 : 254);
+  }
+  const customAmount = parseNonNegativeIls(options.customAmount);
+  if (customAmount && customAmount > 0) out.customAmount = customAmount;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 const CLI_WEBHOOK_REPLAY_WINDOW_SECONDS = 300;
 const MIN_HMAC_SECRET_BYTES = 32;
 
@@ -216,9 +231,10 @@ function normalizeWixOrderPayload(
   const lineItems: WixOrderWebhookLineItem[] = [];
   for (const rawItem of Array.isArray(order.lineItems) ? order.lineItems : []) {
     if (!isRecord(rawItem)) continue;
-    const serviceId =
-      (isRecord(rawItem.catalogReference) ? nonEmpty(rawItem.catalogReference.catalogItemId) : undefined) ??
-      nonEmpty(rawItem.serviceId);
+    const catalogRef = isRecord(rawItem.catalogReference) ? rawItem.catalogReference : undefined;
+    const serviceId = (catalogRef ? nonEmpty(catalogRef.catalogItemId) : undefined) ?? nonEmpty(rawItem.serviceId);
+    const appId = catalogRef ? nonEmpty(catalogRef.appId) : undefined;
+    const isGiftCardItem = appId === WIX_GIFT_CARDS_APP_ID || serviceId === WIX_GIFT_CARD_PRODUCT_ID;
     const packageId = serviceId ? (packageIdForWixService(serviceId) ?? undefined) : undefined;
     const rawQty = Number(rawItem.quantity ?? 1);
     const quantity = Number.isFinite(rawQty) && rawQty > 0 ? Math.max(1, Math.round(rawQty)) : 1;
@@ -227,12 +243,14 @@ function normalizeWixOrderPayload(
       parseNonNegativeIls(rawItem.lineItemPrice) ??
       parseNonNegativeIls(rawItem.price, quantity);
     const claimToken = extractLineItemClaimToken(rawItem, claimFieldId);
+    const giftCardImageUrl = isGiftCardItem && isRecord(rawItem.image) ? nonEmpty(rawItem.image.url) : undefined;
+    const giftCardOptions = isGiftCardItem ? pickGiftCardOptions(catalogRef?.options) : undefined;
     lineItems.push({
-      ...(serviceId ? { serviceId } : {}),
-      ...(packageId ? { packageId } : {}),
-      quantity,
-      ...(priceIls !== undefined ? { priceIls } : {}),
-      ...(claimToken ? { claimToken } : {}),
+      ...(serviceId ? { serviceId } : {}), ...(isGiftCardItem && appId ? { appId } : {}),
+      ...(packageId ? { packageId } : {}), quantity,
+      ...(priceIls !== undefined ? { priceIls } : {}), ...(claimToken ? { claimToken } : {}),
+      ...(giftCardImageUrl ? { imageUrl: giftCardImageUrl } : {}),
+      ...(giftCardOptions ? { catalogOptions: giftCardOptions } : {}),
     });
   }
 
@@ -240,9 +258,8 @@ function normalizeWixOrderPayload(
     eventType, orderId, ...(orderNumber ? { orderNumber } : {}), contactId,
     ...(memberId ? { memberId } : {}), ...(customerEmail ? { customerEmail } : {}),
     ...(customerPhone ? { customerPhone } : {}), ...(customerName ? { customerName } : {}),
-    ...(buyerNote ? { buyerNote } : {}),
-    ...(orderTotalIls !== null ? { orderTotalIls } : {}), appliedCouponCodes,
-    ...(appliedCoupons.length > 0 ? { appliedCoupons } : {}), hasAnyDiscount, lineItems,
+    ...(buyerNote ? { buyerNote } : {}), ...(orderTotalIls !== null ? { orderTotalIls } : {}),
+    appliedCouponCodes, ...(appliedCoupons.length > 0 ? { appliedCoupons } : {}), hasAnyDiscount, lineItems,
   };
 }
 
@@ -302,12 +319,8 @@ async function verifySignedCliOrderWebhookEvent(
  * Verifies either an HMAC-signed Wix CLI Custom App event forward or a Wix Webhooks V2 RS256 compact JWT.
  */
 export async function verifyWixLoyaltyWebhookRequest(input: {
-  rawBody: string;
-  headers: Headers;
-  webhookConfig: WixLoyaltyWebhookConfig | null;
-  claimSecret?: string;
-  claimFieldId?: string;
-  now?: Date;
+  rawBody: string; headers: Headers; webhookConfig: WixLoyaltyWebhookConfig | null;
+  claimSecret?: string; claimFieldId?: string; now?: Date;
 }): Promise<WixOrderWebhookEvent | null> {
   if (input.headers.get('x-simdream-webhook-signature')) {
     return verifySignedCliOrderWebhookEvent(

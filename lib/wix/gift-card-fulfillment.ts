@@ -1,0 +1,363 @@
+import 'server-only';
+
+import { GIFT_CARD_DESIGNS, giftCardDesignForAmount, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
+import { isSendgridConfiguredNow } from '@/lib/sendgrid-transport';
+import { isBasicEmailAddress, normalizeMemberEmail } from '@/lib/utils';
+import { WIX_GIFT_CARD_PRODUCT_ID, WIX_GIFT_CARDS_APP_ID } from './catalog';
+import { sendDigitalGiftCardEmails } from './gift-card-email';
+import { createWixGiftCardV1, disableWixGiftCardV1, findWixOrderGiftCards, sendWixGiftCardEmail } from './gift-cards-v1';
+import { parseLedgerNoteTag } from './gift-certificate-codec';
+import type { WixOrderWebhookEvent, WixOrderWebhookLineItem } from './loyalty-webhooks';
+import { getManagedWixAppCredentials, WixUpstreamError } from './managed-app-auth';
+import { insertPromoLedgerEntry, maskGiftCardCode, queryPromoLedgerItemsPaginated, upsertPromoLedgerEntry } from './promo-traceability-ledger';
+
+const GIFT_CARD_LEDGER_QUERY_LIMIT = 100;
+const MAX_GIFT_CARD_QUANTITY_PER_LINE = 100;
+const EMAIL_CLAIM_RETRY_COOLDOWN_MS = 60_000;
+const GIFT_CARD_VALIDITY_MONTHS = 60;
+const PAGE_LANGUAGE_RE = /\bpage language (he|en|ru|fr|ar|es|de)\b/i;
+
+function parseSafeEmail(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const normalized = normalizeMemberEmail(raw);
+  return isBasicEmailAddress(normalized) ? normalized : undefined;
+}
+
+function cleanText(raw: unknown, maxLength: number): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return trimmed ? trimmed.slice(0, maxLength) : undefined;
+}
+
+function resolveDesignId(variantId: string | undefined, amountIls: number): GiftCardDesignId | undefined {
+  if (variantId) {
+    const byVariant = GIFT_CARD_DESIGNS.find((design) => design.wixVariantId === variantId);
+    if (byVariant) return byVariant.id;
+  }
+  return giftCardDesignForAmount(amountIls)?.id;
+}
+
+function resolveAmountIls(item: WixOrderWebhookLineItem): number | null {
+  const unitPrice = item.priceIls && item.quantity > 0 ? item.priceIls / item.quantity : undefined;
+  if (unitPrice !== undefined && Number.isFinite(unitPrice) && unitPrice > 0) {
+    return Math.round(unitPrice * 100) / 100;
+  }
+  const opts = item.catalogOptions;
+  const custom = Number(opts?.customAmount);
+  if (Number.isFinite(custom) && custom > 0) return Math.round(custom * 100) / 100;
+  const variantId = typeof opts?.variantId === 'string' ? opts.variantId : undefined;
+  const design = variantId ? GIFT_CARD_DESIGNS.find((d) => d.wixVariantId === variantId) : undefined;
+  return design ? design.amountIls : null;
+}
+
+function extractPageLanguage(buyerNote: string | undefined): string | undefined {
+  if (!buyerNote) return undefined;
+  const match = buyerNote.match(PAGE_LANGUAGE_RE);
+  return match?.[1]?.toLowerCase();
+}
+
+function computeExpiryIso(now: Date): string {
+  const expiry = new Date(now);
+  expiry.setUTCMonth(expiry.getUTCMonth() + GIFT_CARD_VALIDITY_MONTHS);
+  return expiry.toISOString();
+}
+
+function shouldRetryEmail(existingNotes: string, nowMs: number): boolean {
+  if (parseLedgerNoteTag(existingNotes, 'emailSent') === '1' || parseLedgerNoteTag(existingNotes, 'wixEmailSent') === '1') {
+    return false;
+  }
+  const failedAtMs = Number(parseLedgerNoteTag(existingNotes, 'emailFailedAt') ?? NaN);
+  const claimedAtMs = Number(parseLedgerNoteTag(existingNotes, 'emailClaimedAt') ?? NaN);
+  if (Number.isFinite(failedAtMs) && (!Number.isFinite(claimedAtMs) || failedAtMs >= claimedAtMs)) return true;
+  if (Number.isFinite(claimedAtMs) && nowMs - claimedAtMs <= EMAIL_CLAIM_RETRY_COOLDOWN_MS) return false;
+  return true;
+}
+
+interface IssuedDigitalGiftCardSummary {
+  orderId: string;
+  giftCardId: string;
+  codeSuffix: string;
+  amountIls: number;
+  alreadyIssued: boolean;
+  emailDelivered: boolean;
+}
+
+/**
+ * Fallback fulfillment for purchased Digital Gift Cards (`WIX_GIFT_CARD_PRODUCT_ID`, ₪50–₪1,000):
+ * - Checks `PromoAndReferralLedger` and native Wix `source: "ORDER"` cards first so we never double-issue.
+ * - If Wix did not mint a card on `ORDER_PAID`, idempotently mints one via Gift Cards V1 (+60m expiry),
+ *   records its masked code in `PromoAndReferralLedger`, and delivers our localized SendGrid designed
+ *   Gift Card email (falling back to Wix native `send-email` if SendGrid is unavailable or fails).
+ */
+export async function fulfillDigitalGiftCardOrderPaid(
+  event: WixOrderWebhookEvent,
+  now: Date = new Date()
+): Promise<IssuedDigitalGiftCardSummary[]> {
+  if (!getManagedWixAppCredentials()) return [];
+
+  const giftCardItems = event.lineItems
+    .map((item, lineIdx) => ({ item, lineIdx }))
+    .filter(
+      ({ item }) =>
+        item.serviceId?.trim() === WIX_GIFT_CARD_PRODUCT_ID ||
+        item.appId?.trim() === WIX_GIFT_CARDS_APP_ID
+    );
+  if (giftCardItems.length === 0) return [];
+
+  const existingRows = await queryPromoLedgerItemsPaginated(
+    { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CARD' } },
+    { limit: GIFT_CARD_LEDGER_QUERY_LIMIT, strict: true }
+  );
+  const existingById = new Map(existingRows.map((row) => [row.id, row]));
+
+  const nativeOrderCards = await findWixOrderGiftCards(event.orderId).catch(() => []);
+  const language = extractPageLanguage(event.buyerNote);
+  const senderEmail = parseSafeEmail(event.customerEmail);
+  const nowMs = now.getTime();
+  const issued: IssuedDigitalGiftCardSummary[] = [];
+  let anyEmailFailed = false;
+
+  const handleExistingRow = async (
+    existing: { id: string; data: Record<string, unknown> },
+    deterministicId: string,
+    amountIls: number,
+    fallbackEmail: string | undefined
+  ): Promise<IssuedDigitalGiftCardSummary> => {
+    const notes = String(existing.data.notes ?? '');
+    const giftCardId = parseLedgerNoteTag(notes, 'giftCardId') ?? '';
+    const maskedCode = String(existing.data.code ?? '').trim();
+    const codeSuffix = maskedCode.slice(-4);
+    const status = String(existing.data.status ?? '').toUpperCase();
+    let emailDelivered = false;
+    if (status === 'ISSUED' && giftCardId && fallbackEmail && shouldRetryEmail(notes, nowMs)) {
+      // Unmasked codes are never stored in the ledger, so retries delegate to Wix's native email sender.
+      emailDelivered = await sendWixGiftCardEmail(giftCardId, fallbackEmail);
+      if (emailDelivered) {
+        await upsertPromoLedgerEntry({
+          existingItem: existing,
+          deterministicId,
+          code: maskedCode || undefined,
+          giftCardCode: maskedCode || undefined,
+          instrumentKind: 'GIFT_CARD',
+          status: 'ISSUED',
+          orderId: event.orderId,
+          notes: 'wixEmailSent:1',
+        });
+      } else {
+        anyEmailFailed = true;
+      }
+    }
+    return { orderId: event.orderId, giftCardId, codeSuffix, amountIls, alreadyIssued: true, emailDelivered };
+  };
+
+  let nativeCursor = 0;
+  for (const { item, lineIdx } of giftCardItems) {
+    const rawQty = Math.round(item.quantity || 1);
+    if (rawQty > MAX_GIFT_CARD_QUANTITY_PER_LINE) {
+      console.error('[gift-card] Line item quantity exceeded cap', { orderId: event.orderId, lineIdx, rawQty });
+    }
+    const quantity = Math.max(1, Math.min(MAX_GIFT_CARD_QUANTITY_PER_LINE, rawQty));
+    const amountIls = resolveAmountIls(item);
+    if (amountIls === null) {
+      throw new WixUpstreamError('Unable to determine Gift Card amount for paid order.', 502);
+    }
+    const opts = item.catalogOptions ?? {};
+    const variantId = cleanText(opts.variantId, 64);
+    const designId = resolveDesignId(variantId, amountIls);
+    const recipientEmail = parseSafeEmail(opts.recipientEmail);
+    const recipientName = cleanText(opts.recipientName, 200) || event.customerName || '';
+    const senderName = cleanText(opts.senderName, 200) || event.customerName || '';
+    const personalMessage = cleanText(opts.message, 500);
+    const targetEmail = recipientEmail || senderEmail;
+    const isDirectToRecipient = Boolean(recipientEmail) && recipientEmail !== senderEmail;
+
+    for (let unitIdx = 0; unitIdx < quantity; unitIdx++) {
+      const deterministicId = `giftcard_${event.orderId}_${lineIdx}_${unitIdx}`;
+      const existing = existingById.get(deterministicId);
+      if (existing) {
+        issued.push(await handleExistingRow(existing, deterministicId, amountIls, targetEmail));
+        continue;
+      }
+
+      // If Wix Gift Cards V1 already created a native `source: "ORDER"` card for this order, record & skip minting.
+      const nativeCard = nativeOrderCards[nativeCursor++];
+      if (nativeCard?.id) {
+        const masked = maskGiftCardCode(nativeCard.code, nativeCard.codeSuffix);
+        const notes = `giftCardId:${nativeCard.id};wixOrderCard:1${variantId ? `;variantId:${variantId}` : ''}${designId ? `;design:${designId}` : ''}`;
+        await insertPromoLedgerEntry({
+          deterministicId,
+          code: masked,
+          giftCardCode: masked,
+          instrumentKind: 'GIFT_CARD',
+          status: 'ISSUED',
+          orderId: event.orderId,
+          ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}),
+          ...(event.contactId ? { customerContactId: event.contactId } : {}),
+          ...(targetEmail ? { customerEmail: targetEmail } : {}),
+          ...(recipientName ? { customerName: recipientName } : {}),
+          discountIls: amountIls,
+          orderTotalIls: event.orderTotalIls ?? amountIls,
+          claimedAt: now.toISOString(),
+          notes,
+        });
+        issued.push({
+          orderId: event.orderId,
+          giftCardId: nativeCard.id,
+          codeSuffix: (nativeCard.codeSuffix ?? '').trim() || masked.slice(-4),
+          amountIls,
+          alreadyIssued: true,
+          emailDelivered: true,
+        });
+        continue;
+      }
+
+      const expiresAtIso = computeExpiryIso(now);
+      const notificationInfo: Record<string, unknown> = {
+        ...(targetEmail ? { recipient: { email: targetEmail, ...(recipientName ? { name: recipientName } : {}) } } : {}),
+        ...(senderEmail || senderName
+          ? { sender: { ...(senderEmail ? { email: senderEmail } : {}), ...(senderName ? { name: senderName } : {}) } }
+          : {}),
+        ...(personalMessage ? { personalizedMessage: personalMessage } : {}),
+      };
+      const minted = await createWixGiftCardV1({
+        amountIls,
+        expirationDate: expiresAtIso,
+        idempotencyKey: `order-gc:${event.orderId}:${lineIdx}:${unitIdx}`,
+        notificationInfo,
+      });
+
+      const maskedCode = maskGiftCardCode(minted.code, minted.codeSuffix);
+      const notes = [
+        `giftCardId:${minted.giftCardId}`,
+        ...(variantId ? [`variantId:${variantId}`] : []),
+        ...(designId ? [`design:${designId}`] : []),
+        `expiresAt:${expiresAtIso}`,
+        `emailClaimedAt:${nowMs}`,
+      ].join(';');
+
+      const ledgerPayload = {
+        deterministicId,
+        code: maskedCode,
+        giftCardCode: maskedCode,
+        instrumentKind: 'GIFT_CARD' as const,
+        status: 'ISSUED' as const,
+        orderId: event.orderId,
+        ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}),
+        ...(event.contactId ? { customerContactId: event.contactId } : {}),
+        ...(targetEmail ? { customerEmail: targetEmail } : {}),
+        ...(recipientName ? { customerName: recipientName } : {}),
+        ...(senderEmail && recipientEmail && senderEmail !== recipientEmail ? { referrerEmail: senderEmail } : {}),
+        discountIls: amountIls,
+        orderTotalIls: event.orderTotalIls ?? amountIls,
+        claimedAt: now.toISOString(),
+        notes,
+      };
+      const outcome = await insertPromoLedgerEntry(ledgerPayload);
+      if (outcome === 'failed') {
+        throw new WixUpstreamError('Failed to persist Digital Gift Card ledger entry.', 503);
+      }
+      if (outcome === 'conflict') {
+        const refreshed = await queryPromoLedgerItemsPaginated(
+          { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CARD' } },
+          { limit: GIFT_CARD_LEDGER_QUERY_LIMIT, strict: true }
+        );
+        const raced = refreshed.find((row) => row.id === deterministicId);
+        if (!raced) throw new WixUpstreamError('Failed to reload conflicting Digital Gift Card ledger entry.', 503);
+        existingById.set(deterministicId, raced);
+        issued.push(await handleExistingRow(raced, deterministicId, amountIls, targetEmail));
+        continue;
+      }
+
+      let emailDelivered = false;
+      let sentTag = '';
+      if (isSendgridConfiguredNow()) {
+        const sendgridResult = await sendDigitalGiftCardEmails({
+          code: minted.code,
+          amountIls,
+          designId,
+          imageUrl: item.imageUrl,
+          expiresAtIso,
+          recipientName,
+          recipientEmail,
+          senderName,
+          senderEmail,
+          personalMessage,
+          orderNumber: event.orderNumber,
+          orderId: event.orderId,
+          language,
+        });
+        emailDelivered = isDirectToRecipient ? sendgridResult.recipientDelivered : sendgridResult.senderDelivered;
+        if (emailDelivered) sentTag = 'emailSent:1';
+      }
+      if (!emailDelivered && targetEmail) {
+        emailDelivered = await sendWixGiftCardEmail(minted.giftCardId, targetEmail);
+        if (emailDelivered) sentTag = 'wixEmailSent:1';
+      }
+
+      if (emailDelivered && sentTag) {
+        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | ${sentTag}` });
+      } else if (targetEmail) {
+        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | emailFailedAt:${nowMs}` });
+        anyEmailFailed = true;
+      }
+
+      issued.push({
+        orderId: event.orderId,
+        giftCardId: minted.giftCardId,
+        codeSuffix: minted.codeSuffix,
+        amountIls,
+        alreadyIssued: false,
+        emailDelivered,
+      });
+    }
+  }
+
+  if (anyEmailFailed) {
+    throw new WixUpstreamError('Digital gift card email delivery failed.', 503);
+  }
+  return issued;
+}
+
+/**
+ * Disables unredeemed fallback-issued Digital Gift Cards minted for a cancelled/refunded order
+ * and marks their `PromoAndReferralLedger` entries `REVERSED`.
+ */
+export async function revokeDigitalGiftCardOrderReversed(
+  event: WixOrderWebhookEvent,
+  now: Date = new Date()
+): Promise<number> {
+  if (!getManagedWixAppCredentials()) return 0;
+
+  const rows = await queryPromoLedgerItemsPaginated(
+    { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CARD' } },
+    { limit: GIFT_CARD_LEDGER_QUERY_LIMIT, strict: true }
+  );
+  let revokedCount = 0;
+
+  for (const row of rows) {
+    const status = String(row.data.status ?? '').toUpperCase();
+    const notes = String(row.data.notes ?? '');
+    const giftCardId = parseLedgerNoteTag(notes, 'giftCardId');
+    if (status !== 'ISSUED' || !giftCardId) continue;
+
+    const disabled = await disableWixGiftCardV1(giftCardId);
+    if (!disabled) {
+      throw new WixUpstreamError('Failed to disable Digital Gift Card on order reversal.', 503);
+    }
+    const saved = await upsertPromoLedgerEntry({
+      existingItem: row,
+      code: String(row.data.code ?? '').trim() || undefined,
+      instrumentKind: 'GIFT_CARD',
+      status: 'REVERSED',
+      orderId: event.orderId,
+      reversedAt: now.toISOString(),
+      notes: 'revokedByOrderReversal',
+    });
+    if (!saved) {
+      throw new WixUpstreamError('Failed to persist Digital Gift Card reversal in ledger.', 503);
+    }
+    revokedCount += 1;
+  }
+
+  return revokedCount;
+}
