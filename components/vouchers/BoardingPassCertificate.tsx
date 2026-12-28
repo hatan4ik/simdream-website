@@ -19,6 +19,12 @@ interface BoardingPassCertificateProps {
   senderName: string;
   personalMessage: string;
   hidePrice: boolean;
+  /** Real issued `SDGC-*` code when rendered on `/r/[code]?view=pass`. */
+  code?: string;
+  /** Override QR target URL on `/r/[code]?view=pass`. */
+  qrTargetUrl?: string;
+  /** Exact ISO expiration timestamp from Wix Coupons V2 / ledger when issued. */
+  expiresAtIso?: string;
 }
 
 /**
@@ -36,17 +42,24 @@ export function BoardingPassCertificate({
   senderName,
   personalMessage,
   hidePrice,
+  code,
+  qrTargetUrl,
+  expiresAtIso,
 }: BoardingPassCertificateProps) {
   const { t, language } = useLanguage();
   const design = getCertificateDesign(designId);
   const palette = design.boardingPass;
-  const hasSamplePlaceholder = !recipientName || !senderName;
+  const hasSamplePlaceholder = !code && (!recipientName || !senderName);
   const validityDateLabel = useMemo(() => {
-    const [year, month, day] = giftCertificateValidityDateYmd().split('-').map(Number);
+    const rawDate = expiresAtIso ? expiresAtIso.slice(0, 10) : giftCertificateValidityDateYmd();
+    const [year, month, day] = rawDate.split('-').map(Number);
+    if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
+      return rawDate;
+    }
     return getLocalizedDateFormatter(language, { month: 'short', timeZone: 'UTC' }).format(
       new Date(Date.UTC(year, month - 1, day, 12))
     );
-  }, [language]);
+  }, [expiresAtIso, language]);
 
   return (
     <div className="@container">
@@ -374,6 +387,8 @@ export function BoardingPassCertificate({
             palette={palette}
             durationMinutes={activeTierObj?.durationMinutes}
             packageSlug={activeTierObj?.pkg.slug}
+            code={code}
+            qrTargetUrl={qrTargetUrl}
           />
         </div>
       </article>

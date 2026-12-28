@@ -513,7 +513,8 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     const redeemUrl = buildGiftCertificateRedeemUrl({ packageId: 'pkg-captain-60', code: first[0]!.code, language: 'en' });
     expect(mailSpy.mock.calls[0]?.[0].text).toContain(qrUrl);
     expect(mailSpy.mock.calls[0]?.[0].text).toContain(redeemUrl);
-    expect(mailSpy.mock.calls[0]?.[0].html).toContain('cid:simdream-gift-qr');
+    expect(mailSpy.mock.calls[0]?.[0].html).not.toContain('cid:simdream-gift-qr');
+    expect(mailSpy.mock.calls[0]?.[0].html).toContain(qrUrl);
     expect(mailSpy.mock.calls[0]?.[0].attachments).toEqual([
       expect.objectContaining({
         filename: 'simdream-boarding-pass-qr.png',
@@ -1230,6 +1231,62 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       vi.doUnmock('next/navigation');
       vi.doUnmock('@/lib/wix/gift-certificate-redeem-route');
       vi.resetModules();
+    }
+  });
+
+  it('builds split-card Boarding Pass email HTML (Option A) and resolves printable /r/[code]?view=pass without PII (Option B)', async () => {
+    const { buildBoardingPassEmailHtml } = await import('@/lib/wix/gift-certificate-email-html');
+    const { resolveGiftCertEmailCopy } = await import('@/lib/wix/gift-certificate-email-copy');
+    const heHtml = buildBoardingPassEmailHtml({
+      copy: resolveGiftCertEmailCopy('he'),
+      designId: 'aurora',
+      code: 'SDGC-60-PASS1234',
+      packageTitle: 'קברניט לשעה (60 דק׳)',
+      durationMinutes: 60,
+      amountIls: 690,
+      hidePrice: true,
+      expiryLabel: '2028-12-28',
+      recipientName: 'נועם',
+      senderName: 'דנה',
+      personalMessage: 'טיסה נעימה!',
+      orderRef: '12660',
+      qrUrl: 'https://www.simdream.co.il/r/SDGC-60-PASS1234',
+      printablePassUrl: 'https://www.simdream.co.il/r/SDGC-60-PASS1234?view=pass',
+      redeemUrl: 'https://www.simdream.co.il/book?package=captains-command-60&code=SDGC-60-PASS1234',
+      displayBookUrl: 'simdream.co.il/book',
+      useInlineCidQr: false,
+      inlineQrCid: 'simdream-gift-qr',
+    });
+    expect(heHtml).toContain('dir="rtl"');
+    expect(heHtml).toContain('BOARDING PASS');
+    expect(heHtml).toContain('#082f49');
+    expect(heHtml).toContain('SDGC-60-PASS1234');
+    expect(heHtml).toContain('?view=pass');
+    expect(heHtml).not.toContain('₪690');
+    expect(heHtml).not.toContain('cid:simdream-gift-qr');
+
+    stubManagedWixEnv();
+    createWixMockRouter({
+      couponsQuery: [{
+        active: true,
+        expired: false,
+        expirationTime: Date.parse('2028-12-28T21:59:59.000Z'),
+        specification: {
+          code: 'SDGC-60-PASS1234',
+          active: true,
+          percentOffRate: 100,
+          usageLimit: 1,
+          scope: { namespace: 'bookings', group: { name: 'service', entityId: WIX_SERVICE_IDS['pkg-captain-60'] } },
+        },
+      }],
+    });
+    const res = await resolveGiftCertificateRedeemRedirect('SDGC-60-PASS1234', 'en', { viewPass: true });
+    expect(res.action).toBe('pass');
+    if (res.action === 'pass') {
+      expect(res.pass.code).toBe('SDGC-60-PASS1234');
+      expect(res.pass.packageId).toBe('pkg-captain-60');
+      expect(res.pass.qrTargetUrl).toContain('/en/r/SDGC-60-PASS1234');
+      expect(JSON.stringify(res.pass)).not.toContain('@');
     }
   });
 });

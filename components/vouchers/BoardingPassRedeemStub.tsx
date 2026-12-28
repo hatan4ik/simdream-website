@@ -15,6 +15,10 @@ interface BoardingPassRedeemStubProps {
   palette: BoardingPassThemeTokens;
   durationMinutes?: number;
   packageSlug?: string;
+  /** Real issued `SDGC-*` code when rendering a live printable certificate on `/r/[code]?view=pass`. */
+  code?: string;
+  /** Override QR target URL (e.g. live `/r/SDGC-...` URL) instead of the `/gifts` preview URL. */
+  qrTargetUrl?: string;
 }
 
 /**
@@ -25,11 +29,13 @@ export function BoardingPassRedeemStub({
   palette,
   durationMinutes,
   packageSlug,
+  code,
+  qrTargetUrl,
 }: BoardingPassRedeemStubProps) {
   const { t, language } = useLanguage();
-  const previewCode = giftCertificatePreviewCode(durationMinutes);
+  const displayCode = code?.trim() || giftCertificatePreviewCode(durationMinutes);
   const bookingPath = packageSlug ? `/book?package=${encodeURIComponent(packageSlug)}` : '/book';
-  const qrPreviewUrl = `${FACILITY_INFO.primaryDomain}${localizeInternalHref(bookingPath, language)}`;
+  const qrValue = qrTargetUrl?.trim() || `${FACILITY_INFO.primaryDomain}${localizeInternalHref(bookingPath, language)}`;
 
   return (
     <div
@@ -76,7 +82,7 @@ export function BoardingPassRedeemStub({
             {t.vouchers.boardingPassLabel}
           </div>
           <div className="text-xs font-mono font-bold tracking-tight">
-            <bdi dir="ltr">{previewCode}</bdi>
+            <bdi dir="ltr">{displayCode}</bdi>
           </div>
         </div>
       </div>
@@ -109,7 +115,7 @@ export function BoardingPassRedeemStub({
       {/* White-framed QR Verification Block */}
       <div className="relative z-10 flex shrink-0 flex-col items-center gap-1.5">
         <div className="rounded-xl p-2 shadow-sm" style={{ backgroundColor: '#ffffff' }}>
-          <BoardingPassQrPreview value={qrPreviewUrl} ariaLabel={t.vouchers.qrScanHint} />
+          <BoardingPassQrPreview value={qrValue} ariaLabel={t.vouchers.qrScanHint} />
         </div>
         <span
           className="max-w-[9rem] text-center text-[10px] leading-tight font-medium"
