@@ -659,6 +659,15 @@ describe('Wix order lookup adapter, SSR ReviewStep & 7-locale copy hygiene', () 
     expect(receiptHtml).not.toContain('<script>');
     expect(receiptHtml).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
 
+    const heReceiptHtml = customerReceiptHtml({ ...req, language: 'he' });
+    expect(heReceiptHtml).toContain('dir="rtl"');
+    expect(heReceiptHtml).toContain('קיבלנו את הפנייה שלכם');
+    expect(heReceiptHtml).not.toContain('We received your request');
+    const arReceiptHtml = customerReceiptHtml({ ...req, language: 'ar' });
+    expect(arReceiptHtml).toContain('dir="rtl"');
+    expect(arReceiptHtml).toContain('استلمنا طلبك');
+    expect(arReceiptHtml).not.toContain('We received your request');
+
     const staffHtml = staffNoticeHtml(req);
     expect(staffHtml).toContain('rules none;');
     expect(staffHtml).toContain('not given');

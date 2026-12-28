@@ -910,11 +910,17 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
 
     vi.stubEnv('SENDGRID_FROM_EMAIL', 'ops@simdream.co.il');
     const wSg = createWixMockRouter({ routes: [{ match: 'api.sendgrid.com', handle: new Response(null, { status: 202 }) }] });
-    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', recipientName: 'Avi <Captain> & Co', code: 'GC-SAFE-9999', amountIls: 100, friendOrderId: 'ord-42' })).toBe(true);
-    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-NO-NAME', amountIls: 100, friendOrderId: 'ord-43' })).toBe(true);
-    const payloads = wSg.bodiesFor<{ content: Array<{ type: string; value: string }> }>('api.sendgrid.com');
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', recipientName: 'Avi <Captain> & Co', code: 'GC-SAFE-9999', amountIls: 100, friendOrderId: 'ord-42', language: 'en' })).toBe(true);
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-NO-NAME', amountIls: 100, friendOrderId: 'ord-43', language: 'en' })).toBe(true);
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-HE-DEFAULT', amountIls: 100, friendOrderId: 'ord-45' })).toBe(true);
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-AR-RTL', amountIls: 100, friendOrderId: 'ord-46', language: 'ar' })).toBe(true);
+    const payloads = wSg.bodiesFor<{ subject: string; content: Array<{ type: string; value: string }> }>('api.sendgrid.com');
     expect(payloads[0]!.content.find((c) => c.type === 'text/html')?.value).toContain('Hi Avi &lt;Captain&gt; &amp; Co,');
     expect(payloads[1]!.content.find((c) => c.type === 'text/plain')?.value).toContain('Hi Captain,');
+    expect(payloads[2]!.subject).toContain('שובר מתנה');
+    expect(payloads[2]!.content.find((c) => c.type === 'text/html')?.value).toContain('dir="rtl"');
+    expect(payloads[3]!.subject).toContain('بطاقة هدية');
+    expect(payloads[3]!.content.find((c) => c.type === 'text/html')?.value).toContain('dir="rtl"');
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     createWixMockRouter({ routes: [{ match: 'api.sendgrid.com', handle: new Response('upstream failure', { status: 500 }) }] });
     expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-FAIL-500', amountIls: 100, friendOrderId: 'ord-44' })).toBe(false);
