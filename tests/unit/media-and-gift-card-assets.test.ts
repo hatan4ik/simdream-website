@@ -13,6 +13,10 @@ import {
 } from '@/lib/catalog/gift-card-designs';
 import { WORLD_ROUTES } from '@/lib/data/experience-routes';
 import {
+  WORLD_ROUTE_BANNER_DIMENSIONS,
+  getWorldRouteBannerSrc,
+} from '@/lib/media/world-route-banners';
+import {
   ABOUT_REEL_TEASERS,
   ABOUT_SHOWCASE_MEDIA,
   EXPERIENCE_ROUTE_SCENARIOS,
@@ -157,6 +161,40 @@ describe('cockpit media provenance and performance-safe contract', () => {
         expect(teaser.badge[lang]?.trim().length ?? 0).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('ships a unique, optimized 16:7 WebP scenic banner with SimDream XMP rights metadata for every World Trio route', () => {
+    const MAX_BANNER_BYTES = 80 * 1024;
+    const seen = new Set<string>();
+
+    expect(getWorldRouteBannerSrc('route-does-not-exist')).toBeUndefined();
+
+    for (const route of WORLD_ROUTES) {
+      const src = getWorldRouteBannerSrc(route.id);
+      expect(src, `Missing banner for ${route.id}`).toBe(`/media/routes/${route.id}.webp`);
+      expect(isApprovedMediaUrl(src!), `Unapproved banner URL ${src}`).toBe(true);
+      expect(seen.has(src!), `Duplicate banner URL ${src}`).toBe(false);
+      seen.add(src!);
+
+      const diskPath = join(process.cwd(), 'public', src!.slice(1));
+      expect(existsSync(diskPath), `Missing public banner file ${src}`).toBe(true);
+
+      const raw = readFileSync(diskPath);
+      expect(raw.length, `Oversized banner ${src} (${raw.length} bytes)`).toBeLessThanOrEqual(MAX_BANNER_BYTES);
+
+      const webp = parseWebpMetadata(raw);
+      expect([webp.width, webp.height], `Unexpected banner dimensions for ${src}`).toEqual([
+        WORLD_ROUTE_BANNER_DIMENSIONS.width,
+        WORLD_ROUTE_BANNER_DIMENSIONS.height,
+      ]);
+      expect(raw.includes(Buffer.from('Simulation Systems (Israel) Sim Dream LTD')), `${src} XMP creator`).toBe(true);
+      expect(
+        raw.includes(Buffer.from('https://www.simdream.co.il/rules#intellectual-property')),
+        `${src} XMP WebStatement`
+      ).toBe(true);
+    }
+
+    expect(seen.size).toBe(WORLD_ROUTES.length);
   });
 });
 

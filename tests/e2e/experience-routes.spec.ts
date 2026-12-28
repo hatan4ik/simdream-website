@@ -17,6 +17,7 @@ test.describe('experience flights route catalog', () => {
     const section = page.locator('#world-routes');
     await expect(section.getByRole('heading', { level: 2, name: 'Routes, Sights & Adventures Around the World' })).toBeVisible();
     await expect(page.locator('[data-world-route]')).toHaveCount(WORLD_ROUTES.length);
+    await expect(page.locator('[data-world-route-banner]')).toHaveCount(WORLD_ROUTES.length);
     await expect(page.locator('[data-adventure]')).toHaveCount(ADVENTURES.length);
     // Bookable trios show the catalog price; on-request routes never show a price.
     await expect(page.locator('[data-route-status="bookable"]')).toHaveCount(WORLD_ROUTES.filter((route) => route.addonId).length);

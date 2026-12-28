@@ -28,6 +28,7 @@ import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { RouteVisualShowcase } from '@/components/experiences/RouteVisualShowcase';
+import { WorldRouteBanner } from '@/components/experiences/WorldRouteBanner';
 import {
   RouteAirportList,
   RouteDifficultyMeter,
@@ -187,6 +188,8 @@ export function WorldRoutesSection({ initialLanguage, initialCopy, previewCount 
                 data-world-route={route.id}
                 data-route-status={addon ? 'bookable' : 'on_request'}
               >
+                <WorldRouteBanner routeId={route.id} />
+
                 {/* Region + status */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-mono text-sky-400 min-w-0">
