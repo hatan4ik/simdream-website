@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.119.1](https://github.com/hatan4ik/simdream-website/compare/v1.119.0...v1.119.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **cli:** stub server-only for Wix CLI scripts & clean stale globs/comments ([#945](https://github.com/hatan4ik/simdream-website/issues/945)) ([5d8dabb](https://github.com/hatan4ik/simdream-website/commit/5d8dabbf4fb751fa44c321206672d51dbc0fdf34))
+
 ## [1.119.0](https://github.com/hatan4ik/simdream-website/compare/v1.118.0...v1.119.0) (2026-12-27)
 
 
