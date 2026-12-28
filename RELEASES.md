@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.120.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.120.3) — 2026-12-28
+
+#### Bug Fixes
+
+- **gift-cards:** add ORDER_PAID fallback fulfillment & 7-locale designed email (#954) (666af31)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.120.3).
+
 ### [v1.120.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.120.2) — 2026-12-28
 
 #### Bug Fixes
