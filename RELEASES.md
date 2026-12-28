@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.119.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.119.1) — 2026-12-28
+
+#### Bug Fixes
+
+- **cli:** stub server-only for Wix CLI scripts & clean stale globs/comments (#945) (5d8dabb)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.119.1).
+
 ### [v1.119.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.119.0) — 2026-12-27
 
 #### Features
