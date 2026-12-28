@@ -9,7 +9,7 @@ const browser = await launchQaBrowser();
 const run = async (label, url, date, birth) => {
   const { context, page } = await openQaPage(browser, { url, waitForSlots: true, dismissBanner: true });
   await pickQaCalendarDate(page, date, { awaitSlots: true });
-  const btns = page.locator('[data-slots-state="ready"] button:enabled:has(span[dir="ltr"])');
+  const btns = page.locator('[data-slots-state="ready"] button:enabled:has(bdi[dir="ltr"])');
   await btns.nth(1).click();
   for (let k = 0; k < 3 && !(await page.locator('input[name="pilotName"]:visible').count()); k++) { await page.getByRole('button', { name: /^Continue/ }).first().click(); await sleep(900); }
   await fillQaPilotDetails(page, CONTACT, birth);
