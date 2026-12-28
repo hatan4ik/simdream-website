@@ -34,8 +34,8 @@ for (const [slug, date] of [['discovery-30', ANY], ['daytime-promo-45', PROMO], 
   const { context, page, http } = await open(slug);
   try {
     await pickDay(page, date);
-    const btn = page.locator('[data-slots-state="ready"] button:enabled:has(span[dir="ltr"])').nth(2);
-    const t = await btn.locator('span[dir="ltr"]').first().innerText();
+    const btn = page.locator('[data-slots-state="ready"] button:enabled:has(bdi[dir="ltr"])').nth(2);
+    const t = await btn.locator('bdi[dir="ltr"]').first().innerText();
     await btn.click();
     await page.getByRole('button', { name: /^Continue/ }).first().click(); await sleep(2500);
     const f = await facts(page);

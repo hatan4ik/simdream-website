@@ -123,10 +123,10 @@ async function order(browser, item) {
     await pickQaCalendarDate(page, item.date, { maxWeeks: 12, waitMs: 400, awaitSlots: true });
     await sleep(1500);
     step = 'slot';
-    const btns = page.locator('[data-slots-state="ready"] button:enabled:has(span[dir="ltr"])');
+    const btns = page.locator('[data-slots-state="ready"] button:enabled:has(bdi[dir="ltr"])');
     const open = [];
     for (let i = 0; i < await btns.count(); i++) {
-      const t = (await btns.nth(i).locator('span[dir="ltr"]').first().innerText()).trim();
+      const t = (await btns.nth(i).locator('bdi[dir="ltr"]').first().innerText()).trim();
       if (/^\d\d:\d\d$/.test(t)) open.push({ i, t });
     }
     res.uiOpen = open.map(o => o.t);
