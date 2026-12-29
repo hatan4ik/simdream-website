@@ -16,9 +16,8 @@ import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-expre
 import { CALENDAR_LOCALES, formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
 import { ACCESSIBILITY_COPY } from '@/lib/legal/accessibility-copy';
 import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-label';
-import { CHECKOUT_OPS_REMINDER, HERO_MICRO_TRUST, HERO_TRUST_RATING } from '@/lib/trust/micro-trust-copy';
+import { CHECKOUT_OPS_REMINDER } from '@/lib/trust/micro-trust-copy';
 import { GIFT_CERT_EMAIL_COPY, resolveGiftCertEmailCopy } from '@/lib/wix/gift-certificate-email-copy';
-import lastKnownRating from '@/lib/reviews/last-known-rating.json';
 import { buildSiteStructuredData } from '@/lib/seo/structured-data';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { ABOUT_COPY } from '@/components/about/about-copy';
@@ -856,7 +855,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     expect(CALENDAR_LOCALES.ar).toBe('ar-IL-u-nu-latn');
     expect(EASTERN_ARABIC_DIGITS.test(formatCalendarDayNumber(15, 'ar'))).toBe(false);
     expect(EASTERN_ARABIC_DIGITS.test(formatCalendarDate('2026-05-15', 'ar', 'long'))).toBe(false);
-    expect(HERO_TRUST_RATING).toEqual({ score: lastKnownRating.overallRating.toFixed(1), count: lastKnownRating.totalReviewsCount });
+    expect(readFileSync(path.join(REPO_ROOT, 'components/home/HomeHero.tsx'), 'utf8')).not.toContain('hero-micro-trust');
     expect([resolveGiftCertEmailCopy('he').dir, resolveGiftCertEmailCopy('ar').dir, resolveGiftCertEmailCopy('en').dir]).toEqual(['rtl', 'rtl', 'ltr']);
 
     // Corporate CRM JSON-LD routes to /workshops, and live status subline toggles IDT/IST dynamically.
@@ -895,7 +894,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       for (const token of [FACILITY_INFO.companyRegistrationNumber, FACILITY_INFO.contact.phoneDisplay, FACILITY_INFO.contact.email]) expect(a11yText, `${lang} ${token}`).toContain(token);
       expect(a11yText, `${lang} no Wix`).not.toMatch(/\bwix\b/i);
 
-      const trustOps = [HERO_MICRO_TRUST[lang].googleLabel, HERO_MICRO_TRUST[lang].captain, HERO_MICRO_TRUST[lang].jumpseats, HERO_MICRO_TRUST[lang].noExperience, CHECKOUT_OPS_REMINDER[lang]].join(' ');
+      const trustOps = CHECKOUT_OPS_REMINDER[lang];
       expect(trustOps, `${lang} trust no Wix`).not.toMatch(/\bwix\b/i);
 
       for (const [label, blob] of [[`giftEmail.${lang}`, GIFT_CERT_EMAIL_COPY[lang]], [`a11y.${lang}`, a11yText], [`trust.${lang}`, trustOps]] as const) {
