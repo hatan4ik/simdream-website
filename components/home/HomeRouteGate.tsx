@@ -14,12 +14,8 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLanguage } from '@/lib/i18n/language-context';
-import type { Language } from '@/lib/i18n/languages';
-import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { HOME_ROUTE_GATE_MEDIA } from '@/lib/media/home-editorial-media';
-import type { HomeReadout } from './home-readouts-copy';
-import { HOME_READOUTS_NAMESPACE_COPY_HE, type HomeReadoutsNamespaceCopy } from './home-readouts-he';
 
 interface RouteCardItem {
   href: string;
@@ -29,9 +25,6 @@ interface RouteCardItem {
   cta: string;
   icon: React.ElementType;
   accent: 'sky' | 'amber' | 'emerald';
-  /** Readouts of an anchor card, with the colour of each value. */
-  readouts?: readonly HomeReadout[];
-  readoutColors?: readonly string[];
   media?: { readonly imageSrc: string; readonly width: number; readonly height: number };
 }
 
@@ -50,20 +43,10 @@ const ACCENT_STYLES: Record<RouteCardItem['accent'], { colorClass: string; badge
   },
 };
 
-interface HomeRouteGateProps {
-  initialLanguage?: Language;
-  initialHomeReadoutsCopy?: HomeReadoutsNamespaceCopy;
-}
-
-export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: HomeRouteGateProps = {}) {
+export function HomeRouteGate() {
   const { t, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const rg = t.routeGate;
-  const readouts = useNamespaceCopy(
-    'home-readouts',
-    initialHomeReadoutsCopy ? (initialLanguage ?? 'he') : 'he',
-    initialHomeReadoutsCopy ?? HOME_READOUTS_NAMESPACE_COPY_HE
-  ).readouts;
 
   // Source order is reading order: each group is its anchor, then its two secondary routes.
   const routeGroups: { id: string; anchor: RouteCardItem; secondary: RouteCardItem[] }[] = [
@@ -77,8 +60,6 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
         cta: rg.experiencesCta,
         icon: Compass,
         accent: 'sky',
-        readouts: readouts.experiences,
-        readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-amber-400'],
         media: HOME_ROUTE_GATE_MEDIA.experiences,
       },
       secondary: [
@@ -112,8 +93,6 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
         cta: rg.proCta,
         icon: GraduationCap,
         accent: 'sky',
-        readouts: readouts.pro,
-        readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-sky-400'],
         media: HOME_ROUTE_GATE_MEDIA.pro,
       },
       secondary: [
@@ -210,34 +189,6 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
                   {item.desc}
                 </p>
               </>
-            )}
-
-            {/* Instrument-style readouts (home-readouts-copy.ts): labels and words are copy in the page
-                language; codes (designations and numbers) are the same everywhere and stay left-to-right
-                (AGENTS.md §5.3). Text wraps instead of being cut off; a 2 x 2 block from `lg`; `mt-auto`
-                rests the panel on the link row when the card is stretched to the pair's height. */}
-            {isAnchor && item.readouts && (
-              <div
-                data-route-telemetry
-                className="mt-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 lg:gap-x-6 lg:gap-y-4 p-3.5 lg:p-5 rounded-xl bg-slate-950/70 border border-slate-800/90 font-mono text-xs lg:text-sm"
-              >
-                {item.readouts.map((readout, index) => (
-                  <div key={index} data-readout className="space-y-0.5">
-                    <span
-                      data-readout-label
-                      className="text-slate-400 text-xs break-words block font-medium"
-                    >
-                      {readout.label}
-                    </span>
-                    <span
-                      data-readout-value
-                      className={`font-bold tabular-nums break-words block ${item.readoutColors?.[index] ?? 'text-white'}`}
-                    >
-                      {readout.valueIsCode ? <bdi dir="ltr">{readout.value}</bdi> : readout.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
             )}
           </div>
 

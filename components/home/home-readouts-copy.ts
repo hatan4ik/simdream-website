@@ -1,25 +1,8 @@
 import type { SupportedLanguage } from '@/lib/i18n/translations';
 
 /**
- * The short readouts on the home page: the two wide route cards and the three steps of "How it
- * works". A readout is a translated label with a value. A value (or label) marked as a code is a
- * designation or a number that reads the same in every language (an aircraft type, a count, a
- * vendor name) and is always shown left-to-right; everything else is copy in the page language.
- *
- * Every fact here is stated elsewhere by the business: the 1:1 Boeing 737 MAX cockpit in
- * components/pro/pro-copy.ts, the 24,000+ airports and the one-on-one airline-pilot coaching in
- * AGENTS.md section 1, the three PRO session lengths in the package registry (a unit test compares
- * them) and the airlines in AGENTS.md section 2. Nothing here names a certification or a standard
- * (a session grants no licence or type rating), and no vendor hardware: those specifications stay in
- * the drawer on /pro (AGENTS.md section 2).
+ * Localized timeline labels for the three steps of "How it works" on the home page.
  */
-export interface HomeReadout {
-  label: string;
-  value: string;
-  /** The value is a code: same in every language, left-to-right. */
-  valueIsCode?: boolean;
-}
-
 interface HomeTimelineStepCopy {
   /** Where the step happens. */
   tag: string;
@@ -28,166 +11,81 @@ interface HomeTimelineStepCopy {
 }
 
 export interface HomeReadoutsCopy {
-  experiences: readonly [HomeReadout, HomeReadout, HomeReadout, HomeReadout];
-  pro: readonly [HomeReadout, HomeReadout, HomeReadout, HomeReadout];
-  timeline: { phaseLabel: string; steps: readonly [HomeTimelineStepCopy, HomeTimelineStepCopy, HomeTimelineStepCopy] };
+  timeline: {
+    phaseLabel: string;
+    steps: readonly [HomeTimelineStepCopy, HomeTimelineStepCopy, HomeTimelineStepCopy];
+  };
 }
-
-const AIRCRAFT = 'B737 MAX · LEAP-1B';
-const AIRPORTS = '24,000+';
-const COCKPIT = '1:1 · B737 MAX';
-/** The three PRO session lengths, in minutes (SIMULATOR_PACKAGES, category `training`). */
-const HOME_PRO_SESSION_MINUTES = '60 · 90 · 120';
-const AIRLINES = 'EL AL · ARKIA · RYANAIR';
-
-interface Words {
-  aircraft: string;
-  controls: string;
-  controlsValue: string;
-  airports: string;
-  coaching: string;
-  coachingValue: string;
-  cockpit: string;
-  sessionMinutes: string;
-  airlines: string;
-  phase: string;
-  steps: readonly [HomeTimelineStepCopy, HomeTimelineStepCopy, HomeTimelineStepCopy];
-}
-
-const build = (words: Words): HomeReadoutsCopy => ({
-  experiences: [
-    { label: words.aircraft, value: AIRCRAFT, valueIsCode: true },
-    { label: words.controls, value: words.controlsValue },
-    { label: words.airports, value: AIRPORTS, valueIsCode: true },
-    { label: words.coaching, value: words.coachingValue },
-  ],
-  pro: [
-    { label: words.cockpit, value: COCKPIT, valueIsCode: true },
-    { label: words.sessionMinutes, value: HOME_PRO_SESSION_MINUTES, valueIsCode: true },
-    { label: words.airlines, value: AIRLINES, valueIsCode: true },
-    { label: words.coaching, value: words.coachingValue },
-  ],
-  timeline: { phaseLabel: words.phase, steps: words.steps },
-});
 
 export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
-  en: build({
-    aircraft: 'Aircraft',
-    controls: 'Autothrottles',
-    controlsValue: '1:1, motorized',
-    airports: 'Airports',
-    coaching: 'Coaching',
-    coachingValue: 'Licensed pilot, 1-on-1',
-    cockpit: 'Cockpit',
-    sessionMinutes: 'Session minutes',
-    airlines: 'Airlines',
-    phase: 'Phase',
-    steps: [
-      { tag: 'Briefing room', phase: 'Pre-flight' },
-      { tag: 'Cockpit', phase: 'In command' },
-      { tag: 'Debrief', phase: 'After the flight' },
-    ],
-  }),
-  he: build({
-    aircraft: 'המטוס',
-    controls: 'מצערות',
-    controlsValue: '1:1, ממונעות',
-    airports: 'שדות תעופה',
-    coaching: 'ליווי',
-    coachingValue: 'טייס בעל רישיון, 1-על-1',
-    cockpit: 'תא הטייס',
-    sessionMinutes: 'דקות למפגש',
-    airlines: 'חברות תעופה',
-    phase: 'שלב',
-    steps: [
-      { tag: 'חדר תדריך', phase: 'לפני הטיסה' },
-      { tag: 'תא הטייס', phase: 'בפיקוד' },
-      { tag: 'תחקיר', phase: 'אחרי הטיסה' },
-    ],
-  }),
-  ru: build({
-    aircraft: 'Лайнер',
-    controls: 'Рычаги тяги',
-    controlsValue: '1:1, моторизованные',
-    airports: 'Аэропорты',
-    coaching: 'Инструктор',
-    coachingValue: 'Лицензированный пилот, 1 на 1',
-    cockpit: 'Кабина',
-    sessionMinutes: 'Длительность, мин',
-    airlines: 'Авиакомпании',
-    phase: 'Этап',
-    steps: [
-      { tag: 'Зал брифинга', phase: 'До вылета' },
-      { tag: 'Кабина', phase: 'За штурвалом' },
-      { tag: 'Разбор полёта', phase: 'После посадки' },
-    ],
-  }),
-  fr: build({
-    aircraft: 'Avion',
-    controls: 'Manettes de gaz',
-    controlsValue: '1:1, motorisées',
-    airports: 'Aéroports',
-    coaching: 'Coaching',
-    coachingValue: 'Pilote breveté, en tête-à-tête',
-    cockpit: 'Cockpit',
-    sessionMinutes: 'Minutes par séance',
-    airlines: 'Compagnies',
-    phase: 'Phase',
-    steps: [
-      { tag: 'Salle de briefing', phase: 'Avant le vol' },
-      { tag: 'Cockpit', phase: 'Aux commandes' },
-      { tag: 'Débriefing', phase: 'Après le vol' },
-    ],
-  }),
-  ar: build({
-    aircraft: 'الطائرة',
-    controls: 'أذرع الدفع',
-    controlsValue: '1:1، آلية',
-    airports: 'المطارات',
-    coaching: 'المرافقة',
-    coachingValue: 'طيار مرخص، فردياً',
-    cockpit: 'قمرة القيادة',
-    sessionMinutes: 'دقائق الجلسة',
-    airlines: 'شركات الطيران',
-    phase: 'المرحلة',
-    steps: [
-      { tag: 'غرفة التوجيه', phase: 'قبل الرحلة' },
-      { tag: 'قمرة القيادة', phase: 'في القيادة' },
-      { tag: 'التقييم', phase: 'بعد الرحلة' },
-    ],
-  }),
-  es: build({
-    aircraft: 'Avión',
-    controls: 'Palancas de empuje',
-    controlsValue: '1:1, motorizadas',
-    airports: 'Aeropuertos',
-    coaching: 'Instrucción',
-    coachingValue: 'Piloto con licencia, individual',
-    cockpit: 'Cabina',
-    sessionMinutes: 'Minutos por sesión',
-    airlines: 'Aerolíneas',
-    phase: 'Fase',
-    steps: [
-      { tag: 'Sala de briefing', phase: 'Antes del vuelo' },
-      { tag: 'Cabina', phase: 'Al mando' },
-      { tag: 'Debriefing', phase: 'Después del vuelo' },
-    ],
-  }),
-  de: build({
-    aircraft: 'Flugzeug',
-    controls: 'Schubhebel',
-    controlsValue: '1:1, motorisiert',
-    airports: 'Flughäfen',
-    coaching: 'Coaching',
-    coachingValue: 'Linienpilot, 1-zu-1',
-    cockpit: 'Cockpit',
-    sessionMinutes: 'Minuten pro Session',
-    airlines: 'Airlines',
-    phase: 'Phase',
-    steps: [
-      { tag: 'Briefingraum', phase: 'Vor dem Flug' },
-      { tag: 'Cockpit', phase: 'Am Steuer' },
-      { tag: 'Debriefing', phase: 'Nach dem Flug' },
-    ],
-  }),
+  en: {
+    timeline: {
+      phaseLabel: 'Phase',
+      steps: [
+        { tag: 'Briefing room', phase: 'Pre-flight' },
+        { tag: 'Cockpit', phase: 'In command' },
+        { tag: 'Debrief', phase: 'After the flight' },
+      ],
+    },
+  },
+  he: {
+    timeline: {
+      phaseLabel: 'שלב',
+      steps: [
+        { tag: 'חדר תדריך', phase: 'לפני הטיסה' },
+        { tag: 'תא הטייס', phase: 'בפיקוד' },
+        { tag: 'תחקיר', phase: 'אחרי הטיסה' },
+      ],
+    },
+  },
+  ru: {
+    timeline: {
+      phaseLabel: 'Этап',
+      steps: [
+        { tag: 'Зал брифинга', phase: 'До вылета' },
+        { tag: 'Кабина', phase: 'За штурвалом' },
+        { tag: 'Разбор полёта', phase: 'После посадки' },
+      ],
+    },
+  },
+  fr: {
+    timeline: {
+      phaseLabel: 'Phase',
+      steps: [
+        { tag: 'Salle de briefing', phase: 'Avant le vol' },
+        { tag: 'Cockpit', phase: 'Aux commandes' },
+        { tag: 'Débriefing', phase: 'Après le vol' },
+      ],
+    },
+  },
+  ar: {
+    timeline: {
+      phaseLabel: 'المرحلة',
+      steps: [
+        { tag: 'غرفة التوجيه', phase: 'قبل الرحلة' },
+        { tag: 'قمرة القيادة', phase: 'في القيادة' },
+        { tag: 'التقييم', phase: 'بعد الرحلة' },
+      ],
+    },
+  },
+  es: {
+    timeline: {
+      phaseLabel: 'Fase',
+      steps: [
+        { tag: 'Sala de briefing', phase: 'Antes del vuelo' },
+        { tag: 'Cabina', phase: 'Al mando' },
+        { tag: 'Debriefing', phase: 'Después del vuelo' },
+      ],
+    },
+  },
+  de: {
+    timeline: {
+      phaseLabel: 'Phase',
+      steps: [
+        { tag: 'Briefingraum', phase: 'Vor dem Flug' },
+        { tag: 'Cockpit', phase: 'Am Steuer' },
+        { tag: 'Debriefing', phase: 'Nach dem Flug' },
+      ],
+    },
+  },
 };
