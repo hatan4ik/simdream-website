@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.127.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.127.0) — 2026-12-29
+
+#### Features
+
+- **seo:** enforce Google Site Name, 60/160c 7-locale SERP budgets, concise breadcrumbs & Hebrew JSON-LD (#971) (faa31a9)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.127.0).
+
 ### [v1.126.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.126.0) — 2026-12-29
 
 #### Features
