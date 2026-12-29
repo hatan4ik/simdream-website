@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.128.0](https://github.com/hatan4ik/simdream-website/compare/v1.127.0...v1.128.0) (2026-12-29)
+
+
+### Features
+
+* **seo:** bespoke XMP OG/Discover thumbnails, blog Discover metadata & LocalBusiness ReserveAction ([#973](https://github.com/hatan4ik/simdream-website/issues/973)) ([4e14ed8](https://github.com/hatan4ik/simdream-website/commit/4e14ed8c963fd735c697fe08a4c765c58a33d324))
+
+
+### Bug Fixes
+
+* **copy:** replace active airline captain instructor claims with licensed pilot instructors across all 7 locales ([#974](https://github.com/hatan4ik/simdream-website/issues/974)) ([87957ee](https://github.com/hatan4ik/simdream-website/commit/87957ee92abdc091c8840f67a7c489b45f94e22f))
+
 ## [1.127.0](https://github.com/hatan4ik/simdream-website/compare/v1.126.0...v1.127.0) (2026-12-29)
 
 

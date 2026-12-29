@@ -10,6 +10,18 @@
 
 ## Product changes by version
 
+### [v1.128.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.128.0) — 2026-12-29
+
+#### Features
+
+- **seo:** bespoke XMP OG/Discover thumbnails, blog Discover metadata & LocalBusiness ReserveAction (#973) (4e14ed8)
+
+#### Bug Fixes
+
+- **copy:** replace active airline captain instructor claims with licensed pilot instructors across all 7 locales (#974) (87957ee)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.128.0).
+
 ### [v1.127.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.127.0) — 2026-12-29
 
 #### Features
