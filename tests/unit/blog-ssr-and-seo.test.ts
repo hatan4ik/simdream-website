@@ -196,7 +196,11 @@ describe('blog-seo.json registry & short canonical URLs', () => {
     expect(heMeta.alternates?.canonical).toBe('https://www.simdream.co.il/post/aircraft-systems-guide');
     expect(heMeta.alternates?.languages?.['x-default']).toBe('https://www.simdream.co.il/post/aircraft-systems-guide');
     expect(heMeta.alternates?.languages?.en).toBe('https://www.simdream.co.il/post/en/aircraft-systems-guide');
-    expect(heMeta.robots).toBeUndefined();
+    expect(heMeta.robots).toMatchObject({
+      index: true,
+      follow: true,
+      googleBot: expect.objectContaining({ 'max-image-preview': 'large' }),
+    });
 
     const enFallback = await resolveBlogPost('aircraft-systems-guide', 'en');
     expect(enFallback?.hasTranslatedBody).toBe(false);
@@ -250,7 +254,11 @@ describe('blog-seo.json registry & short canonical URLs', () => {
       seoDescription: 'Custom Wix SEO description for 737 cockpit systems.',
     });
     const meta = await buildBlogPostMetadata(post);
-    expect(meta.robots).toBeUndefined();
+    expect(meta.robots).toMatchObject({
+      index: true,
+      follow: true,
+      googleBot: expect.objectContaining({ 'max-image-preview': 'large' }),
+    });
     expect(meta.alternates?.canonical).toBe('https://www.simdream.co.il/post/en/aircraft-systems-guide');
   });
 
