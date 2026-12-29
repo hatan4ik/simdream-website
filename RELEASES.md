@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.123.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.123.0) — 2026-12-28
+
+#### Features
+
+- **experiences:** add bespoke World Tour banners, SVG great-circle map, 10 Adventure banners, and teaser visuals (#962) (e05fbbf)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.123.0).
+
 ### [v1.122.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.122.0) — 2026-12-28
 
 #### Features
