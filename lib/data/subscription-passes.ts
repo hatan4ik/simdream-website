@@ -683,7 +683,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'V1-Triebwerksausfall, QRH-Management und strukturierte Entscheidungsfindung',
           'Standard-Callouts, Pilot-Monitoring-Koordination und Kapitäns-Briefings',
           'Realistisches Echtzeit-Auswahlprofil inklusive Abschätzungen unter Zeitdruck',
-          'Abschließender Bewertungsbogen und Briefing für den Interviewtag mit aktivem Linienkapitän',
+          'Abschließender Bewertungsbogen und Briefing für den Interviewtag mit lizenziertem Piloten-Instruktor',
         ],
       },
     },

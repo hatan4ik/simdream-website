@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import { translations } from '@/lib/i18n/translations';
 import { maxBookableDate } from '@/lib/scheduler/booking-horizon';
@@ -16,7 +16,8 @@ const CAPTAIN_60_PRICE = 690;
 const PROMO_90_PRICE = 890;
 const PRO_60_PRICE_ILS = SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-pro-60')!.priceIls;
 const WIX_REQUIRED_MESSAGE = translations.en.booking.wixBookingAuthorityRequired;
-const XWIND = { name: 'X-Wind / Live METAR / IFR Instrument Conditions', minutes: 30, price: 250 } as const;
+const XWIND_ADDON = FLIGHT_ADDONS.find((addon) => addon.id === 'addon-xwind-ifr')!;
+const XWIND = { name: XWIND_ADDON.name, minutes: XWIND_ADDON.durationMinutes, price: XWIND_ADDON.priceIls } as const;
 const ADDON_SECTIONS = [
   'Recommended flight bundles',
   'Customize flight plan — World Trio routes & cockpit modules',

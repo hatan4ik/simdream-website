@@ -79,6 +79,12 @@ export const PAGE_FAQ_FACTS = {
     PRO_TRACK_5X60.sessions * PRO_TRACK_5X60.sessionMinutes,
     PRO_TRACK_5X60.priceIls
   ).savingsPercent,
+  proTrackHourlyRate: formatWholeIls(
+    Math.min(
+      Math.round((PRO_TRACK_3X90.priceIls / (PRO_TRACK_3X90.sessions * PRO_TRACK_3X90.sessionMinutes)) * 60),
+      Math.round((PRO_TRACK_5X60.priceIls / (PRO_TRACK_5X60.sessions * PRO_TRACK_5X60.sessionMinutes)) * 60)
+    )
+  ),
   workshopHalfHours: WORKSHOP_TIERS.halfDay.durationHours,
   workshopHalfGuests: WORKSHOP_TIERS.halfDay.maxParticipants,
   workshopHalfPrice: formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls),

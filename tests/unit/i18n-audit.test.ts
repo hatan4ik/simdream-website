@@ -744,11 +744,11 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     expect(COPY_NAMESPACES).toContain('page-faqs');
 
     const EXPECTED_COUNTS = {
-      experiences: 5,
+      experiences: 6,
       vouchers: 4,
       fearOfFlying: 4,
       groundSchool: 5,
-      pro: 4,
+      pro: 5,
       workshops: 4,
     } as const;
     const PAGE_FAQ_KEYS = Object.keys(EXPECTED_COUNTS) as Array<keyof typeof EXPECTED_COUNTS>;
@@ -829,7 +829,7 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       }
 
       const proText = JSON.stringify(dict.pro);
-      for (const token of ['₪950', '₪1,285', '₪1,710', '₪3,635', '₪4,040']) {
+      for (const token of ['₪690', '₪808', '₪950', '₪1,285', '₪1,710', '₪3,635', '₪4,040']) {
         expect(proText, `pageFaqs.${lang}.pro ${token}`).toContain(token);
       }
 
@@ -903,6 +903,41 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
           for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) expect(pattern.test(text), `${k} leaked ${name}`).toBe(false);
           if (lang === 'ar') expect(EASTERN_ARABIC_DIGITS.test(text), `${k} Eastern Arabic digits`).toBe(false);
         }
+      }
+    }
+  });
+
+  it('keeps consumer single-session packages free of PRO/IFR/V1 promises and validates 7-locale Experience vs. PRO comparison', () => {
+    const FORBIDDEN_CONSUMER_PRO_TERMS = /\b(?:V1|Raw Data|IFR|ILS|QRH|Pro pilot|Profi-Pilot|Piloto pro)\b|טייס מקצועי|طيار محترف/i;
+    for (const pkgId of ['pkg-ultimate-90', 'pkg-grand-120'] as const) {
+      const registryPkg = SIMULATOR_PACKAGES.find((p) => p.id === pkgId)!;
+      const registryText = [registryPkg.shortDesc, registryPkg.description, ...registryPkg.features].join(' ');
+      expect(registryText, `registry.${pkgId}`).not.toMatch(FORBIDDEN_CONSUMER_PRO_TERMS);
+    }
+    for (const lang of CODES) {
+      for (const pkgId of ['pkg-ultimate-90', 'pkg-grand-120'] as const) {
+        const entry = translations[lang].packages[pkgId];
+        const blob = [entry.shortDesc, entry.description, ...entry.features].join(' ');
+        expect(blob, `translations.${lang}.${pkgId}`).not.toMatch(FORBIDDEN_CONSUMER_PRO_TERMS);
+      }
+      const xwindAddon = MISSION_ADDONS_TRANSLATIONS[lang]['addon-xwind-ifr'];
+      expect(`${xwindAddon.name} ${xwindAddon.description}`, `addon-xwind-ifr.${lang}`).not.toMatch(FORBIDDEN_CONSUMER_PRO_TERMS);
+      expect(xwindAddon.description, `addon-xwind-ifr.${lang} keeps 30`).toContain('30');
+
+      const extremeCombo = STOREFRONT_EXPRESS_COPY[lang].quickCombos.find((c) => c.id === 'combo-extreme-ops')!;
+      expect(`${extremeCombo.badge} ${extremeCombo.title} ${extremeCombo.subtitle}`, `combo-extreme-ops.${lang}`).not.toMatch(
+        FORBIDDEN_CONSUMER_PRO_TERMS
+      );
+
+      const cmp = PRO_COPY[lang].comparison;
+      expect(cmp.rows, `pro.comparison.${lang}`).toHaveLength(5);
+      expect(translations[lang].experiences.recreationalScopeNote.trim(), `scopeNote.${lang}`).not.toBe('');
+      expect(translations[lang].experiences.recreationalScopeLink.trim(), `scopeLink.${lang}`).not.toBe('');
+      for (const [k, text] of stringLeaves(cmp, `proComparison.${lang}`)) {
+        expect(text.trim(), k).not.toBe('');
+        for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) expect(pattern.test(text), `${k} leaked ${name}`).toBe(false);
+        if (lang === 'ar') expect(EASTERN_ARABIC_DIGITS.test(text), `${k} Eastern Arabic digits`).toBe(false);
+        if (lang === 'he') expect(findUnhyphenatedHebrewPrefixes(text), `${k} unhyphenated Hebrew prefix`).toEqual([]);
       }
     }
   });

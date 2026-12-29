@@ -44,9 +44,9 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     world60:
       'Takeoff & Landing plus one of 8 curated 60-minute World Trio routes included at ₪0 extra. Upgrade to 90m / ₪890 for all 39 routes incl. St. Maarten, Kai Tak, and Innsbruck.',
     world90:
-      'Takeoff & Landing, up to two World Trio routes (4–6 international landings), plus Cold & Dark startup or a V1 engine-out scenario. Two pilots can take turns.',
+      'Takeoff & Landing, up to two World Trio routes (4–6 international landings), plus Cold & Dark startup or guided storm and crosswind landing challenges. Two pilots can take turns.',
     world120:
-      'Full 2-hour cockpit session: Takeoff & Landing with up to two World Trio routes, or Cold & Dark startup and IFR storm approaches. Ideal for one pilot or two sharing the Captain’s seat.',
+      'Full 2-hour cockpit session: Takeoff & Landing with up to two World Trio routes, or Cold & Dark startup and guided live-weather storm approaches. Ideal for one pilot or two sharing the Captain’s seat.',
     worldPro:
       'Raw Data manual flight (FD OFF), 45° steep turns, V1 Cut engine failure, single-engine ILS, and QRH checklist drills.',
     worldFearOfFlying:
@@ -79,9 +79,9 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     world60:
       'תרגול המראה ונחיתה ועוד מסלול World Trio אחד מתוך 8 המסלולים הכלולים ל-60 דק׳ (₪0 תוספת). שדרוג ל-90 דק׳ פותח את כל 39 המסלולים, כולל סנט מארטן, קאי טאק ואינסברוק.',
     world90:
-      'המראה ונחיתה, עד שני מסלולי World Trio (4–6 נחיתות בינלאומיות) והתנעה קרה (Cold & Dark) או תרחיש כשל מנוע ב-V1. שני טייסים יכולים להתחלף במושב הקברניט.',
+      'המראה ונחיתה, עד שני מסלולי World Trio (4–6 נחיתות בינלאומיות) והתנעה קרה (Cold & Dark) או אתגרי מזג אוויר סוער ורוחות צד מודרכים. שני מטיסים יכולים להתחלף במושב הקברניט.',
     world120:
-      'שעתיים בתא הטייס (כולל תדריך ותחקיר): המראה ונחיתה עם עד שני מסלולי World Trio, או התנעה קרה (Cold & Dark) וגישות מכשירים ב-IFR בסערה. מתאים לטייס אחד או לשניים מתחלפים.',
+      'שעתיים בתא הטייס (כולל תדריך ותחקיר): המראה ונחיתה עם עד שני מסלולי World Trio, או התנעה קרה (Cold & Dark) וגישות נחיתה מודרכות במזג אוויר סוער. מתאים למטיס אחד או לשניים מתחלפים.',
     worldPro:
       'טיסה ידנית ללא Flight Director (Raw Data), פניות 45°, כשל מנוע ב-V1 Cut, גישת ILS במנוע בודד ונוהלי QRH.',
     worldFearOfFlying:
@@ -115,9 +115,9 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     world60:
       'Взлёт и посадка плюс один из 8 маршрутов «Три аэропорта» на 60 мин без доплаты (₪0). Переход на 90 мин / ₪890 открывает все 39 маршрутов, включая Сен-Мартен, Кай-Так и Инсбрук.',
     world90:
-      'Взлёт и посадка, до двух маршрутов «Три аэропорта» (4–6 международных посадок), запуск из Cold & Dark или отказ двигателя на V1. Два пилота могут меняться за штурвалом.',
+      'Взлёт и посадка, до двух маршрутов «Три аэропорта» (4–6 международных посадок), запуск из Cold & Dark или штормовые посадки с боковым ветром под руководством инструктора. Два гостя могут меняться за штурвалом.',
     world120:
-      'Полные 2 часа в кабине: взлёт и посадка с двумя маршрутами «Три аэропорта» — либо запуск из Cold & Dark и приборные заходы (IFR) в штормовую погоду. Удобно для одного пилота или двоих по очереди.',
+      'Полные 2 часа в кабине: взлёт и посадка с двумя маршрутами «Три аэропорта» — либо запуск из Cold & Dark и заходы в штормовую погоду под руководством инструктора. Удобно для одного гостя или двоих по очереди.',
     worldPro:
       'Ручное пилотирование без директоров (Raw Data, FD OFF), глубокие виражи с креном 45°, отказ двигателя на V1 (V1 Cut), заход по ILS на одном двигателе и работа по QRH.',
     worldFearOfFlying:
@@ -151,9 +151,9 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     world60:
       'Décollage et atterrissage plus un parcours World Trio au choix : trois aéroports emblématiques, îles méditerranéennes ou Alpes d’Innsbruck.',
     world90:
-      'Décollage et atterrissage, jusqu’à deux parcours World Trio (4 à 6 atterrissages internationaux) et démarrage Cold & Dark ou panne moteur à V1. Deux pilotes peuvent alterner.',
+      'Décollage et atterrissage, jusqu’à deux parcours World Trio (4 à 6 atterrissages internationaux) et démarrage Cold & Dark ou défis guidés par vent de travers et tempête. Deux participants peuvent alterner.',
     world120:
-      'Deux heures complètes dans le cockpit : décollage et atterrissage avec jusqu’à deux parcours World Trio, ou démarrage Cold & Dark et approches IFR par mauvais temps. Idéal pour un ou deux pilotes.',
+      'Deux heures complètes dans le cockpit : décollage et atterrissage avec jusqu’à deux parcours World Trio, ou démarrage Cold & Dark et approches guidées en météo orageuse. Idéal pour un ou deux participants.',
     worldPro:
       'Vol manuel Raw Data (FD OFF), virages à 45°, panne moteur V1 Cut, ILS monomoteur et procédures checklist QRH.',
     worldFearOfFlying:
@@ -187,9 +187,9 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     world60:
       'تمرين الإقلاع والهبوط إضافة إلى مسار World Trio واحد من اختياركم: ثلاثة مطارات شهيرة أو جزر المتوسط أو جبال الألب في إنسبروك.',
     world90:
-      'الإقلاع والهبوط مع ما يصل إلى مسارين من World Trio (4–6 هبوطات دولية) وتشغيل Cold & Dark أو سيناريو عطل محرك عند V1. يمكن لطيارين تبادل مقعد القبطان.',
+      'الإقلاع والهبوط مع ما يصل إلى مسارين من World Trio (4–6 هبوطات دولية) وتشغيل Cold & Dark أو تحديات هبوط موجهة في العواصف والرياح الجانبية. يمكن لمشاركين تبادل مقعد القبطان.',
     world120:
-      'ساعتان كاملتان في القمرة: الإقلاع والهبوط مع ما يصل إلى مسارين من World Trio، أو تشغيل Cold & Dark ومقاربات IFR في الطقس العاصف. مناسبة لطيار واحد أو لطيارين بالتناوب.',
+      'ساعتان كاملتان في القمرة: الإقلاع والهبوط مع ما يصل إلى مسارين من World Trio، أو تشغيل Cold & Dark ومقاربات هبوط موجهة في الطقس العاصف. مناسبة لمشارك واحد أو لمشاركين بالتناوب.',
     worldPro:
       'طيران يدوي Raw Data (FD OFF)، انعطافات 45°، عطل محرك V1 Cut، اقتراب ILS بمحرك واحد، وتدريبات قائمة QRH.',
     worldFearOfFlying:
@@ -223,9 +223,9 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     world60:
       'Start & Landung plus eine World-Trio-Route Ihrer Wahl: drei bekannte Flughäfen, Mittelmeerinseln oder die Alpen in Innsbruck.',
     world90:
-      'Start & Landung, bis zu zwei World-Trio-Routen (4–6 internationale Landungen) plus Cold & Dark-Start oder V1-Triebwerksausfall. Zwei Piloten können sich am Steuer abwechseln.',
+      'Start & Landung, bis zu zwei World-Trio-Routen (4–6 internationale Landungen) plus Cold & Dark-Start oder begleitete Sturm- und Seitenwind-Landungen. Zwei Teilnehmer können sich am Steuer abwechseln.',
     world120:
-      'Volle 2 Stunden im Cockpit: Start & Landung mit bis zu zwei World-Trio-Routen oder Cold & Dark-Start und IFR-Anflügen bei starkem Wetter. Ideal für einen oder zwei Piloten im Wechsel.',
+      'Volle 2 Stunden im Cockpit: Start & Landung mit bis zu zwei World-Trio-Routen oder Cold & Dark-Start und begleiteten Sturmanflügen bei Live-Wetter. Ideal für einen oder zwei Teilnehmer im Wechsel.',
     worldPro:
       'Manueller Flug nach Raw Data (FD OFF), 45°-Steilkurven, V1-Cut-Triebwerksausfall, Einmotoren-ILS und QRH-Checklistenarbeit.',
     worldFearOfFlying:
@@ -259,9 +259,9 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     world60:
       'Despegue y aterrizaje más una ruta World Trio a elegir: tres aeropuertos emblemáticos, islas del Mediterráneo o los Alpes de Innsbruck.',
     world90:
-      'Despegue y aterrizaje, hasta dos rutas World Trio (4–6 aterrizajes internacionales) y arranque Cold & Dark o fallo de motor en V1. Dos pilotos pueden turnarse al mando.',
+      'Despegue y aterrizaje, hasta dos rutas World Trio (4–6 aterrizajes internacionales) y arranque Cold & Dark o retos guiados de tormenta y viento cruzado. Dos participantes pueden turnarse al mando.',
     world120:
-      '2 horas completas en cabina: despegue y aterrizaje con hasta dos rutas World Trio, o arranque Cold & Dark y aproximaciones IFR con tormenta. Ideal para uno o dos pilotos turnándose.',
+      '2 horas completas en cabina: despegue y aterrizaje con hasta dos rutas World Trio, o arranque Cold & Dark y aproximaciones guiadas en clima tormentoso. Ideal para uno o dos participantes turnándose.',
     worldPro:
       'Vuelo manual Raw Data (FD OFF), virajes de 45°, fallo de motor V1 Cut, ILS monomotor y listas de comprobación QRH.',
     worldFearOfFlying:

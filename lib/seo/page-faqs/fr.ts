@@ -31,6 +31,11 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
         answer:
           `Nous sommes situés au ${F.streetEn}, dans le quartier central de Montefiore à Tel-Aviv : à ${F.yehuditWalkMin} min à pied du tramway Yehudit (ligne rouge) et à ${F.hashalomWalkMin} min de la gare HaShalom et d’Azrieli. Stationnement payant et parkings proches disponibles. Merci d’arriver ${F.arriveEarlyMin} min avant votre créneau.`,
       },
+      {
+        question: 'Les vols loisir conviennent-ils pour l’entraînement IFR ou les sélections compagnie ?',
+        answer:
+          `Les vols découverte sont des séances loisir guidées où l’instructeur allège la charge cockpit pour le plaisir du vol. Les cartes IFR publiées, le Raw Data, les pannes V1, les réinitialisations IOS, le travail MCC et les instructeurs externes relèvent des séances PRO (dès ${F.pro60Price}, ou ${F.proTrackHourlyRate}/h en parcours PRO).`,
+      },
     ],
   },
   vouchers: {
@@ -143,6 +148,11 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
         question: 'Deux pilotes peuvent-ils s’entraîner ensemble en coopération d’équipage (MCC) ?',
         answer:
           `Oui. Deux pilotes partagent le cockpit et alternent les rôles PF et PM avec doubles commandes couplées, automanette motorisée et gels depuis la station instructeur pour le débriefing. Sinon, notre commandant assure le rôle de PM pendant que vous travaillez vos annonces SOP et check-lists.`,
+      },
+      {
+        question: 'Quelle différence entre un Vol Loisir et une séance PRO — puis-je pratiquer l’IFR en vol loisir ?',
+        answer:
+          `Le Boeing 737 MAX est identique, mais l’exploitation diffère totalement. Un vol loisir (ex. 60 min à ${F.captain60Price}) reste guidé et scénique, sans réinitialisations IOS, cartes IFR ni grille d’évaluation. En séance PRO (dès ${F.pro60Price}, ou ${F.proTrackHourlyRate}/h en parcours PRO), un instructeur senior gère le rôle PM, le Raw Data, les pannes V1, les repositionnements rapides et l’accès MCC ou instructeur externe.`,
       },
     ],
   },

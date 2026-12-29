@@ -31,6 +31,11 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
         answer:
           `Estamos en ${F.streetEn}, barrio de Montefiore en el centro de Tel Aviv: a ${F.yehuditWalkMin} min a pie del tren ligero Yehudit (Línea Roja) y a ${F.hashalomWalkMin} min de la estación de tren HaShalom y Azrieli. Hay aparcamiento de pago y garajes cercanos. Llega ${F.arriveEarlyMin} min antes de tu turno.`,
       },
+      {
+        question: '¿Sirven los Vuelos de Experiencia para entrenar IFR o preparar entrevistas de aerolínea?',
+        answer:
+          `Los Vuelos de Experiencia son sesiones recreativas guiadas donde el instructor absorbe la carga de cabina para que disfrutes volando. Las cartas IFR publicadas, el vuelo Raw Data, los fallos en V1, los reinicios desde la estación IOS, el trabajo MCC y los instructores externos pertenecen a nuestras sesiones PRO (desde ${F.pro60Price}, o ${F.proTrackHourlyRate}/h en programas PRO).`,
+      },
     ],
   },
   vouchers: {
@@ -143,6 +148,11 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
         question: '¿Pueden dos pilotos practicar cooperación multitripulación (MCC) juntos?',
         answer:
           `Sí. Dos pilotos pueden compartir la cabina y rotar funciones PF y PM con mandos dobles enlazados, palancas de gases motorizadas y congelaciones desde el puesto de instructor para el debriefing. También nuestro comandante puede actuar como PM mientras trabajas llamadas SOP y listas de comprobación.`,
+      },
+      {
+        question: '¿Qué diferencia un Vuelo Regular de una sesión PRO — puedo entrenar IFR en un vuelo regular?',
+        answer:
+          `Ambos usan el mismo Boeing 737 MAX, pero la operación en cabina es distinta. Un vuelo regular (como 60 min por ${F.captain60Price}) es una experiencia guiada sin reinicios IOS, cartas IFR ni hoja de evaluación. En PRO (desde ${F.pro60Price}, o ${F.proTrackHourlyRate}/h en programas PRO) trabajas con un instructor sénior en rol PM y evaluador: Raw Data, fallos en V1, repeticiones rápidas de aproximación y opción MCC o instructor externo.`,
       },
     ],
   },

@@ -157,6 +157,9 @@ export const germanTranslations = {
     giftTeaserDesc:
       'Flug-Geschenkzertifikate und digitale Geschenkkarten für Tel Aviv — keine Vorkenntnisse nötig, freie Terminwahl für die beschenkte Person und sofortiger Versand per E-Mail.',
     customizeVoucher: 'Einen Flug verschenken',
+    recreationalScopeNote:
+      'Erlebnisflüge sind begleitete Freizeit-Sessions. IFR-Kartenverfahren, Raw Data, V1-Ausfälle, IOS-Resets, MCC-Crews und externe Fluglehrer gehören in den PRO-Bereich.',
+    recreationalScopeLink: 'Erlebnisflug vs. PRO vergleichen',
   },
   packages: {
     'pkg-discovery-30': {
@@ -196,16 +199,16 @@ export const germanTranslations = {
       title: 'Captains’ Challenge & Multi-Trio Odyssee (90 Min.)',
       badge: 'Ideal für 1–2 Piloten • 2 Trios',
       shortDesc:
-        'Ideal für zwei Teilnehmer, die sich am Kapitänssitz abwechseln — oder einen Piloten mit Tiefgang inklusive 2 Welt-Trios und Cold & Dark oder V1-Szenarien.',
+        'Ideal für zwei Teilnehmer, die sich am Kapitänssitz abwechseln — oder einen Flieger mit Tiefgang inklusive 2 Welt-Trios und Cold & Dark oder begleiteten Sturm-Landungen.',
       description:
-        'Die erweiterte 90-Minuten-Linienflugmission – ideal für 1 begeisterten Flieger ODER 2 Teilnehmer, die sich auf dem Kapitänssitz abwechseln. Enthält ein komplettes Start- und Landetraining, 2 Weltflughafen-Trios (4–6 anspruchsvolle Landungen weltweit) sowie wahlweise Cold-&-Dark-Cockpitstart oder Airline-Notfallszenarien (V1-Triebwerksausfall, Scherwind, Nacht-ILS).',
+        'Die erweiterte 90-Minuten-Linienflugmission – ideal für 1 begeisterten Flieger ODER 2 Teilnehmer, die sich auf dem Kapitänssitz abwechseln. Enthält ein komplettes Start- und Landetraining, 2 Weltflughafen-Trios (4–6 anspruchsvolle Landungen weltweit) sowie wahlweise Cold-&-Dark-Cockpitstart oder begleitete Schlechtwetter-Challenges (böiger Seitenwind, Scherwind und Landungen durch Sturmwolken).',
       features: [
         'Start- & Landetraining mit 2 Welt-Trios (4–6 Landungen)',
         '90 Minuten Cockpit-Zeit – allein fliegen ODER Kapitänszeit zu zweit teilen',
-        'Inklusive Cold & Dark Cockpit-Start ODER V1-Triebwerksausfall-Szenarien',
-        'Schlechtwetter, Scherwind & anspruchsvolle Instrumentenanflüge meistern',
+        'Inklusive Cold & Dark Cockpit-Start ODER begleiteter Sturm- & Seitenwind-Challenges',
+        'Böiger Seitenwind, Scherwind & begleitete Anflüge bei geringer Sicht',
         'Bis zu 2 Gäste auf den Jumpseats KOSTENLOS inklusive',
-        'Persönliches Kapitäns-Debriefing nach dem Flug',
+        'Persönliches Piloten-Debriefing nach dem Flug',
       ],
     },
     'pkg-grand-120': {
@@ -214,14 +217,14 @@ export const germanTranslations = {
       shortDesc:
         'Volle 2-Stunden-Mission in der Boeing 737 mit bis zu 2 Weltflughafen-Trios oder Cockpit-Modulen, Live-Wetter & bis zu 2 kostenlosen Gästen.',
       description:
-        'Unsere 2-stündige Flaggschiff-Mission für Privatkunden – ideal für 1 begeisterten Piloten ODER 2 Teilnehmer, die sich am Kapitänssitz abwechseln. Genießen Sie 120 Minuten aktive Flugzeit mit Start & Landung, bis zu 2 Weltflughafen-Trios oder Cold-&-Dark-Start und IFR-Sturmanflügen unter Begleitung eines lizenzierten Piloten und bis zu 2 kostenlosen Gästen.',
+        'Unsere 2-stündige Flaggschiff-Mission für Privatkunden – ideal für 1 begeisterten Flieger ODER 2 Teilnehmer, die sich am Kapitänssitz abwechseln. Genießen Sie 120 Minuten aktive Flugzeit mit Start & Landung, bis zu 2 Weltflughafen-Trios oder Cold-&-Dark-Start und begleiteten Sturmanflügen neben einem lizenzierten Piloten und bis zu 2 kostenlosen Gästen.',
       features: [
         '120 Minuten (volle 2 Stunden) aktive Cockpit-Zeit als Pilot-in-Command',
         'Enthält Start & Landung sowie bis zu 2 Welt-Trios oder Cockpit-Module',
-        'Cold-&-Dark-Start, Live-METAR-Seitenwind, IFR-Anflüge & Notfälle',
+        'Cold-&-Dark-Start, Live-METAR-Seitenwind & begleitete Sturmanflüge',
         'Ideal für 1 engagierten Kapitän ODER 2 Teilnehmer am Steuer',
         'Bis zu 2 Beobachter auf den Cockpit-Jumpseats KOSTENLOS inklusive',
-        'Persönliches Kapitäns-Debriefing nach dem Flug',
+        'Persönliches Piloten-Debriefing nach dem Flug',
       ],
     },
     'pkg-pro-60': {

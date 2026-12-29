@@ -87,7 +87,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     addToFlight: 'Add to Flight',
     quickCombos: [
       { id: 'combo-eu-captain', badge: 'Most popular', title: 'Cold & Dark Startup and Classical EU Trio', subtitle: 'Full 120-min flight combining Cold & Dark startup (+30m) with Heathrow, CDG, and Schiphol (+40m)', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'Pro pilot', title: 'Crosswind/IFR Storm and Extreme World Approaches', subtitle: 'Full 120-min flight combining live gusts and low-visibility ILS (+30m) with Paro, Hong Kong Kai Tak, and Innsbruck (+25m)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Weather challenge', title: 'Crosswind Storm and Extreme World Approaches', subtitle: 'Full 120-min flight combining live gusts and guided storm landings (+30m) with Paro, Hong Kong Kai Tak, and Innsbruck (+25m)', addonIds: EXTREME_ADDONS },
       { id: 'combo-med-guest', badge: 'Shared flight', title: 'Mediterranean Islands Trio with Extra Cockpit Guest', subtitle: 'Extended flight combining Corfu, Skiathos, and Nice approaches (+40m) with one additional cockpit observer', addonIds: MED_ADDONS },
     ],
   },
@@ -131,7 +131,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     addToFlight: 'הוספה לטיסה',
     quickCombos: [
       { id: 'combo-eu-captain', badge: 'הכי פופולרי', title: 'התנעה קרה (Cold & Dark) ושלישיית אירופה הקלאסית', subtitle: 'חבילת 120 דק׳ הכוללת הפעלת ה-737 MAX מתא טייס כבוי וגישות להית׳רו, CDG וסכיפהול', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'טייס מקצועי', title: 'סופת רוח צד ו-IFR עם גישות אקסטרים בעולם', subtitle: 'חבילת 120 דק׳ הכוללת משבי רוח וגישת ILS בראות נמוכה עם פארו, קאי טאק הונג קונג ואינסברוק', addonIds: EXTREME_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'אתגר מזג אוויר', title: 'סופת רוחות צד עם גישות אקסטרים בעולם', subtitle: 'חבילת 120 דק׳ הכוללת משבי רוח ונחיתה מודרכת בסערה (+30 דק׳) עם פארו, קאי טאק הונג קונג ואינסברוק (+25 דק׳)', addonIds: EXTREME_ADDONS },
       { id: 'combo-med-guest', badge: 'טיסה משותפת', title: 'שלישיית איי הים התיכון ואורח נוסף בתא הטייס', subtitle: 'שדרוג משך הטיסה עם גישות לקורפו, סקיאתוס וניס ומושב משקיף נוסף בתא הטייס', addonIds: MED_ADDONS },
     ],
   },
@@ -185,7 +185,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     addToFlight: 'Добавить в полёт',
     quickCombos: [
       { id: 'combo-eu-captain', badge: 'Выбор гостей', title: 'Запуск Cold & Dark и классическая Европа', subtitle: 'Полные 120 мин: запуск Boeing 737 MAX из обесточенной кабины (+30 мин) и заходы в Хитроу, Шарль-де-Голль и Схипхол (+40 мин)', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'Для опытных', title: 'Шторм, боковой ветер IFR и экстремальные заходы', subtitle: 'Полные 120 мин: порывистый ветер и заход по ILS в минимуме видимости (+30 мин), а также Паро, гонконгский Кай-Так и Инсбрук (+25 мин)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Погодный вызов', title: 'Шторм с боковым ветром и экстремальные заходы', subtitle: 'Полные 120 мин: порывистый ветер и посадка в шторм с инструктором (+30 мин), а также Паро, гонконгский Кай-Так и Инсбрук (+25 мин)', addonIds: EXTREME_ADDONS },
       { id: 'combo-med-guest', badge: 'Для компании', title: 'Острова Средиземноморья и дополнительный гость', subtitle: 'Продлённый полёт: заходы на Корфу, Скиатос и в Ниццу (+40 мин) — плюс ещё один наблюдатель в кабине', addonIds: MED_ADDONS },
     ],
   },
@@ -229,7 +229,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     addToFlight: 'Ajouter au vol',
     quickCombos: [
       { id: 'combo-eu-captain', badge: 'Le plus choisi', title: 'Démarrage Cold & Dark et trio Europe classique', subtitle: 'Formule complète 120 min incluant la mise sous tension du 737 MAX cockpit éteint et les approches Heathrow, CDG et Schiphol', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'Pilote confirmé', title: 'Tempête vent de travers / IFR et approches extrêmes', subtitle: 'Formule complète 120 min incluant rafales en direct et ILS faible visibilité, plus Paro, Hong Kong Kai Tak et Innsbruck', addonIds: EXTREME_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Défi météo', title: 'Tempête avec vent de travers et approches extrêmes', subtitle: 'Formule complète 120 min incluant rafales en direct et atterrissage guidé en tempête (+30 min), plus Paro, Hong Kong Kai Tak et Innsbruck (+25 min)', addonIds: EXTREME_ADDONS },
       { id: 'combo-med-guest', badge: 'Vol partagé', title: 'Trio îles de Méditerranée et invité supplémentaire', subtitle: 'Formule étendue incluant les approches Corfou, Skiathos et Nice avec un observateur supplémentaire en cockpit', addonIds: MED_ADDONS },
     ],
   },
@@ -273,7 +273,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     addToFlight: 'أضف إلى الرحلة',
     quickCombos: [
       { id: 'combo-eu-captain', badge: 'الأكثر طلباً', title: 'تشغيل Cold & Dark مع ثلاثية أوروبا الكلاسيكية', subtitle: 'باقة 120 دقيقة تشمل تشغيل 737 MAX من قمرة مطفأة بالكامل والهبوط في هيثرو وCDG وسخيبول', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'طيار محترف', title: 'عاصفة رياح جانبية / IFR مع اقترابات عالمية صعبة', subtitle: 'باقة 120 دقيقة تشمل هبات الرياح واقتراب ILS برؤية منخفضة مع بارو وهونغ كونغ كاي تاك وإنسبروك', addonIds: EXTREME_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'تحدي الطقس', title: 'عاصفة رياح جانبية مع اقترابات عالمية صعبة', subtitle: 'باقة 120 دقيقة تشمل هبات الرياح وهبوطاً موجهاً في العاصفة (+30 دقيقة) مع بارو وهونغ كونغ كاي تاك وإنسبروك (+25 دقيقة)', addonIds: EXTREME_ADDONS },
       { id: 'combo-med-guest', badge: 'رحلة مشتركة', title: 'ثلاثية جزر المتوسط مع مرافق إضافي في القمرة', subtitle: 'ترقية مدة الرحلة مع اقترابات كورفو وسكياثوس ونيس ومراقب إضافي داخل قمرة القيادة', addonIds: MED_ADDONS },
     ],
   },
@@ -317,7 +317,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     addToFlight: 'Añadir al vuelo',
     quickCombos: [
       { id: 'combo-eu-captain', badge: 'Más popular', title: 'Arranque Cold & Dark y trío europeo clásico', subtitle: 'Sesión completa de 120 min con arranque del 737 MAX desde cabina apagada y aproximaciones a Heathrow, CDG y Schiphol', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'Piloto pro', title: 'Tormenta con viento cruzado / IFR y aproximaciones extremas', subtitle: 'Sesión completa de 120 min con ráfagas en vivo e ILS de baja visibilidad junto a Paro, Hong Kong Kai Tak e Innsbruck', addonIds: EXTREME_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Reto meteorológico', title: 'Tormenta con viento cruzado y aproximaciones extremas', subtitle: 'Sesión completa de 120 min con ráfagas en vivo y aterrizaje guiado en tormenta (+30 min) junto a Paro, Hong Kong Kai Tak e Innsbruck (+25 min)', addonIds: EXTREME_ADDONS },
       { id: 'combo-med-guest', badge: 'Vuelo compartido', title: 'Trío islas del Mediterráneo y acompañante extra en cabina', subtitle: 'Paquete ampliado con aproximaciones a Corfú, Skíathos y Niza junto a un observador adicional en cabina', addonIds: MED_ADDONS },
     ],
   },
@@ -361,7 +361,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     addToFlight: 'Zum Flug hinzufügen',
     quickCombos: [
       { id: 'combo-eu-captain', badge: 'Am beliebtesten', title: 'Cold & Dark-Start und Klassisches EU-Trio', subtitle: 'Komplette 120-Min.-Session mit 737 MAX-Start aus dem dunklen Cockpit sowie Anflügen auf Heathrow, CDG und Schiphol', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'Profi-Pilot', title: 'Seitenwind/IFR-Sturm und weltweite Extrem-Anflüge', subtitle: 'Komplette 120-Min.-Session mit Böen und ILS-Anflug bei geringer Sicht sowie Paro, Hongkong Kai Tak und Innsbruck', addonIds: EXTREME_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Wetter-Challenge', title: 'Seitenwind-Sturm und weltweite Extrem-Anflüge', subtitle: 'Komplette 120-Min.-Session mit Böen und begleitetem Sturmanflug (+30 Min.) sowie Paro, Hongkong Kai Tak und Innsbruck (+25 Min.)', addonIds: EXTREME_ADDONS },
       { id: 'combo-med-guest', badge: 'Gemeinsamer Flug', title: 'Mittelmeer-Inseln-Trio und zusätzlicher Cockpit-Gast', subtitle: 'Erweitertes Flugpaket mit Anflügen auf Korfu, Skiathos und Nizza samt einer weiteren Begleitperson im Cockpit', addonIds: MED_ADDONS },
     ],
   },

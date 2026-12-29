@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Check, ChevronRight, Layers, Users } from 'lucide-react';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import { RecreationalScopeNotice } from '@/components/ui/RecreationalScopeNotice';
 import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import type { SchedulerViewModel } from '@/components/scheduler/hooks';
 import { MissionLockedBanner, PackageFlagPill, type MissionLockedSummary } from '@/components/scheduler/MissionLockedBanner';
@@ -29,6 +30,8 @@ interface StorefrontPackagesSectionProps {
   language: Language;
   isRTL: boolean;
   missionLockedSummary?: MissionLockedSummary | null;
+  /** Optional pre-booking scope reminder shown under recreational single-session packages. */
+  scopeNotice?: { text: string; linkLabel: string; href: string } | null;
 }
 
 export function StorefrontPackagesSection({
@@ -44,6 +47,7 @@ export function StorefrontPackagesSection({
   language,
   isRTL,
   missionLockedSummary = null,
+  scopeNotice = null,
 }: StorefrontPackagesSectionProps) {
   const [showAllLengths, setShowAllLengths] = useState(false);
   const { step1: stepCopy, getPackageIdentity, getPackageFormulaBadge } = useBookingSchedulerCopyForLanguage(language);
@@ -210,6 +214,15 @@ export function StorefrontPackagesSection({
           );
         })}
       </div>
+
+      {scopeNotice && (
+        <RecreationalScopeNotice
+          text={scopeNotice.text}
+          linkLabel={scopeNotice.linkLabel}
+          href={scopeNotice.href}
+          isRTL={isRTL}
+        />
+      )}
     </section>
   );
 }
