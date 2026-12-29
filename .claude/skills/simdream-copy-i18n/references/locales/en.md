@@ -3,7 +3,7 @@
 Distilled from `blader/humanizer` and `gencharitaci/humanize-skills` (`en.md`) for SimDream.
 
 ## 1. Voice & Register
-- **Consumer / Gift (`/`, `/experiences`, `/gifts`, `/subscriptions`):** Direct, vivid, grounded English — concrete 737 MAX cockpit reality over vague superlatives. Short active verbs ("Take the left seat", "Fly Ben Gurion to Kai Tak with an active airline captain beside you").
+- **Consumer / Gift (`/`, `/experiences`, `/gifts`, `/subscriptions`):** Direct, vivid, grounded English — concrete 737 MAX cockpit reality over vague superlatives. Short active verbs ("Take the left seat", "Fly Ben Gurion to Kai Tak with a licensed pilot instructor beside you").
 - **Fear of Flying (`/fear-of-flying`):** Calm, plain-spoken, reassuring. Frame captain-only sessions as structured aviation coaching & graduated exposure with zero guaranteed-cure claims; scope clinical CBT & Exposure Therapy strictly to the optional Licensed CBT Therapist Co-Lead (`+₪350`) or BYOT jumpseat per Chapter 9 (`9.2–9.3`).
 - **PRO / Booking / Legal (`/pro`, `/book`, `/rules`, errors):** Crisp ICAO/Boeing operational tone — zero exclamation marks, zero hype, one clear action per sentence.
 
@@ -13,6 +13,6 @@ Distilled from `blader/humanizer` and `gencharitaci/humanize-skills` (`en.md`) f
 - **Structural tells:** Rule-of-three padding in every paragraph, breathless one-line dramatic closers, filler em-dashes in short UI labels, hollow throat-clearing ("Whether you're a first-timer or a seasoned aviator…").
 
 ## 3. SimDream English Precision
-- Use `Captain's seat` (left seat), `airline captain` / `First Officer` (right seat), `cockpit jumpseat` (2 free observer seats on 30m–120m).
+- Use `Captain's seat` (left seat), `licensed pilot instructor` / `First Officer` (right seat — never claim `"active airline captain"`), `cockpit jumpseat` (2 free observer seats on 30m–120m).
 - Follow SimDream's canonical gift taxonomy: Hub **Gifts & Gift Cards** (`/gifts`), CTA **Gift a Flight**, Product 1 **Flight Gift Certificate**, Product 2 **Digital Gift Card** (stored NIS balance), and Checkout **Gift Code or Promo Code** (keeping **Promo Code / Crew Club Loyalty Voucher** discount codes distinct from **Digital Gift Card** cash tender and `/rules` legal definitions).
 - Always render ILS cleanly as `₪690` (or `ILS` in technical notes), never `$` unless quoting the explicit USD catalog column.

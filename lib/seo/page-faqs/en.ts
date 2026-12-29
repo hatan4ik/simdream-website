@@ -9,7 +9,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'Can a complete beginner be a "pilot for a day" with zero flight experience?',
         answer:
-          `Yes. Every consumer session is built for first-time flyers, with zero aviation background required. You sit in the Captain's seat of our 1:1 Boeing 737 MAX 3DoF motion simulator while an active airline captain sits beside you, handles checklists, and guides every takeoff, turn, and manual landing at your pace. Briefings are included inside the session time.`,
+          `Yes. Every consumer session is built for first-time flyers, with zero aviation background required. You sit in the Captain's seat of our 1:1 Boeing 737 MAX 3DoF motion simulator while a licensed pilot instructor sits beside you, handles checklists, and guides every takeoff, turn, and manual landing at your pace. Briefings are included inside the session time.`,
       },
       {
         question: 'What is the most affordable flight package, and can I book same-day?',
@@ -56,7 +56,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'Does the recipient need to pick a date now, and can they choose their airports?',
         answer:
-          `No date is required at checkout. After receiving their gift, the recipient books any open time online up to one year ahead across our schedule (${F.hoursWindowEn}). Before takeoff, they choose their preferred airports, weather, and day-or-night visuals with their airline captain, with zero prior experience needed.`,
+          `No date is required at checkout. After receiving their gift, the recipient books any open time online up to one year ahead across our schedule (${F.hoursWindowEn}). Before takeoff, they choose their preferred airports, weather, and day-or-night visuals with their licensed pilot instructor, with zero prior experience needed.`,
       },
     ],
   },
@@ -68,7 +68,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'How does a Boeing 737 MAX simulator session help ease fear of flying?',
         answer:
-          `In a private ${F.fofMin}-minute session (${F.fofPrice}), an active commercial airline captain demystifies every unfamiliar chime, flap motor, takeoff pitch change, and turbulence bump while you sit in a 1:1 cockpit. Seeing the aircraft's triple-redundant systems and live weather tools up close replaces guesswork with verifiable aviation facts.`,
+          `In a private ${F.fofMin}-minute session (${F.fofPrice}), a licensed pilot instructor demystifies every unfamiliar chime, flap motor, takeoff pitch change, and turbulence bump while you sit in a 1:1 cockpit. Seeing the aircraft's triple-redundant systems and live weather tools up close replaces guesswork with verifiable aviation facts.`,
       },
       {
         question: 'Is this aviation coaching or clinical care, and can a CBT specialist join?',
@@ -137,7 +137,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'Are PRO sessions logged as official FAA, EASA, or CAAI simulator hours?',
         answer:
-          `No. PRO sessions are dedicated proficiency coaching and airline-screening preparation led by active airline captains. SimDream is not an approved FTD/FFS certification center, so sessions cannot be logged for official FAA, EASA, or CAAI simulator credit, type ratings, or license renewals, and do not guarantee airline employment.`,
+          `No. PRO sessions are dedicated proficiency coaching and airline-screening preparation led by licensed pilot instructors. SimDream is not an approved FTD/FFS certification center, so sessions cannot be logged for official FAA, EASA, or CAAI simulator credit, type ratings, or license renewals, and do not guarantee airline employment.`,
       },
       {
         question: 'Can two pilots practice Multi-Crew Cooperation (MCC) together?',
@@ -154,7 +154,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'What happens during a Corporate CRM Leadership Workshop in the 737 cockpit?',
         answer:
-          `Active airline captains translate commercial Crew Resource Management (CRM) and Threat & Error Management (TEM) into high-stakes team exercises. Participants brief, rotate through cockpit crisis scenarios such as weather diversions and system failures, flatten steep authority gradients, and join a structured, non-punitive debrief linking cockpit habits to workplace leadership.`,
+          `Licensed pilot instructors translate commercial Crew Resource Management (CRM) and Threat & Error Management (TEM) into high-stakes team exercises. Participants brief, rotate through cockpit crisis scenarios such as weather diversions and system failures, flatten steep authority gradients, and join a structured, non-punitive debrief linking cockpit habits to workplace leadership.`,
       },
       {
         question: 'How many participants can attend and what are the pricing formats?',

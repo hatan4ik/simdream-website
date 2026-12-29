@@ -81,7 +81,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Extreme World Airports',
         tagline: 'Three approaches where only a captain’s hands can land the jet.',
         pilotNote:
-          'Fewer than a few dozen airline captains in the world are certified for Paro. The autopilot is off, the valley walls are close, and you fly by eye. It is the closest a guest will ever get to real mountain airline flying.',
+          'Fewer than a few dozen licensed pilot instructors in the world are certified for Paro. The autopilot is off, the valley walls are close, and you fly by eye. It is the closest a guest will ever get to real mountain airline flying.',
         airports: [
           { name: 'Paro, Bhutan', sight: 'Visual weave between 18,000-ft Himalayan ridges to a hidden valley runway' },
           { name: 'Hong Kong Kai Tak', sight: 'The legendary 47° checkerboard turn at 650 ft over Kowloon rooftops' },
@@ -106,7 +106,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Les aéroports les plus extrêmes du monde',
         tagline: 'Trois approches où seules les mains d’un commandant posent l’avion.',
         pilotNote:
-          'Quelques dizaines de commandants de ligne dans le monde sont qualifiés pour Paro. Pilote automatique coupé, parois de la vallée toutes proches : on vole à vue. C’est ce qui se rapproche le plus du vrai vol de ligne en montagne.',
+          'Quelques dizaines de pilotes instructeurs brevetés dans le monde sont qualifiés pour Paro. Pilote automatique coupé, parois de la vallée toutes proches : on vole à vue. C’est ce qui se rapproche le plus du vrai vol de ligne en montagne.',
         airports: [
           { name: 'Paro, Bhoutan', sight: 'Slalom visuel entre des crêtes himalayennes de 18 000 ft vers une piste cachée dans la vallée' },
           { name: 'Hong Kong Kai Tak', sight: 'Le légendaire virage à 47° du damier, à 650 ft au-dessus des toits de Kowloon' },
@@ -130,7 +130,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Aeropuertos Extremos del Mundo',
         tagline: 'Tres aproximaciones donde solo las manos de un comandante pueden aterrizar el reactor.',
         pilotNote:
-          'Menos de unas pocas decenas de comandantes de aerolínea en el mundo están certificados para Paro. El piloto automático va desconectado, las paredes del valle quedan muy cerca y vuelas a vista. Es lo más parecido que vivirás al vuelo comercial de alta montaña.',
+          'Menos de unas pocas decenas de pilotos instructores con licencia en el mundo están certificados para Paro. El piloto automático va desconectado, las paredes del valle quedan muy cerca y vuelas a vista. Es lo más parecido que vivirás al vuelo comercial de alta montaña.',
         airports: [
           { name: 'Paro, Bután', sight: 'Slalom visual entre crestas del Himalaya de 18.000 pies hasta una pista oculta en el valle' },
           { name: 'Hong Kong Kai Tak', sight: 'El legendario viraje de 47° sobre el tablero a 650 pies sobre los tejados de Kowloon' },
@@ -166,7 +166,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
     copy: {
       en: {
         title: 'Classical European Hubs',
-        tagline: 'The three megahubs every airline pilot knows by heart.',
+        tagline: 'The three megahubs every licensed pilot knows by heart.',
         pilotNote:
           'This is my daily office. Heathrow’s 27L over the Thames, the parallel runways at Charles de Gaulle, and Schiphol’s Polderbaan four meters below sea level. You will fly real ILS approaches exactly as the airlines do.',
         airports: [
@@ -191,7 +191,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
       },
       fr: {
         title: 'Les grands hubs européens',
-        tagline: 'Les trois mégahubs que tout pilote de ligne connaît par cœur.',
+        tagline: 'Les trois mégahubs que tout pilote breveté connaît par cœur.',
         pilotNote:
           'C’est mon bureau quotidien. La 27L de Heathrow au-dessus de la Tamise, les pistes parallèles de Roissy et la Polderbaan de Schiphol, quatre mètres sous le niveau de la mer. Vous volerez de vraies approches ILS, exactement comme les compagnies.',
         airports: [
@@ -215,7 +215,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
       },
       es: {
         title: 'Grandes Hubs Clásicos de Europa',
-        tagline: 'Los tres grandes aeropuertos que todo piloto de aerolínea conoce de memoria.',
+        tagline: 'Los tres grandes aeropuertos que todo piloto con licencia conoce de memoria.',
         pilotNote:
           'Esta es mi oficina diaria. La pista 27L de Heathrow sobre el Támesis, las pistas paralelas de Charles de Gaulle y la Polderbaan de Schiphol, cuatro metros bajo el nivel del mar. Volarás aproximaciones ILS reales tal como lo hacen las aerolíneas.',
         airports: [
@@ -1645,38 +1645,38 @@ export const ADVENTURES: Adventure[] = [
         title: 'Around the World in 90 Minutes',
         where: 'Six continents, six landings',
         description:
-          'A time-compressed world tour: one landing on each continent, chosen with your captain. Sunrise in Sydney, noon over Cape Town, sunset into Rio and the lights of Tokyo, with the simulator repositioning between legs so every minute is spent on approach.',
+          'A time-compressed world tour: one landing on each continent, chosen with your pilot instructor. Sunrise in Sydney, noon over Cape Town, sunset into Rio and the lights of Tokyo, with the simulator repositioning between legs so every minute is spent on approach.',
       },
       he: EXPERIENCES_COPY_HE.adventures["adventure-round-the-world"],
       ru: {
         title: 'Вокруг света за 90 минут',
         where: 'Шесть континентов, шесть посадок',
         description:
-          'Кругосветка в сжатом времени: по одной посадке на каждом континенте, выбранной вместе с командиром. Рассвет в Сиднее, полдень над Кейптауном, закат в Рио и огни Токио — инструктор мгновенно переносит самолёт к следующему заходу, чтобы каждая минута шла на пилотирование.',
+          'Кругосветка в сжатом времени: по одной посадке на каждом континенте, выбранной вместе с пилотом-инструктором. Рассвет в Сиднее, полдень над Кейптауном, закат в Рио и огни Токио — инструктор мгновенно переносит самолёт к следующему заходу, чтобы каждая минута шла на пилотирование.',
       },
       fr: {
         title: 'Le tour du monde en 90 minutes',
         where: 'Six continents, six atterrissages',
         description:
-          'Un tour du monde en temps condensé : un atterrissage sur chaque continent, choisi avec votre commandant. Lever de soleil à Sydney, midi au-dessus du Cap, coucher de soleil à Rio et les lumières de Tokyo, le simulateur se repositionnant entre les étapes pour que chaque minute soit consacrée à l’approche.',
+          'Un tour du monde en temps condensé : un atterrissage sur chaque continent, choisi avec votre pilote instructeur. Lever de soleil à Sydney, midi au-dessus du Cap, coucher de soleil à Rio et les lumières de Tokyo, le simulateur se repositionnant entre les étapes pour que chaque minute soit consacrée à l’approche.',
       },
       ar: {
         title: 'حول العالم في 90 دقيقة',
         where: 'ست قارات، ست عمليات هبوط',
         description:
-          'جولة حول العالم بزمن مكثف: هبوط واحد في كل قارة تختاره مع قبطانك. شروق في سيدني، وظهيرة فوق كيب تاون، وغروب في ريو، وأضواء طوكيو، مع إعادة تموضع المحاكي بين المراحل لتُقضى كل دقيقة في المقاربة.',
+          'جولة حول العالم بزمن مكثف: هبوط واحد في كل قارة تختاره مع طيار مرخصك. شروق في سيدني، وظهيرة فوق كيب تاون، وغروب في ريو، وأضواء طوكيو، مع إعادة تموضع المحاكي بين المراحل لتُقضى كل دقيقة في المقاربة.',
       },
       es: {
         title: 'La Vuelta al Mundo en 90 Minutos',
         where: 'Seis continentes, seis aterrizajes',
         description:
-          'Una vuelta al mundo en tiempo comprimido: un aterrizaje en cada continente elegido junto a tu comandante. Amanecer en Sídney, mediodía sobre Ciudad del Cabo, atardecer en Río y las luces de Tokio, reposicionando el simulador entre etapas para aprovechar cada minuto en aproximación.',
+          'Una vuelta al mundo en tiempo comprimido: un aterrizaje en cada continente elegido junto a tu piloto instructor. Amanecer en Sídney, mediodía sobre Ciudad del Cabo, atardecer en Río y las luces de Tokio, reposicionando el simulador entre etapas para aprovechar cada minuto en aproximación.',
       },
       de: {
         title: 'In 90 Minuten um die Welt',
         where: 'Sechs Kontinente, sechs Landungen',
         description:
-          'Eine zeitlich komprimierte Weltreise: eine Landung auf jedem Kontinent, gemeinsam mit Ihrem Kapitän gewählt. Sonnenaufgang in Sydney, Mittag über Kapstadt, Sonnenuntergang in Rio und die Lichter von Tokio – der Simulator versetzt Sie zwischen den Etappen, damit jede Minute im Anflug verbracht wird.',
+          'Eine zeitlich komprimierte Weltreise: eine Landung auf jedem Kontinent, gemeinsam mit Ihrem Fluglehrer gewählt. Sonnenaufgang in Sydney, Mittag über Kapstadt, Sonnenuntergang in Rio und die Lichter von Tokio – der Simulator versetzt Sie zwischen den Etappen, damit jede Minute im Anflug verbracht wird.',
       },
     },
   },

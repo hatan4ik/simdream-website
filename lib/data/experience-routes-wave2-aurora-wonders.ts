@@ -68,7 +68,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
         title: 'Ísafjörður y la Frontera Auroral',
         tagline: 'Un fiordo islandés entre murallas, la pista del Círculo Polar y el óvalo auroral de Alaska.',
         pilotNote:
-          'Seamos claros desde el principio: en la vida real operan turbohélices Dash-8 en los 1.400 m de Ísafjörður porque un Boeing 737 no hace un giro visual de 180° entre paredes de basalto de 700 m — y justo por eso los pilotos de aerolínea entran al simulador a intentarlo. Después volamos dos clásicos invernales reales del 737: cruzar el Círculo Polar en Rovaniemi y descender a -35°C bajo las auroras verdes de Fairbanks.',
+          'Seamos claros desde el principio: en la vida real operan turbohélices Dash-8 en los 1.400 m de Ísafjörður porque un Boeing 737 no hace un giro visual de 180° entre paredes de basalto de 700 m — y justo por eso los pilotos con licencia entran al simulador a intentarlo. Después volamos dos clásicos invernales reales del 737: cruzar el Círculo Polar en Rovaniemi y descender a -35°C bajo las auroras verdes de Fairbanks.',
         airports: [
           { name: 'Ísafjörður, Islandia', sight: 'Viraje visual en horquilla de 180° dentro del fiordo entre paredes de 700 m hacia la pista 08' },
           { name: 'Rovaniemi, Finlandia', sight: 'Base invernal de 737 sobre el Círculo Polar Ártico entre bosques nevados de Laponia' },
@@ -106,7 +106,7 @@ export const WAVE2_ROUTES_AURORA_WONDERS: WorldRoute[] = [
         title: 'New Seven Wonders — Mountain, Wall & Eternal City',
         tagline: 'Andean high-altitude stone, Roman marble on the coast, and Great Wall mountain ridges.',
         pilotNote:
-          'Every airline pilot remembers their first landing in Cusco at 10,860 feet: the air is so thin your true airspeed on final feels like a fighter jet, and the valley allows landings only one way and takeoffs the opposite. After threading the Andes near Machu Picchu, sweep past Rome’s Colosseum coast and descend over the Yan Mountains where the Great Wall snakes along the ridges into Beijing.',
+          'Every licensed pilot remembers their first landing in Cusco at 10,860 feet: the air is so thin your true airspeed on final feels like a fighter jet, and the valley allows landings only one way and takeoffs the opposite. After threading the Andes near Machu Picchu, sweep past Rome’s Colosseum coast and descend over the Yan Mountains where the Great Wall snakes along the ridges into Beijing.',
         airports: [
           { name: 'Cusco, Peru', sight: '10,860-ft Sacred Valley RNP approach — the high-altitude gateway to Machu Picchu' },
           { name: 'Rome Fiumicino, Italy', sight: 'Tyrrhenian coastal arrival over the Tiber delta with St. Peter’s dome and the Colosseum off the wing' },

@@ -20,7 +20,7 @@ export const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<PackageFormulaKey, str
   he: {
     training: '🎯 הכנה למבדקי חברות תעופה • Raw Data ותקלות V1',
     fear_of_flying: '🕊️ הדרכת קברניט וחשיפה הדרגתית • בקצב רגוע ואישי',
-    30: '🛫 המראה, הטסה מעשית ונחיתה בליווי קברניט',
+    30: '🛫 המראה, הטסה מעשית ונחיתה בליווי טייס בעל רישיון',
     45: '🌤️ מבצע יום • 2 נחיתות (עד 18:00)',
     60: '⭐ המראה/נחיתה + שלישיית שדות תעופה עולמית (3 יעדים)',
     90: '⚡ המראה/נחיתה + 2 שלישיות Trio + תקלות (1–2 טייסים)',
@@ -29,8 +29,8 @@ export const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<PackageFormulaKey, str
   },
   ru: {
     training: '🎯 Отбор в авиакомпанию • Raw Data и отказ на V1',
-    fear_of_flying: '🕊️ Преодоление аэрофобии с командиром • В вашем ритме',
-    30: '🛫 Взлёт, ручное пилотирование и посадка с командиром',
+    fear_of_flying: '🕊️ Преодоление аэрофобии с пилотом-инструктором • В вашем ритме',
+    30: '🛫 Взлёт, ручное пилотирование и посадка с пилотом-инструктором',
     45: '🌤️ Дневной полёт · Вс–Вт • 2 посадки (10:00–18:00)',
     60: '⭐ Взлёт, посадка и 1 маршрут «Три аэропорта» (3 аэропорта мира)',
     90: '⚡ Взлёт, посадка, 2 маршрута «Три аэропорта» и особые случаи (1–2 пилота)',
@@ -69,7 +69,7 @@ export const PACKAGE_FORMULA_COPY: LocalizedRecord<Record<PackageFormulaKey, str
   },
   de: {
     training: '🎯 Airline-Checkride • Raw Data & V1-Ausfall',
-    fear_of_flying: '🕊️ Ruhiges Coaching mit Kapitän • Eigenes Tempo',
+    fear_of_flying: '🕊️ Ruhiges Coaching mit Piloten-Instruktor • Eigenes Tempo',
     30: '🛫 Geführter Start, manuelles Fliegen & Landung',
     45: '🌤️ Tagesflug • 2 Landungen (bis 18:00)',
     60: '⭐ Start/Landung + 1 Welt-Trio (3 Flughäfen inklusive)',

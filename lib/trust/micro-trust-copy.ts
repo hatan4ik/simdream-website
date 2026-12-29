@@ -23,19 +23,19 @@ interface HeroMicroTrustCopy {
 export const HERO_MICRO_TRUST: Record<Language, HeroMicroTrustCopy> = {
   he: {
     googleLabel: 'ביקורות Google',
-    captain: 'קברניט פעיל 1-על-1',
+    captain: 'טייס בעל רישיון 1-על-1',
     jumpseats: `עד ${MAX_GUESTS} אורחים חינם`,
     noExperience: 'ללא צורך בניסיון',
   },
   en: {
     googleLabel: 'Google Reviews',
-    captain: 'Active Airline Captain',
+    captain: 'Licensed Pilot Instructor',
     jumpseats: `${MAX_GUESTS} Free Jumpseats`,
     noExperience: 'No Experience Needed',
   },
   ru: {
     googleLabel: 'отзывов в Google',
-    captain: 'Действующий командир',
+    captain: 'Лицензированный пилот-инструктор',
     jumpseats: `До ${MAX_GUESTS} гостей бесплатно`,
     noExperience: 'Опыт не нужен',
   },
@@ -47,7 +47,7 @@ export const HERO_MICRO_TRUST: Record<Language, HeroMicroTrustCopy> = {
   },
   ar: {
     googleLabel: 'تقييمات Google',
-    captain: 'قبطان طيران نشط',
+    captain: 'طيار مرخص نشط',
     jumpseats: `${MAX_GUESTS} ضيوف مجاناً`,
     noExperience: 'دون خبرة سابقة',
   },

@@ -13,7 +13,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   home: {
     title: 'Pilot für einen Tag — Boeing 737 MAX Simulator | SimDream',
     description:
-      `Pilot für einen Tag im 1:1 Boeing 737 MAX Simulator (3DoF) in ${F.streetEn}, Tel Aviv. 1:1 mit Kapitän, ${F.maxGuests} Gäste gratis, So–Do ${F.sunThuRange}.`,
+      `Pilot für einen Tag im 1:1 Boeing 737 MAX Simulator (3DoF) in ${F.streetEn}, Tel Aviv. 1:1 mit Piloten-Instruktor, ${F.maxGuests} Gäste gratis, So–Do ${F.sunThuRange}.`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Pilot für einen Tag Tel Aviv',
@@ -77,7 +77,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   blog: {
     title: 'Cockpit-Journal | Boeing 737 Ratgeber | SimDream Israel',
     description:
-      'Fachartikel von aktiven Verkehrspiloten: Airline-Assessment, Seitenwindlandungen, Boeing 737 MAX Systeme, Flugangst und Geschenkideen.',
+      'Fachartikel von lizenzierten Piloten: Airline-Assessment, Seitenwindlandungen, Boeing 737 MAX Systeme, Flugangst und Geschenkideen.',
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Luftfahrt Blog Israel',
@@ -87,7 +87,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   about: {
     title: 'Über SimDream — Ablauf Ihres 737 MAX Flugs | Tel Aviv',
     description:
-      `So läuft Ihr Flug im 1:1 Boeing 737 MAX Simulator (${F.streetEn}, Tel Aviv): Briefing mit Kapitän, 24.000+ Flughäfen und ${F.maxGuests} Gäste gratis.`,
+      `So läuft Ihr Flug im 1:1 Boeing 737 MAX Simulator (${F.streetEn}, Tel Aviv): Briefing mit Piloten-Instruktor, 24.000+ Flughäfen und ${F.maxGuests} Gäste gratis.`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'über Sim Dream Tel Aviv',
@@ -119,7 +119,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'Flugangst überwinden | Kapitäns-Coaching | SimDream',
     description:
-      `Private ${F.fofMin}m-Sitzung (${F.fofPrice}) im 737 MAX Cockpit in Tel Aviv. Luftfahrt-Coaching mit Kapitän (keine Behandlung); optional CBT-Therapeut (+${F.cbtAddonPrice}).`,
+      `Private ${F.fofMin}m-Sitzung (${F.fofPrice}) im 737 MAX Cockpit in Tel Aviv. Luftfahrt-Coaching mit Piloten-Instruktor (keine Behandlung); optional CBT-Therapeut (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Flugangst Coaching Tel Aviv',

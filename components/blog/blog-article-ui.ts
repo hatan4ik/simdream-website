@@ -30,7 +30,7 @@ export const BLOG_ARTICLE_UI_LABELS: Record<SupportedLanguage, BlogArticleUiLabe
   },
   ru: {
     tocTitle: 'В этой статье',
-    quickAnswerBadge: 'Коротко от командира',
+    quickAnswerBadge: 'Коротко от пилота-инструктора',
     faqTitle: 'Частые вопросы',
     serviceHubTitle: 'Программы SimDream в Тель-Авиве',
   },
@@ -133,7 +133,7 @@ const SERVICE_HUB_LABELS: Record<SupportedLanguage, Record<BlogServiceHubKey, st
     gifts: 'Flug-Geschenkzertifikate & Karten',
     pro: 'PRO-Pilotentraining & Assessment',
     groundSchool: 'FAA-Bodenschule (PPL · IFR · CPL)',
-    fearOfFlying: 'Flugangst-Coaching mit Kapitän',
+    fearOfFlying: 'Flugangst-Coaching mit Piloten-Instruktor',
     subscriptions: 'Flug-Tracks (5 & 10 Sessions)',
     workshops: 'CRM-Workshops für Unternehmen',
     crewClub: 'SimDream Crew Club',
@@ -187,7 +187,7 @@ export const BLOG_INDEX_UI_COPY: Record<SupportedLanguage, BlogIndexUiCopy> = {
     heroBadge: 'JOURNAL DE BORD SimDream · FLIGHT DECK JOURNAL',
     heroTitle: 'Articles, guides et retours du cockpit',
     heroSubtitle:
-      'Connaissances aéronautiques authentiques, explications sur les systèmes du Boeing 737, guides d’approches et d’atterrissages exigeants dans le monde entier et préparation pratique aux sélections des compagnies — directement par les commandants de bord de SimDream.',
+      'Connaissances aéronautiques authentiques, explications sur les systèmes du Boeing 737, guides d’approches et d’atterrissages exigeants dans le monde entier et préparation pratique aux sélections des compagnies — directement par les pilotes instructeurs brevetés de SimDream.',
     featuredBadge: 'Article vedette du cockpit',
     allArticles: 'Tous les articles',
     searchPlaceholder: 'Rechercher des articles et sujets...',

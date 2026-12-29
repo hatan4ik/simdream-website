@@ -107,7 +107,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     eyebrow: 'SIMDREAM CREW CLUB · FLIGHT TRACKS',
     heroTitle: 'By Your Fifth Flight, You Fly the 737 Yourself.',
     heroSubtitle:
-      'One flight is a memory. A track of five or ten captain-led flights turns it into a skill: you program the FMC, fly the pattern by hand and land in a crosswind, with an airline captain beside you every time. Pay once, fly at your own pace, and save up to ₪2,550 against single flights.',
+      'One flight is a memory. A track of five or ten instructor-led flights turns it into a skill: you program the FMC, fly the pattern by hand and land in a crosswind, with a licensed pilot instructor beside you every time. Pay once, fly at your own pace, and save up to ₪2,550 against single flights.',
     stats: {
       paymentValue: 'Pay Once',
       paymentLabel: 'No renewal, no monthly charge',
@@ -151,7 +151,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     totalMinutesLabel: 'minutes total',
     roadmapTitle: 'The 5-Stage Flight Deck Learning Journey',
     roadmapSubtitle:
-      'Every flight builds on the last. Here is the structured syllabus you master alongside active airline captains.',
+      'Every flight builds on the last. Here is the structured syllabus you master alongside licensed pilot instructors.',
     stages: [
       {
         stage: 'Stage 01',
@@ -248,7 +248,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         question: 'Do I need previous flight or simulator experience?',
         answer:
-          'Zero experience is required. Every flight is conducted 1-on-1 with an active commercial airline pilot who adapts each mission to your personal comfort level and aspirations.',
+          'Zero experience is required. Every flight is conducted 1-on-1 with a licensed pilot instructor who adapts each mission to your personal comfort level and aspirations.',
       },
       {
         question: 'Is this a recurring subscription charge?',
@@ -284,13 +284,13 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     eyebrow: 'מועדון הקברניטים של סימדרים · מסלולי טיסה',
     heroTitle: 'בטיסה החמישית אתם כבר מטיסים את ה-737 בעצמכם.',
     heroSubtitle:
-      'טיסה אחת היא זיכרון. מסלול של חמש או עשר טיסות בהנחיית קברניט הופך אותו למיומנות: אתם מתכנתים את ה-FMC, מטיסים את ההקפה ביד ונוחתים ברוח צד, כשקברניט חברת תעופה לצידכם בכל טיסה. משלמים פעם אחת, טסים בקצב שלכם וחוסכים עד 2,550 ₪ ביחס לטיסות בודדות.',
+      'טיסה אחת היא זיכרון. מסלול של חמש או עשר טיסות בהנחיית טייס בעל רישיון הופך אותו למיומנות: אתם מתכנתים את ה-FMC, מטיסים את ההקפה ביד ונוחתים ברוח צד, כשטייס בעל רישיון לצידכם בכל טיסה. משלמים פעם אחת, טסים בקצב שלכם וחוסכים עד 2,550 ₪ ביחס לטיסות בודדות.',
     stats: {
       paymentValue: 'תשלום אחד',
       paymentLabel: 'בלי חידוש ובלי חיוב חודשי',
       paceValue: 'בקצב שלכם',
       paceLabel: 'מתאמים כל טיסה כשמתאים לכם',
-      mentorshipValue: 'קברניטים פעילים',
+      mentorshipValue: 'טייסים בעלי רישיון',
       mentorshipLabel: '1-על-1 בכל טיסה',
       savingsValue: 'חיסכון של עד 30%',
       savingsLabel: 'ביחס לטיסות בודדות',
@@ -328,7 +328,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     totalMinutesLabel: 'דקות בסך הכול',
     roadmapTitle: 'מסע הלמידה בתא הטייס ב-5 שלבים',
     roadmapSubtitle:
-      'כל טיסה נבנית על גבי קודמתה. זהו הסילבוס המקצועי שתתרגלו לצד קברניטי חברות תעופה.',
+      'כל טיסה נבנית על גבי קודמתה. זהו הסילבוס המקצועי שתתרגלו לצד טייסים בעלי רישיון.',
     stages: [
       {
         stage: 'שלב 01',
@@ -424,7 +424,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         question: 'האם נדרש ניסיון טיסה קודם?',
         answer:
-          'אין צורך בניסיון קודם כלל. כל טיסה מתבצעת בליווי אישי של קברניט פעיל שמתאים את רמת המשימה והאתגר לקצב האישי שלכם.',
+          'אין צורך בניסיון קודם כלל. כל טיסה מתבצעת בליווי אישי של טייס בעל רישיון שמתאים את רמת המשימה והאתגר לקצב האישי שלכם.',
       },
       {
         question: 'האם מדובר במנוי עם חיוב חודשי מתחדש?',
@@ -446,13 +446,13 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     eyebrow: 'КЛУБ ПИЛОТОВ SIMDREAM · ЛЁТНЫЕ АБОНЕМЕНТЫ',
     heroTitle: 'К пятому полёту вы ведёте Boeing 737 сами.',
     heroSubtitle:
-      'Один полёт остаётся воспоминанием. Абонемент на пять или десять полётов превращает его в настоящее мастерство: вы сами настраиваете FMC, держите круг вручную и сажаете лайнер при боковом ветре — а рядом каждый раз действующий командир авиакомпании. Разовая оплата, свой темп и экономия до ₪2 550 по сравнению с разовыми полётами.',
+      'Один полёт остаётся воспоминанием. Абонемент на пять или десять полётов превращает его в настоящее мастерство: вы сами настраиваете FMC, держите круг вручную и сажаете лайнер при боковом ветре — а рядом каждый раз лицензированный пилот-инструктор. Разовая оплата, свой темп и экономия до ₪2 550 по сравнению с разовыми полётами.',
     stats: {
       paymentValue: 'Разовая оплата',
       paymentLabel: 'Без автопродлений и ежемесячных списаний',
       paceValue: 'В своём темпе',
       paceLabel: 'Назначайте каждый вылет, когда удобно',
-      mentorshipValue: 'Действующие командиры',
+      mentorshipValue: 'Лицензированные пилоты-инструкторы',
       mentorshipLabel: 'Один на один на каждом занятии',
       savingsValue: 'Экономия до 30%',
       savingsLabel: 'По сравнению с разовыми полётами',
@@ -490,7 +490,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     totalMinutesLabel: 'минут всего',
     roadmapTitle: 'Пять ступеней освоения лайнера',
     roadmapSubtitle:
-      'Каждый вылет продолжает предыдущий. Вот путь, который вы пройдёте рядом с действующим командиром.',
+      'Каждый вылет продолжает предыдущий. Вот путь, который вы пройдёте рядом с лицензированным пилотом-инструктором.',
     stages: [
       {
         stage: 'Этап 01',
@@ -563,7 +563,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         sub10: 'Каждый полёт — когда вам удобно',
       },
       {
-        feature: 'Личный разбор с командиром',
+        feature: 'Личный разбор с пилотом-инструктором',
         single: 'Короткий устный разбор',
         sub5: 'Ведение личного журнала прогресса',
         sub10: 'Подробный разбор развития навыков',
@@ -586,7 +586,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         question: 'Нужен ли предварительный опыт полётов?',
         answer:
-          'Никакого опыта не нужно. Каждый полёт проходит один на один с действующим командиром авиакомпании, который подстраивает темп и сложность под вас.',
+          'Никакого опыта не нужно. Каждый полёт проходит один на один с лицензированным пилотом-инструктором, который подстраивает темп и сложность под вас.',
       },
       {
         question: 'Это подписка с ежемесячными списаниями?',
@@ -622,7 +622,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     eyebrow: 'CLUB DES COMMANDANTS SIMDREAM · PARCOURS DE VOL',
     heroTitle: 'Au cinquième vol, vous pilotez le 737 vous-même.',
     heroSubtitle:
-      'Un vol est un souvenir. Un parcours de cinq ou dix vols avec commandant en fait une compétence : vous programmez le FMC, volez le tour de piste à la main et vous posez par vent de travers, un commandant de ligne à vos côtés à chaque fois. Payez une fois, volez à votre rythme et économisez jusqu’à 2 550 ₪ par rapport aux vols à l’unité.',
+      'Un vol est un souvenir. Un parcours de cinq ou dix vols avec commandant en fait une compétence : vous programmez le FMC, volez le tour de piste à la main et vous posez par vent de travers, un pilote breveté à vos côtés à chaque fois. Payez une fois, volez à votre rythme et économisez jusqu’à 2 550 ₪ par rapport aux vols à l’unité.',
     stats: {
       paymentValue: 'Un seul paiement',
       paymentLabel: 'Ni renouvellement, ni prélèvement mensuel',
@@ -666,7 +666,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     totalMinutesLabel: 'minutes au total',
     roadmapTitle: 'Parcours d’apprentissage en 5 étapes',
     roadmapSubtitle:
-      'Chaque vol consolide le précédent. Voici le syllabus professionnel développé avec nos commandants de bord.',
+      'Chaque vol consolide le précédent. Voici le syllabus professionnel développé avec nos pilotes instructeurs brevetés.',
     stages: [
       {
         stage: 'Étape 01',
@@ -757,12 +757,12 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         question: 'Puis-je ajouter des thèmes d’entraînement ciblés au cockpit ?',
         answer:
-          'Votre commandant peut intégrer des thèmes pédagogiques adaptés comme Cold & Dark, Crosswind/IFR et Extreme Airports. Le temps additionnel, le prix et la place observateur affichés séparément sont confirmés avant réservation.',
+          'Votre pilote instructeur peut intégrer des thèmes pédagogiques adaptés comme Cold & Dark, Crosswind/IFR et Extreme Airports. Le temps additionnel, le prix et la place observateur affichés séparément sont confirmés avant réservation.',
       },
       {
         question: 'Faut-il une expérience préalable en pilotage ?',
         answer:
-          'Aucune expérience n’est nécessaire. Chaque vol est encadré individuellement par un commandant de ligne qui adapte la mission à votre niveau.',
+          'Aucune expérience n’est nécessaire. Chaque vol est encadré individuellement par un pilote breveté qui adapte la mission à votre niveau.',
       },
       {
         question: 'S’agit-il d’un abonnement à prélèvement récurrent ?',
@@ -830,7 +830,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         title: 'أخاف من الطيران وأريد أن أفهم ما يحدث.',
         description:
-          'المطبات الهوائية وأصوات المحركات والذهاب حول تتوقف عن كونها ألغازاً بعد أن تتعاملوا معها من المقعد الأيسر. عدة رحلات هادئة مع الكابتن نفسه تبني فهماً لا تمنحه رحلة واحدة. ابدؤوا بأساسيات الطيران، أو اطلبوا من قسم العمليات إيقاعاً أهدأ.',
+          'المطبات الهوائية وأصوات المحركات والذهاب حول تتوقف عن كونها ألغازاً بعد أن تتعاملوا معها من المقعد الأيسر. عدة رحلات هادئة مع الطيار المدرب نفسه تبني فهماً لا تمنحه رحلة واحدة. ابدؤوا بأساسيات الطيران، أو اطلبوا من قسم العمليات إيقاعاً أهدأ.',
       },
     ],
     filterAll: 'جميع المسارات',
@@ -972,13 +972,13 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     eyebrow: 'SIMDREAM CAPTAIN’S CLUB · PROGRAMAS DE VUELO',
     heroTitle: 'En tu quinto vuelo, ya pilotas el 737 por ti mismo.',
     heroSubtitle:
-      'Un vuelo es un recuerdo. Un programa de cinco o diez vuelos guiados por un comandante lo convierte en una destreza real: programas el FMC, vuelas el circuito a mano y aterrizas con viento cruzado, siempre con un comandante de aerolínea a tu lado. Pagas una sola vez, vuelas a tu ritmo y ahorras hasta ₪2,550 frente a vuelos sueltos.',
+      'Un vuelo es un recuerdo. Un programa de cinco o diez vuelos guiados por un comandante lo convierte en una destreza real: programas el FMC, vuelas el circuito a mano y aterrizas con viento cruzado, siempre con un piloto instructor con licencia a tu lado. Pagas una sola vez, vuelas a tu ritmo y ahorras hasta ₪2,550 frente a vuelos sueltos.',
     stats: {
       paymentValue: 'Pago único',
       paymentLabel: 'Sin renovaciones ni cuotas mensuales',
       paceValue: 'A tu ritmo',
       paceLabel: 'Reserva cada vuelo cuando te convenga',
-      mentorshipValue: 'Comandantes en activo',
+      mentorshipValue: 'Pilotos instructores con licencia',
       mentorshipLabel: '1 a 1 en cada vuelo',
       savingsValue: 'Ahorra hasta un 30%',
       savingsLabel: 'Frente a vuelos individuales',
@@ -1016,7 +1016,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     totalMinutesLabel: 'minutos en total',
     roadmapTitle: 'El recorrido de aprendizaje en cabina en 5 etapas',
     roadmapSubtitle:
-      'Cada vuelo construye sobre el anterior. Este es el temario progresivo que dominas junto a comandantes de aerolínea en activo.',
+      'Cada vuelo construye sobre el anterior. Este es el temario progresivo que dominas junto a pilotos instructores con licencia.',
     stages: [
       {
         stage: 'Etapa 01',
@@ -1108,12 +1108,12 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         question: '¿Puedo añadir módulos temáticos de entrenamiento en cabina?',
         answer:
-          'Tu comandante puede incluir módulos formativos como Cold & Dark, viento cruzado/IFR y aeropuertos extremos cuando corresponda. Cualquier tiempo adicional, precio y plazas de observador listados por separado se confirman antes de reservar.',
+          'Tu piloto instructor puede incluir módulos formativos como Cold & Dark, viento cruzado/IFR y aeropuertos extremos cuando corresponda. Cualquier tiempo adicional, precio y plazas de observador listados por separado se confirman antes de reservar.',
       },
       {
         question: '¿Necesito experiencia previa en vuelo o simulador?',
         answer:
-          'No se requiere ninguna experiencia. Cada vuelo se realiza 1 a 1 con un comandante de aerolínea en activo que adapta cada misión a tu ritmo y aspiraciones.',
+          'No se requiere ninguna experiencia. Cada vuelo se realiza 1 a 1 con un piloto instructor con licencia que adapta cada misión a tu ritmo y aspiraciones.',
       },
       {
         question: '¿Se trata de un cobro recurrente por suscripción?',
@@ -1148,13 +1148,13 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     eyebrow: 'SIMDREAM CAPTAIN’S CLUB · FLUGPROGRAMME',
     heroTitle: 'Bei Ihrem fünften Flug fliegen Sie die 737 selbst.',
     heroSubtitle:
-      'Ein einzelner Flug ist eine Erinnerung. Ein Programm aus fünf oder zehn Flügen mit einem Flugkapitän macht daraus echtes Können: Sie programmieren das FMC, fliegen die Platzrunde von Hand und landen bei Seitenwind – jedes Mal mit einem Verkehrspiloten an Ihrer Seite. Einmal zahlen, im eigenen Tempo fliegen und bis zu ₪2.550 gegenüber Einzelflügen sparen.',
+      'Ein einzelner Flug ist eine Erinnerung. Ein Programm aus fünf oder zehn Flügen mit einem lizenzierten Piloten macht daraus echtes Können: Sie programmieren das FMC, fliegen die Platzrunde von Hand und landen bei Seitenwind – jedes Mal mit einem lizenzierten Piloten an Ihrer Seite. Einmal zahlen, im eigenen Tempo fliegen und bis zu ₪2.550 gegenüber Einzelflügen sparen.',
     stats: {
       paymentValue: 'Einmal zahlen',
       paymentLabel: 'Keine Verlängerung, keine monatliche Gebühr',
       paceValue: 'Ihr Tempo',
       paceLabel: 'Jeden Flug flexibel buchen, wann es Ihnen passt',
-      mentorshipValue: 'Aktive Kapitäne',
+      mentorshipValue: 'Lizenzierte Piloten',
       mentorshipLabel: '1-zu-1 bei jedem Flug',
       savingsValue: 'Bis zu 30 % sparen',
       savingsLabel: 'Gegenüber Einzelflügen',
@@ -1192,7 +1192,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     totalMinutesLabel: 'Minuten gesamt',
     roadmapTitle: 'Der 5-stufige Lernweg im Flugdeck',
     roadmapSubtitle:
-      'Jeder Flug baut auf dem vorherigen auf. Das ist der strukturierte Lehrplan, den Sie gemeinsam mit aktiven Flugkapitänen meistern.',
+      'Jeder Flug baut auf dem vorherigen auf. Das ist der strukturierte Lehrplan, den Sie gemeinsam mit lizenzierten Piloten meistern.',
     stages: [
       {
         stage: 'Stufe 01',
@@ -1284,12 +1284,12 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         question: 'Kann ich gezielte Cockpit-Trainingsthemen hinzufügen?',
         answer:
-          'Ihr Kapitän kann passende Lerninhalte wie Cold & Dark, Seitenwind/IFR oder Extrem-Flughäfen einbinden. Etwaige Zusatzzeit, Preise und Beobachterplätze werden vorab separat bestätigt.',
+          'Ihr Fluglehrer kann passende Lerninhalte wie Cold & Dark, Seitenwind/IFR oder Extrem-Flughäfen einbinden. Etwaige Zusatzzeit, Preise und Beobachterplätze werden vorab separat bestätigt.',
       },
       {
         question: 'Brauche ich Vorkenntnisse im Fliegen oder am Simulator?',
         answer:
-          'Es sind keinerlei Vorkenntnisse nötig. Jeder Flug findet 1-zu-1 mit einem aktiven Verkehrspiloten statt, der jede Mission an Ihr Tempo anpasst.',
+          'Es sind keinerlei Vorkenntnisse nötig. Jeder Flug findet 1-zu-1 mit einem lizenzierten Piloten statt, der jede Mission an Ihr Tempo anpasst.',
       },
       {
         question: 'Ist das ein Abo mit automatischer monatlicher Abbuchung?',

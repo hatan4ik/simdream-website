@@ -4,11 +4,11 @@ export const FEAR_COPY_DE: FearCopy = {
   badge: 'FLUGANGST • CBT & GESTUFTE EXPOSITION',
   title: 'Das Flugzeug verstehen. Die Kontrolle zurückgewinnen.',
   subtitle:
-    'Eine ruhige, private Session in unserem echten 1:1 Boeing 737 MAX Cockpit: fundierte Luftfahrt-Fakten eines aktiven Linienflugkapitäns, kognitive Verhaltenstherapie (CBT) und gestufte 3DoF-Simulator-Exposition in Ihrem eigenen Tempo. Nichts bewegt sich ohne Ihre Zustimmung.',
+    'Eine ruhige, private Session in unserem echten 1:1 Boeing 737 MAX Cockpit: fundierte Luftfahrt-Fakten eines lizenzierten Piloten, kognitive Verhaltenstherapie (CBT) und gestufte 3DoF-Simulator-Exposition in Ihrem eigenen Tempo. Nichts bewegt sich ohne Ihre Zustimmung.',
   ctaBook: 'Session buchen',
   ctaHow: 'So wirkt die Exposition',
   reassurance: [
-    '1-zu-1 mit einem geduldigen Flugkapitän',
+    '1-zu-1 mit einem geduldigen Fluglehrer',
     'Pause oder Bewegung AUS auf ein einziges Wort',
     'Bis zu 2 Vertrauenspersonen oder eigener CBT-Therapeut kostenfrei',
   ],
@@ -20,7 +20,7 @@ export const FEAR_COPY_DE: FearCopy = {
     {
       tag: 'Säule 1 • Realitätsprüfung',
       title: 'Wissen & Realitätsprüfung',
-      desc: 'Ein aktiver Verkehrspilot erklärt jedes Kabinengeräusch, Klappenfahren, leichte Turbulenzen und dreifach redundante Sicherheitssysteme, damit normale Eindrücke keinen Alarm mehr auslösen.',
+      desc: 'Ein lizenzierter Pilot erklärt jedes Kabinengeräusch, Klappenfahren, leichte Turbulenzen und dreifach redundante Sicherheitssysteme, damit normale Eindrücke keinen Alarm mehr auslösen.',
     },
     {
       tag: 'Säule 2 • Kognitiv & Erdung',
@@ -130,7 +130,7 @@ export const FEAR_COPY_DE: FearCopy = {
   companion: 'Bis zu 2 Vertrauenspersonen – Partner, Familie, Freund oder Ihr eigener CBT-Therapeut – begleiten Sie kostenfrei auf den Cockpit-Jumpseats.',
   cbtAddonBadge: 'Optionale klinische Co-Begleitung',
   cbtAddonTitle: 'Approbierten CBT-Therapeuten dazubuchen',
-  cbtAddonDesc: 'Kombinieren Sie unseren Linienflugkapitän mit einem approbierten CBT-Therapeuten während der gesamten 60 Minuten für klinische kognitive Arbeit und geführte Exposition.',
+  cbtAddonDesc: 'Kombinieren Sie unseren lizenzierten Piloten mit einem approbierten CBT-Therapeuten während der gesamten 60 Minuten für klinische kognitive Arbeit und geführte Exposition.',
   cbtAddonToggleAdd: 'Approbierten CBT-Therapeuten hinzufügen',
   cbtAddonToggleAdded: 'Approbierter CBT-Therapeut hinzugefügt',
   cbtBreakdownLabel: 'Gesamtpreis der Session',
@@ -146,9 +146,9 @@ export const FEAR_COPY_DE: FearCopy = {
   byotWhatsappCta: 'Per WhatsApp abstimmen',
   byotContactCta: 'Anfrage für Praxen & Therapeuten',
   trackBadge: 'Aufbau-Track • Auf Anfrage',
-  trackPriceTag: 'Individuell abgestimmt • Mit Kapitän oder CBT-Duo',
+  trackPriceTag: 'Individuell abgestimmt • Mit Piloten-Instruktor oder CBT-Duo',
   trackTitle: 'Gestufter Expositions-Track – 3 Sessions',
-  trackDesc: 'Bei längerer Flugvermeidung oder vor einer geplanten Langstrecke: Bauen Sie über drei strukturierte Cockpit-Termine Schritt für Schritt Sicherheit auf – mit Kapitän oder gemeinsam mit unserem approbierten CBT-Therapeuten.',
+  trackDesc: 'Bei längerer Flugvermeidung oder vor einer geplanten Langstrecke: Bauen Sie über drei strukturierte Cockpit-Termine Schritt für Schritt Sicherheit auf – mit Piloten-Instruktor oder gemeinsam mit unserem approbierten CBT-Therapeuten.',
   trackSessions: [
     {
       label: 'Session 1',
@@ -171,7 +171,7 @@ export const FEAR_COPY_DE: FearCopy = {
   trackContactCta: '3-Session-Track anfragen',
   guideTitle: 'Wer Sie begleitet',
   guideDesc:
-    'Echte Verkehrspiloten, die täglich die Boeing 737 fliegen – und bei Buchung der CBT-Option ein approbierter CBT-Therapeut Seite an Seite mit dem Kapitän. Die Piloten wissen beruflich bedingt genau, was ein normales Geräusch ist.',
+    'Echte lizenzierten Piloten, die täglich die Boeing 737 fliegen – und bei Buchung der CBT-Option ein approbierter CBT-Therapeut Seite an Seite mit dem Kapitän. Die Piloten wissen beruflich bedingt genau, was ein normales Geräusch ist.',
   honestyTitle: 'Transparenter Leistungsumfang',
   honesty:
     'Reine Kapitäns-Sessions sind strukturiertes fliegerisches Coaching und gestufte Simulator-Exposition – keine medizinische oder klinische Psychotherapie. Klinische CBT- und Expositionstherapie erfolgt ausschließlich bei Buchung des optionalen approbierten CBT-Therapeuten oder gemeinsam mit Ihrem eigenen approbierten Therapeuten gemäß Kapitel 9 unserer Bedingungen. Eine garantierte Heilung oder ein bestimmter Angstrückgang wird nicht zugesichert.',

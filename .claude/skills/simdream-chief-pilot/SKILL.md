@@ -52,8 +52,8 @@ When building IFR challenges, easter-egg charts, or real-world approach trios:
 
 ## 4. Authentic Captain Voice & Product Safety Contract
 
-- **Voice:** Calm, seasoned active airline captain briefing the person in the left seat. Concrete airmanship details (gusting crosswind, checkerboard turn, Point of No Return, autobrake setting, thrust levers) — **zero arcade hype** and **zero generic AI clichés**.
-- **5 Value Pillars (`AGENTS.md` §2):** Authentic 1:1 Boeing 737 MAX 3DoF motion simulator, coached 1-on-1 by an active airline captain, 2 free cockpit jumpseats, never logged flight hours / type rating / clinical medical therapy.
+- **Voice:** Calm, seasoned licensed pilot instructor briefing the person in the left seat. Concrete airmanship details (gusting crosswind, checkerboard turn, Point of No Return, autobrake setting, thrust levers) — **zero arcade hype** and **zero generic AI clichés**.
+- **5 Value Pillars (`AGENTS.md` §2):** Authentic 1:1 Boeing 737 MAX 3DoF motion simulator, coached 1-on-1 by a licensed pilot instructor (PPL/CPL/ATPL — never claim "active airline captain"), 2 free cockpit jumpseats, never logged flight hours / type rating / clinical medical therapy.
 - **Consumer vs. PRO separation:** On consumer routes (`/experiences`, `/subscriptions`), keep the thrill and clarity of airline airmanship **without** airline-interview screening jargon (`SOP`, `QRH`, `V1`, `raw data`, `ATPL` belong strictly on `/pro`).
 - **Platform debranding:** Never mention internal platform names in customer-facing copy.
 - **RTL & Bidi:** Wrap every ICAO code, route pair (`FACT → HTKJ`), nautical-mile distance, runway designator, and price in `<bdi dir="ltr">` (`BidiText`).

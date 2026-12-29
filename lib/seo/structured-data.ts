@@ -125,7 +125,7 @@ const SUPPORTED_LANGUAGE_NAMES = ['Hebrew', 'English', 'Russian', 'French', 'Ara
 const TOPICAL_AUTHORITY_TOPICS = [
   'Boeing 737 MAX Flight Simulation',
   'Commercial Aviation Cockpit Procedures',
-  'Airline Pilot Simulator Assessment Preparation',
+  'Licensed Pilot Simulator Assessment Preparation',
   'FAA Private, Instrument and Commercial Ground School',
   'Fear of Flying Aviation Coaching',
   'Crew Resource Management (CRM)',

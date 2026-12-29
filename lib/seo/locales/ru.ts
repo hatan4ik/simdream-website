@@ -12,7 +12,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   home: {
     title: 'SimDream Тель-Авив | Авиасимулятор Boeing 737 MAX',
     description:
-      `Пилот на день в кабине Boeing 737 MAX (1:1, 3DoF) в Тель-Авиве (ул. Гершона Шаца, 36). Командир рядом, до ${F.maxGuests} гостей бесплатно, Вс–Чт ${F.sunThuRange}.`,
+      `Пилот на день в кабине Boeing 737 MAX (1:1, 3DoF) в Тель-Авиве (ул. Гершона Шаца, 36). Пилот-инструктор рядом, до ${F.maxGuests} гостей бесплатно, Вс–Чт ${F.sunThuRange}.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'пилот на один день Израиль',
@@ -45,7 +45,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   subscriptions: {
     title: 'Абонементы на 5 и 10 полётов Boeing 737 MAX | SimDream',
     description:
-      '5 или 10 сеансов на Boeing 737 MAX с командиром в Тель-Авиве. Разовая оплата, гибкий график и экономия 20–30% по сравнению с разовыми полётами.',
+      '5 или 10 сеансов на Boeing 737 MAX с пилотом-инструктором в Тель-Авиве. Разовая оплата, гибкий график и экономия 20–30% по сравнению с разовыми полётами.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'абонемент авиасимулятор Тель-Авив',
@@ -76,7 +76,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   blog: {
     title: 'Бортжурнал SimDream | Статьи о Boeing 737 и авиации',
     description:
-      'Разборы действующих командиров: тренажёрные отборы, посадки при боковом ветре, системы Boeing 737 MAX, преодоление аэрофобии и идеи подарков.',
+      'Разборы лицензированных пилотов-инструкторов: тренажёрные отборы, посадки при боковом ветре, системы Boeing 737 MAX, преодоление аэрофобии и идеи подарков.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'авиационный блог Израиль',
@@ -86,7 +86,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   about: {
     title: 'О центре SimDream: полёт на Boeing 737 MAX | Тель-Авив',
     description:
-      `Как проходит полёт в кабине Boeing 737 MAX (1:1) на ул. Гершона Шаца, 36 в Тель-Авиве: брифинг с командиром, 24 000+ аэропортов и ${F.maxGuests} гостя бесплатно.`,
+      `Как проходит полёт в кабине Boeing 737 MAX (1:1) на ул. Гершона Шаца, 36 в Тель-Авиве: брифинг с пилотом-инструктором, 24 000+ аэропортов и ${F.maxGuests} гостя бесплатно.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'о центре SimDream Тель-Авив',
@@ -117,9 +117,9 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   fearOfFlying: {
-    title: 'Преодоление аэрофобии с командиром и КПТ | SimDream',
+    title: 'Преодоление аэрофобии с пилотом и КПТ | SimDream',
     description:
-      `Индивидуальная встреча (${F.fofMin} мин, ${F.fofPrice}) в Boeing 737 MAX в Тель-Авиве: разбор с командиром и экспозиция (не лечение). Опция специалиста по КПТ (+${F.cbtAddonPrice}).`,
+      `Индивидуальная встреча (${F.fofMin} мин, ${F.fofPrice}) в Boeing 737 MAX в Тель-Авиве: разбор с пилотом-инструктором и экспозиция (не лечение). Опция специалиста по КПТ (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'аэрофобия Тель-Авив',

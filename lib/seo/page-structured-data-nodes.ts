@@ -115,7 +115,7 @@ export function buildExperiencesServiceNode(language: Language, baseUrl: string)
       ? RU.experiencesServiceDesc(FACILITY_INFO.requirements.maxJumpseatGuests, WORLD_ROUTES_META.length, airportCount, ADVENTURES_META.length)
       : isHe
         ? HE.experiencesServiceDesc(FACILITY_INFO.requirements.maxJumpseatGuests, WORLD_ROUTES_META.length, airportCount, ADVENTURES_META.length)
-        : `1:1 Boeing 737 MAX flight simulator experiences guided 1-on-1 by an active airline captain with up to ${FACILITY_INFO.requirements.maxJumpseatGuests} free cockpit guests, ${WORLD_ROUTES_META.length} curated World Trio routes across ${airportCount} airports, and ${ADVENTURES_META.length} scenario adventures.`,
+        : `1:1 Boeing 737 MAX flight simulator experiences guided 1-on-1 by a licensed pilot instructor with up to ${FACILITY_INFO.requirements.maxJumpseatGuests} free cockpit guests, ${WORLD_ROUTES_META.length} curated World Trio routes across ${airportCount} airports, and ${ADVENTURES_META.length} scenario adventures.`,
     provider: LOCAL_BUSINESS_REF,
     areaServed: { '@type': 'Country', name: 'Israel' },
     url: experiencesUrl,

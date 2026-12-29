@@ -20,7 +20,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       en: {
         title: 'Around the World in 80 Days · 10 × 60 min',
         summary:
-          'Ten 60-minute Boeing 737 MAX legs around the globe — choose the Northern Hemisphere Jules Verne loop or the Southern Hemisphere Africa & South America loop, flown at your pace with an active airline captain.',
+          'Ten 60-minute Boeing 737 MAX legs around the globe — choose the Northern Hemisphere Jules Verne loop or the Southern Hemisphere Africa & South America loop, flown at your pace with a licensed pilot instructor.',
         curriculum: [
           'Legs 1–2: Launch eastbound from London or Cape Town into iconic continental gateways',
           'Legs 3–4: Ocean crossings, live weather briefings and legendary coastal approaches',
@@ -32,7 +32,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       he: {
         title: 'מסביב לעולם ב-80 יום · 10 × 60 דקות',
         summary:
-          'עשרה מקטעי טיסה של 60 דקות ב-Boeing 737 MAX מסביב לכדור הארץ — בחרו את המסלול הצפוני הקלאסי של ז׳ול ורן או את המסלול הדרומי דרך אפריקה ודרום אמריקה, בקצב שלכם עם קברניט פעיל.',
+          'עשרה מקטעי טיסה של 60 דקות ב-Boeing 737 MAX מסביב לכדור הארץ — בחרו את המסלול הצפוני הקלאסי של ז׳ול ורן או את המסלול הדרומי דרך אפריקה ודרום אמריקה, בקצב שלכם עם טייס בעל רישיון.',
         curriculum: [
           'מקטעים 1–2: המראה מזרחה מלונדון או קייפטאון אל שערי היבשות האייקוניים',
           'מקטעים 3–4: חציות אוקיינוס, תדריכי מזג אוויר חיים וגישות חוף מרהיבות',
@@ -44,7 +44,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       ru: {
         title: '«Вокруг света за 80 дней» · 10 × 60 мин',
         summary:
-          'Десять часовых перелётов на Boeing 737 MAX вокруг земного шара — выберите Северный маршрут Жюля Верна или Южный через Африку и Южную Америку и летите в своём темпе рядом с действующим командиром.',
+          'Десять часовых перелётов на Boeing 737 MAX вокруг земного шара — выберите Северный маршрут Жюля Верна или Южный через Африку и Южную Америку и летите в своём темпе рядом с лицензированным пилотом-инструктором.',
         curriculum: [
           'Этапы 1–2: Вылет на восток из Лондона или Кейптауна к легендарным воротам континентов',
           'Этапы 3–4: Океанские перелёты, разбор реальной погоды и знаковые береговые заходы',
@@ -56,7 +56,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       fr: {
         title: 'Le Tour du monde en 80 jours · 10 × 60 min',
         summary:
-          'Dix étapes de 60 minutes en Boeing 737 MAX autour du globe : choisissez la boucle nord de Jules Verne ou la boucle sud via l’Afrique et l’Amérique du Sud, à votre rythme avec un commandant en activité.',
+          'Dix étapes de 60 minutes en Boeing 737 MAX autour du globe : choisissez la boucle nord de Jules Verne ou la boucle sud via l’Afrique et l’Amérique du Sud, à votre rythme avec un pilote instructeur breveté en activité.',
         curriculum: [
           'Étapes 1–2 : Départ vers l’est depuis Londres ou Le Cap vers les grandes portes continentales',
           'Étapes 3–4 : Traversées océaniques, briefings météo réels et approches côtières célèbres',
@@ -80,7 +80,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       es: {
         title: 'La Vuelta al Mundo en 80 Días · 10 × 60 min',
         summary:
-          'Diez etapas de 60 minutos en Boeing 737 MAX alrededor del planeta: elige la ruta norte clásica de Julio Verne o la ruta sur por África y Sudamérica, a tu ritmo con un comandante en activo.',
+          'Diez etapas de 60 minutos en Boeing 737 MAX alrededor del planeta: elige la ruta norte clásica de Julio Verne o la ruta sur por África y Sudamérica, a tu ritmo con un piloto instructor con licencia.',
         curriculum: [
           'Etapas 1–2: Despegue hacia el este desde Londres o Ciudad del Cabo hacia grandes escalas',
           'Etapas 3–4: Travesías oceánicas, briefings de meteorología real y aproximaciones costeras',
@@ -92,7 +92,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       de: {
         title: 'In 80 Tagen um die Welt · 10 × 60 Min.',
         summary:
-          'Zehn 60-Minuten-Etappen im Boeing 737 MAX rund um den Globus: Wählen Sie die nördliche Jules-Verne-Route oder die Südhalbkugel über Afrika und Südamerika, in Ihrem Tempo mit aktivem Flugkapitän.',
+          'Zehn 60-Minuten-Etappen im Boeing 737 MAX rund um den Globus: Wählen Sie die nördliche Jules-Verne-Route oder die Südhalbkugel über Afrika und Südamerika, in Ihrem Tempo mit aktivem lizenzierter Pilot.',
         curriculum: [
           'Etappen 1–2: Ostkurs ab London oder Kapstadt zu ikonischen Kontinental-Flughäfen',
           'Etappen 3–4: Ozeanüberquerungen, Live-Wetterbriefings und legendäre Küstenanflüge',
@@ -146,7 +146,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Этапы 1–2: Полный запуск из Cold & Dark, ввод маршрута и вылет из Лондона или Кейптауна',
           'Этапы 3–4: Дальние океанские перелёты, запасные аэродромы и посадки при боковом ветре',
           'Этапы 5–6: Пересечение линии перемены дат на восток, горные ущелья и удалённые острова',
-          'Этапы 7–8: Короткие полосы, сложный рельеф и спокойный разбор каждого этапа с командиром',
+          'Этапы 7–8: Короткие полосы, сложный рельеф и спокойный разбор каждого этапа с пилотом-инструктором',
           'Этапы 9–10: Финальный океанский перелёт, посадка в тумане и подписанный журнал кругосветки',
         ],
       },
@@ -158,7 +158,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Étapes 1–2 : Mise en route Cold & Dark complète, préparation de route et départ de Londres ou du Cap',
           'Étapes 3–4 : Planification long-courrier, terrains de dégagement et vents de travers soutenus',
           'Étapes 5–6 : Passage de la ligne de changement de date vers l’est et approches incurvées ou insulaires',
-          'Étapes 7–8 : Pistes courtes, relief exigeant et débriefing complet avec votre commandant',
+          'Étapes 7–8 : Pistes courtes, relief exigeant et débriefing complet avec votre pilote instructeur',
           'Étapes 9–10 : Retour océanique, atterrissage par faible visibilité et carnet mondial signé',
         ],
       },
@@ -170,7 +170,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'المرحلتان 1–2: تشغيل Cold & Dark كامل وإدخال المسار والإقلاع من لندن أو كيب تاون',
           'المرحلتان 3–4: تخطيط الرحلات الطويلة فوق المحيط والمطارات البديلة والهبوط مع رياح جانبية',
           'المرحلتان 5–6: عبور خط التاريخ الدولي شرقاً واقترابات الوديان المنحنية أو الجزر النائية',
-          'المرحلتان 7–8: مدارج قصيرة وتضاريس جبلية مع استخلاص تفصيلي مع الكابتن',
+          'المرحلتان 7–8: مدارج قصيرة وتضاريس جبلية مع استخلاص تفصيلي مع الطيار المدرب',
           'المرحلتان 9–10: الختام عبر المحيط والهبوط في الضباب وسجل الرحلة العالمي الموقّع',
         ],
       },
@@ -182,7 +182,7 @@ export const WORLD_TOUR_SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Etapas 1–2: Arranque Cold & Dark completo, programación de ruta y salida desde Londres o Ciudad del Cabo',
           'Etapas 3–4: Planificación de largo alcance, aeropuertos alternativos y viento cruzado intenso',
           'Etapas 5–6: Cruce de la línea internacional de fecha hacia el este y aproximaciones en valle o islas',
-          'Etapas 7–8: Pistas cortas, terreno montañoso y debriefing pausado con el comandante',
+          'Etapas 7–8: Pistas cortas, terreno montañoso y debriefing pausado con el piloto instructor',
           'Etapas 9–10: Cierre transoceánico, aterrizaje con baja visibilidad y libro mundial firmado',
         ],
       },

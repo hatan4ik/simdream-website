@@ -14,7 +14,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   home: {
     title: 'Pilot for a Day — Boeing 737 MAX Simulator | SimDream',
     description:
-      `Pilot for a day in our 3DoF 1:1 Boeing 737 MAX simulator at ${F.streetEn}, Tel Aviv. 1-on-1 airline captain, ${F.maxGuests} free guests, Sun–Thu ${F.sunThuRange}.`,
+      `Pilot for a day in our 3DoF 1:1 Boeing 737 MAX simulator at ${F.streetEn}, Tel Aviv. 1-on-1 licensed pilot instructor, ${F.maxGuests} free guests, Sun–Thu ${F.sunThuRange}.`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'pilot for a day Tel Aviv',
@@ -53,7 +53,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   subscriptions: {
     title: 'Boeing 737 Flight Tracks (5 & 10 Flights) | SimDream',
     description:
-      'Build Boeing 737 MAX cockpit skills across 5 or 10 captain-led flights in Tel Aviv. Pay once, book at your pace, and save 20–30% vs. single flights.',
+      'Build Boeing 737 MAX cockpit skills across 5 or 10 instructor-led flights in Tel Aviv. Pay once, book at your pace, and save 20–30% vs. single flights.',
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'flight subscriptions Israel',
@@ -88,7 +88,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   blog: {
     title: 'Flight Deck Journal | Boeing 737 Guides | SimDream Tel Aviv',
     description:
-      'Cockpit guides from active airline captains: airline screening prep, crosswind landings, Boeing 737 MAX systems, fear of flying, and aviation gifts.',
+      'Cockpit guides from licensed pilot instructors: airline screening prep, crosswind landings, Boeing 737 MAX systems, fear of flying, and aviation gifts.',
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'aviation blog Israel',
@@ -99,7 +99,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   about: {
     title: 'About SimDream & How a 737 MAX Session Works | Tel Aviv',
     description:
-      `How a 1:1 Boeing 737 MAX flight works at ${F.streetEn}, Tel Aviv: meet your airline captain, choose from 24,000+ airports, and bring ${F.maxGuests} free guests.`,
+      `How a 1:1 Boeing 737 MAX flight works at ${F.streetEn}, Tel Aviv: meet your licensed pilot, choose from 24,000+ airports, and bring ${F.maxGuests} free guests.`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'about Sim Dream Israel',

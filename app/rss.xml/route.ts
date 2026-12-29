@@ -56,7 +56,7 @@ export async function GET(): Promise<Response> {
     `    <title>${escapeXml('SimDream Israel — Flight Deck Journal | יומן הטיסה')}</title>`,
     `    <link>${escapeXml(blogUrl)}</link>`,
     `    <atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />`,
-    `    <description>${escapeXml('Boeing 737 MAX cockpit guides, airline assessment prep, FAA Ground School insights, and fear-of-flying coaching from active airline captains in Tel Aviv.')}</description>`,
+    `    <description>${escapeXml('Boeing 737 MAX cockpit guides, airline assessment prep, FAA Ground School insights, and fear-of-flying coaching from licensed pilot instructors in Tel Aviv.')}</description>`,
     '    <language>he-IL</language>',
     `    <lastBuildDate>${lastBuildDate}</lastBuildDate>`,
     itemsXml,

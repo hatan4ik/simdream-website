@@ -4,11 +4,11 @@ export const FEAR_COPY_ES: FearCopy = {
   badge: 'MIEDO A VOLAR • CBT Y EXPOSICIÓN GRADUAL',
   title: 'Entender el avión. Recuperar los mandos.',
   subtitle:
-    'Una sesión privada y serena en nuestra cabina real de Boeing 737 MAX a escala 1:1 que une datos aeronáuticos de un comandante de aerolínea, herramientas de terapia cognitivo-conductual (CBT) y exposición gradual en simulador 3DoF a tu ritmo. Nada se mueve sin tu consentimiento.',
+    'Una sesión privada y serena en nuestra cabina real de Boeing 737 MAX a escala 1:1 que une datos aeronáuticos de un piloto instructor con licencia, herramientas de terapia cognitivo-conductual (CBT) y exposición gradual en simulador 3DoF a tu ritmo. Nada se mueve sin tu consentimiento.',
   ctaBook: 'Reservar la sesión',
   ctaHow: 'Cómo funciona la exposición',
   reassurance: [
-    'Sesión individual con un comandante paciente',
+    'Sesión individual con un piloto instructor paciente',
     'Pausa o movimiento apagado con una sola palabra',
     'Hasta 2 acompañantes o tu terapeuta CBT gratis',
   ],
@@ -20,7 +20,7 @@ export const FEAR_COPY_ES: FearCopy = {
     {
       tag: 'Pilar 1 • Comprobación de realidad',
       title: 'Conocimiento y comprobación de realidad',
-      desc: 'Un comandante de aerolínea en activo desmitifica cada aviso de cabina, sonido de flaps, sacudida de turbulencia y sistema redundante para que lo desconocido deje de disparar la alarma.',
+      desc: 'Un piloto instructor con licencia desmitifica cada aviso de cabina, sonido de flaps, sacudida de turbulencia y sistema redundante para que lo desconocido deje de disparar la alarma.',
     },
     {
       tag: 'Pilar 2 • Cognitivo y anclaje',
@@ -130,7 +130,7 @@ export const FEAR_COPY_ES: FearCopy = {
   companion: 'Hasta 2 personas de confianza — pareja, familiar, amigo o tu propio terapeuta CBT — te acompañan gratis en el asiento de observador (jumpseat).',
   cbtAddonBadge: 'Co-facilitación clínica opcional',
   cbtAddonTitle: 'Añadir terapeuta CBT titulado',
-  cbtAddonDesc: 'Une al comandante de aerolínea con un terapeuta CBT titulado durante los 60 minutos para reencuadre clínico y exposición guiada.',
+  cbtAddonDesc: 'Une al piloto instructor con licencia con un terapeuta CBT titulado durante los 60 minutos para reencuadre clínico y exposición guiada.',
   cbtAddonToggleAdd: 'Incluir terapeuta CBT titulado',
   cbtAddonToggleAdded: 'Terapeuta CBT titulado añadido',
   cbtBreakdownLabel: 'Total de la sesión',
@@ -171,7 +171,7 @@ export const FEAR_COPY_ES: FearCopy = {
   trackContactCta: 'Solicitar recorrido de 3 sesiones',
   guideTitle: 'Quién te acompaña',
   guideDesc:
-    'Pilotos de aerolínea reales que vuelan el Boeing 737 a diario — y al elegir el complemento CBT, un terapeuta CBT titulado trabajando codo a codo con el comandante. Distinguen un ruido normal de un problema real porque ese es su oficio.',
+    'Pilotos con licencia reales que vuelan el Boeing 737 a diario — y al elegir el complemento CBT, un terapeuta CBT titulado trabajando codo a codo con el piloto instructor. Distinguen un ruido normal de un problema real porque ese es su oficio.',
   honestyTitle: 'Alcance honesto y límites profesionales',
   honesty:
     'Las sesiones solo con comandante son acompañamiento aeronáutico estructurado y exposición gradual en simulador, no psicoterapia clínica ni tratamiento médico. La terapia CBT y de exposición clínica se ofrece únicamente al reservar el complemento de Terapeuta CBT titulado o al acudir con tu propio terapeuta titulado, de acuerdo con el Capítulo 9 de las Condiciones del Servicio. No se promete curación garantizada ni un nivel concreto de reducción de ansiedad.',

@@ -48,12 +48,12 @@ export const DEFAULT_BLOG_AUTHOR_ID: BlogAuthorId = 'simdream-captains';
 export const BLOG_AUTHORS: Readonly<Record<BlogAuthorId, BlogAuthor>> = {
   'simdream-captains': {
     id: 'simdream-captains',
-    nameHe: 'קברניטי וצוות המבצעים | סימדרים',
-    nameEn: 'SimDream Captains and Operations Team',
-    nameRu: 'Командиры и команда SimDream',
-    roleHe: 'מרכז הדרכה והדמיית טיסה מסחרית, תל אביב',
-    roleEn: 'Active airline captains and Boeing 737 simulator instructors, Tel Aviv',
-    roleRu: 'Действующие командиры авиакомпаний и инструкторы тренажёра Boeing 737, Тель-Авив',
+    nameHe: 'צוות הטייסים והמבצעים | סימדרים',
+    nameEn: 'SimDream Pilot Instructors & Operations Team',
+    nameRu: 'Пилоты-инструкторы и команда SimDream',
+    roleHe: 'צוות טייסים בעלי רישיון (PPL · CPL · ATPL) ומדריכי סימולטור בואינג 737, תל אביב',
+    roleEn: 'Licensed pilots (PPL · CPL · ATPL) and Boeing 737 simulator instructors, Tel Aviv',
+    roleRu: 'Лицензированные пилоты (PPL · CPL · ATPL) и инструкторы тренажёра Boeing 737, Тель-Авив',
     url: `${FACILITY_INFO.primaryDomain}/about`,
     sameAs: OFFICIAL_SIMDREAM_PROFILES,
     knowsAbout: [

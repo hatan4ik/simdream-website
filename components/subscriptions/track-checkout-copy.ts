@@ -29,7 +29,7 @@ export const TRACK_CHECKOUT_UI_COPY: Readonly<Record<Language, TrackCheckoutUiCo
     scopeBadge: 'מסלולי חוויה והתקדמות (לא PRO)',
     scopeTitle: 'מיועד לחובבי תעופה ולקהל הרחב — לא להכנה למיוני חברות תעופה',
     scopeBody:
-      'מסלולי הטיסה כאן מיועדים לאימון חווייתי ומודרך עם קברניט SimDream בלבד, ואינם תקפים להכנה למבדקי סימולטור (אל על, ארקיע, ישראייר, Ryanair, Wizz Air), פרופילי צ׳קרייד או כניסת מדריך אישי למושב הימני. בקשה לתכנית PRO בהגעה כרוכה בהשלמת הפרש המחיר לסשן (תקנון פרק 10).',
+      'מסלולי הטיסה כאן מיועדים לאימון חווייתי ומודרך עם טייס מדריך SimDream בלבד, ואינם תקפים להכנה למבדקי סימולטור (אל על, ארקיע, ישראייר, Ryanair, Wizz Air), פרופילי צ׳קרייד או כניסת מדריך אישי למושב הימני. בקשה לתכנית PRO בהגעה כרוכה בהשלמת הפרש המחיר לסשן (תקנון פרק 10).',
     scopeProCta: 'מתכוננים למבדק בחברת תעופה? למסלולי PRO',
   },
   en: {
@@ -61,7 +61,7 @@ export const TRACK_CHECKOUT_UI_COPY: Readonly<Record<Language, TrackCheckoutUiCo
     scopeBadge: 'ЛЮБИТЕЛЬСКИЕ АБОНЕМЕНТЫ (НЕ PRO)',
     scopeTitle: 'Для любителей авиации — не предназначены для отбора в авиакомпании',
     scopeBody:
-      'Любительские абонементы рассчитаны исключительно на ознакомительные и тренировочные полёты с командиром SimDream. Они не включают профили отбора в авиакомпании (El Al, Arkia, Israir, Ryanair, Wizz Air), экзаменационную оценку по Raw Data и работу внешнего инструктора в правом кресле. Переход на программу PRO на месте требует доплаты разницы за сессию (Правила, пп. 7.11 и 8.7).',
+      'Любительские абонементы рассчитаны исключительно на ознакомительные и тренировочные полёты с пилотом-инструктором SimDream. Они не включают профили отбора в авиакомпании (El Al, Arkia, Israir, Ryanair, Wizz Air), экзаменационную оценку по Raw Data и работу внешнего инструктора в правом кресле. Переход на программу PRO на месте требует доплаты разницы за сессию (Правила, пп. 7.11 и 8.7).',
     scopeProCta: 'Готовитесь к отбору в авиакомпанию? Перейти к программам PRO',
   },
   fr: {
@@ -77,7 +77,7 @@ export const TRACK_CHECKOUT_UI_COPY: Readonly<Record<Language, TrackCheckoutUiCo
     scopeBadge: 'PARCOURS LOISIR (HORS PRO)',
     scopeTitle: 'Conçus pour les passionnés — non valables pour les sélections compagnie',
     scopeBody:
-      'Les parcours loisir couvrent un accompagnement guidé avec un commandant SimDream uniquement. Ils ne couvrent pas les profils de sélection compagnie (El Al, Arkia, Israir, Ryanair, Wizz Air), les évaluations Raw Data ni l’accès siège droit d’un instructeur externe. Toute demande de programme PRO sur place entraîne le règlement de la différence PRO (Conditions, ch. 10).',
+      'Les parcours loisir couvrent un accompagnement guidé avec un pilote instructeur breveté SimDream uniquement. Ils ne couvrent pas les profils de sélection compagnie (El Al, Arkia, Israir, Ryanair, Wizz Air), les évaluations Raw Data ni l’accès siège droit d’un instructeur externe. Toute demande de programme PRO sur place entraîne le règlement de la différence PRO (Conditions, ch. 10).',
     scopeProCta: 'Préparation sélection compagnie ? Voir les parcours PRO',
   },
   ar: {
@@ -109,7 +109,7 @@ export const TRACK_CHECKOUT_UI_COPY: Readonly<Record<Language, TrackCheckoutUiCo
     scopeBadge: 'PROGRAMAS RECREATIVOS (NO PRO)',
     scopeTitle: 'Para entusiastas de la aviación — no válidos para pruebas de aerolínea',
     scopeBody:
-      'Los programas de vuelo recreativos cubren instrucción guiada con un comandante de SimDream únicamente. No incluyen perfiles de selección de aerolíneas (El Al, Arkia, Israir, Ryanair, Wizz Air), evaluaciones Raw Data ni acceso de instructor externo al asiento derecho. Solicitar temario PRO al llegar requiere abonar la diferencia de tarifa PRO por sesión (Condiciones, cap. 10).',
+      'Los programas de vuelo recreativos cubren instrucción guiada con un piloto con licencia de SimDream únicamente. No incluyen perfiles de selección de aerolíneas (El Al, Arkia, Israir, Ryanair, Wizz Air), evaluaciones Raw Data ni acceso de instructor externo al asiento derecho. Solicitar temario PRO al llegar requiere abonar la diferencia de tarifa PRO por sesión (Condiciones, cap. 10).',
     scopeProCta: '¿Preparas una prueba de aerolínea? Ver programas PRO',
   },
   de: {

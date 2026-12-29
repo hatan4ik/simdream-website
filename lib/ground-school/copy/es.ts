@@ -191,7 +191,7 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
     commercial:
       'Utilizados en nuestra escuela de tierra CPL (no requeridos para Private Pilot): centrados en el Commercial Pilot ACS (FAA-S-ACS-7B), reglas Part 119 y maniobras comerciales.',
     cfi:
-      'No se requieren para PPL, IFR ni CPL. El Aviation Instructor’s Handbook y la circular AC 61-65 aplican únicamente a candidatos a instructor de vuelo (CFI).',
+      'No se requieren para PPL, IFR ni CPL. El Aviation Instructor’s Handbook y la circular AC 61-65 aplican únicamente a candidatos an instructor de vuelo (CFI).',
   },
   materialsRoleLabels: {
     primary: 'Manual / estándar principal',
