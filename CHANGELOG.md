@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.128.2](https://github.com/hatan4ik/simdream-website/compare/v1.128.1...v1.128.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **home:** remove micro-trust strip below hero booking CTAs ([#978](https://github.com/hatan4ik/simdream-website/issues/978)) ([9eb2fd4](https://github.com/hatan4ik/simdream-website/commit/9eb2fd436aa2be7883f1fd0b867a7898582e360f))
+
 ## [1.128.1](https://github.com/hatan4ik/simdream-website/compare/v1.128.0...v1.128.1) (2026-12-29)
 
 

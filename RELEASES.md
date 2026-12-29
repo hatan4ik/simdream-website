@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.128.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.128.2) — 2026-12-29
+
+#### Bug Fixes
+
+- **home:** remove micro-trust strip below hero booking CTAs (#978) (9eb2fd4)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.128.2).
+
 ### [v1.128.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.128.1) — 2026-12-29
 
 #### Bug Fixes
