@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.123.0](https://github.com/hatan4ik/simdream-website/compare/v1.122.0...v1.123.0) (2026-12-28)
+
+
+### Features
+
+* **experiences:** add bespoke World Tour banners, SVG great-circle map, 10 Adventure banners, and teaser visuals ([#962](https://github.com/hatan4ik/simdream-website/issues/962)) ([e05fbbf](https://github.com/hatan4ik/simdream-website/commit/e05fbbf85a6b74390771b0c11c70fece05f03c6d))
+
 ## [1.122.0](https://github.com/hatan4ik/simdream-website/compare/v1.121.0...v1.122.0) (2026-12-28)
 
 
