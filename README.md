@@ -7,7 +7,7 @@
 Production storefront, adaptive flight booking engine, gifts & gift-card hub, Flight Tracks portal, SimDream Crew Club loyalty experience, and Member Flight Deck for **Sim Dream LTD** (`simdream.co.il`) — **Gershon Shatz St 36, Tel Aviv-Yafo, Israel** (`055-507-1307` • `desk@simdream.co.il`).
 
 - **Staging Deployment (sole test target):** `https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com`
-- **Live Architecture:** Pure **Wix Headless** (Bookings, eCommerce Cart V2, Gift Cards V1, Pricing Plans V2/V3, Coupons V2, Loyalty V1, Referral Program V1, Blog V3, Site Members PKCE OAuth) + **SendGrid v3** transactional email, deployed via `@opennextjs/cloudflare` on Wix Managed Hosting.
+- **Live Architecture:** Pure **Wix Headless** (Bookings, eCommerce Cart V2, Gift Cards V1, Pricing Plans V2/V3, Coupons V2, Loyalty V1, Referral Program V1, Blog V3, Site Members PKCE OAuth, native **Wix Email Transmission V1** transactional email with SendGrid v3 fallback), deployed via `@opennextjs/cloudflare` on Wix Managed Hosting.
 
 ## Core Capabilities
 
@@ -24,7 +24,7 @@ Production storefront, adaptive flight booking engine, gifts & gift-card hub, Fl
 | Framework | Next.js 16 (App Router), React 19, TypeScript strict |
 | Styling | Tailwind CSS v4 (`app/globals.css` semantic tokens) |
 | Backend & Auth | Wix Headless (`@wix/sdk` browser PKCE OAuth only, REST via `fetchWithAuth` & `lib/wix/member-rest.ts`) + tracked Wix CLI Custom App (`wix-apps/sim-dream-birthday-pricing/` `v5.8.0`) |
-| Email & Reviews | SendGrid v3, Google Business Profile API v4 / Places API / Cloud Translation v2 |
+| Email & Reviews | Wix Email Transmission V1 (SendGrid v3 fallback), Google Business Profile API v4 / Places API / Cloud Translation v2 |
 | Hosting & Runtime | Node 26 / npm 12, OpenNext Cloudflare Worker (`<= 14 MiB` budget) on Wix Managed Hosting |
 | Quality | Vitest, Playwright (Chromium/Firefox/WebKit/mobile), axe-core, Node 26 load smoke, Lighthouse, Gitleaks, CodeQL |
 
@@ -48,7 +48,7 @@ npm run build
 npm run start:local
 ```
 
-`start:local` sets `ALLOW_IN_MEMORY_STORE=true` (deterministic Kantorovich timetable + simulated SendGrid). Plain `npm run start` runs fail-closed (`503` without live Wix/SendGrid configuration).
+`start:local` sets `ALLOW_IN_MEMORY_STORE=true` (deterministic Kantorovich timetable + simulated mail). Plain `npm run start` runs fail-closed (`503` without live Wix/email configuration).
 
 ## Common Commands
 

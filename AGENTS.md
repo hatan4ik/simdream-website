@@ -9,7 +9,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 <!-- END:nextjs-agent-rules -->
 # SimDream Engineering & Product Rules (`AGENTS.md`)
 
-Authoritative working contract and invariants for **Sim Dream LTD** (`simdream.co.il`, Tel Aviv) — a Pure Wix Headless + SendGrid Next.js 16 / React 19 / TypeScript strict Boeing 737 MAX flight simulation platform.
+Authoritative working contract and invariants for **Sim Dream LTD** (`simdream.co.il`, Tel Aviv) — a Pure Wix Headless (native Wix Email Transmission V1 + SendGrid fallback) Next.js 16 / React 19 / TypeScript strict Boeing 737 MAX flight simulation platform.
 
 Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README.md) before starting work. Never retype facts owned by code registries or specialized specs; link to the Single Source of Truth below.
 
@@ -30,7 +30,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 ### Wix, Backend & Runtime Safety
 - **Live site is read-only:** Only **SimDream-Staging** (metasite `317b0c6d-6608-499a-bb3c-b1c37650e460`) is writable. Never mutate the live `simdream.co.il` Editor site or retired site `4c5e1c7a-163c-48ce-8278-cdc42e4deed4`.
 - **Use `wix_mcp`:** Always use Wix MCP tools for Wix API/platform docs, site reads, and operations — never `curl` or terminal scripts against `wixapis.com` when an equivalent MCP tool exists.
-- **Fail-closed production:** Pure Wix Headless (Bookings, Cart V2, Gift Cards, Pricing Plans, Coupons, Loyalty V1, Referral V1, Blog V3, Site Members OAuth) + SendGrid v3. Production never falls back to local timetables or simulated mail; browser returns to `/book/success` never prove payment; server prices/durations/slots are authoritative.
+- **Fail-closed production:** Pure Wix Headless (Bookings, Cart V2, Gift Cards, Pricing Plans, Coupons, Loyalty V1, Referral V1, Blog V3, Site Members OAuth, Email Transmission V1 + SendGrid v3 fallback). Production never falls back to local timetables or simulated mail; browser returns to `/book/success` never prove payment; server prices/durations/slots are authoritative.
 - **Worker `workerd` & bundle discipline:** Never share `fetch()` Promises across requests (use plain-value per-isolate TTL caches and `cancelResponseBody()`). Because SSR renders Hebrew by default, large non-Hebrew copy lives in `*Intl` modules loaded via `next/dynamic(..., { ssr: false })`; never import `lib/i18n/translations.ts` values from Server Components or `lib/seo/*`.
 
 ### Brand, Themes, Accessibility & Copy
