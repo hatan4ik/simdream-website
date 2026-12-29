@@ -43,7 +43,7 @@ const HE_PACKAGE_OFFERS: Readonly<Record<string, { name: string; description: st
   'pkg-discovery-30': {
     name: 'טיסת היכרות (30 דקות)',
     description:
-      'חוויית טיסה בת 30 דקות בקוקפיט בואינג 737 MAX 1:1 עם טייס בעל רישיון: המראה, הטסה ונחיתה, ועד 2 אורחים חינם.',
+      'חוויית טיסה בת 30 דקות בקוקפיט בואינג 737 MAX 1:1 עם טייס ומדריך מנוסה: המראה, הטסה ונחיתה, ועד 2 אורחים חינם.',
   },
   'pkg-promo-45': {
     name: 'טיסת יום מיוחדת (45 דקות)',
@@ -83,7 +83,7 @@ const HE_PACKAGE_OFFERS: Readonly<Record<string, { name: string; description: st
   'pkg-fear-of-flying-90': {
     name: 'מפגש התמודדות עם חרדת טיסה (60 דקות)',
     description:
-      'מפגש אישי ורגוע בן 60 דקות עם טייס בעל רישיון בקוקפיט בואינג 737 MAX: הסבר תעופתי על צלילים ומערכות וחשיפה הדרגתית (אינו טיפול רפואי).',
+      'מפגש אישי ורגוע בן 60 דקות עם טייס ומדריך מנוסה בקוקפיט בואינג 737 MAX: הסבר תעופתי על צלילים ומערכות וחשיפה הדרגתית (אינו טיפול רפואי).',
   },
   'pkg-corporate-crm': {
     name: 'סדנת CRM ומנהיגות לארגונים בקוקפיט',
@@ -128,7 +128,7 @@ export const HE_PAGE_NODES_COPY = {
     `הכנה אישית 1-על-1 לבחינה בעל-פה FAA לטיס פרטי לפי תקן ${acsCode}: ${totalHours} שעות (${sessions} × ${sessionHours} שעות), אונליין או בתל אביב.`,
   experiencesServiceName: 'טיסות חוויה בבואינג 737 MAX — סימדרים תל אביב',
   experiencesServiceDesc: (maxGuests: number, trios: number, airports: number, adventures: number) =>
-    `חוויית סימולטור בואינג 737 MAX 1:1 עם טייס בעל רישיון: עד ${maxGuests} אורחים חינם בקוקפיט, ${trios} מסלולי שלישיות שדות (${airports} שדות) ו-${adventures} הרפתקאות טיסה.`,
+    `חוויית סימולטור בואינג 737 MAX 1:1 עם טייס ומדריך מנוסה: עד ${maxGuests} אורחים חינם בקוקפיט, ${trios} מסלולי שלישיות שדות (${airports} שדות) ו-${adventures} הרפתקאות טיסה.`,
   experiencesCatalogName: 'חבילות טיסה בבואינג 737 MAX',
   proServiceName: 'הכנה למיוני חברות תעופה ומבדקי סימולטור (PRO)',
   proServiceType: 'אימון מקצועי בבואינג 737 MAX והכנה למבדקי סימולטור בחברות תעופה',

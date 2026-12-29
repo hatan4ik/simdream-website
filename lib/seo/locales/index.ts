@@ -158,12 +158,12 @@ const FLIGHT_JOURNAL_IMAGE: OgImageSpec = {
   height: 630,
   alt: {
     he: 'שקיעה מעל שכבת העננים — יומן הטיסה ומדריכי תעופה מאת קברניטי סימדרים',
-    en: 'Sunset above the cloud deck — SimDream Flight Deck Journal aviation guides by airline captains',
-    ru: 'Закат над облаками — Бортжурнал SimDream и статьи действующих командиров',
+    en: 'Sunset above the cloud deck — SimDream Flight Deck Journal aviation guides by experienced pilot instructors',
+    ru: 'Закат над облаками — Бортжурнал SimDream и статьи опытных пилотов-инструкторов',
     fr: 'Coucher de soleil au-dessus des nuages — Journal de bord et guides aviation SimDream',
     ar: 'غروب فوق السحب — يومية قمرة القيادة وأدلة الطيران من قباطنة SimDream',
     es: 'Atardecer sobre las nubes — Diario de cabina y guías de aviación de SimDream',
-    de: 'Sonnenuntergang über den Wolken — SimDream Cockpit-Journal von aktiven Kapitänen',
+    de: 'Sonnenuntergang über den Wolken — SimDream Cockpit-Journal von erfahrenen Piloten & Instruktoren',
   },
 };
 

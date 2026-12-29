@@ -39,7 +39,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Plein gaz immédiat · Dim–Mar {daytimePrice}',
       headline: 'Pas de blabla — plein gaz en 737 MAX en quelques minutes ({daytimeMinutes} min)',
       subline:
-        'Dim–Mar, 10:00–18:00 · Deux vrais atterrissages, cockpit mobile, commandant actif et jusqu’à {guestSeats} proches invités sur les jumpseats.',
+        'Dim–Mar, 10:00–18:00 · Deux vrais atterrissages, cockpit mobile, pilote instructeur expérimenté et jusqu’à {guestSeats} proches invités sur les jumpseats.',
       cta: 'Réserver ce créneau',
     },
     'crew-club-loyalty': {
@@ -53,7 +53,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'PRO · Zéro improvisation le jour J',
       headline: 'Ne laissez pas votre sim-check au hasard — volez-le avant l’examinateur',
       subline:
-        'Travaillez les manœuvres décisives : Raw Data, panne moteur à V1 et ILS 1-à-1 avec des commandants actifs · EL AL · Arkia · Ryanair.',
+        'Travaillez les manœuvres décisives : Raw Data, panne moteur à V1 et ILS 1-à-1 avec des pilotes instructeurs expérimentés · EL AL · Arkia · Ryanair.',
       cta: 'Préparer la sélection PRO',
     },
     'cockpit-blog-story': {

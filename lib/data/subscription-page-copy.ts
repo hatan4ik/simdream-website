@@ -113,7 +113,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       paymentLabel: 'No renewal, no monthly charge',
       paceValue: 'Your Pace',
       paceLabel: 'Book each flight whenever it suits you',
-      mentorshipValue: 'Active Captains',
+      mentorshipValue: 'Pilot Instructors',
       mentorshipLabel: '1-on-1 in every flight',
       savingsValue: 'Save up to 30%',
       savingsLabel: 'Against single flights',
@@ -284,13 +284,13 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     eyebrow: 'מועדון הקברניטים של סימדרים · מסלולי טיסה',
     heroTitle: 'בטיסה החמישית אתם כבר מטיסים את ה-737 בעצמכם.',
     heroSubtitle:
-      'טיסה אחת היא זיכרון. מסלול של חמש או עשר טיסות בהנחיית טייס בעל רישיון הופך אותו למיומנות: אתם מתכנתים את ה-FMC, מטיסים את ההקפה ביד ונוחתים ברוח צד, כשטייס בעל רישיון לצידכם בכל טיסה. משלמים פעם אחת, טסים בקצב שלכם וחוסכים עד 2,550 ₪ ביחס לטיסות בודדות.',
+      'טיסה אחת היא זיכרון. מסלול של חמש או עשר טיסות בהנחיית טייס ומדריך מנוסה הופך אותו למיומנות: אתם מתכנתים את ה-FMC, מטיסים את ההקפה ביד ונוחתים ברוח צד, כשטייס ומדריך מנוסה לצידכם בכל טיסה. משלמים פעם אחת, טסים בקצב שלכם וחוסכים עד 2,550 ₪ ביחס לטיסות בודדות.',
     stats: {
       paymentValue: 'תשלום אחד',
       paymentLabel: 'בלי חידוש ובלי חיוב חודשי',
       paceValue: 'בקצב שלכם',
       paceLabel: 'מתאמים כל טיסה כשמתאים לכם',
-      mentorshipValue: 'טייסים בעלי רישיון',
+      mentorshipValue: 'טייסים ומדריכים מנוסים',
       mentorshipLabel: '1-על-1 בכל טיסה',
       savingsValue: 'חיסכון של עד 30%',
       savingsLabel: 'ביחס לטיסות בודדות',
@@ -328,7 +328,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     totalMinutesLabel: 'דקות בסך הכול',
     roadmapTitle: 'מסע הלמידה בתא הטייס ב-5 שלבים',
     roadmapSubtitle:
-      'כל טיסה נבנית על גבי קודמתה. זהו הסילבוס המקצועי שתתרגלו לצד טייסים בעלי רישיון.',
+      'כל טיסה נבנית על גבי קודמתה. זהו הסילבוס המקצועי שתתרגלו לצד טייסים ומדריכים מנוסים.',
     stages: [
       {
         stage: 'שלב 01',
@@ -424,7 +424,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       {
         question: 'האם נדרש ניסיון טיסה קודם?',
         answer:
-          'אין צורך בניסיון קודם כלל. כל טיסה מתבצעת בליווי אישי של טייס בעל רישיון שמתאים את רמת המשימה והאתגר לקצב האישי שלכם.',
+          'אין צורך בניסיון קודם כלל. כל טיסה מתבצעת בליווי אישי של טייס ומדריך מנוסה שמתאים את רמת המשימה והאתגר לקצב האישי שלכם.',
       },
       {
         question: 'האם מדובר במנוי עם חיוב חודשי מתחדש?',

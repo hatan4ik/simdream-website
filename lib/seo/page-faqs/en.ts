@@ -142,7 +142,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'Can two pilots practice Multi-Crew Cooperation (MCC) together?',
         answer:
-          `Yes. Two pilots can share the flight deck and rotate Pilot Flying (PF) and Pilot Monitoring (PM) roles with dual-linked controls, motorized throttle quadrant, and instructor-station freezes for debriefing. Alternatively, our active captain acts as PM while you focus on SOP callouts, energy management, and checklists.`,
+          `Yes. Two pilots can share the flight deck and rotate Pilot Flying (PF) and Pilot Monitoring (PM) roles with dual-linked controls, motorized throttle quadrant, and instructor-station freezes for debriefing. Alternatively, our pilot instructor acts as PM while you focus on SOP callouts, energy management, and checklists.`,
       },
     ],
   },

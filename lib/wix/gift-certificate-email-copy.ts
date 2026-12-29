@@ -93,7 +93,7 @@ export const GIFT_CERT_EMAIL_COPY: Record<Language, GiftCertEmailCopy> = {
     dir: 'rtl',
     headerKicker: 'SIMDREAM • BOEING 737 MAX • תל אביב',
     headingPrefix: 'שובר מתנה לטיסה —',
-    headerSubline: 'תא טייס 1:1 בואינג 737 MAX · טייס בעל רישיון · עד 2 מלווים בחינם',
+    headerSubline: 'תא טייס 1:1 בואינג 737 MAX · טייס ומדריך מנוסה · עד 2 מלווים בחינם',
     passengerLabel: 'נוסע/ת:',
     giftFromLabel: 'מתנה מאת:',
     defaultRecipient: 'קברניט/ית',

@@ -97,7 +97,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     websiteName: 'SimDream',
     websiteAlternateNames: ['SimDream Israel'],
     businessDescription:
-      `1:1 Boeing 737 MAX Flugsimulator im Herzen von Tel Aviv (${streetEn}) mit aktiven Airline-Kapitänen. ` +
+      `1:1 Boeing 737 MAX Flugsimulator im Herzen von Tel Aviv (${streetEn}) mit erfahrenen Piloten & Instruktoren. ` +
       `Geeignet ab ${minAge} Jahren ohne Vorkenntnisse für Familien, Geschenke, Flugangst-Coaching und Piloten-Assessments, bis zu ${maxGuests} Begleitpersonen gratis.`,
     consumerCatalogName: 'Boeing 737 MAX Flugsimulator-Pakete',
     proCatalogName: 'Professionelle Airline-Assessment-Vorbereitung (PRO)',

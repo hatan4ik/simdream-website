@@ -29,7 +29,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     experiences: {
       badge: 'אתגרי טיסה בינלאומיים',
       title: 'רוצים לחוות נחיתה בקאי טאק, אינסברוק או פארו?',
-      description: 'קחו פיקוד על 70 טון של מטוסי בואינג 737 בלמעלה מ-24,000 שדות תעופה בעולם עם מזג אוויר חי או קיצוני, בליווי טייס בעל רישיון אישי.',
+      description: 'קחו פיקוד על 70 טון של מטוסי בואינג 737 בלמעלה מ-24,000 שדות תעופה בעולם עם מזג אוויר חי או קיצוני, בליווי טייס ומדריך מנוסה.',
       buttonLabel: 'גלו את נתיבי העולם',
     },
     vouchers: {
@@ -155,7 +155,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     pro: {
       badge: 'Préparation Pilotes PRO',
       title: 'Un entretien compagnie à préparer ? Entraînez-vous sur Boeing 737',
-      description: 'Coaching individuel avec des commandants actifs : pannes moteur V1, pilotage raw data et approches ILS sur un moteur.',
+      description: 'Coaching individuel avec des pilotes instructeurs expérimentés : pannes moteur V1, pilotage raw data et approches ILS sur un moteur.',
       buttonLabel: 'Découvrir les parcours PRO',
     },
     experiences: {
