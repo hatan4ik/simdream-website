@@ -12,18 +12,6 @@ export const HOME_TIMELINE_WAYPOINTS = ['WPT-01', 'WPT-02', 'WPT-03'] as const;
 /** Hebrew-only inline default for Home readouts & hero Crew Club strip. */
 export const HOME_READOUTS_NAMESPACE_COPY_HE: HomeReadoutsNamespaceCopy = {
   readouts: {
-    experiences: [
-      { label: 'המטוס', value: 'B737 MAX · LEAP-1B', valueIsCode: true },
-      { label: 'מצערות', value: '1:1, ממונעות' },
-      { label: 'שדות תעופה', value: '24,000+', valueIsCode: true },
-      { label: 'ליווי', value: 'טייס בעל רישיון, 1-על-1' },
-    ],
-    pro: [
-      { label: 'תא הטייס', value: '1:1 · B737 MAX', valueIsCode: true },
-      { label: 'דקות למפגש', value: '60 · 90 · 120', valueIsCode: true },
-      { label: 'חברות תעופה', value: 'EL AL · ARKIA · RYANAIR', valueIsCode: true },
-      { label: 'ליווי', value: 'טייס בעל רישיון, 1-על-1' },
-    ],
     timeline: {
       phaseLabel: 'שלב',
       steps: [

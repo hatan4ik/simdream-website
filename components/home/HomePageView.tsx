@@ -32,10 +32,7 @@ export function HomePageView({
         initialHeroSpotlightCopy={initialHeroSpotlightCopy}
         initialHomeReadoutsCopy={initialHomeReadoutsCopy}
       />
-      <HomeRouteGate
-        initialLanguage={initialLanguage}
-        initialHomeReadoutsCopy={initialHomeReadoutsCopy}
-      />
+      <HomeRouteGate />
       <HomeHowItWorks
         initialLanguage={initialLanguage}
         initialHomeReadoutsCopy={initialHomeReadoutsCopy}

@@ -515,7 +515,6 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     const WORKBOOK_RE = /workbook|audio|חוברת|אודיו|рабоч.*тетрад|аудио|cahier|كراس|cuaderno|arbeitsbuch/i;
     const CONTROLS_RE = /control[- ]loading|משוב עומס|загрузк.*усили|retour d['’]effort|محاكاة الأحمال|carga dinámica|Steuerkraft/i;
     const STALE_JUMPSEAT_RESTRICTION = /\(60.*90|60\s*(?:&|ו-|и|و|y|m)\s*90/i;
-    const FLIGHT_CONTROLS_RE = /flight controls|^הגאים$|органы управления|commandes de vol|أدوات التحكم|mandos de vuelo|^steuerung$/i;
     const ALLOWED_ES_EN_IDENTICAL = new Set([
       'contact.addressLine1',
       'contact.addressLine2',
@@ -549,18 +548,18 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(FEAR_COPY[lang].minutes, `FEAR_COPY.${lang}.minutes`).toContain('45');
       expect(ABOUT_COPY[lang].locDesc, `ABOUT_COPY.${lang}.locDesc`).toContain('9');
       expect(ABOUT_COPY[lang].locDesc, `ABOUT_COPY.${lang}.locDesc`).not.toMatch(/(?:^|[\s\-ו])8\b/);
-      expect(HOME_READOUTS_COPY[lang].experiences[1].label, `HOME_READOUTS_COPY.${lang}`).not.toMatch(FLIGHT_CONTROLS_RE);
       expect(BOOKING_BLUEPRINT_COPY[lang].handsOnDesc(60), `blueprint.${lang}`).not.toMatch(/control[- ]loading|הגאים ממונעים|моторизованн.*управлен/i);
       expect(ABOUT_COPY[lang].specsControlsDesc, `about.${lang}`).not.toMatch(CONTROLS_RE);
       expect(PRO_COPY[lang].techSpecsControlsDesc, `pro.${lang}`).not.toMatch(CONTROLS_RE);
-      expect(JSON.stringify([t.hero, t.whyUs, t.routeGate, t.howItWorks, t.experiences]), `Home.${lang}`).not.toMatch(/control[- ]loading|עומס בקרה|загрузк.*орган/i);
+      expect(JSON.stringify([t.hero, t.whyUs, t.routeGate, t.howItWorks, t.experiences]), `Home.${lang}`).not.toMatch(/control[- ]loading|עומס בקרה|загрузк.*орган|LEAP-1B/i);
       expect(`${t.hero.badge} ${t.hero.subtitle} ${t.footer.missionDesc}`, `age10.${lang}`).not.toMatch(/מגיל 10|גיל מינימלי|ages?\s*10|10\+|с 10 лет|dès 10 ans|من عمر 10|desde 10 años|ab 10 Jahren|mindestalter/i);
       expect(t.packages['pkg-discovery-30'].features.join(' '), `jumpseats.${lang}`).not.toMatch(/\b1\s+(?:guest|invit|гост|gast)|אורח אחד|مرافق واحد/i);
       expect(t.booking.step2Subtitle, `${lang}.step2Subtitle`).not.toContain('LLBG');
       expect(t.bookingSuccess.manifestBadge, `${lang}.manifestBadge`).not.toContain('LLBG');
     }
 
-    expect(HOME_READOUTS_NAMESPACE_COPY_HE.readouts.experiences[1]).toEqual(HOME_READOUTS_COPY.he.experiences[1]);
+    expect(HOME_READOUTS_NAMESPACE_COPY_HE.readouts.timeline).toEqual(HOME_READOUTS_COPY.he.timeline);
+    expect(readFileSync(path.join(REPO_ROOT, 'components/home/HomeRouteGate.tsx'), 'utf8')).not.toContain('data-route-telemetry');
     expect(buildLlmsTxt()).not.toContain('ח.פ.');
     expect(JSON.stringify(SEO_COPY_DE)).not.toContain('\u00AD');
     expect(ABOUT_COPY.ru.audienceProfiles.map((p) => p.desc).join(' ')).not.toMatch(/терапевтич/i);
