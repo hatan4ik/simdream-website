@@ -11,9 +11,9 @@ const COMMON_ES_KEYWORDS = [
 
 export const SEO_COPY_ES: LocaleSeoDictionary = {
   home: {
-    title: 'SimDream Israel | Piloto por un día — Boeing 737 MAX en Tel Aviv',
+    title: 'Piloto por un día — Simulador Boeing 737 MAX | SimDream',
     description:
-      `Sé piloto por un día en nuestro simulador Boeing 737 MAX 1:1 con movimiento 3DoF en ${F.streetEn}, Tel Aviv. Guía 1 a 1 con capitán activo, dom–jue ${F.sunThuRange}, vie ${F.fridayRange}, sáb ${F.saturdayRange}, sin experiencia y hasta ${F.maxGuests} acompañantes gratis.`,
+      `Piloto por un día en simulador Boeing 737 MAX 1:1 (3DoF) en ${F.streetEn}, Tel Aviv. Capitán 1 a 1, ${F.maxGuests} invitados gratis, dom–jue ${F.sunThuRange}.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'piloto por un día Tel Aviv',
@@ -23,9 +23,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   book: {
-    title: 'Reserva tu sesión en simulador Boeing 737 MAX | SimDream Tel Aviv',
+    title: 'Reservar simulador Boeing 737 MAX | SimDream Tel Aviv',
     description:
-      `Reserva online inmediata en SimDream Tel Aviv (${F.streetEn}). Elige vuelos de ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} o ${F.grand120Min} minutos, añade aeropuertos icónicos y recibe confirmación al instante.`,
+      `Reserva online en SimDream Tel Aviv (${F.streetEn}): ${F.discovery30Min}, ${F.promo45Min}, ${F.captain60Min}, ${F.ultimate90Min} o ${F.grand120Min} min, rutas globales y confirmación inmediata.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'reservar simulador de vuelo Tel Aviv',
@@ -33,9 +33,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'Piloto por un día — Simulador de vuelo y precios | SimDream Tel Aviv',
+    title: 'Piloto por un día — Paquetes y precios 737 | SimDream',
     description:
-      `Compara vuelos en simulador Boeing 737 MAX a más de 24,000 aeropuertos sin pasaporte: Descubrimiento ${F.discovery30Min} min (${F.discovery30Price}), Especial de día ${F.promo45Min} min (${F.promo45Price}), Mando ${F.captain60Min} min (${F.captain60Price}), Desafío ${F.ultimate90Min} min (${F.ultimate90Price}) y Gran Vuelo ${F.grand120Min} min (${F.grand120Price}).`,
+      `Vuelos en simulador Boeing 737 MAX (24,000+ aeropuertos): ${F.discovery30Min}m ${F.discovery30Price}, ${F.promo45Min}m ${F.promo45Price}, ${F.captain60Min}m ${F.captain60Price}, ${F.ultimate90Min}m ${F.ultimate90Price}, ${F.grand120Min}m ${F.grand120Price}.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'piloto por un día Israel',
@@ -44,9 +44,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'Programas de vuelo Boeing 737 MAX (5 y 10 sesiones) | SimDream Tel Aviv',
+    title: 'Programas Boeing 737 MAX (5 y 10 sesiones) | SimDream',
     description:
-      'Desarrolla confianza y dominio de cabina en 5 o 10 sesiones con un comandante de aerolínea en Tel Aviv. Pago único, reserva a tu ritmo y ahorro del 20–30% frente a vuelos individuales.',
+      'Domina la cabina en 5 o 10 sesiones con comandante en Tel Aviv. Pago único, reserva a tu ritmo y ahorro del 20–30% frente a vuelos sueltos.',
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'bonos simulador de vuelo Tel Aviv',
@@ -54,9 +54,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'Mejores ofertas y reserva el mismo día | SimDream Tel Aviv',
+    title: 'Ofertas simulador y vuelo de día 737 MAX | SimDream',
     description:
-      `Ofertas claras en el simulador SimDream Tel Aviv: vuelo de día de ${F.promo45Min} min por ${F.promo45Price}, hasta ${F.birthdayMaxPercent}% de descuento de cumpleaños (${F.birthday60Percent}% en 60 min), 20–30% de ahorro en Programas y tarjetas regalo instantáneas.`,
+      `Ofertas en simulador SimDream Tel Aviv: vuelo de día ${F.promo45Min}m por ${F.promo45Price}, hasta ${F.birthdayMaxPercent}% cumpleaños (${F.birthday60Percent}% en 60m), −20–30% programas y tarjetas regalo.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'descuento cumpleaños simulador de vuelo',
@@ -64,9 +64,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   crewClub: {
-    title: 'SimDream Crew Club | Flight Points, rangos y programa Wingman | Tel Aviv',
+    title: 'SimDream Crew Club | Flight Points y Referidos',
     description:
-      'Únete al SimDream Crew Club en Tel Aviv: acumula Flight Points sin caducidad (₪1 gastado = 1 pt, canje 10 pts = ₪1 o bonos de vuelo y recorrido), avanza por 4 rangos de tripulación con bono 2× en 90 días y refiere amigos (código promocional de ₪50 para tu amigo y tarjeta regalo de ₪100 para ti).',
+      'Únete al SimDream Crew Club en Tel Aviv: puntos sin caducidad (₪1 = 1 pt, 10 pts = ₪1), 4 rangos con bono 2× (90 d), amigo ₪50 y tarjeta ₪100.',
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'SimDream Crew Club',
@@ -75,9 +75,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   blog: {
-    title: 'Diario de cabina | Guías de Boeing 737 y aviación | SimDream Israel',
+    title: 'Diario de cabina | Guías Boeing 737 | SimDream Israel',
     description:
-      'Artículos y guías escritas por capitanes de aerolínea en activo: preparación para entrevistas de aerolíneas, aterrizajes con viento cruzado, sistemas Boeing 737 MAX y miedo a volar.',
+      'Guías de capitanes de aerolínea: entrevistas, aterrizajes con viento cruzado, sistemas Boeing 737 MAX, miedo a volar e ideas de regalo.',
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'blog de aviación Israel',
@@ -85,9 +85,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   about: {
-    title: 'Sobre SimDream y cómo es tu vuelo en Boeing 737 MAX | Tel Aviv',
+    title: 'Sobre SimDream — Cómo es tu vuelo 737 MAX | Tel Aviv',
     description:
-      `Descubre cómo funciona un vuelo en nuestro simulador Boeing 737 MAX 1:1 en ${F.streetEn}, Tel Aviv: briefing con capitán activo, más de 24,000 aeropuertos y hasta ${F.maxGuests} invitados gratis en cabina.`,
+      `Cómo funciona un vuelo en simulador Boeing 737 MAX 1:1 en ${F.streetEn}, Tel Aviv: capitán activo, 24,000+ aeropuertos y ${F.maxGuests} invitados gratis.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'sobre Sim Dream Tel Aviv',
@@ -95,9 +95,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   pro: {
-    title: 'Preparación aerolíneas El Al, Arkia, Israir y Wizz Air | SimDream PRO',
+    title: 'Preparación El Al y Wizz Air | SimDream PRO Tel Aviv',
     description:
-      `Preparación en cabina Boeing 737 MAX 1:1 (${F.streetEn}, Tel Aviv) para pruebas de El Al, Arkia, Israir, Wizz Air y aerolíneas europeas. Sesiones 60, 90 y 120 PRO: Raw Data, corte en V1, ILS y QRH.`,
+      `Preparación Boeing 737 MAX en Tel Aviv para El Al, Arkia, Israir y Wizz Air. Sesiones 60, 90 y 120 PRO: Raw Data, corte en V1, ILS y QRH.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'preparación simulador El Al Arkia Israir Wizz Air',
@@ -105,9 +105,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'Escuela en tierra FAA en Israel — PPL, IFR y CPL | SimDream Tel Aviv',
+    title: 'Escuela FAA en Israel — PPL, IFR y CPL | SimDream',
     description:
-      `Programas FAA Ground School en Tel Aviv, online o híbrido: PPL (${F.gsPplWeeks} sem. · ${F.gsPplHours} h · ${F.gsPplPrice}), IFR (${F.gsIfrWeeks} sem. · ${F.gsIfrHours} h · ${F.gsIfrPrice}) y CPL (${F.gsCplWeeks} sem. · ${F.gsCplHours} h · ${F.gsCplPrice}) con temario completo e inscripción online.`,
+      `FAA Ground School en Tel Aviv, online o híbrido: PPL (${F.gsPplWeeks} sem., ${F.gsPplHours} h, ${F.gsPplPrice}), IFR (${F.gsIfrWeeks} sem., ${F.gsIfrHours} h, ${F.gsIfrPrice}), CPL (${F.gsCplWeeks} sem., ${F.gsCplHours} h, ${F.gsCplPrice}).`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'escuela en tierra FAA Israel',
@@ -117,9 +117,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   fearOfFlying: {
-    title: 'Superar el miedo a volar en Tel Aviv | SimDream con capitán',
+    title: 'Superar el miedo a volar | Capitán | SimDream Tel Aviv',
     description:
-      `Sesión privada y tranquila de ${F.fofMin} min (${F.fofPrice}) en nuestra cabina Boeing 737 MAX 1:1 en Tel Aviv. Comprende cada sonido y turbulencia a tu ritmo. Coaching aeronáutico, no médico; terapeuta CBT titulado opcional (suplemento ${F.cbtAddonPrice}).`,
+      `Sesión privada de ${F.fofMin} min (${F.fofPrice}) en cabina 737 MAX en Tel Aviv. Coaching aeronáutico con capitán (no médico); opción terapeuta CBT (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'miedo a volar Tel Aviv',
@@ -128,9 +128,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   workshops: {
-    title: 'Talleres corporativos CRM y liderazgo en cabina | SimDream Tel Aviv',
+    title: 'Talleres CRM y liderazgo en cabina | SimDream Tel Aviv',
     description:
-      'Talleres de team building y Crew Resource Management (CRM) para directivos y equipos en una cabina Boeing 737 MAX 1:1 en el centro de Tel Aviv: comunicación bajo presión y toma de decisiones.',
+      'Talleres Crew Resource Management (CRM) para directivos y equipos en cabina Boeing 737 MAX 1:1 en Tel Aviv: comunicación bajo presión y decisión.',
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'talleres corporativos Tel Aviv',
@@ -138,9 +138,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Regalo para hombre, pareja y familia — Simulador 737 MAX | SimDream',
+    title: 'Regalo hombre, pareja y familia — Vuelo 737 | SimDream',
     description:
-      `Regalo original para hombres, pareja o familia — entrega inmediata por correo para compras de último minuto. Certificados regalo en simulador Boeing 737 MAX (${F.discovery30Price}–${F.grand120Price}, validez 2 años) o tarjetas regalo digitales (${F.giftCardMin}–${F.giftCardMax}, validez 5 años).`,
+      `Entrega inmediata por correo (hombres, pareja, familia): certificados simulador 737 MAX (${F.discovery30Price}–${F.grand120Price}, 2 años) o tarjetas regalo (${F.giftCardMin}–${F.giftCardMax}, 5 años).`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'regalo original para hombre Tel Aviv',
@@ -150,9 +150,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   contact: {
-    title: 'Ubicación, horario y aparcamiento en Tel Aviv — Gershon Shatz 36 | SimDream',
+    title: 'Ubicación, horario y parking — Gershon Shatz 36 | SimDream',
     description:
-      `SimDream en Montefiore, centro de Tel Aviv (${F.streetEn}): 4 min a pie del tren ligero Yehudit y 9 min de HaShalom / Azrieli. Horario: dom–jue ${F.sunThuRange}, vie ${F.fridayRange}, sáb ${F.saturdayRange}. Tel. ${F.phoneDisplay}, ${F.email}.`,
+      `Montefiore, Tel Aviv (${F.streetEn}): 4m tren Yehudit, 9m HaShalom. Dom–jue ${F.sunThuRange}, vie ${F.fridayRange}, sáb ${F.saturdayRange}. ${F.phoneDisplay}.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'simulador de vuelo cerca de mí Tel Aviv',
@@ -165,7 +165,7 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
   rules: {
     title: 'Normas del centro y términos y condiciones | SimDream',
     description:
-      `Términos oficiales de ${F.legalNameEn} (Reg. N.º ${F.regNumber}) en ${F.streetEn}, Tel Aviv: reserva desde ${F.bookingAge} años, piloto desde ${F.minAge} (${F.adultRange} con adulto), llegada ${F.arriveEarlyMin} min antes y cambio gratuito con ${F.freeRescheduleHours} h.`,
+      `Términos de ${F.legalNameEn} (${F.regNumber}), Tel Aviv: reserva ${F.bookingAge}+, piloto ${F.minAge}+ (${F.adultRange} con adulto), llegar ${F.arriveEarlyMin}m antes, cambio ${F.freeRescheduleHours}h.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'normas Sim Dream',
@@ -175,7 +175,7 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
   privacy: {
     title: 'Política de privacidad y cookies | SimDream',
     description:
-      `Política de privacidad de ${F.legalNameEn} (Reg. N.º ${F.regNumber}): protección de datos de reserva, seguridad en pagos, preferencias de cookies y derechos según la legislación israelí.`,
+      `Privacidad de ${F.legalNameEn} (${F.regNumber}): protección de datos, seguridad en pagos, cookies y derechos según la ley israelí.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'política de privacidad Sim Dream',
@@ -184,7 +184,7 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
   accessibility: {
     title: 'Declaración de accesibilidad | SimDream',
     description:
-      `Declaración de accesibilidad de ${F.legalNameEn} (Reg. N.º ${F.regNumber}): cumplimiento web WCAG 2.1 AA / IS 5568, acceso físico al centro en ${F.streetEn}, Tel Aviv, teléfono ${F.phoneDisplay}.`,
+      `Accesibilidad ${F.legalNameEn} (${F.regNumber}): WCAG 2.1 AA / IS 5568, acceso en ${F.streetEn}, Tel Aviv. ${F.phoneDisplay}.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'accesibilidad SimDream Tel Aviv',

@@ -6,6 +6,11 @@ import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { SimulatorPackage } from '@/types';
 import { siteUrl } from './site-routes';
 import {
+  buildHeAmenities,
+  LOCAL_BUSINESS_NAME_HE,
+  localizePackageOfferHe,
+} from './page-structured-data-he';
+import {
   buildRuAmenities,
   LOCAL_BUSINESS_NAME_RU,
   localizePackageOfferRu,
@@ -84,7 +89,12 @@ function packageOffer(
   baseUrl: string = FACILITY_INFO.primaryDomain,
   language: Language = 'he'
 ): OfferSchema {
-  const localized = language === 'ru' ? localizePackageOfferRu(pkg) : { name: pkg.title, description: pkg.shortDesc };
+  const localized =
+    language === 'ru'
+      ? localizePackageOfferRu(pkg)
+      : language === 'he'
+        ? localizePackageOfferHe(pkg)
+        : { name: pkg.title, description: pkg.shortDesc };
   return {
     '@type': 'Offer',
     name: localized.name,
@@ -146,7 +156,12 @@ export function buildSiteStructuredData(
       {
         '@type': ['LocalBusiness', 'SportsActivityLocation', 'EntertainmentBusiness', 'TouristAttraction'],
         '@id': `${baseUrl}/#localbusiness`,
-        name: language === 'ru' ? LOCAL_BUSINESS_NAME_RU : LOCAL_BUSINESS_NAME,
+        name:
+          language === 'ru'
+            ? LOCAL_BUSINESS_NAME_RU
+            : language === 'he'
+              ? LOCAL_BUSINESS_NAME_HE
+              : LOCAL_BUSINESS_NAME,
         alternateName: [...MULTILINGUAL_ALTERNATE_NAMES],
         legalName: FACILITY_INFO.legalNameEn,
         taxID: FACILITY_INFO.companyRegistrationNumber,
@@ -217,7 +232,15 @@ export function buildSiteStructuredData(
                 yehuditMin: walkingMinutesFrom('yehudit-lrt'),
                 hashalomMin: walkingMinutesFrom('hashalom-train'),
               })
-            : [
+            : language === 'he'
+              ? buildHeAmenities({
+                  minAge: requirements.minimumAgeYears,
+                  adultRange: requirements.adultSupervisionAgeRange,
+                  maxGuests: requirements.maxJumpseatGuests,
+                  yehuditMin: walkingMinutesFrom('yehudit-lrt'),
+                  hashalomMin: walkingMinutesFrom('hashalom-train'),
+                })
+              : [
                 {
                   '@type': 'LocationFeatureSpecification',
                   name: `Minimum Pilot Age ${requirements.minimumAgeYears}+ (Ages ${requirements.adultSupervisionAgeRange} with Adult Supervision)`,
@@ -265,6 +288,7 @@ export function buildSiteStructuredData(
         '@id': `${baseUrl}/#website`,
         url: baseUrl,
         name: copy.websiteName,
+        alternateName: [...copy.websiteAlternateNames],
         inLanguage: languageTags,
         publisher: {
           '@id': `${baseUrl}/#localbusiness`,
