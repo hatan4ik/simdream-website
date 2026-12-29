@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.129.0](https://github.com/hatan4ik/simdream-website/compare/v1.128.2...v1.129.0) (2026-12-29)
+
+
+### Features
+
+* **pro,experiences,rules:** separate Experience vs. PRO scope, comparison, FAQs & Clause 8.9 ([#981](https://github.com/hatan4ik/simdream-website/issues/981)) ([543eef3](https://github.com/hatan4ik/simdream-website/commit/543eef343f48ae53f830add52521f2217d5652ad))
+
 ## [1.128.2](https://github.com/hatan4ik/simdream-website/compare/v1.128.1...v1.128.2) (2026-12-29)
 
 
