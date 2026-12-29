@@ -17,6 +17,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { HOME_ROUTE_GATE_MEDIA } from '@/lib/media/home-editorial-media';
 import type { HomeReadout } from './home-readouts-copy';
 import { HOME_READOUTS_NAMESPACE_COPY_HE, type HomeReadoutsNamespaceCopy } from './home-readouts-he';
 
@@ -31,6 +32,7 @@ interface RouteCardItem {
   /** Readouts of an anchor card, with the colour of each value. */
   readouts?: readonly HomeReadout[];
   readoutColors?: readonly string[];
+  media?: { readonly imageSrc: string; readonly width: number; readonly height: number };
 }
 
 const ACCENT_STYLES: Record<RouteCardItem['accent'], { colorClass: string; badgeClass: string }> = {
@@ -77,6 +79,7 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
         accent: 'sky',
         readouts: readouts.experiences,
         readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-amber-400'],
+        media: HOME_ROUTE_GATE_MEDIA.experiences,
       },
       secondary: [
         {
@@ -111,6 +114,7 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
         accent: 'sky',
         readouts: readouts.pro,
         readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-sky-400'],
+        media: HOME_ROUTE_GATE_MEDIA.pro,
       },
       secondary: [
         {
@@ -152,12 +156,22 @@ export function HomeRouteGate({ initialLanguage, initialHomeReadoutsCopy }: Home
             isAnchor ? 'p-6 sm:p-8 relative overflow-hidden' : 'p-6'
           }`}
         >
-          {/* Subtle cockpit corner tint. The curve and the fade are physical, so both are mirrored for right-to-left pages. */}
-          {isAnchor && (
+          {isAnchor && item.media && (
             <div
-              data-route-backdrop
-              className="absolute top-0 end-0 w-64 h-64 bg-gradient-to-bl rtl:bg-gradient-to-br from-sky-500/5 to-transparent rounded-bl-full rtl:rounded-bl-none rtl:rounded-br-full pointer-events-none"
-            />
+              data-route-anchor-media={item.href.slice(1)}
+              className="-mx-6 -mt-6 sm:-mx-8 sm:-mt-8 mb-6 overflow-hidden border-b border-slate-800 aspect-[16/7]"
+            >
+              <img
+                src={item.media.imageSrc}
+                alt=""
+                aria-hidden="true"
+                width={item.media.width}
+                height={item.media.height}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-center"
+              />
+            </div>
           )}
 
           <div className={isAnchor ? 'flex flex-1 flex-col gap-6 relative z-10' : 'space-y-4'}>

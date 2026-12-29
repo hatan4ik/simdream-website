@@ -16,6 +16,7 @@ import {
   WINGMAN_REFERRER_GIFTCARD_ILS,
 } from '@/lib/loyalty/loyalty-rules';
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
+import { HOME_SPOTLIGHT_EDITORIAL } from '@/lib/media/home-editorial-media';
 import { fillTemplate, formatWholeIls } from '@/lib/utils';
 
 export type HeroSpotlightSlideId =
@@ -212,13 +213,13 @@ const HERO_SPOTLIGHT_SPECS: readonly {
     id: 'world-trios',
     href: '/experiences#world-routes',
     accent: 'sky',
-    ...ALPINE_APPROACH_SPEC,
+    ...HOME_SPOTLIGHT_EDITORIAL.worldTrios,
   },
   {
     id: 'world-tour-80',
     href: '/experiences?category=world-tour',
     accent: 'sky',
-    ...ALPINE_APPROACH_SPEC,
+    ...HOME_SPOTLIGHT_EDITORIAL.worldTour,
   },
   {
     id: 'daytime-special-45',
@@ -230,20 +231,20 @@ const HERO_SPOTLIGHT_SPECS: readonly {
     id: 'crew-club-loyalty',
     href: '/crew-club',
     accent: 'orange',
-    ...CAPTAIN_MENTORSHIP_SPEC,
+    ...HOME_SPOTLIGHT_EDITORIAL.crewClub,
   },
   {
     id: 'pro-airline-screening',
     href: '/pro',
     accent: 'sky',
-    ...ALPINE_APPROACH_SPEC,
+    ...HOME_SPOTLIGHT_EDITORIAL.proIfr,
   },
   {
     id: 'cockpit-blog-story',
     href: getFeaturedSpotlightBlogHref('he'),
     preLocalized: true,
     accent: 'sky',
-    ...FINAL_APPROACH_SPEC,
+    ...HOME_SPOTLIGHT_EDITORIAL.journal,
   },
   {
     id: 'gifts-vouchers',

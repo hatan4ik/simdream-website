@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { HOME_JOURNEY_TRIPTYCH } from '@/lib/media/home-editorial-media';
 import {
   HOME_READOUTS_NAMESPACE_COPY_HE,
   HOME_TIMELINE_WAYPOINTS,
@@ -71,25 +72,35 @@ export function HomeHowItWorks({ initialLanguage, initialHomeReadoutsCopy }: Hom
           </p>
         </div>
 
-        {/* Connected Flight Plan Sequence */}
-        <div className="relative">
-          {/* Desktop connecting airway hairline */}
-          <div
-            className="hidden md:block absolute top-7 inset-x-[10%] h-px bg-slate-800 pointer-events-none"
-            aria-hidden="true"
-          />
-
-          {/* Steps Grid — borderless stepped editorial rail (breaks card fatigue between RouteGate & WhyUs) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-10 relative">
-            {steps.map((step) => {
-              const Icon = step.icon;
-              return (
+        {/* Connected Flight Plan Sequence — 3-Plate Editorial Triptych */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-10 relative">
+          {steps.map((step, index) => {
+            const Icon = step.icon;
+            const media = HOME_JOURNEY_TRIPTYCH[index];
+            return (
+              <div
+                key={step.num}
+                className="flex flex-col items-center md:items-start text-center md:text-start space-y-5 relative group"
+              >
+                {/* Editorial Flight Phase Plate */}
                 <div
-                  key={step.num}
-                  className="flex flex-col items-center md:items-start text-center md:text-start space-y-5 relative group"
+                  data-journey-plate={index + 1}
+                  className="w-full overflow-hidden rounded-xl border border-slate-800 aspect-[16/9]"
                 >
-                  {/* Calm Waypoint Node */}
-                  <div className="flex items-center gap-3.5 relative z-10">
+                  <img
+                    src={media.imageSrc}
+                    alt=""
+                    aria-hidden="true"
+                    width={media.width}
+                    height={media.height}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover object-center"
+                  />
+                </div>
+
+                {/* Calm Waypoint Node */}
+                <div className="flex items-center gap-3.5 relative z-10">
                     <div className="w-14 h-14 rounded-2xl bg-slate-900/90 border border-sky-500/30 group-hover:border-orange-500/70 flex items-center justify-center text-sky-400 group-hover:text-orange-400 transition-colors duration-200">
                       <Icon className="w-7 h-7" aria-hidden="true" />
                     </div>
@@ -135,7 +146,6 @@ export function HomeHowItWorks({ initialLanguage, initialHomeReadoutsCopy }: Hom
                 </div>
               );
             })}
-          </div>
         </div>
       </div>
     </section>

@@ -18,6 +18,13 @@ import {
   getAdventureBannerSrc,
 } from '@/lib/media/adventure-banners';
 import {
+  HOME_CLOSING_SPREAD_MEDIA,
+  HOME_JOURNEY_TRIPTYCH,
+  HOME_ROUTE_GATE_MEDIA,
+  HOME_SPOTLIGHT_EDITORIAL,
+  HOME_WHY_FLAGSHIP_MEDIA,
+} from '@/lib/media/home-editorial-media';
+import {
   WORLD_ROUTE_BANNER_DIMENSIONS,
   getWorldRouteBannerSrc,
 } from '@/lib/media/world-route-banners';
@@ -256,6 +263,33 @@ describe('cockpit media provenance and performance-safe contract', () => {
       }
     }
     expect(legSeen.size).toBe(20);
+  });
+
+  it('ships verified, dimension-accurate editorial WebPs with SimDream XMP rights metadata for the Home Page spreads', () => {
+    const allHomePlates = [
+      ...Object.values(HOME_SPOTLIGHT_EDITORIAL),
+      ...Object.values(HOME_ROUTE_GATE_MEDIA),
+      ...HOME_JOURNEY_TRIPTYCH,
+      ...HOME_WHY_FLAGSHIP_MEDIA,
+      HOME_CLOSING_SPREAD_MEDIA,
+    ];
+    for (const plate of allHomePlates) {
+      expect(isApprovedMediaUrl(plate.imageSrc), plate.imageSrc).toBe(true);
+      const diskPath = join(process.cwd(), 'public', plate.imageSrc.slice(1));
+      expect(existsSync(diskPath), `Missing home editorial plate ${plate.imageSrc}`).toBe(true);
+      const raw = readFileSync(diskPath);
+      expect(raw.length, `Oversized home plate ${plate.imageSrc}`).toBeLessThanOrEqual(200 * 1024);
+      const webp = parseWebpMetadata(raw);
+      expect([webp.width, webp.height], `Unexpected dimensions for ${plate.imageSrc}`).toEqual([
+        plate.width,
+        plate.height,
+      ]);
+      expect(raw.includes(Buffer.from('Simulation Systems (Israel) Sim Dream LTD')), `${plate.imageSrc} XMP creator`).toBe(true);
+      expect(
+        raw.includes(Buffer.from('https://www.simdream.co.il/rules#intellectual-property')),
+        `${plate.imageSrc} XMP WebStatement`
+      ).toBe(true);
+    }
   });
 });
 
