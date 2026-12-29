@@ -97,7 +97,7 @@ const FINAL_APPROACH_STILL_ALT: LocalizedRecord<string> = {
 const CREW_CLUB_SPOTLIGHT_ALT: LocalizedRecord<string> = {
   he: 'חבר מועדון SimDream במושב הקברניט לצד טייס ומדריך מנוסה במדים בתוך קוקפיט הבואינג 737 MAX בתל אביב',
   en: 'SimDream guest in the Captain’s seat beside a uniformed licensed pilot instructor inside the Tel Aviv Boeing 737 MAX cockpit',
-  ru: 'Гость SimDream в кресле командира рядом с лицензированным пилотом-инструктором авиалайнера в кабине Boeing 737 MAX в Тель-Авиве',
+  ru: 'Гость SimDream в кресле командира рядом с опытным пилотом-инструктором в кабине Boeing 737 MAX в Тель-Авиве',
   fr: 'Participant SimDream au siège commandant aux côtés d’un pilote breveté en uniforme dans le cockpit Boeing 737 MAX à Tel-Aviv',
   ar: 'ضيف SimDream في مقعد القبطان بجانب طيار مدرب بالزي الرسمي داخل قمرة بوينغ 737 MAX في تل أبيب',
   es: 'Visitante de SimDream en el asiento del capitán junto a un piloto instructor uniformado en la cabina Boeing 737 MAX en Tel Aviv',

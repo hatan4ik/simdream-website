@@ -140,7 +140,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     heroBadgeSecondary: '• Мгновенное подтверждение',
     heroSpecsPill: '● Boeing 737 MAX-8 в масштабе 1:1 • Тель-Авив (ул. Гершона Шаца, 36) • от 10 лет',
     buyBoxTitle: 'Сводка бронирования',
-    vatAndInstructor: 'НДС включён • с лицензированным пилотом-инструктором авиалайнера',
+    vatAndInstructor: 'НДС включён • с опытным пилотом-инструктором',
     totalFlightLabel: 'Общее время',
     minutesLong: (m) => `${m} мин`,
     minutesCompact: (m) => `${m} мин`,

@@ -49,7 +49,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     websiteName: 'SimDream',
     websiteAlternateNames: ['SimDream Израиль', 'Сим Дрим'],
     businessDescription:
-      `Полноразмерный авиасимулятор Boeing 737 MAX 1:1 в центре Тель-Авива (ул. Гершона Шаца, 36) с лицензированными пилотами-инструкторами авиалайнеров. ` +
+      `Полноразмерный авиасимулятор Boeing 737 MAX 1:1 в центре Тель-Авива (ул. Гершона Шаца, 36) с опытными пилотами-инструкторами. ` +
       `Подходит от ${minAge} лет без опыта, для семей, подарков, преодоления аэрофобии и подготовки пилотов, до ${maxGuests} гостей в кабине бесплатно.`,
     consumerCatalogName: 'Программы полётов на симуляторе Boeing 737 MAX',
     proCatalogName: 'Профессиональная подготовка пилотов к отбору в авиакомпании (PRO)',

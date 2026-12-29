@@ -373,6 +373,7 @@ const FORBIDDEN_AFFIRMATIVE_CLAIMS: readonly RegExp[] = [
   /קברניט(?:ים)?(?: חברת| חברות)? תעופה(?: פעיל(?:ים)?)?/,
   /קברניט(?:ים)? פעיל(?:ים)?/,
   /действующ\w+ командир\w*/i,
+  /(?:командир|пилот)\w*(?:-инструктор\w*)? авиалайнер\w*/i,
   /commandant\w* de (?:ligne|bord) en activité/i,
   /قبطان خطوط جوية(?: فعلي)?/,
   /comandante(?:s)?(?: de aerolínea)? en activo/i,

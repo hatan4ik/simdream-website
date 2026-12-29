@@ -94,7 +94,7 @@ export const ABOUT_SHOWCASE_MEDIA: readonly ApprovedCockpitMedia[] = [
     caption: {
       he: 'ליווי אישי של טייס ומדריך מנוסה — ללא צורך בניסיון קודם',
       en: '1-on-1 licensed pilot instructor mentorship — no prior experience needed',
-      ru: 'Личное сопровождение командира авиалайнера — опыт не требуется',
+      ru: 'Личное сопровождение опытного пилота-инструктора — опыт не требуется',
       fr: 'Accompagnement individuel par un pilote breveté — sans expérience requise',
       ar: 'إرشاد شخصي من طيار مرخص — لا حاجة لخبرة سابقة',
       es: 'Acompañamiento 1 a 1 con capitán de aerolínea — sin experiencia previa',
