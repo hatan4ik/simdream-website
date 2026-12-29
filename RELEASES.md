@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.129.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.129.0) — 2026-12-29
+
+#### Features
+
+- **pro,experiences,rules:** separate Experience vs. PRO scope, comparison, FAQs & Clause 8.9 (#981) (543eef3)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.129.0).
+
 ### [v1.128.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.128.2) — 2026-12-29
 
 #### Bug Fixes
