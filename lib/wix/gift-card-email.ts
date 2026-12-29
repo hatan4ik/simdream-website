@@ -3,6 +3,7 @@ import 'server-only';
 import { GIFT_CARD_DESIGNS, getGiftCardDesign, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import { isSecondaryWixLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { Language } from '@/lib/i18n/languages';
+import { buildStatutoryDisclosureEmailBlock } from '@/lib/legal/statutory-disclosure-email';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 import { resolveGiftCertEmailCopy } from './gift-certificate-email-copy';
@@ -209,6 +210,7 @@ export async function sendDigitalGiftCardEmails(
   const normalizedLang = input.language?.trim().toLowerCase();
   const locale: Language = isSecondaryWixLanguage(normalizedLang) ? normalizedLang : 'he';
   const shared = resolveGiftCertEmailCopy(locale);
+  const disclosure = buildStatutoryDisclosureEmailBlock(locale, 'gift_card');
   const copy = DIGITAL_GIFT_CARD_COPY[locale] ?? DIGITAL_GIFT_CARD_COPY.en;
   const amount = Math.round(input.amountIls);
   const expiryLabel = formatExpiryDate(input.expiresAtIso);
@@ -247,6 +249,7 @@ export async function sendDigitalGiftCardEmails(
     '',
     `${shared.orderRefLabel} ${orderRef}`,
     shared.venueFooter,
+    ...(!isDirectToRecipient ? ['', disclosure.text] : []),
   ].join('\n');
 
   const html = [
@@ -271,6 +274,7 @@ export async function sendDigitalGiftCardEmails(
     `<div style="text-align:center;margin:22px 0"><a href="${safeBookUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px">${escapeHtml(copy.ctaLabel)}</a></div>`,
     `<p style="font-size:13px;color:#475569">${escapeHtml(copy.howToRedeemLead)} <a href="${safeBookUrl}" style="color:#0369a1" dir="ltr">${displayBookUrl}</a> ${escapeHtml(copy.howToRedeemTail)}</p>`,
     `<p style="font-size:11px;color:#64748b;margin-top:20px">${escapeHtml(shared.orderRefLabel)} <span dir="ltr">${safeOrderRef}</span> · ${escapeHtml(shared.venueFooter)}</p>`,
+    ...(!isDirectToRecipient ? [disclosure.html] : []),
     '</div>',
     '</div>',
   ].join('');
@@ -296,6 +300,8 @@ export async function sendDigitalGiftCardEmails(
       `${shared.orderRefLabel} ${orderRef}`,
       '',
       shared.venueFooter,
+      '',
+      disclosure.text,
     ].join('\n');
     const receiptHtml = [
       `<div dir="${shared.dir}" style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;color:#0f172a;line-height:1.5">`,
@@ -304,6 +310,7 @@ export async function sendDigitalGiftCardEmails(
       `<p>${escapeHtml(copy.receiptSentPrefix)} <strong>${safeRecipient}</strong> (<strong dir="ltr">₪${amount}</strong>).</p>`,
       `<p><strong>${escapeHtml(copy.receiptCodeLabel)}</strong> <code dir="ltr" style="font-family:monospace;background:#f1f5f9;padding:2px 6px;border-radius:4px">${safeCode}</code><br/><strong>${escapeHtml(shared.receiptValidLabel)}</strong> <span dir="ltr">${safeExpiry}</span><br/><strong>${escapeHtml(shared.orderRefLabel)}</strong> <span dir="ltr">${safeOrderRef}</span></p>`,
       `<p style="font-size:11px;color:#64748b;margin-top:16px">${escapeHtml(shared.venueFooter)}</p>`,
+      disclosure.html,
       '</div>',
     ].join('');
     try {

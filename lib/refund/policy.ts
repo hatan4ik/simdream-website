@@ -6,7 +6,9 @@ import {
   EXTENDED_REFUND_WINDOW_MONTHS,
   FREE_RESCHEDULE_NOTICE_HOURS,
   MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS,
+  REFUND_COURSE_IN_PERSON_MIN_NON_REST_DAYS,
   REFUND_IN_PERSON_LEISURE_MIN_NON_REST_DAYS,
+  REFUND_IN_PERSON_MIN_AMOUNT_ILS,
   REFUND_LEISURE_MIN_NON_REST_DAYS,
   REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION,
   REFUND_WINDOW_DAYS,
@@ -16,10 +18,12 @@ import {
 } from '@/lib/legal/policy-constants';
 import { ISRAEL_TIME_ZONE } from '@/lib/scheduler/israel-clock';
 
-/** What the customer bought. Drives which Chapter 4 / 6 / 7 clauses apply. */
+/** What the customer bought. Drives which Chapter 4 / 6 / 7 / 10 clauses apply. */
 export const REFUND_PRODUCT_KINDS = [
   'flight',
   'pro_flight',
+  'ground_school',
+  'corporate_b2b',
   'voucher',
   'voucher_booking',
   'subscription',
@@ -63,10 +67,15 @@ export type RefundPriority = 'urgent' | 'high' | 'normal' | 'low';
 export type RefundBlocker =
   | 'order_older_than_14_days'
   | 'order_older_than_4_months'
+  | 'protected_14c1_no_conversation'
   | 'within_7_non_rest_days'
   | 'within_14_non_rest_days'
   | 'less_than_2_business_days'
-  | 'session_day_or_later';
+  | 'session_day_or_later'
+  | 'corporate_b2b_contract'
+  | 'in_person_under_50_ils'
+  | 'in_person_paid_with_voucher'
+  | 'in_person_non_listed_service';
 
 export type RefundStaffFlag =
   | 'illness'
@@ -82,7 +91,14 @@ export type RefundStaffFlag =
   | 'order_older_than_14_days'
   | 'order_older_than_4_months'
   | 'protected_consumer_14c1'
+  | 'protected_14c1_no_conversation'
   | 'in_person_purchase'
+  | 'in_person_under_50_ils'
+  | 'in_person_paid_with_voucher'
+  | 'in_person_non_listed_service'
+  | 'in_person_card_clearing_fee_reg5b'
+  | 'corporate_b2b'
+  | 'ground_school_course'
   | 'voucher_booking_slot_cancel'
   | 'order_already_canceled'
   | 'order_product_kind_mismatch'
@@ -108,6 +124,10 @@ export interface RefundEligibilityInput {
   reason: RefundReason;
   purchaseChannel?: RefundPurchaseChannel;
   extendedConsumerRight?: boolean;
+  /** §14C1(b) requires that the distance transaction included a conversation (phone/WhatsApp/chat) with staff. */
+  hadStaffConversation?: boolean;
+  /** Reg. 6(c) (2010 Regulations): on-premises purchases paid by gift voucher / card are excluded from statutory cancellation. */
+  paidWithGiftVoucher?: boolean;
   orderDate?: string | Date | null;
   sessionDateTime?: string | Date | null;
   paidIls?: number | null;
@@ -126,6 +146,8 @@ export interface RefundFacts {
   requestedOn: string;
   purchaseChannel: RefundPurchaseChannel;
   extendedConsumerRightApplied: boolean;
+  hadStaffConversation: boolean;
+  paidWithGiftVoucher: boolean;
   requiredNonRestDays: number | null;
   orderDate: string | null;
   orderWindowDeadline: string | null;
@@ -205,6 +227,13 @@ export const REFUND_POLICY = {
     deliveredClause: '4.4.5',
   },
   freeCoupon: { clause: '4.18' },
+  corporateB2b: { clauses: ['10.1', '10.4', '10.5', '10.7'] as const },
+  groundSchool: {
+    clauses: ['4.5', '4.6', '4.10', '4.23'] as const,
+    inPersonMinNonRestDays: REFUND_COURSE_IN_PERSON_MIN_NON_REST_DAYS,
+    distanceMinNonRestDays: REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION,
+  },
+  inPersonMinIls: REFUND_IN_PERSON_MIN_AMOUNT_ILS,
   duplicatePayment: { clauses: ['4.24', '17.5'] as const },
   forceMajeure: { clauses: ['20.1', '20.2', '20.5', '20.7'] as const },
   subscription: {

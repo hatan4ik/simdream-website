@@ -1,5 +1,6 @@
 import { calendarDaysBetween, israelLocalToInstant, israelTimeOf, israelToday } from '@/lib/scheduler/israel-clock';
 import { addDaysToYmd, isCalendarDate } from '@/lib/utils';
+import { judgeCorporateB2b, judgeGroundSchool } from './eligibility-courses';
 import { judgeSubscription, judgeVoucher, judgeVoucherBooking, type Verdict } from './eligibility-products';
 import { addMonthsToYmd, subtractIsraelNonRestDays } from './israel-non-rest-days';
 import {
@@ -71,11 +72,12 @@ function resolvePaidIls(value: RefundEligibilityInput['paidIls']): number | null
 }
 
 function requiredNonRestDaysFor(kind: RefundProductKind, channel: RefundPurchaseChannel): number | null {
-  const { fullRefund } = REFUND_POLICY;
+  const { fullRefund, groundSchool } = REFUND_POLICY;
   if (kind === 'pro_flight') {
-    return channel === 'in_person'
-      ? fullRefund.inPersonLeisureMinNonRestDays
-      : fullRefund.minBusinessDaysBeforeSession;
+    return channel === 'in_person' ? null : fullRefund.minBusinessDaysBeforeSession;
+  }
+  if (kind === 'ground_school') {
+    return channel === 'in_person' ? groundSchool.inPersonMinNonRestDays : groundSchool.distanceMinNonRestDays;
   }
   if (kind === 'flight' || kind === 'voucher_booking') {
     return channel === 'in_person' ? fullRefund.inPersonLeisureMinNonRestDays : fullRefund.leisureMinNonRestDays;
@@ -122,9 +124,28 @@ function judgeUpcomingFlight(kind: 'flight' | 'pro_flight', facts: RefundFacts, 
       : kind === 'pro_flight'
         ? 'less_than_2_business_days'
         : 'within_7_non_rest_days';
-  const windowCode = facts.extendedConsumerRightApplied ? 'order_older_than_4_months' : 'order_older_than_14_days';
+  const windowCode: 'order_older_than_4_months' | 'order_older_than_14_days' = facts.extendedConsumerRightApplied
+    ? 'order_older_than_4_months'
+    : 'order_older_than_14_days';
 
   const blockers: RefundBlocker[] = [];
+  const extraFlags: RefundStaffFlag[] = [];
+  const extraClauses: string[] = [];
+  if (facts.purchaseChannel === 'in_person') {
+    if (kind === 'pro_flight') {
+      blockers.push('in_person_non_listed_service');
+      extraFlags.push('in_person_non_listed_service');
+    }
+    if (paidIls !== null && paidIls > 0 && paidIls <= REFUND_POLICY.inPersonMinIls) {
+      blockers.push('in_person_under_50_ils');
+      extraFlags.push('in_person_under_50_ils');
+    }
+    if (facts.paidWithGiftVoucher) {
+      blockers.push('in_person_paid_with_voucher');
+      extraFlags.push('in_person_paid_with_voucher');
+      extraClauses.push('4.19');
+    }
+  }
   if (facts.orderWithinRefundWindow === false) blockers.push(windowCode);
   if (facts.meetsBusinessDayNotice === false) blockers.push(noticeBlocker);
 
@@ -152,17 +173,20 @@ function judgeUpcomingFlight(kind: 'flight' | 'pro_flight', facts: RefundFacts, 
         ...(breakdown ?? {}),
         ...feeAmounts,
       },
-      flags: facts.orderWithinRefundWindow === null ? ['order_date_unknown'] : [],
+      flags: [
+        ...(facts.orderWithinRefundWindow === null ? ['order_date_unknown' as const] : []),
+        ...(facts.purchaseChannel === 'in_person' ? ['in_person_card_clearing_fee_reg5b' as const] : []),
+      ],
     };
   }
 
   return {
     outcome: moveOutcome,
-    clauses: [moveClause, baseClause],
+    clauses: [moveClause, baseClause, ...extraClauses],
     coverage: 'explicit',
     blockers,
     amounts: feeAmounts,
-    flags: facts.orderWithinRefundWindow === false ? [windowCode] : [],
+    flags: [...extraFlags, ...(facts.orderWithinRefundWindow === false ? [windowCode] : [])],
   };
 }
 
@@ -203,6 +227,8 @@ function judge(input: RefundEligibilityInput, facts: RefundFacts, paidIls: numbe
       flags: ['force_majeure'],
     };
   }
+  if (productKind === 'corporate_b2b') return judgeCorporateB2b(paidIls);
+  if (productKind === 'ground_school') return judgeGroundSchool(facts, paidIls);
   if (productKind === 'subscription') return judgeSubscription(input, facts, paidIls);
   if (productKind === 'voucher') return judgeVoucher(facts, paidIls);
   if (productKind === 'voucher_booking') return judgeVoucherBooking(reason, facts, paidIls);
@@ -229,7 +255,12 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
   const { fullRefund, freeReschedule } = REFUND_POLICY;
   const purchaseChannel: RefundPurchaseChannel = input.purchaseChannel ?? 'distance';
   const extendedConsumerRight = Boolean(input.extendedConsumerRight);
-  const extendedConsumerRightApplied = extendedConsumerRight && purchaseChannel === 'distance';
+  const hadStaffConversation = Boolean(input.hadStaffConversation);
+  const paidWithGiftVoucher = Boolean(input.paidWithGiftVoucher) && purchaseChannel === 'in_person';
+  const extendedConsumerRightApplied =
+    extendedConsumerRight && purchaseChannel === 'distance' && hadStaffConversation && input.productKind !== 'corporate_b2b';
+  const protectedWithoutConversation =
+    extendedConsumerRight && purchaseChannel === 'distance' && !hadStaffConversation && input.productKind !== 'corporate_b2b';
   const requestedOn = israelToday(requestedAt);
   const session = resolveSession(input.sessionDateTime);
   const orderDate = resolveOrderDate(input.orderDate);
@@ -245,27 +276,31 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
     : null;
   const orderWithinRefundWindow = orderWindowDeadline === null ? null : requestedOn <= orderWindowDeadline;
   const hoursUntil = session ? (session.instant.getTime() - requestedAt.getTime()) / HOUR_MS : null;
-  // Clauses 4.3 & 4.6 (leisure / on-premises / voucher booking): strictly before the 7 or 14 non-rest-day window (`<= dayN - 1`).
-  // Clause 4.5 (distance PRO / non-leisure): at least 2 non-rest days before (`<= day2`).
+  // Clauses 4.3 & 4.6 (leisure / on-premises / voucher booking / in-person course): strictly before N non-rest days (`<= dayN - 1`).
+  // Clause 4.5 (distance PRO / distance Ground School): at least 2 non-rest days before (`<= day2`).
   const lastNonRestDayToCancel =
     session && requiredNonRestDays !== null
-      ? input.productKind === 'pro_flight' && purchaseChannel === 'distance'
+      ? (input.productKind === 'pro_flight' || input.productKind === 'ground_school') && purchaseChannel === 'distance'
         ? subtractIsraelNonRestDays(session.date, requiredNonRestDays)
         : addDaysToYmd(subtractIsraelNonRestDays(session.date, requiredNonRestDays), -1)
       : null;
   const sessionStarted = hoursUntil !== null && hoursUntil <= 0;
 
   const fullRefundDeadline =
-    input.productKind === 'voucher' || input.productKind === 'subscription'
-      ? orderWindowDeadline
-      : requiredNonRestDays !== null
-        ? earlier(lastNonRestDayToCancel, orderWindowDeadline)
-        : null;
+    input.productKind === 'corporate_b2b'
+      ? null
+      : input.productKind === 'voucher' || input.productKind === 'subscription'
+        ? orderWindowDeadline
+        : requiredNonRestDays !== null
+          ? earlier(lastNonRestDayToCancel, orderWindowDeadline)
+          : null;
 
   const facts: RefundFacts = {
     requestedOn,
     purchaseChannel,
     extendedConsumerRightApplied,
+    hadStaffConversation,
+    paidWithGiftVoucher,
     requiredNonRestDays,
     orderDate,
     orderWindowDeadline,
@@ -292,7 +327,13 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
   if (session?.assumed) flags.add('session_time_assumed');
   if (hoursUntil !== null && hoursUntil > 0 && hoursUntil < REFUND_POLICY.urgentWithinHours) flags.add('session_within_48h');
   if (extendedConsumerRightApplied) flags.add('protected_consumer_14c1');
+  if (protectedWithoutConversation) flags.add('protected_14c1_no_conversation');
   if (purchaseChannel === 'in_person') flags.add('in_person_purchase');
+
+  const blockers = [...(verdict.blockers ?? [])];
+  if (protectedWithoutConversation && blockers.includes('order_older_than_14_days')) {
+    blockers.push('protected_14c1_no_conversation');
+  }
 
   const clauses = [...verdict.clauses];
   const amounts: RefundEvaluation['amounts'] = { ...(verdict.amounts ?? {}) };
@@ -308,7 +349,7 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
     outcome: verdict.outcome,
     alsoPossible: verdict.alsoPossible ?? [],
     clauses: unique(clauses),
-    refundBlockers: verdict.blockers ?? [],
+    refundBlockers: unique(blockers),
     coverage: verdict.coverage,
     amounts,
     facts,

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { isSecondaryWixLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { buildStatutoryDisclosureEmailBlock } from '@/lib/legal/statutory-disclosure-email';
 import { encodeQrPngBase64 } from '@/lib/qr';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import {
@@ -112,6 +113,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     language: input.language,
   });
   const copy = resolveGiftCertEmailCopy(input.language);
+  const disclosure = buildStatutoryDisclosureEmailBlock(copy.locale, 'voucher');
   const qrPngBase64 = encodeQrPngBase64(qrUrl, { scale: 6, quietZone: 3 });
   const expiryLabel = formatExpiryDate(input.expiresAtIso);
   const recipientName = input.recipientName.trim() || copy.defaultRecipient;
@@ -148,9 +150,10 @@ export async function sendGiftCertificateBoardingPassEmails(
     '',
     `${copy.orderRefLabel} ${input.orderNumber?.trim() || input.orderId.trim()}`,
     copy.venueFooter,
+    ...(!isDirectToRecipient ? ['', disclosure.text] : []),
   ].join('\n');
 
-  const html = buildBoardingPassEmailHtml({
+  const rawHtml = buildBoardingPassEmailHtml({
     copy,
     designId: input.designId,
     code,
@@ -170,6 +173,9 @@ export async function sendGiftCertificateBoardingPassEmails(
     useInlineCidQr: !isWixNativeEmailConfigured(),
     inlineQrCid: BOARDING_PASS_QR_CID,
   });
+  const html = !isDirectToRecipient
+    ? `${rawHtml}<div style="max-width:640px;margin:0 auto">${disclosure.html}</div>`
+    : rawHtml;
 
   let recipientDelivered = false;
   let senderDelivered = false;
@@ -208,6 +214,8 @@ export async function sendGiftCertificateBoardingPassEmails(
       `${copy.orderRefLabel} ${input.orderNumber?.trim() || input.orderId.trim()}`,
       '',
       copy.venueFooter,
+      '',
+      disclosure.text,
     ].join('\n');
     const receiptHtml = [
       `<div dir="${copy.dir}" style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;color:#0f172a;line-height:1.5">`,
@@ -216,6 +224,7 @@ export async function sendGiftCertificateBoardingPassEmails(
       `<p>${escapeHtml(copy.receiptSentPrefix)} <strong>${safeRecipient}</strong> (${escapeHtml(copy.receiptSentMid)} <strong>${safeTitle}</strong>).</p>`,
       `<p><strong>${escapeHtml(copy.receiptCodeLabel)}</strong> <code dir="ltr" style="font-family:monospace;background:#f1f5f9;padding:2px 6px;border-radius:4px">${safeCode}</code><br/><strong>${escapeHtml(copy.receiptValidLabel)}</strong> <span dir="ltr">${safeExpiry}</span><br/><strong>${escapeHtml(copy.orderRefLabel)}</strong> <span dir="ltr">${safeOrderRef}</span></p>`,
       `<p style="font-size:11px;color:#64748b;margin-top:16px">${escapeHtml(copy.venueFooter)}</p>`,
+      disclosure.html,
       '</div>',
     ].join('');
     try {

@@ -40,6 +40,8 @@ const PAID_ILS_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 export const REFUND_REASONS_BY_KIND: Readonly<Record<RefundProductKind, readonly RefundReason[]>> = {
   flight: ['change_of_plans', 'illness', 'centre_fault', 'force_majeure', 'duplicate_payment', 'other'],
   pro_flight: ['change_of_plans', 'illness', 'centre_fault', 'force_majeure', 'duplicate_payment', 'other'],
+  ground_school: ['change_of_plans', 'illness', 'centre_fault', 'force_majeure', 'duplicate_payment', 'other'],
+  corporate_b2b: ['change_of_plans', 'centre_fault', 'force_majeure', 'duplicate_payment', 'other'],
   voucher: ['gift_voucher', 'duplicate_payment', 'other'],
   voucher_booking: ['change_of_plans', 'illness', 'centre_fault', 'force_majeure', 'gift_voucher', 'other'],
   subscription: ['subscription', 'illness', 'centre_fault', 'force_majeure', 'duplicate_payment', 'other'],
@@ -49,9 +51,15 @@ export function reasonFitsProduct(kind: RefundProductKind, reason: RefundReason)
   return REFUND_REASONS_BY_KIND[kind].includes(reason);
 }
 
-/** True for product kinds that carry a scheduled simulator session date/time. */
+/** True for product kinds that carry a scheduled session, course kickoff, or workshop date. */
 export function hasSessionFields(kind: RefundProductKind): boolean {
-  return kind === 'flight' || kind === 'pro_flight' || kind === 'voucher_booking';
+  return (
+    kind === 'flight' ||
+    kind === 'pro_flight' ||
+    kind === 'ground_school' ||
+    kind === 'corporate_b2b' ||
+    kind === 'voucher_booking'
+  );
 }
 
 export type FieldErrorCode = 'required' | 'invalid';
