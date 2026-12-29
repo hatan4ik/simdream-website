@@ -715,6 +715,11 @@ export const germanTranslations = {
       '2. Datenschutzrechte: Sprach- und Anzeigeeinstellungen bleiben im lokalen Browserspeicher; öffentliches Surfen setzt kein Sprach-Cookie. Datenschutzanfragen: desk@simdream.co.il.',
     readFullPrivacy: 'Vollständige Datenschutzerklärung lesen →',
     proTraining: 'Profi-Training',
+    ipNoticeLink: 'Urheberrecht & IP-Hinweis',
+    proprietaryNotice:
+      'Alle Flugrouten, Paketstrukturen, Lehrpläne, Designs und Texte in sieben Sprachen sind geistiges Eigentum von SimDream. Jedes Kopieren oder jede gewerbliche Nutzung ohne vorherige schriftliche Genehmigung ist gesetzlich untersagt.',
+    catalogIpFootnote:
+      'Hinweis zum geistigen Eigentum: Die kuratierten Flugrouten, Missionsszenarien, Paketstrukturen, Lehrpläne und lokalisierten Inhalte auf dieser Seite sind geschütztes geistiges Eigentum von SimDream und dürfen ohne vorherige schriftliche Genehmigung weder kopiert noch bearbeitet oder gewerblich genutzt werden.',
     disclaimer:
       'Hinweis: Simulation Systems (Israel) Sim Dream LTD bietet professionelle Flugsimulationserlebnisse und Trainings an. Boeing® ist eine eingetragene Marke der Boeing Company. SimDream ist eine unabhängige Flugsimulationsanlage.',
   },

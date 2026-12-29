@@ -175,7 +175,13 @@ describe('headings, anchors, page copy & checkout consent (zero media bundling)'
       ...RULES_EXTRA.he.sections.map((section) => section.id),
     ]);
     expect([...rendered].sort()).toEqual(RULES_SECTIONS.map((section) => section.id).sort());
-    for (const anchorPath of [LEGAL_PATHS.refunds, LEGAL_PATHS.mediaRelease, LEGAL_PATHS.consent, LEGAL_PATHS.loyalty]) {
+    for (const anchorPath of [
+      LEGAL_PATHS.refunds,
+      LEGAL_PATHS.intellectualProperty,
+      LEGAL_PATHS.mediaRelease,
+      LEGAL_PATHS.consent,
+      LEGAL_PATHS.loyalty,
+    ]) {
       expect(rendered.has(anchorPath.split('#')[1])).toBe(true);
     }
     expect(LEGAL_PATHS.refunds).toBe('/rules#changes');
@@ -516,12 +522,12 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = '49299aa2412059dd';
+const LEGAL_DOCUMENT_DIGEST = 'd24a92b8a5fd7e5d';
 const CONSENT_DIGEST = 'ccf9df457ef3bbaf';
 
 describe('legal versions', () => {
   it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-27.1');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-28.1');
     expect(CONSENT_VERSION).toBe('2026-12-27.1');
     expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
     for (const language of LANGUAGES) {
@@ -545,7 +551,7 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-27.1', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-28.1', digest: LEGAL_DOCUMENT_DIGEST });
   });
 
   it('publishes an RFC 9116 security.txt pointing to the designated IP/abuse contact and Chapter 14 policy', () => {
@@ -568,13 +574,45 @@ describe('legal versions', () => {
     expect(license).toContain(FACILITY_INFO.contact.email);
 
     const heGraph = buildSiteStructuredData(FACILITY_INFO.primaryDomain, 'he')['@graph'];
-    const website = heGraph.find((node) => node['@type'] === 'WebSite') as { usageInfo?: string } | undefined;
+    const website = heGraph.find((node) => node['@type'] === 'WebSite') as { usageInfo?: string; copyrightNotice?: string } | undefined;
     expect(website?.usageInfo).toBe(`${FACILITY_INFO.primaryDomain}/rules`);
+    expect(website?.copyrightNotice).toContain(FACILITY_INFO.companyRegistrationNumber);
+
+    for (const language of LANGUAGES) {
+      const graph = buildSiteStructuredData(FACILITY_INFO.primaryDomain, language)['@graph'];
+      const siteNode = graph.find((node) => node['@type'] === 'WebSite') as { copyrightNotice?: string } | undefined;
+      expect(siteNode?.copyrightNotice, `WebSite.copyrightNotice.${language}`).toContain(FACILITY_INFO.companyRegistrationNumber);
+    }
+
+    const llms = readFileSync(path.join(REPO_ROOT, 'public/llms.txt'), 'utf8');
+    expect(llms).toContain('Proprietary Intellectual Property Notice');
+    expect(llms).toContain('5768-2007');
+    expect(llms).toContain('5759-1999');
+    expect(llms).toContain(`${FACILITY_INFO.primaryDomain}/rules#intellectual-property`);
   });
 
-  it('includes the designated contact email in Chapter 14.10 across all 7 locales', () => {
+  it('includes explicit IP assets (routes, 80-day tours, CRM), statutory citations (2007/1999), and contact email in Chapter 14 across all 7 locales', () => {
     for (const language of LANGUAGES) {
-      expect(clauseText(RULES_CORE[language], '14.10'), `rules.${language} 14.10`).toContain(FACILITY_INFO.contact.email);
+      const c141 = clauseText(RULES_CORE[language], '14.1');
+      const c1410 = clauseText(RULES_CORE[language], '14.10');
+      expect(c141, `rules.${language} 14.1 80-day`).toContain('80');
+      expect(c141, `rules.${language} 14.1 CRM`).toContain('CRM');
+      expect(c1410, `rules.${language} 14.10 Copyright Law 2007`).toContain('2007');
+      expect(c1410, `rules.${language} 14.10 Commercial Torts 1999`).toContain('1999');
+      expect(c1410, `rules.${language} 14.10 contact`).toContain(FACILITY_INFO.contact.email);
+    }
+  });
+
+  it('wires the understated ProprietaryIpNotice onto all 5 high-value catalog views', () => {
+    for (const relPath of [
+      'components/experiences/ExperiencesView.tsx',
+      'components/subscriptions/SubscriptionsView.tsx',
+      'components/ground-school/GroundSchoolView.tsx',
+      'components/workshops/WorkshopsView.tsx',
+      'components/vouchers/GiftVouchersView.tsx',
+    ]) {
+      const source = readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
+      expect(source, `${relPath} missing ProprietaryIpNotice`).toContain('<ProprietaryIpNotice');
     }
   });
 

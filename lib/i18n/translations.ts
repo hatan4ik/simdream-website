@@ -672,6 +672,11 @@ const baseTranslations = {
         '2. Privacy Rights: Language and display preferences stay in browser local storage; public browsing creates no language cookie. For privacy requests: desk@simdream.co.il.',
       readFullPrivacy: 'Read Full Privacy & Cookie Policy →',
       proTraining: 'Professional Training',
+      ipNoticeLink: 'IP & Copyright Notice',
+      proprietaryNotice:
+        'All flight routes, package structures, curricula, designs, and 7-language copy are proprietary intellectual property of SimDream. Any unauthorized copying or commercial use without prior written permission is prohibited by law.',
+      catalogIpFootnote:
+        'Proprietary Program Notice: The curated flight routes, mission scenarios, package architecture, curricula, and localized materials on this page are original intellectual property of SimDream and may not be copied, adapted, or used commercially without prior written permission.',
       disclaimer:
         'Disclaimer: Simulation Systems (Israel) Sim Dream LTD provides professional flight simulation experiences and training. Boeing® is a registered trademark of The Boeing Company. SimDream is an independent flight simulation facility and is not affiliated with or endorsed by any named airline.',
     },
@@ -1426,6 +1431,11 @@ const baseTranslations = {
         '2. זכויות פרטיות: העדפות שפה ותצוגה נשמרות באחסון המקומי בדפדפן; גלישה ציבורית אינה יוצרת עוגיית שפה. לבקשות פרטיות: desk@simdream.co.il.',
       readFullPrivacy: 'קראו את מדיניות הפרטיות המלאה ←',
       proTraining: 'הדרכה מקצועית לטייסים',
+      ipNoticeLink: 'קניין רוחני וזכויות יוצרים',
+      proprietaryNotice:
+        'כל מסלולי הטיסה, מבני החבילות, הסילבוסים, העיצובים והתכנים בשבע השפות הם קניין רוחני בלעדי של SimDream. כל העתקה או שימוש מסחרי ללא אישור מראש ובכתב אסורים על פי דין.',
+      catalogIpFootnote:
+        'הודעת קניין רוחני: מסלולי הטיסה הייחודיים, תרחישי המשימות, מבנה החבילות, הסילבוסים והתכנים המתורגמים בעמוד זה הם קניין רוחני מקורי ובלעדי של SimDream, ואין להעתיקם, לעבדם או לעשות בהם שימוש מסחרי ללא אישור מראש ובכתב.',
       disclaimer:
         'הבהרה: מערכות הדמיה סימולטורים (ישראל) סיםדרים בע״מ מפעילה מתקני אימון וחוויות טיסה מקצועיים. Boeing® הוא סימן מסחרי רשום של חברת בואינג. SimDream הוא מרכז סימולציה עצמאי ואינו קשור או מקושר לחברות התעופה המוזכרות באתר.',
     },
@@ -2180,6 +2190,11 @@ const baseTranslations = {
         '2. Хранение настроек: выбранный язык и оформление хранятся в памяти вашего браузера; при обычном просмотре сайт не ставит языковых cookie. По вопросам данных: desk@simdream.co.il.',
       readFullPrivacy: 'Открыть полную политику →',
       proTraining: 'Подготовка пилотов PRO',
+      ipNoticeLink: 'Интеллектуальная собственность',
+      proprietaryNotice:
+        'Все маршруты полётов, структура пакетов, учебные программы, дизайн и тексты на семи языках являются интеллектуальной собственностью SimDream. Любое копирование или коммерческое использование без предварительного письменного разрешения запрещено законом.',
+      catalogIpFootnote:
+        'Уведомление об интеллектуальной собственности: авторские маршруты полётов, сценарии миссий, структура пакетов, учебные программы и локализованные материалы на этой странице являются оригинальной интеллектуальной собственностью SimDream и не подлежат копированию, переработке или коммерческому использованию без предварительного письменного разрешения.',
       disclaimer:
         'Simulation Systems (Israel) Sim Dream LTD — независимый центр авиасимуляции. Boeing® — зарегистрированный товарный знак The Boeing Company.',
     },
@@ -2935,6 +2950,11 @@ const baseTranslations = {
         '2. Droits de confidentialité : Les préférences de langue et d\'affichage restent dans le stockage local du navigateur ; la navigation publique ne crée aucun cookie de langue. Contact : desk@simdream.co.il.',
       readFullPrivacy: 'Lire toute la politique de confidentialité →',
       proTraining: 'Formation Professionnelle',
+      ipNoticeLink: 'Propriété intellectuelle',
+      proprietaryNotice:
+        'Tous les itinéraires de vol, formules, programmes, designs et textes en sept langues sont la propriété intellectuelle exclusive de SimDream. Toute copie ou utilisation commerciale sans autorisation écrite préalable est interdite par la loi.',
+      catalogIpFootnote:
+        'Avis de propriété intellectuelle : les itinéraires de vol élaborés, scénarios de mission, architectures de formules, programmes et contenus localisés figurant sur cette page sont la propriété intellectuelle originale de SimDream et ne peuvent être copiés, adaptés ni utilisés à des fins commerciales sans autorisation écrite préalable.',
       disclaimer:
         'Avertissement : Simulation Systems (Israel) Sim Dream LTD exploite des dispositifs de simulation professionnels. Boeing® est une marque déposée de The Boeing Company.',
     },
@@ -3689,6 +3709,11 @@ const baseTranslations = {
         '2. حقوق الخصوصية: تُحفظ تفضيلات اللغة والعرض محلياً في المتصفح؛ ولا تنشئ التصفحات العامة ملف تعريف ارتباط للغة. للاستفسارات: desk@simdream.co.il.',
       readFullPrivacy: 'قراءة سياسة الخصوصية الكاملة ←',
       proTraining: 'تدريب احترافي للطيارين',
+      ipNoticeLink: 'الملكية الفكرية وحقوق النشر',
+      proprietaryNotice:
+        'جميع مسارات الطيران وهيكليات الباقات والمناهج والتصاميم والنصوص بسبع لغات هي ملكية فكرية حصرية لشركة SimDream. يُحظر قانوناً أي نسخ أو استخدام تجاري دون إذن خطي مسبق.',
+      catalogIpFootnote:
+        'إشعار الملكية الفكرية: مسارات الطيران المختارة وسيناريوهات المهام وهيكلية الباقات والمناهج والمواد الموطّنة في هذه الصفحة هي ملكية فكرية أصلية وحصرية لشركة SimDream، ولا يجوز نسخها أو تعديلها أو استخدامها تجارياً دون إذن خطي مسبق.',
       disclaimer:
         'تنويه: تدير شركة Simulation Systems (Israel) Sim Dream LTD أجهزة محاكاة طيران احترافية. بوينغ® هي علامة تجارية مسجلة لشركة بوينغ.',
     },
@@ -4439,6 +4464,11 @@ const spanishTranslations = {
       '2. Derechos de privacidad: Las preferencias de idioma y aspecto se guardan localmente en el navegador; la navegación pública no crea cookies de idioma. Solicitudes de privacidad: desk@simdream.co.il.',
     readFullPrivacy: 'Leer política de privacidad completa →',
     proTraining: 'Formación profesional',
+    ipNoticeLink: 'Propiedad intelectual',
+    proprietaryNotice:
+      'Todas las rutas de vuelo, estructuras de paquetes, temarios, diseños y textos en siete idiomas son propiedad intelectual exclusiva de SimDream. Cualquier copia o uso comercial sin autorización previa por escrito está prohibido por la ley.',
+    catalogIpFootnote:
+      'Aviso de propiedad intelectual: las rutas de vuelo curadas, escenarios de misión, arquitectura de paquetes, temarios y materiales localizados de esta página son propiedad intelectual original de SimDream y no pueden copiarse, adaptarse ni utilizarse comercialmente sin autorización previa por escrito.',
     disclaimer:
       'Aviso: Simulation Systems (Israel) Sim Dream LTD ofrece experiencias y entrenamiento profesional en simulador de vuelo. Boeing® es una marca registrada de The Boeing Company. SimDream es un centro independiente de simulación de vuelo.',
   },

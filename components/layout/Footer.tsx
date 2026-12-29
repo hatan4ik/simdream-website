@@ -17,6 +17,7 @@ import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
 import { ConsentSettingsLink } from '@/components/consent';
 import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-label';
+import { LEGAL_PATHS } from '@/lib/legal/anchors';
 import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
 
 interface FooterLinkItem {
@@ -117,6 +118,7 @@ export function Footer() {
 
   const bottomLegalLinks: readonly { href: string; label: string }[] = [
     { href: '/rules', label: t.footer.termsRules },
+    { href: LEGAL_PATHS.intellectualProperty, label: t.footer.ipNoticeLink },
     { href: '/privacy-policy', label: t.footer.privacyPolicy },
     { href: '/accessibility', label: accessibilityLabel },
     { href: '/refund', label: t.footer.cancelTransaction },
@@ -286,24 +288,35 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar & Disclaimer */}
-        <div className="border-t border-slate-900 mt-6 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs leading-relaxed text-slate-400">
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-2">
-            <p>
-              &copy; {year} {legalEntityName} ({regLabel}{' '}
-              <bdi dir="ltr" className="font-mono tabular-nums">{FACILITY_INFO.companyRegistrationNumber}</bdi>). {t.footer.rightsReserved}
-            </p>
-            {bottomLegalLinks.map(({ href, label }) => (
-              <Link key={href} href={localHref(href)} className={FOOTER_LEGAL_LINK_CLASS}>
-                {label}
+        <div className="border-t border-slate-900 mt-6 pt-6 space-y-3 text-xs leading-relaxed text-slate-400">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-2">
+              <p>
+                &copy; {year} {legalEntityName} ({regLabel}{' '}
+                <bdi dir="ltr" className="font-mono tabular-nums">{FACILITY_INFO.companyRegistrationNumber}</bdi>). {t.footer.rightsReserved}
+              </p>
+              {bottomLegalLinks.map(({ href, label }) => (
+                <Link key={href} href={localHref(href)} className={FOOTER_LEGAL_LINK_CLASS}>
+                  {label}
+                </Link>
+              ))}
+              <ConsentSettingsLink className={FOOTER_LEGAL_LINK_CLASS} />
+              <Link href={localHref('/pro')} className={FOOTER_LEGAL_LINK_CLASS}>
+                {t.footer.proTraining}
               </Link>
-            ))}
-            <ConsentSettingsLink className={FOOTER_LEGAL_LINK_CLASS} />
-            <Link href={localHref('/pro')} className={FOOTER_LEGAL_LINK_CLASS}>
-              {t.footer.proTraining}
-            </Link>
+            </div>
+            <p className="max-w-xl text-center md:text-end">
+              {t.footer.disclaimer}
+            </p>
           </div>
-          <p className="max-w-xl text-center md:text-end">
-            {t.footer.disclaimer}
+          <p className="text-center md:text-start text-slate-400">
+            {t.footer.proprietaryNotice}{' '}
+            <Link
+              href={localHref(LEGAL_PATHS.intellectualProperty)}
+              className="text-sky-400 hover:text-sky-300 underline underline-offset-2 whitespace-nowrap"
+            >
+              {t.footer.ipNoticeLink}
+            </Link>
           </p>
         </div>
       </div>

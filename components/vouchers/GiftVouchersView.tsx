@@ -18,6 +18,7 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
+import { ProprietaryIpNotice } from '@/components/legal/ProprietaryIpNotice';
 import { giftCertificateAmount } from '@/lib/catalog/gift-voucher-packages';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { BookingSchedulerNamespaceCopy } from '@/lib/i18n/booking-scheduler-meta';
@@ -315,6 +316,7 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
           sectionClassName="mt-16 scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
         />
         <RelatedGuidesSection guides={relatedGuides} language={language} className="mt-16" />
+        <ProprietaryIpNotice className="mt-12" />
 
         {/* Mission Blueprint / What's Included Dialog triggered by each flight package's (i) button */}
         {infoPackage && (

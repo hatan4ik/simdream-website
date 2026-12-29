@@ -19,6 +19,7 @@ import { WorldTour80Section } from '@/components/world-tour';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
+import { ProprietaryIpNotice } from '@/components/legal/ProprietaryIpNotice';
 import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscriptionPanel';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
@@ -259,6 +260,8 @@ export function SubscriptionsView({
           </a>
         </p>
       </section>
+
+      <ProprietaryIpNotice />
     </div>
   );
 }

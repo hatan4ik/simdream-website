@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
+import { ProprietaryIpNotice } from '@/components/legal/ProprietaryIpNotice';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { GROUND_SCHOOL_COPY_HE } from '@/lib/ground-school/copy/he';
 import { resolveGroundSchoolCopy } from '@/lib/ground-school/copy/resolve-track';
@@ -159,6 +160,7 @@ export function GroundSchoolView({
         sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-8 pt-4"
       />
       <RelatedGuidesSection guides={relatedGuides} language={language} />
+      <ProprietaryIpNotice />
     </div>
   );
 }

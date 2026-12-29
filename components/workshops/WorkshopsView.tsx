@@ -7,6 +7,7 @@ import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
+import { ProprietaryIpNotice } from '@/components/legal/ProprietaryIpNotice';
 import { WorkshopInquiryForm, type WorkshopFormatChoice } from '@/components/workshops/WorkshopInquiryForm';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -235,6 +236,7 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
       />
 
       <RelatedGuidesSection guides={relatedGuides} language={language} />
+      <ProprietaryIpNotice />
     </div>
   );
 }
