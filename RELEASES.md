@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.124.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.124.0) — 2026-12-29
+
+#### Features
+
+- **home:** upgrade Main Page with Option B editorial rhythm, 9/9 unique Spotlight slides, and bespoke plates (#964) (b3ceb8f)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.124.0).
+
 ### [v1.123.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.123.0) — 2026-12-28
 
 #### Features

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.124.0](https://github.com/hatan4ik/simdream-website/compare/v1.123.0...v1.124.0) (2026-12-29)
+
+
+### Features
+
+* **home:** upgrade Main Page with Option B editorial rhythm, 9/9 unique Spotlight slides, and bespoke plates ([#964](https://github.com/hatan4ik/simdream-website/issues/964)) ([b3ceb8f](https://github.com/hatan4ik/simdream-website/commit/b3ceb8ff06eda289c9af2ba165c9a03dbef6592b))
+
 ## [1.123.0](https://github.com/hatan4ik/simdream-website/compare/v1.122.0...v1.123.0) (2026-12-28)
 
 
