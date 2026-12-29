@@ -108,6 +108,7 @@ describe('POST /api/refund-requests', () => {
         productKind: 'pro_flight',
         purchaseChannel: 'distance',
         extendedConsumerRight: true,
+        hadStaffConversation: true,
         orderDate: '2026-10-15',
         paidIls: 950,
         sessionDate: '2026-11-20',
@@ -139,6 +140,7 @@ describe('POST /api/refund-requests', () => {
       submission({
         productKind: 'subscription',
         reason: 'subscription',
+        orderDate: '2026-10-25',
         paidIls: 2750,
         sessionDate: undefined,
         sessionTime: undefined,
@@ -148,11 +150,12 @@ describe('POST /api/refund-requests', () => {
     expect(ok.status).toBe(201);
     expect(ok.body.evaluation).toMatchObject({
       outcome: 'subscription_prorata',
-      estimatedNetRefundIls: 1370,
+      cancellationFeeIls: 100,
+      estimatedNetRefundIls: 1270,
     });
     const staff = sent.find((mail) => mail.to === 'desk@simdream.co.il');
     expect(staff?.html).toContain('Consumer · 60m · 2 used');
-    expect(staff?.html).toContain('₪1,370');
+    expect(staff?.html).toContain('₪1,270');
 
     const bad = await api.post(
       submission({

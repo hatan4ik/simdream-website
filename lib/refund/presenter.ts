@@ -96,9 +96,14 @@ const TONES: Record<RefundOutcome, PanelTone> = {
 const DISPLAYED_BLOCKERS = new Set<RefundBlocker>([
   'order_older_than_14_days',
   'order_older_than_4_months',
+  'protected_14c1_no_conversation',
   'within_7_non_rest_days',
   'within_14_non_rest_days',
   'less_than_2_business_days',
+  'corporate_b2b_contract',
+  'in_person_under_50_ils',
+  'in_person_paid_with_voucher',
+  'in_person_non_listed_service',
 ]);
 
 function statusBadgeFor(outcome: RefundOutcome, copy: RefundCopy): string {
@@ -184,19 +189,19 @@ function buildAmountSummary(
 
   if (outcome === 'subscription_prorata') {
     if (amounts.subscription) {
+      const used = amounts.subscription.usedValueIls;
       if (
         amounts.paidIls !== undefined &&
         amounts.cancellationFeeIls !== undefined &&
         amounts.estimatedNetRefundIls !== undefined
       ) {
-        const feeLabel = fillTemplate(amountBox.feeLabel, values);
-        const feeAmount =
-          amounts.cancellationFeeIls > 0
-            ? `−${formatIls(amounts.cancellationFeeIls)}`
-            : formatIls(0);
+        const statutoryFeeLabel = fillTemplate(amountBox.feeLabel, values);
+        const totalDeducted = Math.round((used + amounts.cancellationFeeIls) * 100) / 100;
+        const feeLabel = used > 0 ? `${amountBox.subscriptionUsedLabel} + ${statutoryFeeLabel}` : statutoryFeeLabel;
+        const feeAmount = totalDeducted > 0 ? `−${formatIls(totalDeducted)}` : formatIls(0);
         return {
           primaryFigure: formatIls(amounts.estimatedNetRefundIls),
-          subline: amounts.paidIls === 0 ? amountBox.freeCouponNote : feeLabel,
+          subline: amounts.paidIls === 0 ? amountBox.freeCouponNote : used > 0 ? amountBox.subscriptionFallback : statutoryFeeLabel,
           breakdown: {
             paid: formatIls(amounts.paidIls),
             ...(alreadyRefunded ? { alreadyRefunded } : {}),
@@ -207,7 +212,6 @@ function buildAmountSummary(
         };
       }
       if (amounts.paidIls !== undefined) {
-        const used = amounts.subscription.usedValueIls;
         return {
           primaryFigure: formatIls(amounts.subscription.refundIls),
           subline: amountBox.subscriptionFallback,
@@ -260,6 +264,7 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
     proDays: fullRefund.minBusinessDaysBeforeSession,
     feePct: fullRefund.cancellationFeePercent,
     feeCap: fullRefund.cancellationFeeCapIls,
+    inPersonMinIls: REFUND_POLICY.inPersonMinIls,
     extMonths: fullRefund.extendedWindowMonths,
     hours: freeReschedule.minHoursBeforeSession,
     fee: rescheduleFee.amountIls,
@@ -282,7 +287,15 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
     const manual = copy.panel.manual;
     if (flags.includes('duplicate_charge')) body = fillTemplate(manual.duplicate, values);
     else if (flags.includes('force_majeure')) body = fillTemplate(manual.forceMajeure, values);
-    else if (evaluation.clauses.includes('4.2') || (evaluation.clauses.includes('4.6') && evaluation.clauses.includes('6.3'))) {
+    else if (flags.includes('corporate_b2b')) body = fillTemplate(manual.corporate, values);
+    else if (flags.includes('ground_school_course') && flags.includes('session_passed')) {
+      body = fillTemplate(manual.groundSchoolStarted, values);
+    } else if (
+      flags.includes('subscription_check_used_sessions') &&
+      (flags.includes('order_older_than_14_days') || flags.includes('order_older_than_4_months'))
+    ) {
+      body = fillTemplate(manual.subscriptionPastWindow, values);
+    } else if (evaluation.clauses.includes('4.2') || (evaluation.clauses.includes('4.6') && evaluation.clauses.includes('6.3'))) {
       body = fillTemplate(manual.voucher, values);
     } else if (flags.includes('session_date_missing')) body = fillTemplate(manual.noDate, values);
     else if (flags.includes('session_passed')) body = fillTemplate(manual.sessionOver, values);

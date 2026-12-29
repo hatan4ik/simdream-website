@@ -36,8 +36,8 @@ export function ReasonStep({ form, copy, idBase }: { form: RefundForm; copy: Ref
         )}
       </fieldset>
 
-      {values.purchaseChannel === 'distance' && (
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+      {values.purchaseChannel === 'distance' && values.productKind !== 'corporate_b2b' && (
+        <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/40 p-4">
           <label className="flex min-h-11 cursor-pointer items-start gap-3">
             <input
               type="checkbox"
@@ -52,6 +52,45 @@ export function ReasonStep({ form, copy, idBase }: { form: RefundForm; copy: Ref
               <span className="block text-sm font-semibold text-white">{copy.reason.extendedRightLabel}</span>
               <span id={extendedRightHintId} className="block text-xs leading-relaxed text-slate-400">
                 {copy.reason.extendedRightHint}
+              </span>
+            </span>
+          </label>
+          {values.extendedConsumerRight && (
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-slate-800/80 ps-8 pt-3">
+              <input
+                type="checkbox"
+                name="hadStaffConversation"
+                data-testid="refund-had-conversation"
+                checked={values.hadStaffConversation}
+                onChange={(event) => setField('hadStaffConversation', event.target.checked)}
+                className="mt-1 h-5 w-5 shrink-0 accent-sky-500"
+              />
+              <span className="min-w-0 space-y-1">
+                <span className="block text-sm font-semibold text-white">{copy.reason.hadStaffConversationLabel}</span>
+                <span className="block text-xs leading-relaxed text-slate-400">
+                  {copy.reason.hadStaffConversationHint}
+                </span>
+              </span>
+            </label>
+          )}
+        </div>
+      )}
+
+      {values.purchaseChannel === 'in_person' && values.productKind !== 'corporate_b2b' && (
+        <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              name="paidWithGiftVoucher"
+              data-testid="refund-paid-with-voucher"
+              checked={values.paidWithGiftVoucher}
+              onChange={(event) => setField('paidWithGiftVoucher', event.target.checked)}
+              className="mt-1 h-5 w-5 shrink-0 accent-sky-500"
+            />
+            <span className="min-w-0 space-y-1">
+              <span className="block text-sm font-semibold text-white">{copy.reason.paidWithGiftVoucherLabel}</span>
+              <span className="block text-xs leading-relaxed text-slate-400">
+                {copy.reason.paidWithGiftVoucherHint}
               </span>
             </span>
           </label>

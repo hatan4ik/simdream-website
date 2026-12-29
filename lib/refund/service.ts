@@ -45,6 +45,8 @@ export interface StoredRefundRequest {
   productKind: RefundProductKind;
   purchaseChannel: RefundPurchaseChannel;
   extendedConsumerRight: boolean;
+  hadStaffConversation: boolean;
+  paidWithGiftVoucher: boolean;
   reason: RefundReason;
   orderReference: string | null;
   orderDate: string | null;
@@ -227,7 +229,10 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     }
 
     const purchaseChannel: RefundPurchaseChannel = submission.purchaseChannel ?? 'distance';
-    const extendedConsumerRight = Boolean(submission.extendedConsumerRight) && purchaseChannel !== 'in_person';
+    const isB2b = effectiveProductKind === 'corporate_b2b';
+    const extendedConsumerRight = Boolean(submission.extendedConsumerRight) && purchaseChannel !== 'in_person' && !isB2b;
+    const hadStaffConversation = Boolean(submission.hadStaffConversation) && extendedConsumerRight;
+    const paidWithGiftVoucher = Boolean(submission.paidWithGiftVoucher) && purchaseChannel === 'in_person' && !isB2b;
     const rawSub = effectiveProductKind === 'subscription' ? (submission.subscription ?? null) : null;
     const subscriptionUsage = rawSub
       ? {
@@ -244,6 +249,8 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
       productKind: effectiveProductKind,
       purchaseChannel,
       extendedConsumerRight,
+      hadStaffConversation,
+      paidWithGiftVoucher,
       reason: submission.reason,
       orderDate: resolvedOrderDate,
       paidIls: resolvedPaidIls,
@@ -298,6 +305,8 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
       productKind: effectiveProductKind,
       purchaseChannel,
       extendedConsumerRight,
+      hadStaffConversation,
+      paidWithGiftVoucher,
       reason: submission.reason,
       orderReference: submission.orderReference ?? null,
       orderDate: resolvedOrderDate,

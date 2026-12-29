@@ -44,12 +44,20 @@
           "hint": "Multi-session track or subscription (Chapter 7)"
         },
         "pro_flight": {
-          "title": "PRO training / Airline Prep / Ground School",
-          "hint": "Non-leisure professional instruction (Clause 4.5)"
+          "title": "PRO / Airline Assessment Session",
+          "hint": "One-off professional coaching session (Clause 4.5)"
         },
         "voucher_booking": {
           "title": "Flight booked with a gift voucher",
           "hint": "Canceling or moving a session booked with a voucher (Clauses 4.4, 4.19)"
+        },
+        "ground_school": {
+          "title": "FAA Ground School / Oral Prep",
+          "hint": "Theory courses or 1-on-1 oral exam prep (Clauses 4.5, 4.6)"
+        },
+        "corporate_b2b": {
+          "title": "Corporate CRM Workshop (B2B)",
+          "hint": "Business contract governed by Chapter 10"
         }
       },
       "referenceLabel": "Invoice or order number",
@@ -58,7 +66,9 @@
         "voucher": "Your invoice number, Digital Gift Card code, or Flight Gift Certificate code (e.g., SDGC-60-...).",
         "subscription": "The invoice or order number from your flight track purchase.",
         "pro_flight": "The invoice or order number from your registration confirmation email.",
-        "voucher_booking": "Your booking reference or the voucher code used to book the session."
+        "voucher_booking": "Your booking reference or the voucher code used to book the session.",
+        "ground_school": "Optional (Clause 4.21). Enter your course invoice or registration reference if you have it.",
+        "corporate_b2b": "Optional. Enter your corporate quote, PO, or invoice reference (Chapter 10)."
       },
       "emailLabel": "Email used for the order",
       "emailHint": "We check it against the order, so it must be the same address.",
@@ -169,7 +179,11 @@
       "messageHint": "Optional. Please do not write card numbers here.",
       "messageCount": "{count} of {max} characters",
       "extendedRightLabel": "Extended 4-month cancellation window (§14C1 / Clause 4.20)",
-      "extendedRightHint": "Check if the buyer is a senior citizen (65+), person with a disability, or new immigrant on a distance purchase that included a conversation with SimDream. Staff may ask for statutory proof."
+      "extendedRightHint": "Check if the buyer is a senior citizen (65+), person with a disability, or new immigrant on a distance purchase that included a conversation with SimDream. Staff may ask for statutory proof.",
+      "hadStaffConversationLabel": "Booking included a conversation with SimDream staff (phone, WhatsApp, or chat)",
+      "hadStaffConversationHint": "Required by §14C1(b) for the 4-month window. Self-service website checkouts without a staff conversation follow the standard 14-day window.",
+      "paidWithGiftVoucherLabel": "In-person purchase was paid using a gift card or voucher",
+      "paidWithGiftVoucherHint": "Reg. 6(c) excludes on-premises purchases paid with gift vouchers or prepaid gift cards from statutory cash refunds (Clause 4.19)."
     },
     "panel": {
       "title": "Eligibility & refund estimate",
@@ -223,14 +237,22 @@
         "session_day_or_later": "The session is today or has already passed.",
         "order_older_than_4_months": "More than {extMonths} months have passed since the purchase date (Clause 4.20).",
         "within_7_non_rest_days": "{leisureDays} or fewer non-rest days remain before a remotely purchased leisure session (Clause 4.3).",
-        "within_14_non_rest_days": "{inPersonDays} or fewer non-rest days remain before an on-premises leisure session (Clause 4.6)."
+        "within_14_non_rest_days": "{inPersonDays} or fewer non-rest days remain before an on-premises leisure session (Clause 4.6).",
+        "protected_14c1_no_conversation": "The {extMonths}-month window under §14C1(b) applies only when the transaction included a conversation with staff (phone, WhatsApp, or chat) — not pure self-service online bookings (Clause 4.20).",
+        "corporate_b2b_contract": "Corporate CRM workshops are B2B contracts governed by Chapter 10 commercial terms rather than consumer cancellation caps.",
+        "in_person_under_50_ils": "On-premises statutory cancellation regulations apply only to transactions exceeding ₪{inPersonMinIls} (Clause 4.6).",
+        "in_person_paid_with_voucher": "On-premises purchases paid with a gift card or voucher are excluded from statutory cash refunds under Reg. 6(c) (Clause 4.19).",
+        "in_person_non_listed_service": "One-off PRO coaching purchased on premises is not covered by the 2010 in-person cancellation regulations schedule (Clause 4.6)."
       },
       "manual": {
         "voucher": "Add your purchase date to check if the voucher is within the {days}-day statutory window (Clause 4.2). Specific-service vouchers are valid at least {certYears} years and monetary gift cards {cardYears} years (Clause 6.3).",
         "duplicate": "A double charge is not a standard cancellation. The team will audit the payment records (Clauses 4.24, 17.5).",
         "noDate": "Add the session date so we can check the non-rest-day cutoff under Chapter 4.",
         "sessionOver": "The session date has passed. If you attended and ended early, the team will review under Clauses 4.7, 4.8 and 4.16.",
-        "forceMajeure": "Requests arising from war, Home Front Command instructions, or force majeure are assessed individually under Chapter 20 and applicable emergency legislation (Clauses 20.1, 20.2, 20.5, 20.7)."
+        "forceMajeure": "Requests arising from war, Home Front Command instructions, or force majeure are assessed individually under Chapter 20 and applicable emergency legislation (Clauses 20.1, 20.2, 20.5, 20.7).",
+        "corporate": "B2B corporate workshop cancellations or changes are handled directly by our team under your quote and Chapter 10 commercial agreement.",
+        "groundSchoolStarted": "This course has already started within the {days}-day window. Our team will calculate a pro-rata deduction for delivered lessons and materials plus the statutory fee ({feePct}% or ₪{feeCap}, Clauses 4.5, 4.10).",
+        "subscriptionPastWindow": "The {days}-day statutory cancellation window has passed. Our team will review your remaining sessions, scheduling, or validity options under Chapter 7 without an automatic cash refund."
       },
       "facts": {
         "session": "Session: {date} at {time}",
@@ -396,12 +418,20 @@
           "hint": "Абонемент из нескольких сеансов (глава 7)"
         },
         "pro_flight": {
-          "title": "PRO-тренировка / подготовка к отбору / Наземная подготовка FAA",
-          "hint": "Профессиональное обучение (не развлекательная услуга, п. 4.5)"
+          "title": "Сессия PRO / подготовка к отбору",
+          "hint": "Разовое профессиональное занятие (п. 4.5)"
         },
         "voucher_booking": {
           "title": "Полёт, забронированный по сертификату",
           "hint": "Отмена или перенос сеанса, назначенного по сертификату (пп. 4.4, 4.19)"
+        },
+        "ground_school": {
+          "title": "Курс Ground School / устный экзамен",
+          "hint": "Теоретические курсы FAA и индивидуальная подготовка (пп. 4.5, 4.6)"
+        },
+        "corporate_b2b": {
+          "title": "Корпоративный тренинг CRM (B2B)",
+          "hint": "Коммерческий договор для компаний (глава 10)"
         }
       },
       "referenceLabel": "Номер счёта или заказа",
@@ -410,7 +440,9 @@
         "voucher": "Номер счёта или код сертификата (начинается с SDGC-60-).",
         "subscription": "Номер счёта или заказа из подтверждения покупки курса.",
         "pro_flight": "Номер счёта или заказа из письма с подтверждением записи.",
-        "voucher_booking": "Номер бронирования полёта или код использованного сертификата."
+        "voucher_booking": "Номер бронирования полёта или код использованного сертификата.",
+        "ground_school": "Необязательно (п. 4.21). Укажите номер счёта или регистрации на курс, если он под рукой.",
+        "corporate_b2b": "Необязательно. Укажите номер коммерческого предложения, заказа или счёта компании (глава 10)."
       },
       "emailLabel": "Email, указанный в заказе",
       "emailHint": "Укажите тот же адрес, что и при покупке — по нему мы сверяем заказ.",
@@ -521,7 +553,11 @@
       "messageHint": "Необязательно. Пожалуйста, не указывайте здесь номера банковских карт.",
       "messageCount": "{count} из {max} символов",
       "extendedRightLabel": "Расширенный 4-месячный срок отмены (§14C1 / пункт 4.20)",
-      "extendedRightHint": "Отметьте, если покупатель — пожилой гражданин (65+), человек с инвалидностью или новый репатриант, а дистанционная покупка сопровождалась беседой с представителем SimDream. По закону мы вправе запросить подтверждающий документ."
+      "extendedRightHint": "Отметьте, если покупатель — пожилой гражданин (65+), человек с инвалидностью или новый репатриант, а дистанционная покупка сопровождалась беседой с представителем SimDream. По закону мы вправе запросить подтверждающий документ.",
+      "hadStaffConversationLabel": "Оформление включало беседу с сотрудником SimDream (телефон, WhatsApp или чат)",
+      "hadStaffConversationHint": "Обязательно по §14C1(b) для срока 4 месяца. Самостоятельные онлайн-покупки на сайте без общения с сотрудником подчиняются стандартному сроку 14 дней.",
+      "paidWithGiftVoucherLabel": "Покупка в центре была оплачена подарочной картой или сертификатом",
+      "paidWithGiftVoucherHint": "Положение 6(c) исключает покупки в центре, оплаченные подарочными сертификатами или картами, из обязательного денежного возврата (п. 4.19)."
     },
     "panel": {
       "title": "Право на возврат и расчётная сумма",
@@ -575,14 +611,22 @@
         "session_day_or_later": "Сеанс назначен на сегодня или уже прошёл.",
         "order_older_than_4_months": "С даты покупки прошло более {extMonths} месяцев (п. 4.20).",
         "within_7_non_rest_days": "До ознакомительного сеанса, оплаченного дистанционно, осталось {leisureDays} или меньше дней, не считая дней отдыха (п. 4.3).",
-        "within_14_non_rest_days": "До ознакомительного сеанса, оплаченного в центре, осталось {inPersonDays} или меньше дней, не считая дней отдыха (п. 4.6)."
+        "within_14_non_rest_days": "До ознакомительного сеанса, оплаченного в центре, осталось {inPersonDays} или меньше дней, не считая дней отдыха (п. 4.6).",
+        "protected_14c1_no_conversation": "Расширенный срок {extMonths} мес. по §14C1(b) действует только при наличии беседы с сотрудником (телефон, WhatsApp или чат), но не для самостоятельного онлайн-оформления (п. 4.20).",
+        "corporate_b2b_contract": "Корпоративные тренинги CRM являются коммерческими сделками B2B и регулируются условиями договора (глава 10), а не потребительскими лимитами.",
+        "in_person_under_50_ils": "Правила отмены покупок в центре применяются только к сделкам свыше ₪{inPersonMinIls} (п. 4.6).",
+        "in_person_paid_with_voucher": "Покупки в центре, оплаченные подарочной картой или сертификатом, не подлежат обязательному денежному возврату по Положению 6(c) (п. 4.19).",
+        "in_person_non_listed_service": "Разовые занятия PRO, приобретённые в центре, не входят в перечень услуг Правил отмены 2010 года (п. 4.6)."
       },
       "manual": {
         "voucher": "Укажите дату покупки, чтобы проверить, попадает ли сертификат в {days}-дневный срок отмены (п. 4.2). Сертификаты на услугу действуют минимум {certYears} года, подарочные карты — {cardYears} лет (п. 6.3).",
         "duplicate": "Двойное списание — не стандартная отмена. Мы сверим платёжные операции и исправим ошибку (пп. 4.24, 17.5).",
         "noDate": "Укажите дату сеанса, чтобы мы проверили срок в днях (не считая дней отдыха) по главе 4.",
         "sessionOver": "Дата сеанса уже прошла. Если вы пришли, но завершили полёт досрочно, мы рассмотрим обращение по пп. 4.7, 4.8 и 4.16.",
-        "forceMajeure": "Обращения в связи с военными действиями, указаниями Командования тыла или форс-мажором рассматриваются индивидуально по главе 20 и действующему чрезвычайному законодательству (пп. 20.1, 20.2, 20.5, 20.7)."
+        "forceMajeure": "Обращения в связи с военными действиями, указаниями Командования тыла или форс-мажором рассматриваются индивидуально по главе 20 и действующему чрезвычайному законодательству (пп. 20.1, 20.2, 20.5, 20.7).",
+        "corporate": "Запросы по корпоративным тренингам (B2B) рассматриваются командой напрямую в соответствии с коммерческим предложением и главой 10.",
+        "groundSchoolStarted": "Курс уже начался в пределах {days}-дневного срока. Команда рассчитает удержание за проведённые занятия и материалы плюс установленный сбор ({feePct}% или ₪{feeCap}, пп. 4.5, 4.10).",
+        "subscriptionPastWindow": "Законный {days}-дневный срок отмены истёк. Команда проверит остаток сессий и варианты использования или продления по главе 7 без автоматического возврата средств."
       },
       "facts": {
         "session": "Сеанс: {date} в {time}",
@@ -748,12 +792,20 @@
           "hint": "Forfait multi-séances (chapitre 7)"
         },
         "pro_flight": {
-          "title": "Formation PRO / Prépa Compagnie / Ground School",
-          "hint": "Instruction professionnelle hors loisir (clause 4.5)"
+          "title": "Session PRO / sélection compagnie",
+          "hint": "Séance professionnelle ponctuelle (art. 4.5)"
         },
         "voucher_booking": {
           "title": "Vol réservé avec un bon cadeau",
           "hint": "Annulation ou report d’un créneau réservé par bon (clauses 4.4, 4.19)"
+        },
+        "ground_school": {
+          "title": "Cours Ground School / préparation orale",
+          "hint": "Cours théoriques FAA ou coaching oral individuel (art. 4.5, 4.6)"
+        },
+        "corporate_b2b": {
+          "title": "Atelier CRM entreprise (B2B)",
+          "hint": "Contrat professionnel régi par le chapitre 10"
         }
       },
       "referenceLabel": "Numéro de facture ou de commande",
@@ -762,7 +814,9 @@
         "voucher": "Numéro de facture ou code du bon (commençant par SDGC-60-).",
         "subscription": "Numéro de facture ou de commande de votre parcours de vols.",
         "pro_flight": "Numéro de facture ou de commande figurant sur votre confirmation d’inscription.",
-        "voucher_booking": "Référence de réservation du vol ou code du bon utilisé."
+        "voucher_booking": "Référence de réservation du vol ou code du bon utilisé.",
+        "ground_school": "Facultatif (art. 4.21). Indiquez la référence de facture ou d'inscription au cours si vous l'avez.",
+        "corporate_b2b": "Facultatif. Indiquez la référence du devis, bon de commande ou facture entreprise (chapitre 10)."
       },
       "emailLabel": "E-mail utilisé pour la commande",
       "emailHint": "Nous le comparons à la commande : il doit s’agir de la même adresse.",
@@ -873,7 +927,11 @@
       "messageHint": "Facultatif. N’écrivez pas de numéro de carte bancaire ici.",
       "messageCount": "{count} sur {max} caractères",
       "extendedRightLabel": "Délai légal étendu de 4 mois (§14C1 / clause 4.20)",
-      "extendedRightHint": "Cochez si l’acheteur est senior (65+), en situation de handicap ou nouvel immigrant pour une vente à distance ayant inclus un échange avec SimDream. Un justificatif légal peut être demandé."
+      "extendedRightHint": "Cochez si l’acheteur est senior (65+), en situation de handicap ou nouvel immigrant pour une vente à distance ayant inclus un échange avec SimDream. Un justificatif légal peut être demandé.",
+      "hadStaffConversationLabel": "La commande incluait un échange avec un conseiller SimDream (téléphone, WhatsApp ou chat)",
+      "hadStaffConversationHint": "Condition exigée par l'art. 14C1(b) pour le délai de 4 mois. Les achats en libre-service sur le site sans échange suivent le délai légal de 14 jours.",
+      "paidWithGiftVoucherLabel": "L'achat sur place a été réglé par carte cadeau ou bon d'achat",
+      "paidWithGiftVoucherHint": "Le règlement 6(c) exclut les achats sur place réglés par bon ou carte cadeau du remboursement légal en numéraire (art. 4.19)."
     },
     "panel": {
       "title": "Éligibilité et montant estimé",
@@ -927,14 +985,22 @@
         "session_day_or_later": "La séance a lieu aujourd’hui ou est déjà passée.",
         "order_older_than_4_months": "Plus de {extMonths} mois se sont écoulés depuis la date d’achat (clause 4.20).",
         "within_7_non_rest_days": "Il reste {leisureDays} jours non chômés ou moins avant une séance de loisir achetée à distance (clause 4.3).",
-        "within_14_non_rest_days": "Il reste {inPersonDays} jours non chômés ou moins avant une séance de loisir achetée sur place (clause 4.6)."
+        "within_14_non_rest_days": "Il reste {inPersonDays} jours non chômés ou moins avant une séance de loisir achetée sur place (clause 4.6).",
+        "protected_14c1_no_conversation": "Le délai étendu de {extMonths} mois (art. 14C1(b)) ne s'applique que si la commande incluait un échange avec un conseiller — pas pour un achat en libre-service en ligne (art. 4.20).",
+        "corporate_b2b_contract": "Les ateliers CRM d'entreprise sont des contrats B2B régis par les conditions commerciales du chapitre 10 et non par les plafonds consommateurs.",
+        "in_person_under_50_ils": "La réglementation d'annulation sur place ne s'applique qu'aux transactions supérieures à ₪{inPersonMinIls} (art. 4.6).",
+        "in_person_paid_with_voucher": "Les achats sur place réglés par carte ou bon cadeau sont exclus du remboursement légal selon le règlement 6(c) (art. 4.19).",
+        "in_person_non_listed_service": "Les séances PRO ponctuelles achetées sur place ne figurent pas dans la liste des services couverts par le règlement sur place (art. 4.6)."
       },
       "manual": {
         "voucher": "Ajoutez la date d’achat pour vérifier si le bon se trouve dans le délai légal de {days} jours (clause 4.2). Validité minimale : {certYears} ans pour un certificat de service et {cardYears} ans pour une carte monétaire (clause 6.3).",
         "duplicate": "Un double prélèvement n’est pas une annulation ordinaire. L’équipe vérifiera les paiements (clauses 4.24, 17.5).",
         "noDate": "Ajoutez la date de la séance pour vérifier le délai en jours non chômés selon le chapitre 4.",
         "sessionOver": "La date de la séance est passée. En cas d’interruption anticipée, l’équipe examinera la demande selon les clauses 4.7, 4.8 et 4.16.",
-        "forceMajeure": "Les demandes liées à une situation de guerre, aux directives du Commandement du Front Intérieur ou à un cas de force majeure font l'objet d'une évaluation individuelle selon le chapitre 20 et la législation d'urgence applicable (clauses 20.1, 20.2, 20.5, 20.7)."
+        "forceMajeure": "Les demandes liées à une situation de guerre, aux directives du Commandement du Front Intérieur ou à un cas de force majeure font l'objet d'une évaluation individuelle selon le chapitre 20 et la législation d'urgence applicable (clauses 20.1, 20.2, 20.5, 20.7).",
+        "corporate": "Les annulations ou modifications d'ateliers B2B sont traitées directement par notre équipe selon votre devis et le chapitre 10.",
+        "groundSchoolStarted": "Le cours a déjà débuté dans la fenêtre de {days} jours. Notre équipe calculera la déduction des séances et supports fournis plus les frais légaux ({feePct}% ou ₪{feeCap}, art. 4.5, 4.10).",
+        "subscriptionPastWindow": "La fenêtre légale de {days} jours est dépassée. Notre équipe examinera vos séances restantes et options de validité au titre du chapitre 7 sans remboursement automatique."
       },
       "facts": {
         "session": "Séance : {date} à {time}",
@@ -1100,12 +1166,20 @@
           "hint": "باقة متعددة الجلسات أو اشتراك (الفصل 7)"
         },
         "pro_flight": {
-          "title": "تدريب PRO / إعداد لشركات الطيران / Ground School",
-          "hint": "تدريب مهني غير ترفيهي (البند 4.5)"
+          "title": "جلسة PRO / تحضير لاختبارات الطيران",
+          "hint": "تدريب احترافي لمرة واحدة غير ترفيهي (البند 4.5)"
         },
         "voucher_booking": {
           "title": "رحلة محجوزة باستخدام قسيمة هدية",
           "hint": "إلغاء أو نقل موعد محجوز بقسيمة (البندان 4.4 و4.19)"
+        },
+        "ground_school": {
+          "title": "دورة Ground School / تحضير شفهي",
+          "hint": "دورات نظرية FAA أو تحضير فردي للاختبار الشفهي (البندان 4.5، 4.6)"
+        },
+        "corporate_b2b": {
+          "title": "ورشة CRM للشركات (B2B)",
+          "hint": "عقد تجاري يخضع لشروط الفصل 10"
         }
       },
       "referenceLabel": "رقم الفاتورة أو الطلب",
@@ -1114,7 +1188,9 @@
         "voucher": "رقم الفاتورة أو رمز القسيمة (يبدأ بـ SDGC-60-).",
         "subscription": "رقم الفاتورة أو الطلب من تأكيد شراء المسار.",
         "pro_flight": "رقم الفاتورة أو الطلب من رسالة تأكيد التسجيل.",
-        "voucher_booking": "رقم حجز الرحلة أو رمز القسيمة المستخدمة."
+        "voucher_booking": "رقم حجز الرحلة أو رمز القسيمة المستخدمة.",
+        "ground_school": "اختياري (البند 4.21). أدخل رقم الفاتورة أو التسجيل في الدورة إن توفر لديك.",
+        "corporate_b2b": "اختياري. أدخل رقم عرض السعر أو أمر الشراء أو الفاتورة التجارية (الفصل 10)."
       },
       "emailLabel": "البريد الإلكتروني المستخدم في الطلب",
       "emailHint": "نطابقه مع الطلب، لذلك يجب أن يكون العنوان نفسه.",
@@ -1225,7 +1301,11 @@
       "messageHint": "اختياري. يرجى عدم كتابة أرقام بطاقات الائتمان هنا.",
       "messageCount": "{count} من {max} حرفًا",
       "extendedRightLabel": "فترة إلغاء ممتدة لمدة 4 أشهر (المادة 14C1 / البند 4.20)",
-      "extendedRightHint": "حدّدوا هذا الخيار إذا كان المشتري من كبار السن (65+) أو شخصًا ذا إعاقة أو مهاجرًا جديدًا في صفقة عن بُعد تضمنت محادثة مع SimDream. قد يطلب الفريق شهادة إثبات وفق القانون."
+      "extendedRightHint": "حدّدوا هذا الخيار إذا كان المشتري من كبار السن (65+) أو شخصًا ذا إعاقة أو مهاجرًا جديدًا في صفقة عن بُعد تضمنت محادثة مع SimDream. قد يطلب الفريق شهادة إثبات وفق القانون.",
+      "hadStaffConversationLabel": "شمل الحجز محادثة مع ممثل SimDream (هاتف أو واتساب أو دردشة)",
+      "hadStaffConversationHint": "شرط إلزامي بموجب البند 14C1(b) لفترة 4 أشهر. الحجوزات الذاتية عبر الموقع دون محادثة تخضع لفترة 14 يوماً القياسية.",
+      "paidWithGiftVoucherLabel": "تم دفع الشراء الحضوري باستخدام بطاقة هدية أو قسيمة",
+      "paidWithGiftVoucherHint": "تستثني اللائحة 6(c) المشتريات الحضورية المدفوعة بقسائم أو بطاقات هدايا من الاسترداد النقدي القانوني (البند 4.19)."
     },
     "panel": {
       "title": "الأهلية ومبلغ الاسترداد التقديري",
@@ -1279,14 +1359,22 @@
         "session_day_or_later": "الجلسة اليوم أو قد انتهت بالفعل.",
         "order_older_than_4_months": "مرّ أكثر من {extMonths} أشهر منذ تاريخ الشراء (البند 4.20).",
         "within_7_non_rest_days": "تبقى {leisureDays} أيام غير أيام راحة أو أقل قبل جلسة ترفيهية تم شراؤها عن بُعد (البند 4.3).",
-        "within_14_non_rest_days": "تبقى {inPersonDays} يومًا غير أيام راحة أو أقل قبل جلسة ترفيهية تم شراؤها حضوريًا (البند 4.6)."
+        "within_14_non_rest_days": "تبقى {inPersonDays} يومًا غير أيام راحة أو أقل قبل جلسة ترفيهية تم شراؤها حضوريًا (البند 4.6).",
+        "protected_14c1_no_conversation": "تطبق فترة {extMonths} أشهر وفق البند 14C1(b) فقط إذا شملت المعاملة محادثة مع ممثل (هاتف أو واتساب أو دردشة) — وليس للشراء الذاتي المباشر عبر الموقع (البند 4.20).",
+        "corporate_b2b_contract": "ورش CRM للشركات هي عقود تجارية (B2B) تخضع لشروط الفصل 10 وليس لسقوف إلغاء المستهلكين.",
+        "in_person_under_50_ils": "تنطبق لوائح الإلغاء الحضوري فقط على المعاملات التي تتجاوز ₪{inPersonMinIls} (البند 4.6).",
+        "in_person_paid_with_voucher": "المشتريات الحضورية المدفوعة ببطاقة هدية أو قسيمة مستثناة من الاسترداد النقدي القانوني بموجب اللائحة 6(c) (البند 4.19).",
+        "in_person_non_listed_service": "جلسات PRO الفردية المشتراة حضورياً غير مدرجة ضمن قائمة الخدمات المشمولة بلوائح الإلغاء الحضوري (البند 4.6)."
       },
       "manual": {
         "voucher": "أضيفوا تاريخ الشراء للتحقق مما إذا كانت القسيمة ضمن فترة الإلغاء القانونية ({days} يومًا، البند 4.2). صلاحية شهادة الخدمة لا تقل عن {certYears} سنوات وبطاقة الهدية النقدية {cardYears} سنوات (البند 6.3).",
         "duplicate": "الخصم المزدوج ليس إلغاءً عاديًا. سيراجع الفريق سجلات الدفع (البندان 4.24 و17.5).",
         "noDate": "أضيفوا تاريخ الجلسة لنتحقق من مهلة أيام العمل غير أيام الراحة وفق الفصل 4.",
         "sessionOver": "تاريخ الجلسة قد مضى. إذا حضرتم وأنهيتم الجلسة مبكرًا، سيراجع الفريق الطلب وفق البنود 4.7 و4.8 و4.16.",
-        "forceMajeure": "تُقيَّم الطلبات الناتجة عن الحرب أو تعليمات الجبهة الداخلية أو القوة القاهرة بشكل فردي وفق الفصل 20 وتشريعات الطوارئ السارية (البنود 20.1، 20.2، 20.5، 20.7)."
+        "forceMajeure": "تُقيَّم الطلبات الناتجة عن الحرب أو تعليمات الجبهة الداخلية أو القوة القاهرة بشكل فردي وفق الفصل 20 وتشريعات الطوارئ السارية (البنود 20.1، 20.2، 20.5، 20.7).",
+        "corporate": "تتم معالجة طلبات إلغاء أو تعديل ورش الشركات (B2B) مباشرة مع الفريق وفق عرض السعر والاتفاق التجاري (الفصل 10).",
+        "groundSchoolStarted": "بدأت الدورة بالفعل ضمن نافذة {days} يوماً. سيحسب الفريق الخصم النسبي للدروس والمواد المقدمة إضافة إلى الرسوم القانونية ({feePct}% أو ₪{feeCap}، البندان 4.5، 4.10).",
+        "subscriptionPastWindow": "انقضت نافذة الإلغاء القانونية البالغة {days} يوماً. سيراجع الفريق الجلسات المتبقية وخيارات الاستخدام أو التمديد وفق الفصل 7 دون استرداد نقدي تلقائي."
       },
       "facts": {
         "session": "الجلسة: {date} الساعة {time}",
@@ -1452,12 +1540,20 @@
           "hint": "Paquete multisesión o suscripción (capítulo 7)"
         },
         "pro_flight": {
-          "title": "Entrenamiento PRO / Prep. Aerolínea / Ground School",
-          "hint": "Formación profesional no recreativa (cláusula 4.5)"
+          "title": "Sesión PRO / evaluación de aerolínea",
+          "hint": "Entrenamiento profesional puntual (cláusula 4.5)"
         },
         "voucher_booking": {
           "title": "Vuelo reservado con vale regalo",
           "hint": "Cancelar o mover un horario reservado con vale (cláusulas 4.4, 4.19)"
+        },
+        "ground_school": {
+          "title": "Curso Ground School / preparación oral",
+          "hint": "Cursos teóricos FAA o preparación oral individual (cláusulas 4.5, 4.6)"
+        },
+        "corporate_b2b": {
+          "title": "Taller CRM corporativo (B2B)",
+          "hint": "Contrato empresarial regido por el capítulo 10"
         }
       },
       "referenceLabel": "Número de factura o pedido",
@@ -1466,7 +1562,9 @@
         "voucher": "Tu número de factura o código de vale (empieza por SDGC-60-).",
         "subscription": "Número de factura o pedido de tu compra del plan de vuelos.",
         "pro_flight": "Número de factura o pedido de tu confirmación de inscripción.",
-        "voucher_booking": "Tu referencia de reserva o el código del vale utilizado."
+        "voucher_booking": "Tu referencia de reserva o el código del vale utilizado.",
+        "ground_school": "Opcional (cláusula 4.21). Introduce el número de factura o inscripción del curso si lo tienes.",
+        "corporate_b2b": "Opcional. Introduce el número de presupuesto, orden de compra o factura corporativa (capítulo 10)."
       },
       "emailLabel": "Correo electrónico usado en el pedido",
       "emailHint": "Lo comparamos con el pedido, así que debe ser la misma dirección.",
@@ -1577,7 +1675,11 @@
       "messageHint": "Opcional. No escriba aquí números de tarjeta.",
       "messageCount": "{count} de {max} caracteres",
       "extendedRightLabel": "Plazo ampliado de 4 meses (§14C1 / cláusula 4.20)",
-      "extendedRightHint": "Marca si el comprador es persona mayor (65+), persona con discapacidad o nuevo inmigrante en una compra a distancia que incluyó conversación con SimDream. El equipo puede pedir acreditación legal."
+      "extendedRightHint": "Marca si el comprador es persona mayor (65+), persona con discapacidad o nuevo inmigrante en una compra a distancia que incluyó conversación con SimDream. El equipo puede pedir acreditación legal.",
+      "hadStaffConversationLabel": "La reserva incluyó una conversación con el equipo de SimDream (teléfono, WhatsApp o chat)",
+      "hadStaffConversationHint": "Requisito legal del §14C1(b) para el plazo de 4 meses. Las compras autoservicio en la web sin conversación siguen el plazo estándar de 14 días.",
+      "paidWithGiftVoucherLabel": "La compra presencial se pagó con tarjeta regalo o bono",
+      "paidWithGiftVoucherHint": "El reglamento 6(c) excluye las compras presenciales pagadas con bonos o tarjetas regalo del reembolso legal en efectivo (cláusula 4.19)."
     },
     "panel": {
       "title": "Elegibilidad y reembolso estimado",
@@ -1631,14 +1733,22 @@
         "session_day_or_later": "La sesión es hoy o ya ha pasado.",
         "order_older_than_4_months": "Han pasado más de {extMonths} meses desde la fecha de compra (cláusula 4.20).",
         "within_7_non_rest_days": "Quedan {leisureDays} días no festivos o menos antes de una sesión de ocio comprada a distancia (cláusula 4.3).",
-        "within_14_non_rest_days": "Quedan {inPersonDays} días no festivos o menos antes de una sesión de ocio comprada en el centro (cláusula 4.6)."
+        "within_14_non_rest_days": "Quedan {inPersonDays} días no festivos o menos antes de una sesión de ocio comprada en el centro (cláusula 4.6).",
+        "protected_14c1_no_conversation": "El plazo ampliado de {extMonths} meses del §14C1(b) solo aplica si la compra incluyó conversación con un representante — no en compras web autoservicio (cláusula 4.20).",
+        "corporate_b2b_contract": "Los talleres CRM corporativos son contratos B2B regidos por el capítulo 10 y no por los límites de cancelación de consumo.",
+        "in_person_under_50_ils": "Las normas de cancelación presencial solo aplican a transacciones superiores a ₪{inPersonMinIls} (cláusula 4.6).",
+        "in_person_paid_with_voucher": "Las compras presenciales pagadas con bono o tarjeta regalo están excluidas del reembolso legal según el reglamento 6(c) (cláusula 4.19).",
+        "in_person_non_listed_service": "Las sesiones PRO puntuales adquiridas de forma presencial no están incluidas en el anexo de cancelación presencial (cláusula 4.6)."
       },
       "manual": {
         "voucher": "Añade la fecha de compra para comprobar si el vale está dentro del plazo legal de {days} días (cláusula 4.2). Validez mínima: {certYears} años para certificado de servicio y {cardYears} años para tarjeta monetaria (cláusula 6.3).",
         "duplicate": "Un cobro duplicado no es una cancelación ordinaria. El equipo revisará los registros de pago (cláusulas 4.24, 17.5).",
         "noDate": "Añade la fecha de la sesión para comprobar el límite de días no festivos según el capítulo 4.",
         "sessionOver": "La fecha de la sesión ya pasó. Si asististe y terminaste antes, el equipo lo revisará según las cláusulas 4.7, 4.8 y 4.16.",
-        "forceMajeure": "Las solicitudes por guerra, directivas del Comando del Frente Interno o fuerza mayor se evalúan individualmente según el capítulo 20 y la legislación de emergencia aplicable (cláusulas 20.1, 20.2, 20.5, 20.7)."
+        "forceMajeure": "Las solicitudes por guerra, directivas del Comando del Frente Interno o fuerza mayor se evalúan individualmente según el capítulo 20 y la legislación de emergencia aplicable (cláusulas 20.1, 20.2, 20.5, 20.7).",
+        "corporate": "Las cancelaciones o cambios en talleres corporativos (B2B) los gestiona directamente nuestro equipo conforme al presupuesto y al capítulo 10.",
+        "groundSchoolStarted": "El curso ya comenzó dentro del plazo de {days} días. El equipo calculará la deducción proporcional por clases y materiales entregados más la tarifa legal ({feePct}% o ₪{feeCap}, cláusulas 4.5, 4.10).",
+        "subscriptionPastWindow": "El plazo legal de {days} días ya venció. El equipo revisará tus sesiones pendientes y opciones de uso o prórroga según el capítulo 7 sin reembolso automático."
       },
       "facts": {
         "session": "Sesión: {date} a las {time}",
@@ -1804,12 +1914,20 @@
           "hint": "Paket mit mehreren Sessions (Kapitel 7)"
         },
         "pro_flight": {
-          "title": "PRO-Training / Airline-Vorbereitung / Ground School",
-          "hint": "Professionelle Schulung außerhalb des Freizeitbereichs (Klausel 4.5)"
+          "title": "PRO-Session / Airline-Assessment",
+          "hint": "Einzelnes Profi-Coaching außerhalb von Freizeitflügen (Abschnitt 4.5)"
         },
         "voucher_booking": {
           "title": "Mit Gutschein gebuchter Flug",
           "hint": "Stornierung oder Umbuchung eines Gutschein-Termins (Klauseln 4.4, 4.19)"
+        },
+        "ground_school": {
+          "title": "FAA Ground School / Oral Prep",
+          "hint": "Theoriekurse oder individuelles Oral-Exam-Coaching (Abschnitte 4.5, 4.6)"
+        },
+        "corporate_b2b": {
+          "title": "Corporate-CRM-Workshop (B2B)",
+          "hint": "Geschäftsvertrag gemäß Kapitel 10"
         }
       },
       "referenceLabel": "Rechnungs- oder Bestellnummer",
@@ -1818,7 +1936,9 @@
         "voucher": "Ihre Rechnungsnummer oder der Gutscheincode (beginnt mit SDGC-60-).",
         "subscription": "Rechnungs- oder Bestellnummer Ihres Flugpakets.",
         "pro_flight": "Rechnungs- oder Bestellnummer aus Ihrer Anmeldebestätigung.",
-        "voucher_booking": "Ihre Buchungsreferenz oder der verwendete Gutscheincode."
+        "voucher_booking": "Ihre Buchungsreferenz oder der verwendete Gutscheincode.",
+        "ground_school": "Optional (Abschnitt 4.21). Geben Sie Ihre Kursrechnung oder Anmeldenummer an, falls vorhanden.",
+        "corporate_b2b": "Optional. Geben Sie Ihre Angebots-, Bestell- oder Firmenrechnungsnummer an (Kapitel 10)."
       },
       "emailLabel": "Bei der Bestellung verwendete E-Mail",
       "emailHint": "Wir gleichen sie mit der Bestellung ab – es muss dieselbe Adresse sein.",
@@ -1929,7 +2049,11 @@
       "messageHint": "Optional. Bitte schreiben Sie hier keine Kartennummern hinein.",
       "messageCount": "{count} von {max} Zeichen",
       "extendedRightLabel": "Erweiterte 4-Monats-Widerrufsfrist (§14C1 / Klausel 4.20)",
-      "extendedRightHint": "Aktivieren, wenn der Käufer Senior (65+), Mensch mit Behinderung oder Neueinwanderer bei einem Fernabsatzkauf mit Gespräch mit SimDream ist. Das Team kann gesetzliche Nachweise anfordern."
+      "extendedRightHint": "Aktivieren, wenn der Käufer Senior (65+), Mensch mit Behinderung oder Neueinwanderer bei einem Fernabsatzkauf mit Gespräch mit SimDream ist. Das Team kann gesetzliche Nachweise anfordern.",
+      "hadStaffConversationLabel": "Die Buchung umfasste ein Gespräch mit einem SimDream-Mitarbeiter (Telefon, WhatsApp oder Chat)",
+      "hadStaffConversationHint": "Nach §14C1(b) zwingend für die 4-Monats-Frist erforderlich. Reine Online-Selbstbuchungen ohne Gespräch unterliegen der regulären 14-Tage-Frist.",
+      "paidWithGiftVoucherLabel": "Der Kauf vor Ort wurde mit Geschenkkarte oder Gutschein bezahlt",
+      "paidWithGiftVoucherHint": "Vorschrift 6(c) schließt Käufe vor Ort, die mit Gutschein oder Geschenkkarte bezahlt wurden, vom gesetzlichen Geld-zurück-Anspruch aus (Abschnitt 4.19)."
     },
     "panel": {
       "title": "Anspruch & geschätzte Erstattung",
@@ -1983,14 +2107,22 @@
         "session_day_or_later": "Die Session ist heute oder liegt bereits in der Vergangenheit.",
         "order_older_than_4_months": "Seit dem Kaufdatum sind mehr als {extMonths} Monate vergangen (Klausel 4.20).",
         "within_7_non_rest_days": "Bis zu einer im Fernabsatz gekauften Freizeit-Session verbleiben {leisureDays} oder weniger Tage ohne gesetzliche Ruhetage (Klausel 4.3).",
-        "within_14_non_rest_days": "Bis zu einer vor Ort gekauften Freizeit-Session verbleiben {inPersonDays} oder weniger Tage ohne gesetzliche Ruhetage (Klausel 4.6)."
+        "within_14_non_rest_days": "Bis zu einer vor Ort gekauften Freizeit-Session verbleiben {inPersonDays} oder weniger Tage ohne gesetzliche Ruhetage (Klausel 4.6).",
+        "protected_14c1_no_conversation": "Die {extMonths}-Monats-Frist nach §14C1(b) gilt nur bei vorherigem Gespräch mit dem Team — nicht bei reinen Online-Selbstbuchungen (Abschnitt 4.20).",
+        "corporate_b2b_contract": "Corporate-CRM-Workshops sind B2B-Verträge nach Kapitel 10 und unterliegen nicht den gesetzlichen Verbrauchergrenzen.",
+        "in_person_under_50_ils": "Die gesetzliche Vor-Ort-Stornoregelung gilt nur für Beträge über ₪{inPersonMinIls} (Abschnitt 4.6).",
+        "in_person_paid_with_voucher": "Vor-Ort-Käufe mit Geschenkkarte oder Gutschein sind nach Vorschrift 6(c) von der gesetzlichen Erstattung ausgeschlossen (Abschnitt 4.19).",
+        "in_person_non_listed_service": "Vor Ort gebuchte PRO-Einzelcoachings fallen nicht unter den Katalog der Vor-Ort-Stornoverordnung (Abschnitt 4.6)."
       },
       "manual": {
         "voucher": "Geben Sie das Kaufdatum ein, um die {days}-tägige Widerrufsfrist zu prüfen (Klausel 4.2). Mindestgültigkeit: {certYears} Jahre für Leistungsgutscheine und {cardYears} Jahre für Wertgutscheine (Klausel 6.3).",
         "duplicate": "Eine Doppelabbuchung ist keine reguläre Stornierung. Das Team prüft die Zahlungsbelege (Klauseln 4.24, 17.5).",
         "noDate": "Geben Sie das Session-Datum ein, um die Frist nach Kapitel 4 zu prüfen.",
         "sessionOver": "Das Session-Datum liegt in der Vergangenheit. Bei vorzeitigem Abbruch prüft das Team den Fall nach Klauseln 4.7, 4.8 und 4.16.",
-        "forceMajeure": "Anträge aufgrund von Krieg, Anweisungen des Heimatfrontkommandos oder höherer Gewalt werden individuell nach Kapitel 20 und geltendem Notfallrecht geprüft (Abschnitte 20.1, 20.2, 20.5, 20.7)."
+        "forceMajeure": "Anträge aufgrund von Krieg, Anweisungen des Heimatfrontkommandos oder höherer Gewalt werden individuell nach Kapitel 20 und geltendem Notfallrecht geprüft (Abschnitte 20.1, 20.2, 20.5, 20.7).",
+        "corporate": "Stornierungen oder Änderungen bei Firmenworkshops (B2B) bearbeitet unser Team direkt gemäß Angebot und Kapitel 10.",
+        "groundSchoolStarted": "Der Kurs hat innerhalb der {days}-Tage-Frist bereits begonnen. Unser Team berechnet den anteiligen Abzug für erbrachte Unterrichtseinheiten und Unterlagen zuzüglich gesetzlicher Gebühr ({feePct}% oder ₪{feeCap}, Abschnitte 4.5, 4.10).",
+        "subscriptionPastWindow": "Die gesetzliche {days}-Tage-Frist ist abgelaufen. Unser Team prüft verbleibende Sessions und Termin- oder Laufzeitoptionen nach Kapitel 7 ohne automatische Erstattung."
       },
       "facts": {
         "session": "Session: {date} um {time}",

@@ -22,6 +22,8 @@ export const refundSubmissionSchema = z
     productKind: z.enum(REFUND_PRODUCT_KINDS),
     purchaseChannel: z.enum(REFUND_PURCHASE_CHANNELS).optional(),
     extendedConsumerRight: z.boolean().optional(),
+    hadStaffConversation: z.boolean().optional(),
+    paidWithGiftVoucher: z.boolean().optional(),
     orderReference: z.preprocess(
       blankToUndefined,
       z

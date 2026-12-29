@@ -38,6 +38,8 @@ export interface RefundFormValues {
   subscriptionUsedSessions: string;
   reason: RefundReason | '';
   extendedConsumerRight: boolean;
+  hadStaffConversation: boolean;
+  paidWithGiftVoucher: boolean;
   message: string;
   acceptedTruth: boolean;
   acceptedRules: boolean;
@@ -95,6 +97,8 @@ export const EMPTY_VALUES: RefundFormValues = {
   subscriptionUsedSessions: '0',
   reason: '',
   extendedConsumerRight: false,
+  hadStaffConversation: false,
+  paidWithGiftVoucher: false,
   message: '',
   acceptedTruth: false,
   acceptedRules: false,
@@ -104,6 +108,8 @@ export const EMPTY_VALUES: RefundFormValues = {
 export const DEFAULT_REASON: Record<RefundProductKind, RefundReason> = {
   flight: 'change_of_plans',
   pro_flight: 'change_of_plans',
+  ground_school: 'change_of_plans',
+  corporate_b2b: 'change_of_plans',
   voucher: 'gift_voucher',
   voucher_booking: 'change_of_plans',
   subscription: 'subscription',

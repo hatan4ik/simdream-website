@@ -17,6 +17,9 @@ function formatAmountRow(request: StoredRefundRequest): string {
     amounts.alreadyRefundedIls !== undefined && amounts.alreadyRefundedIls > 0
       ? `, already refunded ${formatIls(amounts.alreadyRefundedIls)}`
       : '';
+  if (amounts.subscription && amounts.estimatedNetRefundIls !== undefined && amounts.cancellationFeeIls !== undefined) {
+    return `${formatIls(request.paidIls)} (${source}${prior}) — used sessions value ${formatIls(amounts.subscription.usedValueIls)}, fee ${formatIls(amounts.cancellationFeeIls)}, est. refund ${formatIls(amounts.estimatedNetRefundIls)}`;
+  }
   if (amounts.estimatedNetRefundIls !== undefined && amounts.cancellationFeeIls !== undefined) {
     return `${formatIls(request.paidIls)} (${source}${prior}) — fee ${formatIls(amounts.cancellationFeeIls)}, est. refund ${formatIls(amounts.estimatedNetRefundIls)}`;
   }
@@ -46,7 +49,22 @@ export function staffNoticeHtml(request: StoredRefundRequest): string {
     row('Order check', escapeHtml(checkText)),
     row('Product', escapeHtml(request.productKind)),
     row('Purchase channel', escapeHtml(request.purchaseChannel)),
-    row('Protected consumer (§14C1)', escapeHtml(request.extendedConsumerRight ? 'Yes — verify certificate if needed (Clause 4.20)' : 'No')),
+    row(
+      'Protected consumer (§14C1)',
+      escapeHtml(
+        request.extendedConsumerRight
+          ? request.hadStaffConversation
+            ? 'Yes (with staff conversation) — verify certificate & conversation record (Clause 4.20 / §14C1(d))'
+            : 'Claimed WITHOUT staff conversation — standard 14-day window applies (§14C1(b))'
+          : 'No'
+      )
+    ),
+    ...(request.paidWithGiftVoucher
+      ? [row('Paid with voucher (Reg. 6(c))', 'Yes — on-premises voucher-paid purchase excluded from statutory cash refund (Clause 4.19)')]
+      : []),
+    ...(evaluation.staff.flags.includes('in_person_card_clearing_fee_reg5b')
+      ? [row('Card clearing fee (Reg. 5(b))', 'Eligible in-person card refund: proven credit-card clearing fee may also be deducted under Reg. 5(b)')]
+      : []),
     row('Order / Invoice ref', escapeHtml(request.orderReference ?? 'not provided — locate by name/email/phone')),
     row('Purchase date', escapeHtml(orderDateText)),
     row('Paid & est. refund', escapeHtml(formatAmountRow(request))),

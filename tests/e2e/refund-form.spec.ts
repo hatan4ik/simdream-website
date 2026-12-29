@@ -174,7 +174,7 @@ test.describe('refund request form', () => {
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'voucher_booking_restore');
     await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪0');
 
-    // Recreational flight purchased 45 days ago -> blocked until §14C1 checkbox is ticked in Step 2
+    // Recreational flight purchased 45 days ago -> stays blocked until BOTH §14C1 AND staff conversation are ticked in Step 2
     await page.getByTestId('refund-kind-flight').check();
     await fillOrder(page, {
       reference: 'WIX-14C1',
@@ -187,6 +187,8 @@ test.describe('refund request form', () => {
 
     await next(page).click();
     await page.getByTestId('refund-extended-right').check();
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'reschedule_free');
+    await page.getByTestId('refund-had-conversation').check();
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'full_refund_possible');
     await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪807.50');
     await expect(panel(page)).toContainText('4.20');
@@ -203,21 +205,30 @@ test.describe('refund request form', () => {
     await expect(page.getByRole('radio', { name: /A gift voucher/ })).toBeVisible();
     await expect(page.getByRole('radio', { name: /My plans changed/ })).toHaveCount(0);
 
-    // Chapter 7 live subscription pro-rata calculator (consumer 5x60 -> PRO 3x90)
+    // Chapter 7 live subscription pro-rata calculator: blank orderDate stays manual_review; within 14d deducts used + ₪100 fee
     await back(page).click();
     await page.getByTestId('refund-kind-subscription').check();
     await page.getByTestId('refund-paid-ils').fill('2750');
     await page.getByTestId('refund-sub-used').fill('2');
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'manual_review');
+
+    await page.getByTestId('refund-order-date').fill('2026-12-02');
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'subscription_prorata');
-    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪1,370');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪1,270');
     await expect(panel(page).locator('[data-refund-breakdown]')).toContainText('₪2,750');
-    await expect(panel(page).locator('[data-refund-breakdown]')).toContainText('₪1,380');
+    await expect(panel(page).locator('[data-refund-breakdown]')).toContainText('₪1,480');
 
     await page.getByTestId('refund-sub-audience-pro').check();
     await page.getByTestId('refund-sub-minutes').selectOption('90');
     await page.getByTestId('refund-paid-ils').fill('2565');
     await page.getByTestId('refund-sub-used').fill('1');
-    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪1,280');
+    await expect(panel(page).locator('[data-refund-amount-box]')).toContainText('₪1,180');
+
+    // Corporate B2B workshop -> Chapter 10 commercial review (never quotes consumer ₪100 cap)
+    await page.getByTestId('refund-kind-corporate_b2b').check();
+    await page.getByTestId('refund-paid-ils').fill('7900');
+    await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'manual_review');
+    await expect(panel(page)).toContainText('10.1');
 
     // Clause 4.4.1 voucher-booked flight money-back refund when original voucher is within 14d & >7 non-rest days
     await page.getByTestId('refund-kind-voucher_booking').check();

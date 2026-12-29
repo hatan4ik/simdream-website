@@ -79,6 +79,10 @@ export interface RefundCopy {
     options: Record<RefundReason, { title: string; hint: string }>;
     extendedRightLabel: string;
     extendedRightHint: string;
+    hadStaffConversationLabel: string;
+    hadStaffConversationHint: string;
+    paidWithGiftVoucherLabel: string;
+    paidWithGiftVoucherHint: string;
     messageLabel: string;
     messageHint: string;
     messageCount: string;
@@ -113,7 +117,16 @@ export interface RefundCopy {
     };
     outcomes: Record<RefundOutcome, { headline: string; body: string }>;
     blockers: Record<RefundBlocker, string>;
-    manual: { voucher: string; duplicate: string; forceMajeure: string; noDate: string; sessionOver: string };
+    manual: {
+      voucher: string;
+      duplicate: string;
+      forceMajeure: string;
+      corporate: string;
+      groundSchoolStarted: string;
+      subscriptionPastWindow: string;
+      noDate: string;
+      sessionOver: string;
+    };
     facts: {
       session: string;
       assumedTime: string;

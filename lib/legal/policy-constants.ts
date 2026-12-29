@@ -15,6 +15,12 @@ export const REFUND_LEISURE_MIN_NON_REST_DAYS = 7;
 /** Clause 4.6 (Reg. 2(3)): on-premises leisure purchases require notice at least 14 non-rest days before the session. */
 export const REFUND_IN_PERSON_LEISURE_MIN_NON_REST_DAYS = 14;
 
+/** Reg. 2(3) (2010 Regulations): on-premises courses/classes require notice at least 14 non-rest days before course start. */
+export const REFUND_COURSE_IN_PERSON_MIN_NON_REST_DAYS = 14;
+
+/** Reg. 2 (2010 Regulations): on-premises statutory cancellation applies only to transactions exceeding ₪50. */
+export const REFUND_IN_PERSON_MIN_AMOUNT_ILS = 50;
+
 /** Clause 4.5 (§14C(c)(2)): non-leisure / PRO one-off services require at least 2 non-rest days notice. */
 export const REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION = 2;
 

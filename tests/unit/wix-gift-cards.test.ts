@@ -1192,7 +1192,8 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(mailSpy.mock.calls[0]?.[0].subject).toContain('SimDream');
     expect(mailSpy.mock.calls[0]?.[0].subject).not.toContain('Sim Dream');
     expect(mailSpy.mock.calls[0]?.[0].html).toContain('SIMDREAM');
-    expect(mailSpy.mock.calls[0]?.[0].html).not.toContain('Sim Dream');
+    expect(mailSpy.mock.calls[0]?.[0].html).not.toMatch(/Sim Dream(?! LTD)/);
+    expect(mailSpy.mock.calls[0]?.[0].html).toContain('516651031');
 
     // Early Israel morning (01:30 IDT on 2026-04-21 = 2026-04-20T22:30:00Z) expires end-of-day 2028-04-21 Israel time
     await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-leap-early' }), new Date('2026-04-20T22:30:00Z'));

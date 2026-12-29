@@ -20,7 +20,8 @@ import type { RefundProductKind, SubscriptionAudience, SubscriptionSessionMinute
 
 const WIX_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
 const ORDER_NUMBER_PATTERN = /^#?\s*(\d{3,12})$/;
-const PRO_PACKAGE_IDS = new Set(['pkg-pro-60', 'pkg-pro-90', 'pkg-assessment-prep-120', 'pkg-corporate-crm']);
+const PRO_PACKAGE_IDS = new Set(['pkg-pro-60', 'pkg-pro-90', 'pkg-assessment-prep-120']);
+const CORPORATE_PACKAGE_IDS = new Set(['pkg-corporate-crm']);
 const ADDON_PRODUCT_IDS = new Set(Object.values(WIX_ADDON_PRODUCT_IDS));
 
 const amountField = z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose();
@@ -63,7 +64,10 @@ const ordersSearchResponseSchema = z.object({ orders: z.array(orderProjectionSch
 type WixOrderProjection = z.infer<typeof orderProjectionSchema>;
 type WixLineItem = z.infer<typeof lineItemSchema>;
 
-export type DetectedLookupProductKind = Extract<RefundProductKind, 'flight' | 'pro_flight' | 'voucher' | 'subscription'>;
+export type DetectedLookupProductKind = Extract<
+  RefundProductKind,
+  'flight' | 'pro_flight' | 'ground_school' | 'corporate_b2b' | 'voucher' | 'subscription'
+>;
 
 export type WixRefundOrderLookupResult =
   | { status: 'unavailable' }
@@ -95,9 +99,10 @@ function resolveOrderIsraelDate(order: WixOrderProjection): string | null {
   return Number.isNaN(parsed.getTime()) ? null : israelToday(parsed);
 }
 
-function kindFromServiceId(serviceId: string | undefined): 'flight' | 'pro_flight' | null {
+function kindFromServiceId(serviceId: string | undefined): 'flight' | 'pro_flight' | 'corporate_b2b' | null {
   const packageId = serviceId ? packageIdForWixService(serviceId.trim()) : null;
   if (!packageId) return null;
+  if (CORPORATE_PACKAGE_IDS.has(packageId)) return 'corporate_b2b';
   return PRO_PACKAGE_IDS.has(packageId) ? 'pro_flight' : 'flight';
 }
 
@@ -128,7 +133,7 @@ function detectProductKind(
     ) {
       found.add('subscription');
     } else if (isWixGroundSchoolProductId(itemId)) {
-      found.add('pro_flight');
+      found.add('ground_school');
     } else {
       const optService = typeof ref?.options?.serviceId === 'string' ? ref.options.serviceId : undefined;
       const serviceKind = kindFromServiceId(itemId) ?? kindFromServiceId(optService);

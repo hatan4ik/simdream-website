@@ -79,7 +79,7 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
         {values.orderDate && (
           <Row label={copy.review.summary.orderDate}>{formatSessionDate(language, values.orderDate)}</Row>
         )}
-        {values.extendedConsumerRight && values.purchaseChannel === 'distance' && (
+        {values.extendedConsumerRight && values.hadStaffConversation && values.purchaseChannel === 'distance' && (
           <Row label={copy.review.summary.extendedRight}>{copy.review.summary.extendedRightYes}</Row>
         )}
         {values.productKind === 'subscription' && (

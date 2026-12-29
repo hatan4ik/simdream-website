@@ -45,7 +45,21 @@ export function applyFieldChange<K extends keyof RefundFormValues>(
 ): RefundFormValues {
   const next = { ...current, [field]: value };
   if (field === 'productKind' && next.reason && !reasonFitsProduct(next.productKind, next.reason)) next.reason = '';
-  if (field === 'purchaseChannel' && value === 'in_person') next.extendedConsumerRight = false;
+  if (field === 'purchaseChannel' && value === 'in_person') {
+    next.extendedConsumerRight = false;
+    next.hadStaffConversation = false;
+  }
+  if (field === 'purchaseChannel' && value === 'distance') {
+    next.paidWithGiftVoucher = false;
+  }
+  if (field === 'extendedConsumerRight' && value === false) {
+    next.hadStaffConversation = false;
+  }
+  if (field === 'productKind' && value === 'corporate_b2b') {
+    next.extendedConsumerRight = false;
+    next.hadStaffConversation = false;
+    next.paidWithGiftVoucher = false;
+  }
   if (field === 'subscriptionAudience' && value === 'pro' && next.subscriptionMinutes === 30) {
     next.subscriptionMinutes = 60;
   }
@@ -126,6 +140,8 @@ export function evaluateRefundForm(
     productKind: kind,
     purchaseChannel: values.purchaseChannel,
     extendedConsumerRight: values.extendedConsumerRight,
+    hadStaffConversation: values.hadStaffConversation,
+    paidWithGiftVoucher: values.paidWithGiftVoucher,
     reason,
     orderDate: validOrderDate,
     paidIls,
@@ -161,7 +177,12 @@ export function buildRefundSubmitPayload(
     language,
     productKind: values.productKind,
     purchaseChannel: values.purchaseChannel,
-    extendedConsumerRight: values.purchaseChannel === 'distance' ? values.extendedConsumerRight : false,
+    extendedConsumerRight: values.purchaseChannel === 'distance' && values.productKind !== 'corporate_b2b' ? values.extendedConsumerRight : false,
+    hadStaffConversation:
+      values.purchaseChannel === 'distance' && values.productKind !== 'corporate_b2b' && values.extendedConsumerRight
+        ? values.hadStaffConversation
+        : false,
+    paidWithGiftVoucher: values.purchaseChannel === 'in_person' && values.productKind !== 'corporate_b2b' ? values.paidWithGiftVoucher : false,
     orderReference: normalizeOrderReference(values.orderReference) || undefined,
     orderDate: values.orderDate || undefined,
     paidIls: paidAmount ?? undefined,
