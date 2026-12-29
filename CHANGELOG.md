@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.126.0](https://github.com/hatan4ik/simdream-website/compare/v1.125.0...v1.126.0) (2026-12-29)
+
+
+### Features
+
+* **refund:** harden gov.il Consumer Protection rules, B2B/course splits, §14C1 conversation gate & §14C(b) disclosure emails ([#969](https://github.com/hatan4ik/simdream-website/issues/969)) ([35e6627](https://github.com/hatan4ik/simdream-website/commit/35e66272a57ecb3f0060ac50f6265ba48b1753f9))
+
 ## [1.125.0](https://github.com/hatan4ik/simdream-website/compare/v1.124.0...v1.125.0) (2026-12-29)
 
 
