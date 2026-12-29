@@ -92,7 +92,7 @@ export const ABOUT_SHOWCASE_MEDIA: readonly ApprovedCockpitMedia[] = [
     aspect: 'video',
     scenarioTag: '1-ON-1 CAPTAIN • AGE 10+',
     caption: {
-      he: 'ליווי אישי של טייס בעל רישיון — ללא צורך בניסיון קודם',
+      he: 'ליווי אישי של טייס ומדריך מנוסה — ללא צורך בניסיון קודם',
       en: '1-on-1 licensed pilot instructor mentorship — no prior experience needed',
       ru: 'Личное сопровождение командира авиалайнера — опыт не требуется',
       fr: 'Accompagnement individuel par un pilote breveté — sans expérience requise',

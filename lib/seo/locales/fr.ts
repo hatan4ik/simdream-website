@@ -77,7 +77,7 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
   blog: {
     title: 'Journal de bord | Guides Boeing 737 | SimDream Israël',
     description:
-      'Guides rédigés par des commandants actifs : sélections compagnies, vent de travers, systèmes Boeing 737 MAX, peur de l’avion et idées cadeaux.',
+      'Guides rédigés par des pilotes instructeurs expérimentés : sélections compagnies, vent de travers, systèmes Boeing 737 MAX, peur de l’avion et idées cadeaux.',
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'blog aviation Israël',
@@ -119,7 +119,7 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'Surmonter la peur de l’avion | Commandant | SimDream',
     description:
-      `Séance privée de ${F.fofMin} min (${F.fofPrice}) en cockpit 737 MAX à Tel-Aviv. Coaching aéronautique avec commandant actif (non médical) ; option TCC (+${F.cbtAddonPrice}).`,
+      `Séance privée de ${F.fofMin} min (${F.fofPrice}) en cockpit 737 MAX à Tel-Aviv. Coaching aérien avec pilote instructeur (non médical) ; option TCC (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'peur de l’avion Tel-Aviv',

@@ -108,7 +108,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     consultDispatch: 'Have questions? Contact our team',
   },
   he: {
-    badge: 'מסלולי טיסה בהנחיית טייס בעל רישיון',
+    badge: 'מסלולי טיסה בהנחיית טייס ומדריך מנוסה',
     title: 'בחרו את מסלול הטיסה שלכם',
     subtitle:
       'חמש או עשר טיסות בבואינג 737 עם אותו קברניט, בתשלום אחד ובקצב שלכם. שיקול דעת, ביטחון ושליטה בתא הטייס שחוויה אחת לא יכולה לתת.',
@@ -117,7 +117,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     flexibilityLabel: 'מתאמים כל טיסה כשמתאים לכם · תשלום אחד',
     standardValueLabel: 'שווי בטיסות בודדות',
     savingsLabel: 'אתם חוסכים',
-    curriculumLabel: 'רצף למידה בהנחיית טייס בעל רישיון',
+    curriculumLabel: 'רצף למידה בהנחיית טייס ומדריך מנוסה',
     trainingModulesLabel: 'נושאי אימון ממוקדים מתוך התוספות',
     trainingModulesDescription:
       'הקברניט יכול לשלב נושאים אלה בהנחיית מדריך בתוך טיסה במסלול. זמן תוספת המופיע בנפרד כפוף לקיבולת ההזמנה ולתנאים שאושרו בהרשמה.',
@@ -624,7 +624,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'תחקיר מדורג מול טולרנסים של חברות תעופה עם רשימת עדיפויות כתובה',
           'אימון 2: Raw Data, תקלת מנוע ב-V1 והליכה סביב, בנויים מחדש סביב נקודות התורפה שלכם',
           'אימון 3: המבדק השלם פעם נוספת, בזמן אמת, עם קריאות PM ומשמעת QRH',
-          'גיליון ציונים סופי ותדריך ליום המיון מטייס בעל רישיון בחברת תעופה',
+          'גיליון ציונים סופי ותדריך ליום המיון מטייס ומדריך מנוסה',
         ],
       },
       ru: {

@@ -137,7 +137,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Les séances PRO comptent-elles comme heures officielles FAA, EASA ou CAAI ?',
         answer:
-          `Non. Ce sont des séances de préparation aux sélections menées par des commandants actifs. SimDream n’étant pas un centre certifié FTD/FFS, ces heures ne sont pas validées par la FAA, l’EASA ou la CAAI, n’accordent aucune qualification de type et ne garantissent pas l’embauche.`,
+          `Non. Ce sont des séances de préparation aux sélections menées par des pilotes instructeurs brevetés (PPL/CPL/ATPL). SimDream n’étant pas un centre certifié FTD/FFS, ces heures ne sont pas validées par la FAA, l’EASA ou la CAAI, n’accordent aucune qualification de type et ne garantissent pas l’embauche.`,
       },
       {
         question: 'Deux pilotes peuvent-ils s’entraîner ensemble en coopération d’équipage (MCC) ?',
@@ -154,7 +154,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Que se passe-t-il durant un atelier CRM d’entreprise dans le cockpit 737 ?',
         answer:
-          `Des commandants actifs transposent la gestion des ressources de l’équipage (CRM) et le TEM en exercices de décision collective. Les équipes préparent un vol, alternent face à des imprévus météo ou systèmes, réduisent les freins hiérarchiques et concluent par un débriefing constructif directement applicable au management.`,
+          `Des pilotes instructeurs expérimentés transposent la gestion des ressources de l’équipage (CRM) et le TEM en exercices de décision collective. Les équipes préparent un vol, alternent face à des imprévus météo ou systèmes, réduisent les freins hiérarchiques et concluent par un débriefing constructif directement applicable au management.`,
       },
       {
         question: 'Combien de participants accueillez-vous et quels sont les tarifs ?',

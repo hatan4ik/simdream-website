@@ -96,7 +96,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     heroBadgeSecondary: '• אישור מיידי',
     heroSpecsPill: '● תא טייס 1:1 של Boeing 737 MAX-8 • תל אביב (גרשון שץ 36) • גיל 10+',
     buyBoxTitle: 'סיכום הזמנת הטיסה',
-    vatAndInstructor: 'כולל מע״מ • בהנחיית טייס בעל רישיון',
+    vatAndInstructor: 'כולל מע״מ • בהנחיית טייס ומדריך מנוסה',
     totalFlightLabel: 'משך טיסה כולל',
     minutesLong: (m) => `${m} דק׳`,
     minutesCompact: (m) => `${m} דק׳`,

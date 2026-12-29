@@ -18,7 +18,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'בלי ניסיון קודם · {rating} ★ ב-Google',
       headline: 'מעולם לא נגעתם בהגה? {rating} ★ מ-{reviewCount} ביקורות מאומתות ב-Google',
       subline:
-        'טייס בעל רישיון יושב לצידכם מההמראה ועד הנגיעה — ב-SimDream תל אביב גם טייסים בפעם הראשונה נוחתים בביטחון מלא.',
+        'טייס ומדריך מנוסה יושב לצידכם מההמראה ועד הנגיעה — ב-SimDream תל אביב גם טייסים בפעם הראשונה נוחתים בביטחון מלא.',
       cta: 'לקרוא מה כתבו ב-Google',
     },
     'world-trios': {
@@ -32,14 +32,14 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'מסע הדגל · 10 מקטעי Boeing 737 MAX 8',
       headline: 'מסביב לעולם ב-80 יום — צפון או דרום, מרוויחים יום בקו התאריך',
       subline:
-        'הקיפו את כדור הארץ ב-10 מקטעים אמיתיים (לונדון–טוקיו–ניו יורק או קייפטאון–טהיטי–ריו) עם טייס בעל רישיון — או באקספרס {grandMinutes} דק׳.',
+        'הקיפו את כדור הארץ ב-10 מקטעים אמיתיים (לונדון–טוקיו–ניו יורק או קייפטאון–טהיטי–ריו) עם טייס ומדריך מנוסה — או באקספרס {grandMinutes} דק׳.',
       cta: 'לצאת למסביב לעולם',
     },
     'daytime-special-45': {
       tag: 'אפס שעמום · א׳–ג׳ ב-{daytimePrice}',
       headline: 'בלי הקדמות ארוכות — מצערת קדימה ב-737 MAX תוך דקות ({daytimeMinutes} דק׳)',
       subline:
-        'א׳–ג׳, 10:00–18:00 · שתי נחיתות אמיתיות, תנועת קוקפיט חיה, טייס בעל רישיון ועד {guestSeats} חברים שצופים בחינם ממושבי המשקיפים.',
+        'א׳–ג׳, 10:00–18:00 · שתי נחיתות אמיתיות, תנועת קוקפיט חיה, טייס ומדריך מנוסה ועד {guestSeats} חברים שצופים בחינם ממושבי המשקיפים.',
       cta: 'לתפוס שעת צהריים',
     },
     'crew-club-loyalty': {
@@ -53,7 +53,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'PRO · לא משאירים מקום לטעויות',
       headline: 'אל תשאירו את מבחן הסימולטור למזל — תרגלו לפני הבוחן',
       subline:
-        'חדדו בדיוק את התמרונים שבהם נבחנים נופלים: Raw Data, תקלת מנוע ב-V1 ו-ILS 1-על-1 עם טייסים בעלי רישיון · EL AL · Arkia · Ryanair.',
+        'חדדו בדיוק את התמרונים שבהם נבחנים נופלים: Raw Data, תקלת מנוע ב-V1 ו-ILS 1-על-1 עם טייסים ומדריכים מנוסים · EL AL · Arkia · Ryanair.',
       cta: 'להתכונן למיוני PRO',
     },
     'cockpit-blog-story': {
@@ -97,14 +97,14 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'Flagship Expedition · 10 Boeing 737 MAX 8 Legs',
       headline: 'Around the World in 80 Days — North or South, gain a day across the Date Line',
       subline:
-        'Circle the globe eastbound in 10 real-range legs (London–Tokyo–JFK or Cape Town–Tahiti–Rio) with an active captain — or fly the {grandMinutes}m Express.',
+        'Circle the globe eastbound in 10 real-range legs (London–Tokyo–JFK or Cape Town–Tahiti–Rio) with an experienced pilot instructor — or fly the {grandMinutes}m Express.',
       cta: 'Explore the 80-Day Tour',
     },
     'daytime-special-45': {
       tag: 'Midweek Value · Sun–Tue {daytimePrice}',
       headline: 'Taking off midweek — more flight time, almost the same price ({daytimeMinutes}m)',
       subline:
-        'Sun–Tue, 10:00–18:00 · Two real landings, live cockpit motion, active captain, and up to {guestSeats} friends watching free from the jumpseats.',
+        'Sun–Tue, 10:00–18:00 · Two real landings, live cockpit motion, experienced pilot instructor, and up to {guestSeats} friends watching free from the jumpseats.',
       cta: 'Pick a Midweek Time',
     },
     'crew-club-loyalty': {
@@ -118,7 +118,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'PRO · Zero Guesswork on Assessment Day',
       headline: 'Don’t leave your airline sim-check to chance — fly it before the assessor watches',
       subline:
-        'Drill the exact maneuvers candidates miss: Raw Data, V1 Engine-Out, and ILS 1-on-1 with active captains · EL AL · Arkia · Ryanair.',
+        'Drill the exact maneuvers candidates miss: Raw Data, V1 Engine-Out, and ILS 1-on-1 with experienced pilot instructors · EL AL · Arkia · Ryanair.',
       cta: 'Prepare for PRO',
     },
     'cockpit-blog-story': {

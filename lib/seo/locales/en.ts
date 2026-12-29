@@ -136,7 +136,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'Overcome Fear of Flying | Captain Coaching | SimDream',
     description:
-      `Calm, private ${F.fofMin}m fear-of-flying session (${F.fofPrice}) in our 737 MAX cockpit in Tel Aviv. Aviation coaching with an active captain; optional CBT Co-Lead (${F.cbtAddonPrice}).`,
+      `Calm, private ${F.fofMin}m fear-of-flying session (${F.fofPrice}) in our 737 MAX cockpit in Tel Aviv. Coaching with a pilot instructor; optional CBT Co-Lead (${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'overcome fear of flying Tel Aviv',
