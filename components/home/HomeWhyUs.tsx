@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { HOME_WHY_FLAGSHIP_MEDIA } from '@/lib/media/home-editorial-media';
 
 export function HomeWhyUs() {
   const { t, isRTL } = useLanguage();
@@ -94,18 +95,34 @@ export function HomeWhyUs() {
 
         {/* Asymmetrical 2 + 3 Editorial Pillar Grid */}
         <div className="space-y-6 sm:space-y-8">
-          {/* Top Marquee Tier: 2 Flagship Pillars */}
+          {/* Top Marquee Tier: 2 Flagship Pillars with real Tel Aviv simulator photography */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
             {flagshipPillars.map((pillar, idx) => {
               const Icon = pillar.icon;
+              const media = HOME_WHY_FLAGSHIP_MEDIA[idx];
               return (
                 <Card
                   key={idx}
                   data-why-card
                   borderAccent={pillar.accent}
-                  className="p-8 space-y-6 flex flex-col justify-between relative overflow-hidden sd-card-lift"
+                  className="p-6 sm:p-8 space-y-6 flex flex-col justify-between relative overflow-hidden sd-card-lift"
                 >
                   <div className="space-y-5">
+                    <div
+                      data-why-flagship-media={idx + 1}
+                      className="-mx-6 -mt-6 sm:-mx-8 sm:-mt-8 overflow-hidden border-b border-slate-800 aspect-[16/8]"
+                    >
+                      <img
+                        src={media.imageSrc}
+                        alt=""
+                        aria-hidden="true"
+                        width={media.width}
+                        height={media.height}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
                     <div className="flex items-center justify-between">
                       <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${pillar.colorClass}`}>
                         <Icon className="w-7 h-7" aria-hidden="true" />
