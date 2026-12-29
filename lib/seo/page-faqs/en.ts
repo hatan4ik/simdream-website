@@ -31,6 +31,11 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
         answer:
           `SimDream is at ${F.streetEn} in central Tel Aviv's Montefiore quarter. We are a ${F.yehuditWalkMin}-minute walk from Yehudit Light Rail Station (Red Line) and a ${F.hashalomWalkMin}-minute walk from Tel Aviv HaShalom Train Station and Azrieli. Paid street parking and nearby lots are available. Please arrive ${F.arriveEarlyMin} minutes before your scheduled session.`,
       },
+      {
+        question: 'Are Experience Flights suitable for IFR training or airline interview prep?',
+        answer:
+          `Experience Flights are guided recreational sessions where the instructor manages cockpit workload so beginners and enthusiasts enjoy flying smoothly. Procedural IFR charts, Raw Data manual flight, V1 engine cuts, live IOS approach resets, MCC crew rotation, and external instructors belong in our PRO sessions (from ${F.pro60Price}, or ${F.proTrackHourlyRate}/hr on PRO tracks).`,
+      },
     ],
   },
   vouchers: {
@@ -143,6 +148,11 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
         question: 'Can two pilots practice Multi-Crew Cooperation (MCC) together?',
         answer:
           `Yes. Two pilots can share the flight deck and rotate Pilot Flying (PF) and Pilot Monitoring (PM) roles with dual-linked controls, motorized throttle quadrant, and instructor-station freezes for debriefing. Alternatively, our pilot instructor acts as PM while you focus on SOP callouts, energy management, and checklists.`,
+      },
+      {
+        question: 'What is the difference between a Regular Flight and a PRO Session — can I train IFR on a regular flight?',
+        answer:
+          `Both use our 1:1 Boeing 737 MAX, but the cockpit operation is completely different. Regular flights (such as 60m at ${F.captain60Price}) are guided scenic experiences without IOS resets, published IFR plates, or grading. PRO sessions (from ${F.pro60Price}, or ${F.proTrackHourlyRate}/hr on PRO tracks) pair you with a senior instructor running PM callouts, Raw Data tolerances, calibrated V1 failures, instant approach resets, and MCC or external-instructor access.`,
       },
     ],
   },

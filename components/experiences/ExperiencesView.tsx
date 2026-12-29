@@ -8,6 +8,7 @@ import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
+import { RecreationalScopeNotice } from '@/components/ui/RecreationalScopeNotice';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
 import { ProprietaryIpNotice } from '@/components/legal/ProprietaryIpNotice';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -173,7 +174,8 @@ export function ExperiencesView({
 
       {/* 1. Single Flight Packages Grid */}
       {showFlightPackages && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-experiences-packages-grid>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-experiences-packages-grid>
           {filteredPackages.map((pkg) => (
             <Card
               key={pkg.id}
@@ -268,6 +270,15 @@ export function ExperiencesView({
               </div>
             </Card>
           ))}
+          </div>
+          {selectedCategory !== 'fear_of_flying' && (
+            <RecreationalScopeNotice
+              text={t.experiences.recreationalScopeNote}
+              linkLabel={t.experiences.recreationalScopeLink}
+              href={localHref('/pro#experience-vs-pro')}
+              isRTL={isRTL}
+            />
+          )}
         </div>
       )}
 

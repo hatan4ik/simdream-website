@@ -1,5 +1,6 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { LocalizedRecord } from '@/lib/i18n/translations';
+import { PRO_COMPARISON_COPY, type ProComparisonCopy } from './pro-comparison-copy';
 
 export interface ProCopy {
   heroBadge: string;
@@ -69,6 +70,7 @@ export interface ProCopy {
   proTracksRedirecting: string;
   proTracksDispatch: string;
   proTracksDisclosure: string;
+  comparison: ProComparisonCopy;
 }
 
 export const PRO_COPY: LocalizedRecord<ProCopy> = {
@@ -181,6 +183,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDispatch: 'Questions? Contact our team',
     proTracksDisclosure:
       'PRO track coaching is practical simulator preparation on a non-certified 3DoF device. It does not grant logged flight hours, a license, a type rating, assessment credit, or an airline-employment guarantee.',
+    comparison: PRO_COMPARISON_COPY.en,
   },
   he: {
     heroBadge: 'הדרכה מקצועית לטייסים • הכנה למבדקי חברות תעופה (60 / 90 / 120 דקות)',
@@ -291,6 +294,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDispatch: 'שאלות? פנו למבצעים',
     proTracksDisclosure:
       'אימוני מסלולי PRO הם הכנה מעשית בסימולטור לא מוסמך (3DoF). הם אינם מקנים שעות טיסה רשמיות, רישיון, הגדר סוג, זיכוי למבדק או הבטחת העסקה בחברת תעופה.',
+    comparison: PRO_COMPARISON_COPY.he,
   },
   ru: {
     heroBadge: 'ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА • ОТБОР В АВИАКОМПАНИИ (60 / 90 / 120 МИН)',
@@ -402,6 +406,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDispatch: 'Есть вопросы? Свяжитесь с нами',
     proTracksDisclosure:
       'Серии PRO — практическая подготовка на несертифицированном тренажёре (3DoF). Занятия не засчитываются в официальный налёт и не дают свидетельства пилота, допуска к типу ВС (Type Rating), зачёта на отборе или гарантии трудоустройства в авиакомпании.',
+    comparison: PRO_COMPARISON_COPY.ru,
   },
   fr: {
     heroBadge: 'FORMATION PROFESSIONNELLE • PRÉPARATION AUX SÉLECTIONS (60 / 90 / 120 MIN)',
@@ -512,6 +517,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDispatch: 'Une question ? Consulter le Dispatch',
     proTracksDisclosure:
       'Les parcours PRO sont une préparation pratique sur simulateur. Ils ne délivrent ni heures de vol officielles, ni licence, ni qualification de type, ni crédit de sélection.',
+    comparison: PRO_COMPARISON_COPY.fr,
   },
   ar: {
     heroBadge: 'تدريب احترافي للطيارين • التحضير لاختبارات شركات الطيران (60 / 90 / 120 دقيقة)',
@@ -622,6 +628,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDispatch: 'أسئلة؟ تواصلوا مع العمليات',
     proTracksDisclosure:
       'مسارات PRO هي إعداد عملي على جهاز المحاكاة. لا تمنح ساعات طيران مسجلة أو رخصة أو تأهيلاً على طراز أو رصيداً لاختبار.',
+    comparison: PRO_COMPARISON_COPY.ar,
   },
   es: {
     heroBadge: 'ENTRENAMIENTO PROFESIONAL • EVALUACIONES DE AEROLÍNEAS',
@@ -732,6 +739,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDispatch: '¿Tienes preguntas? Consulta con Despacho',
     proTracksDisclosure:
       'El entrenamiento de los programas PRO es preparación práctica en simulador. No otorga horas de vuelo registrables, licencia, habilitación de tipo ni crédito de evaluación.',
+    comparison: PRO_COMPARISON_COPY.es,
   },
   de: {
     heroBadge: 'PROFI-TRAINING • AIRLINE-ASSESSMENT-VORBEREITUNG',
@@ -842,5 +850,6 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksDispatch: 'Fragen? Disposition kontaktieren',
     proTracksDisclosure:
       'PRO-Programme sind praxisnahe Simulatorvorbereitung. Sie verleihen keine anrechenbaren Flugstunden, keine Lizenz, kein Type Rating und keine Prüfungsanerkennung.',
+    comparison: PRO_COMPARISON_COPY.de,
   },
 };

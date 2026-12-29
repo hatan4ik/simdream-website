@@ -49,7 +49,7 @@ import { stubFetchRoutes } from './_support/fetch-stub';
 import { CF_CONTEXT_SYMBOL as CF_SYMBOL, REPO_ROOT, withDiskAbsent } from './_support/source';
 
 // ---------------------------------------------------------------------------
-// Legal content: 2026.12.2 23-chapter Terms + Chapter 24 Crew Club (246 clauses)
+// Legal content: 2026.12.2 23-chapter Terms + Chapter 24 Crew Club (247 clauses)
 // ---------------------------------------------------------------------------
 
 const numbersOf = (body: { sections: ReadonlyArray<{ clauses: ReadonlyArray<{ number?: string }> }> }) =>
@@ -62,11 +62,11 @@ const clauseText = (body: Parameters<typeof allClauses>[0], number: string) => {
 };
 
 describe('rules: 2026.12.2 23-chapter Terms in all seven languages', () => {
-  it('has 23 chapters and 241 clauses in Hebrew core, plus 5 Crew Club clauses = 246 total', () => {
+  it('has 23 chapters and 242 clauses in Hebrew core, plus 5 Crew Club clauses = 247 total', () => {
     expect(RULES_CORE.he.sections).toHaveLength(23);
-    expect(allClauses(RULES_CORE.he)).toHaveLength(241);
+    expect(allClauses(RULES_CORE.he)).toHaveLength(242);
     expect(allClauses(RULES_EXTRA.he)).toHaveLength(5);
-    expect(allClauses(RULES_CORE.he).length + allClauses(RULES_EXTRA.he).length).toBe(246);
+    expect(allClauses(RULES_CORE.he).length + allClauses(RULES_EXTRA.he).length).toBe(247);
   });
 
   it.each(LANGUAGES)('gives %s the exact same section ids, clause numbers, list sizes and actions as Hebrew', (language) => {
@@ -522,12 +522,12 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = 'd24a92b8a5fd7e5d';
+const LEGAL_DOCUMENT_DIGEST = 'e5fe091dc3a00b16';
 const CONSENT_DIGEST = 'ccf9df457ef3bbaf';
 
 describe('legal versions', () => {
   it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-28.1');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-29.1');
     expect(CONSENT_VERSION).toBe('2026-12-27.1');
     expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
     for (const language of LANGUAGES) {
@@ -551,7 +551,16 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-28.1', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-29.1', digest: LEGAL_DOCUMENT_DIGEST });
+  });
+
+  it('distinguishes single-session recreational flights from PRO training in Clause 8.9 across all 7 locales', () => {
+    for (const language of LANGUAGES) {
+      const c89 = clauseText(RULES_CORE[language], '8.9');
+      for (const token of ['PRO', 'IFR', 'IOS', 'MCC', 'V1']) {
+        expect(c89, `rules.${language} 8.9 ${token}`).toContain(token);
+      }
+    }
   });
 
   it('publishes an RFC 9116 security.txt pointing to the designated IP/abuse contact and Chapter 14 policy', () => {

@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { BidiText } from '@/components/ui/BidiText';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { StorefrontAddonsSection } from '@/components/scheduler/StorefrontAddonsSection';
@@ -105,7 +106,16 @@ export function AmazonFlightStorefront({
   extraDiscountLines,
   missionLockedSummary = null,
 }: AmazonFlightStorefrontProps) {
-  const { language, isRTL } = useLanguage();
+  const { t, language, isRTL } = useLanguage();
+  const localHref = useLocalizedInternalHref();
+  const recreationalScopeNotice =
+    selectedPackage.category === 'recreational'
+      ? {
+          text: t.experiences.recreationalScopeNote,
+          linkLabel: t.experiences.recreationalScopeLink,
+          href: localHref('/pro#experience-vs-pro'),
+        }
+      : null;
   const {
     blueprint: bpCopy,
     calendar: calendarCopy,
@@ -268,6 +278,7 @@ export function AmazonFlightStorefront({
           language={language}
           isRTL={isRTL}
           missionLockedSummary={missionLockedSummary}
+          scopeNotice={recreationalScopeNotice}
         />
 
         {/* SECTION 3 & 4: INCLUDED WORLD TRIOS, QUICK COMBOS & CATEGORIZED ADD-ON MARKETPLACE */}

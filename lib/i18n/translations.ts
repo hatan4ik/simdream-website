@@ -170,6 +170,9 @@ const baseTranslations = {
       giftTeaserDesc:
         'Choose a Flight Gift Certificate (₪450–₪1,200) or a flexible Digital Gift Card (₪50–₪1,000). Delivered instantly by email — the recipient picks their own date.',
       customizeVoucher: 'Gift a Flight',
+      recreationalScopeNote:
+        'Experience flights are guided recreational sessions. Procedural IFR charts, Raw Data, V1 cuts, IOS resets, MCC crews, and external instructors belong on PRO.',
+      recreationalScopeLink: 'Compare Experience vs. PRO',
     },
     packages: {
       'pkg-discovery-30': {
@@ -204,13 +207,13 @@ const baseTranslations = {
       'pkg-ultimate-90': {
         title: 'Captains’ Challenge (90m)',
         badge: 'Best for 1–2 Pilots • 2 Trios',
-        shortDesc: 'Ideal for two participants taking turns in the Captain’s seat — or one aviator going deeper with 2 World Airport Trios and Cold & Dark or V1 scenarios.',
-        description: 'Our extended 90-minute airliner mission — ideal for 1 dedicated aviator OR 2 participants taking turns in the Captain’s seat. Includes a full Takeoff & Landing exercise, 2 World Airport Trio themes (4–6 dramatic global landings), plus your choice of Cold & Dark cockpit startup or airline emergency scenarios (V1 Engine-Out, Windshear, Night ILS).',
+        shortDesc: 'Ideal for two participants taking turns in the Captain’s seat — or one aviator going deeper with 2 World Airport Trios and Cold & Dark or storm-landing challenges.',
+        description: 'Our extended 90-minute airliner mission — ideal for 1 dedicated aviator OR 2 participants taking turns in the Captain’s seat. Includes a full Takeoff & Landing exercise, 2 World Airport Trio themes (4–6 dramatic global landings), plus your choice of Cold & Dark cockpit startup or guided severe-weather challenges (gusting crosswinds, windshear, and storm-cloud landings).',
         features: [
           'Takeoff & Landing exercise with 2 World Trio themes (4–6 airport landings)',
           '90-minute cockpit session (briefing included) — fly solo or split Captain’s seat time between 2 participants',
-          'Includes Cold & Dark Cockpit Startup OR V1 Engine-Out emergency scenarios',
-          'Severe weather, windshear & instrument approach mastery',
+          'Includes Cold & Dark Cockpit Startup OR guided severe-weather & storm-landing challenges',
+          'Gusting crosswinds, windshear & guided low-visibility cloud approaches',
           'Up to 2 guests in jumpseats included FREE',
           'Personalized pilot debrief after the mission',
         ],
@@ -219,11 +222,11 @@ const baseTranslations = {
         title: 'Grand Captain’s Odyssey (120m)',
         badge: 'Full 2 Hours • Best for 1–2 Pilots',
         shortDesc: 'Full 2-hour Boeing 737 MAX command mission with up to 2 World Airport Trios or cockpit procedure modules, live weather & up to 2 free cockpit guests.',
-        description: 'Our flagship 2-hour consumer flight mission — ideal for 1 dedicated aviator OR 2 participants alternating in the Captain’s seat. Enjoy a full 120-minute cockpit session (pre-flight briefing included) combining Takeoff & Landing, up to 2 World Airport Trio themes or Cold & Dark startup and IFR storm approaches, with licensed pilot instructor mentorship and up to 2 guests in the cockpit jumpseats free.',
+        description: 'Our flagship 2-hour consumer flight mission — ideal for 1 dedicated aviator OR 2 participants alternating in the Captain’s seat. Enjoy a full 120-minute cockpit session (pre-flight briefing included) combining Takeoff & Landing, up to 2 World Airport Trio themes or Cold & Dark startup and guided storm approaches, with licensed pilot instructor mentorship and up to 2 guests in the cockpit jumpseats free.',
         features: [
           '120-minute (2-hour) Boeing 737 MAX cockpit session (pre-flight briefing included)',
           'Includes Takeoff & Landing with up to 2 World Airport Trios or Cockpit Modules',
-          'Cold & Dark startup, live METAR crosswinds, IFR approaches & emergencies',
+          'Cold & Dark startup, live METAR crosswinds & guided storm-weather approaches',
           'Ideal for 1 dedicated captain OR 2 participants sharing the controls',
           'Up to 2 observers in cockpit jumpseats included FREE',
           'Personalized pilot debrief after the mission',
@@ -929,6 +932,9 @@ const baseTranslations = {
       giftTeaserDesc:
         'בחרו שובר טיסה אישי (₪450–₪1,200) או גיפט קארד גמיש (₪50–₪1,000). נשלח מיידית למייל — והמקבלים בוחרים את התאריך בעצמם.',
       customizeVoucher: 'העניקו טיסה במתנה',
+      recreationalScopeNote:
+        'טיסות החוויה הן טיסות מודרכות לקהל הרחב. אימון IFR עם דפיות, Raw Data, תקלות V1, איפוסי IOS, צוות MCC או מדריך חיצוני מתקיימים במסלולי PRO בלבד.',
+      recreationalScopeLink: 'השוואה בין טיסת חוויה ל-PRO',
     },
     packages: {
       'pkg-discovery-30': {
@@ -963,13 +969,13 @@ const baseTranslations = {
       'pkg-ultimate-90': {
         title: 'אתגר הקברניטים (90 דק׳)',
         badge: 'ל-1–2 מטיסים • כולל 2 חבילות Trio',
-        shortDesc: 'אידיאלי לשני משתתפים שמתחלפים במושב הקברניט, או למטיס אחד שרוצה להעמיק — כולל 2 חבילות Trio ותרחישי קוקפיט מתקדמים.',
-        description: 'הרפתקת התעופה המקיפה ביותר (90 דקות) – מושלם למטיס אחד שרוצה לצלול לעומק או ל-2 משתתפים שמתחלפים ביניהם במושב הקברניט. כולל תרגול המראה ונחיתה, עד 2 חבילות Trio של שדות תעופה בעולם (4–6 נחיתות מרתקות), ובחירה בין התנעת מטוס מלאה (Cold & Dark) או תרחישי חירום (תקלת מנוע ב-V1, גזירת רוח ונחיתת מכשירים בערפל).',
+        shortDesc: 'אידיאלי לשני משתתפים שמתחלפים במושב הקברניט, או למטיס אחד שרוצה להעמיק — כולל 2 חבילות Trio, התנעת Cold & Dark או אתגרי סופה מודרכים.',
+        description: 'הרפתקת התעופה המקיפה ביותר (90 דקות) – מושלם למטיס אחד שרוצה לצלול לעומק או ל-2 משתתפים שמתחלפים ביניהם במושב הקברניט. כולל תרגול המראה ונחיתה, עד 2 חבילות Trio של שדות תעופה בעולם (4–6 נחיתות מרתקות), ובחירה בין התנעת מטוס מלאה (Cold & Dark) או אתגרי מזג אוויר סוער מודרכים (רוחות צד חזקות, גזירת רוח ונחיתות בתוך עננים).',
         features: [
           'כולל תרגול המראה ונחיתה ועד 2 חבילות Trio עולמיות (4–6 נחיתות בעולם)',
           '90 דקות בקוקפיט (כולל תדריך ותחקיר) – למטיס יחיד או ל-2 משתתפים המתחלפים בהגאים',
-          'כולל התנעת Cold & Dark מלאה או תרגול תקלת מנוע ב-V1 ותרחישי חירום',
-          'סימולציית מזג אוויר סוער, גזירת רוח וגישות מכשירים (ILS)',
+          'כולל התנעת Cold & Dark מלאה או אתגרי מזג אוויר סוער ונחיתה מודרכת בסערה',
+          'סימולציית מזג אוויר סוער, רוחות צד, גזירת רוח וגישות מודרכות בראות נמוכה',
           'עד 2 אורחים במושבי משקיפים בתא הטייס ללא עלות',
           'תחקיר אישי עם הטייס המדריך בסיום המשימה',
         ],
@@ -978,11 +984,11 @@ const baseTranslations = {
         title: 'אודיסיאת הקברניט הגדולה (120 דק׳)',
         badge: 'שעתיים בקוקפיט • ל-1–2 מטיסים',
         shortDesc: 'משימת פיקוד של שעתיים בבואינג 737 (כולל תדריך ותחקיר) עם עד 2 שלישיות שדות תעופה בעולם או מודולי קוקפיט, מזג אוויר חי ועד 2 מלווים חינם.',
-        description: 'חוויית הדגל של שעתיים – אידאלית למטיס יחיד השואף לשליטה עמוקה או ל-2 משתתפים המתחלפים במושב הקברניט. 120 דקות בקוקפיט (כולל תדריך ותחקיר) הכוללות המראה ונחיתה, עד 2 חבילות Trio עולמיות או התנעת Cold & Dark וגישות מכשירים בסערה, בליווי טייס ומדריך מנוסה ועד 2 אורחים במושבי משקיפים בתא הטייס ללא עלות.',
+        description: 'חוויית הדגל של שעתיים – אידאלית למטיס יחיד השואף לשליטה עמוקה או ל-2 משתתפים המתחלפים במושב הקברניט. 120 דקות בקוקפיט (כולל תדריך ותחקיר) הכוללות המראה ונחיתה, עד 2 חבילות Trio עולמיות או התנעת Cold & Dark וגישות נחיתה מודרכות בסערה, בליווי טייס ומדריך מנוסה ועד 2 אורחים במושבי משקיפים בתא הטייס ללא עלות.',
         features: [
           '120 דקות (שעתיים) במושב הקברניט (כולל תדריך מקדים ותחקיר)',
           'כולל תרגול המראה ונחיתה ועד 2 שלישיות Trio עולמיות או מודולי קוקפיט',
-          'התנעת Cold & Dark, רוחות צד לפי METAR חי, גישות IFR ותרחישי חירום',
+          'התנעת Cold & Dark, רוחות צד לפי METAR חי וגישות נחיתה מודרכות במזג אוויר סוער',
           'מושלם לקברניט אחד או ל-2 משתתפים המתחלפים בהגאים',
           'עד 2 אורחים במושבי משקיפים בתא הטייס ללא עלות',
           'תחקיר אישי עם הטייס המדריך בסיום המשימה',
@@ -1688,6 +1694,9 @@ const baseTranslations = {
       giftTeaserDesc:
         'Именной сертификат на полёт (₪450–₪1 200) или подарочная карта (₪50–₪1 000). Приходит на почту мгновенно — дату вылета получатель выберет сам.',
       customizeVoucher: 'Подарить полёт',
+      recreationalScopeNote:
+        'Ознакомительные полёты проходят в формате прогулочной практики с инструктором. Приборные схемы IFR, Raw Data, отказы на V1, сбросы с пульта IOS, экипаж MCC и внешние инструкторы — только на сессиях PRO.',
+      recreationalScopeLink: 'Сравнить обычный полёт и PRO',
     },
     packages: {
       'pkg-discovery-30': {
@@ -1722,13 +1731,13 @@ const baseTranslations = {
       'pkg-ultimate-90': {
         title: 'Испытание командира (90 мин)',
         badge: '1–2 пилота · 2 маршрута',
-        shortDesc: 'Для двоих со сменой за штурвалом или одного увлечённого пилота: два маршрута «Три аэропорта» и на выбор — запуск Cold & Dark или нештатные сценарии.',
-        description: 'Насыщенный 90-минутный сеанс — для одного пилота или двоих гостей, которые меняются в левом кресле. Взлёт и посадка, два маршрута «Три аэропорта» (4–6 заходов) и на выбор запуск из полностью обесточенной кабины (Cold & Dark) либо нештатные ситуации: отказ двигателя на V1, сдвиг ветра, ночной ILS.',
+        shortDesc: 'Для двоих со сменой за штурвалом или одного увлечённого гостя: два маршрута «Три аэропорта» и на выбор — запуск Cold & Dark или штормовые посадки с инструктором.',
+        description: 'Насыщенный 90-минутный сеанс — для одного гостя или двоих участников, которые меняются в левом кресле. Взлёт и посадка, два маршрута «Три аэропорта» (4–6 заходов) и на выбор запуск из полностью обесточенной кабины (Cold & Dark) либо эффектные погодные испытания с инструктором: сильный боковой ветер, сдвиг ветра и заход сквозь грозовые облака.',
         features: [
           'Взлёт, посадка и 2 маршрута «Три аэропорта» (4–6 заходов в разных точках мира)',
           '90 минут в кабине (включая брифинг) — для одного или двоих со сменой за штурвалом',
-          'Запуск из состояния Cold & Dark или нештатные сценарии (отказ на V1)',
-          'Сложная погода, сдвиг ветра и точные заходы по приборам ILS',
+          'Запуск из состояния Cold & Dark или штормовые посадки под руководством инструктора',
+          'Сложная погода, боковой ветер, сдвиг ветра и управляемый заход в облачности',
           'До 2 гостей на креслах наблюдателей в кабине бесплатно',
           'Личный разбор полёта с пилотом-инструктором после посадки',
         ],
@@ -1737,12 +1746,12 @@ const baseTranslations = {
         title: 'Большой рейс (120 мин)',
         badge: '2 полных часа · 1–2 пилота',
         shortDesc: 'Два полных часа в кабине Boeing 737 MAX: до двух маршрутов «Три аэропорта», запуск Cold & Dark, сложная погода и до 2 гостей бесплатно.',
-        description: 'Флагманская двухчасовая программа для одного пилота или двоих гостей со сменой за штурвалом. 120 минут в кабине (включая брифинг): взлёт и посадка, до двух маршрутов «Три аэропорта» либо запуск Cold & Dark и штормовые заходы IFR рядом с лицензированным пилотом-инструктором. До 2 гостей бесплатно.',
+        description: 'Флагманская двухчасовая программа для одного гостя или двоих участников со сменой за штурвалом. 120 минут в кабине (включая брифинг): взлёт и посадка, до двух маршрутов «Три аэропорта» либо запуск Cold & Dark и заходы в штормовую погоду рядом с лицензированным пилотом-инструктором. До 2 гостей бесплатно.',
         features: [
           '120 минут (2 полных часа) в кабине Boeing 737 MAX (включая брифинг)',
           'Взлёт, посадка и до 2 маршрутов «Три аэропорта» или модулей кабины',
-          'Запуск Cold & Dark, живая погода METAR, боковой ветер, заходы IFR и особые случаи',
-          'Для одного пилота или двоих гостей со сменой в левом кресле',
+          'Запуск Cold & Dark, живая погода METAR, боковой ветер и штормовые заходы с инструктором',
+          'Для одного гостя или двоих участников со сменой в левом кресле',
           'До 2 гостей на креслах наблюдателей в кабине бесплатно',
           'Подробный разбор полёта с пилотом-инструктором после посадки',
         ],
@@ -2448,6 +2457,9 @@ const baseTranslations = {
       giftTeaserDesc:
         'Choisissez un certificat cadeau de vol (₪450–₪1,200) ou une carte cadeau numérique (₪50–₪1,000). Livraison instantanée par email — le bénéficiaire choisit sa date.',
       customizeVoucher: 'Offrir un vol',
+      recreationalScopeNote:
+        'Les vols découverte sont des séances loisir guidées. Les cartes IFR, le pilotage Raw Data, les pannes V1, les réinitialisations IOS, le travail MCC et les instructeurs externes relèvent des séances PRO.',
+      recreationalScopeLink: 'Comparer Vol Loisir et PRO',
     },
     packages: {
       'pkg-discovery-30': {
@@ -2482,13 +2494,13 @@ const baseTranslations = {
       'pkg-ultimate-90': {
         title: 'Défi des Commandants & Odyssée Multi-Trio (90 min)',
         badge: 'Idéal pour 1–2 pilotes • 2 Trios',
-        shortDesc: 'Idéal pour deux participants qui alternent au siège commandant — ou un passionné en solo avec 2 World Trios et démarrage Cold & Dark ou urgences V1.',
-        description: 'La grande mission de 90 minutes — idéale pour un pilote passionné ou deux participants qui alternent au siège du commandant. Inclut décollage et atterrissage, 2 thèmes World Trio (4 à 6 atterrissages emblématiques), ainsi que votre choix entre démarrage Cold & Dark ou scénarios d’urgence (panne moteur à V1, cisaillement, ILS de nuit).',
+        shortDesc: 'Idéal pour deux participants qui alternent au siège commandant — ou un passionné en solo avec 2 World Trios et démarrage Cold & Dark ou défis météo guidés.',
+        description: 'La grande mission de 90 minutes — idéale pour un passionné ou deux participants qui alternent au siège du commandant. Inclut décollage et atterrissage, 2 thèmes World Trio (4 à 6 atterrissages emblématiques), ainsi que votre choix entre démarrage Cold & Dark ou défis météo guidés (vent de travers soutenu, cisaillement et atterrissage sous nuages d’orage).',
         features: [
           'Décollage et atterrissage avec 2 thèmes World Trio (4 à 6 atterrissages)',
           '90 minutes de cockpit — volez en solo ou partagez les commandes à 2 participants',
-          'Démarrage Cold & Dark complet ou scénarios d’urgence (panne moteur à V1)',
-          'Météo sévère, cisaillement de vent et approches aux instruments ILS',
+          'Démarrage Cold & Dark complet ou défis guidés par météo orageuse',
+          'Vent de travers, cisaillement et approches guidées en faible visibilité',
           'Jusqu’à 2 invités en sièges observateurs (jumpseat) inclus gratuitement',
           'Débriefing personnalisé avec le pilote instructeur après la mission',
         ],
@@ -2497,12 +2509,12 @@ const baseTranslations = {
         title: 'Grande Odyssée du Commandant (120 min)',
         badge: '2 heures complètes • Idéal pour 1–2 pilotes',
         shortDesc: 'Mission complète de 2 heures en Boeing 737 avec jusqu’à 2 World Trios ou modules cockpit, météo réelle et jusqu’à 2 invités gratuits.',
-        description: 'Notre session loisir phare de 2 heures — idéale pour un pilote souhaitant maîtriser le cockpit ou deux participants alternant au siège commandant. Profitez de 120 minutes de pilotage incluant décollage, atterrissage, jusqu’à 2 thèmes World Trio ou démarrage Cold & Dark et approches IFR en tempête, avec un pilote instructeur breveté et jusqu’à 2 invités gratuits.',
+        description: 'Notre session loisir phare de 2 heures — idéale pour un passionné souhaitant approfondir le cockpit ou deux participants alternant au siège commandant. Profitez de 120 minutes de pilotage incluant décollage, atterrissage, jusqu’à 2 thèmes World Trio ou démarrage Cold & Dark et approches guidées en tempête, avec un pilote instructeur breveté et jusqu’à 2 invités gratuits.',
         features: [
           '120 minutes (2 heures complètes) aux commandes en tant que commandant',
           'Décollage et atterrissage avec jusqu’à 2 World Trios ou modules cockpit',
-          'Démarrage Cold & Dark, vents de travers METAR, approches IFR et urgences',
-          'Idéal pour 1 commandant passionné ou 2 pilotes se relayant aux commandes',
+          'Démarrage Cold & Dark, vents de travers METAR et approches guidées en tempête',
+          'Idéal pour 1 commandant passionné ou 2 participants se relayant aux commandes',
           'Jusqu’à 2 observateurs sur les sièges observateurs (jumpseats) inclus sans frais',
           'Débriefing personnalisé avec le pilote instructeur après la mission',
         ],
@@ -3207,6 +3219,9 @@ const baseTranslations = {
       giftTeaserDesc:
         'اختر شهادة هدية طيران (₪450–₪1,200) أو بطاقة هدية رقمية (₪50–₪1,000). إرسال فوري بالبريد الإلكتروني — والمستلم يختار موعده بنفسه.',
       customizeVoucher: 'أهدِ تجربة طيران',
+      recreationalScopeNote:
+        'الرحلات الترفيهية هي جلسات تجربة موجّهة للجمهور. أما تدريبات خرائط IFR، والطيران اليدوي Raw Data، وأعطال V1، وإعادة ضبط IOS، وطاقم MCC أو إحضار مدرب خارجي فمتاحة في جلسات PRO فقط.',
+      recreationalScopeLink: 'قارن بين الرحلة العادية وPRO',
     },
     packages: {
       'pkg-discovery-30': {
@@ -3241,13 +3256,13 @@ const baseTranslations = {
       'pkg-ultimate-90': {
         title: 'تحدي القباطنة ومغامرة الثلاثيات العالمية (90 دقيقة)',
         badge: 'مثالية لـ 1–2 طيارين • باقتا World Trio',
-        shortDesc: 'مثالية لمشاركين يتناوبان على مقعد القبطان، أو لطيار واحد يريد التعمق — تشمل باقتين من World Trio وسيناريوهات Cold & Dark أو V1.',
-        description: 'مهمة 90 دقيقة الشاملة — مثالية لطيار واحد متعمق أو لمشاركين يتناوبان على مقعد القبطان. تشمل تمرين إقلاع وهبوط كاملاً وباقتين من World Trio (4–6 هبوطات عالمية)، بالإضافة إلى اختيارك بين تشغيل القمرة من Cold & Dark أو سيناريوهات الطوارئ (عطل محرك عند V1، قص الرياح، اقتراب ILS ليلي).',
+        shortDesc: 'مثالية لمشاركين يتناوبان على مقعد القبطان، أو لمشارك واحد يريد التعمق — تشمل باقتين من World Trio وتشغيل Cold & Dark أو تحديات هبوط في العواصف.',
+        description: 'مهمة 90 دقيقة الشاملة — مثالية لمشارك واحد متعمق أو لمشاركين يتناوبان على مقعد القبطان. تشمل تمرين إقلاع وهبوط كاملاً وباقتين من World Trio (4–6 هبوطات عالمية)، بالإضافة إلى اختيارك بين تشغيل القمرة من Cold & Dark أو تحديات طقس عاصف موجهة (رياح جانبية قوية، قص الرياح وهبوط وسط السحب).',
         features: [
           'تشمل الإقلاع والهبوط وباقتين من World Trio (4–6 هبوطات عالمية)',
           '90 دقيقة في القمرة — طِر بمفردك أو تقاسم القيادة مع مشارك ثانٍ',
-          'تشمل تشغيل القمرة من Cold & Dark أو سيناريوهات طوارئ (عطل محرك عند V1)',
-          'إتقان الطقس العاصف وقص الرياح واقترابات الأجهزة الدقيقة (ILS)',
+          'تشمل تشغيل القمرة من Cold & Dark أو تحديات هبوط موجهة في العواصف',
+          'رياح جانبية قوية وقص الرياح ومقاربات هبوط موجهة برؤية منخفضة',
           'حتى ضيفين مجاناً في مقاعد المراقب بالقمرة (Jumpseat)',
           'جلسة مراجعة شخصية مع الطيار المدرب بعد المهمة',
         ],
@@ -3256,11 +3271,11 @@ const baseTranslations = {
         title: 'ملحمة القبطان الكبرى (120 دقيقة)',
         badge: 'ساعتان كاملتان • مثالية لـ 1–2 طيارين',
         shortDesc: 'مهمة قيادة كاملة لمدة ساعتين في بوينغ 737 تشمل باقتين من ثلاثيات المطارات العالمية أو وحدات القمرة مع طقس حي ومرافقين مجاناً.',
-        description: 'مهمتنا الرائدة لمدة ساعتين — مثالية لطيار يسعى لإتقان كامل أو لمشاركين يتناوبان على مقعد القبطان. استمتع بـ 120 دقيقة من الطيران العملي تشمل الإقلاع والهبوط وما يصل إلى باقتين من ثلاثيات المطارات العالمية أو تشغيل Cold & Dark واقترابات العواصف الآلية بإشراف طيار مرخص مع مرافقين اثنين مجاناً.',
+        description: 'مهمتنا الرائدة لمدة ساعتين — مثالية لمشارك يسعى لتجربة معمقة أو لمشاركين يتناوبان على مقعد القبطان. استمتع بـ 120 دقيقة من الطيران العملي تشمل الإقلاع والهبوط وما يصل إلى باقتين من ثلاثيات المطارات العالمية أو تشغيل Cold & Dark ومقاربات هبوط موجهة في العواصف بإشراف طيار مرخص مع مرافقين اثنين مجاناً.',
         features: [
           '120 دقيقة (ساعتان كاملتان) من الطيران العملي في مقعد القبطان',
           'يشمل الإقلاع والهبوط وما يصل إلى باقتين من ثلاثيات المطارات أو وحدات القمرة',
-          'تشغيل Cold & Dark ورياح جانبية حية واقترابات IFR وسيناريوهات طوارئ',
+          'تشغيل Cold & Dark ورياح جانبية حية حسب METAR ومقاربات هبوط موجهة في العواصف',
           'مثالي لقبطان واحد أو مشاركين يتبادلان التحكم في الطائرة',
           'مرافقان اثنان في مقاعد المراقب (Jumpseat) مجاناً',
           'جلسة مراجعة شخصية مع الطيار المدرب بعد المهمة',
@@ -3956,6 +3971,9 @@ const spanishTranslations = {
     giftTeaserTitle: 'Regala un vuelo real en Boeing 737 MAX',
     giftTeaserDesc: 'Elige un certificado de regalo de vuelo (₪450–₪1,200) o una tarjeta regalo digital (₪50–₪1,000). Entrega instantánea por correo — quien lo recibe elige la fecha.',
     customizeVoucher: 'Regalar un vuelo',
+    recreationalScopeNote:
+      'Los vuelos de experiencia son sesiones recreativas guiadas. Cartas IFR, vuelo Raw Data, fallos en V1, reinicios IOS, tripulación MCC e instructores externos corresponden a las sesiones PRO.',
+    recreationalScopeLink: 'Comparar Experiencia vs. PRO',
   },
   packages: {
     'pkg-discovery-30': {
@@ -3990,13 +4008,13 @@ const spanishTranslations = {
     'pkg-ultimate-90': {
       title: 'Desafío de Comandantes y Odisea Multi-Trío (90m)',
       badge: 'Ideal para 1–2 pilotos • 2 Tríos',
-      shortDesc: 'Ideal para dos participantes que se turnan al mando o para un piloto que quiere profundizar: incluye 2 Tríos mundiales y escenarios Cold & Dark o V1.',
-      description: 'La misión de 90 minutos definitiva: ideal para un piloto dedicado o para dos participantes que se turnan en el asiento del comandante. Incluye ejercicio de despegue y aterrizaje, hasta 2 temas World Trio (4–6 aterrizajes) y tu elección entre arranque Cold & Dark o escenarios de emergencia de aerolínea.',
+      shortDesc: 'Ideal para dos participantes que se turnan al mando o para un entusiasta que quiere profundizar: incluye 2 Tríos mundiales y arranque Cold & Dark o retos guiados de tormenta.',
+      description: 'La misión de 90 minutos definitiva: ideal para un entusiasta o para dos participantes que se turnan en el asiento del comandante. Incluye ejercicio de despegue y aterrizaje, hasta 2 temas World Trio (4–6 aterrizajes) y tu elección entre arranque Cold & Dark o retos guiados de clima severo y viento cruzado.',
       features: [
         'Ejercicio de despegue y aterrizaje con 2 temas World Trio (4–6 aterrizajes)',
         '90 minutos en cabina: vuela solo o reparte el tiempo entre 2 participantes',
-        'Incluye arranque Cold & Dark o escenarios de fallo de motor en V1',
-        'Dominio de clima severo, cizalladura y aproximaciones por instrumentos',
+        'Incluye arranque Cold & Dark o retos guiados de tormenta y viento cruzado',
+        'Ráfagas de viento cruzado, cizalladura y aproximaciones guiadas entre nubes',
         'Hasta 2 invitados en asientos de observador (jumpseat) incluidos GRATIS',
         'Debriefing personalizado con el piloto instructor tras la misión',
       ],
@@ -4005,11 +4023,11 @@ const spanishTranslations = {
       title: 'Gran Odisea del Comandante (120m)',
       badge: '2 horas completas • Ideal para 1–2 pilotos',
       shortDesc: 'Misión completa de 2 horas en Boeing 737 con hasta 2 Tríos mundiales o módulos de cabina, clima en vivo y hasta 2 invitados gratis.',
-      description: 'Nuestra misión insignia de 2 horas para público general: ideal para un piloto que busca dominio total o para dos participantes que alternan al mando. Disfruta de 120 minutos prácticos combinando despegue y aterrizaje, hasta 2 temas World Trio o arranque Cold & Dark y aproximaciones IFR en tormenta, con piloto instructor con licencia y hasta 2 acompañantes gratis.',
+      description: 'Nuestra misión insignia de 2 horas para público general: ideal para un entusiasta que busca sumergirse en la cabina o para dos participantes que alternan al mando. Disfruta de 120 minutos prácticos combinando despegue y aterrizaje, hasta 2 temas World Trio o arranque Cold & Dark y aproximaciones guiadas en tormenta, con piloto instructor con licencia y hasta 2 acompañantes gratis.',
       features: [
         '120 minutos (2 horas completas) de vuelo práctico como piloto al mando',
         'Incluye despegue y aterrizaje con hasta 2 Tríos mundiales o módulos de cabina',
-        'Arranque Cold & Dark, viento cruzado METAR en vivo, aproximaciones IFR y emergencias',
+        'Arranque Cold & Dark, viento cruzado METAR en vivo y aproximaciones guiadas en tormenta',
         'Ideal para 1 comandante dedicado o 2 participantes compartiendo los mandos',
         'Hasta 2 invitados en asientos de observador (jumpseat) incluidos GRATIS',
         'Debriefing personalizado con el piloto instructor tras la misión',
@@ -4682,9 +4700,9 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
         'Enter a completely dark, unpowered 737 MAX flight deck (+30 min). Together with your pilot instructor, switch on the main battery and ground power, fire up the Auxiliary Power Unit (APU), configure overhead air conditioning/bleed valves and fuel pumps, align the IRS navigation displays, and execute the real-world checklist to ignite both CFM LEAP-1B jet engines before taxi.',
     },
     'addon-xwind-ifr': {
-      name: 'X-Wind / Live METAR / IFR Instrument Conditions',
+      name: 'Crosswind & Live METAR Storm Challenge',
       description:
-        'Fly using real-world live weather reports (METAR) under Instrument Flight Rules (IFR) inside dense cloud layers and storms (+30 min). Master the rudder crab/de-crab technique against 30-knot gusting crosswinds (X-Wind) and guide the jet down to minimums using precision ILS instrument needles.',
+        'Trade calm skies for real-world live weather (METAR) inside dense storm clouds, rain, and fog (+30 min). With your licensed pilot instructor guiding Flight Director cues and cockpit workload, handle 30-knot gusting crosswinds on final and land safely on a wet runway.',
     },
     'addon-extreme-airports': {
       name: 'Extreme World Airports Trio — Paro (VQPR), Hong Kong Kai Tak (VHHX) & Innsbruck (LOWI)',
@@ -4735,9 +4753,9 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
         'מה תעשו בקוקפיט (+30 דק׳): תיכנסו לתא טייס חשוך וכבוי לחלוטין. יחד עם הטייס המדריך תחברו מתח מצברים ומתח קרקע, תניעו את מנוע העזר האחורי (APU), תפתחו משאבות דלק ומערכות לחץ אוויר בפאנל העליון (Overhead Panel), תאפסו את מערכות הניווט (IRS) ותניעו את שני מנועי ה-LEAP-1B לפי בד״ח חברת תעופה.',
     },
     'addon-xwind-ifr': {
-      name: 'תנאי רוח צד / מזג אוויר חי / טיסת מכשירים (X-Wind / METAR / IFR)',
+      name: 'אתגר סופה, רוחות צד ומזג אוויר חי (METAR)',
       description:
-        'מה זה אומר (+30 דק׳): במקום לטוס ביום בהיר ושקט, תטוסו לפי דיווחי מזג אוויר אמיתיים (METAR) בתנאי טיסת מכשירים (IFR) בתוך עננים, גשם וערפל כבד ללא ראות חיצונית. תתרגלו נחיתות ברוחות צד חזקות (Crosswind) תוך שימוש בדוושות ההגה (Crab / De-Crab) וגישת מכשירים מדויקת (ILS) עד למסלול.',
+        'מה זה אומר (+30 דק׳): במקום לטוס בשמיים בהירים, תחוו נחיתה מודרכת בתנאי מזג אוויר אמיתיים (METAR) בתוך ענני סערה, גשם וערפל. הטייס המדריך ילווה אתכם צעד אחר צעד עם הנחיית Flight Director מול משבי רוח צד של 30 קשר עד לנגיעה בטוחה על המסלול.',
     },
     'addon-extreme-airports': {
       name: 'שלישיית שדות האקסטרים הקשים בעולם — פארו (VQPR), קאי טאק (VHHX) ואינסברוק (LOWI)',
@@ -4788,9 +4806,9 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
         'Вы входите в полностью обесточенную кабину (+30 мин). Вместе с пилотом-инструктором подаёте питание от аккумуляторов и наземного источника, запускаете ВСУ (APU), выставляете насосы и отбор воздуха на верхней панели, согласуете инерциальные системы IRS и по настоящему чек-листу запускаете оба двигателя CFM LEAP-1B.',
     },
     'addon-xwind-ifr': {
-      name: 'Боковой ветер, живая погода METAR и полёт по приборам (IFR)',
+      name: 'Шторм, боковой ветер и живая погода METAR',
       description:
-        'Полёт в реальной погоде METAR по правилам IFR — сквозь плотные облака, ливень и туман (+30 мин). Вы освоите посадку при сильном боковом ветре с работой педалями (Crab / De-Crab) и точную проводку по глиссаде ILS до минимума видимости.',
+        'Вместо ясного неба — управляемый заход в реальной погоде METAR сквозь плотные грозовые облака, ливень и туман (+30 мин). Пилот-инструктор подскажет каждый шаг и поможет удержать самолёт при порывах бокового ветра до 30 узлов до мягкого касания на мокрой полосе.',
     },
     'addon-extreme-airports': {
       name: 'Самые экстремальные аэропорты мира — Паро (VQPR), Кай-Так (VHHX) и Инсбрук (LOWI)',
@@ -4841,9 +4859,9 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
         'Ce que vous ferez (+30 min) : Entrez dans un cockpit totalement éteint. Avec votre instructeur, activez la batterie et le groupe de parc, démarrez l’APU, configurez le panneau supérieur (pompes carburant, prélèvement d’air, hydraulique), alignez les centrales inertielles IRS et lancez la séquence d’allumage des deux réacteurs CFM LEAP-1B.',
     },
     'addon-xwind-ifr': {
-      name: 'Vent de Travers (X-Wind) / Météo METAR / Vol aux Instruments (IFR)',
+      name: 'Défi Tempête, Vent de Travers et Météo METAR',
       description:
-        'Ce que cela signifie (+30 min) : Au lieu d’un ciel dégagé, volez avec les bulletins météo réels (METAR) selon les règles de vol aux instruments (IFR) dans les nuages et la tempête. Maîtrisez le palonnier face aux rafales de vent de travers (décrabage) et suivez le faisceau ILS jusqu’aux minimas.',
+        'Ce que cela signifie (+30 min) : Remplacez le ciel dégagé par une météo réelle en direct (METAR) au cœur des nuages d’orage, de la pluie et du brouillard. Guidé par votre pilote instructeur et le directeur de vol, affrontez des rafales de vent de travers de 30 nœuds jusqu’au toucher des roues.',
     },
     'addon-extreme-airports': {
       name: 'Trio Aéroports Extrêmes — Paro (VQPR), Hong Kong Kai Tak (VHHX) & Innsbruck (LOWI)',
@@ -4894,9 +4912,9 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
         'ماذا ستفعل (+30 دقيقة): ستدخل إلى قمرة قيادة مظلمة ومتوقفة تماماً. بمساعدة القبطان ستقوم بتشغيل البطارية والطاقة الأرضية، تشغيل وحدة الطاقة المساعدة (APU)، تهيئة مضخات الوقود وضغط الهواء في اللوحة العلوية (Overhead)، محاذاة أنظمة الملاحة، وتشغيل محركي الطائرة النفاثين خطوة بخطوة قبل التحرك.',
     },
     'addon-xwind-ifr': {
-      name: 'رياح جانبية (X-Wind) / طقس حي METAR / طيران آلي بالعدادات (IFR)',
+      name: 'تحدي العواصف والرياح الجانبية والطقس الحي (METAR)',
       description:
-        'ماذا يعني ذلك (+30 دقيقة): بدلاً من الطيران في سماء صافية، ستطير وفق تقارير الطقس الحية (METAR) بنظام الطيران الآلي (IFR) وسط الغيوم الكثيفة والضباب. ستتدرب على الهبوط في مواجهة الرياح الجانبية القوية باستخدام دواسات التوجيه والهبوط الدقيق عبر أجهزة الـ ILS.',
+        'ماذا يعني ذلك (+30 دقيقة): بدلاً من السماء الصافية، خض هبوطاً موجهاً وفق تقارير الطقس الحية (METAR) وسط السحب الكثيفة والأمطار والضباب. بمساعدة الطيار المدرب وتوجيهات موجه الطيران، تعامل مع هبات الرياح الجانبية بسرعة 30 عقدة حتى الهبوط الآمن على المدرج.',
     },
     'addon-extreme-airports': {
       name: 'ثلاثية أخطر مطارات العالم — بارو (VQPR)، هونغ كونغ كاي تاك (VHHX) وإنسبروك (LOWI)',
@@ -4947,9 +4965,9 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
         'Das erwartet Sie (+30 Min.): Sie betreten ein komplett stromloses, dunkles 737-MAX-Flugdeck. Gemeinsam mit Ihrem Instruktor schalten Sie Batterie und Bodenstrom ein, starten die APU, konfigurieren Zapfluftventile und Treibstoffpumpen im Overhead-Panel, richten die IRS-Navigation aus und zünden beide CFM-LEAP-1B-Triebwerke nach realer Checkliste.',
     },
     'addon-xwind-ifr': {
-      name: 'Seitenwind (X-Wind) / Live-METAR / IFR-Instrumentenflug',
+      name: 'Seitenwind- & Live-METAR-Sturm-Challenge',
       description:
-        'Das erwartet Sie (+30 Min.): Statt ruhigem Sichtflug fliegen Sie nach realen Wetterberichten (METAR) unter Instrumentenflugregeln (IFR) durch dichte Wolken und Gewitter. Meistern Sie die Vorhaltewinkel- und Ausrichtetechnik gegen 30 Knoten böigen Seitenwind und führen Sie den Jet per Präzisions-ILS-Nadeln bis zum Minimum.',
+        'Das erwartet Sie (+30 Min.): Statt klarem Himmel erleben Sie einen begleiteten Anflug bei realem Live-Wetter (METAR) durch dichte Sturmwolken, Regen und Nebel. Mit Unterstützung Ihres Piloten-Instruktors und des Flight Directors meistern Sie 30 Knoten böigen Seitenwind bis zur sicheren Landung.',
     },
     'addon-extreme-airports': {
       name: 'Extrem-Flughäfen-Trio — Paro (VQPR), Hongkong Kai Tak (VHHX) & Innsbruck (LOWI)',
@@ -5000,9 +5018,9 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
         'Qué harás (+30 min): Entrarás en una cabina 737 MAX totalmente apagada. Junto a tu instructor conectarás batería y energía de tierra, encenderás la APU, configurarás bombas de combustible y aire del panel superior, alinearás la navegación IRS y encenderás ambos reactores CFM LEAP-1B siguiendo la lista real.',
     },
     'addon-xwind-ifr': {
-      name: 'Viento Cruzado (X-Wind) / METAR en Vivo / Vuelo Instrumental (IFR)',
+      name: 'Reto de Tormenta, Viento Cruzado y METAR en Vivo',
       description:
-        'Qué significa (+30 min): En lugar de cielos despejados, volarás con reportes meteorológicos reales (METAR) bajo reglas instrumentales (IFR) entre nubes densas y tormentas. Domina el timón ante ráfagas de viento cruzado y guía el avión con precisión ILS hasta mínimos.',
+        'Qué significa (+30 min): Cambia los cielos despejados por meteorología real en directo (METAR) entre nubes densas, lluvia y niebla. Con tu piloto instructor guiando el Flight Director y la carga de cabina, controla ráfagas de 30 nudos de viento cruzado hasta aterrizar en pista mojada.',
     },
     'addon-extreme-airports': {
       name: 'Trío de Aeropuertos Extremos — Paro (VQPR), Hong Kong Kai Tak (VHHX) e Innsbruck (LOWI)',

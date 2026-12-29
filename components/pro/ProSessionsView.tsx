@@ -27,6 +27,7 @@ import { PAGE_SEO_PATHS } from '@/lib/seo/seo-config';
 import { siteUrl } from '@/lib/seo/site-routes';
 import { formatCurrency } from '@/lib/utils';
 import type { ProCopy } from './pro-copy';
+import { ProComparisonSection } from './ProComparisonSection';
 import { ProHeroAndPrepSection } from './ProHeroAndPrepSection';
 import { ProTracksAndBridgeSection } from './ProTracksAndBridgeSection';
 
@@ -70,6 +71,17 @@ export function ProSessionsView({
     return pkg;
   };
   const priceForSlug = (slug: string): string => formatCurrency(packageForSlug(slug).priceIls);
+  const recreationalPrices = SIMULATOR_PACKAGES.filter((p) => p.category === 'recreational').map((p) => p.priceIls);
+  const proPrices = SIMULATOR_PACKAGES.filter((p) => p.category === 'training').map((p) => p.priceIls);
+  const experienceRange = `${formatCurrency(Math.min(...recreationalPrices))}–${formatCurrency(Math.max(...recreationalPrices))}`;
+  const proRange = `${formatCurrency(Math.min(...proPrices))}–${formatCurrency(Math.max(...proPrices))}`;
+  const trackHourlyRate = formatCurrency(
+    Math.min(
+      ...PRO_SUBSCRIPTION_PASSES_META.map((pass) =>
+        Math.round((pass.priceIls / (pass.sessions * pass.sessionMinutes)) * 60)
+      )
+    )
+  );
   const proTracks = PRO_SUBSCRIPTION_PASSES_META.map((sourcePass) => {
     const baseDiscount = getProBaseDiscount(
       sourcePass.sessions * sourcePass.sessionMinutes,
@@ -202,6 +214,15 @@ export function ProSessionsView({
           {copy.interviewNote}
         </p>
       </section>
+
+      <ProComparisonSection
+        copy={copy.comparison}
+        experienceRange={experienceRange}
+        proRange={proRange}
+        trackHourlyRate={trackHourlyRate}
+        isRTL={isRTL}
+        localHref={localHref}
+      />
 
       <ProTracksAndBridgeSection
         copy={copy}

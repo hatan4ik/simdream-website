@@ -31,6 +31,11 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
         answer:
           `Unser Zentrum liegt in der ${F.streetEn} im zentralen Viertel Montefiore in Tel Aviv: ${F.yehuditWalkMin} Min. zu Fuß von der Stadtbahn Yehudit (Rote Linie) und ${F.hashalomWalkMin} Min. vom Bahnhof HaShalom und Azrieli. Gebührenpflichtige Parkplätze und Parkhäuser befinden sich nebenan. Bitte erscheinen Sie ${F.arriveEarlyMin} Min. vorher.`,
       },
+      {
+        question: 'Eignen sich Erlebnisflüge für IFR-Training oder Airline-Assessment-Vorbereitung?',
+        answer:
+          `Erlebnisflüge sind begleitete Freizeit-Sessions, bei denen der Instruktor die Cockpit-Arbeitslast abnimmt, damit Einsteiger und Fans entspannt fliegen. Veröffentlichte IFR-Karten, manuelles Raw-Data-Fliegen, V1-Ausfälle, IOS-Anflug-Resets, MCC-Training und externe Fluglehrer gehören in unsere PRO-Sessions (ab ${F.pro60Price}, bzw. ${F.proTrackHourlyRate}/Std. in PRO-Paketen).`,
+      },
     ],
   },
   vouchers: {
@@ -143,6 +148,11 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
         question: 'Können zwei Piloten gemeinsam Multi-Crew Cooperation (MCC) üben?',
         answer:
           `Ja. Zwei Piloten teilen sich das Cockpit und rotieren zwischen PF und PM mit gekoppelten Doppelsteuerungen, motorisierten Schubhebeln und Freeze-Funktion am Instruktorenplatz für das Debriefing. Alternativ übernimmt unser Kapitän die PM-Rolle während Ihrer SOP-Ansagen und Checklisten.`,
+      },
+      {
+        question: 'Was unterscheidet einen Erlebnisflug von einer PRO-Session — kann ich im Erlebnisflug IFR trainieren?',
+        answer:
+          `Beide nutzen dieselbe Boeing 737 MAX, aber der Cockpit-Betrieb ist grundlegend anders. Ein Erlebnisflug (z. B. 60 Min. für ${F.captain60Price}) ist ein begleiteter Freizeitflug ohne IOS-Resets, IFR-Karten oder Bewertungsbogen. In PRO-Sessions (ab ${F.pro60Price}, bzw. ${F.proTrackHourlyRate}/Std. in PRO-Paketen) begleitet Sie ein erfahrener Instruktor als PM und Prüfer mit Raw Data, V1-Ausfällen, schnellen Anflug-Resets sowie MCC- oder externem Fluglehrer-Zugang.`,
       },
     ],
   },
