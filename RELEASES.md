@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.128.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.128.1) — 2026-12-29
+
+#### Bug Fixes
+
+- **home:** remove technical spec box from HomeRouteGate anchor cards (#976) (574efb6)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.128.1).
+
 ### [v1.128.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.128.0) — 2026-12-29
 
 #### Features
