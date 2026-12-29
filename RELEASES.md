@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.126.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.126.0) — 2026-12-29
+
+#### Features
+
+- **refund:** harden gov.il Consumer Protection rules, B2B/course splits, §14C1 conversation gate & §14C(b) disclosure emails (#969) (35e6627)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.126.0).
+
 ### [v1.125.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.125.0) — 2026-12-29
 
 #### Features
