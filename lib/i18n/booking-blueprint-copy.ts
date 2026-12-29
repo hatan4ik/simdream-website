@@ -50,15 +50,15 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'Raw Data manual flight (FD OFF), 45° steep turns, V1 Cut engine failure, single-engine ILS, and QRH checklist drills.',
     worldFearOfFlying:
-      'Calm, unhurried 60-minute cockpit familiarization at your own pace: understanding aircraft sounds, turbulence, and redundant systems with an active airline captain (non-clinical coaching).',
+      'Calm, unhurried 60-minute cockpit familiarization at your own pace: understanding aircraft sounds, turbulence, and redundant systems with a licensed pilot instructor (non-clinical coaching).',
     worldBasic: 'Focused takeoff, circuit, and landing at one international airport, such as Ben Gurion (LLBG).',
     observersTitle: 'Cockpit guests:',
     observersDesc: (maxGuests) =>
       maxGuests <= 1
         ? '1 guest may join you in the cockpit jumpseat at no extra charge. You are welcome to take your own photos and video.'
         : `Up to ${maxGuests} guests may join you in the cockpit jumpseats at no extra charge. You are welcome to take your own photos and video.`,
-    guidanceTitle: 'Active airline captain:',
-    guidanceDesc: '1-on-1 pre-flight briefing and cockpit coaching beside an active commercial airline pilot.',
+    guidanceTitle: 'Licensed pilot instructor:',
+    guidanceDesc: '1-on-1 pre-flight briefing and cockpit coaching beside a licensed pilot instructor.',
     highlightsTitle: 'Package highlights',
     closeBtn: 'Close',
     closeDialogLabel: 'Close package inclusions',
@@ -85,15 +85,15 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'טיסה ידנית ללא Flight Director (Raw Data), פניות 45°, כשל מנוע ב-V1 Cut, גישת ILS במנוע בודד ונוהלי QRH.',
     worldFearOfFlying:
-      'היכרות רגועה של 60 דקות בקצב שלכם: הסבר ברור על צלילי המטוס, כיסי אוויר ומערכות הגיבוי לצד קברניט פעיל (ליווי אישי, אינו טיפול רפואי).',
+      'היכרות רגועה של 60 דקות בקצב שלכם: הסבר ברור על צלילי המטוס, כיסי אוויר ומערכות הגיבוי לצד טייס בעל רישיון (ליווי אישי, אינו טיפול רפואי).',
     worldBasic: 'טיסה ממוקדת של המראה, הקפה ונחיתה בשדה תעופה בינלאומי אחד, כמו נתב״ג (LLBG).',
     observersTitle: 'אורחים בתא הטייס:',
     observersDesc: (maxGuests) =>
       maxGuests <= 1
         ? 'אורח אחד יכול להצטרף במושב המשקיף בתא הטייס ללא עלות נוספת. ניתן לצלם תמונות ווידאו בחופשיות.'
         : `עד ${maxGuests} אורחים יכולים להצטרף במושבי המשקיפים בתא הטייס ללא עלות נוספת. ניתן לצלם תמונות ווידאו בחופשיות.`,
-    guidanceTitle: 'קברניט חברת תעופה:',
-    guidanceDesc: 'תדריך אישי לפני הטיסה והדרכה 1-על-1 בתא הטייס לצד טייס חברת תעופה פעיל.',
+    guidanceTitle: 'טייס בעל רישיון:',
+    guidanceDesc: 'תדריך אישי לפני הטיסה והדרכה 1-על-1 בתא הטייס לצד טייס בעל רישיון.',
     highlightsTitle: 'עיקרי החבילה',
     closeBtn: 'סגירה',
     closeDialogLabel: 'סגירת פירוט החבילה',
@@ -121,15 +121,15 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'Ручное пилотирование без директоров (Raw Data, FD OFF), глубокие виражи с креном 45°, отказ двигателя на V1 (V1 Cut), заход по ILS на одном двигателе и работа по QRH.',
     worldFearOfFlying:
-      'Размеренное 60-минутное занятие при аэрофобии в вашем ритме (15 мин беседы и 45 мин постепенной экспозиции в кабине): разбор звуков самолёта, турбулентности и систем резервирования с действующим командиром (не медицинская услуга; по выбору — со специалистом по КПТ).',
+      'Размеренное 60-минутное занятие при аэрофобии в вашем ритме (15 мин беседы и 45 мин постепенной экспозиции в кабине): разбор звуков самолёта, турбулентности и систем резервирования с лицензированным пилотом-инструктором (не медицинская услуга; по выбору — со специалистом по КПТ).',
     worldBasic: 'Взлёт, полёт по кругу и посадка в одном международном аэропорту — например, Бен-Гурион (LLBG).',
     observersTitle: 'Гости в кабине:',
     observersDesc: (maxGuests) =>
       maxGuests <= 1
         ? 'В кабину можно пригласить 1 гостя на кресло наблюдателя без доплаты. Личная фото- и видеосъёмка разрешены.'
         : `В кабину можно пригласить до ${maxGuests} гостей на кресла наблюдателей без доплаты. Личная фото- и видеосъёмка разрешены.`,
-    guidanceTitle: 'Действующий командир:',
-    guidanceDesc: 'Предполётный брифинг и индивидуальное наставничество в кабине с действующим командиром авиалайнера.',
+    guidanceTitle: 'Лицензированный пилот-инструктор:',
+    guidanceDesc: 'Предполётный брифинг и индивидуальное наставничество в кабине с лицензированным пилотом-инструктором авиалайнера.',
     highlightsTitle: 'Что включено в программу',
     closeBtn: 'Закрыть',
     closeDialogLabel: 'Закрыть состав программы',
@@ -157,15 +157,15 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'Vol manuel Raw Data (FD OFF), virages à 45°, panne moteur V1 Cut, ILS monomoteur et procédures checklist QRH.',
     worldFearOfFlying:
-      'Découverte calme de 60 minutes à votre rythme : comprendre les bruits de l’avion, les turbulences et les systèmes redondants avec un commandant instructeur (hors cadre médical).',
+      'Découverte calme de 60 minutes à votre rythme : comprendre les bruits de l’avion, les turbulences et les systèmes redondants avec un pilote instructeur (hors cadre médical).',
     worldBasic: 'Séance dédiée au décollage, tour de piste et atterrissage sur un aéroport international comme Ben Gourion (LLBG).',
     observersTitle: 'Invités dans le cockpit :',
     observersDesc: (maxGuests) =>
       maxGuests <= 1
         ? '1 invité peut prendre place sur le siège observateur (jumpseat) sans supplément. Photos et vidéos personnelles bienvenues.'
         : `Jusqu’à ${maxGuests} invités peuvent prendre place sur les sièges observateurs (jumpseats) sans supplément. Photos et vidéos personnelles bienvenues.`,
-    guidanceTitle: 'Pilote de ligne en activité :',
-    guidanceDesc: 'Briefing pré-vol individuel et accompagnement 1-à-1 aux côtés d’un commandant instructeur.',
+    guidanceTitle: 'Pilote instructeur breveté :',
+    guidanceDesc: 'Briefing pré-vol individuel et accompagnement 1-à-1 aux côtés d’un pilote instructeur.',
     highlightsTitle: 'Ce qui est inclus dans la formule',
     closeBtn: 'Fermer',
     closeDialogLabel: 'Fermer le détail de la formule',
@@ -193,15 +193,15 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'طيران يدوي Raw Data (FD OFF)، انعطافات 45°، عطل محرك V1 Cut، اقتراب ILS بمحرك واحد، وتدريبات قائمة QRH.',
     worldFearOfFlying:
-      'تعرف هادئ لمدة 60 دقيقة بالوتيرة التي تناسبكم: شرح واضح لأصوات الطائرة والمطبات الهوائية وأنظمة الأمان الاحتياطية مع قبطان طيران تجاري (إرشاد غير طبي).',
+      'تعرف هادئ لمدة 60 دقيقة بالوتيرة التي تناسبكم: شرح واضح لأصوات الطائرة والمطبات الهوائية وأنظمة الأمان الاحتياطية مع طيار مرخص (إرشاد غير طبي).',
     worldBasic: 'جلسة مركزة للإقلاع والدورة والهبوط في مطار دولي واحد مثل بن غوريون (LLBG).',
     observersTitle: 'الضيوف في قمرة القيادة:',
     observersDesc: (maxGuests) =>
       maxGuests <= 1
         ? 'يمكن لمرافق واحد الانضمام في مقعد المراقب في القمرة (Jumpseat) مجاناً. يمكنكم التقاط الصور ومقاطع الفيديو بحرية.'
         : `يمكن لما يصل إلى ${maxGuests} مرافقين الانضمام في مقاعد المراقب في القمرة (Jumpseats) مجاناً. يمكنكم التقاط الصور ومقاطع الفيديو بحرية.`,
-    guidanceTitle: 'قبطان طيران تجاري:',
-    guidanceDesc: 'توجيه فردي قبل الرحلة ومرافقة شخصية 1-على-1 في قمرة القيادة مع قبطان طيران تجاري مدرب.',
+    guidanceTitle: 'طيار مرخص:',
+    guidanceDesc: 'توجيه فردي قبل الرحلة ومرافقة شخصية 1-على-1 في قمرة القيادة مع طيار مدرب مرخص.',
     highlightsTitle: 'أبرز ما تشمله الباقة',
     closeBtn: 'إغلاق',
     closeDialogLabel: 'إغلاق تفاصيل الباقة',
@@ -229,15 +229,15 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'Manueller Flug nach Raw Data (FD OFF), 45°-Steilkurven, V1-Cut-Triebwerksausfall, Einmotoren-ILS und QRH-Checklistenarbeit.',
     worldFearOfFlying:
-      'Ruhige 60-minütige Cockpit-Einführung in Ihrem Tempo: Fluggeräusche, Turbulenzen und Sicherheitssysteme sachlich erklärt von einem aktiven Verkehrspiloten (keine medizinische Behandlung).',
+      'Ruhige 60-minütige Cockpit-Einführung in Ihrem Tempo: Fluggeräusche, Turbulenzen und Sicherheitssysteme sachlich erklärt von einem lizenzierten Piloten (keine medizinische Behandlung).',
     worldBasic: 'Fokussiertes Start-, Platzrunden- und Landetraining an einem internationalen Flughafen wie Ben Gurion (LLBG).',
     observersTitle: 'Gäste im Cockpit:',
     observersDesc: (maxGuests) =>
       maxGuests <= 1
         ? '1 Gast kann kostenlos auf dem Cockpit-Jumpseat mitfliegen. Eigene Fotos und Videos sind willkommen.'
         : `Bis zu ${maxGuests} Gäste können kostenlos auf den Cockpit-Jumpseats mitfliegen. Eigene Fotos und Videos sind willkommen.`,
-    guidanceTitle: 'Aktiver Verkehrspilot:',
-    guidanceDesc: 'Persönliches Briefing vor dem Flug und 1-zu-1-Begleitung im Cockpit durch einen aktiven Verkehrspiloten.',
+    guidanceTitle: 'Lizenzierter Pilot:',
+    guidanceDesc: 'Persönliches Briefing vor dem Flug und 1-zu-1-Begleitung im Cockpit durch einen lizenzierten Piloten.',
     highlightsTitle: 'Das ist im Paket enthalten',
     closeBtn: 'Schließen',
     closeDialogLabel: 'Paketdetails schließen',
@@ -265,15 +265,15 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'Vuelo manual Raw Data (FD OFF), virajes de 45°, fallo de motor V1 Cut, ILS monomotor y listas de comprobación QRH.',
     worldFearOfFlying:
-      'Sesión tranquila de 60 minutos a tu ritmo: explicación clara de los sonidos del avión, la turbulencia y los sistemas redundantes junto a un comandante de aerolínea (sin carácter médico).',
+      'Sesión tranquila de 60 minutos a tu ritmo: explicación clara de los sonidos del avión, la turbulencia y los sistemas redundantes junto a un piloto instructor con licencia (sin carácter médico).',
     worldBasic: 'Sesión enfocada en despegue, circuito y aterrizaje en un aeropuerto internacional como Ben Gurión (LLBG).',
     observersTitle: 'Acompañantes en cabina:',
     observersDesc: (maxGuests) =>
       maxGuests <= 1
         ? '1 acompañante puede sentarse en el asiento de observador (jumpseat) sin coste adicional. Puedes hacer fotos y vídeo.'
         : `Hasta ${maxGuests} acompañantes pueden sentarse en los asientos de observador (jumpseats) sin coste adicional. Puedes hacer fotos y vídeo.`,
-    guidanceTitle: 'Comandante de aerolínea:',
-    guidanceDesc: 'Briefing individual previo al vuelo y acompañamiento 1-a-1 en cabina junto a un comandante instructor en activo.',
+    guidanceTitle: 'Piloto instructor con licencia:',
+    guidanceDesc: 'Briefing individual previo al vuelo y acompañamiento 1-a-1 en cabina junto a un piloto instructor en activo.',
     highlightsTitle: 'Lo que incluye el paquete',
     closeBtn: 'Cerrar',
     closeDialogLabel: 'Cerrar detalles del paquete',

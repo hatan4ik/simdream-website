@@ -18,7 +18,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'בלי ניסיון קודם · {rating} ★ ב-Google',
       headline: 'מעולם לא נגעתם בהגה? {rating} ★ מ-{reviewCount} ביקורות מאומתות ב-Google',
       subline:
-        'קברניט פעיל יושב לצידכם מההמראה ועד הנגיעה — ב-SimDream תל אביב גם טייסים בפעם הראשונה נוחתים בביטחון מלא.',
+        'טייס בעל רישיון יושב לצידכם מההמראה ועד הנגיעה — ב-SimDream תל אביב גם טייסים בפעם הראשונה נוחתים בביטחון מלא.',
       cta: 'לקרוא מה כתבו ב-Google',
     },
     'world-trios': {
@@ -32,14 +32,14 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'מסע הדגל · 10 מקטעי Boeing 737 MAX 8',
       headline: 'מסביב לעולם ב-80 יום — צפון או דרום, מרוויחים יום בקו התאריך',
       subline:
-        'הקיפו את כדור הארץ ב-10 מקטעים אמיתיים (לונדון–טוקיו–ניו יורק או קייפטאון–טהיטי–ריו) עם קברניט פעיל — או באקספרס {grandMinutes} דק׳.',
+        'הקיפו את כדור הארץ ב-10 מקטעים אמיתיים (לונדון–טוקיו–ניו יורק או קייפטאון–טהיטי–ריו) עם טייס בעל רישיון — או באקספרס {grandMinutes} דק׳.',
       cta: 'לצאת למסביב לעולם',
     },
     'daytime-special-45': {
       tag: 'אפס שעמום · א׳–ג׳ ב-{daytimePrice}',
       headline: 'בלי הקדמות ארוכות — מצערת קדימה ב-737 MAX תוך דקות ({daytimeMinutes} דק׳)',
       subline:
-        'א׳–ג׳, 10:00–18:00 · שתי נחיתות אמיתיות, תנועת קוקפיט חיה, קברניט פעיל ועד {guestSeats} חברים שצופים בחינם ממושבי המשקיפים.',
+        'א׳–ג׳, 10:00–18:00 · שתי נחיתות אמיתיות, תנועת קוקפיט חיה, טייס בעל רישיון ועד {guestSeats} חברים שצופים בחינם ממושבי המשקיפים.',
       cta: 'לתפוס שעת צהריים',
     },
     'crew-club-loyalty': {
@@ -53,7 +53,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'PRO · לא משאירים מקום לטעויות',
       headline: 'אל תשאירו את מבחן הסימולטור למזל — תרגלו לפני הבוחן',
       subline:
-        'חדדו בדיוק את התמרונים שבהם נבחנים נופלים: Raw Data, תקלת מנוע ב-V1 ו-ILS 1-על-1 עם קברניטים פעילים · EL AL · Arkia · Ryanair.',
+        'חדדו בדיוק את התמרונים שבהם נבחנים נופלים: Raw Data, תקלת מנוע ב-V1 ו-ILS 1-על-1 עם טייסים בעלי רישיון · EL AL · Arkia · Ryanair.',
       cta: 'להתכונן למיוני PRO',
     },
     'cockpit-blog-story': {
@@ -83,7 +83,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'Zero Experience Needed · {rating} ★ on Google',
       headline: 'Never touched a yoke? {rating} ★ from {reviewCount} Google reviews',
       subline:
-        'An active airline captain sits beside you from takeoff to touchdown — first-time flyers land with confidence at SimDream.',
+        'A licensed pilot instructor sits beside you from takeoff to touchdown — first-time flyers land with confidence at SimDream.',
       cta: 'Read Google Reviews',
     },
     'world-trios': {
@@ -148,7 +148,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'Опыт не нужен · {rating} ★ в Google',
       headline: 'Ни разу не держали штурвал? {rating} ★ по {reviewCount} отзывам в Google',
       subline:
-        'От взлёта до касания полосы рядом сидит действующий командир авиалайнера — в SimDream уверенно сажают самолёт даже с первого раза.',
+        'От взлёта до касания полосы рядом сидит лицензированный пилот-инструктор авиалайнера — в SimDream уверенно сажают самолёт даже с первого раза.',
       cta: 'Читать отзывы в Google',
     },
     'world-trios': {
@@ -162,14 +162,14 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       tag: 'Флагманский тур · 10 этапов Boeing 737 MAX 8',
       headline: 'Вокруг света за 80 дней — Север или Юг, выигрываем сутки на линии дат',
       subline:
-        'Облетите земной шар на восток за 10 реальных по дальности этапов (Лондон–Токио–Нью-Йорк или Кейптаун–Таити–Рио) с командиром — или в Экспрессе {grandMinutes} мин.',
+        'Облетите земной шар на восток за 10 реальных по дальности этапов (Лондон–Токио–Нью-Йорк или Кейптаун–Таити–Рио) с пилотом-инструктором — или в Экспрессе {grandMinutes} мин.',
       cta: 'Открыть кругосветку',
     },
     'daytime-special-45': {
       tag: 'Дневной вылет · Вс–Вт за {daytimePrice}',
       headline: 'Вылет в будни днём — {daytimeMinutes} минут в кабине Boeing 737 MAX',
       subline:
-        'Вс–Вт, 10:00–18:00 · Две посадки, подвижная кабина, командир рядом и до {guestSeats} гостей в кабине бесплатно.',
+        'Вс–Вт, 10:00–18:00 · Две посадки, подвижная кабина, пилот-инструктор рядом и до {guestSeats} гостей в кабине бесплатно.',
       cta: 'Выбрать время днём',
     },
     'crew-club-loyalty': {

@@ -23,13 +23,13 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     pro: {
       badge: 'הכשרת טייסים מקצועית',
       title: 'מתכוננים לראיון בחברת תעופה? התאמנו ב-Boeing 737 אמיתי',
-      description: 'הדרכה 1 על 1 עם קברניטי חברות תעופה פעילים, תרגול תקלות מנוע V1, גישות מורכבות ו-Raw Data Flying בסימולטור מסחרי מדויק.',
+      description: 'הדרכה 1 על 1 עם טייסים ומדריכי טיסה בעלי רישיון, תרגול תקלות מנוע V1, גישות מורכבות ו-Raw Data Flying בסימולטור מסחרי מדויק.',
       buttonLabel: 'צפו במסלולי ההכנה PRO',
     },
     experiences: {
       badge: 'אתגרי טיסה בינלאומיים',
       title: 'רוצים לחוות נחיתה בקאי טאק, אינסברוק או פארו?',
-      description: 'קחו פיקוד על 70 טון של מטוסי בואינג 737 בלמעלה מ-24,000 שדות תעופה בעולם עם מזג אוויר חי או קיצוני, בליווי קברניט אישי.',
+      description: 'קחו פיקוד על 70 טון של מטוסי בואינג 737 בלמעלה מ-24,000 שדות תעופה בעולם עם מזג אוויר חי או קיצוני, בליווי טייס בעל רישיון אישי.',
       buttonLabel: 'גלו את נתיבי העולם',
     },
     vouchers: {
@@ -41,7 +41,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     fear_of_flying: {
       badge: 'התמודדות עם חרדת טיסה',
       title: 'רוצים לעלות לטיסה הבאה שלכם ברוגע וביטחון מלא?',
-      description: 'קורס ייחודי 1-על-1 בתא הטייס יחד עם קברניט מנוסה: הבנת כל רעש, תנודה ומערכת בטיחות במטוס עד לפירוק החשש.',
+      description: 'קורס ייחודי 1-על-1 בתא הטייס יחד עם טייס מדריך מנוסה: הבנת כל רעש, תנודה ומערכת בטיחות במטוס עד לפירוק החשש.',
       buttonLabel: 'למידע על סדנת פחד טיסה',
     },
     ground_school: {
@@ -59,7 +59,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     general_booking: {
       badge: 'חוויית פיקוד מלאה',
       title: 'הגשימו חלום: הטיסו בואינג 737 אמיתי בלב תל אביב',
-      description: 'חוויית טיסה סוחפת ומלאה של 60 דקות עם קברניט צמוד. אפס ניסיון קודם נדרש – רק תשוקה להמריא.',
+      description: 'חוויית טיסה סוחפת ומלאה של 60 דקות עם טייס מדריך צמוד. אפס ניסיון קודם נדרש – רק תשוקה להמריא.',
       buttonLabel: 'הזמנת טיסה ביומן',
     },
   },
@@ -67,7 +67,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     pro: {
       badge: 'Commercial Pilot Assessment',
       title: 'Preparing for an airline assessment? Train in a 1:1 Boeing 737 MAX simulator',
-      description: '1-on-1 coaching with active airline captains: V1 engine failures, raw-data hand flying, and single-engine ILS approaches.',
+      description: '1-on-1 coaching with licensed pilot instructors: V1 engine failures, raw-data hand flying, and single-engine ILS approaches.',
       buttonLabel: 'Explore PRO training',
     },
     experiences: {
@@ -85,7 +85,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     fear_of_flying: {
       badge: 'Fear of Flying Coaching',
       title: 'Want to board your next flight calm and confident?',
-      description: 'Calm 1-on-1 cockpit coaching and graduated exposure with an active airline captain: understand every sound, motion, and safety system at your own pace, with optional Licensed CBT Therapist co-lead.',
+      description: 'Calm 1-on-1 cockpit coaching and graduated exposure with a licensed pilot instructor: understand every sound, motion, and safety system at your own pace, with optional Licensed CBT Therapist co-lead.',
       buttonLabel: 'Learn about the program',
     },
     ground_school: {
@@ -97,13 +97,13 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     workshops: {
       badge: 'Corporate Aviation CRM',
       title: 'Looking for executive team training inside a Boeing 737 MAX cockpit?',
-      description: 'Crew Resource Management (CRM) workshops led by active airline captains in Tel Aviv: decision-making under pressure and clear crew communication.',
+      description: 'Crew Resource Management (CRM) workshops led by licensed pilot instructors in Tel Aviv: decision-making under pressure and clear crew communication.',
       buttonLabel: 'Explore CRM Workshops',
     },
     general_booking: {
       badge: 'Captain’s Seat',
       title: 'Fly a full-scale Boeing 737 MAX simulator in Tel Aviv',
-      description: 'A 60-minute hands-on session with an active airline captain beside you. Zero prior flight experience required.',
+      description: 'A 60-minute hands-on session with a licensed pilot instructor beside you. Zero prior flight experience required.',
       buttonLabel: 'Book your flight',
     },
   },
@@ -111,13 +111,13 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     pro: {
       badge: 'Подготовка пилотов PRO',
       title: 'Готовитесь к отбору в авиакомпанию? Отработайте профиль на Boeing 737 MAX',
-      description: 'Индивидуальные тренировки с действующими командирами: отказ двигателя на V1, ручное пилотирование без командных стрелок (Raw Data) и заход ILS на одном двигателе.',
+      description: 'Индивидуальные тренировки с лицензированными пилотами-инструкторами: отказ двигателя на V1, ручное пилотирование без командных стрелок (Raw Data) и заход ILS на одном двигателе.',
       buttonLabel: 'Программы PRO',
     },
     experiences: {
       badge: 'Знаменитые аэропорты мира',
       title: 'Хотите посадить Boeing 737 в Кай-Таке, Инсбруке или Паро?',
-      description: 'Возьмите на себя 70-тонный лайнер в любом из 24 000+ аэропортов мира — при реальной погоде или в шторм, плечом к плечу с действующим командиром.',
+      description: 'Возьмите на себя 70-тонный лайнер в любом из 24 000+ аэропортов мира — при реальной погоде или в шторм, плечом к плечу с лицензированным пилотом-инструктором.',
       buttonLabel: 'Выбрать маршрут',
     },
     vouchers: {
@@ -129,7 +129,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     fear_of_flying: {
       badge: 'Преодоление аэрофобии',
       title: 'Хотите подниматься на борт спокойнее и увереннее?',
-      description: 'Спокойная встреча один на один в кабине с действующим командиром: вы разберёте каждый звук самолёта, природу турбулентности и запас прочности систем — в своём темпе, с возможностью пригласить лицензированного специалиста по когнитивно-поведенческой терапии (КПТ).',
+      description: 'Спокойная встреча один на один в кабине с лицензированным пилотом-инструктором: вы разберёте каждый звук самолёта, природу турбулентности и запас прочности систем — в своём темпе, с возможностью пригласить лицензированного специалиста по когнитивно-поведенческой терапии (КПТ).',
       buttonLabel: 'Узнать о программе',
     },
     ground_school: {
@@ -141,13 +141,13 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     workshops: {
       badge: 'Корпоративные тренинги CRM',
       title: 'Управленческий тренинг в настоящей кабине Boeing 737 MAX',
-      description: 'Практические программы Crew Resource Management (CRM) в Тель-Авиве под руководством действующих командиров: решения в условиях стресса, ясная коммуникация и слаженность экипажа.',
+      description: 'Практические программы Crew Resource Management (CRM) в Тель-Авиве под руководством лицензированных пилотов-инструкторов: решения в условиях стресса, ясная коммуникация и слаженность экипажа.',
       buttonLabel: 'О тренингах CRM',
     },
     general_booking: {
       badge: 'В кресле командира',
       title: 'Сядьте за штурвал Boeing 737 MAX в центре Тель-Авива',
-      description: '60 минут настоящего полёта рядом с действующим командиром авиакомпании. Никакого опыта не нужно.',
+      description: '60 минут настоящего полёта рядом с лицензированным пилотом-инструктором. Никакого опыта не нужно.',
       buttonLabel: 'Забронировать полёт',
     },
   },
@@ -173,7 +173,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     fear_of_flying: {
       badge: 'Peur de l’avion',
       title: 'Envie d’embarquer sereinement lors de votre prochain vol ?',
-      description: 'Accompagnement individuel en cockpit avec un commandant : comprenez chaque bruit, mouvement et système de sécurité.',
+      description: 'Accompagnement individuel en cockpit avec un pilote instructeur breveté : comprenez chaque bruit, mouvement et système de sécurité.',
       buttonLabel: 'Découvrir le programme',
     },
     ground_school: {
@@ -185,13 +185,13 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     workshops: {
       badge: 'Ateliers CRM Entreprises',
       title: 'Formez vos équipes dirigeantes dans un cockpit Boeing 737 MAX',
-      description: 'Ateliers Crew Resource Management (CRM) animés par des commandants de ligne à Tel-Aviv : prise de décision sous pression et communication d’équipage.',
+      description: 'Ateliers Crew Resource Management (CRM) animés par des pilotes instructeurs brevetés à Tel-Aviv : prise de décision sous pression et communication d’équipage.',
       buttonLabel: 'Découvrir les ateliers CRM',
     },
     general_booking: {
       badge: 'Aux commandes',
       title: 'Pilotez un véritable cockpit de Boeing 737 à Tel-Aviv',
-      description: 'Une session immersive de 60 minutes avec un commandant de ligne à vos côtés. Aucune expérience préalable requise.',
+      description: 'Une session immersive de 60 minutes avec un pilote breveté à vos côtés. Aucune expérience préalable requise.',
       buttonLabel: 'Réserver votre vol',
     },
   },
@@ -199,13 +199,13 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     pro: {
       badge: 'Entrenamiento Profesional PRO',
       title: '¿Preparas una selección de aerolínea? Entrena en Boeing 737',
-      description: 'Sesiones 1 a 1 con comandantes en activo: fallos de motor en V1, vuelo raw data y aproximaciones ILS con un motor.',
+      description: 'Sesiones 1 a 1 con pilotos instructores con licencia: fallos de motor en V1, vuelo raw data y aproximaciones ILS con un motor.',
       buttonLabel: 'Ver entrenamiento PRO',
     },
     experiences: {
       badge: 'Desafíos en Aeropuertos del Mundo',
       title: '¿Quieres aterrizar en Kai Tak, Innsbruck o Paro?',
-      description: 'Toma el mando de un Boeing 737 en más de 24.000 aeropuertos reales con meteorología en vivo o extrema junto a un comandante.',
+      description: 'Toma el mando de un Boeing 737 en más de 24.000 aeropuertos reales con meteorología en vivo o extrema junto a un piloto con licencia.',
       buttonLabel: 'Explorar rutas del mundo',
     },
     vouchers: {
@@ -217,7 +217,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     fear_of_flying: {
       badge: 'Miedo a Volar',
       title: '¿Quieres subir a tu próximo vuelo con calma y confianza?',
-      description: 'Sesión individual en cabina con un comandante experimentado: comprende cada sonido, vibración y sistema de seguridad.',
+      description: 'Sesión individual en cabina con un piloto instructor experimentado: comprende cada sonido, vibración y sistema de seguridad.',
       buttonLabel: 'Ver el programa',
     },
     ground_school: {
@@ -229,13 +229,13 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     workshops: {
       badge: 'Talleres CRM Corporativos',
       title: '¿Buscas formación directiva dentro de una cabina Boeing 737 MAX?',
-      description: 'Talleres de Crew Resource Management (CRM) dirigidos por comandantes en activo en Tel Aviv: toma de decisiones bajo presión y comunicación clara.',
+      description: 'Talleres de Crew Resource Management (CRM) dirigidos por pilotos instructores con licencia en Tel Aviv: toma de decisiones bajo presión y comunicación clara.',
       buttonLabel: 'Explorar talleres CRM',
     },
     general_booking: {
       badge: 'Mando Completo',
       title: 'Pilota una cabina real de Boeing 737 en Tel Aviv',
-      description: '60 minutos de vuelo práctico acompañado por un comandante de aerolínea. No se requiere experiencia previa.',
+      description: '60 minutos de vuelo práctico acompañado por un piloto instructor con licencia. No se requiere experiencia previa.',
       buttonLabel: 'Reservar tu vuelo',
     },
   },
@@ -261,7 +261,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     fear_of_flying: {
       badge: 'التغلب على رهبة الطيران',
       title: 'هل تريد الصعود إلى رحلتك القادمة بهدوء وثقة؟',
-      description: 'جلسة فردية في قمرة القيادة مع قبطان خبير لفهم كل صوت وحركة ونظام أمان في الطائرة حتى يزول القلق.',
+      description: 'جلسة فردية في قمرة القيادة مع طيار مرخص خبير لفهم كل صوت وحركة ونظام أمان في الطائرة حتى يزول القلق.',
       buttonLabel: 'تعرّف على البرنامج',
     },
     ground_school: {
@@ -279,7 +279,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     general_booking: {
       badge: 'قيادة كاملة',
       title: 'حقّق الحلم: قُد قمرة بوينغ 737 حقيقية في تل أبيب',
-      description: 'تجربة طيران غامرة لمدة 60 دقيقة بجانب قبطان طيران محترف. لا حاجة لأي خبرة سابقة.',
+      description: 'تجربة طيران غامرة لمدة 60 دقيقة بجانب طيار مرخص محترف. لا حاجة لأي خبرة سابقة.',
       buttonLabel: 'احجز رحلتك الآن',
     },
   },
@@ -287,7 +287,7 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     pro: {
       badge: 'PRO-Pilotentraining',
       title: 'Vorbereitung auf ein Airline-Assessment? Trainieren Sie in der Boeing 737',
-      description: '1-zu-1-Coaching mit aktiven Linienkapitänen: V1-Triebwerksausfälle, Raw-Data-Fliegen und Einmotoren-ILS-Anflüge.',
+      description: '1-zu-1-Coaching mit lizenzierten Piloten-Instruktoren: V1-Triebwerksausfälle, Raw-Data-Fliegen und Einmotoren-ILS-Anflüge.',
       buttonLabel: 'PRO-Training entdecken',
     },
     experiences: {
@@ -317,13 +317,13 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
     workshops: {
       badge: 'CRM-Workshops für Unternehmen',
       title: 'Suchen Sie Führungskräftetraining im Boeing-737-MAX-Cockpit?',
-      description: 'Crew-Resource-Management-Workshops (CRM) mit aktiven Linienkapitänen in Tel Aviv für klare Kommunikation und Entscheidungen unter Druck.',
+      description: 'Crew-Resource-Management-Workshops (CRM) mit lizenzierten Piloten-Instruktoren in Tel Aviv für klare Kommunikation und Entscheidungen unter Druck.',
       buttonLabel: 'CRM-Workshops entdecken',
     },
     general_booking: {
       badge: 'Volles Kommando',
       title: 'Steuern Sie ein echtes Boeing-737-Cockpit in Tel Aviv',
-      description: '60 Minuten selbst am Steuerhorn an der Seite eines aktiven Linienkapitäns. Keine Vorkenntnisse erforderlich.',
+      description: '60 Minuten selbst am Steuerhorn an der Seite eines lizenzierten Piloten-Instruktors. Keine Vorkenntnisse erforderlich.',
       buttonLabel: 'Flug jetzt buchen',
     },
   },

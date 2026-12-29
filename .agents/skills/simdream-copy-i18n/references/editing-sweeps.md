@@ -10,7 +10,7 @@ Run these **7 focused passes** before committing any new headline, hero block, p
 - Confirm every `{placeholder}` variable is intact across all 7 locales.
 
 ## Pass 2 — Clarity & Structural Pass (Beat AI Cadence)
-- Replace vague praise ("an extraordinary experience") with concrete 737 MAX reality ("70 tons on final into Kai Tak, active airline captain in the right seat").
+- Replace vague praise ("an extraordinary experience") with concrete 737 MAX reality ("70 tons on final into Kai Tak, licensed pilot instructor in the right seat").
 - Break repetitive AI cadence: avoid three-beat symmetry on every card, avoid consecutive identical sentence starters, and avoid breathless one-line dramatic closers.
 - Cut throat-clearing intros ("In today's fast-paced world…", "Whether you're a beginner or…"). Start with what the visitor actually gets or does.
 
@@ -42,7 +42,7 @@ Audit every edited section side-by-side across all 7 locales (`he`, `en`, `ru`, 
 - **SEO `<title>` & `<meta description>` Script Purity:** keep English `<title>` and `<meta description>` tags 100% pure English with zero mixed-script Hebrew parentheticals (e.g. no `(סימולטור טיסה)` or `(תקנון)`).
 
 ## Pass 7 — Anti-Bargain-Bin Prestige Check
-SimDream is a full-scale Boeing 737 MAX flight deck beside an active airline captain — never cheapen the experience with discount-warehouse or awkward calque phrasing:
+SimDream is a full-scale Boeing 737 MAX flight deck beside a licensed pilot instructor — never cheapen the experience with discount-warehouse or awkward calque phrasing:
 - Never write **"Discounted Promotion"** — use **"Daytime Special"** (and natural high-trust equivalents per locale).
 - Never use bureaucratic **"tariff"** in consumer copy — use "price", "rate", or "package".
 - Never use translation calques like **"Named flight vouchers"** — use SimDream's canonical gift taxonomy across all 7 locales: Hub **Gifts & Gift Cards** (`/gifts`), CTA **Gift a Flight**, Product 1 **Flight Gift Certificate**, Product 2 **Digital Gift Card**, and Checkout **Gift Code or Promo Code** (keeping Crew Club loyalty vouchers and `/rules` legal definitions distinct).

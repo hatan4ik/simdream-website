@@ -46,7 +46,7 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
   subscriptions: {
     title: 'Parcours Boeing 737 MAX (5 et 10 séances) | SimDream',
     description:
-      'Progressez sur 5 ou 10 séances avec un commandant actif à Tel-Aviv. Paiement unique, réservation libre et 20–30 % d’économie vs vols à l’unité.',
+      'Progressez sur 5 ou 10 séances avec un pilote instructeur breveté à Tel-Aviv. Paiement unique, réservation libre et 20–30 % d’économie vs vols à l’unité.',
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'abonnement simulateur de vol Tel-Aviv',

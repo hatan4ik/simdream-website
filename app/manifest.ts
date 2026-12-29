@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'SimDream — Boeing 737 Flight Simulator, Tel Aviv',
     short_name: 'SimDream',
     description:
-      'Book a Boeing 737 MAX full flight simulator session with an airline captain in Tel Aviv: discovery flights, airline interview prep and fear-of-flying courses.',
+      'Book a Boeing 737 MAX full flight simulator session with a licensed pilot instructor in Tel Aviv: discovery flights, airline interview prep and fear-of-flying courses.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

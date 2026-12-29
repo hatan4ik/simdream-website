@@ -95,7 +95,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       },
       {
         title: 'Fear of Flying Coaching & Graduated Exposure',
-        desc: 'Understand turbulence, aircraft sounds, and redundant safety systems in a calm, consent-led session with an active airline captain — with optional Licensed CBT Therapist co-lead.',
+        desc: 'Understand turbulence, aircraft sounds, and redundant safety systems in a calm, consent-led session with a licensed pilot instructor — with optional Licensed CBT Therapist co-lead.',
       },
       {
         title: 'Executive Leadership & Corporate CRM Teams',
@@ -144,7 +144,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       {
         step: '01',
         title: 'תדריך קברניט אישי (Pre-Flight Briefing)',
-        desc: 'מתיישבים במושב הקברניט (מושב שמאל) לצד קברניט חברת תעופה פעיל. בוחרים יחד את שדות התעופה בעולם, תנאי מזג האוויר ופרופיל המשימה המותאם אישית.',
+        desc: 'מתיישבים במושב הקברניט (מושב שמאל) לצד טייס בעל רישיון. בוחרים יחד את שדות התעופה בעולם, תנאי מזג האוויר ופרופיל המשימה המותאם אישית.',
         badge: 'מותאם אישית 1-על-1',
       },
       {
@@ -211,7 +211,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     heroBadge: 'О SIMDREAM · КАБИНА BOEING 737 MAX 1:1 В ТЕЛЬ-АВИВЕ',
     heroTitle: 'За штурвалом Boeing 737 MAX в самом центре Тель-Авива',
     heroSubtitle:
-      'В центре Тель-Авива, на ул. Гершона Шаца, 36, SimDream открывает дверь в полноразмерную кабину Boeing 737 MAX (1:1). Сюда приходят новички и семьи, увлечённые авиацией и управленческие команды — и каждый полёт проходит плечом к плечу с действующим командиром воздушного судна.',
+      'В центре Тель-Авива, на ул. Гершона Шаца, 36, SimDream открывает дверь в полноразмерную кабину Boeing 737 MAX (1:1). Сюда приходят новички и семьи, увлечённые авиацией и управленческие команды — и каждый полёт проходит плечом к плечу с лицензированным пилотом-инструктором воздушного судна.',
     ratingLabel: 'Полёт в полноразмерной кабине Boeing 737 MAX (1:1)',
     minAgePillar: 'От 10 лет · опыт полётов не нужен',
     locationPillar: 'ул. Гершона Шаца, 36, Тель-Авив · 4 мин от станции трамвая «Йегудит»',
@@ -222,8 +222,8 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     missionSteps: [
       {
         step: '01',
-        title: 'Брифинг в кабине с командиром',
-        desc: 'Вы занимаете левое кресло — место командира. Рядом действующий пилот-инструктор: вместе вы намечаете маршрут, выбираете аэропорты, время суток, погоду и характер полёта.',
+        title: 'Брифинг в кабине с пилотом-инструктором',
+        desc: 'Вы занимаете левое кресло — место командира. Рядом лицензированный пилот-инструктор: вместе вы намечаете маршрут, выбираете аэропорты, время суток, погоду и характер полёта.',
         badge: 'Один на один с пилотом',
       },
       {
@@ -257,8 +257,8 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
         desc: 'Отработка стандартных процедур экипажа (SOP), приборных заходов ILS и RNAV, посадок при сильном боковом ветре и подготовка к тренажёрным отборам авиакомпаний.',
       },
       {
-        title: 'Преодоление аэрофобии с командиром',
-        desc: 'Спокойная, бережная встреча в кабине с действующим командиром, без спешки и давления: вы разберёте природу турбулентности, каждый звук самолёта и многократное резервирование систем безопасности. По желанию к занятию присоединяется лицензированный специалист по когнитивно-поведенческой терапии (КПТ).',
+        title: 'Преодоление аэрофобии с пилотом-инструктором',
+        desc: 'Спокойная, бережная встреча в кабине с лицензированным пилотом-инструктором, без спешки и давления: вы разберёте природу турбулентности, каждый звук самолёта и многократное резервирование систем безопасности. По желанию к занятию присоединяется лицензированный специалист по когнитивно-поведенческой терапии (КПТ).',
       },
       {
         title: 'Руководители и управленческие команды (CRM)',
@@ -297,11 +297,11 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     stepsBadge: 'DÉROULEMENT DU VOL',
     stepsTitle: 'Du briefing initial jusqu’au poser des roues',
     stepsSubtitle:
-      'Chaque session en simulateur est une mission sur mesure où vous pilotez le Boeing 737 MAX depuis le siège gauche du commandant de bord.',
+      'Chaque session en simulateur est une mission sur mesure où vous pilotez le Boeing 737 MAX depuis le siège gauche du pilote breveté.',
     missionSteps: [
       {
         step: '01',
-        title: 'Briefing Commandant de bord (Pré-vol)',
+        title: 'Briefing Pilote instructeur breveté (Pré-vol)',
         desc: 'Prenez place dans le siège de gauche aux côtés de votre instructeur. Ensemble, choisissez vos aéroports, la météo et le profil de vol adapté.',
         badge: 'Accompagnement 1-sur-1',
       },
@@ -536,7 +536,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     heroBadge: 'ÜBER SIMDREAM ISRAEL • 1:1-FLUGSIMULATOR-ZENTRUM TEL AVIV',
     heroTitle: 'Am Steuer einer 1:1 Boeing 737 MAX im Herzen von Tel Aviv',
     heroSubtitle:
-      'Gegründet im Zentrum von Tel Aviv (Gershon Shatz 36), öffnet SimDream Israel die Cockpittür seines 1:1-Flugsimulators des weltweit bekanntesten Verkehrsflugzeugs – der Boeing 737 MAX – für Erstflieger, Familien, Luftfahrtfans und Führungsteams unter persönlicher 1-zu-1-Begleitung durch Verkehrspiloten.',
+      'Gegründet im Zentrum von Tel Aviv (Gershon Shatz 36), öffnet SimDream Israel die Cockpittür seines 1:1-Flugsimulators des weltweit bekanntesten Verkehrsflugzeugs – der Boeing 737 MAX – für Erstflieger, Familien, Luftfahrtfans und Führungsteams unter persönlicher 1-zu-1-Begleitung durch lizenzierten Piloten.',
     ratingLabel: '1:1-Flugsimulator-Session in der Boeing 737 MAX',
     minAgePillar: 'Mindestalter: 10+ (Keine Vorkenntnisse nötig)',
     locationPillar: 'Gershon Shatz 36, Tel Aviv (4 Min. von der Stadtbahn Yehudit)',
@@ -548,7 +548,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       {
         step: '01',
         title: 'Persönliches Kapitäns-Briefing (Pre-Flight)',
-        desc: 'Nehmen Sie auf dem linken Sitz (Kapitänsplatz) neben Ihrem persönlichen Verkehrspiloten Platz. Gemeinsam wählen Sie Start- und Zielflughafen, Tageszeit, Wetterbedingungen und Ihren individuellen Flugplan.',
+        desc: 'Nehmen Sie auf dem linken Sitz (Kapitänsplatz) neben Ihrem persönlichen lizenzierten Piloten Platz. Gemeinsam wählen Sie Start- und Zielflughafen, Tageszeit, Wetterbedingungen und Ihren individuellen Flugplan.',
         badge: '1-zu-1-Pilotenbegleitung',
       },
       {

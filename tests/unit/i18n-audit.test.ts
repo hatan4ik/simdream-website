@@ -369,6 +369,15 @@ const FORBIDDEN_AFFIRMATIVE_CLAIMS: readonly RegExp[] = [
   /\bofficial logbook stamp\b/i,
   /\bguaranteed (?:cure|airline job|pass)\b/i,
   /ריפוי מובטח/, /חותמת לוגבוק/, /רשיון טיס מובטח/,
+  // Legal accuracy guard: instructors hold valid PPL/CPL/ATPL licenses and are not necessarily active airline captains.
+  /\b(?:active (?:commercial )?)?airline captains?\b/i,
+  /קברניט(?:ים)?(?: חברת| חברות)? תעופה(?: פעיל(?:ים)?)?/,
+  /קברניט(?:ים)? פעיל(?:ים)?/,
+  /действующ\w+ командир\w*/i,
+  /commandant\w* de (?:ligne|bord) en activité/i,
+  /قبطان خطوط جوية(?: فعلي)?/,
+  /comandante(?:s)?(?: de aerolínea)? en activo/i,
+  /aktive[rn]? (?:Linien)?(?:Flug)?kapitän\w*|Linienflugkapitän|Linienkapitän/i,
 ];
 const findUnhyphenatedHebrewPrefixes = (text: string) => [...text.matchAll(UNHYPHENATED_HEBREW_PREFIX_RE)].map((m) => m[0].trim());
 

@@ -25,7 +25,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     websiteName: 'סימדרים',
     websiteAlternateNames: ['סימדרים ישראל', 'SimDream', 'SimDream Israel'],
     businessDescription:
-      `סימולטור טיסה בואינג 737 MAX בקנה מידה 1:1 בלב תל אביב (${streetHe}) בהדרכה אישית 1-על-1 עם קברניטי חברות תעופה פעילים. ` +
+      `סימולטור טיסה בואינג 737 MAX בקנה מידה 1:1 בלב תל אביב (${streetHe}) בהדרכה אישית 1-על-1 עם טייסים ומדריכי טיסה בעלי רישיון. ` +
       `מתאים מגיל ${minAge}+ ללא ניסיון קודם, למשפחות, מתנות, אימון חרדת טיסה והכנה למיוני טייסים, עם עד ${maxGuests} אורחים חינם בקוקפיט.`,
     consumerCatalogName: 'חבילות סימולטור טיסה בואינג 737 MAX',
     proCatalogName: 'הדרכה מקצועית לטייסים והכנה למיוני חברות תעופה (PRO)',
@@ -37,7 +37,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     websiteName: 'SimDream',
     websiteAlternateNames: ['SimDream Israel', 'SimDream Tel Aviv'],
     businessDescription:
-      `Experience flying a 1:1 scale Boeing 737 MAX cockpit in central Tel Aviv (${streetEn}) alongside active commercial airline pilot instructors. ` +
+      `Experience flying a 1:1 scale Boeing 737 MAX cockpit in central Tel Aviv (${streetEn}) alongside licensed pilot instructor instructors. ` +
       `Suitable for ages ${minAge}+, first-time flyers, families, aviation enthusiasts, gifts, and non-clinical fear-of-flying coaching, with up to ${maxGuests} free cockpit guests.`,
     consumerCatalogName: 'Boeing 737 MAX Flight Simulator Packages',
     proCatalogName: 'Airline Interview & Assessment Preparation (PRO)',
@@ -49,7 +49,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     websiteName: 'SimDream',
     websiteAlternateNames: ['SimDream Израиль', 'Сим Дрим'],
     businessDescription:
-      `Полноразмерный авиасимулятор Boeing 737 MAX 1:1 в центре Тель-Авива (ул. Гершона Шаца, 36) с действующими командирами авиалайнеров. ` +
+      `Полноразмерный авиасимулятор Boeing 737 MAX 1:1 в центре Тель-Авива (ул. Гершона Шаца, 36) с лицензированными пилотами-инструкторами авиалайнеров. ` +
       `Подходит от ${minAge} лет без опыта, для семей, подарков, преодоления аэрофобии и подготовки пилотов, до ${maxGuests} гостей в кабине бесплатно.`,
     consumerCatalogName: 'Программы полётов на симуляторе Boeing 737 MAX',
     proCatalogName: 'Профессиональная подготовка пилотов к отбору в авиакомпании (PRO)',
@@ -61,7 +61,7 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     websiteName: 'SimDream',
     websiteAlternateNames: ['SimDream Israël'],
     businessDescription:
-      `Simulateur de vol Boeing 737 MAX à l’échelle 1:1 au cœur de Tel-Aviv (${streetEn}), encadré individuellement par un commandant de bord actif. ` +
+      `Simulateur de vol Boeing 737 MAX à l’échelle 1:1 au cœur de Tel-Aviv (${streetEn}), encadré individuellement par un pilote breveté actif. ` +
       `Dès ${minAge} ans sans expérience, pour familles, cadeaux, accompagnement peur de l’avion et sélection pilotes, jusqu’à ${maxGuests} invités gratuits.`,
     consumerCatalogName: 'Formules de vol simulateur Boeing 737 MAX',
     proCatalogName: 'Préparation aux sélections compagnies aériennes (PRO)',

@@ -7,7 +7,7 @@
 ## 1. The 5 Customer Value Pillars (`AGENTS.md §2`)
 
 1. **Full Captain's Command:** 70 tons of Boeing 737 MAX (LEAP-1B) airliner power and authentic full-scale 1:1 cockpit immersion on a **3DoF motion platform** — never framed as an arcade game, amusement ride, or plastic toy. *(Hardware truth: the physical 3DoF motion platform is highlighted on Home as well as inside `/pro` and `/about` technical specs drawers. Never claim "motorized control loading". Keep minimum pilot age `10+` details on `/about` and `/rules`, never on the `/` Home page.)*
-2. **Active Airline Captain Mentorship:** 1-on-1 personal coaching beside an active commercial airline captain; zero prior flight experience required for recreational flyers.
+2. **Licensed Pilot Mentorship:** 1-on-1 personal coaching beside a licensed pilot instructor (PPL / CPL / ATPL); zero prior flight experience required for recreational flyers.
 3. **Unrestricted Global Freedom:** 24,000+ real-world airports (Ben Gurion `LLBG`, Kai Tak `VHHX`, Paro `VQPR`, Innsbruck `LOWI`) with live or custom extreme weather.
 4. **Transformative Milestones & Fear of Flying:** Bucket-list birthday/anniversary gifts, executive CRM workshops, and calm aviation-coaching / graduated simulator exposure (with optional clinical CBT & Exposure Therapy strictly when booking the Licensed CBT Therapist Co-Lead `+₪350` add-on or bringing one's own licensed therapist per `/rules#fear-of-flying` Cl. `9.2–9.3`).
 5. **Authentic Aviation Integrity:** Strict fidelity to Boeing flight deck procedures, ICAO terminology, and airline operations.
@@ -47,6 +47,7 @@ Never duplicate or guess prices, durations, denominations, percentages, hours, p
 ## 3. Hard Truthfulness & Forbidden-Claim Guardrails
 
 NEVER write, imply, or translate any of the following:
+- Claiming **"active airline captain"** / **"airline captain"** (`קברניט פעיל`, `קברניט חברת תעופה`, `действующий командир`, `commandant de ligne en activité`, `قبطان خطوط جوية فعلي`, `comandante de aerolínea en activo`, `aktiver Flugkapitän / Linienflugkapitän`) for SimDream instructors — instructors hold valid PPL / CPL / ATPL licenses and are not necessarily airline captains; always use **`licensed pilot instructor`** / **`licensed pilot`** (Hebrew: `טייס בעל רישיון` / `טייס ומדריך צמוד`), reserving `"Captain"` strictly for the customer's left seat (`Captain's seat` / `מושב הקברניט`) and package titles.
 - Official flight hours, pilot license credit, type rating, CAAI/EASA/FAA certification, or airline employment/interview pass guarantees.
 - Free or **"signed flight certificates"**, logbook stamps, or guaranteed photos/videos.
 - **"Take-home workbook"** or **"relaxation audio"** (or any unverified take-home kit on `/fear-of-flying` or elsewhere).

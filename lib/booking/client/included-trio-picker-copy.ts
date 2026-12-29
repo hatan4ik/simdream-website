@@ -80,7 +80,7 @@ export const INCLUDED_TRIO_PICKER_COPY: Readonly<Record<Language, IncludedTrioPi
     includedTag: 'Inclus (0 ₪)',
     requires90Tag: 'Vol 90 min+',
     requires90Hint: 'Le vol de 60 min inclut 8 routes ; une séance de 90 min (ou une option) débloque les {count} routes.',
-    captainConfirmNote: 'Enregistré avec votre réservation pour confirmation par votre commandant.',
+    captainConfirmNote: 'Enregistré avec votre réservation pour confirmation par votre pilote instructeur.',
     loadError: 'Impossible de charger la liste des routes pour le moment. Vérifiez votre connexion et réessayez.',
   },
   ar: {

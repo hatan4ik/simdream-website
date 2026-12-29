@@ -9,7 +9,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Kann ein Einsteiger ganz ohne Erfahrung „Pilot für einen Tag“ sein?',
         answer:
-          `Ja. Jedes Erlebnis richtet sich an Einsteiger ohne jegliche Vorkenntnisse. Sie sitzen im Kapitänssitz unseres 1:1 Boeing 737 MAX Simulators mit 3DoF-Bewegung, während ein aktiver Flugkapitän neben Ihnen Checklisten übernimmt und jeden Start, jede Kurve sowie die manuelle Landung begleitet. Das Briefing ist enthalten.`,
+          `Ja. Jedes Erlebnis richtet sich an Einsteiger ohne jegliche Vorkenntnisse. Sie sitzen im Kapitänssitz unseres 1:1 Boeing 737 MAX Simulators mit 3DoF-Bewegung, während ein lizenzierter Pilot neben Ihnen Checklisten übernimmt und jeden Start, jede Kurve sowie die manuelle Landung begleitet. Das Briefing ist enthalten.`,
       },
       {
         question: 'Welches Paket ist am günstigsten und kann ich am selben Tag buchen?',
@@ -68,7 +68,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Wie hilft eine Sitzung im Boeing 737 MAX Simulator bei Flugangst?',
         answer:
-          `In einer privaten ${F.fofMin}-Minuten-Sitzung (${F.fofPrice}) erklärt ein aktiver Verkehrspilot ruhig jedes Kabinengeräusch, Klappensignal, Steiggefühl und jede Turbulenz direkt im 1:1-Cockpit. Dreifach redundante Systeme und das Wetterradar aus nächster Nähe zu erleben, ersetzt Unsicherheit durch nachvollziehbare Luftfahrtfakten.`,
+          `In einer privaten ${F.fofMin}-Minuten-Sitzung (${F.fofPrice}) erklärt ein lizenzierter Pilot ruhig jedes Kabinengeräusch, Klappensignal, Steiggefühl und jede Turbulenz direkt im 1:1-Cockpit. Dreifach redundante Systeme und das Wetterradar aus nächster Nähe zu erleben, ersetzt Unsicherheit durch nachvollziehbare Luftfahrtfakten.`,
       },
       {
         question: 'Ist dies Luftfahrt-Coaching oder klinische Hilfe, und darf ein CBT-Therapeut mit?',
@@ -137,7 +137,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Zählen PRO-Sitzungen als offizielle FAA-, EASA- oder CAAI-Stunden?',
         answer:
-          `Nein. PRO-Sitzungen sind professionelles Coaching zur Vorbereitung auf Auswahlverfahren mit aktiven Kapitänen. SimDream ist kein zertifiziertes FTD/FFS-Zentrum; Stunden werden nicht für FAA-, EASA- oder CAAI-Gutschriften, Type Ratings oder Lizenzverlängerungen angerechnet und garantieren keine Einstellung.`,
+          `Nein. PRO-Sitzungen sind professionelles Coaching zur Vorbereitung auf Auswahlverfahren mit lizenzierten Piloten. SimDream ist kein zertifiziertes FTD/FFS-Zentrum; Stunden werden nicht für FAA-, EASA- oder CAAI-Gutschriften, Type Ratings oder Lizenzverlängerungen angerechnet und garantieren keine Einstellung.`,
       },
       {
         question: 'Können zwei Piloten gemeinsam Multi-Crew Cooperation (MCC) üben?',
@@ -154,7 +154,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Was passiert bei einem Corporate-CRM-Workshop im 737-Cockpit?',
         answer:
-          `Aktive Kapitäne übertragen Crew Resource Management (CRM) und Threat & Error Management (TEM) in praxisnahe Teamübungen. Teilnehmende führen Briefings durch, rotieren bei Wetterumleitungen oder Systemstörungen, bauen Hierarchiehürden ab und verankern Erkenntnisse in einem konstruktiven Debriefing.`,
+          `Lizenzierte Piloten übertragen Crew Resource Management (CRM) und Threat & Error Management (TEM) in praxisnahe Teamübungen. Teilnehmende führen Briefings durch, rotieren bei Wetterumleitungen oder Systemstörungen, bauen Hierarchiehürden ab und verankern Erkenntnisse in einem konstruktiven Debriefing.`,
       },
       {
         question: 'Wie viele Personen können teilnehmen und wie lauten die Preise?',

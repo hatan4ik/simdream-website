@@ -9,7 +9,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Puede un principiante ser «piloto por un día» sin experiencia previa?',
         answer:
-          `Sí. Todas las sesiones de experiencia están diseñadas para quienes vuelan por primera vez, sin ningún requisito aeronáutico. Te sientas en el asiento del comandante de nuestro simulador Boeing 737 MAX 1:1 con movimiento 3DoF junto a un comandante en activo que gestiona las listas y guía cada despegue y aterrizaje. El briefing está incluido.`,
+          `Sí. Todas las sesiones de experiencia están diseñadas para quienes vuelan por primera vez, sin ningún requisito aeronáutico. Te sientas en el asiento del comandante de nuestro simulador Boeing 737 MAX 1:1 con movimiento 3DoF junto a un piloto instructor con licencia que gestiona las listas y guía cada despegue y aterrizaje. El briefing está incluido.`,
       },
       {
         question: '¿Cuál es el paquete más económico y puedo reservar el mismo día?',
@@ -68,7 +68,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Cómo ayuda una sesión en el Boeing 737 MAX con el miedo a volar?',
         answer:
-          `En una sesión privada de ${F.fofMin} min (${F.fofPrice}), un comandante en activo explica con calma cada aviso sonoro, ruido de flaps, ángulo de despegue y turbulencia dentro de una cabina real 1:1. Ver de cerca los sistemas redundantes y el radar meteorológico sustituye el temor por hechos aeronáuticos verificables.`,
+          `En una sesión privada de ${F.fofMin} min (${F.fofPrice}), un piloto instructor con licencia explica con calma cada aviso sonoro, ruido de flaps, ángulo de despegue y turbulencia dentro de una cabina real 1:1. Ver de cerca los sistemas redundantes y el radar meteorológico sustituye el temor por hechos aeronáuticos verificables.`,
       },
       {
         question: '¿Es coaching aeronáutico o atención clínica, y puede asistir un terapeuta CBT?',
@@ -137,7 +137,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Cuentan las sesiones PRO como horas oficiales FAA, EASA o CAAI?',
         answer:
-          `No. Son sesiones de perfeccionamiento y preparación de entrevistas dirigidas por comandantes en activo. SimDream no es un centro certificado FTD/FFS, por lo que no computan como crédito oficial FAA, EASA o CAAI, no renuevan licencias ni garantizan contratación en aerolíneas.`,
+          `No. Son sesiones de perfeccionamiento y preparación de entrevistas dirigidas por pilotos instructores con licencia. SimDream no es un centro certificado FTD/FFS, por lo que no computan como crédito oficial FAA, EASA o CAAI, no renuevan licencias ni garantizan contratación en aerolíneas.`,
       },
       {
         question: '¿Pueden dos pilotos practicar cooperación multitripulación (MCC) juntos?',
@@ -154,7 +154,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Qué sucede en un taller corporativo de liderazgo CRM en el 737?',
         answer:
-          `Comandantes en activo trasladan el Crew Resource Management (CRM) y la gestión TEM a dinámicas de equipo de alta presión. Los participantes realizan briefings, rotan ante desvíos meteorológicos o fallos de sistemas, reducen barreras jerárquicas y cierran con un debriefing práctico aplicable a su organización.`,
+          `Pilotos instructores con licencia trasladan el Crew Resource Management (CRM) y la gestión TEM a dinámicas de equipo de alta presión. Los participantes realizan briefings, rotan ante desvíos meteorológicos o fallos de sistemas, reducen barreras jerárquicas y cierran con un debriefing práctico aplicable a su organización.`,
       },
       {
         question: '¿Cuántos participantes asisten y cuáles son los formatos de precio?',

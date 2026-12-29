@@ -13,7 +13,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   home: {
     title: 'طيار ليوم واحد — محاكي Boeing 737 MAX تل أبيب | SimDream',
     description:
-      `طيار ليوم واحد في محاكي Boeing 737 MAX (3DoF) في ${F.streetEn}، تل أبيب. قبطان طيران 1-على-1، حتى ${F.maxGuests} ضيوف مجاناً، الأحد–الخميس ${F.sunThuRange}.`,
+      `طيار ليوم واحد في محاكي Boeing 737 MAX (3DoF) في ${F.streetEn}، تل أبيب. طيار مرخص 1-على-1، حتى ${F.maxGuests} ضيوف مجاناً، الأحد–الخميس ${F.sunThuRange}.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'طيار ليوم واحد تل أبيب',
@@ -47,7 +47,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   subscriptions: {
     title: 'مسارات Boeing 737 MAX (5 و10 جلسات) | SimDream',
     description:
-      'طوّر مهاراتك عبر 5 أو 10 جلسات مع قبطان طيران نشط في تل أبيب. دفعة واحدة، جدولة مرنة وتوفير 20–30% مقارنة بالرحلات الفردية.',
+      'طوّر مهاراتك عبر 5 أو 10 جلسات مع طيار مرخص نشط في تل أبيب. دفعة واحدة، جدولة مرنة وتوفير 20–30% مقارنة بالرحلات الفردية.',
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'اشتراكات محاكي الطيران تل أبيب',
@@ -88,7 +88,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   about: {
     title: 'عن SimDream — كيف تسير رحلتك في 737 MAX | تل أبيب',
     description:
-      `محاكي Boeing 737 MAX 1:1 في ${F.streetEn}، تل أبيب: لقاء مع القبطان المدرب، اختيار من 24,000+ مطار عالمي وحتى ${F.maxGuests} ضيوف مجاناً.`,
+      `محاكي Boeing 737 MAX 1:1 في ${F.streetEn}، تل أبيب: لقاء مع الطيار المدرب، اختيار من 24,000+ مطار عالمي وحتى ${F.maxGuests} ضيوف مجاناً.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'عن مركز Sim Dream تل أبيب',
@@ -121,7 +121,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'التغلب على الخوف من الطيران | قبطان | SimDream',
     description:
-      `جلسة هادئة لمدة ${F.fofMin} د (${F.fofPrice}) في قمرة 737 MAX بتل أبيب مع قبطان نشط. إرشاد طيران (ليس علاجاً طبياً)؛ خيار معالج CBT مرخّص (+${F.cbtAddonPrice}).`,
+      `جلسة هادئة لمدة ${F.fofMin} د (${F.fofPrice}) في قمرة 737 MAX بتل أبيب مع طيار مرخص نشط. إرشاد طيران (ليس علاجاً طبياً)؛ خيار معالج CBT مرخّص (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'الخوف من الطيران تل أبيب',

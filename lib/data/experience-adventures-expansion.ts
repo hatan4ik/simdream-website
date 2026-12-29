@@ -70,31 +70,31 @@ export const EXPANSION_ADVENTURES: Adventure[] = [
         title: 'Набор над Гудзоном: отказ обоих двигателей',
         where: 'Нью-Йорк Ла-Гуардия (KLGA), полоса 04',
         description:
-          'Вылет из Ла-Гуардии ясным зимним днём и потеря тяги обоих двигателей в наборе на 2800 футах. Пройдите реальный алгоритм решений рядом с командиром: контроль скорости и энергии планирования, выбор между возвратом в Ла-Гуардию, уходом на Тетерборо и посадкой на Гудзон — и спокойное взаимодействие экипажа (CRM) в критической ситуации.',
+          'Вылет из Ла-Гуардии ясным зимним днём и потеря тяги обоих двигателей в наборе на 2800 футах. Пройдите реальный алгоритм решений рядом с пилотом-инструктором: контроль скорости и энергии планирования, выбор между возвратом в Ла-Гуардию, уходом на Тетерборо и посадкой на Гудзон — и спокойное взаимодействие экипажа (CRM) в критической ситуации.',
       },
       fr: {
         title: 'Montée sur l’Hudson : double impact aviaire',
         where: 'New York LaGuardia (KLGA), piste 04',
         description:
-          'Décollez de LaGuardia par un clair après-midi d’hiver et perdez les deux moteurs en montée à 2 800 pieds. Appliquez la vraie boucle de décision avec votre commandant : vitesse et énergie de plané, retour vers LaGuardia ou Teterboro face au fleuve, et CRM posé sous pression.',
+          'Décollez de LaGuardia par un clair après-midi d’hiver et perdez les deux moteurs en montée à 2 800 pieds. Appliquez la vraie boucle de décision avec votre pilote instructeur : vitesse et énergie de plané, retour vers LaGuardia ou Teterboro face au fleuve, et CRM posé sous pression.',
       },
       ar: {
         title: 'صعود فوق نهر هدسون: تعطل المحركين بالطيور',
         where: 'نيويورك لاغوارديا (KLGA)، المدرج 04',
         description:
-          'أقلع من لاغوارديا في ظهيرة شتوية صافية وافقد دفع المحركين أثناء الصعود على ارتفاع 2,800 قدم. نفّذ حلقة القرار الحقيقية مع قبطانك: إدارة السرعة وطاقة الانزلاق، والموازنة بين العودة إلى لاغوارديا أو تيتربورو مقابل النهر، وممارسة CRM هادئ تحت الضغط.',
+          'أقلع من لاغوارديا في ظهيرة شتوية صافية وافقد دفع المحركين أثناء الصعود على ارتفاع 2,800 قدم. نفّذ حلقة القرار الحقيقية مع طيار مرخصك: إدارة السرعة وطاقة الانزلاق، والموازنة بين العودة إلى لاغوارديا أو تيتربورو مقابل النهر، وممارسة CRM هادئ تحت الضغط.',
       },
       es: {
         title: 'Ascenso sobre el Hudson: Doble Fallo de Motores',
         where: 'Nueva York LaGuardia (KLGA), pista 04',
         description:
-          'Despega de LaGuardia en una tarde despejada de invierno y pierde ambos motores en ascenso a 2.800 pies. Trabaja la toma de decisiones real junto a tu comandante: controla velocidad y planeo, valora volver a LaGuardia o Teterboro frente al río y practica CRM sereno bajo presión.',
+          'Despega de LaGuardia en una tarde despejada de invierno y pierde ambos motores en ascenso a 2.800 pies. Trabaja la toma de decisiones real junto a tu piloto instructor: controla velocidad y planeo, valora volver a LaGuardia o Teterboro frente al río y practica CRM sereno bajo presión.',
       },
       de: {
         title: 'Hudson-Steigflug: Doppelter Triebwerksausfall',
         where: 'New York LaGuardia (KLGA), Piste 04',
         description:
-          'Starten Sie an einem klaren Winternachmittag von LaGuardia und verlieren Sie im Steigflug auf 2.800 Fuß beide Triebwerke. Durchlaufen Sie neben Ihrem Kapitän die echte Crew-Entscheidung: Fahrt und Gleitenergie sichern, Rückkehr nach LaGuardia oder Teterboro gegen den Fluss abwägen und ruhiges CRM unter Druck erleben.',
+          'Starten Sie an einem klaren Winternachmittag von LaGuardia und verlieren Sie im Steigflug auf 2.800 Fuß beide Triebwerke. Durchlaufen Sie neben Ihrem Fluglehrer die echte Crew-Entscheidung: Fahrt und Gleitenergie sichern, Rückkehr nach LaGuardia oder Teterboro gegen den Fluss abwägen und ruhiges CRM unter Druck erleben.',
       },
     },
   },
@@ -107,38 +107,38 @@ export const EXPANSION_ADVENTURES: Adventure[] = [
         title: 'Mount Etna Ash Cloud Diversion',
         where: 'Catania (LICC) to Malta (LMML), Central Med',
         description:
-          'Climb out of Sicily as Mount Etna sends a volcanic ash plume drifting across your departure corridor. Interpret the weather and ash advisory with your captain, re-plan the route in the FMC and bring the 737 safely into Malta’s crosswind runway at dusk.',
+          'Climb out of Sicily as Mount Etna sends a volcanic ash plume drifting across your departure corridor. Interpret the weather and ash advisory with your pilot instructor, re-plan the route in the FMC and bring the 737 safely into Malta’s crosswind runway at dusk.',
       },
       he: EXPERIENCES_COPY_HE.adventures["adventure-etna-ash-diversion"],
       ru: {
         title: 'Уход от облака пепла вулкана Этна',
         where: 'Катания (LICC) — Мальта (LMML), Средиземноморье',
         description:
-          'Набор высоты с Сицилии в момент, когда шлейф вулканического пепла Этны перекрывает коридор вылета. Разберите с командиром сводку по пеплу и погоде, перестройте маршрут в FMC и безопасно посадите 737 на ветреную полосу Мальты в сумерках.',
+          'Набор высоты с Сицилии в момент, когда шлейф вулканического пепла Этны перекрывает коридор вылета. Разберите с пилотом-инструктором сводку по пеплу и погоде, перестройте маршрут в FMC и безопасно посадите 737 на ветреную полосу Мальты в сумерках.',
       },
       fr: {
         title: 'Déroutement face au panache de l’Etna',
         where: 'Catane (LICC) vers Malte (LMML), Méditerranée',
         description:
-          'Montez depuis la Sicile alors qu’un panache de cendres de l’Etna dérive sur votre couloir de départ. Analysez le bulletin cendres et météo avec votre commandant, reprogrammez la route dans le FMC et posez le 737 en sécurité sur la piste ventée de Malte au crépuscule.',
+          'Montez depuis la Sicile alors qu’un panache de cendres de l’Etna dérive sur votre couloir de départ. Analysez le bulletin cendres et météo avec votre pilote instructeur, reprogrammez la route dans le FMC et posez le 737 en sécurité sur la piste ventée de Malte au crépuscule.',
       },
       ar: {
         title: 'التحويل بعيداً عن سحابة رماد إتنا',
         where: 'كاتانيا (LICC) إلى مالطا (LMML)، وسط المتوسط',
         description:
-          'اصعد من صقلية بينما ينجرف عمود رماد بركاني من جبل إتنا عبر ممر الإقلاع. حلّل نشرة الرماد والطقس مع قبطانك، وأعد برمجة المسار في FMC، واهبط بطائرة 737 بأمان على مدرج مالطا مع الرياح الجانبية عند الغسق.',
+          'اصعد من صقلية بينما ينجرف عمود رماد بركاني من جبل إتنا عبر ممر الإقلاع. حلّل نشرة الرماد والطقس مع طيار مرخصك، وأعد برمجة المسار في FMC، واهبط بطائرة 737 بأمان على مدرج مالطا مع الرياح الجانبية عند الغسق.',
       },
       es: {
         title: 'Desvío por Nube de Ceniza del Etna',
         where: 'Catania (LICC) a Malta (LMML), Mediterráneo central',
         description:
-          'Asciende desde Sicilia mientras una columna de ceniza del Etna se desplaza sobre tu corredor de salida. Interpreta el aviso volcánico con tu comandante, reprograma la ruta en el FMC y lleva el 737 con seguridad a la pista con viento cruzado de Malta al anochecer.',
+          'Asciende desde Sicilia mientras una columna de ceniza del Etna se desplaza sobre tu corredor de salida. Interpreta el aviso volcánico con tu piloto instructor, reprograma la ruta en el FMC y lleva el 737 con seguridad a la pista con viento cruzado de Malta al anochecer.',
       },
       de: {
         title: 'Ausweichflug vor der Ätna-Aschewolke',
         where: 'Catania (LICC) nach Malta (LMML), Mittelmeer',
         description:
-          'Steigen Sie aus Sizilien auf, während eine Vulkanaschewolke des Ätna über Ihren Abflugkorridor zieht. Werten Sie die Asche- und Wettermeldung mit Ihrem Kapitän aus, planen Sie die Route im FMC neu und landen Sie die 737 sicher bei Seitenwind in der Abenddämmerung auf Malta.',
+          'Steigen Sie aus Sizilien auf, während eine Vulkanaschewolke des Ätna über Ihren Abflugkorridor zieht. Werten Sie die Asche- und Wettermeldung mit Ihrem Fluglehrer aus, planen Sie die Route im FMC neu und landen Sie die 737 sicher bei Seitenwind in der Abenddämmerung auf Malta.',
       },
     },
   },

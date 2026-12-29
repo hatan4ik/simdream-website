@@ -9,7 +9,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Un débutant complet peut-il devenir « pilote d’un jour » sans expérience ?',
         answer:
-          `Oui. Chaque vol découverte est conçu pour les novices, sans aucun prérequis aéronautique. Vous prenez place dans le siège du commandant de notre simulateur Boeing 737 MAX 1:1 à plateforme 3DoF, accompagné d’un commandant de bord actif qui gère les check-lists et guide chaque décollage, virage et atterrissage manuel. Le briefing est inclus.`,
+          `Oui. Chaque vol découverte est conçu pour les novices, sans aucun prérequis aéronautique. Vous prenez place dans le siège du commandant de notre simulateur Boeing 737 MAX 1:1 à plateforme 3DoF, accompagné d’un pilote breveté actif qui gère les check-lists et guide chaque décollage, virage et atterrissage manuel. Le briefing est inclus.`,
       },
       {
         question: 'Quelle est la formule la plus accessible et puis-je réserver le jour même ?',
@@ -56,7 +56,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Faut-il choisir la date dès l’achat et le destinataire choisit-il ses escales ?',
         answer:
-          `Aucune date n’est requise à l’achat. Le destinataire réserve en ligne le créneau de son choix jusqu’à un an à l’avance (dim–jeu ${F.sunThuRange}, ven ${F.fridayRange}, sam ${F.saturdayRange}). Avant le décollage, il sélectionne ses aéroports, sa météo et son ambiance lumineuse avec le commandant.`,
+          `Aucune date n’est requise à l’achat. Le destinataire réserve en ligne le créneau de son choix jusqu’à un an à l’avance (dim–jeu ${F.sunThuRange}, ven ${F.fridayRange}, sam ${F.saturdayRange}). Avant le décollage, il sélectionne ses aéroports, sa météo et son ambiance lumineuse avec le pilote instructeur.`,
       },
     ],
   },
@@ -68,7 +68,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
       {
         question: 'Comment une séance sur Boeing 737 MAX aide-t-elle face à la peur de l’avion ?',
         answer:
-          `Lors d’une séance privée de ${F.fofMin} min (${F.fofPrice}), un commandant de bord actif explique calmement chaque alerte sonore, bruit de volets, assiette au décollage et turbulence depuis un cockpit réel 1:1. Découvrir les systèmes redondants et le radar météo remplace l’incertitude par des repères aéronautiques concrets.`,
+          `Lors d’une séance privée de ${F.fofMin} min (${F.fofPrice}), un pilote breveté actif explique calmement chaque alerte sonore, bruit de volets, assiette au décollage et turbulence depuis un cockpit réel 1:1. Découvrir les systèmes redondants et le radar météo remplace l’incertitude par des repères aéronautiques concrets.`,
       },
       {
         question: 'S’agit-il de coaching aéronautique ou d’un suivi clinique avec thérapeute TCC ?',

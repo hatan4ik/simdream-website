@@ -40,7 +40,7 @@ export const germanTranslations = {
     titleHighlight: 'Boeing 737 MAX',
     titlePart2: 'in Tel Aviv',
     subtitle:
-      'Übernehmen Sie das Steuer in unserem 1:1-Flugsimulator der Boeing 737 MAX mit 3DoF-Bewegung in Tel Aviv. Fliegen Sie beeindruckende Routen und reale Wetterszenarien neben einem aktiven Verkehrspiloten — ohne Vorkenntnisse, bis zu 2 Gäste gratis.',
+      'Übernehmen Sie das Steuer in unserem 1:1-Flugsimulator der Boeing 737 MAX mit 3DoF-Bewegung in Tel Aviv. Fliegen Sie beeindruckende Routen und reale Wetterszenarien neben einem lizenzierten Piloten — ohne Vorkenntnisse, bis zu 2 Gäste gratis.',
     bookFlight: 'Flug buchen',
     cockpitSpecs: 'Über uns & Ablauf',
   },
@@ -48,16 +48,16 @@ export const germanTranslations = {
     badge: 'WARUM MIT SIMDREAM FLIEGEN',
     title: 'Diesmal sind Sie kein Passagier. Sie sind der Kapitän.',
     subtitle:
-      'Echter 1:1-Flugsimulator der Boeing 737 MAX mit gekoppelten Steuersäulen, motorisierten Schubhebeln und 70 Tonnen Flugdynamik — begleitet von aktiven Verkehrspiloten.',
+      'Echter 1:1-Flugsimulator der Boeing 737 MAX mit gekoppelten Steuersäulen, motorisierten Schubhebeln und 70 Tonnen Flugdynamik — begleitet von lizenzierten Piloten.',
     pillar1Badge: 'VOLLES KOMMANDO',
     pillar1Title: '70 Tonnen echte Verkehrsflugzeug-Kraft',
     pillar1Desc:
       'Ein originalgetreuer 1:1-Nachbau des Boeing 737 MAX Cockpits auf einer 3DoF-Bewegungsplattform. Jeder Schalter, Knopf und jede Anzeige funktioniert wie im echten Jet — von Hand geflogen, ohne sich auf den Autopiloten zu verlassen.',
     pillar1Points: ['3DoF-Bewegungsplattform & manuelles Fliegen ohne Autopilot-Hilfe', 'Authentisches Steuergefühl und realistische Triebwerksreaktion'],
     pillar2Badge: '1-ZU-1-COACHING',
-    pillar2Title: 'Begleitung durch aktive Verkehrspiloten',
+    pillar2Title: 'Begleitung durch lizenzierte Piloten',
     pillar2Desc:
-      'Ein aktiver Verkehrspilot sitzt während des gesamten Flugs neben Ihnen auf dem Copilotensitz und begleitet Sie ruhig und klar — ganz ohne Vorkenntnisse.',
+      'Ein lizenzierter Pilot sitzt während des gesamten Flugs neben Ihnen auf dem Copilotensitz und begleitet Sie ruhig und klar — ganz ohne Vorkenntnisse.',
     pillar2Points: ['Keine Vorkenntnisse erforderlich', '100 % an Ihr Tempo angepasst'],
     pillar3Badge: 'GRENZENLOSE FREIHEIT',
     pillar3Title: 'Jeder Flughafen. Jedes Wetter. Weltweit.',
@@ -94,7 +94,7 @@ export const germanTranslations = {
     fearOfFlyingCta: 'Flugangst überwinden',
     subscriptionsBadge: 'AUSBILDUNGSREIHEN',
     subscriptionsTitle: 'Flugprogramme (Flight Tracks)',
-    subscriptionsDesc: '5 oder 10 kapitänsgeführte Flüge mit 20–30 % Ersparnis. Fliegen Sie in Ihrem eigenen Tempo und bauen Sie Sicherheit am Steuer Schritt für Schritt aus.',
+    subscriptionsDesc: '5 oder 10 instruktorgeführte Flüge mit 20–30 % Ersparnis. Fliegen Sie in Ihrem eigenen Tempo und bauen Sie Sicherheit am Steuer Schritt für Schritt aus.',
     subscriptionsCta: 'Flugprogramme ansehen',
     workshopsBadge: 'TEAM & FÜHRUNG',
     workshopsTitle: 'Corporate CRM-Workshops',
@@ -108,22 +108,22 @@ export const germanTranslations = {
   howItWorks: {
     badge: 'ABLAUF',
     title: 'Ihre Mission vom Briefing bis zur Landung',
-    subtitle: 'Keine Flugerfahrung erforderlich. Sie werden in jeder Phase von einem aktiven Verkehrspiloten begleitet.',
+    subtitle: 'Keine Flugerfahrung erforderlich. Sie werden in jeder Phase von einem lizenzierten Piloten begleitet.',
     step1Number: '01',
     step1Title: 'Kurzes Briefing & Zielauswahl',
-    step1Desc: 'Sie treffen Ihren Kapitän, wählen Flughafen, Tageszeit und Wetter und machen sich mit den wichtigsten Steuerorganen vertraut.',
+    step1Desc: 'Sie treffen Ihren Fluglehrer, wählen Flughafen, Tageszeit und Wetter und machen sich mit den wichtigsten Steuerorganen vertraut.',
     step2Number: '02',
     step2Title: 'Sie haben das Kommando',
-    step2Desc: 'Ihr Kapitän sitzt rechts neben Ihnen — vom Schubgeben und Start über das manuelle Fliegen bis zum Aufsetzen und Abstellen der Triebwerke.',
+    step2Desc: 'Ihr Fluglehrer sitzt rechts neben Ihnen — vom Schubgeben und Start über das manuelle Fliegen bis zum Aufsetzen und Abstellen der Triebwerke.',
     step3Number: '03',
     step3Title: 'Landung & Kapitäns-Debriefing',
-    step3Desc: 'Sie besprechen Anflüge und Landungen 1-zu-1 mit Ihrem Kapitän — mit Zeit für Ihre eigenen Fotos auf dem Kapitänssitz.',
+    step3Desc: 'Sie besprechen Anflüge und Landungen 1-zu-1 mit Ihrem Fluglehrer — mit Zeit für Ihre eigenen Fotos auf dem Kapitänssitz.',
   },
   experiences: {
     badge: 'WÄHLEN SIE IHREN FLUG',
     title: 'Beliebte Simulator-Pakete',
     subtitle:
-      'Jeder Flug beinhaltet ein Vorflug-Briefing, volle Zeit im Boeing 737 MAX Cockpit mit einem Verkehrspiloten neben Ihnen und ein persönliches Debriefing — ohne Vorkenntnisse.',
+      'Jeder Flug beinhaltet ein Vorflug-Briefing, volle Zeit im Boeing 737 MAX Cockpit mit einem lizenzierten Piloten neben Ihnen und ein persönliches Debriefing — ohne Vorkenntnisse.',
     viewAll: 'Alle Pakete ansehen',
     all: 'Alle Pakete',
     recreational: 'Erlebnisflüge',
@@ -131,13 +131,13 @@ export const germanTranslations = {
     fearOfFlying: 'Flugangst',
     corporate: 'Business-CRM',
     subscriptions: 'Flugprogramme',
-    subscriptionsBadge: 'FLUGPROGRAMME MIT KAPITÄN',
+    subscriptionsBadge: 'FLUGPROGRAMME MIT INSTRUKTOR',
     subscriptionsTitle: 'Flugsicherheit aufbauen, Session für Session',
     buySubscription: 'Flugprogramme entdecken',
     proBridgeBadge: 'BERUFSPILOTEN & AIRLINE-BEWERBER',
     proBridgeTitle: 'Suchen Sie eine Vorbereitung auf Airline-Assessments & Screenings?',
     proBridgeDesc:
-      'Professionelle Trainingspakete (60 PRO, 90 PRO, 120 PRO) mit aktiven Verkehrspiloten, Raw-Data-Checkride-Profilen und V1-Cut-Verfahren finden Sie ausschließlich in unserem eigenen PRO-Assessment-Bereich.',
+      'Professionelle Trainingspakete (60 PRO, 90 PRO, 120 PRO) mit lizenzierten Piloten, Raw-Data-Checkride-Profilen und V1-Cut-Verfahren finden Sie ausschließlich in unserem eigenen PRO-Assessment-Bereich.',
     proBridgeButton: 'Zum PRO-Assessment-Center',
     minutesTime: 'MINUTEN COCKPIT-ZEIT',
     perFlight: '/ Flug',
@@ -163,9 +163,9 @@ export const germanTranslations = {
       title: 'Entdeckerflug — 30 Minuten Boeing 737 Erlebnis',
       badge: 'Discovery 30 Min. • ₪450',
       shortDesc:
-        'Ideal für einen Einsteiger zum Kennenlernen: Start, manuelles Fliegen und Landung neben einem Verkehrspiloten inklusive bis zu 2 kostenlosen Cockpit-Gästen.',
+        'Ideal für einen Einsteiger zum Kennenlernen: Start, manuelles Fliegen und Landung neben einem lizenzierten Piloten inklusive bis zu 2 kostenlosen Cockpit-Gästen.',
       description:
-        'Nehmen Sie auf dem Kapitänssitz unserer Boeing 737 MAX im Maßstab 1:1 für eine komplette 30-minütige Entdeckermission Platz. Nach einer kompakten Einweisung starten Sie, fliegen eine Sichtflugroute von Hand und landen mit einem aktiven Verkehrspiloten an Ihrer Seite. Bei der Buchung können Sie Ihre Mission mit optionalen Upgrades erweitern.',
+        'Nehmen Sie auf dem Kapitänssitz unserer Boeing 737 MAX im Maßstab 1:1 für eine komplette 30-minütige Entdeckermission Platz. Nach einer kompakten Einweisung starten Sie, fliegen eine Sichtflugroute von Hand und landen mit einem lizenzierten Piloten an Ihrer Seite. Bei der Buchung können Sie Ihre Mission mit optionalen Upgrades erweitern.',
       features: [
         '30 Minuten aktive Flugzeit als Pilot-in-Command',
         'Authentisches Boeing 737 MAX Cockpit-Erlebnis im Maßstab 1:1',
@@ -173,7 +173,7 @@ export const germanTranslations = {
         'Einweisung in die wichtigsten Steuerflächen und Sicherheit inklusive',
         'Erweitern Sie Ihre Mission bei der Buchung mit Cockpit- & Routen-Upgrades',
         'Bis zu 2 Gäste/Beobachter auf den Cockpit-Jumpseats kostenlos inklusive',
-        '1-zu-1-Begleitung durch einen Verkehrspiloten als Instruktor',
+        '1-zu-1-Begleitung durch einen lizenzierten Piloten als Instruktor',
       ],
     },
     'pkg-captain-60': {
@@ -214,7 +214,7 @@ export const germanTranslations = {
       shortDesc:
         'Volle 2-Stunden-Mission in der Boeing 737 mit bis zu 2 Weltflughafen-Trios oder Cockpit-Modulen, Live-Wetter & bis zu 2 kostenlosen Gästen.',
       description:
-        'Unsere 2-stündige Flaggschiff-Mission für Privatkunden – ideal für 1 begeisterten Piloten ODER 2 Teilnehmer, die sich am Kapitänssitz abwechseln. Genießen Sie 120 Minuten aktive Flugzeit mit Start & Landung, bis zu 2 Weltflughafen-Trios oder Cold-&-Dark-Start und IFR-Sturmanflügen unter Begleitung eines aktiven Kapitäns und bis zu 2 kostenlosen Gästen.',
+        'Unsere 2-stündige Flaggschiff-Mission für Privatkunden – ideal für 1 begeisterten Piloten ODER 2 Teilnehmer, die sich am Kapitänssitz abwechseln. Genießen Sie 120 Minuten aktive Flugzeit mit Start & Landung, bis zu 2 Weltflughafen-Trios oder Cold-&-Dark-Start und IFR-Sturmanflügen unter Begleitung eines lizenzierten Piloten und bis zu 2 kostenlosen Gästen.',
       features: [
         '120 Minuten (volle 2 Stunden) aktive Cockpit-Zeit als Pilot-in-Command',
         'Enthält Start & Landung sowie bis zu 2 Welt-Trios oder Cockpit-Module',
@@ -265,7 +265,7 @@ export const germanTranslations = {
         'Intensive 2-stündige Vorbereitung auf Simulator-Bewertungsflüge bei El Al, Arkia, Israir, Ryanair, Wizz Air und europäischen Airlines nach EASA-/FAA-Assessment-Profilen. Umfasst Raw-Data-Handflug ohne Flight Director, Steilkurven, Stalls, Einmotorenverfahren, RNP-AR-Anflüge, Raw-Data-ILS und Crew-Kooperation.',
       features: [
         '120 Minuten gezieltes Simulatortraining (voller 2-Stunden-PRO-Block)',
-        'Durchgeführt von einem aktiven Verkehrspiloten (Kapitän)',
+        'Durchgeführt von einem lizenzierten Piloten (Kapitän)',
         'Standard-Airline-Assessment-Profile (Raw Data, SE ILS, RNP-AR, Go-Around)',
         'Vollständiges Briefing & tiefgehendes Debriefing',
         'Motorisierter Schubhebelquadrant & gekoppelte Steuerorgane',
@@ -277,11 +277,11 @@ export const germanTranslations = {
       title: 'Kurs zur Überwindung von Flugangst',
       badge: 'Ruhiges 1-zu-1 · 60 Min.',
       shortDesc:
-        'Eine ruhige, stärkende Session mit einem erfahrenen Flugkapitän, um Geräusche, Turbulenzen und Flugsicherheit verständlich zu machen.',
+        'Eine ruhige, stärkende Session mit einem erfahrenen Piloten, um Geräusche, Turbulenzen und Flugsicherheit verständlich zu machen.',
       description:
-        'Überwinden Sie Angst durch Wissen und direkte Kontrolle. In dieser einfühlsamen, druckfreien Session erklärt ein Flugkapitän jedes Geräusch, jedes Signal und jede Bewegung im Linienflug. Sie erleben, wie das Wetterradar Gewitter umfliegt, erfahren leichte Turbulenzen sicher mit vollem Durchblick und übernehmen selbst das Steuer, um die Stabilität moderner Jets zu spüren.',
+        'Überwinden Sie Angst durch Wissen und direkte Kontrolle. In dieser einfühlsamen, druckfreien Session erklärt ein lizenzierter Pilot jedes Geräusch, jedes Signal und jede Bewegung im Linienflug. Sie erleben, wie das Wetterradar Gewitter umfliegt, erfahren leichte Turbulenzen sicher mit vollem Durchblick und übernehmen selbst das Steuer, um die Stabilität moderner Jets zu spüren.',
       features: [
-        'Private 1-zu-1-Session mit einem geduldigen Flugkapitän',
+        'Private 1-zu-1-Session mit einem geduldigen Fluglehrer',
         'Klare Erklärungen zu Turbulenzen, Geräuschen und Aerodynamik',
         'Demonstration dreifach redundanter Sicherheitssysteme',
         'Sanftes Selberfliegen in Ihrem eigenen, angenehmen Tempo',
@@ -301,7 +301,7 @@ export const germanTranslations = {
         'Reale Cockpit-Krisenszenarien (Wetter-Ausweichflug, Treibstoffnotfall, Systemausfall)',
         'Threat-and-Error-Management-(TEM)-Methodik',
         'Steile Hierarchien abbauen: unter Druck klar Stellung beziehen',
-        'Moderiert von erfahrenen Flugkapitänen und Organisationscoaches',
+        'Moderiert von erfahrenen Piloten und Organisationscoaches',
         'Strukturiertes Debriefing der Teamentscheidungen im Cockpit',
         'Catering und Konferenzraum-Debriefing inklusive',
       ],
@@ -316,7 +316,7 @@ export const germanTranslations = {
     'addon-cbt-therapist': {
       name: 'Approbierter CBT-Therapeut als Co-Begleitung',
       description:
-        'Ergänzen Sie Ihre 60-minütige Flugangst-Session um einen approbierten Verhaltenstherapeuten (CBT) an der Seite des Linienflugkapitäns – für fundierte Angstregulation und gestufte Exposition im 3DoF-Cockpit.',
+        'Ergänzen Sie Ihre 60-minütige Flugangst-Session um einen approbierten Verhaltenstherapeuten (CBT) an der Seite des lizenzierten Piloten – für fundierte Angstregulation und gestufte Exposition im 3DoF-Cockpit.',
     },
   },
   booking: {
@@ -388,7 +388,7 @@ export const germanTranslations = {
     wixGiftCardApplyFirst:
       'Wenden Sie die Geschenkkarte an, um vor dem Checkout den bestätigten Gesamtbetrag zu sehen.',
     wixBookingAuthorityRequired:
-      'Buchen Sie Ihren Basisflug über den sicheren Checkout unten. Extras und Routenwünsche können Sie vorab oder beim Briefing mit Ihrem Kapitän abstimmen.',
+      'Buchen Sie Ihren Basisflug über den sicheren Checkout unten. Extras und Routenwünsche können Sie vorab oder beim Briefing mit Ihrem Fluglehrer abstimmen.',
     errorSelectSlot: 'Bitte wählen Sie ein verfügbares Zeitfenster für Ihren Flug.',
     errorFillFields: 'Bitte füllen Sie alle Pflichtfelder des Piloten aus.',
     errorFullNameRequired: 'Bitte geben Sie Ihren Vor- und Nachnamen ein, um fortzufahren.',
@@ -448,7 +448,7 @@ export const germanTranslations = {
     mod1Points: [
       'Interaktives Briefing zu CRM- & Cockpit-Kommunikationsmodellen',
       'Simulierter Linienflug mit unerwartetem Triebwerksausfall und Ausweichlandung',
-      'Wertfreies Debriefing, moderiert von einem aktiven Flugkapitän',
+      'Wertfreies Debriefing, moderiert von einem lizenzierten Piloten',
       'Erfrischungen, Kaffeespezialitäten und praxisnahe Erkenntnisse aus dem Team-Debriefing inklusive',
     ],
     mod2Badge: 'GANZTAGS-INTENSIV',

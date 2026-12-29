@@ -18,7 +18,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Sans expérience requise · {rating} ★ Google',
       headline: 'Jamais touché un manche ? {rating} ★ sur {reviewCount} avis Google vérifiés',
       subline:
-        'Un commandant de ligne actif vous épaule du décollage au toucher des roues — chez SimDream, même un premier vol se pose en confiance.',
+        'Un pilote breveté actif vous épaule du décollage au toucher des roues — chez SimDream, même un premier vol se pose en confiance.',
       cta: 'Lire les avis Google',
     },
     'world-trios': {
@@ -32,7 +32,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Expédition phare · 10 étapes Boeing 737 MAX 8',
       headline: 'Le Tour du monde en 80 jours — Nord ou Sud, gagnez un jour à la ligne de date',
       subline:
-        'Bouclez le globe cap à l’est en 10 étapes réelles (Londres–Tokyo–JFK ou Le Cap–Tahiti–Rio) avec un commandant actif — ou en Express {grandMinutes} min.',
+        'Bouclez le globe cap à l’est en 10 étapes réelles (Londres–Tokyo–JFK ou Le Cap–Tahiti–Rio) avec un pilote instructeur breveté — ou en Express {grandMinutes} min.',
       cta: 'Découvrir le Tour 80 jours',
     },
     'daytime-special-45': {
@@ -83,7 +83,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'بلا خبرة مسبقة · {rating} ★ على Google',
       headline: 'لم تمسك مقود طائرة من قبل؟ {rating} ★ من {reviewCount} مراجعة موثقة على Google',
       subline:
-        'قبطان خطوط جوية نشط يرافقك من الإقلاع حتى ملامسة المدرج — في SimDream يهبط المبتدئون بثقة كاملة.',
+        'طيار مرخص نشط يرافقك من الإقلاع حتى ملامسة المدرج — في SimDream يهبط المبتدئون بثقة كاملة.',
       cta: 'قراءة مراجعات Google',
     },
     'world-trios': {
@@ -148,7 +148,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Sin experiencia previa · {rating} ★ Google',
       headline: '¿Nunca has tocado unos mandos? {rating} ★ en {reviewCount} reseñas de Google',
       subline:
-        'Un comandante en activo te respalda del despegue al toque — en SimDream aterrizan con seguridad incluso en su primer vuelo.',
+        'Un piloto instructor con licencia te respalda del despegue al toque — en SimDream aterrizan con seguridad incluso en su primer vuelo.',
       cta: 'Leer reseñas en Google',
     },
     'world-trios': {
@@ -162,7 +162,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Expedición insignia · 10 etapas Boeing 737 MAX 8',
       headline: 'La Vuelta al Mundo en 80 Días — Norte o Sur, gana un día al cruzar 180°',
       subline:
-        'Rodea el planeta rumbo al este en 10 etapas reales (Londres–Tokio–JFK o Ciudad del Cabo–Tahití–Río) con un comandante — o en Exprés {grandMinutes} min.',
+        'Rodea el planeta rumbo al este en 10 etapas reales (Londres–Tokio–JFK o Ciudad del Cabo–Tahití–Río) con un piloto con licencia — o en Exprés {grandMinutes} min.',
       cta: 'Explorar la Vuelta 80 Días',
     },
     'daytime-special-45': {
@@ -213,7 +213,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Keine Vorkenntnisse nötig · {rating} ★ Google',
       headline: 'Noch nie am Steuerhorn gesessen? {rating} ★ aus {reviewCount} Google-Bewertungen',
       subline:
-        'Ein aktiver Verkehrspilot sitzt vom Start bis zum Aufsetzen direkt neben Ihnen — bei SimDream landen auch Einsteiger souverän.',
+        'Ein lizenzierter Pilot sitzt vom Start bis zum Aufsetzen direkt neben Ihnen — bei SimDream landen auch Einsteiger souverän.',
       cta: 'Google-Bewertungen lesen',
     },
     'world-trios': {
@@ -234,7 +234,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Direkt auf die Bahn · So–Di {daytimePrice}',
       headline: 'Ohne lange Theorie — in wenigen Minuten Vollschub in der 737 MAX ({daytimeMinutes} Min.)',
       subline:
-        'So–Di, 10:00–18:00 · Zwei echte Landungen, bewegtes Cockpit, aktiver Kapitän und bis zu {guestSeats} Freunde kostenlos auf den Jumpseats.',
+        'So–Di, 10:00–18:00 · Zwei echte Landungen, bewegtes Cockpit, lizenzierter Pilot und bis zu {guestSeats} Freunde kostenlos auf den Jumpseats.',
       cta: 'Tagestermin sichern',
     },
     'crew-club-loyalty': {
@@ -248,7 +248,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'PRO · Nichts dem Zufall überlassen',
       headline: 'Überlassen Sie Ihren Airline-Sim-Check nicht dem Zufall — fliegen Sie ihn vorab',
       subline:
-        'Trainieren Sie genau die Prüfmanöver, an denen Bewerber scheitern: Raw Data, V1-Ausfall und ILS 1:1 mit aktiven Kapitänen · EL AL · Arkia · Ryanair.',
+        'Trainieren Sie genau die Prüfmanöver, an denen Bewerber scheitern: Raw Data, V1-Ausfall und ILS 1:1 mit lizenzierten Piloten · EL AL · Arkia · Ryanair.',
       cta: 'PRO-Vorbereitung starten',
     },
     'cockpit-blog-story': {

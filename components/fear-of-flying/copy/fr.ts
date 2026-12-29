@@ -4,11 +4,11 @@ export const FEAR_COPY_FR: FearCopy = {
   badge: 'PEUR DE L’AVION • TCC (CBT) & EXPOSITION GRADUÉE',
   title: 'Comprendre l’avion. Reprendre les commandes.',
   subtitle:
-    'Une séance privée et apaisée dans un vrai cockpit de Boeing 737 MAX à l’échelle 1:1, associant explications d’un commandant de ligne, outils de thérapie cognitivo-comportementale (TCC / CBT) et exposition graduée sur plateforme 3DoF à votre rythme. Rien ne bouge sans votre accord.',
+    'Une séance privée et apaisée dans un vrai cockpit de Boeing 737 MAX à l’échelle 1:1, associant explications d’un pilote breveté, outils de thérapie cognitivo-comportementale (TCC / CBT) et exposition graduée sur plateforme 3DoF à votre rythme. Rien ne bouge sans votre accord.',
   ctaBook: 'Réserver la séance',
   ctaHow: 'Comment fonctionne l’exposition',
   reassurance: [
-    'En tête-à-tête avec un commandant patient',
+    'En tête-à-tête avec un pilote instructeur patient',
     'Pause ou arrêt du mouvement sur un seul mot',
     'Jusqu’à 2 proches ou votre thérapeute TCC inclus',
   ],
@@ -20,7 +20,7 @@ export const FEAR_COPY_FR: FearCopy = {
     {
       tag: 'Pilier 1 • Mise à l’épreuve du réel',
       title: 'Connaissance & vérification par les faits',
-      desc: 'Un commandant de ligne en activité démystifie chaque son cabine, sortie des volets, secousse de turbulence et système redondant afin que l’inconnu cesse de déclencher l’alerte.',
+      desc: 'Un pilote instructeur breveté démystifie chaque son cabine, sortie des volets, secousse de turbulence et système redondant afin que l’inconnu cesse de déclencher l’alerte.',
     },
     {
       tag: 'Pilier 2 • Cognitif & ancrage',
@@ -130,7 +130,7 @@ export const FEAR_COPY_FR: FearCopy = {
   companion: 'Jusqu’à 2 accompagnants de confiance — conjoint, proche, ami ou votre thérapeute TCC — sont accueillis gratuitement sur les sièges observateurs (jumpseats).',
   cbtAddonBadge: 'Co-animation clinique optionnelle',
   cbtAddonTitle: 'Ajouter un thérapeute TCC (CBT) diplômé',
-  cbtAddonDesc: 'Associez le commandant de ligne à un thérapeute CBT diplômé durant les 60 minutes pour un recadrage clinique et une exposition guidée.',
+  cbtAddonDesc: 'Associez le pilote breveté à un thérapeute CBT diplômé durant les 60 minutes pour un recadrage clinique et une exposition guidée.',
   cbtAddonToggleAdd: 'Ajouter le thérapeute CBT diplômé',
   cbtAddonToggleAdded: 'Thérapeute CBT diplômé ajouté',
   cbtBreakdownLabel: 'Total de la séance',
@@ -171,7 +171,7 @@ export const FEAR_COPY_FR: FearCopy = {
   trackContactCta: 'Demander le parcours 3 séances',
   guideTitle: 'Qui vous accompagne',
   guideDesc:
-    'De vrais pilotes de ligne qui volent sur Boeing 737 au quotidien — et, avec l’option CBT, un thérapeute CBT diplômé travaillant main dans la main avec le commandant. Ils distinguent un bruit normal d’un vrai problème : c’est leur métier.',
+    'De vrais pilotes brevetés qui volent sur Boeing 737 au quotidien — et, avec l’option CBT, un thérapeute CBT diplômé travaillant main dans la main avec le pilote instructeur. Ils distinguent un bruit normal d’un vrai problème : c’est leur métier.',
   honestyTitle: 'Cadre transparent et limites du service',
   honesty:
     'Les séances conduites uniquement par un commandant relèvent de l’accompagnement aéronautique et de l’exposition graduée en simulateur, et ne constituent pas une psychothérapie clinique ni un acte médical. La thérapie CBT et d’exposition clinique est dispensée uniquement lors de la réservation de l’option Thérapeute CBT diplômé ou en venant avec votre propre thérapeute diplômé, conformément au chapitre 9 de nos Conditions Générales. Aucun résultat garanti ni guérison ne sont promis.',

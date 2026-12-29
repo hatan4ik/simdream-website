@@ -12,7 +12,7 @@ import { WORLD_TOUR_SUBSCRIPTION_PASSES } from './subscription-passes-world-tour
  * - `consumer` tracks are sold on `/subscriptions` (and the `/experiences` Flight Tracks tab)
  *   to non-professional customers. Their copy never speaks of airline interviews, assessments
  *   or screening and never uses the professional acronyms (SOP, QRH, V1, raw data, ATPL);
- *   "airline captain" stays, because the mentor is the brand's second pillar.
+ *   "licensed pilot instructor" stays, because the mentor is the brand's second pillar.
  * - `pro` tracks are the multi-session Airline Interview Prep offers, sold only on `/pro`,
  *   built on the PRO single-session packages, with no add-on themes (noise-free, AGENTS.md §3).
  * `tests/unit/subscription-passes.test.ts` enforces the split.
@@ -88,7 +88,7 @@ export interface SubscriptionPass {
 
 export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy> = {
   en: {
-    badge: 'CAPTAIN-LED FLIGHT TRACKS',
+    badge: 'INSTRUCTOR-LED FLIGHT TRACKS',
     title: 'Choose Your Flight Track',
     subtitle:
       'Five or ten Boeing 737 flights with the same captain, paid once and flown at your pace. Judgment, confidence, and cockpit fluency that a single flight cannot build.',
@@ -97,7 +97,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     flexibilityLabel: 'book each flight whenever it suits you · one payment',
     standardValueLabel: 'single-flight value',
     savingsLabel: 'you save',
-    curriculumLabel: 'Captain-led learning sequence',
+    curriculumLabel: 'Instructor-led learning sequence',
     trainingModulesLabel: 'Focused add-on training themes',
     trainingModulesDescription:
       'Your captain can weave these instructor-led themes into a track flight. Any separately listed add-on time remains subject to schedule availability and the terms confirmed at enrollment.',
@@ -108,7 +108,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     consultDispatch: 'Have questions? Contact our team',
   },
   he: {
-    badge: 'מסלולי טיסה בהנחיית קברניט',
+    badge: 'מסלולי טיסה בהנחיית טייס בעל רישיון',
     title: 'בחרו את מסלול הטיסה שלכם',
     subtitle:
       'חמש או עשר טיסות בבואינג 737 עם אותו קברניט, בתשלום אחד ובקצב שלכם. שיקול דעת, ביטחון ושליטה בתא הטייס שחוויה אחת לא יכולה לתת.',
@@ -117,7 +117,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     flexibilityLabel: 'מתאמים כל טיסה כשמתאים לכם · תשלום אחד',
     standardValueLabel: 'שווי בטיסות בודדות',
     savingsLabel: 'אתם חוסכים',
-    curriculumLabel: 'רצף למידה בהנחיית קברניט',
+    curriculumLabel: 'רצף למידה בהנחיית טייס בעל רישיון',
     trainingModulesLabel: 'נושאי אימון ממוקדים מתוך התוספות',
     trainingModulesDescription:
       'הקברניט יכול לשלב נושאים אלה בהנחיית מדריך בתוך טיסה במסלול. זמן תוספת המופיע בנפרד כפוף לקיבולת ההזמנה ולתנאים שאושרו בהרשמה.',
@@ -128,16 +128,16 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     consultDispatch: 'לשאלות והתאמה אישית: פנו למבצעים',
   },
   ru: {
-    badge: 'ЛЁТНЫЕ АБОНЕМЕНТЫ С КОМАНДИРОМ',
+    badge: 'ЛЁТНЫЕ АБОНЕМЕНТЫ С ИНСТРУКТОРОМ',
     title: 'Выберите свой лётный абонемент',
     subtitle:
-      'Пять или десять полётов на Boeing 737 с одним командиром — разовая оплата и ваш собственный темп. Спокойная уверенность, лётный расчёт и свободное владение кабиной, которых не даст один полёт.',
+      'Пять или десять полётов на Boeing 737 с одним пилотом-инструктором — разовая оплата и ваш собственный темп. Спокойная уверенность, лётный расчёт и свободное владение кабиной, которых не даст один полёт.',
     sessionLabel: 'включённых полётов',
     totalFlightTimeLabel: 'мин всего в кабине',
     flexibilityLabel: 'свободный выбор дат · разовая оплата',
     standardValueLabel: 'стоимость разовых полётов',
     savingsLabel: 'ваша экономия',
-    curriculumLabel: 'Программа занятий с командиром',
+    curriculumLabel: 'Программа занятий с пилотом-инструктором',
     trainingModulesLabel: 'Дополнительные тренировочные темы',
     trainingModulesDescription:
       'Командир может вплести эти темы в занятия по абонементу. Модули с увеличением длительности согласуются отдельно — с учётом свободных окон в расписании и условий оформления.',
@@ -148,7 +148,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     consultDispatch: 'Есть вопросы? Свяжитесь с нами',
   },
   fr: {
-    badge: 'PARCOURS DE VOL AVEC COMMANDANT',
+    badge: 'PARCOURS DE VOL AVEC INSTRUCTEUR',
     title: 'Choisissez votre parcours de vol',
     subtitle:
       'Cinq ou dix vols sur Boeing 737 avec le même commandant, réglés en une fois et volés à votre rythme. Du jugement, de l’assurance et une aisance au poste qu’une expérience unique ne peut pas donner.',
@@ -157,10 +157,10 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     flexibilityLabel: 'chaque vol quand cela vous convient · un seul paiement',
     standardValueLabel: 'valeur des vols à l’unité',
     savingsLabel: 'vous économisez',
-    curriculumLabel: 'Parcours d’apprentissage avec un commandant',
+    curriculumLabel: 'Parcours d’apprentissage avec un pilote instructeur breveté',
     trainingModulesLabel: 'Thèmes ciblés issus des modules additionnels',
     trainingModulesDescription:
-      'Votre commandant peut intégrer ces thèmes guidés à un vol du parcours. Tout temps additionnel affiché séparément reste soumis à la capacité de réservation et aux conditions confirmées lors de l’inscription.',
+      'Votre pilote instructeur peut intégrer ces thèmes guidés à un vol du parcours. Tout temps additionnel affiché séparément reste soumis à la capacité de réservation et aux conditions confirmées lors de l’inscription.',
     requestEnrollment: 'Commencer ce parcours',
     redirectingToPayment: 'Redirection vers le paiement...',
     educationalDisclosure:
@@ -171,7 +171,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     badge: 'مسارات طيران بإشراف كابتن',
     title: 'اختاروا مسار طيرانكم',
     subtitle:
-      'خمس أو عشر رحلات على بوينغ 737 مع الكابتن نفسه، بدفعة واحدة وبإيقاعكم. حسن تقدير وثقة وطلاقة في قمرة القيادة لا تمنحها تجربة واحدة.',
+      'خمس أو عشر رحلات على بوينغ 737 مع الطيار المدرب نفسه، بدفعة واحدة وبإيقاعكم. حسن تقدير وثقة وطلاقة في قمرة القيادة لا تمنحها تجربة واحدة.',
     sessionLabel: 'رحلات مشمولة',
     totalFlightTimeLabel: 'إجمالي الوقت في قمرة القيادة',
     flexibilityLabel: 'كل رحلة في الوقت الذي يناسبكم · دفعة واحدة',
@@ -188,7 +188,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     consultDispatch: 'هل لديكم استفسار؟ تواصلوا مع العمليات',
   },
   es: {
-    badge: 'PROGRAMAS DE VUELO CON COMANDANTE',
+    badge: 'PROGRAMAS DE VUELO CON INSTRUCTOR',
     title: 'Elige tu programa de vuelo',
     subtitle:
       'Cinco o diez vuelos en Boeing 737 con el mismo comandante, en un solo pago y a tu ritmo. Criterio, confianza y soltura en cabina que un único vuelo no puede dar.',
@@ -200,7 +200,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     curriculumLabel: 'Secuencia de aprendizaje con comandante',
     trainingModulesLabel: 'Temas enfocados de los módulos adicionales',
     trainingModulesDescription:
-      'Tu comandante puede integrar estos temas guiados dentro de un vuelo del programa. Cualquier tiempo adicional indicado por separado queda sujeto a la capacidad de reserva y a las condiciones confirmadas al inscribirse.',
+      'Tu piloto instructor puede integrar estos temas guiados dentro de un vuelo del programa. Cualquier tiempo adicional indicado por separado queda sujeto a la capacidad de reserva y a las condiciones confirmadas al inscribirse.',
     requestEnrollment: 'Empezar este programa',
     redirectingToPayment: 'Redirigiendo al pago...',
     educationalDisclosure:
@@ -211,7 +211,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     badge: 'FLUG-TRACKS UNTER KAPITÄNSLEITUNG',
     title: 'Wählen Sie Ihren Flug-Track',
     subtitle:
-      'Fünf oder zehn Boeing-737-Flüge mit demselben Flugkapitän, einmal bezahlt und in Ihrem Tempo geflogen. Urteilsvermögen, Sicherheit und Cockpit-Routine, die ein einzelner Flug nicht vermitteln kann.',
+      'Fünf oder zehn Boeing-737-Flüge mit demselben lizenzierter Pilot, einmal bezahlt und in Ihrem Tempo geflogen. Urteilsvermögen, Sicherheit und Cockpit-Routine, die ein einzelner Flug nicht vermitteln kann.',
     sessionLabel: 'enthaltene Flüge',
     totalFlightTimeLabel: 'gesamte Cockpitzeit',
     flexibilityLabel: 'jeden Flug buchen, wann es Ihnen passt · Einmalzahlung',
@@ -220,7 +220,7 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
     curriculumLabel: 'Lernabfolge unter Kapitänsleitung',
     trainingModulesLabel: 'Fokussierte Zusatz-Trainingsthemen',
     trainingModulesDescription:
-      'Ihr Kapitän kann diese instruktorgeführten Themen in einen Track-Flug einbinden. Jede separat aufgeführte Zusatzzeit unterliegt der Buchungskapazität und den bei der Anmeldung bestätigten Bedingungen.',
+      'Ihr Fluglehrer kann diese instruktorgeführten Themen in einen Track-Flug einbinden. Jede separat aufgeführte Zusatzzeit unterliegt der Buchungskapazität und den bei der Anmeldung bestätigten Bedingungen.',
     requestEnrollment: 'Diesen Track starten',
     redirectingToPayment: 'Weiterleitung zur Zahlung...',
     educationalDisclosure:
@@ -248,7 +248,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'FMS and flight-deck logic, explained step by step',
           'Live-weather awareness and IFR instrument-scan fundamentals',
           'Crosswind decisions and ILS coaching',
-          'Final mission with a personalized captain debrief',
+          'Final mission with a personalized pilot debrief',
         ],
       },
       he: {
@@ -486,7 +486,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       },
       de: {
         title: 'Cockpit-Beherrschung & Systeme · 10 × 60 Min.',
-        summary: 'Zehn fokussierte Flüge, die praktisches Steuern mit Kapitäns-Briefings zu Systemen, Navigation und Teamwork verbinden.',
+        summary: 'Zehn fokussierte Flüge, die praktisches Steuern mit Piloten-Instruktors-Briefings zu Systemen, Navigation und Teamwork verbinden.',
         curriculum: [
           'Die Geschichte der Flugzeugsysteme: Elektrik, Pneumatik, Hydraulik und Redundanz',
           'Flugplanung: Wetter, Treibstoff, Ausweichflughäfen und Sicherheitsreserven',
@@ -510,7 +510,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       en: {
         title: 'Captains’ Course · 10 × 90 min',
         summary:
-          'Our most complete progression: ten 90-minute missions that take you from the left seat to planning, flying and debriefing a full mission yourself, with a captain beside you every time.',
+          'Our most complete progression: ten 90-minute missions that take you from the left seat to planning, flying and debriefing a full mission yourself, with a licensed pilot instructor beside you every time.',
         curriculum: [
           'Captain’s flows: who does what, and when, in a two-person cockpit',
           'Flying by hand on instruments: pitch, thrust and recovering from a bad approach',
@@ -522,7 +522,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       he: {
         title: 'קורס הקברניטים · 10 × 90 דקות',
         summary:
-          'המסלול המקיף ביותר שלנו: עשר משימות של 90 דקות שמובילות אתכם מהמושב השמאלי לתכנון, הטסה ותחקיר של משימה מלאה בעצמכם, עם קברניט לצידכם בכל טיסה.',
+          'המסלול המקיף ביותר שלנו: עשר משימות של 90 דקות שמובילות אתכם מהמושב השמאלי לתכנון, הטסה ותחקיר של משימה מלאה בעצמכם, עם טייס מדריך לצידכם בכל טיסה.',
         curriculum: [
           'זרימות הקברניט: מי עושה מה, ומתי, בתא טייס של שני אנשים',
           'הטסה ידנית לפי מכשירים: זווית, כוח והתאוששות מגישה לא טובה',
@@ -534,7 +534,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       ru: {
         title: '«Курс командиров» · 10 × 90 мин',
         summary:
-          'Наш самый полный абонемент: десять полуторачасовых полётов — от первых шагов в кабине до самостоятельного планирования, пилотирования и разбора целого рейса рядом с действующим командиром.',
+          'Наш самый полный абонемент: десять полуторачасовых полётов — от первых шагов в кабине до самостоятельного планирования, пилотирования и разбора целого рейса рядом с лицензированным пилотом-инструктором.',
         curriculum: [
           'Распределение ролей в кабине: кто за что отвечает в экипаже из двух пилотов',
           'Ручное пилотирование по приборам: тангаж, тяга и исправление нестабилизированного захода',
@@ -546,7 +546,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       fr: {
         title: 'Cours des commandants · 10 × 90 min',
         summary:
-          'Notre progression la plus complète : dix missions de 90 minutes qui vous mènent du siège gauche à la préparation, au vol et au débriefing d’une mission complète par vous-même, avec un commandant à vos côtés à chaque vol.',
+          'Notre progression la plus complète : dix missions de 90 minutes qui vous mènent du siège gauche à la préparation, au vol et au débriefing d’une mission complète par vous-même, avec un pilote instructeur breveté à vos côtés à chaque vol.',
         curriculum: [
           'Flux du commandant : qui fait quoi, et quand, dans un cockpit à deux',
           'Pilotage manuel aux instruments : assiette, puissance et rattrapage d’une approche ratée',
@@ -570,7 +570,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
       es: {
         title: 'Curso de Comandantes · 10 × 90 min',
         summary:
-          'Nuestra progresión más completa: diez misiones de 90 minutos que te llevan desde el asiento izquierdo hasta planificar, volar y analizar una misión completa por ti mismo, con un comandante a tu lado en cada vuelo.',
+          'Nuestra progresión más completa: diez misiones de 90 minutos que te llevan desde el asiento izquierdo hasta planificar, volar y analizar una misión completa por ti mismo, con un piloto con licencia a tu lado en cada vuelo.',
         curriculum: [
           'Flujos de comandante: quién hace qué y cuándo en una cabina de dos pilotos',
           'Vuelo manual por instrumentos: actitud, potencia y recuperación de una aproximación desestabilizada',
@@ -587,7 +587,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Vom Start bis zur Landung unter persönlicher Anleitung Ihres Kapitäns',
           'Anspruchsvolle Anflüge: Seitenwind, Nebel und weltberühmte Flughäfen',
           'Wenn etwas passiert: Triebwerksausfall und Checklisten-Ruhe bewahren',
-          'Abschlussmission: Ihre Route, Ihre Landung und Ihr Kapitäns-Debriefing',
+          'Abschlussmission: Ihre Route, Ihre Landung und Ihr Fluglehrers-Debriefing',
         ],
       },
     },
@@ -612,7 +612,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Scored debrief against airline tolerances with a written list of priorities',
           'Rehearsal 2: raw-data airwork, V1 cut and go-around rebuilt around your weak points',
           'Rehearsal 3: the complete assessment once more, timed, with PM callouts and QRH discipline',
-          'Final grading sheet and interview-day briefing from an active airline captain',
+          'Final grading sheet and interview-day briefing from a licensed pilot instructor',
         ],
       },
       he: {
@@ -624,7 +624,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'תחקיר מדורג מול טולרנסים של חברות תעופה עם רשימת עדיפויות כתובה',
           'אימון 2: Raw Data, תקלת מנוע ב-V1 והליכה סביב, בנויים מחדש סביב נקודות התורפה שלכם',
           'אימון 3: המבדק השלם פעם נוספת, בזמן אמת, עם קריאות PM ומשמעת QRH',
-          'גיליון ציונים סופי ותדריך ליום המיון מקברניט פעיל בחברת תעופה',
+          'גיליון ציונים סופי ותדריך ליום המיון מטייס בעל רישיון בחברת תעופה',
         ],
       },
       ru: {
@@ -636,7 +636,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Разбор по допускам авиакомпании с письменным перечнем приоритетов',
           'Сессия 2: ручное пилотирование (Raw Data), отказ двигателя на V1 и уход на второй круг с упором на ваши слабые места',
           'Сессия 3: контрольный прогон всего профиля по таймеру — со стандартными докладами PM и дисциплиной QRH',
-          'Итоговая ведомость и предэкзаменационный брифинг от действующего командира авиакомпании',
+          'Итоговая ведомость и предэкзаменационный брифинг от лицензированного пилота-инструктора',
         ],
       },
       fr: {
@@ -672,7 +672,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Debriefing puntuado frente a tolerancias de aerolínea con lista escrita de prioridades',
           'Ensayo 2: vuelo en raw data, fallo de motor en V1 y motor y al aire reconstruidos en torno a tus puntos débiles',
           'Ensayo 3: evaluación completa cronometrada de nuevo, con callouts de PM y disciplina de QRH',
-          'Hoja de evaluación final y briefing para el día de la entrevista con un comandante de aerolínea en activo',
+          'Hoja de evaluación final y briefing para el día de la entrevista con un piloto instructor con licencia',
         ],
       },
       de: {

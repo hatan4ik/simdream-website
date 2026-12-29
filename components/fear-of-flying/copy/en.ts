@@ -4,11 +4,11 @@ export const FEAR_COPY_EN: FearCopy = {
   badge: 'FEAR OF FLYING • GRADUATED EXPOSURE & OPTIONAL CBT',
   title: 'Understand the aircraft. Take back the controls.',
   subtitle:
-    'A calm, private session in our full-scale 1:1 Boeing 737 MAX simulator cockpit: captain-led aviation coaching and graduated 3DoF exposure at your own pace, with the option to add a Licensed CBT Therapist Co-Lead or bring your own therapist at no extra simulator fee. Nothing moves without your consent.',
+    'A calm, private session in our full-scale 1:1 Boeing 737 MAX simulator cockpit: instructor-led aviation coaching and graduated 3DoF exposure at your own pace, with the option to add a Licensed CBT Therapist Co-Lead or bring your own therapist at no extra simulator fee. Nothing moves without your consent.',
   ctaBook: 'Book the session',
   ctaHow: 'How exposure works',
   reassurance: [
-    'Private 1-on-1 with a patient captain',
+    'Private 1-on-1 with a patient pilot instructor',
     'One-word Pause or Motion OFF anytime',
     'Bring up to 2 trusted companions or your CBT therapist free',
   ],
@@ -20,7 +20,7 @@ export const FEAR_COPY_EN: FearCopy = {
     {
       tag: 'Pillar 1 • Reality Testing',
       title: 'Knowledge & Reality Testing',
-      desc: 'An active commercial airline captain demystifies every cabin chime, flap sound, turbulence bump, and triple-redundant safety system so unfamiliar sensations stop triggering alarm.',
+      desc: 'A licensed pilot instructor demystifies every cabin chime, flap sound, turbulence bump, and triple-redundant safety system so unfamiliar sensations stop triggering alarm.',
     },
     {
       tag: 'Pillar 2 • Optional Clinical CBT',
@@ -48,7 +48,7 @@ export const FEAR_COPY_EN: FearCopy = {
     {
       levelLabel: 'Level 1',
       title: 'Cockpit Sounds & Taxi',
-      desc: 'Hear the real engine startup hum, cabin chimes, and gentle runway taxi while your captain explains the exact mechanical cause of each sound.',
+      desc: 'Hear the real engine startup hum, cabin chimes, and gentle runway taxi while your pilot instructor explains the exact mechanical cause of each sound.',
       motionTag: 'Static or Gentle',
     },
     {
@@ -75,7 +75,7 @@ export const FEAR_COPY_EN: FearCopy = {
   steps: [
     {
       title: 'A conversation first',
-      desc: 'About fifteen minutes seated together. You say what worries you; the captain explains turbulence, engine sounds, bumps and the systems that keep an airliner safe.',
+      desc: 'About fifteen minutes seated together. You say what worries you; your pilot instructor explains turbulence, engine sounds, bumps and the systems that keep an airliner safe.',
     },
     {
       title: 'Into the cockpit, at your pace',
@@ -130,7 +130,7 @@ export const FEAR_COPY_EN: FearCopy = {
   companion: 'Up to 2 trusted companions — spouse, family member, friend, or your own CBT therapist — join free in the cockpit jumpseats.',
   cbtAddonBadge: 'Optional Clinical Co-Lead',
   cbtAddonTitle: 'Add Licensed CBT Therapist Co-Lead',
-  cbtAddonDesc: 'Pair our airline captain with a licensed CBT therapist throughout your 60-minute session for clinical cognitive reframing and guided exposure.',
+  cbtAddonDesc: 'Pair our licensed pilot instructor with a licensed CBT therapist throughout your 60-minute session for clinical cognitive reframing and guided exposure.',
   cbtAddonToggleAdd: 'Include Licensed CBT Therapist',
   cbtAddonToggleAdded: 'Licensed CBT Therapist Added',
   cbtBreakdownLabel: 'Session total',
@@ -146,9 +146,9 @@ export const FEAR_COPY_EN: FearCopy = {
   byotWhatsappCta: 'Coordinate via WhatsApp',
   byotContactCta: 'Clinic & Therapist Inquiry',
   trackBadge: 'Progressive Track • On Request',
-  trackPriceTag: 'Coordinated on request • Captain-led or CBT Co-Led',
+  trackPriceTag: 'Coordinated on request • Instructor-led or CBT Co-Led',
   trackTitle: '3-Session Progressive Exposure Track',
-  trackDesc: 'For deeper flight avoidance or an upcoming long-haul trip, build steady confidence across three structured cockpit visits — available captain-led or co-led with our Licensed CBT Therapist.',
+  trackDesc: 'For deeper flight avoidance or an upcoming long-haul trip, build steady confidence across three structured cockpit visits — available instructor-led or co-led with our Licensed CBT Therapist.',
   trackSessions: [
     {
       label: 'Session 1',
@@ -171,11 +171,11 @@ export const FEAR_COPY_EN: FearCopy = {
   trackContactCta: 'Request 3-Session Track',
   guideTitle: 'Who guides you',
   guideDesc:
-    'Real commercial airline pilots who fly the Boeing 737 for a living — and when you add our CBT Co-Lead option, a licensed CBT therapist working side by side with the captain. They know the difference between a normal aircraft sound and a real issue because that judgment is their profession.',
+    'Real licensed pilots who fly the Boeing 737 for a living — and when you add our CBT Co-Lead option, a licensed CBT therapist working side by side with the captain. They know the difference between a normal aircraft sound and a real issue because that judgment is their profession.',
   honestyTitle: 'Honest Scope & Professional Boundaries',
   honesty:
     'Captain-only sessions are structured aviation coaching and graduated simulator exposure — not medical or clinical psychotherapy. Clinical CBT & Exposure Therapy is delivered only when booking the optional Licensed CBT Therapist Co-Lead add-on or bringing your own licensed therapist, in accordance with our Terms of Service (Chapter 9). No guaranteed cure or specific anxiety-reduction outcome is promised.',
   honestyRulesLink: 'Read full Fear of Flying terms (Chapter 9)',
   finalTitle: 'Your next flight can feel different.',
-  finalDesc: 'Choose a quiet time. The captain confirms the pace and exposure plan with you before you arrive.',
+  finalDesc: 'Choose a quiet time. Your pilot instructor confirms the pace and exposure plan with you before you arrive.',
 };
