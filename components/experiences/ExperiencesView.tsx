@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RelatedGuidesSection } from '@/components/seo/RelatedGuidesSection';
+import { ProprietaryIpNotice } from '@/components/legal/ProprietaryIpNotice';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
@@ -332,6 +333,8 @@ export function ExperiencesView({
         giftTeaserDesc={t.experiences.giftTeaserDesc}
         customizeVoucher={t.experiences.customizeVoucher}
       />
+
+      <ProprietaryIpNotice />
     </div>
   );
 }

@@ -42,6 +42,7 @@ export const LEGAL_PATHS = {
   refunds: '/rules#changes',
   vouchers: '/rules#vouchers',
   mediaRelease: '/rules#media-release',
+  intellectualProperty: '/rules#intellectual-property',
   consent: '/rules#consent',
   loyalty: '/rules#loyalty',
   privacyPolicy: '/privacy-policy',
