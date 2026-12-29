@@ -477,6 +477,12 @@ describe('gift-card design registry', () => {
         '/media/og/alpine-approach.jpg',
         '/media/og/captain-mentorship.jpg',
         '/media/og/captain-seat-daylight.jpg',
+        '/media/og/pro-ifr.jpg',
+        '/media/og/world-trios.jpg',
+        '/media/og/world-tour.jpg',
+        '/media/og/crew-club.jpg',
+        '/media/og/flight-journal.jpg',
+        '/media/og/ground-school.jpg',
         ...GIFT_CARD_DESIGNS.flatMap((d) => [d.image, d.emailImage]),
       ];
 

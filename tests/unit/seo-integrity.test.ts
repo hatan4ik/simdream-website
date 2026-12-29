@@ -51,6 +51,7 @@ import {
   RESCHEDULE_FEE_ILS, SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS,
 } from '@/lib/legal/policy-constants';
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
+import { buildBlogPostMetadata } from '@/lib/seo/blog-post-metadata';
 import { buildBlogBreadcrumbJsonLd } from '@/lib/seo/blog-structured-data';
 import { buildLlmsTxt, LLMS_TXT_GENERATE_COMMAND, LLMS_TXT_PUBLIC_PATH } from '@/lib/seo/llms-txt';
 import { LOCALIZED_SEO_COPY, OG_IMAGE_BY_PAGE, OG_LOCALE_BY_LANGUAGE, SEO_REGISTRY_FACTS, SITE_NAME_BY_LANGUAGE } from '@/lib/seo/locales';
@@ -1223,6 +1224,13 @@ describe('brand spelling consistency guard (SimDream / סימדרים)', () => {
           expect(String(offer.name), `HE Offer.name ${offer.name}`).toMatch(HEBREW_RE);
         }
       }
+      expect(localBusiness.potentialAction).toMatchObject({
+        '@type': 'ReserveAction',
+        target: expect.objectContaining({
+          '@type': 'EntryPoint',
+          urlTemplate: siteUrl(BASE_URL, localizeInternalHref('/book', lang)),
+        }),
+      });
 
       // Spaced search aliases stay in alternateName so users searching with a space still match Knowledge Graph
       const altNames = localBusiness.alternateName as string[];
@@ -1265,6 +1273,20 @@ describe('brand spelling consistency guard (SimDream / סימדרים)', () => {
 
     const rssXml = await (await getRssFeed()).text();
     assertUnifiedBrand(rssXml.split('<item>')[0]!, 'rss.xml channel header');
+
+    // Blog articles must emit Discover-ready googleBot max-image-preview:large, siteName, and locale
+    const samplePost = blogPosts[0]!;
+    for (const lang of ['he', 'en', 'ru'] as const) {
+      const postMeta = await buildBlogPostMetadata({ ...samplePost, language: lang, hasTranslatedBody: true });
+      const og = postMeta.openGraph as Record<string, unknown>;
+      expect(og.siteName, `blog og.siteName (${lang})`).toBe(SITE_NAME_BY_LANGUAGE[lang]);
+      expect(og.locale, `blog og.locale (${lang})`).toBe(OG_LOCALE_BY_LANGUAGE[lang]);
+      expect(postMeta.robots).toMatchObject({
+        index: true,
+        follow: true,
+        googleBot: expect.objectContaining({ 'max-image-preview': 'large', 'max-snippet': -1 }),
+      });
+    }
 
     // Guard every generated i18n bundle & namespace JSON against spaced brand regressions (#16)
     const i18nJsonFiles = (dir: string): string[] =>

@@ -201,7 +201,11 @@ describe('translated article rendering & metadata', () => {
   it('builds indexable metadata for translated/Hebrew posts and noindex + Hebrew canonical for untranslated fallback (#183)', async () => {
     const meta = await buildBlogPostMetadata(englishPost({ seoTitle: 'Aircraft Systems Guide | SimDream' }));
     expect(meta.title).toBe('Aircraft Systems Guide | SimDream');
-    expect(meta.robots).toBeUndefined();
+    expect(meta.robots).toMatchObject({
+      index: true,
+      follow: true,
+      googleBot: expect.objectContaining({ 'max-image-preview': 'large' }),
+    });
     expect(meta.alternates?.canonical).toBe(`${BLOG_ORIGIN}/post/en/${SHORT_SLUG}`);
     expect(meta.openGraph?.url).toBe(`${BLOG_ORIGIN}/post/en/${SHORT_SLUG}`);
     const languages = meta.alternates?.languages as Record<string, string>;
@@ -221,7 +225,11 @@ describe('translated article rendering & metadata', () => {
     expect((untranslated.alternates?.languages as Record<string, string>).en).toBe(`${BLOG_ORIGIN}/post/en/${SHORT_SLUG}`);
 
     const heMaster = await buildBlogPostMetadata(englishPost({ language: 'he', hasTranslatedBody: false }));
-    expect(heMaster.robots).toBeUndefined();
+    expect(heMaster.robots).toMatchObject({
+      index: true,
+      follow: true,
+      googleBot: expect.objectContaining({ 'max-image-preview': 'large' }),
+    });
     expect(heMaster.alternates?.canonical).toBe(`${BLOG_ORIGIN}/post/${SHORT_SLUG}`);
   });
 });

@@ -4,6 +4,8 @@ import { getBlogAuthor } from '@/lib/data/blog-authors';
 import type { BlogPost } from '@/lib/data/blog-categories';
 import { BLOG_SEO_LANGS, isBlogSeoLang, resolveShortSlug } from '@/lib/data/blog-short-slugs';
 import { getLocalizedBlogSeo } from '@/lib/data/blog-seo';
+import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
+import { OG_LOCALE_BY_LANGUAGE, SITE_NAME_BY_LANGUAGE } from './locales';
 import { blogPostCanonicalUrl } from './blog-structured-data';
 import { blogPostPath, siteUrl } from './site-routes';
 
@@ -41,12 +43,31 @@ export async function buildBlogPostMetadata(post: BlogPost | undefined): Promise
   }
   languageAlternates['x-default'] = hebrewCanonicalUrl;
 
+  const ogLocale = OG_LOCALE_BY_LANGUAGE[lang] ?? OG_LOCALE_BY_LANGUAGE.he;
+  const alternateLocale = LANGUAGE_CODES.filter((code) => code !== lang).map(
+    (code) => OG_LOCALE_BY_LANGUAGE[code]
+  );
+
   return {
+    metadataBase: new URL(BASE_URL),
     title,
     description,
     ...(keywords?.length ? { keywords } : {}),
     authors: [{ name: lang === 'he' ? author.nameHe : author.nameEn, url: author.url }],
-    ...(isLanguageMismatchFallback ? { robots: { index: false, follow: true } } : {}),
+    publisher: FACILITY_INFO.legalNameEn,
+    robots: isLanguageMismatchFallback
+      ? { index: false, follow: true }
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            'max-video-preview': -1,
+            'max-image-preview': 'large',
+            'max-snippet': -1,
+          },
+        },
     alternates: {
       canonical: canonicalUrl,
       languages: languageAlternates,
@@ -55,6 +76,9 @@ export async function buildBlogPostMetadata(post: BlogPost | undefined): Promise
       title,
       description,
       url: canonicalUrl,
+      siteName: SITE_NAME_BY_LANGUAGE[lang] ?? SITE_NAME_BY_LANGUAGE.he,
+      locale: ogLocale,
+      alternateLocale,
       type: 'article',
       publishedTime: post.datePublished,
       ...(post.dateModified ? { modifiedTime: post.dateModified } : {}),
@@ -72,7 +96,7 @@ export async function buildBlogPostMetadata(post: BlogPost | undefined): Promise
       card: 'summary_large_image',
       title,
       description,
-      images: [post.coverImage],
+      images: [{ url: post.coverImage, alt: post.title }],
     },
   };
 }

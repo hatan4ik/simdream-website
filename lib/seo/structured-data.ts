@@ -174,6 +174,26 @@ export function buildSiteStructuredData(
           `${baseUrl}/media/cockpit/captain-seat-daylight.webp`,
         ],
         sameAs: sameAsProfiles(),
+        potentialAction: {
+          '@type': 'ReserveAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: siteUrl(baseUrl, localizeInternalHref('/book', language)),
+            actionPlatform: [
+              'http://schema.org/DesktopWebPlatform',
+              'http://schema.org/MobileWebPlatform',
+            ],
+          },
+          result: {
+            '@type': 'Reservation',
+            name:
+              language === 'he'
+                ? 'הזמנת טיסה בסימולטור בואינג 737 MAX'
+                : language === 'ru'
+                  ? 'Бронирование полёта на авиасимуляторе Boeing 737 MAX'
+                  : 'Boeing 737 MAX Flight Simulator Session Reservation',
+          },
+        },
         telephone: FACILITY_INFO.contact.phoneInternational,
         email: FACILITY_INFO.contact.email,
         contactPoint: [
