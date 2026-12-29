@@ -31,13 +31,13 @@ export const OG_LOCALE_BY_LANGUAGE: Record<Language, string> = {
 };
 
 export const SITE_NAME_BY_LANGUAGE: Record<Language, string> = {
-  he: 'סימדרים ישראל — מרכז סימולטור טיסה בואינג 737 MAX',
-  en: 'SimDream Israel — Boeing 737 MAX Flight Simulator Center',
-  ru: 'SimDream Израиль — Центр авиасимулятора Boeing 737 MAX',
-  fr: 'SimDream Israël — Centre de simulateur de vol Boeing 737 MAX',
-  ar: 'SimDream إسرائيل — مركز محاكي طيران Boeing 737 MAX',
-  es: 'SimDream Israel — Centro de simulador de vuelo Boeing 737 MAX',
-  de: 'SimDream Israel — Boeing 737 MAX Flugsimulator-Zentrum',
+  he: 'סימדרים',
+  en: 'SimDream',
+  ru: 'SimDream',
+  fr: 'SimDream',
+  ar: 'SimDream',
+  es: 'SimDream',
+  de: 'SimDream',
 };
 
 interface OgImageSpec {

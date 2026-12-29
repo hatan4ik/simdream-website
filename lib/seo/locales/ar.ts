@@ -11,9 +11,9 @@ const COMMON_AR_KEYWORDS = [
 
 export const SEO_COPY_AR: LocaleSeoDictionary = {
   home: {
-    title: 'SimDream إسرائيل | طيار ليوم واحد — محاكي Boeing 737 MAX تل أبيب',
+    title: 'طيار ليوم واحد — محاكي Boeing 737 MAX تل أبيب | SimDream',
     description:
-      `عش تجربة طيار ليوم واحد في محاكي Boeing 737 MAX بمقياس 1:1 على منصة حركة 3DoF في ${F.streetEn}، تل أبيب. إرشاد فردي مع قبطان طيران نشط، الأحد–الخميس ${F.sunThuRange}، الجمعة ${F.fridayRange}، السبت ${F.saturdayRange}، دون خبرة سابقة ومع حتى ${F.maxGuests} ضيوف مجاناً.`,
+      `طيار ليوم واحد في محاكي Boeing 737 MAX (3DoF) في ${F.streetEn}، تل أبيب. قبطان طيران 1-على-1، حتى ${F.maxGuests} ضيوف مجاناً، الأحد–الخميس ${F.sunThuRange}.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'طيار ليوم واحد تل أبيب',
@@ -24,9 +24,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   book: {
-    title: 'احجز جلسة محاكي طيران Boeing 737 MAX عبر الإنترنت | SimDream تل أبيب',
+    title: 'احجز جلسة محاكي Boeing 737 MAX أونلاين | SimDream',
     description:
-      `حجز فوري عبر الإنترنت في SimDream تل أبيب (${F.streetEn}). اختر رحلة ${F.discovery30Min} أو ${F.promo45Min} أو ${F.captain60Min} أو ${F.ultimate90Min} أو ${F.grand120Min} دقيقة وأضف مطارات عالمية مع تأكيد فوري.`,
+      `حجز فوري في SimDream تل أبيب (${F.streetEn}): اختر ${F.discovery30Min} أو ${F.promo45Min} أو ${F.captain60Min} أو ${F.ultimate90Min} أو ${F.grand120Min} دقيقة مع مطارات عالمية وتأكيد فوري.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'حجز محاكي طيران تل أبيب',
@@ -34,9 +34,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   experiences: {
-    title: 'طيار ليوم واحد — باقات محاكي الطيران والأسعار | SimDream تل أبيب',
+    title: 'طيار ليوم واحد — باقات المحاكي والأسعار | SimDream',
     description:
-      `قارن باقات محاكي Boeing 737 MAX نحو أكثر من 24,000 مطار عالمي دون جواز سفر: استكشاف ${F.discovery30Min} د (${F.discovery30Price})، رحلة نهارية ${F.promo45Min} د (${F.promo45Price})، قيادة القبطان ${F.captain60Min} د (${F.captain60Price})، تحدي ${F.ultimate90Min} د (${F.ultimate90Price}) ورحلة ${F.grand120Min} د (${F.grand120Price}).`,
+      `باقات محاكي 737 MAX (24,000+ مطار): ${F.discovery30Min} د (${F.discovery30Price})، ${F.promo45Min} د (${F.promo45Price})، ${F.captain60Min} د (${F.captain60Price})، ${F.ultimate90Min} د (${F.ultimate90Price})، ${F.grand120Min} د (${F.grand120Price}).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'طيار ليوم واحد إسرائيل',
@@ -45,9 +45,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'مسارات الطيران على Boeing 737 MAX (5 و10 جلسات) | SimDream تل أبيب',
+    title: 'مسارات Boeing 737 MAX (5 و10 جلسات) | SimDream',
     description:
-      'طوّر ثقتك ومهاراتك في قمرة القيادة عبر 5 أو 10 جلسات مع قبطان طيران نشط في تل أبيب. دفعة واحدة، جدولة وفق وتيرتك وتوفير 20–30% مقارنة بالرحلات الفردية.',
+      'طوّر مهاراتك عبر 5 أو 10 جلسات مع قبطان طيران نشط في تل أبيب. دفعة واحدة، جدولة مرنة وتوفير 20–30% مقارنة بالرحلات الفردية.',
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'اشتراكات محاكي الطيران تل أبيب',
@@ -55,9 +55,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'أفضل العروض والحجز في نفس اليوم | SimDream تل أبيب',
+    title: 'عروض محاكي الطيران والحجز اليوم | SimDream تل أبيب',
     description:
-      `عروض محاكي SimDream تل أبيب بوضوح: رحلة نهارية ${F.promo45Min} دقيقة بسعر ${F.promo45Price}، خصم حتى ${F.birthdayMaxPercent}% في شهر عيد ميلادك (${F.birthday60Percent}% على 60 د)، توفير 20–30% في مسارات الطيران وبطاقات هدايا رقمية فورية.`,
+      `عروض محاكي SimDream تل أبيب: رحلة نهارية ${F.promo45Min} د بسعر ${F.promo45Price}، خصم حتى ${F.birthdayMaxPercent}% لعيد الميلاد (${F.birthday60Percent}% على 60 د)، توفير 20–30% وبطاقات هدايا.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'خصم عيد الميلاد محاكي طيران',
@@ -65,9 +65,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   crewClub: {
-    title: 'نادي الطاقم SimDream Crew Club | نقاط الطيران والرتب والإحالة | تل أبيب',
+    title: 'نادي الطاقم SimDream Crew Club | نقاط وإحالة',
     description:
-      'انضم إلى نادي الطاقم في SimDream تل أبيب: اكسب نقاط طيران بلا انتهاء صلاحية (كل ₪1 = نقطة طيران، واستبدال 10 نقاط = ₪1 أو قسائم رحلات ومسارات)، ارتقِ عبر 4 رتب طاقم مع مضاعف 2× خلال 90 يوماً، وشارك برنامج الإحالة (كود خصم ₪50 لصديقك وبطاقة هدية ₪100 لك).',
+      'انضم إلى SimDream Crew Club بتل أبيب: نقاط بلا انتهاء (₪1 = نقطة، 10 = ₪1)، 4 رتب بمضاعف 2× (90 يوماً)، كود ₪50 لصديقك وبطاقة ₪100 لك.',
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'SimDream Crew Club',
@@ -76,9 +76,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   blog: {
-    title: 'يومية قمرة القيادة | أدلة Boeing 737 والطيران | SimDream إسرائيل',
+    title: 'يومية القمرة | أدلة Boeing 737 والطيران | SimDream',
     description:
-      'مقالات وأدلة من قباطنة طيران نشطين: التحضير لاختبارات شركات الطيران، الهبوط مع الرياح الجانبية، أنظمة Boeing 737 MAX، تجاوز الخوف من الطيران وأفكار الهدايا.',
+      'أدلة من قباطنة طيران نشطين: اختبارات شركات الطيران، الهبوط مع الرياح الجانبية، أنظمة Boeing 737 MAX، تجاوز الخوف من الطيران والهدايا.',
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'مدونة طيران إسرائيل',
@@ -86,9 +86,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   about: {
-    title: 'عن SimDream وكيف تسير رحلتك في Boeing 737 MAX | تل أبيب',
+    title: 'عن SimDream — كيف تسير رحلتك في 737 MAX | تل أبيب',
     description:
-      `تعرّف على تجربة محاكي Boeing 737 MAX بمقياس 1:1 في ${F.streetEn}، تل أبيب: لقاء مع القبطان المدرب، اختيار من بين أكثر من 24,000 مطار عالمي، واصطحاب حتى ${F.maxGuests} ضيوف مجاناً.`,
+      `محاكي Boeing 737 MAX 1:1 في ${F.streetEn}، تل أبيب: لقاء مع القبطان المدرب، اختيار من 24,000+ مطار عالمي وحتى ${F.maxGuests} ضيوف مجاناً.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'عن مركز Sim Dream تل أبيب',
@@ -96,9 +96,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   pro: {
-    title: 'التحضير لاختبارات El Al وArkia وIsrair وWizz Air | SimDream PRO',
+    title: 'التحضير لاختبارات El Al وWizz Air | SimDream PRO',
     description:
-      `تحضير مركز في قمرة Boeing 737 MAX 1:1 (${F.streetEn}، تل أبيب) لاختبارات El Al وArkia وIsrair وWizz Air وشركات الطيران الأوروبية. جلسات 60 و90 و120 PRO لتدريب Raw Data وV1 Cut وILS وQRH.`,
+      `تحضير في قمرة Boeing 737 MAX بتل أبيب لاختبارات El Al وArkia وIsrair وWizz Air. جلسات 60 و90 و120 PRO: Raw Data وV1 Cut وILS وQRH.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'تحضير اختبارات El Al Arkia Israir Wizz Air',
@@ -107,9 +107,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'المدرسة الأرضية FAA في إسرائيل — PPL وIFR وCPL | SimDream تل أبيب',
+    title: 'المدرسة الأرضية FAA — PPL وIFR وCPL | SimDream',
     description:
-      `برامج المدرسة الأرضية FAA في تل أبيب أو أونلاين أو مدمجة: PPL (${F.gsPplWeeks} أسابيع · ${F.gsPplHours} ساعة · ${F.gsPplPrice})، IFR (${F.gsIfrWeeks} أسابيع · ${F.gsIfrHours} ساعة · ${F.gsIfrPrice})، وCPL (${F.gsCplWeeks} أسابيع · ${F.gsCplHours} ساعة · ${F.gsCplPrice}) مع المنهج الكامل والتسجيل عبر الإنترنت.`,
+      `برامج FAA في تل أبيب أو أونلاين: PPL (${F.gsPplWeeks} أسابيع، ${F.gsPplHours} س، ${F.gsPplPrice})، IFR (${F.gsIfrWeeks} أسابيع، ${F.gsIfrHours} س، ${F.gsIfrPrice})، CPL (${F.gsCplWeeks} أسابيع، ${F.gsCplHours} س، ${F.gsCplPrice}).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'المدرسة الأرضية FAA إسرائيل',
@@ -119,9 +119,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   fearOfFlying: {
-    title: 'التغلب على الخوف من الطيران في تل أبيب | SimDream مع قبطان',
+    title: 'التغلب على الخوف من الطيران | قبطان | SimDream',
     description:
-      `جلسة هادئة وخاصة لمدة ${F.fofMin} دقيقة (${F.fofPrice}) داخل قمرة Boeing 737 MAX 1:1 في تل أبيب. افهم كل صوت ومطب هوائي بالوتيرة التي تناسبك. إرشاد طيران شخصي وليس إجراءً طبياً، مع خيار معالج CBT مرخّص (إضافة اختيارية ${F.cbtAddonPrice}).`,
+      `جلسة هادئة لمدة ${F.fofMin} د (${F.fofPrice}) في قمرة 737 MAX بتل أبيب مع قبطان نشط. إرشاد طيران (ليس علاجاً طبياً)؛ خيار معالج CBT مرخّص (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'الخوف من الطيران تل أبيب',
@@ -130,9 +130,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   workshops: {
-    title: 'ورش عمل CRM للشركات والقيادة التنفيذية | SimDream تل أبيب',
+    title: 'ورش عمل CRM للشركات والقيادة | SimDream تل أبيب',
     description:
-      'ورش بناء فرق وإدارة موارد الطاقم (CRM) للمديرين والفرق داخل قمرة Boeing 737 MAX 1:1 في وسط تل أبيب: التواصل تحت الضغط، اتخاذ القرار والقيادة الجماعية.',
+      'ورش بناء فرق وإدارة موارد الطاقم (CRM) للمديرين والفرق داخل قمرة Boeing 737 MAX 1:1 في تل أبيب: التواصل تحت الضغط واتخاذ القرار.',
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'ورش عمل للشركات تل أبيب',
@@ -140,9 +140,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'هدية للرجال والشريك والعائلة — محاكي طيران | SimDream',
+    title: 'هدية للرجال والشريك والعائلة — محاكي | SimDream',
     description:
-      `هدية أصلية للرجال أو لشريك الحياة أو للعائلة — حتى في اللحظة الأخيرة مع تسليم فوري بالبريد الإلكتروني. شهادات هدايا لمحاكي Boeing 737 MAX (${F.discovery30Price}–${F.grand120Price}، صالحة سنتين) أو بطاقات هدايا رقمية (${F.giftCardMin}–${F.giftCardMax}، صالحة 5 سنوات).`,
+      `تسليم فوري بالبريد الإلكتروني: شهادات هدايا محاكي Boeing 737 MAX (${F.discovery30Price}–${F.grand120Price}، سنتان) أو بطاقات رقمية (${F.giftCardMin}–${F.giftCardMax}، 5 سنوات).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'هدية للرجال تل أبيب',
@@ -152,9 +152,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   contact: {
-    title: 'الموقع وساعات العمل والمواقف في تل أبيب — غيرشون شاتس 36 | SimDream',
+    title: 'الموقع والساعات والمواقف — غيرشون شاتس 36 | SimDream',
     description:
-      `زُر SimDream في حي مونتيفيوري وسط تل أبيب (${F.streetEn}): 4 دقائق سيراً من محطة يهوديت للقطار الخفيف و9 دقائق من قطار هشالوم / عزرائيلي. الأحد–الخميس ${F.sunThuRange}، الجمعة ${F.fridayRange}، السبت ${F.saturdayRange}. هاتف ${F.phoneDisplay}، ${F.email}.`,
+      `مونتيفيوري، تل أبيب (${F.streetEn}): 4 د من يهوديت، 9 د من هشالوم. الأحد–الخميس ${F.sunThuRange}، الجمعة ${F.fridayRange}، السبت ${F.saturdayRange}. ${F.phoneDisplay}.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'محاكي طيران قريب مني تل أبيب',
@@ -167,7 +167,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   rules: {
     title: 'أنظمة المركز والشروط والأحكام | SimDream',
     description:
-      `الشروط الرسمية لشركة ${F.legalNameEn} (رقم التسجيل ${F.regNumber}) في ${F.streetEn}، تل أبيب: الحجز من عمر ${F.bookingAge}+، الطيار من ${F.minAge}+ (${F.adultRange} برفقة بالغ)، الوصول قبل ${F.arriveEarlyMin} دقائق، وتغيير الموعد مجاناً قبل ${F.freeRescheduleHours} ساعة.`,
+      `شروط ${F.legalNameEn} (${F.regNumber}): الحجز ${F.bookingAge}+، الطيار ${F.minAge}+ (${F.adultRange} مع بالغ)، الوصول قبل ${F.arriveEarlyMin} د، تغيير مجاني قبل ${F.freeRescheduleHours} س.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'شروط وأحكام Sim Dream',
@@ -175,9 +175,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   privacy: {
-    title: 'سياسة الخصوصية وملفات تعريف الارتباط | SimDream',
+    title: 'سياسة الخصوصية وملفات الارتباط | SimDream',
     description:
-      `سياسة الخصوصية لشركة ${F.legalNameEn} (رقم التسجيل ${F.regNumber}): حماية بيانات الحجز، أمان الدفع، تفضيلات ملفات الارتباط وحقوق الخصوصية وفق القانون الإسرائيلي.`,
+      `سياسة الخصوصية لـ ${F.legalNameEn} (${F.regNumber}): حماية بيانات الحجز، أمان الدفع، ملفات الارتباط والحقوق وفق القانون الإسرائيلي.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'سياسة الخصوصية Sim Dream',
@@ -186,7 +186,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   accessibility: {
     title: 'بيان إمكانية الوصول | SimDream',
     description:
-      `بيان إمكانية الوصول لشركة ${F.legalNameEn} (رقم التسجيل ${F.regNumber}): التوافق الرقمي WCAG 2.1 AA / IS 5568 والوصول الفعلي للمركز في ${F.streetEn}، تل أبيب، هاتف ${F.phoneDisplay}.`,
+      `إمكانية الوصول ${F.legalNameEn} (${F.regNumber}): WCAG 2.1 AA / IS 5568 والوصول الفعلي في ${F.streetEn}، تل أبيب. ${F.phoneDisplay}.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'إمكانية الوصول SimDream',

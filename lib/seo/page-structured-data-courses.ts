@@ -9,6 +9,7 @@ import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { GroundSchoolCourseId } from '@/types';
+import { HE_GROUND_SCHOOL_META, HE_PAGE_NODES_COPY as HE } from './page-structured-data-he';
 import { RU_GROUND_SCHOOL_META, RU_PAGE_NODES_COPY as RU } from './page-structured-data-ru';
 import { siteUrl } from './site-routes';
 
@@ -69,9 +70,10 @@ function buildCourseListItem(
 
 export function buildGroundSchoolCoursesNode(language: Language, baseUrl: string) {
   const isRu = language === 'ru';
+  const isHe = language === 'he';
   const coursePageUrl = siteUrl(baseUrl, localizeInternalHref('/ground-school', language));
   const oral = GROUND_SCHOOL_ORAL_PREP;
-  const courseMeta = isRu ? RU_GROUND_SCHOOL_META : GROUND_SCHOOL_COURSE_META;
+  const courseMeta = isRu ? RU_GROUND_SCHOOL_META : isHe ? HE_GROUND_SCHOOL_META : GROUND_SCHOOL_COURSE_META;
   const items = [
     ...GROUND_SCHOOL_COURSE_IDS.map((courseId, index) => {
       const meta = GROUND_SCHOOL_COURSES[courseId];
@@ -90,12 +92,14 @@ export function buildGroundSchoolCoursesNode(language: Language, baseUrl: string
     }),
     buildCourseListItem(GROUND_SCHOOL_COURSE_IDS.length + 1, {
       id: `${coursePageUrl}#course-${oral.id}`,
-      name: isRu ? RU.oralPrepName : 'FAA Private Pilot Oral Exam Preparation (1-on-1)',
+      name: isRu ? RU.oralPrepName : isHe ? HE.oralPrepName : 'FAA Private Pilot Oral Exam Preparation (1-on-1)',
       description: isRu
         ? RU.oralPrepDesc(oral.totalHours, oral.sessionCount, oral.hoursPerSession, oral.acsCode)
-        : `${oral.totalHours}-hour (${oral.sessionCount} × ${oral.hoursPerSession}-hour) 1-on-1 FAA Private Pilot checkride oral exam coaching mapped to ${oral.acsCode}, live online or in Tel Aviv.`,
+        : isHe
+          ? HE.oralPrepDesc(oral.totalHours, oral.sessionCount, oral.hoursPerSession, oral.acsCode)
+          : `${oral.totalHours}-hour (${oral.sessionCount} × ${oral.hoursPerSession}-hour) 1-on-1 FAA Private Pilot checkride oral exam coaching mapped to ${oral.acsCode}, live online or in Tel Aviv.`,
       courseCode: oral.acsCode,
-      educationalLevel: isRu ? RU.oralPrepLevel : 'Private Pilot',
+      educationalLevel: isRu ? RU.oralPrepLevel : isHe ? HE.oralPrepLevel : 'Private Pilot',
       hours: oral.totalHours,
       courseMode: ['onsite', 'online'],
       tuitionIls: oral.tuitionIls,
@@ -105,7 +109,7 @@ export function buildGroundSchoolCoursesNode(language: Language, baseUrl: string
   return {
     '@type': 'ItemList',
     '@id': `${coursePageUrl}#courses`,
-    name: isRu ? RU.groundSchoolListName : 'SimDream FAA Ground School Courses (PPL, IFR, CPL & Private Pilot Oral Exam Prep)',
+    name: isRu ? RU.groundSchoolListName : isHe ? HE.groundSchoolListName : 'SimDream FAA Ground School Courses (PPL, IFR, CPL & Private Pilot Oral Exam Prep)',
     inLanguage: ALL_LANGUAGE_CODES,
     itemListElement: items,
   };

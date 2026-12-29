@@ -367,7 +367,9 @@ describe('7-language SEO metadata, canonicals, hreflang, OG images & CSP', () =>
       const expectedAlternates = buildPageAlternates(PAGE_SEO_PATHS[key], language);
       expect([meta.title, meta.description]).toEqual([copy.title, copy.description]);
       expect(copy.title.length, `${language}.${key}.title`).toBeGreaterThan(15);
+      expect(copy.title.length, `${language}.${key}.title <= 60c Google SERP limit`).toBeLessThanOrEqual(60);
       expect(copy.description.length, `${language}.${key}.description`).toBeGreaterThan(60);
+      expect(copy.description.length, `${language}.${key}.description <= 160c Google SERP limit`).toBeLessThanOrEqual(160);
       expect(titles.has(copy.title), `Duplicate title ${language}.${key}`).toBe(false);
       expect(descriptions.has(copy.description), `Duplicate desc ${language}.${key}`).toBe(false);
       titles.add(copy.title);
@@ -783,7 +785,7 @@ describe('route-level BreadcrumbList and Course/Service/Offer JSON-LD', () => {
       ...PRO_SUBSCRIPTION_PASSES_META.map((t) => String(t.priceIls)),
     ]);
     for (const track of PRO_SUBSCRIPTION_PASSES_META) {
-      expect(proOffers.some((o) => String(o.name).includes(`${track.sessions} × ${track.sessionMinutes}m`))).toBe(true);
+      expect(proOffers.some((o) => String(o.name).includes(`${track.sessions} × ${track.sessionMinutes} דקות`))).toBe(true);
     }
 
     const offersGraph = buildPageGraphStructuredData('offers', 'en');
@@ -1210,6 +1212,17 @@ describe('brand spelling consistency guard (SimDream / סימדרים)', () => {
       const webSite = graphNodes.find((n) => n['@type'] === 'WebSite')!;
       assertUnifiedBrand(String(localBusiness.name), `LocalBusiness.name (${lang})`);
       assertUnifiedBrand(String(webSite.name), `WebSite.name (${lang})`);
+      // Google Site Name spec: WebSite.name matches og:site_name and stays a crisp brand name (no taglines).
+      expect(webSite.name, `WebSite.name must match SITE_NAME_BY_LANGUAGE[${lang}]`).toBe(SITE_NAME_BY_LANGUAGE[lang]);
+      expect(String(webSite.name).length, `WebSite.name (${lang}) concise brand`).toBeLessThanOrEqual(16);
+      expect(String(webSite.name), `WebSite.name (${lang}) no tagline separator`).not.toMatch(/[|—]/);
+      expect(Array.isArray(webSite.alternateName) && webSite.alternateName.length > 0, `WebSite.alternateName (${lang})`).toBe(true);
+      if (lang === 'he') {
+        expect(String(localBusiness.name)).toMatch(HEBREW_RE);
+        for (const offer of nodesOfType(siteGraph, 'Offer')) {
+          expect(String(offer.name), `HE Offer.name ${offer.name}`).toMatch(HEBREW_RE);
+        }
+      }
 
       // Spaced search aliases stay in alternateName so users searching with a space still match Knowledge Graph
       const altNames = localBusiness.alternateName as string[];
@@ -1220,6 +1233,10 @@ describe('brand spelling consistency guard (SimDream / סימדרים)', () => {
         if (pageKey === 'home') continue;
         const pageGraph = buildPageGraphStructuredData(pageKey, lang);
         assertUnifiedBrand(JSON.stringify(pageGraph), `PageGraph[${lang}].${pageKey}`);
+        const crumb = buildPageBreadcrumbJsonLd(pageKey, lang);
+        const leafName = String((crumb.itemListElement as Array<{ name: string }>)[1]?.name ?? '');
+        expect(leafName.length, `Breadcrumb [${lang}].${pageKey} concise (${leafName})`).toBeGreaterThan(2);
+        expect(leafName.length, `Breadcrumb [${lang}].${pageKey} <= 28c (${leafName})`).toBeLessThanOrEqual(28);
       }
     }
 
