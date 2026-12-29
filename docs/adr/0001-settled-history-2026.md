@@ -12,7 +12,7 @@ Condensed record of the foundational architectural decisions settled during 2026
 
 ## 2. Pure Wix Headless + SendGrid Cutover (PR #437)
 
-- **Decision:** Retire Supabase/Postgres, Stripe Checkout/webhooks, `/admin`, custom `/auth/*`, and shadow reads in favor of **Pure Wix Headless + SendGrid v3** hosted on Wix Managed Hosting via `@opennextjs/cloudflare` (`<= 14.00 MiB` Worker budget).
+- **Decision:** Retire Supabase/Postgres, Stripe Checkout/webhooks, `/admin`, custom `/auth/*`, and shadow reads in favor of **Pure Wix Headless + SendGrid v3** hosted on Wix Managed Hosting via `@opennextjs/cloudflare` (`<= 14.00 MiB` Worker budget). *(PR `#958` subsequently moved transactional mail delivery to native **Wix Email Transmission V1**, keeping SendGrid v3 as fallback.)*
 - **Key rules:** Bookings and Cart V2 run over REST via `@wix/sdk` `fetchWithAuth` (`@wix/bookings` and `@wix/ecom` omitted for React 19 compatibility); native `bookedAddOns` extend Wix calendar slots; Wix Site Members PKCE OAuth owns `/dashboard` identity (lazy-loaded `@wix/sdk`); back-office operations run natively in Wix Dashboard; `SimDream-Staging` (`317b0c6d-6608-499a-bb3c-b1c37650e460`) is the sole writable target. See [`docs/wix/architecture.md`](../wix/architecture.md).
 
 ## 3. SimDream Crew Club — Option 1 Flight Points + Option B Native Wix Stack (PRs #494–#551)
