@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.127.0](https://github.com/hatan4ik/simdream-website/compare/v1.126.0...v1.127.0) (2026-12-29)
+
+
+### Features
+
+* **seo:** enforce Google Site Name, 60/160c 7-locale SERP budgets, concise breadcrumbs & Hebrew JSON-LD ([#971](https://github.com/hatan4ik/simdream-website/issues/971)) ([faa31a9](https://github.com/hatan4ik/simdream-website/commit/faa31a9619af0daf94cfe6b090925c0754a4ca3c))
+
 ## [1.126.0](https://github.com/hatan4ik/simdream-website/compare/v1.125.0...v1.126.0) (2026-12-29)
 
 
