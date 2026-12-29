@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.128.1](https://github.com/hatan4ik/simdream-website/compare/v1.128.0...v1.128.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **home:** remove technical spec box from HomeRouteGate anchor cards ([#976](https://github.com/hatan4ik/simdream-website/issues/976)) ([574efb6](https://github.com/hatan4ik/simdream-website/commit/574efb63bbd7eaf58f08cd78bd7f0ac28b54fd6f))
+
 ## [1.128.0](https://github.com/hatan4ik/simdream-website/compare/v1.127.0...v1.128.0) (2026-12-29)
 
 
