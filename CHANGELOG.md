@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.125.0](https://github.com/hatan4ik/simdream-website/compare/v1.124.0...v1.125.0) (2026-12-29)
+
+
+### Features
+
+* **legal:** add 3-tier proprietary IP protection across 7 locales, catalog pages, JSON-LD & llms.txt ([#967](https://github.com/hatan4ik/simdream-website/issues/967)) ([360c1f9](https://github.com/hatan4ik/simdream-website/commit/360c1f96f00ecc75eca987051de22d1c1535a161))
+
 ## [1.124.0](https://github.com/hatan4ik/simdream-website/compare/v1.123.0...v1.124.0) (2026-12-29)
 
 
