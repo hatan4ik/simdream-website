@@ -83,7 +83,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'بلا خبرة مسبقة · {rating} ★ على Google',
       headline: 'لم تمسك مقود طائرة من قبل؟ {rating} ★ من {reviewCount} مراجعة موثقة على Google',
       subline:
-        'طيار مرخص نشط يرافقك من الإقلاع حتى ملامسة المدرج — في SimDream يهبط المبتدئون بثقة كاملة.',
+        'طيار مدرب متمرس يرافقك من الإقلاع حتى ملامسة المدرج — في SimDream يهبط المبتدئون بثقة كاملة.',
       cta: 'قراءة مراجعات Google',
     },
     'world-trios': {

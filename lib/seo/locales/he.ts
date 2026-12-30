@@ -134,7 +134,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'התמודדות עם חרדת טיסה ופחד טיסה עם טייס מדריך | סימדרים',
     description:
-      `מפגש רגוע של ${F.fofMin} דק׳ (${F.fofPrice}) ב-737 MAX בתל אביב עם טייס מדריך — אימון תעופתי (לא טיפול רפואי). אפשרות לשילוב מטפל CBT מוסמך (+${F.cbtAddonPrice}).`,
+      `מפגש רגוע של ${F.fofMin} דק׳ (${F.fofPrice}) ב-737 MAX בתל אביב עם טייס מדריך — הדרכה תעופתית וחשיפה הדרגתית. אפשרות לשילוב מטפל CBT מוסמך (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'חרדת טיסה',

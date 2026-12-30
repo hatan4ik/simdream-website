@@ -47,7 +47,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   subscriptions: {
     title: 'مسارات Boeing 737 MAX (5 و10 جلسات) | SimDream',
     description:
-      'طوّر مهاراتك عبر 5 أو 10 جلسات مع طيار مرخص نشط في تل أبيب. دفعة واحدة، جدولة مرنة وتوفير 20–30% مقارنة بالرحلات الفردية.',
+      'طوّر مهاراتك عبر 5 أو 10 جلسات مع طيار مدرب متمرس في تل أبيب. دفعة واحدة، جدولة مرنة وتوفير 20–30% مقارنة بالرحلات الفردية.',
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'اشتراكات محاكي الطيران تل أبيب',
@@ -121,7 +121,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'التغلب على الخوف من الطيران | قبطان | SimDream',
     description:
-      `جلسة هادئة لمدة ${F.fofMin} د (${F.fofPrice}) في قمرة 737 MAX بتل أبيب مع طيار مرخص نشط. إرشاد طيران (ليس علاجاً طبياً)؛ خيار معالج CBT مرخّص (+${F.cbtAddonPrice}).`,
+      `جلسة هادئة لمدة ${F.fofMin} د (${F.fofPrice}) في قمرة 737 MAX بتل أبيب مع طيار مدرب متمرس. إرشاد طيران وتعرّض تدريجي؛ خيار معالج CBT مرخّص (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'الخوف من الطيران تل أبيب',

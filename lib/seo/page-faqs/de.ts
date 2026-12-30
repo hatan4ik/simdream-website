@@ -78,7 +78,7 @@ export const PAGE_FAQS_COPY_DE: PageFaqsNamespaceCopy = {
       {
         question: 'Ist dies Luftfahrt-Coaching oder klinische Hilfe, und darf ein CBT-Therapeut mit?',
         answer:
-          `Die reine Kapitänssitzung (${F.fofPrice}) ist strukturiertes Luftfahrt-Coaching mit schrittweiser Gewöhnung und keine medizinische Behandlung. Für klinische Begleitung wählen Sie optional unseren lizenzierten CBT-Therapeuten (${F.cbtAddonPrice} Aufpreis) oder bringen Ihren eigenen Spezialisten kostenlos auf dem Jumpseat mit (gemäß Nutzungsbedingungen, Kapitel 9). Eine Heilung wird nicht garantiert.`,
+          `Die reine Kapitänssitzung (${F.fofPrice}) ist strukturiertes Luftfahrt-Coaching mit schrittweiser Gewöhnung. Für klinische Begleitung wählen Sie optional unseren lizenzierten CBT-Therapeuten (${F.cbtAddonPrice} Aufpreis) oder bringen Ihren eigenen Spezialisten kostenlos auf dem Jumpseat mit (gemäß Nutzungsbedingungen, Kapitel 9). Eine Heilung wird nicht garantiert.`,
       },
       {
         question: 'Werde ich durch Stürme oder Turbulenzen fliegen müssen?',

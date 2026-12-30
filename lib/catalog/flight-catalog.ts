@@ -228,7 +228,7 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
     kantorovichVar: 'x1',
     yieldPerMinIls: 9.2,
     shortDesc: 'A calm 60-minute private session with a licensed pilot instructor to demystify every cabin sound, weather radar readout, and bump in turbulence.',
-    description: 'Build calm confidence through clear aviation facts and graduated, consent-based simulator exposure. A 60-minute private session combining a 15-minute conversation and 45 minutes in the cockpit where a licensed pilot instructor explains cabin sounds, chimes, weather radar, and triple-redundant safety systems at your own pace (non-medical aviation coaching; optional Licensed CBT Therapist Co-Lead +₪350).',
+    description: 'Build calm confidence through clear aviation facts and graduated, consent-based simulator exposure. A 60-minute private session combining a 15-minute conversation and 45 minutes in the cockpit where a licensed pilot instructor explains cabin sounds, chimes, weather radar, and triple-redundant safety systems at your own pace (aviation coaching & graduated exposure; optional Licensed CBT Therapist Co-Lead +₪350).',
     featured: false,
     badge: 'Calm 1-on-1 · 60m',
     features: [

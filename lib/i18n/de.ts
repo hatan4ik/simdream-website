@@ -90,7 +90,7 @@ export const germanTranslations = {
     proCta: 'PRO-Programme ansehen',
     fearOfFlyingBadge: 'FLUGANGST',
     fearOfFlyingTitle: 'Flugangst-Coaching',
-    fearOfFlyingDesc: 'Flugangst? 15 Minuten ruhiges Gespräch und 45 Minuten im Cockpit in Ihrem Tempo, um jedes Geräusch und jede Bewegung zu verstehen (keine medizinische Behandlung).',
+    fearOfFlyingDesc: 'Flugangst? 15 Minuten ruhiges Gespräch und 45 Minuten im Cockpit in Ihrem Tempo, um jedes Geräusch und jede Bewegung zu verstehen.',
     fearOfFlyingCta: 'Flugangst überwinden',
     subscriptionsBadge: 'AUSBILDUNGSREIHEN',
     subscriptionsTitle: 'Flugprogramme (Flight Tracks)',
