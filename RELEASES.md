@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.134.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.3) — 2026-12-30
+
+#### Bug Fixes
+
+- **consent,checkout:** slim expandable consent disclosures & single-line payment CTA (#1013) (fe8aa0a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.3).
+
 ### [v1.134.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.2) — 2026-12-30
 
 #### Bug Fixes
