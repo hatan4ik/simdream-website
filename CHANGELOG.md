@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.133.4](https://github.com/hatan4ik/simdream-website/compare/v1.133.3...v1.133.4) (2026-12-30)
+
+
+### Bug Fixes
+
+* **experiences,i18n:** align cards, fix ILS format, RTL ranges, tab underline & copy ([#1002](https://github.com/hatan4ik/simdream-website/issues/1002)) ([a13f13d](https://github.com/hatan4ik/simdream-website/commit/a13f13d13444b866a3b433baf14db800009a8a33))
+
 ## [1.133.3](https://github.com/hatan4ik/simdream-website/compare/v1.133.2...v1.133.3) (2026-12-30)
 
 
