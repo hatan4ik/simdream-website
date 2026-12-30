@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.130.0](https://github.com/hatan4ik/simdream-website/compare/v1.129.0...v1.130.0) (2026-12-30)
+
+
+### Features
+
+* **ui,mobile:** lift mobile legibility floor, remove sub-12px classes & declutter mobile footer ([#984](https://github.com/hatan4ik/simdream-website/issues/984)) ([eebc995](https://github.com/hatan4ik/simdream-website/commit/eebc9950ec62bfe01513a9b231161f2cde1d8990))
+
 ## [1.129.0](https://github.com/hatan4ik/simdream-website/compare/v1.128.2...v1.129.0) (2026-12-29)
 
 

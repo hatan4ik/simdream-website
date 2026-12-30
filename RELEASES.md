@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.130.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.130.0) — 2026-12-30
+
+#### Features
+
+- **ui,mobile:** lift mobile legibility floor, remove sub-12px classes & declutter mobile footer (#984) (eebc995)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.130.0).
+
 ### [v1.129.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.129.0) — 2026-12-29
 
 #### Features
