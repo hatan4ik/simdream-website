@@ -22,6 +22,8 @@ interface PackageOptionItem {
   isSoldOut: boolean;
   fromPriceIls: number;
   effectiveDurationMinutes?: number;
+  /** Optional live open slot count shown in Express Shop mode when available. */
+  openSlotCount?: number;
 }
 
 interface PackageSelectorStripProps {
@@ -35,13 +37,27 @@ interface PackageSelectorStripProps {
   copy: SchedulerStep1Copy;
   whatIncludedBtn: string;
   missionLockedSummary?: MissionLockedSummary | null;
+  /** Overrides the step heading (used by Express Shop). */
+  headingOverride?: string;
+  /** Optional subtitle rendered beneath the heading (used by Express Shop). */
+  subtitle?: string;
+  /** Optional scroll target ref attached to the outer container. */
+  sectionRef?: React.RefObject<HTMLElement | null>;
+  /** Adds `data-booking-package-card={duration}` in Express Shop so existing E2E hooks stay intact. */
+  cardDataAttr?: 'wizard' | 'storefront';
+  /** Formats live open slot count directly on each available card (Express Shop advantage). */
+  formatOpenSlots?: (count: number) => string;
+  /** Uses a balanced 3+2 grid for 5 packages inside narrow sidebar layouts (zero empty 6th slot). */
+  balancedFiveLayout?: boolean;
+  /** Optional element rendered below the summary footer (e.g. RecreationalScopeNotice). */
+  footerSlot?: React.ReactNode;
 }
 
 /**
- * Identity-first mission selector for `/book` Wizard Step 1.
- * Leads every card with its real mission name (e.g. Captain's Command, Captains' Challenge)
- * followed by a 1-line identity hook and tabular duration/price telemetry, and collapses to a
- * focused single-row summary when a bookable World Trio mission is locked in from `/experiences`.
+ * Identity-first mission selector shared by `/book` Wizard Step 2 and Express Shop.
+ * Leads every card with its flag, real mission name, full-width 1-line hook, per-card `(i)`
+ * blueprint button, and tabular duration/price telemetry, and collapses to a single-row banner
+ * when a bookable World Trio mission is locked in from `/experiences`.
  */
 export function PackageSelectorStrip({
   options,
@@ -54,16 +70,29 @@ export function PackageSelectorStrip({
   copy,
   whatIncludedBtn,
   missionLockedSummary = null,
+  headingOverride,
+  subtitle,
+  sectionRef,
+  cardDataAttr = 'wizard',
+  formatOpenSlots,
+  balancedFiveLayout = false,
+  footerSlot,
 }: PackageSelectorStripProps) {
   const [showAllLengths, setShowAllLengths] = useState(false);
   const { getPackageIdentity, getPackageFormulaBadge } = useBookingSchedulerCopyForLanguage(language);
   const promo45Copy = getPromo45IneligibleCopy(language);
-  const heading = selectedPackage.category === 'training' ? copy.selectProBlock : copy.selectMission;
+  const heading = headingOverride ?? (selectedPackage.category === 'training' ? copy.selectProBlock : copy.selectMission);
   const formulaBadge = getPackageFormulaBadge(selectedPackage.durationMinutes, selectedPackage.category);
+  const useBalancedFive = balancedFiveLayout && options.length === 5;
+  const gridClass = useBalancedFive
+    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 min-w-0'
+    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 min-w-0';
 
   if (missionLockedSummary && !showAllLengths) {
     return (
       <MissionLockedBanner
+        as={sectionRef ? 'section' : 'div'}
+        sectionRef={sectionRef}
         summary={missionLockedSummary}
         label={copy.missionLockedLabel}
         minutesText={copy.minutesShort(missionLockedSummary.minutes)}
@@ -74,12 +103,18 @@ export function PackageSelectorStrip({
   }
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-4 shadow-lg min-w-0 max-w-full">
+    <section
+      ref={sectionRef}
+      className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-4 shadow-lg min-w-0 max-w-full"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-        <h2 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2 min-w-0">
-          <Clock className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
-          <span>{heading}</span>
-        </h2>
+        <div className="min-w-0 space-y-0.5">
+          <h2 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2 min-w-0">
+            <Clock className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+            <span>{heading}</span>
+          </h2>
+          {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
+        </div>
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           {missionLockedSummary && (
             <button
@@ -102,8 +137,8 @@ export function PackageSelectorStrip({
       </div>
 
       {/* Identity-First Mission Cards: Flag + Name → full-width hook → Duration & Price telemetry */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 min-w-0">
-        {options.map(({ pkg, isSelected, isSoldOut, fromPriceIls, effectiveDurationMinutes }) => {
+      <div className={gridClass}>
+        {options.map(({ pkg, isSelected, isSoldOut, fromPriceIls, effectiveDurationMinutes, openSlotCount }, index) => {
           const identity = getPackageIdentity(pkg.id, pkg.title);
           const isBestValue = pkg.id === 'pkg-ultimate-90';
           const shownDuration = effectiveDurationMinutes ?? pkg.durationMinutes;
@@ -112,10 +147,11 @@ export function PackageSelectorStrip({
               ? promo45Copy.ineligibleBadge
               : copy.zeroSlotsToday
             : null;
+          const spanClass = useBalancedFive ? (index < 3 ? 'lg:col-span-2' : 'lg:col-span-3') : '';
           return (
             <div
               key={pkg.id}
-              className={`relative min-w-0 rounded-xl border transition-colors flex flex-col justify-between ${
+              className={`relative min-w-0 rounded-xl border transition-colors flex flex-col justify-between ${spanClass} ${
                 isSelected
                   ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400'
                   : isSoldOut
@@ -127,6 +163,7 @@ export function PackageSelectorStrip({
                 type="button"
                 data-booking-duration={pkg.durationMinutes}
                 data-package-id={pkg.id}
+                {...(cardDataAttr === 'storefront' ? { 'data-booking-package-card': pkg.durationMinutes } : {})}
                 aria-pressed={isSelected}
                 onClick={() => onSelectPackage(pkg)}
                 className={`flex-1 min-h-[84px] min-w-0 w-full p-3 text-start flex flex-col justify-between gap-2 cursor-pointer touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
@@ -143,9 +180,13 @@ export function PackageSelectorStrip({
                       <BidiText text={identity.hook} />
                     </p>
                   )}
-                  {availabilityNote && (
-                    <p className="text-xs text-amber-400 font-semibold leading-snug">{availabilityNote}</p>
-                  )}
+                  {availabilityNote ? (
+                    <p className="text-xs text-amber-400 font-medium leading-snug">{availabilityNote}</p>
+                  ) : formatOpenSlots && typeof openSlotCount === 'number' ? (
+                    <p className="text-xs text-emerald-400 font-medium tabular-nums leading-snug">
+                      <span aria-hidden="true">●</span> {formatOpenSlots(openSlotCount)}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="pt-2 border-t border-slate-800/80 w-full flex items-center justify-between gap-2 min-w-0">
@@ -215,6 +256,8 @@ export function PackageSelectorStrip({
           </span>
         </div>
       </div>
-    </div>
+
+      {footerSlot}
+    </section>
   );
 }
