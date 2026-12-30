@@ -110,7 +110,7 @@ export function DateSlotStep({
   const missionIdentity = getPackageIdentity(effectivePackageId, selectedPackage.title);
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
+    <div className="space-y-8 max-w-6xl mx-auto min-w-0">
       <div className="text-center space-y-2">
         <h1 tabIndex={-1} className="text-3xl font-bold text-white focus:outline-none">{t.booking.step2Title}</h1>
         <p className="text-slate-400 text-sm">
