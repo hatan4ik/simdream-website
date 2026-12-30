@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.133.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.5) — 2026-12-30
+
+#### Bug Fixes
+
+- **email:** use canonical Wix Email Transmission V1 endpoint path (#1004) (9dd5ae7)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.5).
+
 ### [v1.133.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.4) — 2026-12-30
 
 #### Bug Fixes
