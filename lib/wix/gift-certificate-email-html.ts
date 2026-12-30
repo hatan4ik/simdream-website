@@ -23,6 +23,10 @@ export interface SplitBoardingPassEmailInput {
   displayBookUrl: string;
   useInlineCidQr: boolean;
   inlineQrCid: string;
+  /** Optional `data:image/png;base64,...` QR image embedded directly (used for PDF rendering). */
+  inlineQrDataUrl?: string;
+  /** When true, omits the email action buttons and booking prose below the Boarding Pass card. */
+  hideEmailActions?: boolean;
 }
 
 const COCKPIT_EMAIL_BANNER_URL = 'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp';
@@ -61,9 +65,11 @@ export function buildBoardingPassEmailHtml(input: SplitBoardingPassEmailInput): 
     ? ''
     : `<div style="font-size:12px;color:${palette.accentTextOnWhite};font-weight:700;margin-top:4px">${escapeHtml(copy.priceLockedLabel)} <span dir="ltr">₪${escapeHtml(Math.round(input.amountIls))}</span></div>`;
 
-  const qrCell = input.useInlineCidQr
-    ? `<div style="background:#ffffff;border-radius:10px;padding:6px;display:inline-block;margin:8px auto 6px"><a href="${safeQrUrl}" style="display:block"><img src="cid:${escapeHtml(input.inlineQrCid)}" width="112" height="112" alt="${safeQrAlt}" style="display:block;border:0" /></a></div>`
-    : `<div style="background:#ffffff;border-radius:10px;padding:10px 8px;margin:8px auto 6px;color:#0f172a;font-size:11px;font-weight:700;text-align:center"><a href="${safePrintableUrl}" style="color:${palette.accentTextOnWhite};text-decoration:none">${escapeHtml(copy.qrAttachedHint)}</a></div>`;
+  const qrCell = input.inlineQrDataUrl
+    ? `<div style="background:#ffffff;border-radius:10px;padding:6px;display:inline-block;margin:8px auto 6px"><img src="${escapeHtml(input.inlineQrDataUrl)}" width="112" height="112" alt="${safeQrAlt}" style="display:block;border:0" /></div>`
+    : input.useInlineCidQr
+      ? `<div style="background:#ffffff;border-radius:10px;padding:6px;display:inline-block;margin:8px auto 6px"><a href="${safeQrUrl}" style="display:block"><img src="cid:${escapeHtml(input.inlineQrCid)}" width="112" height="112" alt="${safeQrAlt}" style="display:block;border:0" /></a></div>`
+      : `<div style="background:#ffffff;border-radius:10px;padding:10px 8px;margin:8px auto 6px;color:#0f172a;font-size:11px;font-weight:700;text-align:center"><a href="${safePrintableUrl}" style="color:${palette.accentTextOnWhite};text-decoration:none">${escapeHtml(copy.qrAttachedHint)}</a></div>`;
 
   return [
     `<div dir="${copy.dir}" style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;color:#0f172a;line-height:1.5">`,
@@ -104,13 +110,17 @@ export function buildBoardingPassEmailHtml(input: SplitBoardingPassEmailInput): 
     '</td>',
     '</tr>',
     '</table>',
-    // Action buttons below the Boarding Pass
-    '<div style="text-align:center;margin:20px 0 14px">',
-    `<a href="${safeQrUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:999px;margin:4px">${escapeHtml(copy.ctaLabel)}</a>`,
-    `<a href="${safePrintableUrl}" style="display:inline-block;background:#ffffff;color:#0369a1;text-decoration:none;font-weight:700;font-size:13px;padding:11px 20px;border-radius:999px;border:1px solid #0284c7;margin:4px">${escapeHtml(copy.printablePassLabel)}</a>`,
-    '</div>',
-    `<p style="font-size:12px;color:#475569;text-align:center;margin:0 0 8px">${escapeHtml(copy.preferLaterLead)} <a href="${safeRedeemUrl}" style="color:#0369a1" dir="ltr">${escapeHtml(input.displayBookUrl)}</a>, ${escapeHtml(copy.preferLaterMid)} <strong>${safeTitle}</strong>, ${escapeHtml(copy.preferLaterTail)} <strong dir="ltr">${safeCode}</strong>.</p>`,
-    `<p style="font-size:11px;color:#64748b;text-align:center;margin:0">${escapeHtml(copy.venueFooter)}</p>`,
+    ...(input.hideEmailActions
+      ? []
+      : [
+          // Action buttons below the Boarding Pass
+          '<div style="text-align:center;margin:20px 0 14px">',
+          `<a href="${safeQrUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:999px;margin:4px">${escapeHtml(copy.ctaLabel)}</a>`,
+          `<a href="${safePrintableUrl}" style="display:inline-block;background:#ffffff;color:#0369a1;text-decoration:none;font-weight:700;font-size:13px;padding:11px 20px;border-radius:999px;border:1px solid #0284c7;margin:4px">${escapeHtml(copy.printablePassLabel)}</a>`,
+          '</div>',
+          `<p style="font-size:12px;color:#475569;text-align:center;margin:0 0 8px">${escapeHtml(copy.preferLaterLead)} <a href="${safeRedeemUrl}" style="color:#0369a1" dir="ltr">${escapeHtml(input.displayBookUrl)}</a>, ${escapeHtml(copy.preferLaterMid)} <strong>${safeTitle}</strong>, ${escapeHtml(copy.preferLaterTail)} <strong dir="ltr">${safeCode}</strong>.</p>`,
+          `<p style="font-size:11px;color:#64748b;text-align:center;margin:0">${escapeHtml(copy.venueFooter)}</p>`,
+        ]),
     '</div>',
   ].join('');
 }
