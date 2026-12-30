@@ -61,9 +61,9 @@ export function displayDatePattern(isoDate: string): RegExp {
   );
 }
 
-/** Matches a shekel amount as rendered by formatCurrency (he-IL), e.g. "‏1,250 ‏₪". */
+/** Matches a shekel amount as rendered by formatCurrency (en-IL), e.g. "₪1,250". */
 export function ilsPattern(amount: number): RegExp {
-  return new RegExp(`(?<![\\d,])${escapeRegExp(amount.toLocaleString('en-US'))}[^\\d]{0,4}₪`);
+  return new RegExp(`₪${escapeRegExp(amount.toLocaleString('en-US'))}(?![\\d,])`);
 }
 
 /** Adds minutes to an HH:mm time, matching the scheduler's arithmetic. */
