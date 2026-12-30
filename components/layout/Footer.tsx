@@ -79,19 +79,6 @@ function renderOperatingHoursLines(hoursWeek: string) {
   });
 }
 
-function renderWithBidiTrademarks(text: string) {
-  const parts = text.split(/(Boeing®)/g);
-  return parts.map((part, idx) =>
-    part === 'Boeing®' ? (
-      <bdi key={`${part}-${idx}`} dir="ltr" className="whitespace-nowrap">
-        {part}
-      </bdi>
-    ) : (
-      <React.Fragment key={`txt-${idx}`}>{part}</React.Fragment>
-    )
-  );
-}
-
 export function Footer() {
   const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -160,7 +147,9 @@ export function Footer() {
           <div className="space-y-4">
             <div>
               <BrandLogo className="h-7 w-auto" />
-              <p className="hidden sm:block mt-1.5 text-xs text-orange-400 font-semibold leading-relaxed">{t.nav.brandSub}</p>
+              <p className="hidden sm:block mt-1.5 text-xs text-orange-400 font-semibold leading-relaxed">
+                <BidiText text={t.nav.brandSub} />
+              </p>
             </div>
             <p className="hidden sm:block text-sm text-slate-400 leading-relaxed">
               {t.footer.missionDesc}
@@ -193,7 +182,8 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={name}
-                    className={`flex h-11 w-11 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/70 transition-colors ${iconClassName} ${hoverClassName} brightness-125`}
+                    data-footer-social=""
+                    className={`flex h-11 w-11 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/70 transition-colors ${iconClassName} ${hoverClassName}`}
                   >
                     <Icon aria-hidden="true" className="h-4 w-4" />
                   </a>
@@ -286,7 +276,7 @@ export function Footer() {
               </div>
             </div>
             <p className="max-w-lg text-center md:text-end">
-              {renderWithBidiTrademarks(t.footer.disclaimer)}
+              <BidiText text={t.footer.disclaimer} />
             </p>
           </div>
           <p className="text-center md:text-start text-slate-400">

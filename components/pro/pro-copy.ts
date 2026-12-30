@@ -506,7 +506,7 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     proTracksBadge: 'PRÉPARATION SÉLECTION · PARCOURS PRO',
     proTracksTitle: 'Répétez plus d’une fois avant la vraie évaluation',
     proTracksDesc:
-      'Une répétition d’évaluation vous montre où vous en êtes. Trois ou cinq séances PRO, réglées en une fois et réservées quand cela vous convient, laissent un commandant de compagnie en activité corriger les points faibles avant que l’examinateur ne les trouve. Les mêmes séances PRO sans distraction, à un prix inférieur par séance.',
+      'Une répétition d’évaluation vous montre où vous en êtes. Trois ou cinq séances PRO, réglées en une fois et réservées quand cela vous convient, laissent un pilote instructeur breveté corriger les points faibles avant que l’examinateur ne les trouve. Les mêmes séances PRO sans distraction, à un prix inférieur par séance.',
     proTracksSessionsLabel: 'séances PRO',
     proTracksStandardValueLabel: 'valeur des séances à l’unité',
     proTracksSavingsLabel: 'vous économisez',

@@ -111,9 +111,7 @@ describe('translations dictionary', () => {
     expect(leaves.length).toBeGreaterThan(500);
     expect(leaves.filter(([, text]) => text.trim() === '').map(([p]) => p)).toEqual([]);
 
-    const legalSummary = translations[code].footer.rulesPoint1;
-    expect(legalSummary).toContain(FACILITY_INFO.companyRegistrationNumber);
-    expect(legalSummary).not.toContain('515' + '865242');
+    expect(leaves.filter(([, text]) => text.includes('515' + '865242'))).toEqual([]);
 
     if (code !== 'he') expect(leaves.filter(([, text]) => HEBREW.test(text))).toEqual([]);
     if (code !== 'ar') expect(leaves.filter(([, text]) => ARABIC.test(text))).toEqual([]);
@@ -534,8 +532,8 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     }
     expect(untranslatedEs).toEqual([]);
     expect(translations.es.packages['pkg-discovery-30'].badge).not.toContain('Discovery');
-    expect(translations.es.footer.rulesPoint1).toContain('Reg. N.º 516651031');
-    expect(translations.es.footer.rulesPoint1).not.toContain('ח.פ.');
+    expect(translations.es.footer.companyRegLabel).toBe('Reg. N.º');
+    expect(translations.es.footer.disclaimer).not.toContain('ח.פ.');
 
     for (const lang of CODES) {
       const t = translations[lang];

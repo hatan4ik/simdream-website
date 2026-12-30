@@ -37,8 +37,8 @@ export const STRUCTURED_DATA_COPY: Record<Language, StructuredDataLocaleCopy> = 
     websiteName: 'SimDream',
     websiteAlternateNames: ['SimDream Israel', 'SimDream Tel Aviv'],
     businessDescription:
-      `Experience flying a 1:1 scale Boeing 737 MAX cockpit in central Tel Aviv (${streetEn}) alongside licensed pilot instructor instructors. ` +
-      `Suitable for ages ${minAge}+, first-time flyers, families, aviation enthusiasts, gifts, and non-clinical fear-of-flying coaching, with up to ${maxGuests} free cockpit guests.`,
+      `Experience flying a 1:1 scale Boeing 737 MAX cockpit in central Tel Aviv (${streetEn}) alongside licensed pilot instructors. ` +
+      `Suitable for ages ${minAge}+, first-time flyers, families, aviation enthusiasts, gifts, and fear-of-flying aviation coaching, with up to ${maxGuests} free cockpit guests.`,
     consumerCatalogName: 'Boeing 737 MAX Flight Simulator Packages',
     proCatalogName: 'Airline Interview & Assessment Preparation (PRO)',
     corporateCatalogName: 'Corporate CRM Leadership Workshops',
