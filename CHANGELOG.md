@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.133.1](https://github.com/hatan4ik/simdream-website/compare/v1.133.0...v1.133.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **footer,i18n:** fix RTL hours/phone/email/Boeing® Bidi, align brandSub & HE/RU copy ([#995](https://github.com/hatan4ik/simdream-website/issues/995)) ([d97873c](https://github.com/hatan4ik/simdream-website/commit/d97873c1b64ce7ccd4cf71c340ef3255d72f3d63))
+
 ## [1.133.0](https://github.com/hatan4ik/simdream-website/compare/v1.132.0...v1.133.0) (2026-12-30)
 
 
