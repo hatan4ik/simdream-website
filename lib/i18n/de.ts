@@ -361,7 +361,7 @@ export const germanTranslations = {
     removeAddonAria: '{name} entfernen',
     voucherDiscount: 'Geschenk- oder Aktionsrabatt',
     totalAmount: 'Gesamtbetrag',
-    proceedToPayment: 'Weiter zur sicheren Zahlung',
+    proceedToPayment: 'Zur Zahlung',
     processing: 'Wird verarbeitet...',
     secureNotice:
       '256-Bit-SSL-verschlüsselter Checkout. Sofortige Buchungsbestätigung & Kalendereinladung per E-Mail.',
@@ -535,7 +535,7 @@ export const germanTranslations = {
     seatValue: '1A (KAPITÄN)',
     multiUseCredit: 'MEHRFACH-GUTHABEN',
     validFlightCenter: 'Einlösbar im SimDream Flugzentrum • Tel Aviv',
-    proceedToPayment: 'Weiter zur sicheren Zahlung',
+    proceedToPayment: 'Zur Zahlung',
     processing: 'Geschenk wird erstellt...',
     securePaymentNotice:
       'SSL-verschlüsselter Checkout. Ihr Flug-Geschenkzertifikat oder Ihre digitale Geschenkkarte wird sofort nach Zahlungsbestätigung per E-Mail versendet.',
