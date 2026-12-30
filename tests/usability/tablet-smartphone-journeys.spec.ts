@@ -167,9 +167,9 @@ test('theme-bootstrap.js synchronizes meta[name="theme-color"] pre-paint across 
   await gotoSettled(page, '/en');
 
   for (const [theme, tone, expectedColor] of [
-    ['brand', 'classic', '#f8fafc'],
-    ['studio', 'classic', '#ffffff'],
-    ['cockpit', 'classic', '#070b14'],
+    ['brand', 'squadron', '#f8fafc'],
+    ['studio', 'squadron', '#ffffff'],
+    ['cockpit', 'classic', '#102547'],
     ['cockpit', 'cobalt', '#0C1A33'],
     ['cockpit', 'squadron', '#102547'],
   ] as const) {

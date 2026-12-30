@@ -129,29 +129,34 @@ test.describe('language switcher', () => {
 });
 
 test.describe('interface theme switcher', () => {
-  test('uses brand daylight by default, cycles brand → studio → cockpit → brand, and persists across reload and navigation', async ({ page, chrome }) => {
+  test('uses Clean Studio by day (auto), switches to Squadron at night, cycles studio → cockpit → brand → studio, and persists across reload', async ({ page, chrome }) => {
+    await page.clock.setFixedTime(new Date('2026-06-15T12:00:00'));
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/gifts');
-    await expectThemeApplied(page, 'brand');
-
-    // Clean Studio is layered on the daylight palette (AGENTS.md §1, theme 3 of 3).
-    await chrome.toggleTheme();
     await expectThemeApplied(page, 'studio');
+
+    await chrome.toggleTheme();
+    await expectThemeApplied(page, 'cockpit');
 
     await page.reload();
-    await expectThemeApplied(page, 'studio');
+    await expectThemeApplied(page, 'cockpit');
+
+    await chrome.toggleTheme();
+    await expectThemeApplied(page, 'brand');
 
     await follow(chrome.homeLink(), '/');
     await expect(page).toHaveURL('/');
+    await expectThemeApplied(page, 'brand');
+
+    await chrome.toggleTheme();
     await expectThemeApplied(page, 'studio');
 
-    await chrome.toggleTheme();
-    await expectThemeApplied(page, 'cockpit');
-
+    // Fresh visitor in OS Dark Mode auto-lands on Squadron Mid-Navy.
+    await page.evaluate(() => localStorage.removeItem('simdream_ui_theme'));
+    await page.emulateMedia({ colorScheme: 'dark' });
     await page.reload();
     await expectThemeApplied(page, 'cockpit');
-
-    await chrome.toggleTheme();
-    await expectThemeApplied(page, 'brand');
+    await expect(chrome.html()).toHaveAttribute('data-cockpit-tone', 'squadron');
   });
 });
 

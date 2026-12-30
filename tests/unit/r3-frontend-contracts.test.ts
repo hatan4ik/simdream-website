@@ -41,7 +41,10 @@ import { getReactHookHarness } from './_support/react-hook-harness';
 const THEME_BOOTSTRAP_SRC = readFileSync(path.join(REPO_ROOT, 'public/theme-bootstrap.js'), 'utf8');
 const hookHarness = getReactHookHarness();
 
-function runThemeBootstrap(storage: Record<string, string | null> | 'throw') {
+function runThemeBootstrap(
+  storage: Record<string, string | null> | 'throw',
+  opts: { prefersDark?: boolean; hour?: number } = {}
+) {
   const attrs: Record<string, string> = {};
   const metas: Record<string, Record<string, string>> = {
     'meta[name="color-scheme"]': {},
@@ -54,8 +57,19 @@ function runThemeBootstrap(storage: Record<string, string | null> | 'throw') {
         return storage[key] ?? null;
       },
     },
+    window: {
+      matchMedia: () => ({ matches: Boolean(opts.prefersDark) }),
+    },
+    Date: class {
+      getHours() {
+        return opts.hour ?? 12;
+      }
+    },
     document: {
-      documentElement: { setAttribute: (k: string, v: string) => { attrs[k] = v; } },
+      documentElement: {
+        setAttribute: (k: string, v: string) => { attrs[k] = v; },
+        removeAttribute: (k: string) => { delete attrs[k]; },
+      },
       querySelector: (selector: string) =>
         metas[selector] ? { setAttribute: (k: string, v: string) => { metas[selector]![k] = v; } } : null,
     },
@@ -71,15 +85,19 @@ afterEach(() => {
 
 describe('public/theme-bootstrap.js pre-paint contracts', () => {
   it.each([
-    [{ simdream_ui_theme: null, simdream_cockpit_tone: null }, { 'data-ui': 'brand' }, 'light', '#f8fafc'],
-    [{ simdream_ui_theme: 'brand', simdream_cockpit_tone: 'cobalt' }, { 'data-ui': 'brand' }, 'light', '#f8fafc'],
-    [{ simdream_ui_theme: 'studio', simdream_cockpit_tone: null }, { 'data-ui': 'brand', 'data-look': 'studio' }, 'light', '#ffffff'],
-    [{ simdream_ui_theme: 'cockpit', simdream_cockpit_tone: null }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'classic' }, 'dark', '#070b14'],
-    [{ simdream_ui_theme: 'cockpit', simdream_cockpit_tone: 'cobalt' }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'cobalt' }, 'dark', '#0C1A33'],
-    [{ simdream_ui_theme: 'cockpit', simdream_cockpit_tone: 'squadron' }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'squadron' }, 'dark', '#102547'],
-    [{ simdream_ui_theme: 'cockpit', simdream_cockpit_tone: 'invalid' }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'classic' }, 'dark', '#070b14'],
-  ])('applies attributes and meta tags for %j', (storage, expectedAttrs, expectedScheme, expectedColor) => {
-    const result = runThemeBootstrap(storage);
+    [{ simdream_ui_theme: null, simdream_cockpit_tone: null }, { prefersDark: false, hour: 12 }, { 'data-ui': 'brand', 'data-look': 'studio' }, 'light', '#ffffff'],
+    [{ simdream_ui_theme: null, simdream_cockpit_tone: null }, { prefersDark: true, hour: 12 }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'squadron' }, 'dark', '#102547'],
+    [{ simdream_ui_theme: null, simdream_cockpit_tone: null }, { prefersDark: false, hour: 21 }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'squadron' }, 'dark', '#102547'],
+    [{ simdream_ui_theme: null, simdream_cockpit_tone: null }, { prefersDark: false, hour: 4 }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'squadron' }, 'dark', '#102547'],
+    [{ simdream_ui_theme: 'brand', simdream_cockpit_tone: 'cobalt' }, { prefersDark: true, hour: 22 }, { 'data-ui': 'brand' }, 'light', '#f8fafc'],
+    [{ simdream_ui_theme: 'studio', simdream_cockpit_tone: null }, { prefersDark: true, hour: 22 }, { 'data-ui': 'brand', 'data-look': 'studio' }, 'light', '#ffffff'],
+    [{ simdream_ui_theme: 'cockpit', simdream_cockpit_tone: null }, { prefersDark: false, hour: 12 }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'squadron' }, 'dark', '#102547'],
+    [{ simdream_ui_theme: 'cockpit', simdream_cockpit_tone: 'classic' }, { prefersDark: false, hour: 12 }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'squadron' }, 'dark', '#102547'],
+    [{ simdream_ui_theme: 'cockpit', simdream_cockpit_tone: 'cobalt' }, { prefersDark: false, hour: 12 }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'cobalt' }, 'dark', '#0C1A33'],
+    [{ simdream_ui_theme: 'cockpit', simdream_cockpit_tone: 'squadron' }, { prefersDark: false, hour: 12 }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'squadron' }, 'dark', '#102547'],
+    [{ simdream_ui_theme: 'cockpit', simdream_cockpit_tone: 'invalid' }, { prefersDark: false, hour: 12 }, { 'data-ui': 'cockpit', 'data-cockpit-tone': 'squadron' }, 'dark', '#102547'],
+  ])('applies attributes and meta tags for %j (%j)', (storage, opts, expectedAttrs, expectedScheme, expectedColor) => {
+    const result = runThemeBootstrap(storage, opts);
     expect(result.attrs).toEqual(expectedAttrs);
     expect(result.colorScheme).toBe(expectedScheme);
     expect(result.themeColor).toBe(expectedColor);

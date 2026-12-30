@@ -14,23 +14,15 @@ interface CockpitToneSwitcherProps {
 }
 
 function getToneLabel(tone: CockpitTone, uiTheme: {
-  toneClassic: string;
   toneCobalt: string;
   toneSquadron: string;
 }): string {
-  switch (tone) {
-    case 'cobalt':
-      return uiTheme.toneCobalt;
-    case 'squadron':
-      return uiTheme.toneSquadron;
-    default:
-      return uiTheme.toneClassic;
-  }
+  return tone === 'cobalt' ? uiTheme.toneCobalt : uiTheme.toneSquadron;
 }
 
 /**
- * Compact 3-tone palette selector for Cockpit Night: Classic (#070b14),
- * Warmer Cobalt-Navy (#0C1A33), and Squadron Mid-Navy (#102547).
+ * Compact 2-tone palette selector for Cockpit Night: Cobalt-Navy (#0C1A33)
+ * and Squadron Mid-Navy (#102547). Classic Night is retired.
  */
 export function CockpitToneSwitcher({ variant = 'compact' }: CockpitToneSwitcherProps) {
   const { theme, cockpitTone, setCockpitTone, cycleCockpitTone } = useUiTheme();
@@ -49,7 +41,7 @@ export function CockpitToneSwitcher({ variant = 'compact' }: CockpitToneSwitcher
         <div className="px-1 text-xs font-semibold text-slate-400">
           {t.uiTheme.toneLabel}
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
           {COCKPIT_TONE_ORDER.map((tone) => {
             const selected = isCockpitActive && cockpitTone === tone;
             const palette = COCKPIT_TONE_COLORS[tone];
@@ -85,9 +77,7 @@ export function CockpitToneSwitcher({ variant = 'compact' }: CockpitToneSwitcher
 
   const nextTone: CockpitTone = isCockpitActive
     ? COCKPIT_TONE_ORDER[(COCKPIT_TONE_ORDER.indexOf(cockpitTone) + 1) % COCKPIT_TONE_ORDER.length]
-    : cockpitTone === 'classic'
-      ? 'cobalt'
-      : cockpitTone;
+    : cockpitTone;
   const nextLabel = getToneLabel(nextTone, t.uiTheme);
   const compactAriaLabel = isCockpitActive
     ? `${t.uiTheme.switchToneLabel}: ${activeLabel}`

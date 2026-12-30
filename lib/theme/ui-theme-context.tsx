@@ -3,10 +3,10 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 export type UiTheme = 'cockpit' | 'brand' | 'studio';
-export type CockpitTone = 'classic' | 'cobalt' | 'squadron';
+export type CockpitTone = 'cobalt' | 'squadron';
 
 const THEME_ORDER: readonly UiTheme[] = ['cockpit', 'brand', 'studio'];
-export const COCKPIT_TONE_ORDER: readonly CockpitTone[] = ['classic', 'cobalt', 'squadron'];
+export const COCKPIT_TONE_ORDER: readonly CockpitTone[] = ['cobalt', 'squadron'];
 
 interface UiThemeContextType {
   theme: UiTheme;
@@ -26,18 +26,12 @@ const UiThemeContext = createContext<UiThemeContextType | undefined>(undefined);
 
 const THEME_STORAGE_KEY = 'simdream_ui_theme';
 const COCKPIT_TONE_STORAGE_KEY = 'simdream_cockpit_tone';
+const NIGHT_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
 export const COCKPIT_TONE_COLORS: Record<
   CockpitTone,
   { chrome: string; canvas: string; card: string; well: string; border: string }
 > = {
-  classic: {
-    chrome: '#020617',
-    canvas: '#070b14',
-    card: '#0f172a',
-    well: '#1e293b',
-    border: '#1e293b',
-  },
   cobalt: {
     chrome: '#091428',
     canvas: '#0C1A33',
@@ -56,7 +50,7 @@ export const COCKPIT_TONE_COLORS: Record<
 
 /** Page backgrounds per theme (app/globals.css --background); also the browser-chrome tint. */
 const THEME_COLORS: Record<UiTheme, string> = {
-  cockpit: COCKPIT_TONE_COLORS.classic.canvas,
+  cockpit: COCKPIT_TONE_COLORS.squadron.canvas,
   brand: '#f8fafc',
   studio: '#ffffff',
 };
@@ -65,8 +59,26 @@ function isValidTheme(value: string | null): value is UiTheme {
   return value === 'cockpit' || value === 'brand' || value === 'studio';
 }
 
-function isValidCockpitTone(value: string | null): value is CockpitTone {
-  return value === 'classic' || value === 'cobalt' || value === 'squadron';
+function normalizeCockpitTone(value: string | null): CockpitTone {
+  return value === 'cobalt' ? 'cobalt' : 'squadron';
+}
+
+function isNightScheduleActive(): boolean {
+  let prefersDark = false;
+  try {
+    prefersDark = Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  } catch {
+    prefersDark = false;
+  }
+  const hour = new Date().getHours();
+  return prefersDark || hour >= 19 || hour < 6;
+}
+
+function resolveAutoPalette(): { theme: UiTheme; tone: CockpitTone } {
+  return {
+    theme: isNightScheduleActive() ? 'cockpit' : 'studio',
+    tone: 'squadron',
+  };
 }
 
 function applyThemeToDocument(theme: UiTheme, cockpitTone: CockpitTone): void {
@@ -87,42 +99,80 @@ function applyThemeToDocument(theme: UiTheme, cockpitTone: CockpitTone): void {
 }
 
 /**
- * Provides active UI interface state, Cockpit Night palette tone, and DOM synchronization.
+ * Provides active UI interface state, Cockpit Night palette tone, auto Night Shift
+ * schedule (OS dark mode or 19:00-06:00 local time -> Squadron Mid-Navy; otherwise
+ * Clean Studio), and DOM synchronization.
  */
 export function UiThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<UiTheme>('brand');
-  const [cockpitTone, setCockpitToneState] = useState<CockpitTone>('classic');
-  const themeRef = useRef<UiTheme>('brand');
-  const toneRef = useRef<CockpitTone>('classic');
+  const [theme, setThemeState] = useState<UiTheme>('studio');
+  const [cockpitTone, setCockpitToneState] = useState<CockpitTone>('squadron');
+  const themeRef = useRef<UiTheme>('studio');
+  const toneRef = useRef<CockpitTone>('squadron');
+  const manualRef = useRef(false);
 
   useEffect(() => {
-    let initialTheme: UiTheme = 'brand';
-    let initialTone: CockpitTone = 'classic';
+    let savedTheme: string | null = null;
+    let savedTone: string | null = null;
     try {
-      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-      if (isValidTheme(savedTheme)) {
-        initialTheme = savedTheme;
-      }
-      const savedTone = localStorage.getItem(COCKPIT_TONE_STORAGE_KEY);
-      if (isValidCockpitTone(savedTone)) {
-        initialTone = savedTone;
-      }
+      savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      savedTone = localStorage.getItem(COCKPIT_TONE_STORAGE_KEY);
     } catch {
       // Storage unavailable (private browsing / restricted context)
     }
 
+    let initialTheme: UiTheme;
+    let initialTone: CockpitTone;
+    if (isValidTheme(savedTheme)) {
+      manualRef.current = true;
+      initialTheme = savedTheme;
+      initialTone = normalizeCockpitTone(savedTone);
+    } else {
+      manualRef.current = false;
+      const auto = resolveAutoPalette();
+      initialTheme = auto.theme;
+      initialTone = auto.tone;
+    }
+
     themeRef.current = initialTheme;
     toneRef.current = initialTone;
-    if (initialTheme !== 'brand') {
-      setThemeState(initialTheme);
-    }
-    if (initialTone !== 'classic') {
-      setCockpitToneState(initialTone);
-    }
+    if (initialTheme !== 'studio') setThemeState(initialTheme);
+    if (initialTone !== 'squadron') setCockpitToneState(initialTone);
     applyThemeToDocument(initialTheme, initialTone);
+
+    const syncAuto = () => {
+      if (manualRef.current) return;
+      const auto = resolveAutoPalette();
+      if (auto.theme !== themeRef.current || auto.tone !== toneRef.current) {
+        themeRef.current = auto.theme;
+        toneRef.current = auto.tone;
+        setThemeState(auto.theme);
+        setCockpitToneState(auto.tone);
+        applyThemeToDocument(auto.theme, auto.tone);
+      }
+    };
+
+    const mediaQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    mediaQuery?.addEventListener?.('change', syncAuto);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') syncAuto();
+    }, NIGHT_CHECK_INTERVAL_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncAuto();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      mediaQuery?.removeEventListener?.('change', syncAuto);
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   const setTheme = (newTheme: UiTheme) => {
+    manualRef.current = true;
     themeRef.current = newTheme;
     setThemeState(newTheme);
     try {
@@ -139,6 +189,7 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setCockpitTone = (newTone: CockpitTone) => {
+    manualRef.current = true;
     toneRef.current = newTone;
     themeRef.current = 'cockpit';
     setCockpitToneState(newTone);
@@ -154,8 +205,7 @@ export function UiThemeProvider({ children }: { children: React.ReactNode }) {
 
   const cycleCockpitTone = () => {
     if (themeRef.current !== 'cockpit') {
-      const entryTone = toneRef.current === 'classic' ? 'cobalt' : toneRef.current;
-      setCockpitTone(entryTone);
+      setCockpitTone(toneRef.current);
       return;
     }
     const nextIndex = (COCKPIT_TONE_ORDER.indexOf(toneRef.current) + 1) % COCKPIT_TONE_ORDER.length;
