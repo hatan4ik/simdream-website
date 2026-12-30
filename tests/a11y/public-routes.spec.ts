@@ -5,6 +5,7 @@ import { expectAxeBaseline, scanThemesInPlace } from './support/axe-baseline';
 import {
   MOBILE_SCAN_ROUTES,
   PUBLIC_SCAN_LANGUAGES,
+  REFLOW_SCAN_ROUTES,
   SECONDARY_SCAN_STATES,
   mobileScanKey,
   publicScanKey,
@@ -62,6 +63,23 @@ test.describe('mobile viewport (Pixel 7)', () => {
       expect(page.viewportSize()?.width).toBe(412);
 
       await expectAxeBaseline(page, testInfo, mobileScanKey(route));
+    });
+  }
+});
+
+test.describe('WCAG 1.4.10 reflow (320px narrow viewport)', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  for (const route of REFLOW_SCAN_ROUTES) {
+    test(`${route} reflows at 320px without horizontal overflow`, async ({ page, baseURL }) => {
+      await isolateFromThirdParties(page, baseURL);
+      await preferLanguage(page, 'he');
+      await gotoSettled(page, route);
+      await expect(page.locator('main').first()).toBeVisible();
+      const overflowPx = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      expect(overflowPx, `${route} horizontal overflow at 320px`).toBeLessThanOrEqual(2);
     });
   }
 });

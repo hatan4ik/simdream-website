@@ -890,10 +890,12 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
 
       const a11y = ACCESSIBILITY_COPY[lang];
       const footerLabel = ACCESSIBILITY_FOOTER_LABEL[lang];
-      expect(a11y.sections).toHaveLength(3);
+      expect(a11y.sections).toHaveLength(4);
       const a11yText = [footerLabel, a11y.badge, a11y.title, a11y.legalLine, a11y.address, a11y.versionLabel, a11y.intro, a11y.contactQuestion, a11y.rulesLinkLabel, ...a11y.sections.flatMap((s) => [s.title, ...s.items])].join('\n');
-      for (const token of [FACILITY_INFO.companyRegistrationNumber, FACILITY_INFO.contact.phoneDisplay, FACILITY_INFO.contact.email]) expect(a11yText, `${lang} ${token}`).toContain(token);
+      for (const token of [FACILITY_INFO.companyRegistrationNumber, FACILITY_INFO.contact.phoneDisplay, FACILITY_INFO.contact.email, '5568', 'WCAG', '200', '25', '3']) expect(a11yText, `${lang} ${token}`).toContain(token);
+      expect(a11yText, `${lang} named accessibility contact`).toMatch(/Pilot John|ג׳ון|Джон|Pilote John|جون|Piloto John/);
       expect(a11yText, `${lang} no Wix`).not.toMatch(/\bwix\b/i);
+      if (lang === 'he') expect(findUnhyphenatedHebrewPrefixes(a11yText), `a11y.he unhyphenated Hebrew prefix`).toEqual([]);
 
       const trustOps = CHECKOUT_OPS_REMINDER[lang];
       expect(trustOps, `${lang} trust no Wix`).not.toMatch(/\bwix\b/i);

@@ -434,8 +434,11 @@ describe('Round 6 frontend a11y, focus-ring & contrast contracts', () => {
     const footerSrc = readFileSync(path.join(REPO_ROOT, 'components/layout/Footer.tsx'), 'utf8');
     expect(footerSrc).toContain('FooterCollapsibleColumn');
     for (const legalHref of ['/rules', '/privacy-policy', '/accessibility', '/refund']) {
-      expect(footerSrc).toContain(`href: '${legalHref}'`);
+      const matches = footerSrc.match(new RegExp(`href:\\s*'${legalHref.replace('/', '\\/')}'`, 'g')) ?? [];
+      expect(matches, `Footer duplicate legal link ${legalHref}`).toHaveLength(1);
     }
+    expect(footerSrc).not.toContain('FooterLegalDrawer');
+    expect(footerSrc).toContain('whitespace-nowrap');
     const globalsSrc = readFileSync(path.join(REPO_ROOT, 'app/globals.css'), 'utf8');
     expect(globalsSrc).toContain('@media (max-width: 639px)');
     expect(globalsSrc).toContain('font-size: 0.8125rem;');

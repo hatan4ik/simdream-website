@@ -217,9 +217,9 @@ export function CrewClubEarnCalculator({ guideCopy }: { guideCopy?: PointsGuideC
           >
             <bdi dir="ltr">{formatCrewNumber(result.points, language)}</bdi> {guide.ptsUnit}
           </dd>
-          <p className="text-xs text-slate-400 leading-snug">
+          <dd className="text-xs text-slate-400 leading-snug">
             <BidiText text={effective2x ? calc.returnToggleLabel : calc.returnToggleHint} />
-          </p>
+          </dd>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1">
@@ -230,9 +230,9 @@ export function CrewClubEarnCalculator({ guideCopy }: { guideCopy?: PointsGuideC
           >
             <bdi dir="ltr">≈ ₪{formatCrewNumber(result.checkoutIls, language)}</bdi>
           </dd>
-          <p className="text-xs text-slate-400 leading-snug">
+          <dd className="text-xs text-slate-400 leading-snug">
             <BidiText text={calc.minRedeemHint} />
-          </p>
+          </dd>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1">
@@ -243,9 +243,9 @@ export function CrewClubEarnCalculator({ guideCopy }: { guideCopy?: PointsGuideC
           >
             <bdi dir="ltr">₪{formatCrewNumber(result.stretchIls, language)}</bdi>
           </dd>
-          <p className="text-xs text-slate-400 leading-snug">
+          <dd className="text-xs text-slate-400 leading-snug">
             <BidiText text={stretchHint} />
-          </p>
+          </dd>
         </div>
       </dl>
 
