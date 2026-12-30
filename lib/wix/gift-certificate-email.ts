@@ -14,6 +14,7 @@ import {
 } from '@/lib/sendgrid-transport';
 import { resolveGiftCertEmailCopy } from './gift-certificate-email-copy';
 import { buildBoardingPassEmailHtml } from './gift-certificate-email-html';
+import { renderGiftCertificatePdfAttachment } from './gift-certificate-pdf';
 
 interface GiftCertificateEmailInput {
   code: string;
@@ -153,7 +154,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     ...(!isDirectToRecipient ? ['', disclosure.text] : []),
   ].join('\n');
 
-  const rawHtml = buildBoardingPassEmailHtml({
+  const passInput = {
     copy,
     designId: input.designId,
     code,
@@ -172,10 +173,27 @@ export async function sendGiftCertificateBoardingPassEmails(
     displayBookUrl,
     useInlineCidQr: !isWixNativeEmailConfigured(),
     inlineQrCid: BOARDING_PASS_QR_CID,
-  });
+  };
+  const rawHtml = buildBoardingPassEmailHtml(passInput);
   const html = !isDirectToRecipient
     ? `${rawHtml}<div style="max-width:640px;margin:0 auto">${disclosure.html}</div>`
     : rawHtml;
+
+  const pdfAttachment = await renderGiftCertificatePdfAttachment({
+    ...passInput,
+    qrPngBase64,
+    disclosureHtml: !isDirectToRecipient ? disclosure.html : undefined,
+  });
+  const attachments = [
+    ...(pdfAttachment ? [pdfAttachment] : []),
+    {
+      content: qrPngBase64,
+      filename: 'simdream-boarding-pass-qr.png',
+      type: 'image/png',
+      disposition: 'inline' as const,
+      contentId: BOARDING_PASS_QR_CID,
+    },
+  ];
 
   let recipientDelivered = false;
   let senderDelivered = false;
@@ -187,15 +205,7 @@ export async function sendGiftCertificateBoardingPassEmails(
       subject,
       text,
       html,
-      attachments: [
-        {
-          content: qrPngBase64,
-          filename: 'simdream-boarding-pass-qr.png',
-          type: 'image/png',
-          disposition: 'inline',
-          contentId: BOARDING_PASS_QR_CID,
-        },
-      ],
+      attachments,
     });
     if (isDirectToRecipient) recipientDelivered = true;
     else senderDelivered = true;

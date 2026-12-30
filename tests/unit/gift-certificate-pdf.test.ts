@@ -1,0 +1,252 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resolveGiftCertEmailCopy } from '@/lib/wix/gift-certificate-email-copy';
+import {
+  buildGiftCertificatePdfHtml,
+  isGiftCertificatePdfConfigured,
+  isValidPdfBytes,
+  renderGiftCertificatePdfAttachment,
+  resolveGiftCertPdfProvider,
+  uint8ArrayToBase64,
+} from '@/lib/wix/gift-certificate-pdf';
+import { sendGiftCertificateBoardingPassEmails } from '@/lib/wix/gift-certificate-email';
+
+const PDF_ENV_KEYS = [
+  'GIFT_CERT_PDF_PROVIDER',
+  'CLOUDFLARE_ACCOUNT_ID',
+  'CLOUDFLARE_API_TOKEN',
+  'PDFSHIFT_API_KEY',
+  'BROWSERLESS_API_KEY',
+  'BROWSERLESS_BASE_URL',
+  'SENDGRID_API_KEY',
+  'WIX_CLIENT_ID',
+  'WIX_CLIENT_SECRET',
+  'WIX_CLIENT_INSTANCE_ID',
+] as const;
+
+function makeValidPdfBytes(size = 1200): Uint8Array {
+  const bytes = new Uint8Array(size).fill(0x20);
+  const header = new TextEncoder().encode('%PDF-1.7\n');
+  bytes.set(header, 0);
+  return bytes;
+}
+
+function sampleInput(lang: 'he' | 'en' | 'ru' | 'ar' = 'he', overrides: Partial<Parameters<typeof buildGiftCertificatePdfHtml>[0]> = {}) {
+  return {
+    copy: resolveGiftCertEmailCopy(lang),
+    designId: 'skyline',
+    code: 'SDGC-60-TEST1234',
+    packageTitle: lang === 'he' ? 'קברניט לשעה (60 דק׳)' : 'Captain for an Hour (60m)',
+    durationMinutes: 60,
+    amountIls: 690,
+    hidePrice: true,
+    expiryLabel: '2028-12-30',
+    recipientName: lang === 'he' ? 'דנה לוי' : lang === 'ar' ? 'أحمد' : 'Dana Levi',
+    senderName: 'Alex <script>alert(1)</script>',
+    personalMessage: 'Fly high! <img src=x onerror=alert(1)>',
+    orderRef: '12999',
+    qrUrl: 'https://www.simdream.co.il/r/SDGC-60-TEST1234',
+    printablePassUrl: 'https://www.simdream.co.il/r/SDGC-60-TEST1234?view=pass',
+    redeemUrl: 'https://www.simdream.co.il/book?package=captains-command-60&code=SDGC-60-TEST1234',
+    displayBookUrl: 'simdream.co.il/book',
+    useInlineCidQr: false,
+    inlineQrCid: 'simdream-gift-qr',
+    qrPngBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2eoAAAAASUVORK5CYII=',
+    ...overrides,
+  };
+}
+
+describe('gift-certificate-pdf adapter', () => {
+  const savedEnv: Record<string, string | undefined> = {};
+
+  beforeEach(() => {
+    for (const key of PDF_ENV_KEYS) {
+      savedEnv[key] = process.env[key];
+      delete process.env[key];
+    }
+  });
+
+  afterEach(() => {
+    for (const key of PDF_ENV_KEYS) {
+      if (savedEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = savedEnv[key];
+    }
+    vi.restoreAllMocks();
+  });
+
+  it('resolves PDF provider from env vars with explicit override precedence', () => {
+    expect(resolveGiftCertPdfProvider()).toBeNull();
+    expect(isGiftCertificatePdfConfigured()).toBe(false);
+
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'acct-123';
+    expect(resolveGiftCertPdfProvider()).toBeNull();
+    process.env.CLOUDFLARE_API_TOKEN = 'tok-123';
+    expect(resolveGiftCertPdfProvider()).toBe('cloudflare');
+
+    process.env.PDFSHIFT_API_KEY = 'ps-key';
+    expect(resolveGiftCertPdfProvider()).toBe('cloudflare');
+    process.env.GIFT_CERT_PDF_PROVIDER = 'pdfshift';
+    expect(resolveGiftCertPdfProvider()).toBe('pdfshift');
+
+    process.env.GIFT_CERT_PDF_PROVIDER = 'browserless';
+    expect(resolveGiftCertPdfProvider()).toBeNull();
+    process.env.BROWSERLESS_API_KEY = 'bl-key';
+    expect(resolveGiftCertPdfProvider()).toBe('browserless');
+  });
+
+  it('validates %PDF- magic bytes and Wix attachment size bounds', () => {
+    expect(isValidPdfBytes(makeValidPdfBytes(1024))).toBe(true);
+    expect(isValidPdfBytes(makeValidPdfBytes(100))).toBe(false);
+    expect(isValidPdfBytes(new TextEncoder().encode('<html>'.repeat(200)))).toBe(false);
+    expect(isValidPdfBytes(makeValidPdfBytes(7_000_001))).toBe(false);
+  });
+
+  it('encodes Uint8Array to base64 identically to Buffer across multiple chunks', () => {
+    const bytes = new Uint8Array(70_000);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = i & 0xff;
+    expect(uint8ArrayToBase64(bytes)).toBe(Buffer.from(bytes).toString('base64'));
+  });
+
+  it('renders RTL/LTR A4 landscape HTML with embedded data-URI QR, escaped personalMessage, and no email CTA buttons', () => {
+    for (const [lang, expectedDir] of [
+      ['he', 'rtl'],
+      ['ar', 'rtl'],
+      ['ru', 'ltr'],
+      ['en', 'ltr'],
+    ] as const) {
+      const html = buildGiftCertificatePdfHtml(sampleInput(lang));
+      expect(html).toContain(`dir="${expectedDir}"`);
+      expect(html).toContain(`lang="${lang}"`);
+      expect(html).toContain('@page { size: A4 landscape; margin: 12mm; }');
+      expect(html).toContain('data:image/png;base64,iVBORw0KGgo');
+      expect(html).toContain('Fly high! &lt;img src=x onerror=alert(1)&gt;');
+      expect(html).not.toContain('<script>');
+      expect(html).toContain('SDGC-60-TEST1234');
+      expect(html).not.toContain('margin:20px 0 14px');
+    }
+    const pricedHtml = buildGiftCertificatePdfHtml(sampleInput('en', { hidePrice: false }));
+    expect(pricedHtml).toContain('690');
+    const hiddenHtml = buildGiftCertificatePdfHtml(sampleInput('en', { hidePrice: true }));
+    expect(hiddenHtml).not.toContain('₪690');
+  });
+
+  it('returns null without calling fetch when unconfigured', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const result = await renderGiftCertificatePdfAttachment(sampleInput('he'));
+    expect(result).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('calls Cloudflare, PDFShift, and Browserless APIs and returns a base64 application/pdf attachment', async () => {
+    const pdfBytes = makeValidPdfBytes(1500);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response(pdfBytes.slice(), { status: 200, headers: { 'Content-Type': 'application/pdf' } })
+    );
+
+    // Cloudflare Browser Rendering
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'cf-acc';
+    process.env.CLOUDFLARE_API_TOKEN = 'cf-tok';
+    const cfAtt = await renderGiftCertificatePdfAttachment(sampleInput('he'));
+    expect(cfAtt?.filename).toBe('SimDream-Gift-Certificate-60m.pdf');
+    expect(cfAtt?.type).toBe('application/pdf');
+    expect(cfAtt?.disposition).toBe('attachment');
+    expect(cfAtt?.content).toBe(uint8ArrayToBase64(pdfBytes));
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'https://api.cloudflare.com/client/v4/accounts/cf-acc/browser-rendering/pdf'
+    );
+
+    // PDFShift
+    process.env.GIFT_CERT_PDF_PROVIDER = 'pdfshift';
+    process.env.PDFSHIFT_API_KEY = 'ps-secret';
+    const psAtt = await renderGiftCertificatePdfAttachment(sampleInput('ru'));
+    expect(psAtt?.type).toBe('application/pdf');
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('https://api.pdfshift.io/v3/convert/pdf');
+
+    // Browserless
+    process.env.GIFT_CERT_PDF_PROVIDER = 'browserless';
+    process.env.BROWSERLESS_API_KEY = 'bl-secret';
+    process.env.BROWSERLESS_BASE_URL = 'https://custom.browserless.test/';
+    const blAtt = await renderGiftCertificatePdfAttachment(sampleInput('en'));
+    expect(blAtt?.type).toBe('application/pdf');
+    expect(fetchMock.mock.calls[2]?.[0]).toBe('https://custom.browserless.test/pdf?token=bl-secret');
+  });
+
+  it('fails open (returns null) on HTTP error, invalid PDF payload, or network throw without leaking secrets', async () => {
+    process.env.PDFSHIFT_API_KEY = 'ps-secret';
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('oops', { status: 500 }));
+    expect(await renderGiftCertificatePdfAttachment(sampleInput('en'))).toBeNull();
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('<html>error</html>'.repeat(60), { status: 200 })
+    );
+    expect(await renderGiftCertificatePdfAttachment(sampleInput('en'))).toBeNull();
+
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('network down'));
+    expect(await renderGiftCertificatePdfAttachment(sampleInput('en'))).toBeNull();
+
+    const logged = JSON.stringify(errSpy.mock.calls);
+    expect(logged).not.toContain('SDGC-60-TEST1234');
+    expect(logged).not.toContain('ps-secret');
+    expect(logged).not.toContain('Fly high');
+  });
+
+  it('attaches generated PDF to Wix Email Transmission V1 and still delivers when PDF render fails', async () => {
+    process.env.WIX_CLIENT_ID = 'wix-client';
+    process.env.WIX_CLIENT_SECRET = 'wix-secret';
+    process.env.WIX_CLIENT_INSTANCE_ID = 'wix-instance';
+    process.env.PDFSHIFT_API_KEY = 'ps-secret';
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const sentBodies: Array<Record<string, unknown>> = [];
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/oauth2/token')) {
+        return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }), { status: 200 });
+      }
+      if (url.includes('api.pdfshift.io')) {
+        return sentBodies.length === 0
+          ? new Response(makeValidPdfBytes(1400).slice(), { status: 200 })
+          : new Response('boom', { status: 502 });
+      }
+      if (url.includes('/email-transmissions/v1/email-transmissions/send')) {
+        sentBodies.push(JSON.parse(String(init?.body ?? '{}')));
+        return new Response(JSON.stringify({ emailTransmission: { id: 'tx-1', status: 'ACCEPTED' } }), {
+          status: 200,
+        });
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    const emailArgs = {
+      code: 'SDGC-60-TEST1234',
+      packageId: 'pkg-captain-60',
+      packageTitle: 'Captain for an Hour',
+      durationMinutes: 60,
+      amountIls: 690,
+      designId: 'skyline',
+      hidePrice: true,
+      expiresAtIso: '2028-12-30T21:59:59.000Z',
+      recipientName: 'Dana',
+      recipientEmail: 'dana@example.com',
+      senderName: 'Alex',
+      personalMessage: 'Happy Birthday!',
+      orderNumber: '12999',
+      orderId: 'ord-12999',
+      language: 'en',
+    };
+
+    const okRes = await sendGiftCertificateBoardingPassEmails(emailArgs);
+    expect(okRes.recipientDelivered).toBe(true);
+    const firstAtts = (sentBodies[0]!.emailTransmission as { attachments: Array<{ fileName: string; contentType: string }> }).attachments;
+    expect(firstAtts.some((a) => a.fileName === 'SimDream-Gift-Certificate-60m.pdf' && a.contentType === 'application/pdf')).toBe(true);
+
+    // Fallback when PDF fails: email still sends cleanly with QR PNG only
+    const fallbackRes = await sendGiftCertificateBoardingPassEmails(emailArgs);
+    expect(fallbackRes.recipientDelivered).toBe(true);
+    const secondAtts = (sentBodies[1]!.emailTransmission as { attachments: Array<{ fileName: string; contentType: string }> }).attachments;
+    expect(secondAtts.some((a) => a.contentType === 'application/pdf')).toBe(false);
+    expect(secondAtts.some((a) => a.contentType === 'image/png')).toBe(true);
+    expect(fetchMock).toHaveBeenCalled();
+  });
+});
