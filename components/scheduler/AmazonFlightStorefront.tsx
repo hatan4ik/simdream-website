@@ -268,8 +268,7 @@ export function AmazonFlightStorefront({
         <StorefrontPackagesSection
           packagesSectionRef={packagesSectionRef}
           selectedDate={selectedDate}
-          selectedIdentityName={isPromoActive ? effectiveIdentity.name : selectedIdentity.name}
-          totalDurationMinutes={totalDurationMinutes}
+          selectedPackage={selectedPackage}
           visiblePackages={viewModel.packageOptions}
           onSelectPackage={onSelectPackage}
           onOpenBlueprint={setBlueprintPackage}
