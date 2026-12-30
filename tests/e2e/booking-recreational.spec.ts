@@ -506,14 +506,14 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront & wizard', (
       await expect(store.departureSlotsLabel(saturday)).toBeVisible();
       await expect(page.locator('[data-promo-ineligible="true"]')).toBeVisible();
       await expect(store.packageCard(45)).toContainText(/Sun–Tue only|No times on this date/);
-      await expect(store.packageCard(45)).toContainText('Selected');
+      await expect(store.packageCard(45)).toHaveAttribute('aria-pressed', 'true');
 
       for (const minutes of open) await expect(page.getByRole('button', { name: tryButton(minutes) })).toBeVisible();
       for (const minutes of soldOut) await expect(page.getByRole('button', { name: tryButton(minutes) })).toHaveCount(0);
 
       await page.getByTestId('promo-jump-next-day').click();
       await expect(store.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
-      await expect(store.packageCard(45)).toContainText('Selected');
+      await expect(store.packageCard(45)).toHaveAttribute('aria-pressed', 'true');
 
       await booking.selectDate(saturday);
       const targetMinutes = open[0]!;
