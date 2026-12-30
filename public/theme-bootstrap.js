@@ -1,29 +1,38 @@
-// Pre-paint UI theme bootstrap: reads the visitor's choice from localStorage and
-// sets data-ui / data-look / data-cockpit-tone on <html> before React hydrates
-// to avoid a flash of the wrong palette or unstyled text. Loaded as a static
-// external script so it does not require 'unsafe-inline' under strict CSP.
+// Pre-paint UI theme bootstrap: reads the visitor's choice from localStorage or
+// resolves auto mode (Night Shift / OS Dark Mode OR 19:00-06:00 local clock ->
+// Squadron Mid-Navy; otherwise Clean Studio everywhere) before React hydrates
+// to avoid a flash of the wrong palette. Loaded as a static external script so
+// it does not require 'unsafe-inline' under strict CSP.
 try {
-  var theme = localStorage.getItem('simdream_ui_theme');
-  var tone = localStorage.getItem('simdream_cockpit_tone');
-  var root = document.documentElement;
+  var savedTheme = localStorage.getItem('simdream_ui_theme');
+  var savedTone = localStorage.getItem('simdream_cockpit_tone');
+  var hasManualTheme =
+    savedTheme === 'cockpit' || savedTheme === 'brand' || savedTheme === 'studio';
+  var prefersDark = false;
+  try {
+    prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  } catch (err) {}
+  var hour = new Date().getHours();
+  var isNight = prefersDark || hour >= 19 || hour < 6;
+  var theme = hasManualTheme ? savedTheme : isNight ? 'cockpit' : 'studio';
   var isCockpit = theme === 'cockpit';
-  var resolvedTone = tone === 'cobalt' || tone === 'squadron' ? tone : 'classic';
+  // Classic Night was retired from the switcher; migrate saved 'classic'/invalid to Squadron Mid-Navy.
+  var resolvedTone = hasManualTheme && savedTone === 'cobalt' ? 'cobalt' : 'squadron';
   var themeColor = isCockpit
     ? resolvedTone === 'cobalt'
       ? '#0C1A33'
-      : resolvedTone === 'squadron'
-        ? '#102547'
-        : '#070b14'
+      : '#102547'
     : theme === 'studio'
       ? '#ffffff'
       : '#f8fafc';
+  var root = document.documentElement;
   root.setAttribute('data-ui', isCockpit ? 'cockpit' : 'brand');
+  if (theme === 'studio') root.setAttribute('data-look', 'studio');
+  else root.removeAttribute('data-look');
+  if (isCockpit) root.setAttribute('data-cockpit-tone', resolvedTone);
+  else root.removeAttribute('data-cockpit-tone');
   var colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
   if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', isCockpit ? 'dark' : 'light');
   var themeColorMeta = document.querySelector('meta[name="theme-color"]');
   if (themeColorMeta) themeColorMeta.setAttribute('content', themeColor);
-  if (theme === 'studio') root.setAttribute('data-look', 'studio');
-  if (isCockpit) {
-    root.setAttribute('data-cockpit-tone', resolvedTone);
-  }
 } catch (e) {}
