@@ -101,7 +101,7 @@ export function RouteIntentBanner({
             {icaoLine && (
               <bdi
                 dir="ltr"
-                className="rounded-md border border-slate-700 bg-slate-950/70 px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider text-sky-300"
+                className="rounded-md border border-slate-700 bg-slate-950/70 px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-sky-300"
               >
                 {icaoLine}
               </bdi>
@@ -136,7 +136,7 @@ export function RouteIntentBanner({
           <p className="text-sm font-mono font-bold text-amber-300">
             {routeCopy.fromSession(selectedAdventure.minimumSessionMinutes)}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-400">{routeCopy.routeRequestPriceNote}</p>
+          <p className="mt-0.5 text-xs text-slate-400">{routeCopy.routeRequestPriceNote}</p>
         </div>
       </section>
     );
@@ -164,7 +164,7 @@ export function RouteIntentBanner({
           {icaoLine && (
             <bdi
               dir="ltr"
-              className="rounded-md border border-slate-700 bg-slate-950/70 px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider text-sky-300"
+              className="rounded-md border border-slate-700 bg-slate-950/70 px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-sky-300"
             >
               {icaoLine}
             </bdi>
@@ -183,7 +183,7 @@ export function RouteIntentBanner({
           <>
             <p className="text-xs font-mono text-slate-400">{routeCopy.routeRequestSaved}</p>
             <p className="text-sm font-mono font-bold text-sky-300">{routeCopy.routeRequestConfirmation}</p>
-            <p className="mt-0.5 text-[11px] text-slate-400">{routeCopy.routeRequestPriceNote}</p>
+            <p className="mt-0.5 text-xs text-slate-400">{routeCopy.routeRequestPriceNote}</p>
           </>
         ) : showPromoPrice && upgradePromo ? (
           <div className="space-y-0.5">
@@ -193,7 +193,7 @@ export function RouteIntentBanner({
               <span className="text-emerald-400">{formatCurrency(subtotalIls!)}</span>
             </p>
             {upgradePromo.savingsIls > 0 && (
-              <p className="text-[11px] font-mono text-emerald-400 tabular-nums">
+              <p className="text-xs font-mono text-emerald-400 tabular-nums">
                 <bdi dir="ltr" className="line-through text-slate-400 me-1.5">
                   {formatCurrency(upgradePromo.strikeOutAnchorSubtotalIls)}
                 </bdi>

@@ -37,7 +37,7 @@ export function PromoBanner({ promo, compact = false }: PromoBannerProps) {
           </span>
         )}
       </div>
-      <p className="text-[11px] text-slate-300 leading-snug">
+      <p className="text-xs text-slate-300 leading-snug">
         {copy.promoBundledNote(promo.missionAddonCount, promo.effectiveDurationMinutes)}
       </p>
     </div>

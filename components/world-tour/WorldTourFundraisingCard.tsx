@@ -80,7 +80,7 @@ export function WorldTourFundraisingCard({
                   <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
                     <Icon className="w-4 h-4" aria-hidden="true" />
                   </span>
-                  <span className="text-[11px] font-mono text-emerald-400 text-end">
+                  <span className="text-xs font-mono text-emerald-400 text-end">
                     {format.tag}
                   </span>
                 </div>

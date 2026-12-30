@@ -146,7 +146,7 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
                   <span className="text-2xl font-bold text-white font-mono tabular-nums block" dir="ltr">
                     {formatWholeIls(WORKSHOP_TIERS.halfDay.priceIls)}
                   </span>
-                  <span className="text-[11px] font-medium text-slate-400">{priceUnitLabel}</span>
+                  <span className="text-xs font-medium text-slate-400">{priceUnitLabel}</span>
                 </div>
               </div>
 
@@ -185,7 +185,7 @@ export function WorkshopsView({ initialLanguage, initialPageFaqs, relatedGuides 
                   <span className="text-2xl font-bold text-white font-mono tabular-nums block" dir="ltr">
                     {formatWholeIls(WORKSHOP_TIERS.fullDay.priceIls)}
                   </span>
-                  <span className="text-[11px] font-medium text-slate-400">{priceUnitLabel}</span>
+                  <span className="text-xs font-medium text-slate-400">{priceUnitLabel}</span>
                 </div>
               </div>
 

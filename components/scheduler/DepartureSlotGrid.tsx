@@ -130,7 +130,7 @@ export function DepartureSlotGrid({
       >
         <div role="alert" className="space-y-1">
           <h3 className="text-sm sm:text-base font-bold text-white">{t.booking.slotsLoadError}</h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">{t.booking.slotsLoadErrorHint}</p>
+          <p className="text-sm sm:text-xs text-slate-400 max-w-md mx-auto">{t.booking.slotsLoadErrorHint}</p>
         </div>
         <div className="flex flex-wrap justify-center gap-2 pt-1">
           {onRetrySlots && (
@@ -183,7 +183,7 @@ export function DepartureSlotGrid({
           </div>
           <div className="space-y-1">
             <h3 className="text-sm sm:text-base font-bold text-white">{promoIneligible.title}</h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">{promoIneligible.hint}</p>
+            <p className="text-sm sm:text-xs text-slate-400 max-w-md mx-auto">{promoIneligible.hint}</p>
           </div>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             <Button
@@ -219,7 +219,7 @@ export function DepartureSlotGrid({
             </div>
             <div className="space-y-1">
               <h3 className="text-sm sm:text-base font-bold text-white">{noSlotsTitle}</h3>
-              {noSlotsHint && <p className="text-xs text-slate-400 max-w-md mx-auto">{noSlotsHint}</p>}
+              {noSlotsHint && <p className="text-sm sm:text-xs text-slate-400 max-w-md mx-auto">{noSlotsHint}</p>}
             </div>
           </>
         )}
@@ -317,7 +317,7 @@ export function DepartureSlotGrid({
                       <div className={`flex items-center ${isWizard ? 'gap-1.5' : 'gap-1 shrink-0'}`}>
                         <bdi
                           dir="ltr"
-                          className={`${isWizard ? 'text-xs sm:text-sm' : 'text-xs'} font-mono font-semibold tabular-nums ${
+                          className={`${isWizard ? 'text-sm' : 'text-xs'} font-mono font-semibold tabular-nums ${
                             isSelected ? 'text-sky-300' : 'text-emerald-400'
                           }`}
                         >

@@ -131,7 +131,7 @@ export function SubscriptionPassCard({
         <p className="text-sm font-semibold text-white">
           {sectionCopy.curriculumLabel}
         </p>
-        <ul className="space-y-2.5 text-xs sm:text-sm text-slate-200">
+        <ul className="space-y-2.5 text-sm text-slate-200">
           {pass.copy.curriculum.map((item, i) => (
             <li key={i} className="flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
@@ -143,11 +143,11 @@ export function SubscriptionPassCard({
 
       {/* Training Themes */}
       <div className="space-y-3 rounded-xl border border-sky-500/20 bg-sky-500/5 p-4">
-        <p className="text-xs font-semibold text-white">
+        <p className="text-sm sm:text-xs font-semibold text-white">
           {sectionCopy.trainingModulesLabel}
         </p>
         {showTrainingModulesDescription && (
-          <p className="text-xs leading-relaxed text-slate-300">
+          <p className="text-sm sm:text-xs leading-relaxed text-slate-300">
             {sectionCopy.trainingModulesDescription}
           </p>
         )}
@@ -165,7 +165,7 @@ export function SubscriptionPassCard({
 
       {/* Action CTA */}
       <div className="mt-auto pt-4 space-y-3">
-        <p className="text-xs leading-relaxed text-slate-400">
+        <p className="text-sm sm:text-xs leading-relaxed text-slate-400">
           {sectionCopy.educationalDisclosure}
         </p>
         <Button

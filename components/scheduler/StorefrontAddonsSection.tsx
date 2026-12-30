@@ -169,7 +169,7 @@ export function StorefrontAddonsSection({
                     </bdi>
                   </div>
                   <h3 className="text-sm font-semibold text-white leading-snug">{combo.title}</h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">{combo.subtitle}</p>
+                  <p className="text-sm sm:text-xs text-slate-400 leading-relaxed">{combo.subtitle}</p>
                 </div>
 
                 <div className="pt-3 mt-3 border-t border-slate-800/80 space-y-2">
@@ -235,7 +235,7 @@ export function StorefrontAddonsSection({
             <h2 className="text-base sm:text-lg font-semibold text-white">
               {addonCopy.customizeTitle}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-sm sm:text-xs text-slate-400">
               {promoCopy.storefrontAddonsSubtitle}
             </p>
             <WorldTrioTrigger onOpen={() => setTrioDialog({ open: true, addonId: null })} />
@@ -279,7 +279,7 @@ export function StorefrontAddonsSection({
                   {addonCopy.selectedPlanEyebrow}
                 </div>
                 <h3 className="text-sm sm:text-base font-semibold text-white">{addonCopy.selectedPlanTitle}</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">{addonCopy.selectedPlanSubtitle}</p>
+                <p className="text-sm sm:text-xs text-slate-300 leading-relaxed">{addonCopy.selectedPlanSubtitle}</p>
               </div>
               <Badge variant="sky" className="shrink-0">
                 {selectedAddonItems.length} {addonCopy.selected}
@@ -303,12 +303,12 @@ export function StorefrontAddonsSection({
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-white leading-snug">{addon.name}</p>
                         {isBundled ? (
-                          <p className="text-xs font-mono text-emerald-400">
+                          <p className="text-sm sm:text-xs font-mono text-emerald-400">
                             {stepCopy.includedInTier(totalDurationMinutes)}{' '}
                             <span aria-hidden="true">·</span> {promoCopy.includedInPromo}
                           </p>
                         ) : (
-                          <p className="text-xs font-mono tabular-nums text-sky-300">
+                          <p className="text-sm sm:text-xs font-mono tabular-nums text-sky-300">
                             {addon.durationMinutes > 0 && (
                               <>
                                 <bdi dir="ltr">{expressCopy.plusMinutesLong(addon.durationMinutes)}</bdi>{' '}

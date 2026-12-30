@@ -192,9 +192,9 @@ export function MemberVoucherConverter({
             </h3>
             <Badge variant="sky">{copy.rankNames[rankId]}</Badge>
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={copy.convertSubtitle} /></p>
+          <p className="text-sm sm:text-xs text-slate-400 leading-relaxed"><BidiText text={copy.convertSubtitle} /></p>
           {showRankMismatchNote && (
-            <p className="text-xs text-slate-300 leading-relaxed" data-voucher-tier-note>
+            <p className="text-sm sm:text-xs text-slate-300 leading-relaxed" data-voucher-tier-note>
               <BidiText text={vCopy.voucherTierNote} />
             </p>
           )}
@@ -225,18 +225,18 @@ export function MemberVoucherConverter({
           })}
         </div>
         {hasInsufficientVoucherOption && balanceIls >= REDEEM_MIN_POINTS && (
-          <p className="text-xs text-sky-400 leading-relaxed" data-direct-checkout-hint>
+          <p className="text-sm sm:text-xs text-sky-400 leading-relaxed" data-direct-checkout-hint>
             <Link href={localHref('/book')} className="hover:underline">
               <BidiText text={vCopy.directCheckoutAvailableHint} />
             </Link>
           </p>
         )}
-        <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={copy.convertMinOrderHint} /></p>
-        {convertError && <p role="alert" className="text-xs font-semibold text-red-300">{convertError}</p>}
+        <p className="text-sm sm:text-xs text-slate-400 leading-relaxed"><BidiText text={copy.convertMinOrderHint} /></p>
+        {convertError && <p role="alert" className="text-sm sm:text-xs font-semibold text-red-300">{convertError}</p>}
         {convertedVoucher && (
           <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
-              <p className="text-xs text-emerald-400 font-semibold">
+              <p className="text-sm sm:text-xs text-emerald-400 font-semibold">
                 {convertedVoucher.scope === 'plan' ? vCopy.convertedPlanCodeTitle : copy.convertedCodeTitle}
               </p>
               <p className="text-sm font-mono font-bold text-white">
@@ -264,7 +264,7 @@ export function MemberVoucherConverter({
             <Send className="w-4 h-4 text-orange-400 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
             <span><BidiText text={vCopy.giftCardTitle} /></span>
           </h3>
-          <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={vCopy.giftCardSubtitle} /></p>
+          <p className="text-sm sm:text-xs text-slate-400 leading-relaxed"><BidiText text={vCopy.giftCardSubtitle} /></p>
         </div>
 
         <div className="space-y-1.5">
@@ -280,12 +280,12 @@ export function MemberVoucherConverter({
             <span><BidiText text={friendGiftCardButtonLabel} /></span>
           </Button>
           {giftCardMissingPts > 0 && (
-            <p className="text-xs text-slate-400 tabular-nums" data-gift-card-deficit>
+            <p className="text-sm sm:text-xs text-slate-400 tabular-nums" data-gift-card-deficit>
               <BidiText text={vCopy.pointsNeededHint.replace('{pts}', formatPts(giftCardMissingPts))} />
             </p>
           )}
           {giftCardMissingPts > 0 && balanceIls >= REDEEM_MIN_POINTS && (
-            <p className="text-xs text-sky-400 leading-relaxed" data-gift-card-checkout-hint>
+            <p className="text-sm sm:text-xs text-sky-400 leading-relaxed" data-gift-card-checkout-hint>
               <Link href={localHref('/book')} className="hover:underline">
                 <BidiText text={vCopy.directCheckoutAvailableHint} />
               </Link>
@@ -315,19 +315,19 @@ export function MemberVoucherConverter({
           </form>
         )}
 
-        {giftCardError && <p id="crew-gc-error" role="alert" className="text-xs font-semibold text-red-300"><BidiText text={giftCardError} /></p>}
+        {giftCardError && <p id="crew-gc-error" role="alert" className="text-sm sm:text-xs font-semibold text-red-300"><BidiText text={giftCardError} /></p>}
 
         {createdGiftCard && (
           <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3" data-gift-card-created>
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs text-emerald-400 font-semibold"><BidiText text={vCopy.giftCardSuccessTitle} /></p>
+                <p className="text-sm sm:text-xs text-emerald-400 font-semibold"><BidiText text={vCopy.giftCardSuccessTitle} /></p>
                 {createdGiftCard.emailSent && (
                   <Badge variant="emerald"><Mail className="w-3 h-3" aria-hidden="true" /><span>{vCopy.shareEmailCta}</span></Badge>
                 )}
               </div>
               {createdGiftCard.codeObfuscated ? (
-                <p className="text-xs text-slate-300">
+                <p className="text-sm sm:text-xs text-slate-300">
                   <BidiText text={(createdGiftCard.emailSent ? vCopy.giftCardCodeEmailedOnly : vCopy.giftCardCodeMaskedNoEmail).replace('{suffix}', createdGiftCard.codeSuffix)} />
                 </p>
               ) : (
@@ -336,7 +336,7 @@ export function MemberVoucherConverter({
                     <bdi dir="ltr">{createdGiftCard.code}</bdi>{' '}
                     <span className="text-xs text-slate-300 font-normal">(<bdi dir="ltr">{formatCurrency(createdGiftCard.amountIls)}</bdi>)</span>
                   </p>
-                  <p className="text-xs text-slate-300">
+                  <p className="text-sm sm:text-xs text-slate-300">
                     <BidiText text={createdGiftCard.emailSent ? vCopy.giftCardEmailSentNote : vCopy.giftCardManualShareNote} />
                   </p>
                 </>

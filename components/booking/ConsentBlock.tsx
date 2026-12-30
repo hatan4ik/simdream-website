@@ -232,7 +232,7 @@ export function ConsentBlock({
         />
       )}
 
-      <p className="text-[11px] leading-relaxed text-slate-400">{copy.recordNote}</p>
+      <p className="text-xs leading-relaxed text-slate-400">{copy.recordNote}</p>
     </fieldset>
   );
 }

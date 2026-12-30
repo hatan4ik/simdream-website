@@ -53,14 +53,14 @@ export function BoardingPassRedeemStub({
       {/* Stub Telemetry */}
       <div className="relative z-10 min-w-0 space-y-2.5">
         <div
-          className="text-[10px] font-mono font-bold uppercase tracking-wider rtl:tracking-normal"
+          className="text-xs font-mono font-bold uppercase tracking-wider rtl:tracking-normal"
           style={{ color: palette.stubMuted }}
         >
           {t.vouchers.redeemStubLabel}
         </div>
 
         <div>
-          <div className="text-[10px] font-mono uppercase" style={{ color: palette.stubMuted }}>
+          <div className="text-xs font-mono uppercase" style={{ color: palette.stubMuted }}>
             {t.vouchers.flightNumberLabel}
           </div>
           <div className="text-xs font-mono font-bold">
@@ -69,7 +69,7 @@ export function BoardingPassRedeemStub({
         </div>
 
         <div>
-          <div className="text-[10px] font-mono uppercase" style={{ color: palette.stubMuted }}>
+          <div className="text-xs font-mono uppercase" style={{ color: palette.stubMuted }}>
             {t.vouchers.aircraftModel}
           </div>
           <div className="text-xs font-mono font-bold">
@@ -78,7 +78,7 @@ export function BoardingPassRedeemStub({
         </div>
 
         <div>
-          <div className="text-[10px] font-mono uppercase" style={{ color: palette.stubMuted }}>
+          <div className="text-xs font-mono uppercase" style={{ color: palette.stubMuted }}>
             {t.vouchers.boardingPassLabel}
           </div>
           <div className="text-xs font-mono font-bold tracking-tight">
@@ -118,7 +118,7 @@ export function BoardingPassRedeemStub({
           <BoardingPassQrPreview value={qrValue} ariaLabel={t.vouchers.qrScanHint} />
         </div>
         <span
-          className="max-w-[9rem] text-center text-[10px] leading-tight font-medium"
+          className="max-w-[9rem] text-center text-xs leading-tight font-medium"
           style={{ color: palette.stubMuted }}
         >
           {t.vouchers.qrScanHint}
