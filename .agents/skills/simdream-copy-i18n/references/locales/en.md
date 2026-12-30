@@ -15,4 +15,4 @@ Distilled from `blader/humanizer` and `gencharitaci/humanize-skills` (`en.md`) f
 ## 3. SimDream English Precision
 - Use `Captain's seat` (left seat), `licensed pilot instructor` / `First Officer` (right seat — never claim `"active airline captain"`), `cockpit jumpseat` (2 free observer seats on 30m–120m).
 - Follow SimDream's canonical gift taxonomy: Hub **Gifts & Gift Cards** (`/gifts`), CTA **Gift a Flight**, Product 1 **Flight Gift Certificate**, Product 2 **Digital Gift Card** (stored NIS balance), and Checkout **Gift Code or Promo Code** (keeping **Promo Code / Crew Club Loyalty Voucher** discount codes distinct from **Digital Gift Card** cash tender and `/rules` legal definitions).
-- Always render ILS cleanly as `₪690` (or `ILS` in technical notes), never `$` unless quoting the explicit USD catalog column.
+- Always render ILS cleanly as `₪690` (or `ILS` in technical notes), never `$` approximate prices on package cards (removed in `#997`).
