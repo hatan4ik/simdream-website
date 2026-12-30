@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.134.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.2) — 2026-12-30
+
+#### Bug Fixes
+
+- **book,i18n:** fix Step 2 overflow, align 5 cards, drop emojis/mono & polish 7-locale copy (#1011) (c4a980d)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.2).
+
 ### [v1.134.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.1) — 2026-12-30
 
 #### Bug Fixes
