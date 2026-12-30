@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.131.0](https://github.com/hatan4ik/simdream-website/compare/v1.130.0...v1.131.0) (2026-12-30)
+
+
+### Features
+
+* **theme:** default Clean Studio everywhere, auto Squadron Night, retire Classic tone ([#986](https://github.com/hatan4ik/simdream-website/issues/986)) ([aec155d](https://github.com/hatan4ik/simdream-website/commit/aec155d5c24ffe260d356fd515aa07cfad6ade1a))
+
 ## [1.130.0](https://github.com/hatan4ik/simdream-website/compare/v1.129.0...v1.130.0) (2026-12-30)
 
 
