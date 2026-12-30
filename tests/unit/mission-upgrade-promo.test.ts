@@ -55,7 +55,6 @@ describe('catalog & tariff updates', () => {
       category: 'recreational',
       durationMinutes: 120,
       priceIls: GRAND_120_PRICE_ILS,
-      priceUsd: 330,
       guestSeats: 2,
     });
     expect(grand120.kantorovichVar).toBeUndefined();

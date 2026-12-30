@@ -141,7 +141,6 @@ export const germanTranslations = {
     proBridgeButton: 'Zum PRO-Assessment-Center',
     minutesTime: 'MINUTEN COCKPIT-ZEIT',
     perFlight: '/ Flug',
-    approxUsd: 'Ca.',
     guestsIncludedOne: '1 Begleitperson im Cockpit inklusive',
     guestsIncludedMany: 'Bis zu {seats} Begleitpersonen inklusive',
     instructorIncluded: 'Instruktor inklusive',
