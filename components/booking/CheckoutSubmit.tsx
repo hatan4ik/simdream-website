@@ -40,16 +40,16 @@ export function CheckoutSubmit({
         disabled={disabled || isSubmitting}
         className="w-full"
       >
-        <CreditCard className="w-5 h-5" aria-hidden="true" />
+        <CreditCard className="w-5 h-5 shrink-0" aria-hidden="true" />
         <span className="tabular-nums">
           {isSubmitting ? (
             t.booking.processing
           ) : subscriptionCheckout?.cta ? (
             subscriptionCheckout.cta
           ) : (
-            <>
-              {t.booking.proceedToPayment} (<bdi dir="ltr">{formatCurrency(totalIls)}</bdi>)
-            </>
+            <span className="whitespace-nowrap">
+              {t.booking.proceedToPayment} · <bdi dir="ltr">{formatCurrency(totalIls)}</bdi>
+            </span>
           )}
         </span>
       </Button>
