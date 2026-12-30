@@ -118,6 +118,9 @@ test.describe('gift vouchers', () => {
       await expect(vouchers.tier(service)).toContainText(ilsPattern(amount));
       await expect(page.locator(`[data-package-info="${pkgId}"]`)).toBeVisible();
     }
+    await expect(page.getByTestId('gift-hide-price')).toBeChecked();
+    await expect(page.locator('[data-certificate-value-hidden]')).toContainText(/All-Inclusive/i);
+    await page.getByTestId('gift-hide-price').uncheck();
     await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(690));
     await expect(page.locator('[data-voucher-preview]')).toContainText('SDGC-60-PREVIEW');
     const validityDate = page.locator('[data-certificate-validity-date]');
