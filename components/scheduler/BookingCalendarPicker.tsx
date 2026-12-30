@@ -98,7 +98,7 @@ export function BookingCalendarPicker({
     const isSelected = cell.dateStr === selectedDate;
     const isDisabled = cell.isPast || cell.isBeyondHorizon;
     const cellClassName = isWizard
-      ? `scroll-mb-56 w-full min-w-0 aspect-square min-h-[36px] sm:aspect-auto sm:h-12 sm:min-h-[48px] rounded-xl border text-center font-semibold text-xs sm:text-sm tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+      ? `scroll-mb-56 w-full min-w-0 aspect-square min-h-[36px] sm:aspect-auto sm:h-12 sm:min-h-[48px] rounded-xl border text-center font-semibold text-sm tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
           isDisabled
             ? 'opacity-25 border-transparent text-slate-600 cursor-not-allowed'
             : isSelected
@@ -107,7 +107,7 @@ export function BookingCalendarPicker({
             ? 'border-slate-800/80 bg-slate-950/70 text-white hover:border-slate-700 cursor-pointer'
             : 'border-slate-800/50 bg-slate-950/60 text-slate-400 hover:border-slate-700 cursor-pointer'
         }`
-      : `w-full min-w-0 aspect-square min-h-[36px] sm:aspect-auto sm:h-12 sm:min-h-[48px] rounded-xl border font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+      : `w-full min-w-0 aspect-square min-h-[36px] sm:aspect-auto sm:h-12 sm:min-h-[48px] rounded-xl border font-mono text-sm font-semibold tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
           isDisabled
             ? 'border-transparent text-slate-700 opacity-35 cursor-not-allowed'
             : isSelected
@@ -150,7 +150,7 @@ export function BookingCalendarPicker({
               <CalendarIcon className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
               <span>{title}</span>
             </h2>
-            {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
+            {subtitle && <p className="text-sm sm:text-xs text-slate-400">{subtitle}</p>}
           </div>
           {renderModeButtons()}
         </div>

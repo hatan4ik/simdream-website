@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -414,5 +414,30 @@ describe('Round 6 frontend a11y, focus-ring & contrast contracts', () => {
     expect(wixSrc).not.toContain('SimDream subscription');
     expect(wixSrc).toContain('title={displayName}');
     expect(wixSrc).toContain('<Button type="button" variant="outline" onClick={logout}>');
+  });
+
+  it('keeps app/ and components/ free of sub-12px text classes and preserves statutory mobile Footer links', () => {
+    const collectSourceFiles = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return collectSourceFiles(full);
+        return /\.(?:ts|tsx)$/.test(entry.name) ? [full] : [];
+      });
+    const sub12Hits = ['app', 'components']
+      .flatMap((root) => collectSourceFiles(path.join(REPO_ROOT, root)))
+      .flatMap((file) => {
+        const matches = readFileSync(file, 'utf8').match(/\btext-\[(?:[0-9]|1[01])(?:\.[0-9]+)?px\]/g) ?? [];
+        return matches.length > 0 ? [`${path.relative(REPO_ROOT, file)}: ${matches.join(', ')}`] : [];
+      });
+    expect(sub12Hits).toEqual([]);
+
+    const footerSrc = readFileSync(path.join(REPO_ROOT, 'components/layout/Footer.tsx'), 'utf8');
+    expect(footerSrc).toContain('FooterCollapsibleColumn');
+    for (const legalHref of ['/rules', '/privacy-policy', '/accessibility', '/refund']) {
+      expect(footerSrc).toContain(`href: '${legalHref}'`);
+    }
+    const globalsSrc = readFileSync(path.join(REPO_ROOT, 'app/globals.css'), 'utf8');
+    expect(globalsSrc).toContain('@media (max-width: 639px)');
+    expect(globalsSrc).toContain('font-size: 0.8125rem;');
   });
 });

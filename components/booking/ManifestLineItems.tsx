@@ -92,7 +92,7 @@ export function ManifestLineItems({
                 {item.isBundled ? bundledBadgeLabel : item.durationMinutes > 0 ? formatAddonDuration(item.durationMinutes) : sessionUpgradeLabel}
               </div>
             ) : item.isBundled ? (
-              <span className="text-[10px] font-mono font-bold text-emerald-300 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 shrink-0">
+              <span className="text-xs font-mono font-bold text-emerald-300 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 shrink-0">
                 {bundledBadgeLabel}
               </span>
             ) : item.durationMinutes > 0 ? (

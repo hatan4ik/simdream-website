@@ -137,7 +137,7 @@ export function WorldTour80Section({
                   setHemisphere(id);
                   setActiveLeg(null);
                 }}
-                className={`min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                className={`min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   hemisphere === id
                     ? 'bg-sky-700 text-white'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800'
@@ -200,9 +200,9 @@ export function WorldTour80Section({
                         {leg.fromIcao} → {leg.toIcao}
                       </bdi>
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] font-mono">
+                    <div className="flex items-center gap-2 text-xs font-mono">
                       {leg.highlightTag && (
-                        <Badge variant="orange" className="text-[11px] font-mono py-0.5 px-2">
+                        <Badge variant="orange" className="text-xs font-mono py-0.5 px-2">
                           {copy.tags[leg.highlightTag]}
                         </Badge>
                       )}
@@ -212,7 +212,7 @@ export function WorldTour80Section({
                     </div>
                   </div>
                   <p className="text-sm font-semibold text-white">{legCopy.routeName}</p>
-                  <p className="text-xs text-slate-300 leading-relaxed">{legCopy.brief}</p>
+                  <p className="text-sm sm:text-xs text-slate-300 leading-relaxed">{legCopy.brief}</p>
                 </div>
               </div>
             );
@@ -220,7 +220,7 @@ export function WorldTour80Section({
         </div>
 
         {activeCopy.homeBaseNote && (
-          <p className="text-xs text-sky-300 bg-sky-500/10 border border-sky-500/20 rounded-xl px-4 py-3 leading-relaxed">
+          <p className="text-sm sm:text-xs text-sky-300 bg-sky-500/10 border border-sky-500/20 rounded-xl px-4 py-3 leading-relaxed">
             {activeCopy.homeBaseNote}
           </p>
         )}
@@ -253,7 +253,7 @@ export function WorldTour80Section({
                     <bdi dir="ltr">{formatCurrency(fin60.savingsIls)}</bdi>
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p className="text-sm text-slate-300 leading-relaxed">
                   {passesCopy.passes[tour60.id].summary}
                 </p>
               </div>
@@ -296,10 +296,10 @@ export function WorldTour80Section({
                     <bdi dir="ltr">{formatCurrency(fin90.savingsIls)}</bdi>
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p className="text-sm text-slate-300 leading-relaxed">
                   {passesCopy.passes[tour90.id].summary}
                 </p>
-                <p className="flex items-start gap-1.5 text-xs text-sky-300">
+                <p className="flex items-start gap-1.5 text-sm sm:text-xs text-sky-300">
                   <Users className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{copy.dedicated90CoPilotNote}</span>
                 </p>
@@ -336,7 +336,7 @@ export function WorldTour80Section({
                     <bdi dir="ltr">{GRAND_120_PACKAGE.durationMinutes} {t.booking.minutesShort}</bdi>
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p className="text-sm text-slate-300 leading-relaxed">
                   {copy.express120Desc}
                 </p>
               </div>
@@ -355,7 +355,7 @@ export function WorldTour80Section({
           {/* Existing 5x / 10x Flight Track Callout */}
           <div className="rounded-2xl border border-sky-500/20 bg-sky-500/5 p-4 flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="space-y-1 text-xs sm:text-sm">
+            <div className="space-y-1 text-sm">
               <p className="font-semibold text-white">{copy.existingTrackTitle}</p>
               <p className="text-slate-300 leading-relaxed">{copy.existingTrackDesc}</p>
             </div>

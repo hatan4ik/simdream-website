@@ -36,8 +36,8 @@ export function displayedReviewText(review: LiveGoogleReview, showOriginal: bool
 export function ReviewMeta({ review, language, copy, showOriginal, onToggleOriginal, size = 'md' }: ReviewMetaProps) {
   const date = review.publishedAt ? formatReviewDate(review.publishedAt, language) : '';
   const nameClass = size === 'sm' ? 'text-xs font-semibold text-white' : 'font-semibold text-slate-100';
-  const metaClass = size === 'sm' ? 'text-[11px] text-slate-400' : 'text-xs text-slate-400';
-  const avatarClass = size === 'sm' ? 'h-7 w-7 text-[11px]' : 'h-9 w-9 text-sm';
+  const metaClass = size === 'sm' ? 'text-xs text-slate-400' : 'text-xs text-slate-400';
+  const avatarClass = size === 'sm' ? 'h-7 w-7 text-xs' : 'h-9 w-9 text-sm';
   const authorDirection = reviewDirection(review.original?.language ?? review.language);
   const author = review.authorUrl ? (
     <a
@@ -108,7 +108,7 @@ export function ReviewMeta({ review, language, copy, showOriginal, onToggleOrigi
             data-review-toggle-original
             aria-pressed={showOriginal}
             onClick={onToggleOriginal}
-            className={`${size === 'sm' ? 'text-[11px]' : 'text-xs'} min-h-9 rounded-lg px-2 font-semibold text-sky-300 underline decoration-sky-500/50 underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+            className={`${size === 'sm' ? 'text-xs' : 'text-xs'} min-h-9 rounded-lg px-2 font-semibold text-sky-300 underline decoration-sky-500/50 underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
           >
             {showOriginal ? copy.showTranslation : copy.showOriginal}
           </button>

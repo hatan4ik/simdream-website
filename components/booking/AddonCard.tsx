@@ -152,17 +152,17 @@ function AddonCardView({
   );
 
   const statusText = maxUpgradesReached ? (
-    <span className={isStorefront ? 'text-xs font-mono text-amber-300 leading-snug' : 'text-amber-300 text-[11px] leading-snug'}>
+    <span className={isStorefront ? 'text-xs font-mono text-amber-300 leading-snug' : 'text-amber-300 text-xs leading-snug'}>
       {promoCopy.maxUpgradesReached}
     </span>
   ) : isTierSoldOutToday ? (
-    <span className={isStorefront ? 'text-xs font-mono text-amber-400' : 'text-amber-400 text-[11px]'}>
+    <span className={isStorefront ? 'text-xs font-mono text-amber-400' : 'text-amber-400 text-xs'}>
       {isStorefront
         ? storefront!.expressCopy.noOpenDurationSlotsToday(upgradePreview!.effectiveDurationAfterAdd)
         : wizardLabels!.noSlotsText}
     </span>
   ) : exceedsSlotWindow ? (
-    <span className={isStorefront ? 'text-xs font-mono text-amber-400' : 'text-amber-400 text-[11px]'}>
+    <span className={isStorefront ? 'text-xs font-mono text-amber-400' : 'text-amber-400 text-xs'}>
       {isStorefront
         ? storefront!.expressCopy.exceedsSlotWindow(maxSlotMinutes, storefront!.selectedStartTime)
         : wizardLabels!.doesNotFitText}
@@ -211,7 +211,7 @@ function AddonCardView({
             {badges}
           </div>
         )}
-        <p className="text-xs text-slate-300 leading-relaxed">{addon.description}</p>
+        <p className="text-sm sm:text-xs text-slate-300 leading-relaxed">{addon.description}</p>
         {showTrioTrigger && onInspectTrio && (
           <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} stopPropagation={!isStorefront} />
         )}

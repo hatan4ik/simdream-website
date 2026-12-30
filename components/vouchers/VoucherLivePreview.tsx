@@ -102,7 +102,7 @@ export function VoucherLivePreview({
                   <div className="text-xs font-bold text-orange-400 font-mono">
                     {t.vouchers.officialGiftCard}
                   </div>
-                  <div className="text-[11px] text-slate-400 font-mono" dir="ltr">
+                  <div className="text-xs text-slate-400 font-mono" dir="ltr">
                     SIMDREAM TEL AVIV • 737 MAX
                   </div>
                 </div>
@@ -123,7 +123,7 @@ export function VoucherLivePreview({
                 </div>
               </div>
               <div className="text-end">
-                <div className="text-[10px] font-mono text-sky-400">{t.vouchers.multiUseCredit}</div>
+                <div className="text-xs font-mono text-sky-400">{t.vouchers.multiUseCredit}</div>
                 <div className="text-xs font-mono font-bold text-slate-300 mt-1">
                   <bdi dir="ltr">XXXX-XXXX-XXXX</bdi>
                 </div>
@@ -137,7 +137,7 @@ export function VoucherLivePreview({
                   {recipientName || t.vouchers.previewSampleRecipient}
                 </div>
                 {(!recipientName || !senderName) && (
-                  <p data-voucher-preview-sample className="mt-1 text-[11px] text-amber-300">
+                  <p data-voucher-preview-sample className="mt-1 text-xs text-amber-300">
                     {t.vouchers.previewSampleLabel}
                   </p>
                 )}
@@ -152,7 +152,7 @@ export function VoucherLivePreview({
               &ldquo;{personalMessage || t.vouchers.defaultMessage}&rdquo;
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+            <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
               <span>{t.vouchers.cardRedeemableNote}</span>
               <span className="text-emerald-400 font-mono font-semibold shrink-0 ms-2">
                 {t.vouchers.giftCardValidityPeriod}

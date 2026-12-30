@@ -27,6 +27,33 @@ interface FooterLinkItem {
   iconClassName?: string;
   linkClassName?: string;
   trailingArrow?: boolean;
+  desktopOnly?: boolean;
+}
+
+function FooterCollapsibleColumn({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <h2 className="hidden md:block text-sm font-semibold text-white mb-4">{title}</h2>
+      <div className="hidden md:block">{children}</div>
+      {/* Non-exclusive mobile disclosure keeps every link in the DOM while cutting scroll wall. */}
+      <details className="group md:hidden border-b border-slate-800/80 pb-2">
+        <summary className="min-h-12 cursor-pointer list-none flex items-center justify-between gap-2 text-base font-semibold text-white rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+          <span>{title}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180 shrink-0"
+          />
+        </summary>
+        <div className="pt-2 pb-2">{children}</div>
+      </details>
+    </div>
+  );
 }
 
 const FOOTER_LINK_CLASS = 'inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors';
@@ -109,10 +136,10 @@ export function Footer() {
     { href: '/ground-school', label: t.nav.groundSchool },
     { href: '/workshops', label: t.nav.workshops },
     { href: '/blog', label: t.nav.blog },
-    { href: '/rules', label: t.footer.termsRules, icon: FileText, iconClassName: 'text-sky-400', linkClassName: 'gap-1.5 text-slate-300' },
-    { href: '/privacy-policy', label: t.footer.privacyPolicy, icon: ShieldCheck, iconClassName: 'text-emerald-400', linkClassName: 'gap-1.5 text-slate-300' },
-    { href: '/accessibility', label: accessibilityLabel, icon: Accessibility, iconClassName: 'text-sky-400', linkClassName: 'gap-1.5 text-slate-300' },
-    { href: '/refund', label: t.footer.cancelTransaction, icon: RotateCcw, iconClassName: 'text-amber-400', linkClassName: 'gap-1.5 text-slate-300' },
+    { href: '/rules', label: t.footer.termsRules, icon: FileText, iconClassName: 'text-sky-400', linkClassName: 'gap-1.5 text-slate-300', desktopOnly: true },
+    { href: '/privacy-policy', label: t.footer.privacyPolicy, icon: ShieldCheck, iconClassName: 'text-emerald-400', linkClassName: 'gap-1.5 text-slate-300', desktopOnly: true },
+    { href: '/accessibility', label: accessibilityLabel, icon: Accessibility, iconClassName: 'text-sky-400', linkClassName: 'gap-1.5 text-slate-300', desktopOnly: true },
+    { href: '/refund', label: t.footer.cancelTransaction, icon: RotateCcw, iconClassName: 'text-amber-400', linkClassName: 'gap-1.5 text-slate-300', desktopOnly: true },
     { href: '/dashboard', label: t.nav.logbook },
   ];
 
@@ -126,8 +153,8 @@ export function Footer() {
 
   const renderColumnLinks = (items: readonly FooterLinkItem[]) => (
     <ul className="space-y-1 text-sm">
-      {items.map(({ href, label, icon: Icon, iconClassName, linkClassName, trailingArrow }) => (
-        <li key={href}>
+      {items.map(({ href, label, icon: Icon, iconClassName, linkClassName, trailingArrow, desktopOnly }) => (
+        <li key={href} className={desktopOnly ? 'hidden md:block' : undefined}>
           <Link
             href={localHref(href)}
             className={linkClassName ? `${FOOTER_LINK_CLASS} ${linkClassName}` : FOOTER_LINK_CLASS}
@@ -152,9 +179,9 @@ export function Footer() {
           <div className="space-y-4">
             <div>
               <BrandLogo className="h-7 w-auto" />
-              <p className="mt-1.5 text-xs text-orange-400 font-semibold leading-relaxed">{t.nav.brandSub}</p>
+              <p className="hidden sm:block mt-1.5 text-xs text-orange-400 font-semibold leading-relaxed">{t.nav.brandSub}</p>
             </div>
-            <p className="text-sm text-slate-400 leading-relaxed">
+            <p className="hidden sm:block text-sm text-slate-400 leading-relaxed">
               {t.footer.missionDesc}
             </p>
             {/* Reserved height so the status appearing after mount causes no layout shift. */}
@@ -201,24 +228,18 @@ export function Footer() {
           </div>
 
           {/* Quick Links */}
-          <div>
-            <h2 className="text-sm font-semibold text-white mb-4">
-              {t.footer.flightExperiences}
-            </h2>
+          <FooterCollapsibleColumn title={t.footer.flightExperiences}>
             {renderColumnLinks(quickLinks)}
-          </div>
+          </FooterCollapsibleColumn>
 
           {/* Corporate, About & Legal */}
-          <div>
-            <h2 className="text-sm font-semibold text-white mb-4">
-              {t.footer.aviationCorporate}
-            </h2>
+          <FooterCollapsibleColumn title={t.footer.aviationCorporate}>
             {renderColumnLinks(corporateLinks)}
-          </div>
+          </FooterCollapsibleColumn>
 
           {/* Contact & Hours */}
           <div>
-            <h2 className="text-sm font-semibold text-white mb-4">
+            <h2 className="text-base md:text-sm font-semibold text-white mb-4">
               {t.footer.locationHours}
             </h2>
             <ul className="space-y-3 text-sm leading-relaxed">
@@ -231,8 +252,10 @@ export function Footer() {
                   className="hover:text-sky-400 transition-colors min-w-0"
                 >
                   {t.contact.addressLine1}, {t.contact.addressLine2}
-                  <br />
-                  <span className="text-xs leading-relaxed text-slate-400">{t.contact.addressNote}</span>
+                  <span className="hidden sm:inline">
+                    <br />
+                    <span className="text-xs leading-relaxed text-slate-400">{t.contact.addressNote}</span>
+                  </span>
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
@@ -242,7 +265,8 @@ export function Footer() {
                   dir="ltr"
                   className="inline-flex min-h-11 md:min-h-0 items-center hover:text-sky-400 transition-colors font-mono tabular-nums break-words min-w-0"
                 >
-                  {FACILITY_INFO.contact.phoneDisplay} ({FACILITY_INFO.contact.phoneInternational})
+                  {FACILITY_INFO.contact.phoneDisplay}
+                  <span className="hidden sm:inline">&nbsp;({FACILITY_INFO.contact.phoneInternational})</span>
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
@@ -257,14 +281,14 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
-                <p className="font-mono tabular-nums text-xs sm:text-sm"><BidiText text={t.footer.hoursWeek} /></p>
+                <p className="font-mono tabular-nums text-sm"><BidiText text={t.footer.hoursWeek} /></p>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Official Facility Rules & Privacy Policy Summary Drawer at the Bottom */}
-        <div className="border-t border-slate-900 mt-10 md:mt-12 pt-6 space-y-3">
+        {/* Official Facility Rules & Privacy Policy Summary Drawer at the Bottom (desktop; mobile has direct links below) */}
+        <div className="hidden md:block border-t border-slate-900 mt-12 pt-6 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FooterLegalDrawer
               icon={FileText}
@@ -288,9 +312,9 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar & Disclaimer */}
-        <div className="border-t border-slate-900 mt-6 pt-6 space-y-3 text-xs leading-relaxed text-slate-400">
+        <div className="border-t border-slate-900 mt-8 md:mt-6 pt-6 space-y-3 text-sm sm:text-xs leading-relaxed text-slate-400">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-2">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 sm:gap-y-2">
               <p>
                 &copy; {year} {legalEntityName} ({regLabel}{' '}
                 <bdi dir="ltr" className="font-mono tabular-nums">{FACILITY_INFO.companyRegistrationNumber}</bdi>). {t.footer.rightsReserved}
@@ -309,7 +333,7 @@ export function Footer() {
               {t.footer.disclaimer}
             </p>
           </div>
-          <p className="text-center md:text-start text-slate-400">
+          <p className="hidden sm:block text-center md:text-start text-slate-400">
             {t.footer.proprietaryNotice}{' '}
             <Link
               href={localHref(LEGAL_PATHS.intellectualProperty)}

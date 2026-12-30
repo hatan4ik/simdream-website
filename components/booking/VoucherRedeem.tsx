@@ -109,7 +109,7 @@ export function VoucherRedeem({
               className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-1.5 text-xs font-mono font-semibold text-emerald-400">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm sm:text-xs font-mono font-semibold text-emerald-400">
                   <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     <bdi dir="ltr">{appliedCouponCode}</bdi>
@@ -120,7 +120,7 @@ export function VoucherRedeem({
                     ) : null}
                   </span>
                 </p>
-                <p className="text-xs font-mono tabular-nums text-emerald-300">
+                <p className="text-sm sm:text-xs font-mono tabular-nums text-emerald-300">
                   <bdi dir="ltr">-{formatCurrency(appliedCouponDiscountIls)}</bdi> ({t.booking.discountApplied})
                 </p>
               </div>
@@ -142,11 +142,11 @@ export function VoucherRedeem({
               className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-xs font-mono font-semibold text-emerald-400">
+                <p className="flex items-center gap-1.5 text-sm sm:text-xs font-mono font-semibold text-emerald-400">
                   <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <bdi dir="ltr">{appliedGiftCardCode}</bdi>
                 </p>
-                <p className="text-xs font-mono tabular-nums text-emerald-300">
+                <p className="text-sm sm:text-xs font-mono tabular-nums text-emerald-300">
                   <bdi dir="ltr">-{formatCurrency(appliedGiftCardCreditIls)}</bdi> ({t.booking.wixGiftCardCredit})
                 </p>
               </div>
@@ -244,7 +244,7 @@ export function VoucherRedeem({
         </p>
       )}
       {voucherSuccess && (
-        <p role="status" aria-live="polite" className="text-xs text-emerald-400 font-mono">
+        <p role="status" aria-live="polite" className="text-sm sm:text-xs text-emerald-400 font-mono">
           {voucherSuccess}
         </p>
       )}

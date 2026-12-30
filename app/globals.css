@@ -372,6 +372,25 @@ label {
   line-height: 1.4;
 }
 
+/* Mobile (<640px): lift micro-text (10px-12px) to comfortable rem floors & unitless line-height. */
+@media (max-width: 639px) {
+  .text-xs,
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  :is(p, li, dd, blockquote).text-xs,
+  :is(p, li, dd, blockquote).text-\[10px\],
+  :is(p, li, dd, blockquote).text-\[11px\] {
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  body {
+    line-height: 1.55;
+  }
+}
+
 /* Touch screens: 48px target floor (Material 48dp / Apple HIG 44), 16px input floor (no iOS/iPadOS auto-zoom), & 8px calendar/slot gaps. */
 @media (pointer: coarse) {
   button,

@@ -172,7 +172,7 @@ export function DateSlotStep({
               {isSuggestedSlot && (
                 <span
                   data-booking-suggested-badge
-                  className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold leading-tight text-amber-300"
+                  className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-xs font-semibold leading-tight text-amber-300"
                 >
                   {suggestedCopy.suggestedBadge}
                 </span>

@@ -89,7 +89,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
     <div className="lg:col-span-7 space-y-6">
       <div className="space-y-1">
         <h2 className="text-2xl font-bold text-white">{t.contact.directionsTitle}</h2>
-        <p className="text-xs sm:text-sm text-slate-400">
+        <p className="text-sm text-slate-400">
           <BidiText text={c.calcSubtitle} />
         </p>
       </div>
@@ -179,7 +179,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
                 disabled={disabled}
                 aria-pressed={active}
                 onClick={() => setTravelMode(mode.id)}
-                className={`min-h-11 px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                className={`min-h-11 px-3 py-2 rounded-xl border text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${
                   active
                     ? 'border-sky-400 bg-sky-500/15 text-white'
                     : disabled
@@ -216,7 +216,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
           </div>
 
           {!hasCustomOrigin && !isWalkingLongDistance && (
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <p className="text-sm text-slate-200 leading-relaxed">
               <BidiText text={getPresetSteps(activePreset, language, travelMode)} />
             </p>
           )}
@@ -238,7 +238,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
         </div>
 
         {/* Always-visible Shabbat transit note so Fri/Sat visitors see it in every travel mode */}
-        <p className="text-xs text-amber-300 leading-relaxed border-t border-slate-800/80 pt-3">
+        <p className="text-sm sm:text-xs text-amber-300 leading-relaxed border-t border-slate-800/80 pt-3">
           {c.shabbatTransitNote}
         </p>
       </div>
@@ -248,9 +248,9 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
         <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 space-y-1.5 sd-card-lift">
           <div className="flex items-center gap-2">
             <Navigation aria-hidden="true" className="w-4 h-4 text-sky-400 shrink-0" />
-            <h3 className="font-bold text-white text-xs sm:text-sm">{t.contact.lightRailTitle}</h3>
+            <h3 className="font-bold text-white text-sm">{t.contact.lightRailTitle}</h3>
           </div>
-          <p className="text-slate-300 text-xs leading-relaxed">
+          <p className="text-slate-300 text-sm sm:text-xs leading-relaxed">
             <BidiText text={t.contact.lightRailDesc} />
           </p>
         </div>
@@ -258,9 +258,9 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
         <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 space-y-1.5 sd-card-lift">
           <div className="flex items-center gap-2">
             <Train aria-hidden="true" className="w-4 h-4 text-sky-400 shrink-0" />
-            <h3 className="font-bold text-white text-xs sm:text-sm">{t.contact.trainTitle}</h3>
+            <h3 className="font-bold text-white text-sm">{t.contact.trainTitle}</h3>
           </div>
-          <p className="text-slate-300 text-xs leading-relaxed">
+          <p className="text-slate-300 text-sm sm:text-xs leading-relaxed">
             <BidiText text={t.contact.trainDesc} />
           </p>
         </div>
@@ -268,9 +268,9 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
         <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 space-y-1.5 sd-card-lift">
           <div className="flex items-center gap-2">
             <Car aria-hidden="true" className="w-4 h-4 text-emerald-400 shrink-0" />
-            <h3 className="font-bold text-white text-xs sm:text-sm">{t.contact.carTitle}</h3>
+            <h3 className="font-bold text-white text-sm">{t.contact.carTitle}</h3>
           </div>
-          <p className="text-slate-300 text-xs leading-relaxed">
+          <p className="text-slate-300 text-sm sm:text-xs leading-relaxed">
             <BidiText text={t.contact.carDesc} />
           </p>
         </div>
@@ -283,7 +283,7 @@ export function ArrivalRoutePlanner({ initialLanguage, initialCopy }: ArrivalRou
         </div>
         <div className="space-y-1.5 text-sm">
           <h3 className="font-bold text-white">{c.accessibilityTitle}</h3>
-          <p className="text-slate-300 text-xs leading-relaxed">
+          <p className="text-slate-300 text-sm sm:text-xs leading-relaxed">
             <BidiText text={c.accessibilityDesc} />
           </p>
           <Link

@@ -123,7 +123,7 @@ export function IncludedWorldTrioPicker({
             </span>
             <bdi
               dir="ltr"
-              className="rounded-md border border-slate-700 bg-slate-950/70 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-300"
+              className="rounded-md border border-slate-700 bg-slate-950/70 px-1.5 py-0.5 font-mono text-xs font-bold text-sky-300"
             >
               {selectedRoute.airports.map((a) => a.icao).join(' · ')}
             </bdi>
@@ -208,7 +208,7 @@ export function IncludedWorldTrioPicker({
                         {route.airports.map((airport, idx) => (
                           <span
                             key={airport.icao}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-200"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs text-slate-200"
                           >
                             <bdi dir="ltr" className="font-mono font-bold text-sky-300">
                               {airport.icao}
@@ -222,7 +222,7 @@ export function IncludedWorldTrioPicker({
                 })}
               </div>
 
-              <p className="text-[11px] text-slate-400">{copy.captainConfirmNote}</p>
+              <p className="text-xs text-slate-400">{copy.captainConfirmNote}</p>
             </>
           )}
         </div>

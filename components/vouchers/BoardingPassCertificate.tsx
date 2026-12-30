@@ -95,13 +95,13 @@ export function BoardingPassCertificate({
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2 min-w-0">
                 <span
-                  className="text-[11px] font-mono font-semibold uppercase tracking-wider rtl:tracking-normal leading-tight"
+                  className="text-xs font-mono font-semibold uppercase tracking-wider rtl:tracking-normal leading-tight"
                   style={{ color: palette.headerInk, opacity: 0.92 }}
                 >
                   {t.vouchers.boardingPassLabel}
                 </span>
                 <span
-                  className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide rtl:tracking-normal"
+                  className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide rtl:tracking-normal"
                   style={{
                     backgroundColor: palette.badgeBg,
                     color: palette.badgeInk,
@@ -114,7 +114,7 @@ export function BoardingPassCertificate({
 
             {/* Official Certificate Sub-strip */}
             <div
-              className="flex items-center justify-between gap-2 px-5 py-1.5 text-[10px] font-mono font-semibold"
+              className="flex items-center justify-between gap-2 px-5 py-1.5 text-xs font-mono font-semibold"
               style={{
                 backgroundColor: '#f8fafc',
                 color: '#334155',
@@ -136,7 +136,7 @@ export function BoardingPassCertificate({
               >
                 <div className="min-w-0">
                   <div
-                    className="text-[10px] font-mono font-semibold uppercase"
+                    className="text-xs font-mono font-semibold uppercase"
                     style={{ color: '#475569' }}
                   >
                     {t.vouchers.routeFromLabel}
@@ -147,7 +147,7 @@ export function BoardingPassCertificate({
                   >
                     <bdi dir="ltr">TLV</bdi>
                   </div>
-                  <div className="truncate text-[11px] mt-1" style={{ color: '#475569' }}>
+                  <div className="truncate text-xs mt-1" style={{ color: '#475569' }}>
                     <bdi dir={language === 'he' || language === 'ar' ? undefined : 'ltr'}>
                       {t.contact.addressLine1}
                     </bdi>
@@ -174,7 +174,7 @@ export function BoardingPassCertificate({
                     />
                   </div>
                   <span
-                    className="mt-1 text-[10px] font-mono font-bold"
+                    className="mt-1 text-xs font-mono font-bold"
                     style={{ color: '#475569' }}
                   >
                     <bdi dir="ltr">SD737</bdi>
@@ -183,7 +183,7 @@ export function BoardingPassCertificate({
 
                 <div className="min-w-0 text-end">
                   <div
-                    className="text-[10px] font-mono font-semibold uppercase"
+                    className="text-xs font-mono font-semibold uppercase"
                     style={{ color: '#475569' }}
                   >
                     {t.vouchers.routeToLabel}
@@ -194,7 +194,7 @@ export function BoardingPassCertificate({
                   >
                     {t.vouchers.routeDestinationAny}
                   </div>
-                  <div className="truncate text-[11px] mt-1" style={{ color: '#475569' }}>
+                  <div className="truncate text-xs mt-1" style={{ color: '#475569' }}>
                     {t.vouchers.routeDestinationHint}
                   </div>
                 </div>
@@ -204,7 +204,7 @@ export function BoardingPassCertificate({
               <div className="grid grid-cols-2 @[34rem]:grid-cols-12 gap-3 items-start">
                 <div className="min-w-0 @[34rem]:col-span-5">
                   <div
-                    className="text-[10px] font-mono font-semibold uppercase"
+                    className="text-xs font-mono font-semibold uppercase"
                     style={{ color: '#475569' }}
                   >
                     {t.vouchers.passenger}
@@ -219,7 +219,7 @@ export function BoardingPassCertificate({
 
                 <div className="min-w-0 text-end @[34rem]:text-start @[34rem]:col-span-4">
                   <div
-                    className="text-[10px] font-mono font-semibold uppercase"
+                    className="text-xs font-mono font-semibold uppercase"
                     style={{ color: '#475569' }}
                   >
                     {t.vouchers.giftFrom}
@@ -234,7 +234,7 @@ export function BoardingPassCertificate({
 
                 <div className="col-span-2 @[34rem]:col-span-3 @[34rem]:text-end">
                   <div
-                    className="text-[10px] font-mono font-semibold uppercase"
+                    className="text-xs font-mono font-semibold uppercase"
                     style={{ color: '#475569' }}
                   >
                     {t.vouchers.voucherValue}
@@ -242,7 +242,7 @@ export function BoardingPassCertificate({
                   {hidePrice ? (
                     <div
                       data-certificate-value-hidden
-                      className="mt-0.5 inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold"
+                      className="mt-0.5 inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold"
                       style={{
                         backgroundColor: '#e2e8f0',
                         color: '#0f172a',
@@ -265,7 +265,7 @@ export function BoardingPassCertificate({
               {hasSamplePlaceholder && (
                 <p
                   data-voucher-preview-sample
-                  className="-mt-2 text-[11px] font-medium"
+                  className="-mt-2 text-xs font-medium"
                   style={{ color: '#92400e' }}
                 >
                   {t.vouchers.previewSampleLabel}
@@ -282,7 +282,7 @@ export function BoardingPassCertificate({
               >
                 <div className="col-span-2 @[34rem]:col-span-6 min-w-0">
                   <div
-                    className="text-[10px] font-mono font-semibold uppercase"
+                    className="text-xs font-mono font-semibold uppercase"
                     style={{ color: '#475569' }}
                   >
                     {t.vouchers.missionPackageLabel}
@@ -290,7 +290,7 @@ export function BoardingPassCertificate({
                   <div className="mt-0.5 text-xs sm:text-sm font-bold leading-snug" style={{ color: '#0f172a' }}>
                     {activeTierObj ? activeTierObj.label : t.vouchers.tier2Label}
                   </div>
-                  <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium" style={{ color: '#334155' }}>
+                  <div className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: '#334155' }}>
                     <Users
                       aria-hidden="true"
                       className="h-3.5 w-3.5 shrink-0"
@@ -301,7 +301,7 @@ export function BoardingPassCertificate({
                 </div>
 
                 <div className="@[34rem]:col-span-3 min-w-0">
-                  <div className="text-[10px] font-mono uppercase" style={{ color: '#475569' }}>
+                  <div className="text-xs font-mono uppercase" style={{ color: '#475569' }}>
                     {t.vouchers.seatLabel}
                   </div>
                   <div className="mt-0.5 text-xs font-bold" style={{ color: palette.accentTextOnWhite }}>
@@ -310,7 +310,7 @@ export function BoardingPassCertificate({
                 </div>
 
                 <div className="@[34rem]:col-span-3 min-w-0 text-end @[34rem]:text-start">
-                  <div className="text-[10px] font-mono uppercase" style={{ color: '#475569' }}>
+                  <div className="text-xs font-mono uppercase" style={{ color: '#475569' }}>
                     {t.vouchers.validity}
                   </div>
                   <div
@@ -338,7 +338,7 @@ export function BoardingPassCertificate({
 
             {/* Footer Strip */}
             <div
-              className="flex flex-wrap items-center justify-between gap-2 px-5 py-2 text-[10px] font-mono"
+              className="flex flex-wrap items-center justify-between gap-2 px-5 py-2 text-xs font-mono"
               style={{
                 backgroundColor: '#f8fafc',
                 color: '#475569',
