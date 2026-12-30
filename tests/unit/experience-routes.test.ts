@@ -282,7 +282,7 @@ describe('/<lang>/experiences Server Component SSR', () => {
     }
     if (checkArabicBidi) {
       expect(html).toContain('<bdi dir="ltr" class="tabular-nums">10 × 60</bdi>');
-      expect(html).toMatch(/<bdi dir="ltr">\$\d+ USD<\/bdi>/);
+      expect(html).not.toMatch(/\bUSD\b/);
     }
   });
 });

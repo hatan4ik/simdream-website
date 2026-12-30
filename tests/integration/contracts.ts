@@ -78,7 +78,6 @@ export const simulatorPackage = z.strictObject({
   durationMinutes: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90), z.literal(120), z.literal(240)]),
   priceIls: z.number().positive(),
   primeTimePriceIls: z.number().positive().optional(),
-  priceUsd: z.number().positive(),
   shortDesc: z.string().min(1),
   description: z.string().min(1),
   featured: z.boolean().optional(),

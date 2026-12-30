@@ -105,18 +105,13 @@ export function HomeFeaturedPackages({
 
                   {/* Scannable Pricing & Duration Hero Focal Point */}
                   <div className="py-3 px-3.5 rounded-xl border border-slate-800 bg-slate-950/70">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <div className="flex items-baseline gap-1.5">
-                        <bdi dir="ltr" className={`text-3xl sm:text-4xl xl:text-3xl font-bold font-mono tabular-nums tracking-tight ${
-                          isFlagship ? 'text-white' : 'text-slate-100'
-                        }`}>
-                          {formatCurrency(pkg.priceIls)}
-                        </bdi>
-                        <span className="text-xs text-slate-400 font-mono">{t.experiences.perFlight}</span>
-                      </div>
-                      <span className="text-xs text-slate-400 font-mono tabular-nums">
-                        {t.experiences.approxUsd} <bdi dir="ltr">${pkg.priceUsd} USD</bdi>
-                      </span>
+                    <div className="flex items-baseline gap-1.5">
+                      <bdi dir="ltr" className={`text-3xl sm:text-4xl xl:text-3xl font-bold font-mono tabular-nums tracking-tight ${
+                        isFlagship ? 'text-white' : 'text-slate-100'
+                      }`}>
+                        {formatCurrency(pkg.priceIls)}
+                      </bdi>
+                      <span className="text-xs text-slate-400 font-mono">{t.experiences.perFlight}</span>
                     </div>
                   </div>
 

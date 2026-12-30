@@ -23,7 +23,6 @@ export interface SimulatorPackage {
   durationMinutes: FlightPackageDuration;
   priceIls: number;
   primeTimePriceIls?: number;
-  priceUsd: number;
   shortDesc: string;
   description: string;
   featured?: boolean;
