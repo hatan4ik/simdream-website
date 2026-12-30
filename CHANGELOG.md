@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.133.0](https://github.com/hatan4ik/simdream-website/compare/v1.132.0...v1.133.0) (2026-12-30)
+
+
+### Features
+
+* **a11y,footer:** upgrade Israeli IS 5568 / Reg. 35 accessibility statement & deduplicate footer ([#990](https://github.com/hatan4ik/simdream-website/issues/990)) ([65552e5](https://github.com/hatan4ik/simdream-website/commit/65552e541daee5cbfd4d92f97389826c75e0e647))
+* **fear-of-flying:** add 'Why does flying feel scary?' section in all 7 locales ([#993](https://github.com/hatan4ik/simdream-website/issues/993)) ([1a69ddd](https://github.com/hatan4ik/simdream-website/commit/1a69ddd5c8857b6fb6c6333d932a5a0378bfe6cc))
+
 ## [1.132.0](https://github.com/hatan4ik/simdream-website/compare/v1.131.0...v1.132.0) (2026-12-30)
 
 
