@@ -258,7 +258,7 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
           ledger.set(body.dataItem.id, body.dataItem.data);
           return Response.json({ dataItem: body.dataItem });
         }
-        if (url.includes('emails/transmissions/v1/email-transmissions/send')) {
+        if (url.includes('email-transmissions/v1/email-transmissions/send')) {
           sendgridCount += 1;
           const body = JSON.parse(String(init?.body ?? '{}'));
           if (sendgridCount === 1) expect(body.emailTransmission?.emailSubject).toContain('Подарочная карта SimDream');

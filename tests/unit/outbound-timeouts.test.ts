@@ -298,7 +298,7 @@ describe('sendgrid-transport', () => {
       [
         ['oauth2/token', () => new Response(JSON.stringify({ access_token: 'wix-token', expires_in: 3600 }), { status: 200 })],
         [
-          'emails/transmissions/v1/email-transmissions/send',
+          'email-transmissions/v1/email-transmissions/send',
           () => new Response(JSON.stringify({ emailTransmission: { id: 'tx-1', status: 'ACCEPTED' } }), { status: 200 }),
         ],
       ],
@@ -314,7 +314,7 @@ describe('sendgrid-transport', () => {
       attachments: [{ content: 'QUJD', filename: 'qr.png', type: 'image/png' }],
     });
 
-    const sendCall = fetchMock.mock.calls.find(([u]) => String(u).includes('emails/transmissions/v1/email-transmissions/send'));
+    const sendCall = fetchMock.mock.calls.find(([u]) => String(u).includes('email-transmissions/v1/email-transmissions/send'));
     expect(sendCall).toBeDefined();
     const payload = JSON.parse(String((sendCall![1] as RequestInit).body)) as {
       idempotencyKey: string;

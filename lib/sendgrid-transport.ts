@@ -4,7 +4,7 @@ import { FACILITY_INFO } from './config/facility-info';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from './http/timeouts';
 import { fetchManagedWixApi, getManagedWixAppCredentials } from './wix/managed-app-auth';
 
-const WIX_EMAIL_TRANSMISSIONS_URL = 'https://www.wixapis.com/emails/transmissions/v1/email-transmissions/send';
+const WIX_EMAIL_TRANSMISSIONS_URL = 'https://www.wixapis.com/email-transmissions/v1/email-transmissions/send';
 const SENDGRID_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
 
 function configuredSendgridApiKey(): string {
