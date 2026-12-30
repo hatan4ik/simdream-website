@@ -1,6 +1,6 @@
 export const germanTranslations = {
   nav: {
-    brandSub: 'Simulationssysteme (Israel)',
+    brandSub: 'Boeing 737 MAX Simulator · Tel Aviv',
     openMenu: 'Menü öffnen',
     closeMenu: 'Menü schließen',
     skipToContent: 'Zum Hauptinhalt springen',
