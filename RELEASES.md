@@ -10,6 +10,15 @@
 
 ## Product changes by version
 
+### [v1.133.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.0) — 2026-12-30
+
+#### Features
+
+- **a11y,footer:** upgrade Israeli IS 5568 / Reg. 35 accessibility statement & deduplicate footer (#990) (65552e5)
+- **fear-of-flying:** add 'Why does flying feel scary?' section in all 7 locales (#993) (1a69ddd)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.0).
+
 ### [v1.132.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.132.0) — 2026-12-30
 
 #### Features
