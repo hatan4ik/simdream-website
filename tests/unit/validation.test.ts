@@ -287,16 +287,9 @@ describe('formatDate, extractErrorMessage, formatCurrency & cn', () => {
     expect(formatDate('2026-11-07')).toBe('Sat, 7 Nov 2026');
     expect(formatDate('2026-11-06T12:00:00')).toBe('Fri, 6 Nov 2026');
 
-    const whole = formatCurrency(690);
-    expect(whole).toContain('₪');
-    expect(whole).toContain('690');
-    expect(whole).not.toContain('.00');
-    expect(whole).not.toContain('ILS');
-
-    const fractional = formatCurrency(586.5);
-    expect(fractional).toContain('₪');
-    expect(fractional).toContain('586.50');
-    expect(fractional).not.toContain('ILS');
+    expect(formatCurrency(690)).toBe('₪690');
+    expect(formatCurrency(1200)).toBe('₪1,200');
+    expect(formatCurrency(586.5)).toBe('₪586.50');
 
     expect(cn('px-2 text-sm', false, undefined, 'px-4')).toBe('text-sm px-4');
   });

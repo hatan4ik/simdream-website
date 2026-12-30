@@ -44,7 +44,7 @@ export function formatCurrency(amount: number): string {
   const formatter = getCachedFormatter(
     numberFormatterCache,
     `ILS:${hasFraction ? 'frac' : 'int'}`,
-    () => new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', ...fractionOptions })
+    () => new Intl.NumberFormat('en-IL', { style: 'currency', currency: 'ILS', ...fractionOptions })
   );
   return formatter.format(rounded).replace('ILS', '₪');
 }

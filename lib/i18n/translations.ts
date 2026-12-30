@@ -176,7 +176,7 @@ const baseTranslations = {
     packages: {
       'pkg-discovery-30': {
         title: 'Discovery Flight (30m)',
-        badge: 'Discovery 30m • ₪450',
+        badge: 'First Flight · 30 min',
         shortDesc: 'Ideal for one first-time pilot who wants a real taste of the flight deck: takeoff, hand-flying, and landing with a licensed pilot instructor beside you and up to 2 cockpit guests free.',
         description: 'Take the Captain’s seat in our 1:1 scale Boeing 737 MAX cockpit for a complete 30-minute discovery session (pre-flight briefing included). After a concise controls briefing, you will take off, hand-fly a visual route, and land with a licensed pilot instructor beside you. Build a longer custom mission with optional upgrades during booking.',
         features: [
@@ -278,7 +278,7 @@ const baseTranslations = {
         title: 'Fear of Flying Session (60m)',
         badge: 'Calm 1-on-1 · 60 min',
         shortDesc: 'A calm 60-minute private session with a licensed pilot instructor to demystify every cabin sound, weather radar readout, and bump in turbulence.',
-        description: 'Build calm confidence through clear aviation facts and graduated, consent-based simulator exposure. In this private 60-minute session (15-minute conversation and 45 minutes in the cockpit), a licensed pilot instructor explains cabin sounds, chimes, how pilots use weather radar to route around storms, and triple-redundant safety systems at your own pace — with motion OFF until you ask, and optional mild turbulence only if you choose. Captain-only sessions are calm aviation coaching and graduated exposure; add our Licensed CBT Therapist Co-Lead (+₪350) in the next step for clinical CBT.',
+        description: 'Build calm confidence through clear aviation facts and graduated, consent-based simulator exposure. In this private 60-minute session (15-minute conversation and 45 minutes in the cockpit), a licensed pilot instructor explains cabin sounds, chimes, how pilots use weather radar to route around storms, and triple-redundant safety systems at your own pace — with motion OFF until you ask, and optional mild turbulence only if you choose. Instructor-led sessions are calm aviation coaching and graduated exposure; add our Licensed CBT Therapist Co-Lead (+₪350) in the next step for clinical CBT.',
         features: [
           'Private 1-on-1 session with patient licensed pilot instructor',
           'Clear explanations of turbulence, noises, and aerodynamics',
@@ -922,7 +922,7 @@ const baseTranslations = {
     packages: {
       'pkg-discovery-30': {
         title: 'טיסת טעימה — בואינג 737 MAX (30 דק׳)',
-        badge: 'טיסת טעימה 30 דק׳ • ₪450',
+        badge: 'טיסת היכרות · 30 דק׳',
         shortDesc: 'מתאים למטיס אחד — וגם אם אתם עדיין מתלבטים, אבל ממש רוצים לנסות. המראה, הטסה ידנית ונחיתה עם מדריך צמוד ועד 2 אורחים חינם בקוקפיט.',
         description: 'שבו במושב הקברניט בתא הטייס של בואינג 737 MAX בקנה מידה 1:1 למשימת היכרות של 30 דקות (כולל תדריך מקדים ותחקיר). אחרי תדריך קצר על ההגאים תמריאו, תטיסו נתיב ראייתי ותנחתו בליווי טייס ומדריך מנוסה. אפשר לבנות משימה ארוכה יותר עם שדרוגים לבחירתכם במהלך ההזמנה.',
         features: [
@@ -1024,9 +1024,9 @@ const baseTranslations = {
         title: 'מפגש התמודדות עם פחד טיסה (60 דק׳)',
         badge: 'ליווי אישי רגוע · 60 דק׳',
         shortDesc: 'מפגש רגוע ומעצים בהנחיית טייס ומדריך מנוסה להבנת כל רעש, כיס אוויר ומערכות הבטיחות במטוס.',
-        description: 'בניית ביטחון רגוע באמצעות עובדות תעופה ברורות וחשיפה הדרגתית ומבוקרת בתא הטייס. מפגש פרטי של 60 דקות הכולל 15 דקות שיחה רגועה ו-45 דקות בקוקפיט בקצב שלכם, שבו טייס ומדריך מנוסה מסביר כל צליל, תנועת מדפים ומערכת בטיחות. ניתן להישאר בטיסה חלקה לחלוטין או לתרגל כיסי אוויר קלים אך ורק לפי בחירתכם המפורשת. מפגש עם טייס ומדריך מנוסה הוא אימון תעופתי וחשיפה הדרגתית (פרק 9 בתקנון). לליווי CBT קליני ניתן להוסיף מטפל/ת מוסמך/ת עצמאי/ת בתוספת ₪350 בשלב הבא.',
+        description: 'בניית ביטחון רגוע באמצעות עובדות תעופה ברורות וחשיפה הדרגתית ומבוקרת בתא הטייס. מפגש פרטי של 60 דקות הכולל 15 דקות שיחה רגועה ו-45 דקות בקוקפיט בקצב שלכם, שבו טייס ומדריך מנוסה מסביר כל צליל, תנועת מדפים ומערכת בטיחות. ניתן להישאר בטיסה חלקה לחלוטין או לתרגל כיסי אוויר קלים אך ורק לפי בחירתכם המפורשת. מפגש עם טייס ומדריך מנוסה הוא אימון תעופתי וחשיפה הדרגתית. לליווי CBT קליני ניתן להוסיף מטפל/ת מוסמך/ת עצמאי/ת בתוספת ₪350 בשלב הבא.',
         features: [
-          'מפגש פרטי של אחד-על-אחד עם טייס מדריך מסחרי סבלני',
+          'מפגש פרטי של אחד-על-אחד עם טייס ומדריך מנוסה וסבלני',
           'הסברים ברורים על טורבולנציה, רעשים ואווירודינמיקה',
           'הדגמת מערכות הבטיחות והגיבוי המשולשות של המטוס',
           'התנסות מעשית ונעימה בהטסה בקצב הנינוח שלכם',
@@ -4524,7 +4524,7 @@ export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
     ],
   },
   ru: {
-    title: 'Дневной полёт · Вс–Вт (45 мин)',
+    title: 'Дневной полёт (45 мин)',
     badge: 'Вс–Вт · 10:00–18:00',
     shortDesc: 'Вылет днём с воскресенья по вторник (10:00–18:00) — больше времени в кабине почти за ту же цену: две посадки, погода на выбор и до 2 гостей бесплатно.',
     description:
