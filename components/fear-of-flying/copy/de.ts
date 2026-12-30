@@ -12,6 +12,30 @@ export const FEAR_COPY_DE: FearCopy = {
     'Pause oder Bewegung AUS auf ein einziges Wort',
     'Bis zu 2 Vertrauenspersonen oder eigener CBT-Therapeut kostenfrei',
   ],
+  whyEyebrow: 'SIE SIND NICHT ALLEIN',
+  whyTitle: 'Warum macht Fliegen manchmal Angst?',
+  whySubtitle:
+    'Flugangst ist deutlich weiter verbreitet, als viele denken: Studien zeigen, dass 20–40 % der Menschen vor oder während eines Flugs Unruhe spüren. Nur selten liegt es am Flugzeug selbst.',
+  whyItems: [
+    {
+      title: 'Kontrollverlust spüren',
+      desc: 'Wenn man den Weg nicht sieht und das Steuer nicht hält, deutet das Gehirn fehlende Kontrolle schnell als Gefahr.',
+    },
+    {
+      title: 'Ungewohnte Geräusche & Bewegungen',
+      desc: 'Landeklappen, reduzierte Triebwerksleistung nach dem Start oder leichte Turbulenzen wirken beunruhigend, solange ihre Ursache unbekannt ist.',
+    },
+    {
+      title: 'Nicht sofort aussteigen können',
+      desc: 'Geschlossene Kabinentüren verstärken Erwartungsangst – besonders, wenn enge Räume ohnehin Anspannung auslösen.',
+    },
+    {
+      title: 'Fantasie füllt Wissenslücken',
+      desc: 'Ohne echtes Luftfahrtwissen malt sich der Kopf Gefahren aus, die es in modernen Verkehrsflugzeugen schlicht nicht gibt.',
+    },
+  ],
+  whyBridge:
+    'Im 1:1-Cockpit einer Boeing 737 MAX weicht Unsicherheit echter Erfahrung: Sie sehen, wie stabil das Flugzeug bleibt, wie Piloten und automatische Systeme jeden Schritt doppelt prüfen, und lösen Vermeidung in kleinen, ruhigen Schritten auf.',
   pillarsEyebrow: 'DIE 3-SÄULEN-METHODE',
   pillarsTitle: 'Luftfahrt-Fakten, CBT-Werkzeuge und kontrollierte Cockpit-Exposition',
   pillarsSubtitle:
