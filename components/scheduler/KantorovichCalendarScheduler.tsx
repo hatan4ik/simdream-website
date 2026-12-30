@@ -166,7 +166,7 @@ export function KantorovichCalendarScheduler({
       <div
         id="booking-departure-slots"
         ref={slotsSectionRef}
-        className="scroll-mt-28 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-5 shadow-lg"
+        className="scroll-mt-28 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-5 shadow-lg min-w-0 max-w-full"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -175,7 +175,7 @@ export function KantorovichCalendarScheduler({
             </h2>
           </div>
           {!loading && (
-            <span className="text-xs font-mono tabular-nums text-emerald-400">
+            <span className="text-xs font-medium tabular-nums text-emerald-400">
               {copy.formatAvailableCount(openSlotCount)}
             </span>
           )}

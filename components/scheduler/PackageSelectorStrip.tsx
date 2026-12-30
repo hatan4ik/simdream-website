@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Award, ChevronRight, Clock, Info, Users } from 'lucide-react';
+import { Award, ChevronRight, Clock, Info, Plane, Users } from 'lucide-react';
+import { BidiText } from '@/components/ui/BidiText';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import type { SimulatorPackage } from '@/types';
@@ -73,13 +74,13 @@ export function PackageSelectorStrip({
   }
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-4 shadow-lg">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-4 shadow-lg min-w-0 max-w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <h2 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2 min-w-0">
           <Clock className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
           <span>{heading}</span>
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           {missionLockedSummary && (
             <button
               type="button"
@@ -95,21 +96,26 @@ export function PackageSelectorStrip({
             className="hidden sm:inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-semibold text-sky-200 hover:border-sky-400/60 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation cursor-pointer"
           >
             <span>{whatIncludedBtn}</span>
-            <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
+            <ChevronRight className={`w-4 h-4 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Identity-First Mission Cards: Name → 1-line hook → Duration & Price telemetry */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr gap-2.5">
+      {/* Identity-First Mission Cards: Flag + Name → full-width hook → Duration & Price telemetry */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 min-w-0">
         {options.map(({ pkg, isSelected, isSoldOut, fromPriceIls, effectiveDurationMinutes }) => {
           const identity = getPackageIdentity(pkg.id, pkg.title);
           const isBestValue = pkg.id === 'pkg-ultimate-90';
           const shownDuration = effectiveDurationMinutes ?? pkg.durationMinutes;
+          const availabilityNote = isSoldOut
+            ? isPromo45IneligibleDate(pkg.id, selectedDate)
+              ? promo45Copy.ineligibleBadge
+              : copy.zeroSlotsToday
+            : null;
           return (
             <div
               key={pkg.id}
-              className={`relative rounded-xl border transition-colors flex flex-col justify-between ${
+              className={`relative min-w-0 rounded-xl border transition-colors flex flex-col justify-between ${
                 isSelected
                   ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400'
                   : isSoldOut
@@ -123,33 +129,32 @@ export function PackageSelectorStrip({
                 data-package-id={pkg.id}
                 aria-pressed={isSelected}
                 onClick={() => onSelectPackage(pkg)}
-                className={`flex-1 min-h-[84px] w-full p-3 text-start flex flex-col justify-between gap-2 cursor-pointer touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                className={`flex-1 min-h-[84px] min-w-0 w-full p-3 text-start flex flex-col justify-between gap-2 cursor-pointer touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   isSelected ? 'pb-2 sm:pb-3' : ''
                 }`}
               >
-                <div className="space-y-1 w-full pe-12 sm:pe-11">
-                  {identity.flag && <PackageFlagPill flag={identity.flag} isBestValue={isBestValue} />}
-                  <div className="text-sm font-semibold text-white leading-snug">{identity.name}</div>
+                <div className="space-y-1.5 w-full min-w-0">
+                  <div className="space-y-1 pe-11 sm:pe-9 min-w-0">
+                    {identity.flag && <PackageFlagPill flag={identity.flag} isBestValue={isBestValue} />}
+                    <div className="text-sm font-semibold text-white leading-snug">{identity.name}</div>
+                  </div>
                   {identity.hook && (
-                    <p className="text-xs text-slate-300 leading-snug">{identity.hook}</p>
+                    <p className="text-xs text-slate-300 leading-snug">
+                      <BidiText text={identity.hook} />
+                    </p>
+                  )}
+                  {availabilityNote && (
+                    <p className="text-xs text-amber-400 font-semibold leading-snug">{availabilityNote}</p>
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-slate-800/80 w-full flex items-center justify-between gap-2">
-                  {isSoldOut ? (
-                    <span className="text-xs text-amber-400 font-semibold">
-                      {isPromo45IneligibleDate(pkg.id, selectedDate)
-                        ? promo45Copy.ineligibleBadge
-                        : copy.zeroSlotsToday}
-                    </span>
-                  ) : (
-                    <bdi dir="ltr" className="text-xs font-mono text-slate-300 tabular-nums">
-                      {copy.minutesShort(shownDuration)}
-                    </bdi>
-                  )}
+                <div className="pt-2 border-t border-slate-800/80 w-full flex items-center justify-between gap-2 min-w-0">
+                  <bdi dir="ltr" className="text-xs font-medium text-slate-300 tabular-nums whitespace-nowrap">
+                    {copy.minutesShort(shownDuration)}
+                  </bdi>
                   <bdi
                     dir="ltr"
-                    className={`text-xs sm:text-sm font-mono font-bold tabular-nums ${
+                    className={`text-sm font-bold tabular-nums whitespace-nowrap ${
                       isSelected ? 'text-sky-300' : 'text-white'
                     }`}
                   >
@@ -190,25 +195,23 @@ export function PackageSelectorStrip({
         })}
       </div>
 
-      {/* Selected mission summary & truthful guest count */}
-      <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`text-xs font-mono px-2 py-0.5 rounded border ${formulaBadge.cls}`}>
-              {formulaBadge.text}
-            </span>
-            {packageHasWorldTrio(selectedPackage) && <WorldTrioTrigger openGuideInNewTab />}
-          </div>
-          <p className="text-slate-300 text-xs leading-relaxed max-w-2xl">{selectedPackage.shortDesc}</p>
+      {/* Selected mission formula & truthful trust markers (no duplicate shortDesc echo) */}
+      <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md border ${formulaBadge.cls}`}>
+            <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <BidiText text={formulaBadge.text} />
+          </span>
+          {packageHasWorldTrio(selectedPackage) && <WorldTrioTrigger openGuideInNewTab />}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300">
           <span className="flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
-            {copy.guestsIncluded(selectedPackage.guestSeats)}
+            <span>{copy.guestsIncluded(selectedPackage.guestSeats)}</span>
           </span>
           <span className="flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-            {copy.captainIncluded}
+            <span>{copy.captainIncluded}</span>
           </span>
         </div>
       </div>
