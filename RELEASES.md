@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.134.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.1) — 2026-12-30
+
+#### Bug Fixes
+
+- **gifts:** use lowercase 'a4' for Cloudflare Browser Rendering & add auto PDF failover (#1009) (f57f8c5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.1).
+
 ### [v1.134.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.0) — 2026-12-30
 
 #### Features
