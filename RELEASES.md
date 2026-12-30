@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.132.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.132.0) — 2026-12-30
+
+#### Features
+
+- **gifts:** default 'Hide price on gift certificate' checkbox to checked (#989) (556c9f9)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.132.0).
+
 ### [v1.131.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.131.0) — 2026-12-30
 
 #### Features
