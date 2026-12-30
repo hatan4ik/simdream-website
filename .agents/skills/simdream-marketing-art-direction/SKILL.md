@@ -21,7 +21,7 @@ Use the existing logo, cerulean/orange palette, mapped Tailwind utilities, theme
 
 Use a varied editorial composition only when it makes an existing hierarchy easier to scan. Prefer source-ordered layouts, crisp existing borders and surfaces, real approved imagery, and truthful registry-derived facts over decorative bento treatment, urgency, or fabricated comparisons.
 
-For touched layout code, use logical direction-aware properties where available; do not turn a scoped change into a repository-wide RTL migration. Preserve all seven locales, Brand Daylight, Clean Studio, and Cockpit Night (Classic, Cobalt, Squadron).
+For touched layout code, use logical direction-aware properties where available; do not turn a scoped change into a repository-wide RTL migration. Preserve all seven locales, Clean Studio (default; auto Night Shift → Squadron), Brand Daylight, and Cockpit Night (Squadron, Cobalt; Classic retired in `#986`).
 
 ## Multimedia, video reels, and kinetic visuals (performance-safe)
 

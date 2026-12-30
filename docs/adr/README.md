@@ -6,7 +6,7 @@ One file per decision (`NNNN-<topic>.md`) prevents cross-PR merge conflicts. Add
 
 | ADR | Date | Summary |
 | --- | --- | --- |
-| [`0001-settled-history-2026.md`](0001-settled-history-2026.md) | 2026-12-10 | Condensed archive of 2026 core architecture decisions (Kantorovich scheduler, Pure Wix Headless cutover, Crew Club Option 1 + Option B, 3-theme/3-tone brand system, `/gifts` rename). |
+| [`0001-settled-history-2026.md`](0001-settled-history-2026.md) | 2026-12-10 | Condensed archive of 2026 core architecture decisions (Kantorovich scheduler, Pure Wix Headless cutover, Crew Club Option 1 + Option B, 3-theme/2-tone brand system (`classic` retired in `#986`), `/gifts` rename). |
 | [`0002-repo-slimming-single-source-of-truth.md`](0002-repo-slimming-single-source-of-truth.md) | 2026-12-11 | 5-phase repo slimming: retire `GENESIS.md` ratchet, collapse docs to budgeted SSoT, prune `tools/crm-migration/`, `@keploy`, `sharp`, retire PNG visual baselines (Phase 2), share Wizard & Express Shop primitives (Phase 5). |
 
 ## Working Rules (Learned the Hard Way)

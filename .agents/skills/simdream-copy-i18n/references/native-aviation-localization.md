@@ -4,7 +4,7 @@ Load this reference whenever auditing, drafting, or localizing aviation copy (es
 
 ## 1. Core Rule: Write From Meaning, Never Translate Word-for-Word
 
-Treat every locale (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) as original copy written by an active pilot/instructor in that language — never string-by-string from Hebrew or a pivot language.
+Treat every locale (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) as original copy written by a licensed pilot/instructor in that language — never string-by-string from Hebrew or a pivot language.
 
 - **English (`en-US`):** Match official FAA handbooks:
   - *Pilot's Handbook of Aeronautical Knowledge* (`PHAK`, `FAA-H-8083-25C`)

@@ -13,7 +13,7 @@ This specification is the architectural blueprint for reproducing the **SimDream
 >
 > The Member Flight Deck is the customer-facing portal for authenticated Wix Site Members to view their upcoming flight missions, active Wix Pricing Plan subscriptions (`WixMemberSubscriptionPanel` in `compact` mode), **SimDream Crew Club** loyalty hub (`MemberCrewClubPanel`), and historical flight log.
 >
-> Follow the exact Pure Wix Headless authentication flow (Wix Site Members OAuth PKCE), `GET /api/my-bookings` projection (Wix Bookings Reader V2 + Wix Calendar V3 `memberId/me`), stale-session `401` cleanup, 4 mapped localized error keys, 3 interface themes (Brand Daylight default, Cockpit Night with Classic/Cobalt/Squadron tones, Clean Studio), and 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) detailed below. Do **not** build `/admin` routes, `paidSpend` KPIs, or Stripe receipt controls.
+> Follow the exact Pure Wix Headless authentication flow (Wix Site Members OAuth PKCE), `GET /api/my-bookings` projection (Wix Bookings Reader V2 + Wix Calendar V3 `memberId/me`), stale-session `401` cleanup, 4 mapped localized error keys, 3 interface themes (Clean Studio default with auto Night Shift → Squadron, Brand Daylight, Cockpit Night with Squadron/Cobalt tones; Classic retired in `#986`), and 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) detailed below. Do **not** build `/admin` routes, `paidSpend` KPIs, or Stripe receipt controls.
 
 ---
 
@@ -114,13 +114,12 @@ Use `INTL_DATE_LOCALES` / `getLocalizedDateFormatter()` (`lib/i18n/calendar-pres
 
 ## 3. Design System & 3-Theme Styling Tokens
 
-The Member Flight Deck inherits the site's three interface themes (`lib/theme/ui-theme-context.tsx`, `app/globals.css`) and Cockpit Night's three palette tones (`data-cockpit-tone`):
+The Member Flight Deck inherits the site's three interface themes (`lib/theme/ui-theme-context.tsx`, `app/globals.css`) and Cockpit Night's two active palette tones (`data-cockpit-tone`, `classic` retired in `#986`):
 
 | Theme / Tone | `<html>` attributes | Canvas / Surfaces | Primary & Accent Tokens |
 | :--- | :--- | :--- | :--- |
-| **SimDream Day (Brand Daylight — default)** | `data-ui="brand"` | Canvas `#f8fafc`, cards `#ffffff`, wells `#f1f5f9`, ink `#0f172a` | Cerulean `sky-700` (`#136c91`) for text, `sky-400` (`#56B9E9`) primary button; orange `orange-700` (`#cb3200`) for small text |
-| **Clean Studio** | `data-ui="brand" data-look="studio"` | Canvas `#ffffff`, wells `#f5f5f7`, hairlines `rgba(0,0,0,0.08)`, ink `#1d1d1f` | Layered on Brand Daylight tokens with Apple-style pill buttons & typography |
-| **Cockpit Night — Classic Night** | `data-ui="cockpit" data-cockpit-tone="classic"` | Chrome `#020617`, canvas `#070b14`, card `#0f172a`, well `#1e293b` | `sky-400` primary button & HUD digits, `orange-500` highlights |
+| **Clean Studio (default; auto Night Shift → Squadron)** | `data-ui="brand" data-look="studio"` | Canvas `#ffffff`, wells `#f5f5f7`, hairlines `rgba(0,0,0,0.08)`, ink `#1d1d1f` | Layered on Brand Daylight tokens with Apple-style pill buttons & typography |
+| **SimDream Day (Brand Daylight)** | `data-ui="brand"` | Canvas `#f8fafc`, cards `#ffffff`, wells `#f1f5f9`, ink `#0f172a` | Cerulean `sky-700` (`#136c91`) for text, `sky-400` (`#56B9E9`) primary button; orange `orange-700` (`#cb3200`) for small text |
 | **Cockpit Night — Cobalt Navy** | `data-ui="cockpit" data-cockpit-tone="cobalt"` | Chrome `#091428`, canvas `#0C1A33`, card `#13264A`, well `#1B335E` | Brand orange `#FF5500` primary button with `#091428` dark navy label (5.74:1 AA) |
 | **Cockpit Night — Squadron Mid-Navy** | `data-ui="cockpit" data-cockpit-tone="squadron"` | Chrome `#0C1D38`, canvas `#102547`, card `#17325E`, well `#21437A` | Brand orange `#FF5500` primary button with `#0C1D38` dark navy label (5.25:1 AA) |
 
