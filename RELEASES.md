@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.133.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.3) — 2026-12-30
+
+#### Bug Fixes
+
+- **pricing:** remove approximate USD prices from package cards (#997) (b2eeaed)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.3).
+
 ### [v1.133.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.2) — 2026-12-30
 
 #### Bug Fixes
