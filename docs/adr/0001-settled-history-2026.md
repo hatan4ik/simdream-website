@@ -22,7 +22,7 @@ Condensed record of the foundational architectural decisions settled during 2026
 
 ## 4. Brand Identity, 3-Theme / 3-Tone Engine & Unslop Polish
 
-- **Decision:** Standardize on the official `simdream.co.il` logo (`BrandLogo.tsx`, alone in header), cerulean `#2096C7` (`sky-*`) + orange `#FF5500` (`orange-*`) tokens in `app/globals.css`, three interface themes (`brand` SimDream Day default, `cockpit` Cockpit Night with `classic` / `cobalt` / `squadron` tones, `studio` Clean Studio layered on `brand`), and Apple-pill `Button.tsx` geometry (orange primary with chrome-navy label exclusively in Cobalt/Squadron tones).
+- **Decision:** Standardize on the official `simdream.co.il` logo (`BrandLogo.tsx`, alone in header), cerulean `#2096C7` (`sky-*`) + orange `#FF5500` (`orange-*`) tokens in `app/globals.css`, three interface themes (`brand` SimDream Day default, `cockpit` Cockpit Night with `classic` / `cobalt` / `squadron` tones, `studio` Clean Studio layered on `brand`), and Apple-pill `Button.tsx` geometry (orange primary with chrome-navy label exclusively in Cobalt/Squadron tones). *(Updated in `#986`: `studio` Clean Studio is the default everywhere with auto Night Shift → `cockpit` + `squadron`; `classic` tone retired.)*
 - **Key rules:** Zero WCAG 2.x AA axe violations across all themes/tones/locales, GPU-composited `.sd-card-lift` gated on fine pointers and reduced-motion preferences, RTL/Arabic typography protection, and complete 7-locale internal `"Wix"` debranding (mandatory `Wix.com` sub-processor disclosure kept solely in `/privacy-policy`).
 
 ## 5. Canonical `/gifts` Storefront & 7-Locale Gift Taxonomy
