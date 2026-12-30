@@ -237,7 +237,9 @@ test.describe('gift vouchers', () => {
 
     const pass = page.locator('[data-boarding-pass-certificate]');
     await expect(pass).toHaveAttribute('data-boarding-pass-certificate', 'skyline');
-    await expect(pass.locator('[data-certificate-value]')).toContainText(ilsPattern(890));
+    await expect(pass).toHaveAttribute('data-hide-price', 'true');
+    await expect(pass.locator('[data-certificate-value]')).toHaveCount(0);
+    await expect(pass.locator('[data-certificate-value-hidden]')).toContainText(/All-Inclusive/i);
 
     for (const [id, colour] of [
       ['ivory', 'Ivory'],
@@ -258,7 +260,10 @@ test.describe('gift vouchers', () => {
 
     await page.getByRole('radio', { name: 'Choose boarding pass color: Dusk Gold' }).click();
     const hidePrice = page.getByTestId('gift-hide-price');
-    await expect(hidePrice).not.toBeChecked();
+    await expect(hidePrice).toBeChecked();
+    await hidePrice.uncheck();
+    await expect(pass).toHaveAttribute('data-hide-price', 'false');
+    await expect(pass.locator('[data-certificate-value]')).toContainText(ilsPattern(890));
     await hidePrice.check();
 
     await expect(pass).toHaveAttribute('data-hide-price', 'true');
