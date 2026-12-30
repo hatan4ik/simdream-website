@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.134.1](https://github.com/hatan4ik/simdream-website/compare/v1.134.0...v1.134.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **gifts:** use lowercase 'a4' for Cloudflare Browser Rendering & add auto PDF failover ([#1009](https://github.com/hatan4ik/simdream-website/issues/1009)) ([f57f8c5](https://github.com/hatan4ik/simdream-website/commit/f57f8c5b12c0bccc746e1fdf1c03980301b14a27))
+
 ## [1.134.0](https://github.com/hatan4ik/simdream-website/compare/v1.133.5...v1.134.0) (2026-12-30)
 
 
