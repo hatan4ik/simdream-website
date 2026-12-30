@@ -119,7 +119,7 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'Superar el miedo a volar | Capitán | SimDream Tel Aviv',
     description:
-      `Sesión privada de ${F.fofMin} min (${F.fofPrice}) en cabina 737 MAX en Tel Aviv. Coaching aeronáutico con capitán (no médico); opción terapeuta CBT (+${F.cbtAddonPrice}).`,
+      `Sesión privada de ${F.fofMin} min (${F.fofPrice}) en cabina 737 MAX en Tel Aviv. Coaching aeronáutico con piloto instructor; opción terapeuta CBT (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'miedo a volar Tel Aviv',

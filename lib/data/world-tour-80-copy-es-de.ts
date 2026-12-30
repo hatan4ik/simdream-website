@@ -98,7 +98,7 @@ export const WORLD_TOUR_80_COPY_ES_DE: Readonly<Record<'es' | 'de', WorldTour80N
       },
     ],
     fundraisingComplianceNote:
-      'Para recibos deducibles en Israel, las campañas se realizan en alianza directa con una ONG registrada (Artículo 46) para que los fondos lleguen directo a la entidad. Los vuelos son educativos y no médicos.',
+      'Para recibos deducibles en Israel, las campañas se realizan en alianza directa con una ONG registrada (Artículo 46) para que los fondos lleguen directo a la entidad. Los vuelos son experiencias educativas de aviación.',
     fundraisingCta: 'Planificar campaña solidaria',
     fundraisingContactPrefill:
       'Hola SimDream, queremos organizar una campaña benéfica con la ruta La Vuelta al Mundo en 80 Días (Relevo 10 etapas / Maratón en vivo / Regala una etapa). Por favor envíennos el dossier de patrocinadores.',

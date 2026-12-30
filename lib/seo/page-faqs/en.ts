@@ -78,7 +78,7 @@ export const PAGE_FAQS_COPY_EN: PageFaqsNamespaceCopy = {
       {
         question: 'Is this aviation coaching or clinical care, and can a CBT specialist join?',
         answer:
-          `The captain-only session (${F.fofPrice}) is structured aviation coaching and graduated simulator exposure, not medical care or clinical psychotherapy. For clinical CBT support, add our optional Licensed CBT Therapist Co-Lead (${F.cbtAddonPrice} add-on) or bring your own licensed clinician in a free jumpseat, as detailed in our Facility Rules (Chapter 9). No specific outcome or cure is guaranteed.`,
+          `The captain-only session (${F.fofPrice}) is structured aviation coaching and graduated simulator exposure. For clinical CBT support, add our optional Licensed CBT Therapist Co-Lead (${F.cbtAddonPrice} add-on) or bring your own licensed clinician in a free jumpseat, as detailed in our Facility Rules (Chapter 9). No specific outcome or cure is guaranteed.`,
       },
       {
         question: 'Will I be forced to fly through storms or turbulence?',

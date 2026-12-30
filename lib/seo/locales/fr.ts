@@ -119,7 +119,7 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
   fearOfFlying: {
     title: 'Surmonter la peur de l’avion | Commandant | SimDream',
     description:
-      `Séance privée de ${F.fofMin} min (${F.fofPrice}) en cockpit 737 MAX à Tel-Aviv. Coaching aérien avec pilote instructeur (non médical) ; option TCC (+${F.cbtAddonPrice}).`,
+      `Séance privée de ${F.fofMin} min (${F.fofPrice}) en cockpit 737 MAX à Tel-Aviv. Coaching aérien avec pilote instructeur ; option TCC (+${F.cbtAddonPrice}).`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'peur de l’avion Tel-Aviv',

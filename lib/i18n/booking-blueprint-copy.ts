@@ -85,7 +85,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'טיסה ידנית ללא Flight Director (Raw Data), פניות 45°, כשל מנוע ב-V1 Cut, גישת ILS במנוע בודד ונוהלי QRH.',
     worldFearOfFlying:
-      'היכרות רגועה של 60 דקות בקצב שלכם: הסבר ברור על צלילי המטוס, כיסי אוויר ומערכות הגיבוי לצד טייס ומדריך מנוסה (ליווי אישי, אינו טיפול רפואי).',
+      'היכרות רגועה של 60 דקות בקצב שלכם: הסבר ברור על צלילי המטוס, כיסי אוויר ומערכות הגיבוי לצד טייס ומדריך מנוסה (ליווי אישי).',
     worldBasic: 'טיסה ממוקדת של המראה, הקפה ונחיתה בשדה תעופה בינלאומי אחד, כמו נתב״ג (LLBG).',
     observersTitle: 'אורחים בתא הטייס:',
     observersDesc: (maxGuests) =>
@@ -121,7 +121,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'Ручное пилотирование без директоров (Raw Data, FD OFF), глубокие виражи с креном 45°, отказ двигателя на V1 (V1 Cut), заход по ILS на одном двигателе и работа по QRH.',
     worldFearOfFlying:
-      'Размеренное 60-минутное занятие при аэрофобии в вашем ритме (15 мин беседы и 45 мин постепенной экспозиции в кабине): разбор звуков самолёта, турбулентности и систем резервирования с лицензированным пилотом-инструктором (не медицинская услуга; по выбору — со специалистом по КПТ).',
+      'Размеренное 60-минутное занятие при аэрофобии в вашем ритме (15 мин беседы и 45 мин постепенной экспозиции в кабине): разбор звуков самолёта, турбулентности и систем резервирования с лицензированным пилотом-инструктором (по выбору — со специалистом по КПТ).',
     worldBasic: 'Взлёт, полёт по кругу и посадка в одном международном аэропорту — например, Бен-Гурион (LLBG).',
     observersTitle: 'Гости в кабине:',
     observersDesc: (maxGuests) =>
@@ -193,7 +193,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'طيران يدوي Raw Data (FD OFF)، انعطافات 45°، عطل محرك V1 Cut، اقتراب ILS بمحرك واحد، وتدريبات قائمة QRH.',
     worldFearOfFlying:
-      'تعرف هادئ لمدة 60 دقيقة بالوتيرة التي تناسبكم: شرح واضح لأصوات الطائرة والمطبات الهوائية وأنظمة الأمان الاحتياطية مع طيار مرخص (إرشاد غير طبي).',
+      'تعرف هادئ لمدة 60 دقيقة بالوتيرة التي تناسبكم: شرح واضح لأصوات الطائرة والمطبات الهوائية وأنظمة الأمان الاحتياطية مع طيار مرخص.',
     worldBasic: 'جلسة مركزة للإقلاع والدورة والهبوط في مطار دولي واحد مثل بن غوريون (LLBG).',
     observersTitle: 'الضيوف في قمرة القيادة:',
     observersDesc: (maxGuests) =>
@@ -229,7 +229,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'Manueller Flug nach Raw Data (FD OFF), 45°-Steilkurven, V1-Cut-Triebwerksausfall, Einmotoren-ILS und QRH-Checklistenarbeit.',
     worldFearOfFlying:
-      'Ruhige 60-minütige Cockpit-Einführung in Ihrem Tempo: Fluggeräusche, Turbulenzen und Sicherheitssysteme sachlich erklärt von einem lizenzierten Piloten (keine medizinische Behandlung).',
+      'Ruhige 60-minütige Cockpit-Einführung in Ihrem Tempo: Fluggeräusche, Turbulenzen und Sicherheitssysteme sachlich erklärt von einem lizenzierten Piloten.',
     worldBasic: 'Fokussiertes Start-, Platzrunden- und Landetraining an einem internationalen Flughafen wie Ben Gurion (LLBG).',
     observersTitle: 'Gäste im Cockpit:',
     observersDesc: (maxGuests) =>

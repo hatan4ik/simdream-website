@@ -68,7 +68,7 @@ export const PAGE_FAQS_COPY_FR: PageFaqsNamespaceCopy = {
   fearOfFlying: {
     eyebrow: 'QUESTIONS PEUR DE L’AVION',
     title: 'Des réponses apaisantes avant votre séance',
-    subtitle: 'Déroulement, cadre non médical vs co-animation TCC, rythme progressif et accompagnement.',
+    subtitle: 'Déroulement, coaching aéronautique et co-animation TCC, rythme progressif et accompagnement.',
     faqs: [
       {
         question: 'Comment une séance sur Boeing 737 MAX aide-t-elle face à la peur de l’avion ?',

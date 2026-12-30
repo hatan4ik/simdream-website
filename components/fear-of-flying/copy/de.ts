@@ -174,7 +174,7 @@ export const FEAR_COPY_DE: FearCopy = {
     'Echte lizenzierten Piloten, die täglich die Boeing 737 fliegen – und bei Buchung der CBT-Option ein approbierter CBT-Therapeut Seite an Seite mit dem Kapitän. Die Piloten wissen beruflich bedingt genau, was ein normales Geräusch ist.',
   honestyTitle: 'Transparenter Leistungsumfang',
   honesty:
-    'Reine Kapitäns-Sessions sind strukturiertes fliegerisches Coaching und gestufte Simulator-Exposition – keine medizinische oder klinische Psychotherapie. Klinische CBT- und Expositionstherapie erfolgt ausschließlich bei Buchung des optionalen approbierten CBT-Therapeuten oder gemeinsam mit Ihrem eigenen approbierten Therapeuten gemäß Kapitel 9 unserer Bedingungen. Eine garantierte Heilung oder ein bestimmter Angstrückgang wird nicht zugesichert.',
+    'Reine Kapitäns-Sessions sind strukturiertes fliegerisches Coaching und gestufte Simulator-Exposition. Klinische CBT- und Expositionstherapie erfolgt ausschließlich bei Buchung des optionalen approbierten CBT-Therapeuten oder gemeinsam mit Ihrem eigenen approbierten Therapeuten gemäß Kapitel 9 unserer Bedingungen. Eine garantierte Heilung oder ein bestimmter Angstrückgang wird nicht zugesichert.',
   honestyRulesLink: 'Vollständige Flugangst-Bedingungen lesen (Kapitel 9)',
   finalTitle: 'Ihr nächster Flug kann sich anders anfühlen.',
   finalDesc: 'Wählen Sie eine ruhige Zeit. Der Kapitän stimmt Tempo und Expositionsplan vor Ihrem Besuch mit Ihnen ab.',
