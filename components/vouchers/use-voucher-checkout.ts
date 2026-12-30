@@ -89,7 +89,7 @@ export function useVoucherCheckout() {
   const [certificateDesignId, setCertificateDesignId] = useState<GiftCardDesignId>(
     DEFAULT_CERTIFICATE_DESIGN_ID
   );
-  const [hidePrice, setHidePrice] = useState(false);
+  const [hidePrice, setHidePrice] = useState(true);
   const [giftCardDesignId, setGiftCardDesignId] = useState<GiftCardDesignId>(INITIAL_GIFT_CARD_DESIGN_ID);
 
   // Real names are the buyer's to type; the preview shows a labelled sample until they do (never a pre-filled value).
