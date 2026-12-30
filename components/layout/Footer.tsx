@@ -193,7 +193,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={name}
-                    className={`flex h-11 w-11 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/70 transition-colors ${iconClassName} ${hoverClassName}`}
+                    className={`flex h-11 w-11 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/70 transition-colors ${iconClassName} ${hoverClassName} brightness-125`}
                   >
                     <Icon aria-hidden="true" className="h-4 w-4" />
                   </a>

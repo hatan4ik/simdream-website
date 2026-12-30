@@ -21,7 +21,7 @@ test.describe('contact page', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'בקרו אותנו בתל אביב' })).toBeVisible();
 
       const main = page.locator('body');
-      await expect(main.getByText('רחוב גרשון ש"ץ 36', { exact: true }).first()).toBeVisible();
+      await expect(main.getByText('רחוב גרשון ש״ץ 36', { exact: true }).first()).toBeVisible();
       await expect(main.getByText('תל אביב-יפו, 6701772, ישראל', { exact: true }).first()).toBeVisible();
 
       const phone = page.locator('a[href="tel:+972555071307"]').first();
