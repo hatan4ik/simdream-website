@@ -13,7 +13,7 @@ export { LANGUAGES, type Language, type LanguageInfo, type LocalizedRecord, type
 const baseTranslations = {
   en: {
     nav: {
-      brandSub: 'Simulation Systems (Israel)',
+      brandSub: 'Boeing 737 MAX Simulator · Tel Aviv',
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
       skipToContent: 'Skip to main content',
@@ -650,7 +650,7 @@ const baseTranslations = {
     footer: {
       missionDesc:
         'Tel Aviv’s 1:1 3DoF-motion Boeing 737 MAX flight simulation center at 36 Gershon Shatz St, Tel Aviv-Yafo. Advance booking required.',
-      flightExperiences: 'Flight Experiences',
+      flightExperiences: 'Flights & Packages',
       aviationCorporate: 'Aviation & Corporate',
       locationHours: 'Center Location & Hours',
       hoursWeek: 'Sun–Thu 10:00–22:00 · Fri 09:00–17:00 · Sat 19:00–23:00',
@@ -677,7 +677,7 @@ const baseTranslations = {
       proTraining: 'Professional Training',
       ipNoticeLink: 'IP & Copyright Notice',
       proprietaryNotice:
-        'All flight routes, package structures, curricula, designs, and 7-language copy are proprietary intellectual property of SimDream. Any unauthorized copying or commercial use without prior written permission is prohibited by law.',
+        'All flight routes, packages, curricula, designs, and 7-language copy are intellectual property of SimDream. Unauthorized copying or commercial use is prohibited by law.',
       catalogIpFootnote:
         'Proprietary Program Notice: The curated flight routes, mission scenarios, package architecture, curricula, and localized materials on this page are original intellectual property of SimDream and may not be copied, adapted, or used commercially without prior written permission.',
       disclaimer:
@@ -775,7 +775,7 @@ const baseTranslations = {
 
   he: {
     nav: {
-      brandSub: 'מערכות סימולציה (ישראל)',
+      brandSub: 'סימולטור בואינג 737 MAX · תל אביב',
       openMenu: 'פתיחת תפריט',
       closeMenu: 'סגירת תפריט',
       skipToContent: 'דילוג לתוכן הראשי',
@@ -788,12 +788,12 @@ const baseTranslations = {
       about: 'אודות המרכז',
       contact: 'מיקום ויצירת קשר',
       fearOfFlying: 'חרדת טיסה',
-      blog: 'יומן הטיסה',
+      blog: 'בלוג ומדריכים',
       socialMedia: 'רשתות חברתיות',
       bookFlight: 'הזמנת טיסה',
       bookFlightShort: 'הזמנה',
       pilotLogin: 'כניסת טייסים',
-      logbook: 'יומן טיסות והזמנות',
+      logbook: 'הזמנות ויומן טיסות',
       logout: 'התנתקות',
       whatsappAriaLabel: 'יצירת קשר עם SimDream בוואטסאפ: +972 55 507 1307',
       whatsappTitle: 'SimDream בוואטסאפ',
@@ -938,7 +938,7 @@ const baseTranslations = {
     },
     packages: {
       'pkg-discovery-30': {
-        title: 'טיסת טעימה — בואינג 737 (30 דק׳)',
+        title: 'טיסת טעימה — בואינג 737 MAX (30 דק׳)',
         badge: 'טיסת טעימה 30 דק׳ • ₪450',
         shortDesc: 'מתאים למטיס אחד — וגם אם אתם עדיין מתלבטים, אבל ממש רוצים לנסות. המראה, הטסה ידנית ונחיתה עם מדריך צמוד ועד 2 אורחים חינם בקוקפיט.',
         description: 'שבו במושב הקברניט בתא הטייס של בואינג 737 MAX בקנה מידה 1:1 למשימת היכרות של 30 דקות (כולל תדריך מקדים ותחקיר). אחרי תדריך קצר על ההגאים תמריאו, תטיסו נתיב ראייתי ותנחתו בליווי טייס ומדריך מנוסה. אפשר לבנות משימה ארוכה יותר עם שדרוגים לבחירתכם במהלך ההזמנה.',
@@ -1356,13 +1356,13 @@ const baseTranslations = {
       balancePercentOff: 'הנחה של {percent}%',
     },
     contact: {
-      badge: 'מיקום ויצירת קשר • גרשון ש"ץ 36, תל אביב',
+      badge: 'מיקום ויצירת קשר • גרשון ש״ץ 36, תל אביב',
       title: 'בקרו אותנו בתל אביב',
       subtitle: 'מרכז סימולטור הטיסה בואינג 737 MAX ביחס 1:1 ברחוב גרשון ש"ץ 36, תל אביב-יפו. חוויות טיסה בסימולטור ביחס 1:1, הכנה למבדקים תעופתיים ואימון רגוע להתמודדות עם חרדת טיסה. גיל מינימלי להטסה: 10+ (בתיאום והזמנה מראש).',
       addressTitle: 'כתובת המרכז',
-      addressLine1: 'רחוב גרשון ש"ץ 36',
+      addressLine1: 'רחוב גרשון ש״ץ 36',
       addressLine2: 'תל אביב-יפו, 6701772, ישראל',
-      addressNote: 'שכונת מונטיפיורי • בסמוך לתחנת הרכבת הקלה "יהודית" ורכבת "השלום"',
+      addressNote: 'שכונת מונטיפיורי • בסמוך לתחנת הרכבת הקלה ״יהודית״ ורכבת ״השלום״',
       hoursTitle: 'שעות פעילות הסימולטור',
       dispatchTitle: 'מוקד הזמנות ו-WhatsApp',
       chatWhatsApp: 'שיחה מהירה ב-WhatsApp (055-507-1307)',
@@ -1411,7 +1411,7 @@ const baseTranslations = {
     },
     footer: {
       missionDesc:
-        'מרכז סימולטור הטיסה בואינג 737 MAX על פלטפורמת תנועה 3DoF, ברחוב גרשון ש"ץ 36, תל אביב-יפו. נדרשת הזמנה מראש.',
+        'מרכז סימולטור הטיסה בואינג 737 MAX ביחס 1:1 על פלטפורמת תנועה 3DoF ברחוב גרשון ש״ץ 36, תל אביב-יפו. נדרשת הזמנה מראש.',
       flightExperiences: 'חוויות טיסה',
       aviationCorporate: 'תעופה וסדנאות הנהלה',
       locationHours: 'מיקום ושעות פעילות',
@@ -1425,7 +1425,7 @@ const baseTranslations = {
       rulesDrawerTitle: 'תקנון ותנאי שימוש מרכזיים (simdream.co.il/rules)',
       privacyDrawerTitle: 'מדיניות פרטיות וקובצי Cookie (simdream.co.il/privacy-policy)',
       rulesPoint1:
-        '1. המרכז: מערכות הדמיה סימולטורים (ישראל) סיםדרים בע״מ, ח.פ. 516651031, רח׳ גרשון ש"ץ 36, תל אביב-יפו. הסימולטור הינו מתקן חוויה והדרכת טיסה בליווי מדריך טיסה.',
+        '1. המרכז: מערכות הדמיה סימולטורים (ישראל) סיםדרים בע״מ, ח.פ. 516651031, רח׳ גרשון ש״ץ 36, תל אביב-יפו. הסימולטור הינו מתקן חוויה והדרכת טיסה בליווי מדריך טיסה.',
       rulesPoint2:
         '2. גילאים: הכניסה לסימולטור מותרת מגיל 10 ומעלה (10+). ילדים בגילאי 10–15 מחויבים בליווי מבוגר. הזמנה ותשלום באתר מחייבים גיל 18 ומעלה.',
       rulesPoint3:
@@ -2173,8 +2173,8 @@ const baseTranslations = {
     },
     footer: {
       missionDesc:
-        'Подвижный тренажёр Boeing 737 MAX 1:1 в центре Тель-Авива (ул. Гершона Шаца, 36). По предварительной записи.',
-      flightExperiences: 'Полёты',
+        'Подвижный тренажёр Boeing 737 MAX 1:1 (3DoF) в центре Тель-Авива (ул. Гершона Шаца, 36). По предварительной записи.',
+      flightExperiences: 'Программы полётов',
       aviationCorporate: 'Пилотам и бизнесу',
       locationHours: 'Адрес и часы работы',
       hoursWeek: 'Вс–Чт 10:00–22:00 · Пт 09:00–17:00 · Сб 19:00–23:00',
@@ -2300,7 +2300,7 @@ const baseTranslations = {
 
   fr: {
     nav: {
-      brandSub: 'Systèmes de simulation (Israël)',
+      brandSub: 'Simulateur Boeing 737 MAX · Tel-Aviv',
       openMenu: 'Ouvrir le menu',
       closeMenu: 'Fermer le menu',
       skipToContent: 'Aller au contenu principal',
@@ -3062,7 +3062,7 @@ const baseTranslations = {
 
   ar: {
     nav: {
-      brandSub: 'أنظمة المحاكاة (إسرائيل)',
+      brandSub: 'محاكي Boeing 737 MAX · تل أبيب',
       openMenu: 'فتح القائمة',
       closeMenu: 'إغلاق القائمة',
       skipToContent: 'تخطَّ إلى المحتوى الرئيسي',
@@ -3825,7 +3825,7 @@ const baseTranslations = {
 
 const spanishTranslations = {
   nav: {
-    brandSub: 'Sistemas de Simulación (Israel)',
+    brandSub: 'Simulador Boeing 737 MAX · Tel Aviv',
     openMenu: 'Abrir menú',
     closeMenu: 'Cerrar menú',
     skipToContent: 'Ir al contenido principal',

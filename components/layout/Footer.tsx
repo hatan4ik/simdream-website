@@ -56,6 +56,42 @@ function FooterCollapsibleColumn({
 const FOOTER_LINK_CLASS = 'inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors';
 const FOOTER_LEGAL_LINK_CLASS = 'inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2';
 
+function renderOperatingHoursLines(hoursWeek: string) {
+  return hoursWeek.split('·').map((segment) => {
+    const trimmed = segment.trim();
+    const match = trimmed.match(/^(.+?)\s+(\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2})$/);
+    if (!match) {
+      return (
+        <span key={trimmed} className="block">
+          <BidiText text={trimmed} />
+        </span>
+      );
+    }
+    const [, dayLabel, timeRange] = match;
+    return (
+      <span key={trimmed} className="flex items-baseline gap-2">
+        <span>{dayLabel}</span>
+        <bdi dir="ltr" className="font-mono tabular-nums whitespace-nowrap text-slate-300">
+          {timeRange}
+        </bdi>
+      </span>
+    );
+  });
+}
+
+function renderWithBidiTrademarks(text: string) {
+  const parts = text.split(/(Boeing®)/g);
+  return parts.map((part, idx) =>
+    part === 'Boeing®' ? (
+      <bdi key={`${part}-${idx}`} dir="ltr" className="whitespace-nowrap">
+        {part}
+      </bdi>
+    ) : (
+      <React.Fragment key={`txt-${idx}`}>{part}</React.Fragment>
+    )
+  );
+}
+
 export function Footer() {
   const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
@@ -165,7 +201,7 @@ export function Footer() {
               ))}
             </ul>
 
-            <div className="pt-2 flex items-center gap-2 flex-wrap">
+            <div className="pt-2 flex items-center gap-2.5 flex-wrap">
               <UiThemeSwitcher variant="compact" />
               <CockpitToneSwitcher variant="compact" />
               <LanguageSelector placement="up" />
@@ -207,28 +243,26 @@ export function Footer() {
                 <Phone className="w-4 h-4 text-sky-400 shrink-0 mt-1" aria-hidden="true" />
                 <a
                   href={FACILITY_INFO.contact.phoneHref}
-                  dir="ltr"
-                  className="inline-flex flex-wrap min-h-11 md:min-h-0 items-center gap-x-1.5 hover:text-sky-400 transition-colors font-mono tabular-nums min-w-0"
+                  className="inline-flex flex-wrap min-h-11 md:min-h-0 items-center gap-x-1.5 hover:text-sky-400 transition-colors font-mono tabular-nums min-w-0 text-start"
                 >
-                  <span className="whitespace-nowrap">{FACILITY_INFO.contact.phoneDisplay}</span>
-                  <span className="hidden sm:inline whitespace-nowrap text-slate-400">
+                  <bdi dir="ltr" className="whitespace-nowrap">{FACILITY_INFO.contact.phoneDisplay}</bdi>
+                  <bdi dir="ltr" className="hidden sm:inline whitespace-nowrap text-slate-400">
                     ({FACILITY_INFO.contact.phoneInternational})
-                  </span>
+                  </bdi>
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
                 <a
                   href={FACILITY_INFO.contact.emailHref}
-                  dir="ltr"
-                  className="inline-flex min-h-11 md:min-h-0 items-center hover:text-sky-400 transition-colors break-all sm:break-normal min-w-0"
+                  className="inline-flex min-h-11 md:min-h-0 items-center hover:text-sky-400 transition-colors break-all sm:break-normal min-w-0 text-start"
                 >
-                  {FACILITY_INFO.contact.email}
+                  <bdi dir="ltr">{FACILITY_INFO.contact.email}</bdi>
                 </a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
-                <p className="font-mono tabular-nums text-sm"><BidiText text={t.footer.hoursWeek} /></p>
+              <li className="flex items-start gap-2.5">
+                <Clock className="w-4 h-4 text-sky-400 shrink-0 mt-1" aria-hidden="true" />
+                <p className="space-y-0.5 text-sm">{renderOperatingHoursLines(t.footer.hoursWeek)}</p>
               </li>
             </ul>
           </div>
@@ -236,21 +270,23 @@ export function Footer() {
 
         {/* Bottom Bar & Disclaimer */}
         <div className="border-t border-slate-900 mt-10 md:mt-12 pt-6 space-y-3 text-sm sm:text-xs leading-relaxed text-slate-400">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 sm:gap-y-2">
+          <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-4">
+            <div className="space-y-2 text-center md:text-start">
               <p>
                 &copy; {year} {legalEntityName} ({regLabel}{' '}
                 <bdi dir="ltr" className="font-mono tabular-nums">{FACILITY_INFO.companyRegistrationNumber}</bdi>). {t.footer.rightsReserved}
               </p>
-              {bottomLegalLinks.map(({ href, label }) => (
-                <Link key={href} href={localHref(href)} className={FOOTER_LEGAL_LINK_CLASS}>
-                  {label}
-                </Link>
-              ))}
-              <ConsentSettingsLink className={FOOTER_LEGAL_LINK_CLASS} />
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 sm:gap-y-2">
+                {bottomLegalLinks.map(({ href, label }) => (
+                  <Link key={href} href={localHref(href)} className={FOOTER_LEGAL_LINK_CLASS}>
+                    {label}
+                  </Link>
+                ))}
+                <ConsentSettingsLink className={FOOTER_LEGAL_LINK_CLASS} />
+              </div>
             </div>
-            <p className="max-w-xl text-center md:text-end">
-              {t.footer.disclaimer}
+            <p className="max-w-lg text-center md:text-end">
+              {renderWithBidiTrademarks(t.footer.disclaimer)}
             </p>
           </div>
           <p className="text-center md:text-start text-slate-400">
