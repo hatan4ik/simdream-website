@@ -595,7 +595,7 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       couponsCreate: { id: 'cpn-gc-flag-off-1' },
       routes: [
         { match: '/stores/v2/coupons/cpn-gc-flag-off-1', method: 'PATCH', handle: {} },
-        { match: '/emails/transmissions/v1/email-transmissions/send', method: 'POST', handle: { emailTransmission: { id: 'tx-gc-1', status: 'ACCEPTED' } } },
+        { match: '/email-transmissions/v1/email-transmissions/send', method: 'POST', handle: { emailTransmission: { id: 'tx-gc-1', status: 'ACCEPTED' } } },
       ],
     });
     const gcPaidBody = JSON.stringify({
