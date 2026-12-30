@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.133.5](https://github.com/hatan4ik/simdream-website/compare/v1.133.4...v1.133.5) (2026-12-30)
+
+
+### Bug Fixes
+
+* **email:** use canonical Wix Email Transmission V1 endpoint path ([#1004](https://github.com/hatan4ik/simdream-website/issues/1004)) ([9dd5ae7](https://github.com/hatan4ik/simdream-website/commit/9dd5ae77cff1c98a6310ddf893db86ca62f9107c))
+
 ## [1.133.4](https://github.com/hatan4ik/simdream-website/compare/v1.133.3...v1.133.4) (2026-12-30)
 
 
