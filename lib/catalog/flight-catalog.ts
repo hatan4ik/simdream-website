@@ -19,7 +19,7 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
     shortDesc: 'A guided 30-minute Boeing 737 MAX session with takeoff, hands-on flight, and landing. Customize your mission with Cold & Dark (+30m), Classical EU Airports (+40m), Crosswind Storm (+30m), or Extreme Approaches (+25m) during booking.',
     description: 'Take the Captain’s seat in our 1:1 scale Boeing 737 MAX cockpit for a complete 30-minute discovery session (pre-flight briefing included). After a concise controls briefing, you will take off, hand-fly a visual route, and land with a licensed pilot instructor beside you. Build a longer custom mission with optional cockpit and route upgrades during booking.',
     featured: false,
-    badge: 'Discovery 30m • ₪450',
+    badge: 'First Flight · 30 min',
     features: [
       '30-minute Boeing 737 MAX cockpit session (pre-flight controls briefing included)',
       'Authentic 1:1-scale Boeing 737 MAX cockpit flight experience',

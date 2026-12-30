@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { Clock, Users, Award, CheckCircle2, ArrowRight } from 'lucide-react';
 import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { BidiText } from '@/components/ui/BidiText';
 import { Card } from '@/components/ui/Card';
 import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { RecreationalScopeNotice } from '@/components/ui/RecreationalScopeNotice';
@@ -175,77 +176,77 @@ export function ExperiencesView({
       {/* 1. Single Flight Packages Grid */}
       {showFlightPackages && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" data-experiences-packages-grid>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4" data-experiences-packages-grid>
           {filteredPackages.map((pkg) => (
             <Card
               key={pkg.id}
               borderAccent={pkg.featured ? 'sky' : 'none'}
               // backdrop-blur-none: this page stacks ~30 cards; software-rendered WebKit cannot repaint that many blurs.
-              className="flex flex-col justify-between relative overflow-hidden backdrop-blur-none sd-card-lift"
+              className="row-span-5 grid grid-rows-subgrid gap-y-4 mb-4 relative overflow-hidden backdrop-blur-none sd-card-lift"
             >
-              <div className="space-y-5">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-sky-400 whitespace-nowrap">
-                      <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{pkg.durationMinutes} {shortMinutes}</span>
-                    </div>
-                    {pkg.badge && (
-                      <Badge variant={pkg.featured ? 'sky' : 'slate'} className="shrink-0">
-                        {pkg.badge}
-                      </Badge>
-                    )}
+              <div className="space-y-1.5 self-start">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-sky-400 whitespace-nowrap">
+                    <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{pkg.durationMinutes} {shortMinutes}</span>
                   </div>
-                  <h2 className="text-2xl font-bold text-white">{pkg.title}</h2>
-                </div>
-
-                <p className="text-slate-400 text-sm leading-relaxed">{pkg.description}</p>
-
-                {/* Price */}
-                <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80">
-                  <div className="flex items-baseline">
-                    <span className="text-3xl font-bold tabular-nums text-white"><bdi dir="ltr">{formatCurrency(pkg.priceIls)}</bdi></span>
-                    <span className="text-xs text-slate-400 font-mono ms-1">{t.experiences.perFlight}</span>
-                  </div>
-                  <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-                      <span>
-                        {pkg.guestSeats <= 1
-                          ? t.experiences.guestsIncludedOne
-                          : fillTemplate(t.experiences.guestsIncludedMany, { seats: pkg.guestSeats })}
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Award className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                      <span>{t.experiences.instructorIncluded}</span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Clear, localized session inclusions rather than a small generic highlights label. */}
-                <div className="space-y-3 rounded-xl border border-sky-500/20 bg-sky-500/5 p-4">
-                  <p className="text-sm sm:text-base font-bold text-white">
-                    {t.experiences.packageHighlights}
-                  </p>
-                  <ul className="space-y-2 text-sm text-slate-200">
-                    {pkg.features.map((feat, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {packageHasWorldTrio(pkg) && (
-                    <WorldTrioTrigger
-                      modalCopy={initialLanguage === language ? initialExperiencesCopy?.modal : undefined}
-                    />
+                  {pkg.badge && (
+                    <Badge variant={pkg.featured ? 'sky' : 'slate'} className="shrink-0">
+                      <BidiText text={pkg.badge} />
+                    </Badge>
                   )}
+                </div>
+                <h2 className="text-2xl font-bold text-white"><BidiText text={pkg.title} /></h2>
+              </div>
+
+              <p className="text-slate-400 text-sm leading-relaxed self-start">
+                <BidiText text={pkg.description} />
+              </p>
+
+              {/* Price */}
+              <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80 flex flex-col justify-center">
+                <div className="flex items-baseline">
+                  <span className="text-3xl font-bold tabular-nums text-white"><bdi dir="ltr">{formatCurrency(pkg.priceIls)}</bdi></span>
+                  <span className="text-sm text-slate-300 font-medium ms-1.5">{t.experiences.perFlight}</span>
+                </div>
+                <div className="flex flex-col gap-1.5 mt-3 text-xs text-slate-300 leading-snug">
+                  <span className="flex items-start gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>
+                      {pkg.guestSeats <= 1
+                        ? t.experiences.guestsIncludedOne
+                        : fillTemplate(t.experiences.guestsIncludedMany, { seats: pkg.guestSeats })}
+                    </span>
+                  </span>
+                  <span className="flex items-start gap-1.5">
+                    <Award className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{t.experiences.instructorIncluded}</span>
+                  </span>
                 </div>
               </div>
 
+              {/* Clear, localized session inclusions rather than a small generic highlights label. */}
+              <div className="space-y-3 rounded-xl border border-sky-500/20 bg-sky-500/5 p-4 self-stretch flex flex-col">
+                <p className="text-sm sm:text-base font-bold text-white">
+                  {t.experiences.packageHighlights}
+                </p>
+                <ul className="space-y-2 text-sm text-slate-200">
+                  {pkg.features.map((feat, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span><BidiText text={feat} /></span>
+                    </li>
+                  ))}
+                </ul>
+                {packageHasWorldTrio(pkg) && (
+                  <WorldTrioTrigger
+                    modalCopy={initialLanguage === language ? initialExperiencesCopy?.modal : undefined}
+                  />
+                )}
+              </div>
+
               {/* Action Button */}
-              <div className="pt-8 mt-auto">
+              <div className="pt-2 self-end">
                 <Link
                   href={localHref(`/book?package=${pkg.slug}`)}
                   data-ui-control="button"

@@ -1305,8 +1305,8 @@ html[data-look="studio"] .sd-bc {
 .sd-discovery-tab[aria-pressed="true"]::after {
   content: '';
   position: absolute;
-  inset-inline: 0.75rem;
-  inset-block-end: 0;
+  inset-inline: 1rem;
+  inset-block-end: 2px;
   border-block-end: 3px solid var(--color-sky-400);
   border-radius: 9999px;
 }
