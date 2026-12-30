@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.134.3](https://github.com/hatan4ik/simdream-website/compare/v1.134.2...v1.134.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **consent,checkout:** slim expandable consent disclosures & single-line payment CTA ([#1013](https://github.com/hatan4ik/simdream-website/issues/1013)) ([fe8aa0a](https://github.com/hatan4ik/simdream-website/commit/fe8aa0aaf1c6a13999d5ef1ecf52277607918d6b))
+
 ## [1.134.2](https://github.com/hatan4ik/simdream-website/compare/v1.134.1...v1.134.2) (2026-12-30)
 
 
