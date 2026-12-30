@@ -57,7 +57,7 @@ devel/<topic> → Pull Request → Verify (incl. Clean merge with base)
   - **Always hosted x64 `ubuntu-latest`:** Firefox/WebKit cross-browser matrix, ZAP, CodeQL, and Wix preview/release publish & post-deploy verification jobs.
 - **Artifact retention:** `results-*` and `next-build` expire in **1 day**; `debug-*` failure bundles expire in **3 days** (raw `test-results/playwright-<port>/` only, no duplicate HTML data); `wix-*` publish records and ZAP keep the 7-day repository default.
 - **Storage cleanup (`npm run gh:storage`):** `scripts/gh-storage.ts` supports `inventory [--all-repos]`, `clean artifacts`, and `clean caches` (dry-run by default until `--apply`, writing a JSONL ledger under `test-results/`). Never deletes `wix-*`, ZAP, gitleaks, or in-progress artifacts.
-- **Native Node 26 standalone scripts:** 11 standalone `.ts` npm scripts (`docs:verify`, `agents:sync`, `agents:verify`, `releases:generate`, `releases:verify`, `lint`, `check:unused-exports`, `test:all`, `test:quick`, `test:full`, `test:report`) execute directly under Node 26 type-stripping (`node scripts/...`) with zero `tsx` startup overhead (PR `#656`).
+- **Native Node 26 standalone scripts:** 10 direct `node scripts/*.ts` npm scripts (`docs:verify`, `agents:sync`, `agents:verify`, `releases:generate`, `releases:verify`, `check:unused-exports`, `test:all`, `test:quick`, `test:full`, `test:report`; `lint` wraps `typecheck && node scripts/check-type-hygiene.ts`) execute directly under Node 26 type-stripping with zero `tsx` startup overhead (PR `#656`).
 
 ## 4. Developer & Owner Workflows
 
