@@ -74,7 +74,7 @@ export function CrewClubPointsGuideSection({ guideCopy }: { guideCopy?: PointsGu
 
               {trigger.id === 'socials' && (
                 <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-800">
-                  <span className="inline-flex items-center gap-2" aria-label={copy.socialLinksLabel}>
+                  <span role="img" className="inline-flex items-center gap-2" aria-label={copy.socialLinksLabel}>
                     {SOCIAL_CHANNELS.map(({ name, icon: SocialIcon, iconClassName }) => (
                       <SocialIcon
                         key={name}
