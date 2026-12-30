@@ -14,7 +14,7 @@ import {
 } from '@/lib/legal/policy-constants';
 import { escapeHtml } from '@/lib/sendgrid-transport';
 
-export type StatutoryDisclosureKind = 'voucher' | 'gift_card';
+type StatutoryDisclosureKind = 'voucher' | 'gift_card';
 
 interface DisclosureStrings {
   heading: string;

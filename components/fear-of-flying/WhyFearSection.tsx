@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Brain, Compass, DoorClosed, Ear, HeartHandshake, ShieldCheck } from 'lucide-react';
+import { BidiText } from '@/components/ui/BidiText';
 import { Card } from '@/components/ui/Card';
 import type { FearCopy } from './fear-copy';
 
@@ -20,7 +21,9 @@ export function WhyFearSection({ copy }: WhyFearSectionProps) {
           <span>{copy.whyEyebrow}</span>
         </span>
         <h2 className="text-2xl sm:text-3xl font-bold text-white">{copy.whyTitle}</h2>
-        <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{copy.whySubtitle}</p>
+        <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+          <BidiText text={copy.whySubtitle} />
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
@@ -40,9 +43,14 @@ export function WhyFearSection({ copy }: WhyFearSectionProps) {
         })}
       </div>
 
-      <div className="p-4 sm:p-5 rounded-2xl border border-sky-500/30 bg-slate-900/60 flex items-start gap-3">
+      <div
+        data-accent-callout=""
+        className="p-4 sm:p-5 rounded-2xl border border-sky-500/30 bg-slate-900/60 flex items-start gap-3"
+      >
         <ShieldCheck className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="text-sm text-slate-200 leading-relaxed">{copy.whyBridge}</p>
+        <p className="text-sm text-slate-200 leading-relaxed">
+          <BidiText text={copy.whyBridge} />
+        </p>
       </div>
     </section>
   );

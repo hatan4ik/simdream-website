@@ -87,7 +87,7 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
   about: {
     title: 'Sobre SimDream — Cómo es tu vuelo 737 MAX | Tel Aviv',
     description:
-      `Cómo funciona un vuelo en simulador Boeing 737 MAX 1:1 en ${F.streetEn}, Tel Aviv: capitán activo, 24,000+ aeropuertos y ${F.maxGuests} invitados gratis.`,
+      `Tu vuelo Boeing 737 MAX 1:1 en ${F.streetEn}, Tel Aviv: piloto instructor con licencia, 24,000+ aeropuertos y ${F.maxGuests} invitados gratis.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'sobre Sim Dream Tel Aviv',

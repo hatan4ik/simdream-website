@@ -648,7 +648,7 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'Débriefing noté selon les tolérances compagnie avec une liste écrite de priorités',
           'Répétition 2 : pilotage raw data, panne à V1 et remise de gaz reconstruits autour de vos points faibles',
           'Répétition 3 : le checkride complet une nouvelle fois, chronométré, avec annonces PM et discipline QRH',
-          'Fiche de notation finale et briefing du jour de sélection par un commandant de compagnie en activité',
+          'Fiche de notation finale et briefing du jour de sélection par un pilote instructeur breveté',
         ],
       },
       ar: {

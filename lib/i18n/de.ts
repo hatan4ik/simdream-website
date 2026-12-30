@@ -703,21 +703,6 @@ export const germanTranslations = {
     cancelTransaction: 'Buchung stornieren',
     companyRegLabel: 'Reg.-Nr.',
     socialChannelsLabel: 'Social-Media-Kanäle von SimDream',
-    rulesDrawerTitle: 'Kurzübersicht Nutzungsbedingungen & Regeln (simdream.co.il/rules)',
-    privacyDrawerTitle: 'Kurzübersicht Datenschutz & Cookies (simdream.co.il/privacy-policy)',
-    rulesPoint1:
-      '1. Das Zentrum: Simulation Systems (Israel) Sim Dream LTD (Reg.-Nr. 516651031), Gershon Shatz St 36, Tel Aviv-Yafo. Der Simulator ist eine Erlebnis- und Flugtrainingsanlage unter Begleitung eines Instruktors.',
-    rulesPoint2:
-      '2. Altersregelung: Zutritt zum Simulator ab 10 Jahren. Teilnehmer von 10–15 Jahren benötigen die Begleitung eines Erwachsenen (18+). Online-Buchung und Zahlung ab 18 Jahren.',
-    rulesPoint3:
-      '3. Ankunft & Verspätung: Bitte erscheinen Sie 5 Minuten vor Ihrem Termin. Verspätungen über 10 Minuten können zu einer verkürzten Session ohne Erstattung führen.',
-    readFullRules: 'Vollständige Nutzungsbedingungen lesen →',
-    privacyPoint1:
-      '1. Datensicherheit: Kontaktdaten (Name, E-Mail, Telefon) werden ausschließlich für Flugdisposition, Geschenkbestellungen und Kundenservice genutzt. Zahlungen laufen über verschlüsselte PCI-DSS-Gateways.',
-    privacyPoint2:
-      '2. Datenschutzrechte: Sprach- und Anzeigeeinstellungen bleiben im lokalen Browserspeicher; öffentliches Surfen setzt kein Sprach-Cookie. Datenschutzanfragen: desk@simdream.co.il.',
-    readFullPrivacy: 'Vollständige Datenschutzerklärung lesen →',
-    proTraining: 'Profi-Training',
     ipNoticeLink: 'Urheberrecht & IP-Hinweis',
     proprietaryNotice:
       'Alle Flugrouten, Paketstrukturen, Lehrpläne, Designs und Texte in sieben Sprachen sind geistiges Eigentum von SimDream. Jedes Kopieren oder jede gewerbliche Nutzung ohne vorherige schriftliche Genehmigung ist gesetzlich untersagt.',

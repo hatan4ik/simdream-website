@@ -110,7 +110,7 @@ export async function fulfillDigitalGiftCardOrderPaid(
   );
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
 
-  const nativeOrderCards = await findWixOrderGiftCards(event.orderId).catch(() => []);
+  const nativeOrderCards = await findWixOrderGiftCards(event.orderId);
   const language = extractPageLanguage(event.buyerNote);
   const senderEmail = parseSafeEmail(event.customerEmail);
   const nowMs = now.getTime();
@@ -183,7 +183,7 @@ export async function fulfillDigitalGiftCardOrderPaid(
       const nativeCard = nativeOrderCards[nativeCursor++];
       if (nativeCard?.id) {
         const masked = maskGiftCardCode(nativeCard.code, nativeCard.codeSuffix);
-        const notes = `giftCardId:${nativeCard.id};wixOrderCard:1${variantId ? `;variantId:${variantId}` : ''}${designId ? `;design:${designId}` : ''}`;
+        const notes = `giftCardId:${nativeCard.id};wixOrderCard:1;wixEmailSent:1${variantId ? `;variantId:${variantId}` : ''}${designId ? `;design:${designId}` : ''}`;
         await insertPromoLedgerEntry({
           deterministicId,
           code: masked,

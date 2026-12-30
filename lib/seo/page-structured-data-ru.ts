@@ -154,7 +154,7 @@ export const RU_PAGE_NODES_COPY = {
   subsOfferName: (sessions: number, minutes: number, id: string) =>
     `Лётный абонемент ${sessions} × ${minutes} мин (${id})`,
   fofServiceName: 'Авиационная работа с аэрофобией и постепенная экспозиция в кабине',
-  fofServiceType: 'Немедицинский авиационный разбор с пилотом-инструктором и постепенная экспозиция в кабине Boeing 737 MAX',
+  fofServiceType: 'Авиационный разбор с пилотом-инструктором и постепенная экспозиция в кабине Boeing 737 MAX',
   cbtAddonName: 'Сопровождение лицензированного специалиста по КПТ (опция)',
   cbtAddonDesc: 'Опциональное совместное занятие с лицензированным специалистом по когнитивно-поведенческой терапии в кабине Boeing 737 MAX.',
   workshopsServiceName: 'Корпоративный тренинг CRM в кабине Boeing 737 MAX',
