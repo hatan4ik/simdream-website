@@ -53,7 +53,7 @@ Keep international ICAO/Boeing abbreviations in uppercase Latin (`737 MAX`, `LEA
 | Concept | `he` | `en` | `ru` | `fr` | `ar` | `es` | `de` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | Left / Captain's seat | `מושב הקברניט` | `Captain's seat` | `кресло командира (КВС)` | `siège du commandant` | `مقعد القبطان` | `asiento del comandante` | `Kapitänssitz` |
-| Instructor / FO | `טייס בעל רישיון / מדריך טיסה` | `licensed pilot instructor / First Officer` | `лицензированный пилот-инструктор / второй пилот` | `pilote instructeur breveté` | `طيار مدرب مرخص / ضابط أول` | `piloto instructor con licencia` | `lizenzierter Pilot / Fluglehrer` |
+| Instructor / FO | `טייס ומדריך מנוסה` (`טייס מורשה (PPL/CPL/ATPL)` in legal/FAQ) | `experienced pilot instructor / First Officer` | `опытный пилот-инструктор / второй пилот` | `pilote instructeur breveté` | `طيار مدرب مرخص / ضابط أول` | `piloto instructor con licencia` | `lizenzierter Pilot / Fluglehrer` |
 | Cockpit jumpseat | `מושב משקיף בתא הטייס` | `cockpit jumpseat` | `кресло наблюдателя в кабине` | `siège observateur (jumpseat)` | `مقعد المراقب في القمرة` | `asiento de observador (jumpseat)` | `Cockpit-Jumpseat` |
 | Cold & Dark startup | `התנעה קרה (Cold & Dark)` | `Cold & Dark startup` | `запуск из Cold & Dark` | `démarrage Cold & Dark` | `تشغيل Cold & Dark` | `arranque Cold & Dark` | `Cold & Dark-Start` |
 | Raw Data flight | `טיסה ידנית (Raw Data)` | `Raw Data manual flight` | `ручное пилотирование (Raw Data)` | `vol manuel (Raw Data)` | `طيران يدوي (Raw Data)` | `vuelo manual (Raw Data)` | `Manueller Flug (Raw Data)` |
