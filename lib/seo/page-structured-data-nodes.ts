@@ -304,7 +304,7 @@ export function buildFearOfFlyingServiceNode(language: Language, baseUrl: string
       ? RU.fofServiceType
       : isHe
         ? HE.fofServiceType
-        : 'Non-clinical aviation coaching and graduated Boeing 737 MAX simulator exposure',
+        : 'Aviation coaching and graduated Boeing 737 MAX simulator exposure',
     provider: LOCAL_BUSINESS_REF,
     areaServed: { '@type': 'Country', name: 'Israel' },
     url: fofUrl,

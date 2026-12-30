@@ -78,7 +78,7 @@ export const PAGE_FAQS_COPY_ES: PageFaqsNamespaceCopy = {
       {
         question: '¿Es coaching aeronáutico o atención clínica, y puede asistir un terapeuta CBT?',
         answer:
-          `La sesión solo con comandante (${F.fofPrice}) es coaching aeronáutico y exposición gradual en simulador, no un tratamiento médico. Para apoyo clínico puedes añadir nuestro terapeuta CBT titulado opcional (suplemento ${F.cbtAddonPrice}) o traer al tuyo en un jumpseat gratuito según el Reglamento del centro (capítulo 9). No se promete cura garantizada.`,
+          `La sesión solo con comandante (${F.fofPrice}) es coaching aeronáutico y exposición gradual en simulador. Para apoyo clínico puedes añadir nuestro terapeuta CBT titulado opcional (suplemento ${F.cbtAddonPrice}) o traer al tuyo en un jumpseat gratuito según el Reglamento del centro (capítulo 9). No se promete cura garantizada.`,
       },
       {
         question: '¿Me obligarán a volar entre tormentas o turbulencias?',

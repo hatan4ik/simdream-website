@@ -35,7 +35,7 @@ export const PUBLIC_SITE_ROUTES: readonly PublicSiteRoute[] = [
   { path: '/subscriptions', changeFrequency: 'weekly', priority: 0.9, labelEn: 'Flight Tracks (multi-flight subscription passes)' },
   { path: '/offers', changeFrequency: 'weekly', priority: 0.8, labelEn: 'Offers & Benefits (birthday discount, flight tracks, gifts & gift cards)' },
   { path: '/crew-club', changeFrequency: 'weekly', priority: 0.85, labelEn: 'SimDream Crew Club (loyalty Flight Points, Crew Ranks & Wingman Referrals)' },
-  { path: '/blog', changeFrequency: 'weekly', priority: 0.85, labelEn: 'Flight Deck Journal (aviation blog, Hebrew)' },
+  { path: '/blog', changeFrequency: 'weekly', priority: 0.85, labelEn: 'Flight Deck Journal (aviation blog, 7 languages)' },
   { path: '/about', changeFrequency: 'monthly', priority: 0.8, labelEn: 'About SimDream and the Customer Flight Experience' },
   { path: '/pro', changeFrequency: 'weekly', priority: 0.9, labelEn: 'Professional Training and Airline Assessment Prep (PRO tiers)' },
   { path: '/ground-school', changeFrequency: 'weekly', priority: 0.85, labelEn: 'FAA and EASA Ground School Theory and Oral Preparation' },

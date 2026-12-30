@@ -250,7 +250,7 @@ export async function findWixOrderGiftCards(orderId: string): Promise<WixGiftCar
   const { items } = await paginateWixCursor<WixGiftCardEntity>({
     maxPages: 10,
     deadlineAtMs,
-    strict: false,
+    strict: true,
     onError: onGiftCardIssueError,
     operation: 'Wix Gift Cards order lookup',
     fetchPage: async ({ cursor, remainingMs }) => {

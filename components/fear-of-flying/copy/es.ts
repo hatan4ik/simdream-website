@@ -195,10 +195,10 @@ export const FEAR_COPY_ES: FearCopy = {
   trackContactCta: 'Solicitar recorrido de 3 sesiones',
   guideTitle: 'Quién te acompaña',
   guideDesc:
-    'Pilotos con licencia reales que vuelan el Boeing 737 a diario — y al elegir el complemento CBT, un terapeuta CBT titulado trabajando codo a codo con el piloto instructor. Distinguen un ruido normal de un problema real porque ese es su oficio.',
+    'Pilotos instructores con licencia y experiencia que conocen cada detalle y sonido del Boeing 737 — y al elegir el complemento CBT, un terapeuta CBT titulado trabajando codo a codo con el piloto instructor. Distinguen un ruido normal de un problema real porque esa es su especialidad diaria.',
   honestyTitle: 'Alcance honesto y límites profesionales',
   honesty:
-    'Las sesiones solo con comandante son acompañamiento aeronáutico estructurado y exposición gradual en simulador, no psicoterapia clínica ni tratamiento médico. La terapia CBT y de exposición clínica se ofrece únicamente al reservar el complemento de Terapeuta CBT titulado o al acudir con tu propio terapeuta titulado, de acuerdo con el Capítulo 9 de las Condiciones del Servicio. No se promete curación garantizada ni un nivel concreto de reducción de ansiedad.',
+    'Las sesiones solo con comandante son acompañamiento aeronáutico estructurado y exposición gradual en simulador. La terapia CBT y de exposición clínica se ofrece únicamente al reservar el complemento de Terapeuta CBT titulado o al acudir con tu propio terapeuta titulado, de acuerdo con el Capítulo 9 de las Condiciones del Servicio. No se promete curación garantizada ni un nivel concreto de reducción de ansiedad.',
   honestyRulesLink: 'Leer condiciones completas sobre miedo a volar (Capítulo 9)',
   finalTitle: 'Tu próximo vuelo puede sentirse distinto.',
   finalDesc: 'Elige una hora tranquila. El comandante confirma contigo el ritmo y el plan de exposición antes de tu visita.',

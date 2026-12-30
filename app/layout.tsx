@@ -35,12 +35,12 @@ export const metadata: Metadata = {
 
 // viewport-fit=cover lets the page reach the notch edges; globals.css pads the safe areas.
 // No maximum-scale or user-scalable=no: pinch zoom must keep working (WCAG 1.4.4).
-// theme-color starts at SimDream Day; UiThemeProvider updates it on switch.
+// theme-color starts at Clean Studio; theme-bootstrap.js / UiThemeProvider updates it on Night Shift or switch.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#f8fafc',
+  themeColor: '#ffffff',
   colorScheme: 'light',
 };
 
@@ -82,7 +82,7 @@ export default async function RootLayout({
   const routeSeoPageKey = seoPageKeyForPathname(requestHeaders.get('x-simdream-pathname'));
 
   return (
-    <html lang={initialLanguage} dir={languageDirection(initialLanguage)} data-ui="brand" className="scroll-smooth" suppressHydrationWarning>
+    <html lang={initialLanguage} dir={languageDirection(initialLanguage)} data-ui="brand" data-look="studio" className="scroll-smooth" suppressHydrationWarning>
       <head>
         <meta name="text-scale" content="scale" />
         <link rel="alternate" type="text/markdown" href="/llms.txt" title="SimDream AI Reference (llms.txt)" />

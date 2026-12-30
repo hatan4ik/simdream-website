@@ -195,7 +195,7 @@ export const FEAR_COPY_EN: FearCopy = {
   trackContactCta: 'Request 3-Session Track',
   guideTitle: 'Who guides you',
   guideDesc:
-    'Real licensed pilots who fly the Boeing 737 for a living — and when you add our CBT Co-Lead option, a licensed CBT therapist working side by side with the captain. They know the difference between a normal aircraft sound and a real issue because that judgment is their profession.',
+    'Experienced licensed pilot instructors who know every detail and sound of the Boeing 737 — and when you add our CBT Co-Lead option, a licensed CBT therapist working side by side with the instructor. They know the difference between a normal aircraft sound and a real issue because that judgment is their daily expertise.',
   honestyTitle: 'Honest Scope & Professional Boundaries',
   honesty:
     'Captain-only sessions are structured aviation coaching and graduated simulator exposure. Clinical CBT & Exposure Therapy is delivered only when booking the optional Licensed CBT Therapist Co-Lead add-on or bringing your own licensed therapist, in accordance with our Terms of Service (Chapter 9). No guaranteed cure or specific anxiety-reduction outcome is promised.',

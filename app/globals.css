@@ -923,13 +923,13 @@ html[data-look="studio"] :is(h2, h3) {
   color: #1d1d1f;
 }
 /* Sentence-case labels & system font; nested dir="ltr" telemetry keeps capitals & mono face. */
-html[data-look="studio"] .uppercase:not(:is(span, p, time, code, a)[dir="ltr"]):not(:is(span, p, time, code, a)[dir="ltr"] *):not(div[dir="ltr"]:not(body > div)):not(div[dir="ltr"]:not(body > div) *) {
+html[data-look="studio"] .uppercase:not(:is(span, bdi, p, time, code, a)[dir="ltr"]):not(:is(span, bdi, p, time, code, a)[dir="ltr"] *):not(div[dir="ltr"]:not(body > div)):not(div[dir="ltr"]:not(body > div) *) {
   text-transform: none;
 }
 html[data-look="studio"] :is(.tracking-widest, .tracking-wider, .tracking-wide) {
   letter-spacing: -0.005em;
 }
-html[data-look="studio"] .font-mono:not(:is(span, p, time, code, a)[dir="ltr"]):not(:is(span, p, time, code, a)[dir="ltr"] *):not(div[dir="ltr"]:not(body > div)):not(div[dir="ltr"]:not(body > div) *) {
+html[data-look="studio"] .font-mono:not(:is(span, bdi, p, time, code, a)[dir="ltr"]):not(:is(span, bdi, p, time, code, a)[dir="ltr"] *):not(div[dir="ltr"]:not(body > div)):not(div[dir="ltr"]:not(body > div) *) {
   font-family: 'Heebo', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Noto Sans Hebrew', 'Noto Sans Arabic', sans-serif;
 }
 /* RTL protection inside Clean Studio: negative tracking breaks connected Arabic letters. */
@@ -957,6 +957,12 @@ html[data-look="studio"] :is(.bg-slate-900, .bg-slate-900\/40, .bg-slate-900\/50
 html[data-look="studio"] [data-package-card][data-featured="true"] {
   border-color: var(--color-orange-500);
   box-shadow: none;
+}
+html[data-look="studio"] [data-accent-callout] {
+  border-color: color-mix(in srgb, var(--color-sky-600) 28%, transparent);
+}
+html[data-ui="cockpit"] [data-footer-social] {
+  filter: brightness(1.25);
 }
 html[data-look="studio"] .hud-grid {
   background-image: none;

@@ -50,7 +50,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'Raw Data manual flight (FD OFF), 45° steep turns, V1 Cut engine failure, single-engine ILS, and QRH checklist drills.',
     worldFearOfFlying:
-      'Calm, unhurried 60-minute cockpit familiarization at your own pace: understanding aircraft sounds, turbulence, and redundant systems with a licensed pilot instructor (non-clinical coaching).',
+      'Calm, unhurried 60-minute cockpit familiarization at your own pace: understanding aircraft sounds, turbulence, and redundant systems with a licensed pilot instructor (aviation coaching & graduated exposure).',
     worldBasic: 'Focused takeoff, circuit, and landing at one international airport, such as Ben Gurion (LLBG).',
     observersTitle: 'Cockpit guests:',
     observersDesc: (maxGuests) =>

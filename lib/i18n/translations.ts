@@ -660,21 +660,6 @@ const baseTranslations = {
       cancelTransaction: 'Cancel Transaction',
       companyRegLabel: 'Reg. No.',
       socialChannelsLabel: 'SimDream social channels',
-      rulesDrawerTitle: 'Facility Rules & Terms Summary (simdream.co.il/rules)',
-      privacyDrawerTitle: 'Privacy & Cookie Policy Summary (simdream.co.il/privacy-policy)',
-      rulesPoint1:
-        '1. The Center: Simulation Systems (Israel) Sim Dream LTD (Company Reg. 516651031), 36 Gershon Shatz St, Tel Aviv-Yafo. The simulator is an instructor-led flight simulation and training facility.',
-      rulesPoint2:
-        '2. Eligibility & Supervision: Minimum pilot age, youth supervision, and adult booking requirements apply — see full Facility Rules.',
-      rulesPoint3:
-        '3. Arrival & Late Policy: Please arrive 5 minutes prior to your scheduled session. Arriving more than 10 minutes late may result in a shortened session without refund.',
-      readFullRules: 'Read Full Facility Rules & Terms →',
-      privacyPoint1:
-        '1. Data Security: Contact details (name, email, phone) are used strictly for flight bookings, gift orders, and customer service. Payments are processed via encrypted PCI-DSS gateways.',
-      privacyPoint2:
-        '2. Privacy Rights: Language and display preferences stay in browser local storage; public browsing creates no language cookie. For privacy requests: desk@simdream.co.il.',
-      readFullPrivacy: 'Read Full Privacy & Cookie Policy →',
-      proTraining: 'Professional Training',
       ipNoticeLink: 'IP & Copyright Notice',
       proprietaryNotice:
         'All flight routes, packages, curricula, designs, and 7-language copy are intellectual property of SimDream. Unauthorized copying or commercial use is prohibited by law.',
@@ -1422,21 +1407,6 @@ const baseTranslations = {
       cancelTransaction: 'ביטול עסקה',
       companyRegLabel: 'ח.פ.',
       socialChannelsLabel: 'ערוצי הרשתות החברתיות של SimDream',
-      rulesDrawerTitle: 'תקנון ותנאי שימוש מרכזיים (simdream.co.il/rules)',
-      privacyDrawerTitle: 'מדיניות פרטיות וקובצי Cookie (simdream.co.il/privacy-policy)',
-      rulesPoint1:
-        '1. המרכז: מערכות הדמיה סימולטורים (ישראל) סיםדרים בע״מ, ח.פ. 516651031, רח׳ גרשון ש״ץ 36, תל אביב-יפו. הסימולטור הינו מתקן חוויה והדרכת טיסה בליווי מדריך טיסה.',
-      rulesPoint2:
-        '2. גילאים: הכניסה לסימולטור מותרת מגיל 10 ומעלה (10+). ילדים בגילאי 10–15 מחויבים בליווי מבוגר. הזמנה ותשלום באתר מחייבים גיל 18 ומעלה.',
-      rulesPoint3:
-        '3. הגעה ואיחורים: יש להגיע 5 דקות לפני מועד הטיסה שנקבע. איחור מעל 10 דקות עלול לגרור קיצור של זמן הטיסה ללא החזר כספי.',
-      readFullRules: 'קראו את התקנון המלא ←',
-      privacyPoint1:
-        '1. אבטחת מידע וסליקה: פרטי הקשר (שם, דוא״ל, טלפון) משמשים לתיאום הטיסה, הנפקת מתנות ומתן שירות לקוחות בלבד. הסליקה מאובטחת בתקן PCI-DSS מוצפן.',
-      privacyPoint2:
-        '2. זכויות פרטיות: העדפות שפה ותצוגה נשמרות באחסון המקומי בדפדפן; גלישה ציבורית אינה יוצרת עוגיית שפה. לבקשות פרטיות: desk@simdream.co.il.',
-      readFullPrivacy: 'קראו את מדיניות הפרטיות המלאה ←',
-      proTraining: 'הדרכה מקצועית לטייסים',
       ipNoticeLink: 'קניין רוחני וזכויות יוצרים',
       proprietaryNotice:
         'כל מסלולי הטיסה, מבני החבילות, הסילבוסים, העיצובים והתכנים בשבע השפות הם קניין רוחני בלעדי של SimDream. כל העתקה או שימוש מסחרי ללא אישור מראש ובכתב אסורים על פי דין.',
@@ -1674,7 +1644,7 @@ const baseTranslations = {
       proBridgeBadge: 'ПИЛОТАМ И КУРСАНТАМ',
       proBridgeTitle: 'Готовитесь к тренажёрному отбору в авиакомпанию?',
       proBridgeDesc:
-        'Программы 60 PRO, 90 PRO и 120 PRO с действующими КВС, полётом по Raw Data и отказами на V1 вынесены в отдельный раздел для пилотов.',
+        'Программы 60 PRO, 90 PRO и 120 PRO с лицензированными пилотами-инструкторами, полётом по Raw Data и отказами на V1 вынесены в отдельный раздел для пилотов.',
       proBridgeButton: 'Открыть раздел PRO',
       minutesTime: 'МИН В КАБИНЕ',
       perFlight: '/ полёт',
@@ -2184,28 +2154,13 @@ const baseTranslations = {
       cancelTransaction: 'Отмена заказа и возврат',
       companyRegLabel: 'Рег. №',
       socialChannelsLabel: 'Соцсети SimDream',
-      rulesDrawerTitle: 'Кратко о правилах (simdream.co.il/rules)',
-      privacyDrawerTitle: 'Кратко о конфиденциальности (simdream.co.il/privacy-policy)',
-      rulesPoint1:
-        '1. Центр: Simulation Systems (Israel) Sim Dream LTD, рег. № 516651031, ул. Гершона Шаца, 36, Тель-Авив-Яффо. Все полёты проходят на тренажёре в сопровождении лицензированного пилота-инструктора.',
-      rulesPoint2:
-        '2. Возраст: за штурвал допускаются гости от 10 лет; подростки 10–15 лет — в сопровождении взрослого (18+). Онлайн-бронирование и оплата доступны с 18 лет.',
-      rulesPoint3:
-        '3. Прибытие и опоздания: приходите за 5 минут до начала. Опоздание более чем на 10 минут может сократить время полёта без возврата оплаты.',
-      readFullRules: 'Открыть полные правила →',
-      privacyPoint1:
-        '1. Защита данных: имя, почта и телефон нужны только для записи на полёт, отправки подарков и связи с вами. Оплата защищена по стандарту PCI-DSS.',
-      privacyPoint2:
-        '2. Хранение настроек: выбранный язык и оформление хранятся в памяти вашего браузера; при обычном просмотре сайт не ставит языковых cookie. По вопросам данных: desk@simdream.co.il.',
-      readFullPrivacy: 'Открыть полную политику →',
-      proTraining: 'Подготовка пилотов PRO',
       ipNoticeLink: 'Интеллектуальная собственность',
       proprietaryNotice:
         'Все маршруты полётов, структура пакетов, учебные программы, дизайн и тексты на семи языках являются интеллектуальной собственностью SimDream. Любое копирование или коммерческое использование без предварительного письменного разрешения запрещено законом.',
       catalogIpFootnote:
         'Уведомление об интеллектуальной собственности: авторские маршруты полётов, сценарии миссий, структура пакетов, учебные программы и локализованные материалы на этой странице являются оригинальной интеллектуальной собственностью SimDream и не подлежат копированию, переработке или коммерческому использованию без предварительного письменного разрешения.',
       disclaimer:
-        'Simulation Systems (Israel) Sim Dream LTD — независимый центр авиасимуляции. Boeing® — зарегистрированный товарный знак The Boeing Company.',
+        'Simulation Systems (Israel) Sim Dream LTD — независимый центр авиасимуляции, не связанный с упомянутыми авиакомпаниями и не одобренный ими. Boeing® — зарегистрированный товарный знак The Boeing Company.',
     },
     member: {
       login: {
@@ -2947,28 +2902,13 @@ const baseTranslations = {
       cancelTransaction: 'Annuler une commande',
       companyRegLabel: 'N° d’enregistrement',
       socialChannelsLabel: 'Réseaux sociaux SimDream',
-      rulesDrawerTitle: 'Résumé du règlement intérieur (simdream.co.il/rules)',
-      privacyDrawerTitle: 'Politique de confidentialité (simdream.co.il/privacy-policy)',
-      rulesPoint1:
-        '1. Le Centre : Simulation Systems (Israel) Sim Dream LTD (N° d\'immatriculation 516651031), 36 rue Gershon Shatz, Tel Aviv-Yafo. Simulateur professionnel de vol accompagné d\'un instructeur.',
-      rulesPoint2:
-        '2. Âge minimum : L\'accès au cockpit est autorisé dès 10 ans. Les enfants âgés de 10 à 15 ans doivent être accompagnés d\'un adulte. La réservation en ligne requiert 18 ans et plus.',
-      rulesPoint3:
-        '3. Arrivée et retards : Veuillez vous présenter 5 minutes avant l\'heure de votre vol. Un retard supérieur à 10 minutes peut entraîner l\'écourtement de la session sans remboursement.',
-      readFullRules: 'Lire le règlement intérieur complet →',
-      privacyPoint1:
-        '1. Sécurité des données : Vos coordonnées sont utilisées exclusivement pour la planification des vols, les commandes cadeaux et le service client. Paiements sécurisés PCI-DSS.',
-      privacyPoint2:
-        '2. Droits de confidentialité : Les préférences de langue et d\'affichage restent dans le stockage local du navigateur ; la navigation publique ne crée aucun cookie de langue. Contact : desk@simdream.co.il.',
-      readFullPrivacy: 'Lire toute la politique de confidentialité →',
-      proTraining: 'Formation Professionnelle',
       ipNoticeLink: 'Propriété intellectuelle',
       proprietaryNotice:
         'Tous les itinéraires de vol, formules, programmes, designs et textes en sept langues sont la propriété intellectuelle exclusive de SimDream. Toute copie ou utilisation commerciale sans autorisation écrite préalable est interdite par la loi.',
       catalogIpFootnote:
         'Avis de propriété intellectuelle : les itinéraires de vol élaborés, scénarios de mission, architectures de formules, programmes et contenus localisés figurant sur cette page sont la propriété intellectuelle originale de SimDream et ne peuvent être copiés, adaptés ni utilisés à des fins commerciales sans autorisation écrite préalable.',
       disclaimer:
-        'Avertissement : Simulation Systems (Israel) Sim Dream LTD exploite des dispositifs de simulation professionnels. Boeing® est une marque déposée de The Boeing Company.',
+        'Avertissement : Simulation Systems (Israel) Sim Dream LTD exploite des dispositifs de simulation professionnels. Boeing® est une marque déposée de The Boeing Company. SimDream est un centre indépendant et n’est affilié ni approuvé par aucune compagnie aérienne mentionnée.',
     },
     member: {
       login: {
@@ -3596,7 +3536,7 @@ const baseTranslations = {
       cardDesignPearl: 'لؤلؤي',
       certificateDesignLabel: 'اختر لون بطاقة الصعود',
       hidePriceLabel: 'إخفاء السعر على شهادة الهدية',
-      hidePriceValueBadge: 'شامل بالكامل · +2 ضيفان',
+      hidePriceValueBadge: 'شامل بالكامل · ضيفان مجاناً',
       routeFromLabel: 'من',
       routeToLabel: 'إلى',
       routeDestinationAny: 'أي وجهة',
@@ -3709,28 +3649,13 @@ const baseTranslations = {
       cancelTransaction: 'إلغاء معاملة',
       companyRegLabel: 'رقم التسجيل',
       socialChannelsLabel: 'قنوات SimDream على الشبكات الاجتماعية',
-      rulesDrawerTitle: 'ملخص شروط ولوائح المركز (simdream.co.il/rules)',
-      privacyDrawerTitle: 'ملخص سياسة الخصوصية (simdream.co.il/privacy-policy)',
-      rulesPoint1:
-        '1. المركز: شركة Simulation Systems (Israel) Sim Dream LTD، رقم تسجيل 516651031، شارع غيرشون شاتس 36، تل أبيب-يافا. منشأة متطورة لتجارب الطيران والتدريب برفقة مدرب طيران.',
-      rulesPoint2:
-        '2. شروط العمر: يُسمح بدخول القمرة من عمر 10 سنوات فما فوق. الأطفال بين 10 و15 عاماً يلزمهم مرافق بالغ (18+). الحجز والدفع يتطلبان 18 عاماً وما فوق.',
-      rulesPoint3:
-        '3. الوصول والتأخير: يرجى الحضور قبل 5 دقائق من الموعد. أي تأخير يزيد عن 10 دقائق قد يؤدي إلى تقليص مدة الرحلة دون استرداد.',
-      readFullRules: 'قراءة اللوائح والشروط الكاملة ←',
-      privacyPoint1:
-        '1. أمان البيانات والدفع: تُستخدم البيانات (الاسم، البريد، الهاتف) حصرياً لتنسيق الرحلات وإصدار الهدايا وخدمة العملاء. عمليات الدفع مشفرة بمعيار PCI-DSS.',
-      privacyPoint2:
-        '2. حقوق الخصوصية: تُحفظ تفضيلات اللغة والعرض محلياً في المتصفح؛ ولا تنشئ التصفحات العامة ملف تعريف ارتباط للغة. للاستفسارات: desk@simdream.co.il.',
-      readFullPrivacy: 'قراءة سياسة الخصوصية الكاملة ←',
-      proTraining: 'تدريب احترافي للطيارين',
       ipNoticeLink: 'الملكية الفكرية وحقوق النشر',
       proprietaryNotice:
         'جميع مسارات الطيران وهيكليات الباقات والمناهج والتصاميم والنصوص بسبع لغات هي ملكية فكرية حصرية لشركة SimDream. يُحظر قانوناً أي نسخ أو استخدام تجاري دون إذن خطي مسبق.',
       catalogIpFootnote:
         'إشعار الملكية الفكرية: مسارات الطيران المختارة وسيناريوهات المهام وهيكلية الباقات والمناهج والمواد الموطّنة في هذه الصفحة هي ملكية فكرية أصلية وحصرية لشركة SimDream، ولا يجوز نسخها أو تعديلها أو استخدامها تجارياً دون إذن خطي مسبق.',
       disclaimer:
-        'تنويه: تدير شركة Simulation Systems (Israel) Sim Dream LTD أجهزة محاكاة طيران احترافية. بوينغ® هي علامة تجارية مسجلة لشركة بوينغ.',
+        'تنويه: تدير شركة Simulation Systems (Israel) Sim Dream LTD أجهزة محاكاة طيران احترافية. بوينغ® هي علامة تجارية مسجلة لشركة The Boeing Company. SimDream مركز مستقل وغير تابع لأي شركة طيران مذكورة أو معتمد من قِبلها.',
     },
     member: {
       login: {
@@ -4467,21 +4392,6 @@ const spanishTranslations = {
     cancelTransaction: 'Cancelar transacción',
     companyRegLabel: 'Reg. N.º',
     socialChannelsLabel: 'Redes sociales de SimDream',
-    rulesDrawerTitle: 'Resumen de normas y condiciones (simdream.co.il/rules)',
-    privacyDrawerTitle: 'Resumen de privacidad y cookies (simdream.co.il/privacy-policy)',
-    rulesPoint1:
-      '1. El centro: Simulation Systems (Israel) Sim Dream LTD (Reg. N.º 516651031), Gershon Shatz St 36, Tel Aviv-Yafo. El simulador es un centro experiencial de entretenimiento y entrenamiento acompañado por un instructor.',
-    rulesPoint2:
-      '2. Política de edad: Se permite el acceso al simulador a partir de los 10 años. Los menores de 10 a 15 años requieren acompañamiento de un adulto (18+). La reserva y el pago en línea requieren 18+.',
-    rulesPoint3:
-      '3. Llegada y retrasos: Llega 5 minutos antes de tu sesión programada. Los retrasos superiores a 10 minutos pueden acortar la sesión sin derecho a reembolso.',
-    readFullRules: 'Leer normas y condiciones completas →',
-    privacyPoint1:
-      '1. Seguridad de los datos: Tus datos de contacto (nombre, correo, teléfono) se usan exclusivamente para coordinar vuelos, gestionar regalos y atención al cliente. Los pagos se procesan mediante pasarelas cifradas PCI-DSS.',
-    privacyPoint2:
-      '2. Derechos de privacidad: Las preferencias de idioma y aspecto se guardan localmente en el navegador; la navegación pública no crea cookies de idioma. Solicitudes de privacidad: desk@simdream.co.il.',
-    readFullPrivacy: 'Leer política de privacidad completa →',
-    proTraining: 'Formación profesional',
     ipNoticeLink: 'Propiedad intelectual',
     proprietaryNotice:
       'Todas las rutas de vuelo, estructuras de paquetes, temarios, diseños y textos en siete idiomas son propiedad intelectual exclusiva de SimDream. Cualquier copia o uso comercial sin autorización previa por escrito está prohibido por la ley.',

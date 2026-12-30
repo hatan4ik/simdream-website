@@ -303,6 +303,7 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
 
   it('does not double-issue when Wix already created a native ORDER gift card', async () => {
     const createSpy = vi.fn();
+    let savedNotes = '';
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: string | URL, init?: RequestInit) => {
@@ -332,7 +333,9 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
         }
     const isInsert = (url.endsWith('/wix-data/v2/items') || url.includes('/wix-data/v2/items/insert'));
         if (isInsert) {
-          return Response.json({ dataItem: JSON.parse(String(init?.body ?? '{}')).dataItem });
+          const item = JSON.parse(String(init?.body ?? '{}')).dataItem;
+          savedNotes = String(item?.data?.notes ?? '');
+          return Response.json({ dataItem: item });
         }
         return new Response('unexpected', { status: 500 });
       })
@@ -340,9 +343,38 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
 
     const res = await fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW);
     expect(createSpy).not.toHaveBeenCalled();
+    expect(savedNotes).toContain('wixOrderCard:1');
+    expect(savedNotes).toContain('wixEmailSent:1');
     expect(res).toEqual([
       { orderId: ORDER_ID, giftCardId: 'gc-native-1', codeSuffix: '9999', amountIls: 50, alreadyIssued: true, emailDelivered: true },
     ]);
+  });
+
+  it('fails closed without minting when native ORDER gift card lookup fails', async () => {
+    const createSpy = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/oauth2/token')) {
+          return Response.json({ access_token: 'tok-test', expires_in: 3600 });
+        }
+        if (url.includes('/wix-data/v2/items/query')) {
+          return Response.json({ dataItems: [], pagingMetadata: { hasNext: false } });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          return new Response('upstream unavailable', { status: 503 });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards') && init?.method === 'POST') {
+          createSpy();
+          return Response.json({}, { status: 500 });
+        }
+        return new Response('unexpected', { status: 500 });
+      })
+    );
+
+    await expect(fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW)).rejects.toThrow();
+    expect(createSpy).not.toHaveBeenCalled();
   });
 
   it('falls back to Wix native send-email when SendGrid fails, and revokes unredeemed cards on order reversal', async () => {

@@ -72,8 +72,8 @@ const COCKPIT_MENTORSHIP_IMAGE: OgImageSpec = {
     ru: 'Индивидуальное сопровождение капитана в кабине Boeing 737 MAX в Тель-Авиве',
     fr: 'Accompagnement individuel par un commandant dans le cockpit Boeing 737 MAX à Tel-Aviv',
     ar: 'إرشاد فردي من طيار مرخص داخل قمرة Boeing 737 MAX في تل أبيب',
-    es: 'Acompañamiento 1 a 1 con capitán de aerolínea en la cabina Boeing 737 MAX en Tel Aviv',
-    de: '1:1-Betreuung durch einen Airline-Kapitän im Boeing 737 MAX Cockpit in Tel Aviv',
+    es: 'Acompañamiento 1 a 1 con piloto instructor con licencia en la cabina Boeing 737 MAX en Tel Aviv',
+    de: '1:1-Betreuung durch einen lizenzierten Piloten und Fluglehrer im Boeing 737 MAX Cockpit in Tel Aviv',
   },
 };
 

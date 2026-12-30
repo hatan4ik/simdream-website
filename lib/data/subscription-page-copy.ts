@@ -628,7 +628,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       paymentLabel: 'Ni renouvellement, ni prélèvement mensuel',
       paceValue: 'À votre rythme',
       paceLabel: 'Réservez chaque vol quand cela vous convient',
-      mentorshipValue: 'Commandants en activité',
+      mentorshipValue: 'Pilotes instructeurs brevetés',
       mentorshipLabel: 'En 1-sur-1 à chaque vol',
       savingsValue: 'Jusqu’à 30% d’économie',
       savingsLabel: 'Par rapport aux vols à l’unité',

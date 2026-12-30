@@ -46,7 +46,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   subscriptions: {
     title: 'Boeing 737 MAX Flugprogramme (5 & 10 Flüge) | SimDream',
     description:
-      'Cockpit-Routine in 5 oder 10 Sitzungen mit aktivem Kapitän in Tel Aviv. Einmalzahlung, freie Terminwahl und 20–30 % Ersparnis.',
+      'Cockpit-Routine in 5 oder 10 Sitzungen mit lizenziertem Fluglehrer in Tel Aviv. Einmalzahlung, freie Terminwahl und 20–30 % Ersparnis.',
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Flugsimulator Abo Tel Aviv',

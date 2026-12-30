@@ -97,14 +97,14 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'الرحلة الرائدة · 10 مراحل Boeing 737 MAX 8',
       headline: 'حول العالم في 80 يوماً — شمالاً أو جنوباً، اكسب يوماً عند خط التاريخ',
       subline:
-        'حلّق شرقاً حول الكرة الأرضية في 10 مراحل حقيقية (لندن–طوكيو–نيويورك أو كيب تاون–تاهيتي–ريو) مع كابتن نشط — أو في إكسبريس {grandMinutes} دقيقة.',
+        'حلّق شرقاً حول الكرة الأرضية في 10 مراحل حقيقية (لندن–طوكيو–نيويورك أو كيب تاون–تاهيتي–ريو) مع طيار مدرب مرخص — أو في إكسبريس {grandMinutes} دقيقة.',
       cta: 'استكشف رحلة 80 يوماً',
     },
     'daytime-special-45': {
       tag: 'إقلاع فوري · الأحد–الثلاثاء {daytimePrice}',
       headline: 'بلا مقدمات طويلة — دفع كامل في قمرة 737 MAX خلال دقائق ({daytimeMinutes} دقيقة)',
       subline:
-        'الأحد–الثلاثاء، 10:00–18:00 · هبوطان حقيقيان، حركة قمرة حية، قبطان نشط وحتى {guestSeats} أصدقاء يراقبون مجاناً من مقاعد القمرة.',
+        'الأحد–الثلاثاء، 10:00–18:00 · هبوطان حقيقيان، حركة قمرة حية، طيار مدرب مرخص وحتى {guestSeats} أصدقاء يراقبون مجاناً من مقاعد القمرة.',
       cta: 'احجز موعداً نهارياً',
     },
     'crew-club-loyalty': {
@@ -118,7 +118,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'PRO · بلا مجال للمفاجآت',
       headline: 'لا تترك اختبار المحاكي للصدفة — تدرّب قبل الجلوس أمام المُمتحِن',
       subline:
-        'أتقِن المناورات الحاسمة في الفحص: Raw Data وعطل المحرك عند V1 ومقاربات ILS فردياً مع قباطنة نشطين · EL AL · Arkia · Ryanair.',
+        'أتقِن المناورات الحاسمة في الفحص: Raw Data وعطل المحرك عند V1 ومقاربات ILS فردياً مع طيارين مدربين مرخصين · EL AL · Arkia · Ryanair.',
       cta: 'التحضير لاختبارات PRO',
     },
     'cockpit-blog-story': {
@@ -169,7 +169,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Acción directa · Dom–Mar {daytimePrice}',
       headline: 'Sin rodeos — gases a fondo en un 737 MAX en minutos ({daytimeMinutes} min)',
       subline:
-        'Dom–Mar, 10:00–18:00 · Dos aterrizajes reales, cabina con movimiento, comandante activo y hasta {guestSeats} acompañantes gratis en cabina.',
+        'Dom–Mar, 10:00–18:00 · Dos aterrizajes reales, cabina con movimiento, piloto instructor con licencia y hasta {guestSeats} acompañantes gratis en cabina.',
       cta: 'Reservar turno diurno',
     },
     'crew-club-loyalty': {
@@ -183,7 +183,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'PRO · Sin margen de error',
       headline: 'No dejes tu prueba de simulador al azar — vuélala antes del examinador',
       subline:
-        'Entrena las maniobras decisivas del tribunal: Raw Data, fallo de motor en V1 e ILS 1 a 1 con comandantes activos · EL AL · Arkia · Ryanair.',
+        'Entrena las maniobras decisivas del tribunal: Raw Data, fallo de motor en V1 e ILS 1 a 1 con pilotos instructores con licencia · EL AL · Arkia · Ryanair.',
       cta: 'Preparar prueba PRO',
     },
     'cockpit-blog-story': {
@@ -227,7 +227,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Flaggschiff-Expedition · 10 Boeing 737 MAX 8 Etappen',
       headline: 'In 80 Tagen um die Welt — Nord oder Süd, ein Tag Gewinn an der Datumsgrenze',
       subline:
-        'Umrunden Sie den Globus ostwärts in 10 echten Etappen (London–Tokio–JFK oder Kapstadt–Tahiti–Rio) mit aktivem Kapitän — oder als {grandMinutes}-Min.-Express.',
+        'Umrunden Sie den Globus ostwärts in 10 echten Etappen (London–Tokio–JFK oder Kapstadt–Tahiti–Rio) mit lizenziertem Piloten — oder als {grandMinutes}-Min.-Express.',
       cta: '80-Tage-Tour entdecken',
     },
     'daytime-special-45': {

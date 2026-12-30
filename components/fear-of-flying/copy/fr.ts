@@ -195,10 +195,10 @@ export const FEAR_COPY_FR: FearCopy = {
   trackContactCta: 'Demander le parcours 3 séances',
   guideTitle: 'Qui vous accompagne',
   guideDesc:
-    'De vrais pilotes brevetés qui volent sur Boeing 737 au quotidien — et, avec l’option CBT, un thérapeute CBT diplômé travaillant main dans la main avec le pilote instructeur. Ils distinguent un bruit normal d’un vrai problème : c’est leur métier.',
+    'Pilotes instructeurs brevetés et expérimentés qui connaissent chaque détail et chaque bruit du Boeing 737 — et, avec l’option CBT, un thérapeute CBT diplômé travaillant main dans la main avec le pilote instructeur. Ils distinguent un bruit normal d’un vrai problème grâce à leur expertise quotidienne.',
   honestyTitle: 'Cadre transparent et limites du service',
   honesty:
-    'Les séances conduites uniquement par un commandant relèvent de l’accompagnement aéronautique et de l’exposition graduée en simulateur, et ne constituent pas une psychothérapie clinique ni un acte médical. La thérapie CBT et d’exposition clinique est dispensée uniquement lors de la réservation de l’option Thérapeute CBT diplômé ou en venant avec votre propre thérapeute diplômé, conformément au chapitre 9 de nos Conditions Générales. Aucun résultat garanti ni guérison ne sont promis.',
+    'Les séances conduites uniquement par un commandant relèvent de l’accompagnement aéronautique et de l’exposition graduée en simulateur. La thérapie CBT et d’exposition clinique est dispensée uniquement lors de la réservation de l’option Thérapeute CBT diplômé ou en venant avec votre propre thérapeute diplômé, conformément au chapitre 9 de nos Conditions Générales. Aucun résultat garanti ni guérison ne sont promis.',
   honestyRulesLink: 'Consulter les conditions complètes (chapitre 9)',
   finalTitle: 'Votre prochain vol peut être différent.',
   finalDesc: 'Choisissez un créneau calme. Le commandant confirme le rythme et le plan d’exposition avec vous avant votre venue.',
