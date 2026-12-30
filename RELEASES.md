@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.133.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.2) — 2026-12-30
+
+#### Bug Fixes
+
+- **prod:** fail-closed Gift Card lookup, licensed instructor parity, WCAG social contrast & dead i18n cleanup (#998) (9cf204b)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.2).
+
 ### [v1.133.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.1) — 2026-12-30
 
 #### Bug Fixes

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.133.2](https://github.com/hatan4ik/simdream-website/compare/v1.133.1...v1.133.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **prod:** fail-closed Gift Card lookup, licensed instructor parity, WCAG social contrast & dead i18n cleanup ([#998](https://github.com/hatan4ik/simdream-website/issues/998)) ([9cf204b](https://github.com/hatan4ik/simdream-website/commit/9cf204bec8f630b2379ce8376357f1e9dc5c7c45))
+
 ## [1.133.1](https://github.com/hatan4ik/simdream-website/compare/v1.133.0...v1.133.1) (2026-12-30)
 
 
