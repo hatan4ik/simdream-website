@@ -145,7 +145,7 @@ export function VoucherValueStep({
                   <span className="flex flex-wrap items-baseline gap-2">
                     <span className="text-xl font-bold text-white tabular-nums" dir="ltr">
                       {formatCurrency(tier.amount)}
-                    </span>
+                    </span>{' '}
                     <span
                       className="rounded-md bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-xs font-mono font-semibold text-sky-300 tabular-nums"
                       dir="ltr"
