@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MapPin, Phone, Mail, Clock, ChevronDown, FileText, ShieldCheck, ArrowRight, RotateCcw, Accessibility } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, ChevronDown, ArrowRight } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { BidiText } from '@/components/ui/BidiText';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -23,11 +23,8 @@ import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
 interface FooterLinkItem {
   href: string;
   label: string;
-  icon?: React.ElementType;
-  iconClassName?: string;
   linkClassName?: string;
   trailingArrow?: boolean;
-  desktopOnly?: boolean;
 }
 
 function FooterCollapsibleColumn({
@@ -58,52 +55,6 @@ function FooterCollapsibleColumn({
 
 const FOOTER_LINK_CLASS = 'inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors';
 const FOOTER_LEGAL_LINK_CLASS = 'inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2';
-
-function FooterLegalDrawer({
-  icon: Icon,
-  iconClassName,
-  title,
-  points,
-  href,
-  linkLabel,
-  linkClassName,
-}: {
-  icon: React.ElementType;
-  iconClassName: string;
-  title: string;
-  points: readonly string[];
-  href: string;
-  linkLabel: string;
-  linkClassName: string;
-}) {
-  return (
-    <details
-      {...({ name: 'footer-legal' } as React.DetailsHTMLAttributes<HTMLDetailsElement>)}
-      className="group rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-xs"
-    >
-      <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
-        <span className="flex items-center gap-2">
-          <Icon aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 ${iconClassName}`} />
-          <span>{title}</span>
-        </span>
-        <ChevronDown
-          aria-hidden="true"
-          className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0"
-        />
-      </summary>
-      <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2 text-xs leading-relaxed text-slate-400">
-        {points.map((point) => (
-          <p key={point}>{point}</p>
-        ))}
-        <p className="pt-1">
-          <Link href={href} className={`inline-flex min-h-11 md:min-h-0 items-center hover:underline font-semibold ${linkClassName}`}>
-            {linkLabel}
-          </Link>
-        </p>
-      </div>
-    </details>
-  );
-}
 
 export function Footer() {
   const { t, language, isRTL } = useLanguage();
@@ -136,16 +87,11 @@ export function Footer() {
     { href: '/ground-school', label: t.nav.groundSchool },
     { href: '/workshops', label: t.nav.workshops },
     { href: '/blog', label: t.nav.blog },
-    { href: '/rules', label: t.footer.termsRules, icon: FileText, iconClassName: 'text-sky-400', linkClassName: 'gap-1.5 text-slate-300', desktopOnly: true },
-    { href: '/privacy-policy', label: t.footer.privacyPolicy, icon: ShieldCheck, iconClassName: 'text-emerald-400', linkClassName: 'gap-1.5 text-slate-300', desktopOnly: true },
-    { href: '/accessibility', label: accessibilityLabel, icon: Accessibility, iconClassName: 'text-sky-400', linkClassName: 'gap-1.5 text-slate-300', desktopOnly: true },
-    { href: '/refund', label: t.footer.cancelTransaction, icon: RotateCcw, iconClassName: 'text-amber-400', linkClassName: 'gap-1.5 text-slate-300', desktopOnly: true },
     { href: '/dashboard', label: t.nav.logbook },
   ];
 
   const bottomLegalLinks: readonly { href: string; label: string }[] = [
     { href: '/rules', label: t.footer.termsRules },
-    { href: LEGAL_PATHS.intellectualProperty, label: t.footer.ipNoticeLink },
     { href: '/privacy-policy', label: t.footer.privacyPolicy },
     { href: '/accessibility', label: accessibilityLabel },
     { href: '/refund', label: t.footer.cancelTransaction },
@@ -153,14 +99,13 @@ export function Footer() {
 
   const renderColumnLinks = (items: readonly FooterLinkItem[]) => (
     <ul className="space-y-1 text-sm">
-      {items.map(({ href, label, icon: Icon, iconClassName, linkClassName, trailingArrow, desktopOnly }) => (
-        <li key={href} className={desktopOnly ? 'hidden md:block' : undefined}>
+      {items.map(({ href, label, linkClassName, trailingArrow }) => (
+        <li key={href}>
           <Link
             href={localHref(href)}
             className={linkClassName ? `${FOOTER_LINK_CLASS} ${linkClassName}` : FOOTER_LINK_CLASS}
           >
-            {Icon && <Icon className={`w-3.5 h-3.5 shrink-0 ${iconClassName ?? ''}`} aria-hidden="true" />}
-            {Icon || trailingArrow ? <span>{label}</span> : label}
+            {trailingArrow ? <span>{label}</span> : label}
             {trailingArrow && (
               <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
             )}
@@ -258,15 +203,17 @@ export function Footer() {
                   </span>
                 </a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+              <li className="flex items-start gap-2.5">
+                <Phone className="w-4 h-4 text-sky-400 shrink-0 mt-1" aria-hidden="true" />
                 <a
                   href={FACILITY_INFO.contact.phoneHref}
                   dir="ltr"
-                  className="inline-flex min-h-11 md:min-h-0 items-center hover:text-sky-400 transition-colors font-mono tabular-nums break-words min-w-0"
+                  className="inline-flex flex-wrap min-h-11 md:min-h-0 items-center gap-x-1.5 hover:text-sky-400 transition-colors font-mono tabular-nums min-w-0"
                 >
-                  {FACILITY_INFO.contact.phoneDisplay}
-                  <span className="hidden sm:inline">&nbsp;({FACILITY_INFO.contact.phoneInternational})</span>
+                  <span className="whitespace-nowrap">{FACILITY_INFO.contact.phoneDisplay}</span>
+                  <span className="hidden sm:inline whitespace-nowrap text-slate-400">
+                    ({FACILITY_INFO.contact.phoneInternational})
+                  </span>
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
@@ -287,32 +234,8 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Official Facility Rules & Privacy Policy Summary Drawer at the Bottom (desktop; mobile has direct links below) */}
-        <div className="hidden md:block border-t border-slate-900 mt-12 pt-6 space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <FooterLegalDrawer
-              icon={FileText}
-              iconClassName="text-sky-400"
-              title={t.footer.rulesDrawerTitle}
-              points={[t.footer.rulesPoint1, t.footer.rulesPoint2, t.footer.rulesPoint3]}
-              href={localHref('/rules')}
-              linkLabel={t.footer.readFullRules}
-              linkClassName="text-sky-400"
-            />
-            <FooterLegalDrawer
-              icon={ShieldCheck}
-              iconClassName="text-emerald-400"
-              title={t.footer.privacyDrawerTitle}
-              points={[t.footer.privacyPoint1, t.footer.privacyPoint2]}
-              href={localHref('/privacy-policy')}
-              linkLabel={t.footer.readFullPrivacy}
-              linkClassName="text-emerald-400"
-            />
-          </div>
-        </div>
-
         {/* Bottom Bar & Disclaimer */}
-        <div className="border-t border-slate-900 mt-8 md:mt-6 pt-6 space-y-3 text-sm sm:text-xs leading-relaxed text-slate-400">
+        <div className="border-t border-slate-900 mt-10 md:mt-12 pt-6 space-y-3 text-sm sm:text-xs leading-relaxed text-slate-400">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 sm:gap-y-2">
               <p>
@@ -325,15 +248,12 @@ export function Footer() {
                 </Link>
               ))}
               <ConsentSettingsLink className={FOOTER_LEGAL_LINK_CLASS} />
-              <Link href={localHref('/pro')} className={FOOTER_LEGAL_LINK_CLASS}>
-                {t.footer.proTraining}
-              </Link>
             </div>
             <p className="max-w-xl text-center md:text-end">
               {t.footer.disclaimer}
             </p>
           </div>
-          <p className="hidden sm:block text-center md:text-start text-slate-400">
+          <p className="text-center md:text-start text-slate-400">
             {t.footer.proprietaryNotice}{' '}
             <Link
               href={localHref(LEGAL_PATHS.intellectualProperty)}

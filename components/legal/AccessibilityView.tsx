@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Accessibility, Building2, CheckCircle2, PhoneCall } from 'lucide-react';
+import { Accessibility, Building2, CheckCircle2, PhoneCall, ShieldAlert } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { BidiText } from '@/components/ui/BidiText';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -14,7 +14,7 @@ import {
   type AccessibilityCopy,
 } from '@/lib/legal/accessibility-copy-he';
 
-const SECTION_ICONS = [Accessibility, Building2, PhoneCall] as const;
+const SECTION_ICONS = [Accessibility, Building2, ShieldAlert, PhoneCall] as const;
 
 export function AccessibilityView({
   initialLanguage,
