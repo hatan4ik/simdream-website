@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.134.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.0) — 2026-12-30
+
+#### Features
+
+- **gifts:** attach print-ready A4 Boarding Pass PDF to Gift Certificate emails via Wix Email Transmission V1 (#1006) (1872444)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.0).
+
 ### [v1.133.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.133.5) — 2026-12-30
 
 #### Bug Fixes
