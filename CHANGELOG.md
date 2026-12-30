@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.134.2](https://github.com/hatan4ik/simdream-website/compare/v1.134.1...v1.134.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **book,i18n:** fix Step 2 overflow, align 5 cards, drop emojis/mono & polish 7-locale copy ([#1011](https://github.com/hatan4ik/simdream-website/issues/1011)) ([c4a980d](https://github.com/hatan4ik/simdream-website/commit/c4a980ddca4a245bf90f3f1603179e548eed505c))
+
 ## [1.134.1](https://github.com/hatan4ik/simdream-website/compare/v1.134.0...v1.134.1) (2026-12-30)
 
 
