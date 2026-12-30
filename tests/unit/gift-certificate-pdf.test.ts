@@ -153,6 +153,8 @@ describe('gift-certificate-pdf adapter', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
       'https://api.cloudflare.com/client/v4/accounts/cf-acc/browser-rendering/pdf'
     );
+    const cfPayload = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? '{}'));
+    expect(cfPayload.pdfOptions.format).toBe('a4');
 
     // PDFShift
     process.env.GIFT_CERT_PDF_PROVIDER = 'pdfshift';
@@ -189,6 +191,27 @@ describe('gift-certificate-pdf adapter', () => {
     expect(logged).not.toContain('SDGC-60-TEST1234');
     expect(logged).not.toContain('ps-secret');
     expect(logged).not.toContain('Fly high');
+  });
+
+  it('automatically fails over from Cloudflare to PDFShift when Cloudflare errors and no explicit override is set', async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'cf-acc';
+    process.env.CLOUDFLARE_API_TOKEN = 'cf-tok';
+    process.env.PDFSHIFT_API_KEY = 'ps-secret';
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('api.cloudflare.com')) {
+        return new Response('rate limited', { status: 429 });
+      }
+      return new Response(makeValidPdfBytes(1300).slice(), { status: 200 });
+    });
+
+    const att = await renderGiftCertificatePdfAttachment(sampleInput('he'));
+    expect(att?.type).toBe('application/pdf');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('api.cloudflare.com');
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain('api.pdfshift.io');
   });
 
   it('attaches generated PDF to Wix Email Transmission V1 and still delivers when PDF render fails', async () => {

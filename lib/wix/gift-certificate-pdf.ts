@@ -21,8 +21,8 @@ interface ResolvedPdfConfig {
   body: Record<string, unknown>;
 }
 
-/** Resolves the configured HTML-to-PDF provider from server-only env vars, or null when unconfigured. */
-export function resolveGiftCertPdfProvider(): GiftCertPdfProvider | null {
+/** Resolves all configured HTML-to-PDF providers in priority order (`cloudflare` → `pdfshift` → `browserless`), or just the explicit override. */
+export function resolveGiftCertPdfProviders(): GiftCertPdfProvider[] {
   const explicit = process.env.GIFT_CERT_PDF_PROVIDER?.trim().toLowerCase();
   const hasCloudflare = Boolean(
     process.env.CLOUDFLARE_ACCOUNT_ID?.trim() && process.env.CLOUDFLARE_API_TOKEN?.trim()
@@ -30,13 +30,20 @@ export function resolveGiftCertPdfProvider(): GiftCertPdfProvider | null {
   const hasPdfShift = Boolean(process.env.PDFSHIFT_API_KEY?.trim());
   const hasBrowserless = Boolean(process.env.BROWSERLESS_API_KEY?.trim());
 
-  if (explicit === 'cloudflare') return hasCloudflare ? 'cloudflare' : null;
-  if (explicit === 'pdfshift') return hasPdfShift ? 'pdfshift' : null;
-  if (explicit === 'browserless') return hasBrowserless ? 'browserless' : null;
-  if (hasCloudflare) return 'cloudflare';
-  if (hasPdfShift) return 'pdfshift';
-  if (hasBrowserless) return 'browserless';
-  return null;
+  if (explicit === 'cloudflare') return hasCloudflare ? ['cloudflare'] : [];
+  if (explicit === 'pdfshift') return hasPdfShift ? ['pdfshift'] : [];
+  if (explicit === 'browserless') return hasBrowserless ? ['browserless'] : [];
+
+  const providers: GiftCertPdfProvider[] = [];
+  if (hasCloudflare) providers.push('cloudflare');
+  if (hasPdfShift) providers.push('pdfshift');
+  if (hasBrowserless) providers.push('browserless');
+  return providers;
+}
+
+/** Resolves the primary configured HTML-to-PDF provider from server-only env vars, or null when unconfigured. */
+export function resolveGiftCertPdfProvider(): GiftCertPdfProvider | null {
+  return resolveGiftCertPdfProviders()[0] ?? null;
 }
 
 export function isGiftCertificatePdfConfigured(): boolean {
@@ -61,7 +68,8 @@ function buildProviderRequest(provider: GiftCertPdfProvider, html: string): Reso
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: { html, pdfOptions },
+      // Cloudflare Browser Rendering strictly requires lowercase `"a4"`.
+      body: { html, pdfOptions: { ...pdfOptions, format: 'a4' } },
     };
   }
 
@@ -176,46 +184,48 @@ export async function renderGiftCertificatePdfAttachment(
     disclosureHtml?: string;
   }
 ): Promise<SendgridMailAttachment | null> {
-  const provider = resolveGiftCertPdfProvider();
-  if (!provider) return null;
+  const providers = resolveGiftCertPdfProviders();
+  if (providers.length === 0) return null;
 
   const html = buildGiftCertificatePdfHtml(input);
-  const request = buildProviderRequest(provider, html);
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), PDF_RENDER_TIMEOUT_MS);
+  for (const provider of providers) {
+    const request = buildProviderRequest(provider, html);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), PDF_RENDER_TIMEOUT_MS);
 
-  try {
-    const response = await fetch(request.url, {
-      method: 'POST',
-      headers: request.headers,
-      body: JSON.stringify(request.body),
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      await cancelResponseBody(response);
-      console.error('Gift certificate PDF render failed', { provider, status: response.status });
-      return null;
+    try {
+      const response = await fetch(request.url, {
+        method: 'POST',
+        headers: request.headers,
+        body: JSON.stringify(request.body),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        await cancelResponseBody(response);
+        console.error('Gift certificate PDF render failed', { provider, status: response.status });
+        continue;
+      }
+
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (!isValidPdfBytes(bytes)) {
+        console.error('Gift certificate PDF validation failed', { provider, size: bytes.byteLength });
+        continue;
+      }
+
+      return {
+        content: uint8ArrayToBase64(bytes),
+        filename: `SimDream-Gift-Certificate-${Math.round(input.durationMinutes)}m.pdf`,
+        type: 'application/pdf',
+        disposition: 'attachment',
+      };
+    } catch (error) {
+      console.error('Gift certificate PDF render error', {
+        provider,
+        error: error instanceof Error ? error.name : 'unknown',
+      });
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (!isValidPdfBytes(bytes)) {
-      console.error('Gift certificate PDF validation failed', { provider, size: bytes.byteLength });
-      return null;
-    }
-
-    return {
-      content: uint8ArrayToBase64(bytes),
-      filename: `SimDream-Gift-Certificate-${Math.round(input.durationMinutes)}m.pdf`,
-      type: 'application/pdf',
-      disposition: 'attachment',
-    };
-  } catch (error) {
-    console.error('Gift certificate PDF render error', {
-      provider,
-      error: error instanceof Error ? error.name : 'unknown',
-    });
-    return null;
-  } finally {
-    clearTimeout(timeoutId);
   }
+  return null;
 }
