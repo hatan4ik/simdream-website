@@ -1,0 +1,221 @@
+import 'server-only';
+
+import { cancelResponseBody } from '@/lib/http/timeouts';
+import { escapeHtml, type SendgridMailAttachment } from '@/lib/sendgrid-transport';
+import { buildBoardingPassEmailHtml, type SplitBoardingPassEmailInput } from './gift-certificate-email-html';
+
+export type GiftCertPdfProvider = 'cloudflare' | 'pdfshift' | 'browserless';
+
+const PDF_RENDER_TIMEOUT_MS = 8_000;
+const MIN_PDF_BYTES = 500;
+// Wix Email Transmission V1 caps `local.contentBase64` at 10,000,000 chars (~7.5 MB binary)
+// and aborts the entire email if any attachment fails validation.
+const MAX_PDF_BYTES = 7_000_000;
+const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] as const; // `%PDF-`
+const DEFAULT_BROWSERLESS_BASE_URL = 'https://production-sfo.browserless.io';
+
+interface ResolvedPdfConfig {
+  provider: GiftCertPdfProvider;
+  url: string;
+  headers: Record<string, string>;
+  body: Record<string, unknown>;
+}
+
+/** Resolves the configured HTML-to-PDF provider from server-only env vars, or null when unconfigured. */
+export function resolveGiftCertPdfProvider(): GiftCertPdfProvider | null {
+  const explicit = process.env.GIFT_CERT_PDF_PROVIDER?.trim().toLowerCase();
+  const hasCloudflare = Boolean(
+    process.env.CLOUDFLARE_ACCOUNT_ID?.trim() && process.env.CLOUDFLARE_API_TOKEN?.trim()
+  );
+  const hasPdfShift = Boolean(process.env.PDFSHIFT_API_KEY?.trim());
+  const hasBrowserless = Boolean(process.env.BROWSERLESS_API_KEY?.trim());
+
+  if (explicit === 'cloudflare') return hasCloudflare ? 'cloudflare' : null;
+  if (explicit === 'pdfshift') return hasPdfShift ? 'pdfshift' : null;
+  if (explicit === 'browserless') return hasBrowserless ? 'browserless' : null;
+  if (hasCloudflare) return 'cloudflare';
+  if (hasPdfShift) return 'pdfshift';
+  if (hasBrowserless) return 'browserless';
+  return null;
+}
+
+export function isGiftCertificatePdfConfigured(): boolean {
+  return resolveGiftCertPdfProvider() !== null;
+}
+
+function buildProviderRequest(provider: GiftCertPdfProvider, html: string): ResolvedPdfConfig {
+  const pdfOptions = {
+    format: 'A4',
+    landscape: true,
+    printBackground: true,
+    margin: { top: '12mm', right: '12mm', bottom: '12mm', left: '12mm' },
+  };
+
+  if (provider === 'cloudflare') {
+    const accountId = encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID!.trim());
+    const token = process.env.CLOUDFLARE_API_TOKEN!.trim();
+    return {
+      provider,
+      url: `https://api.cloudflare.com/client/v4/accounts/${accountId}/browser-rendering/pdf`,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: { html, pdfOptions },
+    };
+  }
+
+  if (provider === 'pdfshift') {
+    const apiKey = process.env.PDFSHIFT_API_KEY!.trim();
+    const basicAuth = btoa(`api:${apiKey}`);
+    return {
+      provider,
+      url: 'https://api.pdfshift.io/v3/convert/pdf',
+      headers: {
+        Authorization: `Basic ${basicAuth}`,
+        'Content-Type': 'application/json',
+      },
+      body: {
+        source: html,
+        landscape: true,
+        format: 'A4',
+        use_print: true,
+        margin: '12mm',
+      },
+    };
+  }
+
+  const baseUrl = (process.env.BROWSERLESS_BASE_URL?.trim() || DEFAULT_BROWSERLESS_BASE_URL).replace(/\/+$/, '');
+  const token = encodeURIComponent(process.env.BROWSERLESS_API_KEY!.trim());
+  return {
+    provider,
+    url: `${baseUrl}/pdf?token=${token}`,
+    headers: { 'Content-Type': 'application/json' },
+    body: { html, options: pdfOptions },
+  };
+}
+
+/**
+ * Pure Web-API base64 encoder safe for Cloudflare `workerd` (no Node `Buffer` dependency).
+ */
+export function uint8ArrayToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary);
+}
+
+/** Validates PDF magic bytes (`%PDF-`) and Wix Email Transmission attachment bounds. */
+export function isValidPdfBytes(bytes: Uint8Array): boolean {
+  if (bytes.byteLength < MIN_PDF_BYTES || bytes.byteLength > MAX_PDF_BYTES) return false;
+  return PDF_MAGIC.every((magic, index) => bytes[index] === magic);
+}
+
+/**
+ * Wraps the shared split-card Boarding Pass HTML (with embedded data-URI QR and buyer's
+ * personal message) in a print-ready A4 landscape HTML document supporting all 7 locales
+ * (Hebrew/Arabic RTL, connected Arabic shaping, Russian Cyrillic).
+ */
+export function buildGiftCertificatePdfHtml(
+  input: Omit<SplitBoardingPassEmailInput, 'inlineQrDataUrl' | 'hideEmailActions'> & {
+    qrPngBase64: string;
+    disclosureHtml?: string;
+  }
+): string {
+  const { copy } = input;
+  const passMarkup = buildBoardingPassEmailHtml({
+    ...input,
+    inlineQrDataUrl: `data:image/png;base64,${input.qrPngBase64}`,
+    hideEmailActions: true,
+  });
+  const title = escapeHtml(`${copy.headingPrefix} ${input.packageTitle}`);
+  const footer = escapeHtml(copy.venueFooter);
+  const disclosureBlock = input.disclosureHtml
+    ? `<div style="margin-top:18px;max-width:680px;margin-left:auto;margin-right:auto">${input.disclosureHtml}</div>`
+    : '';
+
+  return [
+    '<!DOCTYPE html>',
+    `<html lang="${escapeHtml(copy.locale)}" dir="${copy.dir}">`,
+    '<head>',
+    '<meta charset="utf-8" />',
+    `<title>${title}</title>`,
+    '<style>',
+    '@page { size: A4 landscape; margin: 12mm; }',
+    '* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }',
+    'html, body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: "Heebo", "Rubik", "Segoe UI", Arial, "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif; }',
+    '.sheet { width: 100%; min-height: 175mm; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8mm 4mm; }',
+    '.card { width: 100%; max-width: 760px; }',
+    '.card > div { max-width: 100% !important; font-family: inherit !important; }',
+    '.footer { margin-top: 14px; font-size: 11px; color: #64748b; text-align: center; }',
+    '</style>',
+    '</head>',
+    '<body>',
+    '<div class="sheet">',
+    `<div class="card">${passMarkup}</div>`,
+    `<div class="footer">${footer}</div>`,
+    disclosureBlock,
+    '</div>',
+    '</body>',
+    '</html>',
+  ].join('');
+}
+
+/**
+ * Renders the Gift Certificate Boarding Pass as a verified PDF attachment for Wix Email
+ * Transmission V1. Best-effort: returns `null` when unconfigured, timed out, or invalid so
+ * email delivery never blocks or aborts due to Wix's all-or-nothing attachment rule.
+ * Never logs raw PDF bytes, coupon codes, personal messages, or recipient emails.
+ */
+export async function renderGiftCertificatePdfAttachment(
+  input: Omit<SplitBoardingPassEmailInput, 'inlineQrDataUrl' | 'hideEmailActions'> & {
+    qrPngBase64: string;
+    disclosureHtml?: string;
+  }
+): Promise<SendgridMailAttachment | null> {
+  const provider = resolveGiftCertPdfProvider();
+  if (!provider) return null;
+
+  const html = buildGiftCertificatePdfHtml(input);
+  const request = buildProviderRequest(provider, html);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), PDF_RENDER_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(request.url, {
+      method: 'POST',
+      headers: request.headers,
+      body: JSON.stringify(request.body),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      await cancelResponseBody(response);
+      console.error('Gift certificate PDF render failed', { provider, status: response.status });
+      return null;
+    }
+
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!isValidPdfBytes(bytes)) {
+      console.error('Gift certificate PDF validation failed', { provider, size: bytes.byteLength });
+      return null;
+    }
+
+    return {
+      content: uint8ArrayToBase64(bytes),
+      filename: `SimDream-Gift-Certificate-${Math.round(input.durationMinutes)}m.pdf`,
+      type: 'application/pdf',
+      disposition: 'attachment',
+    };
+  } catch (error) {
+    console.error('Gift certificate PDF render error', {
+      provider,
+      error: error instanceof Error ? error.name : 'unknown',
+    });
+    return null;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
