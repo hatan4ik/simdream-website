@@ -53,7 +53,7 @@ export function PackageInclusionsDialog({
             <h2 id="blueprint-modal-title" className="text-xl sm:text-2xl font-bold text-white mt-1.5">
               {pkg.title}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 font-mono tabular-nums mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-300 tabular-nums mt-0.5">
               <strong className="text-amber-400"><bdi dir="ltr">{copy.duration(pkg.durationMinutes)}</bdi></strong>{' '}
               <span aria-hidden="true">•</span>{' '}
               <bdi dir="ltr">{formatCurrency(pkg.priceIls)}</bdi>

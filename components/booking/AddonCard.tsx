@@ -130,7 +130,7 @@ function AddonCardView({
 
   const badges = (
     <div className="flex items-center gap-1.5 shrink-0">
-      {addonMin > 0 && (
+      {addonMin > 0 && !showPromoCallout && (
         <span className={`text-xs font-mono font-semibold tabular-nums text-sky-300 px-2 py-0.5 ${rounded} bg-sky-500/15 border border-sky-500/30`}>
           {isStorefront ? (
             <bdi dir="ltr">{storefront!.expressCopy.plusMinutesLong(addonMin)}</bdi>
@@ -142,6 +142,10 @@ function AddonCardView({
       {isChecked && isBundledInActivePromo ? (
         <span className={`text-xs font-mono font-semibold text-emerald-400 px-2 py-0.5 ${rounded} bg-emerald-500/15 border border-emerald-500/30`}>
           {promoCopy.includedInPromo}
+        </span>
+      ) : showPromoCallout ? (
+        <span className={`text-xs font-mono tabular-nums line-through text-slate-400 px-2 py-0.5 ${rounded} bg-slate-900/70 border border-slate-700/60`}>
+          <bdi dir="ltr">+{formatCurrency(addon.priceIls)}</bdi>
         </span>
       ) : (
         <span className={`text-sm font-mono font-bold tabular-nums text-emerald-400 px-2 py-0.5 ${rounded} bg-emerald-500/10 border border-emerald-500/20`}>
@@ -169,7 +173,11 @@ function AddonCardView({
     </span>
   ) : isStorefront ? (
     <span className="text-xs font-mono text-slate-400">
-      {addonMin > 0 ? storefront!.expressCopy.extendsFlightBy(addonMin) : storefront!.expressCopy.includedDuringSession}
+      {showPromoCallout && promo
+        ? storefront!.expressCopy.slotTimeUsed(promo.effectiveDurationMinutes)
+        : addonMin > 0
+        ? storefront!.expressCopy.extendsFlightBy(addonMin)
+        : storefront!.expressCopy.includedDuringSession}
     </span>
   ) : (
     <span className={isChecked ? 'text-sky-400 font-bold' : 'text-slate-400'}>

@@ -16,11 +16,13 @@ import { createConsentStore } from '@/lib/consent/store';
 import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
 import { israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';
 import { getDayOperatingConfig } from '@/lib/scheduler/kantorovich-engine';
+import { AddonCard } from '@/components/booking/AddonCard';
 import { BookingViewSwitcher } from '@/components/booking/BookingViewSwitcher';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import type { BookingConsent } from '@/components/booking/hooks';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { PackageSelectorStrip } from '@/components/scheduler/PackageSelectorStrip';
+import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-express-copy';
 import { CertificateDesignControls } from '@/components/vouchers/CertificateDesignControls';
 import { GiftCardDesignPicker } from '@/components/vouchers/GiftCardDesignPicker';
 import { getGiftCardDesign } from '@/lib/catalog/gift-card-designs';
@@ -36,7 +38,10 @@ import {
   resolveBirthdayPathMode,
   type BirthdayFieldInputs,
 } from '@/lib/booking/client';
-import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { INCLUDED_TRIO_PICKER_COPY } from '@/lib/booking/client/included-trio-picker-copy';
+import { getUpgradePromoCopy } from '@/lib/booking/client/upgrade-promo-copy';
+import { previewAddonUpgrade } from '@/lib/scheduler/mission-upgrade-promo';
 import {
   BIRTHDAY_MAX_PILOT_AGE_YEARS,
   BIRTHDAY_MIN_PILOT_AGE_YEARS,
@@ -545,5 +550,43 @@ describe('CBT window, Israel TZ/weekday, consent gate, .ics invite & Tier 1 UI g
     const switcher = read('components/booking/BookingViewSwitcher.tsx');
     expect(switcher).not.toContain('min-h-[40px]');
     expect(switcher.match(/min-h-\[44px\]/g)?.length).toBe(2);
+  });
+
+  it('hides standalone +min and strikes standalone price on AddonCard when a promo tier callout applies', () => {
+    const ultimate90 = SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-ultimate-90')!;
+    const extremeAddon = FLIGHT_ADDONS.find((addon) => addon.id === 'addon-extreme-airports')!;
+    const preview = previewAddonUpgrade({
+      pkg: ultimate90,
+      selectedAddonIds: [],
+      candidateAddon: extremeAddon,
+      availableAddons: FLIGHT_ADDONS,
+      maxSlotMinutes: 120,
+    });
+    const html = renderInLanguage(
+      'en',
+      React.createElement(AddonCard, {
+        variant: 'storefront',
+        addon: extremeAddon,
+        icon: null,
+        isWorldBundle: true,
+        hasSelectedAddons: false,
+        preview,
+        isBundledInActivePromo: false,
+        maxAvailableMinutes: 120,
+        selectedStartTime: '10:00',
+        expressCopy: STOREFRONT_EXPRESS_COPY.en,
+        promoCopy: getUpgradePromoCopy('en'),
+        onToggle: vi.fn(),
+      })
+    );
+    expect(html).not.toContain('+25 min');
+    expect(html).toContain('line-through');
+    expect(html).toContain('data-addon-promo-callout="addon-extreme-airports"');
+
+    const section = readFileSync(path.join(process.cwd(), 'components/scheduler/StorefrontAddonsSection.tsx'), 'utf8');
+    expect(section).toContain('!packageHasWorldTrio(selectedPackage)');
+    expect(section).toContain('flex flex-col gap-3 border-b border-slate-800/80 pb-4');
+    expect(INCLUDED_TRIO_PICKER_COPY.ru.browseCta).not.toContain('{count} маршрутов');
+    expect(getUpgradePromoCopy('ru').promoBundledNote(1, 90)).not.toContain('1 опция');
   });
 });

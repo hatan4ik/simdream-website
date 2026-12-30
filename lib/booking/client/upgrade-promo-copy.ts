@@ -37,7 +37,9 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoUpgradedTitle: (minutes) => `Promotional Upgrade to ${minutes}m Session`,
     grandOdysseyBanner: (percent) => `120m Grand Captain’s Odyssey • ${percent}% OFF`,
     promoBundledNote: (count, minutes) =>
-      `${count} mission ${count === 1 ? 'upgrade' : 'upgrades'} bundled into a ${minutes}-minute session`,
+      count === 1
+        ? `1 selected module rolled into your ${minutes}-min session`
+        : `${count} selected modules rolled into your ${minutes}-min session`,
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `${minutes}m Promo • ${percent}% OFF` : `${minutes}m Promo Upgrade`,
     storefrontAddonsSubtitle:
@@ -55,7 +57,9 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoUpgradedTitle: (minutes) => `שדרוג מבצע לסשן של ${minutes} דקות`,
     grandOdysseyBanner: (percent) => `אודיסיאת 120 דק׳ • ${percent}% הנחה`,
     promoBundledNote: (count, minutes) =>
-      `${count === 1 ? 'שדרוג משימה 1 כלול' : `${count} שדרוגי משימה כלולים`} בסשן של ${minutes} דקות`,
+      count === 1
+        ? `המודול שנבחר כלול במחיר סשן של ${minutes} דקות`
+        : `${count} מודולים נבחרים כלולים במחיר סשן של ${minutes} דקות`,
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `מבצע ${minutes} דק׳ • ${percent}% הנחה` : `שדרוג מבצע ל-${minutes} דק׳`,
     storefrontAddonsSubtitle:
@@ -72,17 +76,10 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     includedInPromo: 'Входит в пакет',
     promoUpgradedTitle: (minutes) => `Выгодный переход на полёт ${minutes} мин`,
     grandOdysseyBanner: (percent) => `Большой рейс 120 мин • −${percent}%`,
-    promoBundledNote: (count, minutes) => {
-      const mod10 = count % 10;
-      const mod100 = count % 100;
-      const phrase =
-        mod10 === 1 && mod100 !== 11
-          ? `${count} опция уже включена`
-          : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
-            ? `${count} опции уже включены`
-            : `${count} опций уже включены`;
-      return `${phrase} в полёт на ${minutes} мин`;
-    },
+    promoBundledNote: (count, minutes) =>
+      count === 1
+        ? `Выбранный модуль включён в полёт на ${minutes} мин без доплаты`
+        : `Выбранные модули (${count}) включены в полёт на ${minutes} мин без доплаты`,
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `${minutes} мин • −${percent}%` : `Переход на ${minutes} мин`,
     storefrontAddonsSubtitle:
@@ -100,7 +97,9 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoUpgradedTitle: (minutes) => `Surclassement promo vers session ${minutes} min`,
     grandOdysseyBanner: (percent) => `Grande Odyssée 120 min • -${percent}%`,
     promoBundledNote: (count, minutes) =>
-      `${count} ${count === 1 ? 'module de mission inclus' : 'modules de mission inclus'} dans la session de ${minutes} min`,
+      count === 1
+        ? `Le module choisi est inclus dans votre vol de ${minutes} min`
+        : `Les ${count} modules choisis sont inclus dans votre vol de ${minutes} min`,
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `Promo ${minutes} min • -${percent}%` : `Upgrade promo ${minutes} min`,
     storefrontAddonsSubtitle:
@@ -118,7 +117,9 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoUpgradedTitle: (minutes) => `ترقية ترويجية إلى جلسة ${minutes} دقيقة`,
     grandOdysseyBanner: (percent) => `ملحمة 120 دقيقة • خصم ${percent}%`,
     promoBundledNote: (count, minutes) =>
-      `${count === 1 ? 'ترقية مهمة واحدة مشمولة' : `ترقيتا مهمة مشمولتان`} ضمن جلسة ${minutes} دقيقة`,
+      count === 1
+        ? `تم دمج الوحدة المختارة ضمن جلسة ${minutes} دقيقة دون رسوم إضافية`
+        : `تم دمج الوحدات المختارة (${count}) ضمن جلسة ${minutes} دقيقة دون رسوم إضافية`,
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `عرض ${minutes} د • خصم ${percent}%` : `ترقية عرض ${minutes} د`,
     storefrontAddonsSubtitle:
@@ -136,7 +137,9 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoUpgradedTitle: (minutes) => `Mejora promocional a sesión de ${minutes} min`,
     grandOdysseyBanner: (percent) => `Gran Odisea 120m • ${percent}% DTO`,
     promoBundledNote: (count, minutes) =>
-      `${count} ${count === 1 ? 'mejora de misión incluida' : 'mejoras de misión incluidas'} en una sesión de ${minutes} min`,
+      count === 1
+        ? `1 módulo seleccionado incluido en tu sesión de ${minutes} min`
+        : `${count} módulos seleccionados incluidos en tu sesión de ${minutes} min`,
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `Promo ${minutes}m • ${percent}% DTO` : `Mejora promo ${minutes}m`,
     storefrontAddonsSubtitle:
@@ -154,7 +157,9 @@ const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
     promoUpgradedTitle: (minutes) => `Promo-Upgrade auf ${minutes}-Min.-Session`,
     grandOdysseyBanner: (percent) => `120-Min. Große Odyssee • ${percent}% RABATT`,
     promoBundledNote: (count, minutes) =>
-      `${count} ${count === 1 ? 'Missions-Upgrade' : 'Missions-Upgrades'} in der ${minutes}-Min.-Session enthalten`,
+      count === 1
+        ? `1 gewähltes Modul in Ihrer ${minutes}-Min.-Session enthalten`
+        : `${count} gewählte Module in Ihrer ${minutes}-Min.-Session enthalten`,
     promoFooterBadge: (minutes, percent) =>
       percent >= 15 ? `${minutes} Min. Promo • ${percent}% RABATT` : `${minutes} Min. Promo-Upgrade`,
     storefrontAddonsSubtitle:
