@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.133.3](https://github.com/hatan4ik/simdream-website/compare/v1.133.2...v1.133.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **pricing:** remove approximate USD prices from package cards ([#997](https://github.com/hatan4ik/simdream-website/issues/997)) ([b2eeaed](https://github.com/hatan4ik/simdream-website/commit/b2eeaed06dd429480cad57a48b4e01c748e14e74))
+
 ## [1.133.2](https://github.com/hatan4ik/simdream-website/compare/v1.133.1...v1.133.2) (2026-12-30)
 
 
