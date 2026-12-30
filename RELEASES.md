@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.131.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.131.0) — 2026-12-30
+
+#### Features
+
+- **theme:** default Clean Studio everywhere, auto Squadron Night, retire Classic tone (#986) (aec155d)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.131.0).
+
 ### [v1.130.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.130.0) — 2026-12-30
 
 #### Features
