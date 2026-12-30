@@ -27,6 +27,7 @@ import { formatIls } from '@/lib/utils';
 import { CbtOptionsSection } from './CbtOptionsSection';
 import { ExposureLadderSection } from './ExposureLadderSection';
 import { FearTestimonialsSection } from './FearTestimonialsSection';
+import { WhyFearSection } from './WhyFearSection';
 import type { FearCopy } from './fear-copy';
 
 const FEAR_OF_FLYING_PACKAGE_ID = 'pkg-fear-of-flying-90';
@@ -134,6 +135,9 @@ export function FearOfFlyingView({
           }
         />
       </section>
+
+      {/* 1.75. WHY FLYING FEELS SCARY */}
+      <WhyFearSection copy={copy} />
 
       {/* 2. THE 3-PILLAR METHOD + 5-LEVEL CONTROLLED EXPOSURE LADDER */}
       <ExposureLadderSection copy={copy} />

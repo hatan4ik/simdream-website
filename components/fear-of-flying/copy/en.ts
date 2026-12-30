@@ -12,6 +12,30 @@ export const FEAR_COPY_EN: FearCopy = {
     'One-word Pause or Motion OFF anytime',
     'Bring up to 2 trusted companions or your CBT therapist free',
   ],
+  whyEyebrow: 'YOU’RE NOT ALONE',
+  whyTitle: 'Why does flying feel scary?',
+  whySubtitle:
+    'Flight anxiety is far more common than most passengers think — studies suggest 20–40% of people feel uneasy before or during a flight. Rarely is it about the airplane itself.',
+  whyItems: [
+    {
+      title: 'Not being in control',
+      desc: 'When you cannot see the road ahead or hold the controls, your brain instinctively reads helplessness as danger.',
+    },
+    {
+      title: 'Unfamiliar sounds & sensations',
+      desc: 'Flaps whirring, power reductions after takeoff, and light turbulence feel alarming when you do not know what causes them.',
+    },
+    {
+      title: 'Feeling unable to step out',
+      desc: 'Closed cabin doors can trigger anticipatory worry — especially if tight spaces or sudden uncertainty already make you tense.',
+    },
+    {
+      title: 'Worst-case imagination filling the gaps',
+      desc: 'Without real aviation knowledge, the mind invents dangers that simply do not exist inside a modern airliner.',
+    },
+  ],
+  whyBridge:
+    'Inside a full-scale 737 MAX cockpit, uncertainty gives way to real experience — you see how the aircraft stays stable, how pilots and automated systems double-check every step, and you break avoidance in small, calm steps.',
   pillarsEyebrow: 'THE 3-PILLAR METHOD',
   pillarsTitle: 'Aviation facts, optional CBT support, and controlled cockpit exposure',
   pillarsSubtitle:

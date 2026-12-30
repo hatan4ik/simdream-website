@@ -1,3 +1,8 @@
+interface FearWhyItem {
+  title: string;
+  desc: string;
+}
+
 interface FearPillarItem {
   tag: string;
   title: string;
@@ -46,6 +51,11 @@ export interface FearCopy {
   ctaBook: string;
   ctaHow: string;
   reassurance: [string, string, string];
+  whyEyebrow: string;
+  whyTitle: string;
+  whySubtitle: string;
+  whyItems: [FearWhyItem, FearWhyItem, FearWhyItem, FearWhyItem];
+  whyBridge: string;
   pillarsEyebrow: string;
   pillarsTitle: string;
   pillarsSubtitle: string;

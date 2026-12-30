@@ -12,6 +12,30 @@ export const FEAR_COPY_FR: FearCopy = {
     'Pause ou arrêt du mouvement sur un seul mot',
     'Jusqu’à 2 proches ou votre thérapeute TCC inclus',
   ],
+  whyEyebrow: 'VOUS N’ÊTES PAS SEUL',
+  whyTitle: 'Pourquoi prendre l’avion fait-il peur ?',
+  whySubtitle:
+    'La peur de l’avion est bien plus répandue qu’on ne l’imagine : selon les études, 20 à 40 % des personnes ressentent de l’appréhension avant ou pendant un vol. Le problème vient rarement de l’appareil lui-même.',
+  whyItems: [
+    {
+      title: 'Le sentiment de ne pas maîtriser',
+      desc: 'Sans voir devant vous ni tenir les commandes, le cerveau interprète spontanément l’absence de contrôle comme un danger.',
+    },
+    {
+      title: 'Des bruits et sensations inhabituels',
+      desc: 'Le mouvement des volets, la réduction de poussée après le décollage ou une légère turbulence inquiètent tant que leur origine reste floue.',
+    },
+    {
+      title: 'L’impression de ne pas pouvoir sortir',
+      desc: 'La porte fermée ravive l’anxiété d’anticipation, surtout si les espaces clos ou l’imprévu vous mettent déjà sous tension.',
+    },
+    {
+      title: 'L’imagination qui comble les zones d’ombre',
+      desc: 'Sans connaissances aéronautiques concrètes, l’esprit invente des scénarios catastrophiques qui n’existent pas sur un avion moderne.',
+    },
+  ],
+  whyBridge:
+    'Dans un cockpit Boeing 737 MAX à l’échelle 1:1, l’incertitude laisse place au concret : vous observez la stabilité de l’avion, la façon dont les pilotes et l’automatisation se vérifient mutuellement, et vous avancez par petites étapes apaisées.',
   pillarsEyebrow: 'LA MÉTHODE EN 3 PILIERS',
   pillarsTitle: 'Faits aéronautiques, outils TCC (CBT) et exposition contrôlée',
   pillarsSubtitle:

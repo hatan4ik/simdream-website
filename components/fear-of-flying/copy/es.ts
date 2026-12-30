@@ -12,6 +12,30 @@ export const FEAR_COPY_ES: FearCopy = {
     'Pausa o movimiento apagado con una sola palabra',
     'Hasta 2 acompañantes o tu terapeuta CBT gratis',
   ],
+  whyEyebrow: 'NO ESTÁS SOLO',
+  whyTitle: '¿Por qué volar da miedo?',
+  whySubtitle:
+    'La ansiedad al volar es mucho más habitual de lo que parece: los estudios calculan que entre un 20 y un 40% de las personas sienten inquietud antes o durante un vuelo. Casi nunca tiene que ver con el avión en sí.',
+  whyItems: [
+    {
+      title: 'No tener el control',
+      desc: 'Cuando no ves la pista ni sujetas los mandos, el cerebro interpreta instintivamente esa indefensión como peligro.',
+    },
+    {
+      title: 'Sonidos y sensaciones desconocidos',
+      desc: 'El movimiento de los flaps, la reducción de potencia tras el despegue o una turbulencia suave alarman cuando no sabes qué los provoca.',
+    },
+    {
+      title: 'Sentir que no puedes salir',
+      desc: 'Las puertas cerradas disparan la preocupación anticipatoria, sobre todo si los espacios cerrados ya te generan tensión.',
+    },
+    {
+      title: 'La imaginación llenando los huecos',
+      desc: 'Sin conocimientos reales de aviación, la mente inventa riesgos que simplemente no existen en un avión moderno.',
+    },
+  ],
+  whyBridge:
+    'En una cabina Boeing 737 MAX a escala 1:1, la incertidumbre deja paso a la experiencia real: ves lo estable que es el avión, cómo los pilotos y los sistemas automatizados se comprueban mutuamente, y rompes la evitación paso a paso y con calma.',
   pillarsEyebrow: 'EL MÉTODO DE 3 PILARES',
   pillarsTitle: 'Datos de aviación, herramientas CBT y exposición controlada en cabina',
   pillarsSubtitle:
