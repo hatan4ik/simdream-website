@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.137.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.137.0) — 2026-12-31
+
+#### Features
+
+- **gifts:** add 7 Google Drive certificate concepts mapped 1:1 to color swatches (#1035) (99f64c6)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.137.0).
+
 ### [v1.136.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.136.2) — 2026-12-31
 
 #### Bug Fixes
