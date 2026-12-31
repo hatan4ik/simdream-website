@@ -164,7 +164,8 @@ describe('sendDigitalGiftCardEmails', () => {
       expect(sent[0].to).toBe('recipient@example.com');
       expect(sent[1].to).toBe('buyer@example.com');
       expect(sent[0].html).toContain('ABCD1234EFGH5678');
-      expect(sent[0].html).toContain('https://static.wixstatic.com/media/35f77f_0ae5be7164b34fd198e7235dba41a250~mv2.jpg');
+      expect(sent[0].html).toContain('https://static.wixstatic.com/media/35f77f_1f61573b6c2b494287ca93a82add4586~mv2.jpg');
+      expect(sent[1].html).toContain('https://static.wixstatic.com/media/35f77f_1f61573b6c2b494287ca93a82add4586~mv2.jpg');
       expect(sent[0].html).not.toContain('evil.example.com');
       expect(sent[0].html).not.toContain('<script>');
       expect(sent[0].html).toContain('&lt;script&gt;Natan&lt;/script&gt;');

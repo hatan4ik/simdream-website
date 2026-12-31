@@ -1,12 +1,15 @@
 import 'server-only';
 
 import { GIFT_CARD_DESIGNS, getGiftCardDesign, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
+import { formatDisplayHost, resolvePublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { isSecondaryWixLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { Language } from '@/lib/i18n/languages';
 import { buildStatutoryDisclosureEmailBlock } from '@/lib/legal/statutory-disclosure-email';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
+import { EMAIL_BRAND_LOGO_URL } from './gift-certificate-email-assets';
 import { resolveGiftCertEmailCopy } from './gift-certificate-email-copy';
+import { renderHtmlToPdfAttachment } from './gift-certificate-pdf';
 
 interface DigitalGiftCardEmailInput {
   code: string;
@@ -22,6 +25,8 @@ interface DigitalGiftCardEmailInput {
   orderNumber?: string;
   orderId: string;
   language?: string;
+  /** Optional request origin so Staging links follow Staging and Production links follow simdream.co.il automatically. */
+  siteOrigin?: string;
   /** Skips recipient send when retrying only a failed direct-mode buyer receipt. */
   skipRecipient?: boolean;
   /** Skips direct-mode buyer receipt when it was already delivered. */
@@ -165,8 +170,6 @@ const DIGITAL_GIFT_CARD_COPY: Readonly<Record<Language, DigitalGiftCardCopy>> = 
   },
 };
 
-const SITE_BASE_URL = 'https://www.simdream.co.il';
-
 function resolveCardImageUrl(designId?: GiftCardDesignId, orderImageUrl?: string): string {
   const trimmedOrderUrl = orderImageUrl?.trim();
   if (trimmedOrderUrl) {
@@ -214,15 +217,16 @@ export async function sendDigitalGiftCardEmails(
   const normalizedLang = input.language?.trim().toLowerCase();
   const locale: Language = isSecondaryWixLanguage(normalizedLang) ? normalizedLang : 'he';
   const shared = resolveGiftCertEmailCopy(locale);
-  const disclosure = buildStatutoryDisclosureEmailBlock(locale, 'gift_card');
+  const siteOrigin = resolvePublicSiteOrigin(input.siteOrigin);
+  const disclosure = buildStatutoryDisclosureEmailBlock(locale, 'gift_card', siteOrigin);
   const copy = DIGITAL_GIFT_CARD_COPY[locale] ?? DIGITAL_GIFT_CARD_COPY.en;
   const amount = Math.round(input.amountIls);
   const expiryLabel = formatExpiryDate(input.expiresAtIso);
   const recipientName = input.recipientName.trim() || shared.defaultRecipient;
   const senderName = input.senderName.trim() || shared.defaultSender;
   const orderRef = input.orderNumber?.trim() || input.orderId.trim();
-  const bookUrl = `${SITE_BASE_URL}${localizeInternalHref('/book', locale)}`;
-  const displayBookUrl = `simdream.co.il${localizeInternalHref('/book', locale)}`;
+  const bookUrl = `${siteOrigin}${localizeInternalHref('/book', locale)}`;
+  const displayBookUrl = `${formatDisplayHost(siteOrigin)}${localizeInternalHref('/book', locale)}`;
   const cardImageUrl = resolveCardImageUrl(input.designId, input.imageUrl);
   const quoteBorderSide = shared.dir === 'rtl' ? 'border-right' : 'border-left';
 
@@ -256,11 +260,10 @@ export async function sendDigitalGiftCardEmails(
     ...(!isDirectToRecipient ? ['', disclosure.text] : []),
   ].join('\n');
 
-  const html = [
-    `<div dir="${shared.dir}" style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;color:#0f172a;line-height:1.55">`,
+  const cardInnerHtml = [
     '<div style="background:#0f172a;color:#ffffff;padding:24px;border-radius:14px 14px 0 0">',
-    `<div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#38bdf8;font-weight:700">${escapeHtml(shared.headerKicker)}</div>`,
-    `<h1 style="font-size:22px;margin:8px 0 4px;color:#ffffff">${escapeHtml(copy.heading)} — <span dir="ltr">₪${amount}</span></h1>`,
+    `<div dir="ltr" style="margin-bottom:10px"><img src="${EMAIL_BRAND_LOGO_URL}" height="22" alt="SIM DREAM" style="display:block;height:22px;width:auto;border:0" /></div>`,
+    `<h1 style="font-size:22px;margin:4px 0 4px;color:#ffffff">${escapeHtml(copy.heading)} — <span dir="ltr">₪${amount}</span></h1>`,
     `<div style="font-size:13px;color:#cbd5e1">${escapeHtml(copy.headerSubline)}</div>`,
     '</div>',
     '<div style="border:1px solid #cbd5e1;border-top:none;border-radius:0 0 14px 14px;padding:24px;background:#ffffff">',
@@ -273,15 +276,55 @@ export async function sendDigitalGiftCardEmails(
     `<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#0369a1;font-weight:700;margin-bottom:6px">${escapeHtml(copy.codeBoxLabel)}</div>`,
     `<div dir="ltr" style="font-size:24px;font-weight:800;letter-spacing:0.08em;color:#0f172a;font-family:monospace">${safeCode}</div>`,
     `<div style="font-size:14px;color:#0f172a;margin-top:8px">${escapeHtml(copy.balanceLabel)} <strong dir="ltr">₪${amount}</strong></div>`,
-    `<div style="font-size:12px;color:#475569;margin-top:4px">${escapeHtml(shared.validUntilPrefix)} <strong dir="ltr">${safeExpiry}</strong> ${escapeHtml(copy.validSuffix)}</div>`,
-    '</div>',
-    `<div style="text-align:center;margin:22px 0"><a href="${safeBookUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px">${escapeHtml(copy.ctaLabel)}</a></div>`,
-    `<p style="font-size:13px;color:#475569">${escapeHtml(copy.howToRedeemLead)} <a href="${safeBookUrl}" style="color:#0369a1" dir="ltr">${displayBookUrl}</a> ${escapeHtml(copy.howToRedeemTail)}</p>`,
-    `<p style="font-size:11px;color:#64748b;margin-top:20px">${escapeHtml(shared.orderRefLabel)} <span dir="ltr">${safeOrderRef}</span> · ${escapeHtml(shared.venueFooter)}</p>`,
-    ...(!isDirectToRecipient ? [disclosure.html] : []),
+    `<div style="font-size:12px;color:#475569;margin-top:4px">${escapeHtml(shared.validUntilPrefix)} <bdi dir="ltr" style="font-weight:700">${safeExpiry}</bdi> ${escapeHtml(copy.validSuffix)}</div>`,
     '</div>',
     '</div>',
   ].join('');
+
+  const html = [
+    `<div dir="${shared.dir}" style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;color:#0f172a;line-height:1.55">`,
+    cardInnerHtml,
+    `<div style="text-align:center;margin:22px 0"><a href="${safeBookUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px">${escapeHtml(copy.ctaLabel)}</a></div>`,
+    `<p style="font-size:13px;color:#475569">${escapeHtml(copy.howToRedeemLead)} <a href="${safeBookUrl}" style="color:#0369a1" dir="ltr">${displayBookUrl}</a> ${escapeHtml(copy.howToRedeemTail)}</p>`,
+    `<p style="font-size:11px;color:#64748b;margin-top:20px">${escapeHtml(shared.orderRefLabel)} <bdi dir="ltr">${safeOrderRef}</bdi> · ${escapeHtml(shared.venueFooter)}</p>`,
+    ...(!isDirectToRecipient ? [disclosure.html] : []),
+    '</div>',
+  ].join('');
+
+  const pdfHtml = [
+    `<!DOCTYPE html><html lang="${escapeHtml(locale)}" dir="${shared.dir}"><head><meta charset="utf-8" />`,
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800;900&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" />',
+    '<style>@page{size:A4 landscape;margin:10mm;}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}html,body{margin:0;padding:0;background:#f8fafc;font-family:"Heebo","Noto Sans Arabic",Arial,sans-serif;color:#0f172a;}.sheet{min-height:186mm;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6mm;}.card{width:100%;max-width:940px;border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;background:#ffffff;box-shadow:0 8px 24px rgba(15,23,42,0.08);}.footer{margin-top:14px;font-size:11px;color:#475569;text-align:center;}</style>',
+    '</head><body><div class="sheet"><div class="card">',
+    '<div style="background:#0f172a;color:#ffffff;padding:18px 26px;border-bottom:4px solid #ff5500">',
+    `<div dir="ltr" style="margin-bottom:8px"><img src="${EMAIL_BRAND_LOGO_URL}" height="24" alt="SIM DREAM" style="display:block;height:24px;width:auto;border:0" /></div>`,
+    `<h1 style="font-size:26px;margin:0 0 2px;color:#ffffff">${escapeHtml(copy.heading)} — <span dir="ltr">₪${amount}</span></h1>`,
+    `<div style="font-size:13px;color:#cbd5e1">${escapeHtml(copy.headerSubline)}</div>`,
+    '</div>',
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>',
+    '<td valign="middle" style="width:48%;padding:26px">',
+    `<div style="border-radius:12px;overflow:hidden;border:1px solid #e2e8f0"><img src="${safeImageUrl}" alt="${escapeHtml(copy.heading)}" width="400" style="display:block;width:100%;height:auto;border:0" /></div>`,
+    '</td>',
+    '<td valign="middle" style="width:52%;padding:26px">',
+    `<p style="margin:0 0 10px;font-size:15px;line-height:1.6"><strong>${escapeHtml(shared.passengerLabel)}</strong> ${safeRecipient}<br/><strong>${escapeHtml(shared.giftFromLabel)}</strong> ${safeSender}</p>`,
+    ...(safeMessage
+      ? [`<blockquote style="margin:12px 0;padding:10px 14px;background:#f8fafc;${quoteBorderSide}:3px solid #0284c7;color:#334155;font-size:14px;font-style:normal">${shared.quoteOpen}${safeMessage}${shared.quoteClose}</blockquote>`]
+      : []),
+    '<div style="margin:14px 0 0;padding:16px 18px;background:#f0f9ff;border:1px solid #7dd3fc;border-radius:12px;text-align:center">',
+    `<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#0369a1;font-weight:700;margin-bottom:6px">${escapeHtml(copy.codeBoxLabel)}</div>`,
+    `<div dir="ltr" style="font-size:24px;font-weight:800;letter-spacing:0.08em;color:#0f172a;font-family:monospace">${safeCode}</div>`,
+    `<div style="font-size:15px;color:#0f172a;margin-top:8px">${escapeHtml(copy.balanceLabel)} <strong dir="ltr">₪${amount}</strong></div>`,
+    `<div style="font-size:12px;color:#475569;margin-top:4px">${escapeHtml(shared.validUntilPrefix)} <bdi dir="ltr" style="font-weight:700">${safeExpiry}</bdi> ${escapeHtml(copy.validSuffix)}</div>`,
+    '</div>',
+    '</td></tr></table></div>',
+    `<div class="footer">${escapeHtml(shared.orderRefLabel)} <bdi dir="ltr">${safeOrderRef}</bdi> · ${escapeHtml(shared.venueFooter)}</div></div></body></html>`,
+  ].join('');
+
+  const needsReceipt = isDirectToRecipient && !input.skipBuyerReceipt && Boolean(senderEmail);
+  const pdfAttachment =
+    (!input.skipRecipient || needsReceipt) && !code.includes('*')
+      ? await renderHtmlToPdfAttachment(pdfHtml, `SimDream-Gift-Card-${amount}ILS.pdf`)
+      : null;
 
   let recipientDelivered = false;
   let senderDelivered = false;
@@ -293,6 +336,7 @@ export async function sendDigitalGiftCardEmails(
         subject,
         text,
         html,
+        ...(pdfAttachment ? { attachments: [pdfAttachment] } : {}),
         idempotencyKey: `giftcard-pass:${input.orderId}:${code}`,
       });
       if (isDirectToRecipient) recipientDelivered = true;
@@ -302,7 +346,7 @@ export async function sendDigitalGiftCardEmails(
     }
   }
 
-  if (isDirectToRecipient && !input.skipBuyerReceipt && (recipientDelivered || input.skipRecipient) && senderEmail) {
+  if (needsReceipt && (recipientDelivered || input.skipRecipient)) {
     const receiptSubject = copy.receiptSubject(amount, recipientName);
     const receiptText = [
       shared.receiptHi(senderName),
@@ -312,16 +356,21 @@ export async function sendDigitalGiftCardEmails(
       `${shared.receiptValidLabel} ${expiryLabel}`,
       `${shared.orderRefLabel} ${orderRef}`,
       '',
+      `${copy.ctaLabel} ${bookUrl}`,
+      '',
       shared.venueFooter,
       '',
       disclosure.text,
     ].join('\n');
     const receiptHtml = [
-      `<div dir="${shared.dir}" style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;color:#0f172a;line-height:1.5">`,
-      `<h1 style="font-size:19px;margin:0 0 12px">${escapeHtml(copy.receiptHeading)}</h1>`,
-      `<p>${escapeHtml(shared.receiptHi(senderName))}</p>`,
-      `<p>${escapeHtml(copy.receiptSentPrefix)} <strong>${safeRecipient}</strong> (<strong dir="ltr">₪${amount}</strong>).</p>`,
-      `<p><strong>${escapeHtml(copy.receiptCodeLabel)}</strong> <code dir="ltr" style="font-family:monospace;background:#f1f5f9;padding:2px 6px;border-radius:4px">${safeCode}</code><br/><strong>${escapeHtml(shared.receiptValidLabel)}</strong> <span dir="ltr">${safeExpiry}</span><br/><strong>${escapeHtml(shared.orderRefLabel)}</strong> <span dir="ltr">${safeOrderRef}</span></p>`,
+      `<div dir="${shared.dir}" style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;color:#0f172a;line-height:1.5">`,
+      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px 18px;margin-bottom:18px">',
+      `<h1 style="font-size:18px;margin:0 0 8px">${escapeHtml(copy.receiptHeading)}</h1>`,
+      `<p style="margin:0 0 6px">${escapeHtml(shared.receiptHi(senderName))}</p>`,
+      `<p style="margin:0 0 8px">${escapeHtml(copy.receiptSentPrefix)} <strong>${safeRecipient}</strong> (<strong dir="ltr">₪${amount}</strong>).</p>`,
+      `<p style="margin:0;font-size:13px"><strong>${escapeHtml(copy.receiptCodeLabel)}</strong> <code dir="ltr" style="font-family:monospace;background:#e2e8f0;padding:2px 6px;border-radius:4px">${safeCode}</code> · <strong>${escapeHtml(shared.receiptValidLabel)}</strong> <bdi dir="ltr">${safeExpiry}</bdi> · <strong>${escapeHtml(shared.orderRefLabel)}</strong> <bdi dir="ltr">${safeOrderRef}</bdi></p>`,
+      '</div>',
+      cardInnerHtml,
       `<p style="font-size:11px;color:#64748b;margin-top:16px">${escapeHtml(shared.venueFooter)}</p>`,
       disclosure.html,
       '</div>',
@@ -333,6 +382,7 @@ export async function sendDigitalGiftCardEmails(
         subject: receiptSubject,
         text: receiptText,
         html: receiptHtml,
+        ...(pdfAttachment ? { attachments: [pdfAttachment] } : {}),
         idempotencyKey: `giftcard-receipt:${input.orderId}:${code}`,
       });
       senderDelivered = true;

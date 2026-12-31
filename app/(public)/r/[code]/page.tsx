@@ -253,7 +253,9 @@ export default async function GiftCertificateRedeemPage({
     }
   })();
 
-  const resolution = await resolveGiftCertificateRedeemRedirect(decoded, language, { viewPass });
+  const host = requestHeaders.get('host')?.trim();
+  const siteOrigin = host ? `https://${host}` : undefined;
+  const resolution = await resolveGiftCertificateRedeemRedirect(decoded, language, { viewPass, siteOrigin });
   if (resolution.action === 'redirect') {
     redirect(resolution.href);
   }

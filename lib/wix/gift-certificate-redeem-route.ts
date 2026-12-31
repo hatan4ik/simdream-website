@@ -9,7 +9,7 @@ import {
   isGiftCertificateCode,
   parseGiftCertificateCodeDuration,
 } from '@/lib/catalog/gift-voucher-packages';
-import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { resolvePublicSiteOrigin } from '@/lib/config/public-site-origin';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { parseLedgerNoteTag } from './gift-certificate-codec';
@@ -66,7 +66,7 @@ function buildBookingTargetHref(code: string, packageId: string | null | undefin
 export async function resolveGiftCertificateRedeemRedirect(
   rawCode: string,
   language: Language,
-  options: { viewPass?: boolean } = {}
+  options: { viewPass?: boolean; siteOrigin?: string } = {}
 ): Promise<GiftRedeemResolution> {
   const code = rawCode.trim().toUpperCase();
   if (!VALID_REDEEM_CODE_RE.test(code) || !isGiftCertificateCode(code)) {
@@ -127,7 +127,7 @@ export async function resolveGiftCertificateRedeemRedirect(
         recipientName,
         senderName,
         ...(expiresAtIso ? { expiresAtIso } : {}),
-        qrTargetUrl: `${FACILITY_INFO.primaryDomain}${localizeInternalHref(`/r/${encodeURIComponent(code)}`, language)}`,
+        qrTargetUrl: `${resolvePublicSiteOrigin(options.siteOrigin)}${localizeInternalHref(`/r/${encodeURIComponent(code)}`, language)}`,
         bookHref,
       },
     };

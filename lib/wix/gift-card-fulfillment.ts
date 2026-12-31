@@ -91,7 +91,8 @@ interface IssuedDigitalGiftCardSummary {
  */
 export async function fulfillDigitalGiftCardOrderPaid(
   event: WixOrderWebhookEvent,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options?: { siteOrigin?: string }
 ): Promise<IssuedDigitalGiftCardSummary[]> {
   if (!getManagedWixAppCredentials()) return [];
 
@@ -143,7 +144,7 @@ export async function fulfillDigitalGiftCardOrderPaid(
           code: maskedCode || `****-${codeSuffix}`, amountIls, designId: ctx.designId, imageUrl: ctx.imageUrl,
           expiresAtIso: parseLedgerNoteTag(notes, 'expiresAt') ?? computeExpiryIso(now), recipientName: ctx.recipientName,
           recipientEmail: ctx.recipientEmail, senderName: ctx.senderName, senderEmail, orderNumber: event.orderNumber,
-          orderId: event.orderId, language, skipRecipient: true,
+          orderId: event.orderId, language, siteOrigin: options?.siteOrigin, skipRecipient: true,
         });
         emailDelivered = res.senderDelivered;
         if (res.senderDelivered) {
@@ -280,7 +281,7 @@ export async function fulfillDigitalGiftCardOrderPaid(
       if (isSendgridConfiguredNow()) {
         const sendgridResult = await sendDigitalGiftCardEmails({
           code: minted.code, amountIls, designId, imageUrl: item.imageUrl, expiresAtIso, recipientName,
-          recipientEmail, senderName, senderEmail, personalMessage, orderNumber: event.orderNumber, orderId: event.orderId, language,
+          recipientEmail, senderName, senderEmail, personalMessage, orderNumber: event.orderNumber, orderId: event.orderId, language, siteOrigin: options?.siteOrigin,
         });
         emailDelivered = isDirectToRecipient ? sendgridResult.recipientDelivered : sendgridResult.senderDelivered;
         if (emailDelivered) {

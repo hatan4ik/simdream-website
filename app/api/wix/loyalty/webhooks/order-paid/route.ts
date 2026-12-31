@@ -20,12 +20,12 @@ export function POST(request: Request) {
     failureLogLabel: 'Wix loyalty order-paid webhook failed',
     handle: async (event, opts) => {
       if (!opts.loyaltyEnabled) {
-        await fulfillGiftCertificateOrderPaid(event);
-        await fulfillDigitalGiftCardOrderPaid(event);
+        await fulfillGiftCertificateOrderPaid(event, undefined, { siteOrigin: opts.requestOrigin });
+        await fulfillDigitalGiftCardOrderPaid(event, undefined, { siteOrigin: opts.requestOrigin });
         await recordOrderPaidTraceability({ event });
         return { action: 'loyalty-disabled', earnedIls: 0 };
       }
-      return settlePaidOrderLoyalty(event, opts);
+      return settlePaidOrderLoyalty(event, { ...opts, siteOrigin: opts.requestOrigin });
     },
   });
 }

@@ -109,8 +109,8 @@ describe('gift-certificate-pdf adapter', () => {
       const html = buildGiftCertificatePdfHtml(sampleInput(lang));
       expect(html).toContain(`dir="${expectedDir}"`);
       expect(html).toContain(`lang="${lang}"`);
-      expect(html).toContain('@page { size: A4 landscape; margin: 12mm; }');
-      expect(html).not.toContain('min-height: 175mm');
+      expect(html).toContain('@page { size: A4 landscape; margin: 10mm; }');
+      expect(html).toContain('min-height: 186mm');
       expect(html).toContain('break-inside: avoid');
       expect(html).toContain('data:image/png;base64,iVBORw0KGgo');
       expect(html).toContain('Fly high! &lt;img src=x onerror=alert(1)&gt;');
@@ -441,10 +441,10 @@ describe('gift-certificate-pdf adapter', () => {
     const markers: Record<string, string> = {
       skyline: 'SD737 · TLV',
       moonlight: 'Captain',
-      sunset: 'runway-golden-hour.webp',
+      sunset: 'runway-golden-hour.jpg',
       ivory: 'PAR AVION',
       aurora: '#082f49',
-      dusk: 'coastal-approach.webp',
+      dusk: 'coastal-approach.jpg',
       pearl: 'Take the captain',
     };
     const rendered = new Set<string>();
