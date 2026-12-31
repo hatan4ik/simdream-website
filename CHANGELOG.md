@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.139.1](https://github.com/hatan4ik/simdream-website/compare/v1.139.0...v1.139.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **booking,email:** clamp slots to operating hours, surface cart errors, fix QR & staging origin ([#1043](https://github.com/hatan4ik/simdream-website/issues/1043)) ([5ef76c3](https://github.com/hatan4ik/simdream-website/commit/5ef76c360d981d255c0b5a7ba3956741fd321b34))
+
 ## [1.139.0](https://github.com/hatan4ik/simdream-website/compare/v1.138.1...v1.139.0) (2026-12-31)
 
 
