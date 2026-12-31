@@ -58,7 +58,7 @@ export const EXPERIENCES_COPY_HE: ExperiencesNamespaceCopy = {
     "howItWorksTitle": "איך בוחרים מסלול לטיסה שלכם?",
     "howItWorksSubtitle": "טסים ליעדים אמיתיים בעולם. בחרו מסלול הכלול בטיסת 60 או 90 דקות, או שדרגו למשימת שלישייה מורחבת של 90 דקות.",
     "includedPillarTitle": "כלול בטיסת 60 / 90 דק׳ (₪0 תוספת)",
-    "includedPillarDescTemplate": "בחרו מתוך {count} מסלולים עולמיים ללא תוספת תשלום בטיסת 60 או 90 דקות (לפי תגית המסלול). הטייס המדריך מאשר את תוכנית המשימה הסופית לפני ההגעה.",
+    "includedPillarDescTemplate": "בחרו מתוך {count} מסלולים נבחרים ללא תוספת תשלום (8 בטיסת 60 דק׳; כל {count} המסלולים מ-90 דק׳). הטייס המדריך מאשר את התוכנית לפני ההגעה.",
     "extendedPillarTitleTemplate": "שלישייה מורחבת {minutes} דק׳ (+{upgradeDelta} · {total} סה״כ)",
     "extendedPillarDescTemplate": "משדרג את טיסת 60 הדקות למפגש אתגר הקברניטים המלא של {minutes} דקות עם כל 3 השדות טעונים מראש — חיסכון של {savings} מול מחיר {anchor}."
   },

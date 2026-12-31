@@ -7,7 +7,7 @@ import { BidiText } from '@/components/ui/BidiText';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
-import { WORLD_TRIO_ADDON_IDS } from '@/lib/data/experience-routes-meta';
+import { WORLD_TRIO_ADDON_IDS, packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import { NoiseFreeAddonsBanner } from '@/components/scheduler/FearOfFlyingCbtToggle';
 import { AddonCard } from '@/components/booking/AddonCard';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
@@ -230,7 +230,7 @@ export function StorefrontAddonsSection({
         id="flight-customization"
         className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+        <div className="flex flex-col gap-3 border-b border-slate-800/80 pb-4">
           <div className="space-y-1">
             <h2 className="text-base sm:text-lg font-semibold text-white">
               {addonCopy.customizeTitle}
@@ -238,7 +238,9 @@ export function StorefrontAddonsSection({
             <p className="text-sm sm:text-xs text-slate-400">
               {promoCopy.storefrontAddonsSubtitle}
             </p>
-            <WorldTrioTrigger onOpen={() => setTrioDialog({ open: true, addonId: null })} />
+            {!packageHasWorldTrio(selectedPackage) && (
+              <WorldTrioTrigger onOpen={() => setTrioDialog({ open: true, addonId: null })} />
+            )}
           </div>
 
           {/* Category Filter Pills */}
