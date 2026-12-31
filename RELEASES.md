@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.134.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.5) — 2026-12-31
+
+#### Bug Fixes
+
+- **gifts,email,book,a11y:** bound PDF failover/memory, fix gift retries, CTA/focus/contrast (#1019 wave A) (#1019) (33ac25e)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.5).
+
 ### [v1.134.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.4) — 2026-12-31
 
 #### Bug Fixes

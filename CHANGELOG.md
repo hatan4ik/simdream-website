@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.134.5](https://github.com/hatan4ik/simdream-website/compare/v1.134.4...v1.134.5) (2026-12-31)
+
+
+### Bug Fixes
+
+* **gifts,email,book,a11y:** bound PDF failover/memory, fix gift retries, CTA/focus/contrast ([#1019](https://github.com/hatan4ik/simdream-website/issues/1019) wave A) ([#1019](https://github.com/hatan4ik/simdream-website/issues/1019)) ([33ac25e](https://github.com/hatan4ik/simdream-website/commit/33ac25e188923c2a51501a0d36fc3a50bb449cee))
+
 ## [1.134.4](https://github.com/hatan4ik/simdream-website/compare/v1.134.3...v1.134.4) (2026-12-31)
 
 
