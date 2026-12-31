@@ -24,7 +24,7 @@ import { listConfirmedWixBookingIntervals, type WixConfirmedBookingInterval } fr
 
 const SUMMARY_DURATIONS = [30, 45, 60, 90, 120] as const;
 
-function wixIntervalsOnIsraelDate(
+export function wixIntervalsOnIsraelDate(
   date: string,
   intervals: readonly WixConfirmedBookingInterval[]
 ): WixCapacityInterval[] {

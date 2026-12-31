@@ -15,6 +15,7 @@ import {
   getWixCapacityPreservingSlotsWithSummary,
   mergeOpenIntervals,
   resetWixAvailabilityCacheForTests,
+  wixIntervalsOnIsraelDate,
 } from '@/lib/wix/availability-adapter';
 import { WIX_SERVICE_IDS } from '@/lib/wix/catalog';
 import { WIX_CAPACITY_TEST_DATE as DATE, wixTimeSlot as timeSlot } from './_support/scheduler';
@@ -246,8 +247,16 @@ describe('Wix capacity-preserving adapter', () => {
   it('preserves confirmed bookings across Israel autumn DST fall-back (2026-10-25) and spring-forward (2027-03-26)', async () => {
     // Fall-back (2026-10-25, clocks repeat 01:00–02:00):
     // 2026-10-24T22:45Z is 01:45 IDT (105m); 2026-10-24T23:30Z is 01:30 IST (90m -> endMinutes < startMinutes).
-    // The guard must preserve the true 45m UTC duration (01:45–02:30), blocking 01:45 and 02:30 while allowing 02:45.
+    // Preserve true 45m UTC duration (01:45–02:30 -> 105..150), while rejecting off-hours 02:45 offers.
     const fallBackDate = '2026-10-25';
+    const fallBackInterval = {
+      bookingId: 'dst-fallback-booking',
+      serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
+      resourceId: 'simulator-resource',
+      startDate: '2026-10-24T22:45:00.000Z',
+      endDate: '2026-10-24T23:30:00.000Z',
+    };
+    expect(wixIntervalsOnIsraelDate(fallBackDate, [fallBackInterval])).toEqual([{ startMinutes: 105, endMinutes: 150 }]);
     listWixAvailability.mockImplementation(async ({ serviceId }: { serviceId: string }) => ({
       timeSlots:
         serviceId === WIX_SERVICE_IDS['pkg-captain-60']
@@ -255,24 +264,21 @@ describe('Wix capacity-preserving adapter', () => {
           : [],
       timeZone: 'Asia/Jerusalem',
     }));
-    listConfirmedWixBookingIntervals.mockResolvedValue([
-      {
-        bookingId: 'dst-fallback-booking',
-        serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
-        resourceId: 'simulator-resource',
-        startDate: '2026-10-24T22:45:00.000Z',
-        endDate: '2026-10-24T23:30:00.000Z',
-      },
-    ]);
-
-    const fallBackSlots = await getWixCapacityPreservingSlots(fallBackDate, 'pkg-captain-60');
-    expect(fallBackSlots.map((slot) => slot.startTime)).toEqual(['02:45']);
-    expect(fallBackSlots[0]?.available).toBe(true);
+    listConfirmedWixBookingIntervals.mockResolvedValue([fallBackInterval]);
+    expect(await getWixCapacityPreservingSlots(fallBackDate, 'pkg-captain-60')).toEqual([]);
 
     // Spring-forward (2027-03-26, 02:00 IST jumps to 03:00 IDT):
     // 2027-03-25T23:30Z is 01:30 IST (90m); 2027-03-26T00:30Z is 03:30 IDT (210m).
-    // 03:30 lacks the 15m clearance after 03:30; 03:45 is preserved.
+    // Preserve true UTC wall-clock span (90..210), while rejecting off-hours 03:30/03:45 offers.
     const springForwardDate = '2027-03-26';
+    const springInterval = {
+      bookingId: 'dst-spring-forward-booking',
+      serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
+      resourceId: 'simulator-resource',
+      startDate: '2027-03-25T23:30:00.000Z',
+      endDate: '2027-03-26T00:30:00.000Z',
+    };
+    expect(wixIntervalsOnIsraelDate(springForwardDate, [springInterval])).toEqual([{ startMinutes: 90, endMinutes: 210 }]);
     listWixAvailability.mockImplementation(async ({ serviceId }: { serviceId: string }) => ({
       timeSlots:
         serviceId === WIX_SERVICE_IDS['pkg-captain-60']
@@ -280,19 +286,8 @@ describe('Wix capacity-preserving adapter', () => {
           : [],
       timeZone: 'Asia/Jerusalem',
     }));
-    listConfirmedWixBookingIntervals.mockResolvedValue([
-      {
-        bookingId: 'dst-spring-forward-booking',
-        serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
-        resourceId: 'simulator-resource',
-        startDate: '2027-03-25T23:30:00.000Z',
-        endDate: '2027-03-26T00:30:00.000Z',
-      },
-    ]);
-
-    const springSlots = await getWixCapacityPreservingSlots(springForwardDate, 'pkg-captain-60');
-    expect(springSlots.map((slot) => slot.startTime)).toEqual(['03:45']);
-    expect(springSlots[0]?.available).toBe(true);
+    listConfirmedWixBookingIntervals.mockResolvedValue([springInterval]);
+    expect(await getWixCapacityPreservingSlots(springForwardDate, 'pkg-captain-60')).toEqual([]);
   });
 
   it('returns durationAvailability summary via getWixCapacityPreservingSlotsWithSummary (promo day, non-promo day, and with add-ons)', async () => {

@@ -133,7 +133,7 @@ export async function sendGiftCertificateBoardingPassEmails(
   const recipientName = input.recipientName.trim() || copy.defaultRecipient;
   const senderName = input.senderName.trim() || copy.defaultSender;
   const displayBookUrl = `${formatDisplayHost(siteOrigin)}${localizeInternalHref('/book', copy.locale)}`;
-  const qrImgUrl = `${siteOrigin}/api/qr?code=${encodeURIComponent(code)}&lang=${encodeURIComponent(copy.locale)}`;
+  const qrImgUrl = `${siteOrigin}/api/qr?code=${encodeURIComponent(code)}&locale=${encodeURIComponent(copy.locale)}`;
   const safeRecipient = escapeHtml(recipientName);
   const safeSender = escapeHtml(senderName);
   const safeTitle = escapeHtml(input.packageTitle);

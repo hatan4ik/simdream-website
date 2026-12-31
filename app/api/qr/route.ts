@@ -30,7 +30,8 @@ export function GET(request: NextRequest): NextResponse {
     );
   }
 
-  const rawLang = request.nextUrl.searchParams.get('lang')?.trim().toLowerCase();
+  // Prefer `locale` over `lang` because Wix Edge intercepts `?lang=` with a 301 redirect.
+  const rawLang = (request.nextUrl.searchParams.get('locale') ?? request.nextUrl.searchParams.get('lang'))?.trim().toLowerCase();
   const language = isSecondaryWixLanguage(rawLang) ? rawLang : 'he';
   const siteOrigin = resolvePublicSiteOrigin(request.nextUrl.origin);
   const qrUrl = `${siteOrigin}${localizeInternalHref(`/r/${encodeURIComponent(rawCode)}`, language)}`;
