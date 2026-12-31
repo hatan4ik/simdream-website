@@ -3,6 +3,7 @@
 import React from 'react';
 import { EyeOff } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { resolveCertificateConceptCopy } from '@/lib/catalog/certificate-concepts-copy';
 import { getCertificateDesign, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import { GiftDesignSwatchGroup } from './GiftDesignSwatchGroup';
 
@@ -23,8 +24,9 @@ export function CertificateDesignControls({
   hidePrice,
   onToggleHidePrice,
 }: CertificateDesignControlsProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const selected = getCertificateDesign(selectedDesignId);
+  const conceptName = resolveCertificateConceptCopy(language).names[selected.id];
   const pickerLabel = t.vouchers.certificateDesignLabel;
 
   return (
@@ -34,6 +36,8 @@ export function CertificateDesignControls({
           <span className="text-xs font-medium text-slate-300">{pickerLabel}</span>
           <span aria-hidden="true" className="text-slate-600">·</span>
           <span className="text-xs font-semibold text-white">{t.vouchers[selected.nameKey]}</span>
+          <span aria-hidden="true" className="text-slate-600">—</span>
+          <span className="text-xs font-medium text-sky-300">{conceptName}</span>
         </div>
         <GiftDesignSwatchGroup
           selectedId={selected.id}

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { getCertificateDesign } from '@/lib/catalog/gift-card-designs';
 import { escapeHtml } from '@/lib/sendgrid-transport';
+import { buildEmailConceptCard, emailConceptCopyFor } from './gift-certificate-email-concepts';
 import type { GiftCertEmailCopy } from './gift-certificate-email-copy';
 
 export interface SplitBoardingPassEmailInput {
@@ -71,6 +72,45 @@ export function buildBoardingPassEmailHtml(input: SplitBoardingPassEmailInput): 
       ? `<div style="background:#ffffff;border-radius:10px;padding:6px;display:inline-block;margin:8px auto 6px"><a href="${safeQrUrl}" style="display:block"><img src="cid:${escapeHtml(input.inlineQrCid)}" width="112" height="112" alt="${safeQrAlt}" style="display:block;border:0" /></a></div>`
       : `<div style="background:#ffffff;border-radius:10px;padding:10px 8px;margin:8px auto 6px;color:#0f172a;font-size:11px;font-weight:700;text-align:center"><a href="${safePrintableUrl}" style="color:${palette.accentTextOnWhite};text-decoration:none">${escapeHtml(copy.qrAttachedHint)}</a></div>`;
 
+  const conceptCard = buildEmailConceptCard(design.id, {
+    input,
+    palette,
+    conceptCopy: emailConceptCopyFor(copy.locale),
+    stubFallbackBg,
+    isRtl,
+    seamBorderSide,
+    quoteBorderSide,
+    safeRecipient,
+    safeSender,
+    safeTitle,
+    safeCode,
+    safeExpiry,
+    safeOrderRef,
+    priceBlock,
+    qrCell,
+    safeMessage,
+  });
+
+  const actionFooter = input.hideEmailActions
+    ? []
+    : [
+        '<div style="text-align:center;margin:20px 0 14px">',
+        `<a href="${safeQrUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:999px;margin:4px">${escapeHtml(copy.ctaLabel)}</a>`,
+        `<a href="${safePrintableUrl}" style="display:inline-block;background:#ffffff;color:#0369a1;text-decoration:none;font-weight:700;font-size:13px;padding:11px 20px;border-radius:999px;border:1px solid #0284c7;margin:4px">${escapeHtml(copy.printablePassLabel)}</a>`,
+        '</div>',
+        `<p style="font-size:12px;color:#475569;text-align:center;margin:0 0 8px">${escapeHtml(copy.preferLaterLead)} <a href="${safeRedeemUrl}" style="color:#0369a1" dir="ltr">${escapeHtml(input.displayBookUrl)}</a>, ${escapeHtml(copy.preferLaterMid)} <strong>${safeTitle}</strong>, ${escapeHtml(copy.preferLaterTail)} <strong dir="ltr">${safeCode}</strong>.</p>`,
+        `<p style="font-size:11px;color:#64748b;text-align:center;margin:0">${escapeHtml(copy.venueFooter)}</p>`,
+      ];
+
+  if (conceptCard) {
+    return [
+      `<div dir="${copy.dir}" style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;color:#0f172a;line-height:1.5">`,
+      conceptCard,
+      ...actionFooter,
+      '</div>',
+    ].join('');
+  }
+
   return [
     `<div dir="${copy.dir}" style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;color:#0f172a;line-height:1.5">`,
     `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;border-spacing:0;border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;background:#ffffff">`,
@@ -110,17 +150,7 @@ export function buildBoardingPassEmailHtml(input: SplitBoardingPassEmailInput): 
     '</td>',
     '</tr>',
     '</table>',
-    ...(input.hideEmailActions
-      ? []
-      : [
-          // Action buttons below the Boarding Pass
-          '<div style="text-align:center;margin:20px 0 14px">',
-          `<a href="${safeQrUrl}" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:999px;margin:4px">${escapeHtml(copy.ctaLabel)}</a>`,
-          `<a href="${safePrintableUrl}" style="display:inline-block;background:#ffffff;color:#0369a1;text-decoration:none;font-weight:700;font-size:13px;padding:11px 20px;border-radius:999px;border:1px solid #0284c7;margin:4px">${escapeHtml(copy.printablePassLabel)}</a>`,
-          '</div>',
-          `<p style="font-size:12px;color:#475569;text-align:center;margin:0 0 8px">${escapeHtml(copy.preferLaterLead)} <a href="${safeRedeemUrl}" style="color:#0369a1" dir="ltr">${escapeHtml(input.displayBookUrl)}</a>, ${escapeHtml(copy.preferLaterMid)} <strong>${safeTitle}</strong>, ${escapeHtml(copy.preferLaterTail)} <strong dir="ltr">${safeCode}</strong>.</p>`,
-          `<p style="font-size:11px;color:#64748b;text-align:center;margin:0">${escapeHtml(copy.venueFooter)}</p>`,
-        ]),
+    ...actionFooter,
     '</div>',
   ].join('');
 }

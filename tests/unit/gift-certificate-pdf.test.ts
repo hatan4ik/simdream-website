@@ -389,4 +389,80 @@ describe('gift-certificate-pdf adapter', () => {
     expect(res).toEqual({ recipientDelivered: false, senderDelivered: true });
     expect(recipients).toEqual(['alex@example.com']);
   });
+
+  it('renders all 7 certificate concept layouts across PDF/email HTML with XSS escaping, hidePrice, and clean 7-locale copy', async () => {
+    const { CERTIFICATE_CONCEPTS_COPY } = await import('@/lib/catalog/certificate-concepts-copy');
+    const { GIFT_CARD_DESIGNS } = await import('@/lib/catalog/gift-card-designs');
+
+    // 7-locale copy hygiene: no Wix, no "active airline captain", no mixed HE/AR scripts, no Eastern Arabic digits
+    for (const [lang, copy] of Object.entries(CERTIFICATE_CONCEPTS_COPY)) {
+      const sampleValues = [
+        ...Object.values(copy.names),
+        copy.heroHeadline('Aviad'),
+        copy.heroSubline(60),
+        copy.minutesAtControls(60),
+        copy.runwayCaption,
+        copy.boardingHeadline('Aviad'),
+        copy.airportsHint,
+        copy.flightLabel,
+        copy.airmailKicker,
+        copy.airmailInvite('Dana'),
+        copy.planKicker,
+        copy.planAircraftLabel,
+        copy.planTimeLabel,
+        copy.planDepartureLabel,
+        copy.planDestinationLabel,
+        copy.planDestinationValue,
+        copy.planSoulsLabel,
+        copy.planSoulsValue,
+        copy.planFiledByLabel,
+        copy.stepTakeoff,
+        copy.stepTakeoffDesc,
+        copy.stepEnroute,
+        copy.stepEnrouteDesc,
+        copy.stepLanding,
+        copy.stepLandingDesc,
+        copy.planFootnote,
+        copy.coastalHeadline('Aviad'),
+        copy.coastalSubline,
+        copy.executiveHeadline,
+        copy.executiveSubline('Aviad'),
+      ];
+      for (const text of sampleValues) {
+        expect(text.trim().length, `${lang} empty string`).toBeGreaterThan(0);
+        expect(text, `${lang} mentions Wix`).not.toMatch(/\bwix\b/i);
+        expect(text, `${lang} mentions active airline captain`).not.toMatch(/active airline captain/i);
+        expect(text, `${lang} Eastern Arabic digits`).not.toMatch(/[\u0660-\u0669]/);
+        if (lang !== 'he') expect(text, `${lang} leaked Hebrew`).not.toMatch(/[\u0590-\u05FF]/);
+        if (lang !== 'ar') expect(text, `${lang} leaked Arabic`).not.toMatch(/[\u0600-\u06FF]/);
+      }
+    }
+
+    const markers: Record<string, string> = {
+      skyline: 'SD737 · TLV',
+      moonlight: 'Captain',
+      sunset: 'runway-golden-hour.webp',
+      ivory: 'PAR AVION',
+      aurora: '#082f49',
+      dusk: 'coastal-approach.webp',
+      pearl: 'Take the captain',
+    };
+    const rendered = new Set<string>();
+    for (const design of GIFT_CARD_DESIGNS) {
+      const hiddenHtml = buildGiftCertificatePdfHtml(
+        sampleInput('en', { designId: design.id, hidePrice: true, recipientName: '<img src=x onerror=1>' })
+      );
+      expect(hiddenHtml, `${design.id} marker`).toContain(markers[design.id]!);
+      expect(hiddenHtml, `${design.id} escaped recipient`).toContain('&lt;img src=x onerror=1&gt;');
+      expect(hiddenHtml, `${design.id} hidden price`).not.toContain('₪690');
+      expect(hiddenHtml, `${design.id} no email buttons`).not.toContain('margin:20px 0 14px');
+      expect(hiddenHtml, `${design.id} data-uri QR`).toContain('data:image/png;base64,iVBORw0KGgo');
+
+      const pricedHtml = buildGiftCertificatePdfHtml(sampleInput('he', { designId: design.id, hidePrice: false }));
+      expect(pricedHtml, `${design.id} RTL`).toContain('dir="rtl"');
+      expect(pricedHtml, `${design.id} shows price`).toContain('690');
+      rendered.add(hiddenHtml);
+    }
+    expect(rendered.size).toBe(7);
+  });
 });
