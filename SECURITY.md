@@ -21,7 +21,7 @@ If a credential reaches Git history, a public issue, an action log, or any other
 - Vitest scans all committable files and the production client bundle for server-only names and credential-shaped values.
 - Gitleaks runs event-scope scans on pull requests, `main` pushes, and non-`fast_path` manual `workflow_dispatch` runs (including the Wix Headless API-key shape), while [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml) (`full_history_secret_audit=true`) owns manual full-history audits.
 - GitHub Secret Scanning and Push Protection are enabled.
-- Dependabot alerts/security updates, monthly grouped dependency updates via `.github/dependabot.yml`, dual-lockfile `npm audit` enforcement (`scripts/audit-gate.mjs`, `#766`/`#768` — permanently gating both root `package.json` and `wix-apps/sim-dream-birthday-pricing/package.json` at **0 `npm audit` vulnerabilities**, with fail-closed `mergeAuditReports()` rejection on `npm audit` error envelopes or missing `vulnerabilities` objects), and CodeQL (uploading SARIF + database to GitHub Code Scanning with `upload: always` on the public repository, falling back to local SARIF `upload: never` and fail-closed `errors == 0` only when private) continuously review dependencies and application code.
+- Dependabot alerts/security updates, monthly grouped dependency updates via `.github/dependabot.yml`, dual-lockfile `npm audit` enforcement (`scripts/audit-gate.mjs`, `#766`/`#768` — fail-closed `mergeAuditReports()` rejection on `npm audit` error envelopes or missing `vulnerabilities` objects; currently **`0` runtime vulns**, `2` moderate dev/CLI `glob` advisories under `@opennextjs/cloudflare` after `#1016` `minimatch` & `#1017` `ws` fixes; `wix-apps/`: `1` mod, `5` low), and CodeQL (uploading SARIF + database to GitHub Code Scanning with `upload: always` on the public repository, falling back to local SARIF `upload: never` and fail-closed `errors == 0` only when private) continuously review dependencies and application code.
 - Release credentials exist only as GitHub Environment secrets. They must never be placed in source, dotenv templates, Wix configuration, browser code, or workflow output.
 - Production builds lock `productionBrowserSourceMaps: false` and strip verbose browser logs via `compiler.removeConsole: { exclude: ['error', 'warn'] }` in `next.config.mjs` (`#808`, unit-pinned in `tests/security/secrets-hygiene.test.ts`), and emit `noindex, nofollow` metadata on authenticated/callback surfaces (`/dashboard` and `/wix/members/callback`, `#811`).
 
@@ -115,7 +115,7 @@ Because rate limiting runs in bounded per-isolate memory on Cloudflare/Wix Worke
 - [ ] Which WAF, bot, DDoS and edge rate-limit protections apply to the site and to `/api/*`, and whether they can be configured.
 - [ ] The request body size and duration limits at the edge.
 - [ ] Whether Wix logs request headers or visitor addresses, and for how long.
-- [ ] That the site's environment variables (Wix OAuth/API secrets, optional SendGrid fallback, Google Places, birthday-claim secret) are stored as secrets and never served to the browser.
+- [ ] That the site's environment variables (Wix OAuth/API secrets, optional SendGrid fallback, optional Gift Certificate PDF provider keys `GIFT_CERT_PDF_PROVIDER` / `CLOUDFLARE_*` / `PDFSHIFT_API_KEY` / `BROWSERLESS_*`, Google Places, birthday-claim secret) are stored as secrets and never served to the browser.
 
 ## Wix member sign-in data in the browser
 
