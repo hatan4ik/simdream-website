@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.139.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.139.0) — 2026-12-31
+
+#### Features
+
+- **loyalty:** redesign 7-locale Wingman referral gift card email (#1040) (ce69f06)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.139.0).
+
 ### [v1.138.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.138.1) — 2026-12-31
 
 #### Bug Fixes
