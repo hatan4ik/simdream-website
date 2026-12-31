@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.138.1](https://github.com/hatan4ik/simdream-website/compare/v1.138.0...v1.138.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **gifts:** email-safe media, dual PDFs, A4 redesign & dynamic site origin ([#1039](https://github.com/hatan4ik/simdream-website/issues/1039)) ([77a0974](https://github.com/hatan4ik/simdream-website/commit/77a09742589e063e0ac9cf37f8ad88a8740f6e93))
+
 ## [1.138.0](https://github.com/hatan4ik/simdream-website/compare/v1.137.0...v1.138.0) (2026-12-31)
 
 
