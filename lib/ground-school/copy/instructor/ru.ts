@@ -1,5 +1,8 @@
-import { GROUND_SCHOOL_INSTRUCTOR } from '../../constants';
-import type { GroundSchoolInstructorProfileCopy } from '../types';
+import { GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_INSTRUCTOR_OLEG } from '../../constants';
+import type {
+  GroundSchoolAdditionalInstructorCopy,
+  GroundSchoolInstructorProfileCopy,
+} from '../types';
 
 const PASS_RATE = `${GROUND_SCHOOL_INSTRUCTOR.firstTimePassRatePercent}%`;
 
@@ -18,3 +21,23 @@ export const GROUND_SCHOOL_INSTRUCTOR_PROFILE_RU: GroundSchoolInstructorProfileC
     'Идан окончил бакалавриат (BSc) по машиностроению в Тель-Авивском университете и получил степень MBA по управлению технологиями в Технионе. Во время учёбы он работал в университетской аэродинамической лаборатории и участвовал в программе молодых исследователей исследовательского центра NASA Langley. За два десятилетия в технологическом бизнесе он возглавлял стартап в сфере медицинских устройств, стал сооснователем Surgiteca, занимал пост управляющего директора HiTech Strategies и руководит консалтинговой компанией Eisenberg Ventures. В настоящее время Идан занимает должность директора по маркетингу (Chief Marketing Manager) в авиационно-технологической компании Gadfin Ltd., разрабатывающей тяжёлые беспилотные аппараты вертикального взлёта и посадки (eVTOL).',
   ],
 };
+
+export const GROUND_SCHOOL_ADDITIONAL_INSTRUCTORS_RU: GroundSchoolAdditionalInstructorCopy[] = [
+  {
+    id: GROUND_SCHOOL_INSTRUCTOR_OLEG.id,
+    badge: 'Инструктор FAA Gold Seal',
+    role: 'Инструктор FAA Gold Seal · Бывший главный лётный инструктор · ATP',
+    photoAlt: `Олег Казак (${GROUND_SCHOOL_INSTRUCTOR_OLEG.credentials}), старший инструктор наземной школы FAA, в кабине самолёта в гарнитуре и форме командира`,
+    highlights: [
+      { value: `${GROUND_SCHOOL_INSTRUCTOR_OLEG.yearsExperience}+ лет`, label: 'Опыт лётного и теоретического обучения' },
+      { value: `${GROUND_SCHOOL_INSTRUCTOR_OLEG.studentsEndorsedMin}+ чекрайдов`, label: 'PPL · IR · CPL · CFI · CFII · ME · MEI · ATP' },
+      { value: 'Gold Seal · ATP', label: 'FAA CFI / CFII / MEI · допуск на реактивный тип' },
+      { value: 'Chief CFI · MBA', label: 'Бывший Chief Flight Instructor · MBA в маркетинге' },
+    ],
+    bioParagraphs: [
+      `Имея более ${GROUND_SCHOOL_INSTRUCTOR_OLEG.yearsExperience} лет опыта лётного инструкторства, Олег Казак является инструктором FAA со статусом Gold Seal (CFI, CFII, MEI), обладателем свидетельства линейного пилота (ATP) и пилотом реактивного самолёта с допуском на тип (Type Rating).`,
+      `За свою карьеру он успешно подготовил более ${GROUND_SCHOOL_INSTRUCTOR_OLEG.studentsEndorsedMin} курсантов к практическим экзаменам FAA (чекрайдам) на всех ступенях сертификации — включая Private Pilot, Instrument Rating, Commercial Pilot, CFI, CFII, Multi-Engine, MEI и ATP. Его профессиональный опыт включает работу на должности главного лётного инструктора (Chief Flight Instructor) и выполнение полётов как на поршневых, так и на реактивных воздушных судах.`,
+      'Олег специализируется на формировании прочной базы авиационных знаний, подготовке к письменным экзаменам (Knowledge Tests) и устным экзаменам FAA, а также сопровождении студентов на пути к их авиационным карьерным целям. Имеет степень MBA в области маркетинга.',
+    ],
+  },
+];

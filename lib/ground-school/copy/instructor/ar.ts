@@ -1,5 +1,8 @@
-import { GROUND_SCHOOL_INSTRUCTOR } from '../../constants';
-import type { GroundSchoolInstructorProfileCopy } from '../types';
+import { GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_INSTRUCTOR_OLEG } from '../../constants';
+import type {
+  GroundSchoolAdditionalInstructorCopy,
+  GroundSchoolInstructorProfileCopy,
+} from '../types';
 
 const PASS_RATE = `${GROUND_SCHOOL_INSTRUCTOR.firstTimePassRatePercent}%`;
 
@@ -18,3 +21,23 @@ export const GROUND_SCHOOL_INSTRUCTOR_PROFILE_AR: GroundSchoolInstructorProfileC
     'يحمل إيدان درجة البكالوريوس (BSc) في الهندسة الميكانيكية من جامعة تل أبيب وماجستير إدارة الأعمال (MBA) في إدارة التكنولوجيا من التخنيون. وخلال دراسته عمل في مختبر الديناميكا الهوائية بالجامعة وشارك في برنامج الباحثين الشباب في مركز أبحاث NASA Langley. كما أمضى عقدين في قيادة الشركات التقنية: رئيساً تنفيذياً لشركة ناشئة في الأجهزة الطبية، ومؤسساً مشاركاً لشركة Surgiteca، ومديراً عاماً لشركة HiTech Strategies، ورئيساً لمكتب الاستشارات Eisenberg Ventures، ويشغل حالياً منصب مدير التسويق الرئيسي في شركة Gadfin Ltd. المتخصصة في تكنولوجيا الطيران وتطوير الطائرات المسيرة الثقيلة من نوع eVTOL.',
   ],
 };
+
+export const GROUND_SCHOOL_ADDITIONAL_INSTRUCTORS_AR: GroundSchoolAdditionalInstructorCopy[] = [
+  {
+    id: GROUND_SCHOOL_INSTRUCTOR_OLEG.id,
+    badge: 'مدرب FAA Gold Seal',
+    role: 'مدرب طيران FAA Gold Seal · كبير مدربي طيران سابق · ATP',
+    photoAlt: `${GROUND_SCHOOL_INSTRUCTOR_OLEG.name} (${GROUND_SCHOOL_INSTRUCTOR_OLEG.credentials})، مدرب أول للدراسة الأرضية FAA، داخل قمرة القيادة بسماعة الطيران وزي القبطان`,
+    highlights: [
+      { value: `${GROUND_SCHOOL_INSTRUCTOR_OLEG.yearsExperience}+ سنوات`, label: 'خبرة في التدريب الجوي والأرضي' },
+      { value: `${GROUND_SCHOOL_INSTRUCTOR_OLEG.studentsEndorsedMin}+ اختبار`, label: 'PPL · IR · CPL · CFI · CFII · ME · MEI · ATP' },
+      { value: 'Gold Seal · ATP', label: 'FAA CFI / CFII / MEI · أهلية طراز نفاث' },
+      { value: 'Chief CFI · MBA', label: 'كبير مدربي طيران سابق · MBA في التسويق' },
+    ],
+    bioParagraphs: [
+      `بخبرة تتجاوز ${GROUND_SCHOOL_INSTRUCTOR_OLEG.yearsExperience} سنوات في تدريب الطيران، يحمل ${GROUND_SCHOOL_INSTRUCTOR_OLEG.name} شهادة مدرب طيران معتمد FAA Gold Seal بتصنيفات (CFI وCFII وMEI)، ورخصة طيار نقل جوي (ATP)، بالإضافة إلى أهلية طراز (Type Rating) على الطائرات النفاثة.`,
+      `خلال مسيرته المهنية أعدّ بنجاح أكثر من ${GROUND_SCHOOL_INSTRUCTOR_OLEG.studentsEndorsedMin} طالباً للاختبارات العملية لدى FAA عبر مختلف مستويات التأهيل، بما في ذلك الطيار الخاص (Private Pilot)، والطيران الآلي (Instrument Rating)، والطيار التجاري (Commercial Pilot)، وCFI وCFII، ومتعدد المحركات (Multi-Engine)، وMEI، وATP. وتشمل خبرته العمل ككبير مدربي طيران (Chief Flight Instructor) وتنفيذ عمليات طيران على الطائرات المكبسية والنفاثة على حد سواء.`,
+      'يتخصص أوليغ في مساعدة الطيارين الطموحين على بناء أساس متين في علوم الطيران، والاستعداد لاختبارات المعرفة التحريرية والشفوية لدى FAA، والتقدم بثقة نحو أهدافهم المهنية في مجال الطيران. كما يحمل درجة الماجستير في إدارة الأعمال (MBA) في التسويق.',
+    ],
+  },
+];

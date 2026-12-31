@@ -6,7 +6,13 @@ import { POST as groundSchoolInquiriesPost } from '@/app/api/ground-school/inqui
 import { formatGroundSchoolIls, formatGroundSchoolTuition } from '@/components/ground-school/format-tuition';
 import { GroundSchoolInstructorSection } from '@/components/ground-school/GroundSchoolInstructorSection';
 import { GroundSchoolOralPrepSection } from '@/components/ground-school/GroundSchoolOralPrepSection';
-import { GROUND_SCHOOL_COURSES, GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_ORAL_PREP, GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
+import {
+  GROUND_SCHOOL_COURSES,
+  GROUND_SCHOOL_INSTRUCTOR,
+  GROUND_SCHOOL_INSTRUCTOR_OLEG,
+  GROUND_SCHOOL_ORAL_PREP,
+  GROUND_SCHOOL_TUITION_ILS,
+} from '@/lib/ground-school/constants';
 import { GROUND_SCHOOL_COPY } from '@/lib/ground-school/copy';
 import { GROUND_SCHOOL_COPY_AR } from '@/lib/ground-school/copy/ar';
 import { GROUND_SCHOOL_COPY_EN } from '@/lib/ground-school/copy/en';
@@ -643,7 +649,7 @@ describe('formatGroundSchoolTuition & GroundSchoolOralPrepSection', () => {
   );
 
   it.each(ALL_LANGUAGES.map((language) => [language, GROUND_SCHOOL_COPY[language]] as const))(
-    'renders GroundSchoolInstructorSection in %s with photo, credentials, 4 highlights, and 4 bio paragraphs',
+    'renders GroundSchoolInstructorSection in %s with both Idan Eisenberg and Oleg Kazak spotlights',
     (language, copy) => {
       const html = renderToStaticMarkup(React.createElement(GroundSchoolInstructorSection, { copy }));
       const plainText = html.replace(/<[^>]+>/g, '');
@@ -654,10 +660,21 @@ describe('formatGroundSchoolTuition & GroundSchoolOralPrepSection', () => {
       expect(html).toContain(`height="${GROUND_SCHOOL_INSTRUCTOR.photoHeight}"`);
       expect(plainText).toContain(GROUND_SCHOOL_INSTRUCTOR.name);
       expect(plainText).toContain(GROUND_SCHOOL_INSTRUCTOR.fullCredentials);
-      expect(html.match(/<li\b/g) ?? []).toHaveLength(4);
       expect(plainText).toContain('86');
       expect(plainText).toContain('Hawker 800XPi');
       expect(plainText).toContain('Gadfin Ltd.');
+
+      expect(html).toContain(`id="instructor-${GROUND_SCHOOL_INSTRUCTOR_OLEG.id}"`);
+      expect(html).toContain(`src="${GROUND_SCHOOL_INSTRUCTOR_OLEG.photoSrc}"`);
+      expect(html).toContain(`width="${GROUND_SCHOOL_INSTRUCTOR_OLEG.photoWidth}"`);
+      expect(html).toContain(`height="${GROUND_SCHOOL_INSTRUCTOR_OLEG.photoHeight}"`);
+      expect(plainText).toContain(GROUND_SCHOOL_INSTRUCTOR_OLEG.name);
+      expect(plainText).toContain(GROUND_SCHOOL_INSTRUCTOR_OLEG.fullCredentials);
+      expect(plainText).toContain('Gold Seal');
+      expect(plainText).toContain('50');
+      expect(plainText).toContain('MBA');
+
+      expect(html.match(/<li\b/g) ?? []).toHaveLength(8);
 
       if (language === 'ar') {
         expect(HEBREW_SCRIPT.test(plainText)).toBe(false);

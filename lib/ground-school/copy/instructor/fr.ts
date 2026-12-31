@@ -1,5 +1,8 @@
-import { GROUND_SCHOOL_INSTRUCTOR } from '../../constants';
-import type { GroundSchoolInstructorProfileCopy } from '../types';
+import { GROUND_SCHOOL_INSTRUCTOR, GROUND_SCHOOL_INSTRUCTOR_OLEG } from '../../constants';
+import type {
+  GroundSchoolAdditionalInstructorCopy,
+  GroundSchoolInstructorProfileCopy,
+} from '../types';
 
 const PASS_RATE = `${GROUND_SCHOOL_INSTRUCTOR.firstTimePassRatePercent} %`;
 
@@ -18,3 +21,23 @@ export const GROUND_SCHOOL_INSTRUCTOR_PROFILE_FR: GroundSchoolInstructorProfileC
     'Idan est titulaire d’un BSc en génie mécanique de l’Université de Tel-Aviv et d’un MBA en management technologique du Technion. Durant ses études, il a travaillé au laboratoire d’aérodynamique universitaire et participé au programme des jeunes chercheurs du centre de recherche NASA Langley. Fort de vingt ans à la tête de projets technologiques — PDG d’une start-up de dispositifs médicaux, cofondateur de Surgiteca, directeur général de HiTech Strategies et dirigeant du cabinet de conseil Eisenberg Ventures — il est aujourd’hui Chief Marketing Manager chez Gadfin Ltd., société aéronautique concevant des drones lourds eVTOL.',
   ],
 };
+
+export const GROUND_SCHOOL_ADDITIONAL_INSTRUCTORS_FR: GroundSchoolAdditionalInstructorCopy[] = [
+  {
+    id: GROUND_SCHOOL_INSTRUCTOR_OLEG.id,
+    badge: 'Instructeur FAA Gold Seal',
+    role: 'Instructeur FAA Gold Seal · Ancien chef instructeur de vol · ATP',
+    photoAlt: `${GROUND_SCHOOL_INSTRUCTOR_OLEG.name} (${GROUND_SCHOOL_INSTRUCTOR_OLEG.credentials}), instructeur senior de l’école théorique FAA, dans le cockpit avec casque et uniforme quatre galons`,
+    highlights: [
+      { value: `${GROUND_SCHOOL_INSTRUCTOR_OLEG.yearsExperience}+ ans`, label: 'Expérience en instruction vol et théorie' },
+      { value: `${GROUND_SCHOOL_INSTRUCTOR_OLEG.studentsEndorsedMin}+ tests`, label: 'PPL · IR · CPL · CFI · CFII · ME · MEI · ATP' },
+      { value: 'Gold Seal · ATP', label: 'FAA CFI / CFII / MEI · Qualifié de type jet' },
+      { value: 'Chief CFI · MBA', label: 'Ancien Chief Flight Instructor · MBA en marketing' },
+    ],
+    bioParagraphs: [
+      `Fort de plus de ${GROUND_SCHOOL_INSTRUCTOR_OLEG.yearsExperience} ans d’expérience en instruction aéronautique, ${GROUND_SCHOOL_INSTRUCTOR_OLEG.name} est instructeur FAA Gold Seal (CFI, CFII, MEI), pilote de ligne (ATP) et pilote jet qualifié de type.`,
+      `Au fil de sa carrière, il a préparé avec succès plus de ${GROUND_SCHOOL_INSTRUCTOR_OLEG.studentsEndorsedMin} élèves aux examens pratiques FAA à tous les niveaux de certification : Private Pilot, Instrument Rating, Commercial Pilot, CFI, CFII, Multi-Engine, MEI et ATP. Son parcours comprend les fonctions de Chief Flight Instructor ainsi que l’exploitation opérationnelle sur avions à pistons et jets.`,
+      'Oleg aide les futurs pilotes à bâtir des bases aéronautiques solides, à préparer les examens écrits (Knowledge Tests) et oraux de la FAA, et à progresser avec assurance vers leurs objectifs de carrière aéronautique. Il est également titulaire d’un MBA en marketing.',
+    ],
+  },
+];

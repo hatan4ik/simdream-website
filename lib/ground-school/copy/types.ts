@@ -14,6 +14,12 @@ export interface GroundSchoolInstructorProfileCopy {
   bioParagraphs: string[];
 }
 
+export interface GroundSchoolAdditionalInstructorCopy extends GroundSchoolInstructorProfileCopy {
+  id: 'oleg-kazak';
+  badge: string;
+  role: string;
+}
+
 export interface GroundSchoolOralPrepCopy {
   badge: string;
   title: string;
@@ -155,4 +161,5 @@ export interface GroundSchoolCopy {
   advancedTracks: Record<'ifr' | 'cpl', GroundSchoolTrackOverrides>;
   oralPrep: GroundSchoolOralPrepCopy;
   instructorProfile: GroundSchoolInstructorProfileCopy;
+  additionalInstructors: GroundSchoolAdditionalInstructorCopy[];
 }
