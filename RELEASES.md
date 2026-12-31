@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.136.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.136.2) — 2026-12-31
+
+#### Bug Fixes
+
+- **gifts:** validate /api/checkout before throttling & align 30/10m cap with bookings (#1032) (49516bf)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.136.2).
+
 ### [v1.136.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.136.1) — 2026-12-31
 
 #### Bug Fixes

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.136.2](https://github.com/hatan4ik/simdream-website/compare/v1.136.1...v1.136.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **gifts:** validate /api/checkout before throttling & align 30/10m cap with bookings ([#1032](https://github.com/hatan4ik/simdream-website/issues/1032)) ([49516bf](https://github.com/hatan4ik/simdream-website/commit/49516bfe224ed6c933cf5c16771fa15023c32c74))
+
 ## [1.136.1](https://github.com/hatan4ik/simdream-website/compare/v1.136.0...v1.136.1) (2026-12-31)
 
 
