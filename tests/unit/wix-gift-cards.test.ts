@@ -341,14 +341,15 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(JSON.parse(String((bdayPatch.mock.calls[1]?.[1] as { body: string }).body)).cart.extendedFields).toEqual({ namespaces: { _user_fields: { form_field: '1990-05-15' } } });
     expect(bdayPost).toHaveBeenLastCalledWith('https://www.wixapis.com/ecom/v2/carts/cart-bday-500/get-checkout-url', {}, { client: mockClient, timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
 
-    // Per-IP rate limit: 10 allowed, 11th returns 429 + no-store
+    // Invalid 400 requests do not consume checkout quota; valid per-IP cap matches bookings (30/10m, 31st -> 429 + no-store)
     vi.restoreAllMocks();
     resetInMemoryRateLimitsForTests();
     vi.spyOn(clientModule, 'wixPost').mockImplementation(async (url) =>
       url.includes('gift-cards') ? { giftCardProducts: [] } : url.endsWith('/get-checkout-url') ? { checkoutUrl: `${CHECKOUT_HOST}?checkoutId=ok` } : { cart: { id: 'cart-ok' } }
     );
     vi.spyOn(clientModule, 'createWixClient').mockReturnValue({ fetchWithAuth: vi.fn().mockResolvedValue({ ok: true }) } as unknown as ReturnType<typeof clientModule.createWixClient>);
-    for (let i = 0; i < 10; i += 1) expect((await checkoutPost(voucherReq({}, { 'x-forwarded-for': '198.51.100.77' }))).status).toBe(201);
+    for (let i = 0; i < 5; i += 1) expect((await checkoutPost(voucherReq({ senderEmail: 'not-an-email' }, { 'x-forwarded-for': '198.51.100.77' }))).status).toBe(400);
+    for (let i = 0; i < 30; i += 1) expect((await checkoutPost(voucherReq({}, { 'x-forwarded-for': '198.51.100.77' }))).status).toBe(201);
     const throttled = await checkoutPost(voucherReq({}, { 'x-forwarded-for': '198.51.100.77' }));
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get('cache-control')).toBe('no-store');

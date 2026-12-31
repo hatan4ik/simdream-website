@@ -15,6 +15,7 @@ export const runtime = 'nodejs';
 export function POST(request: Request) {
   return handleWixCheckoutPost(request, {
     scope: 'wix-gift-card-checkout-ip',
+    throttleAfterValidation: true,
     throttleHeaders: NO_STORE,
     schema: voucherCheckoutSchema,
     isConfigured: isWixConfigured,
