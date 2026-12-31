@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.135.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.135.0) — 2026-12-31
+
+#### Features
+
+- **book:** add scenic approach banners, ICAO chips & two-band route layout (#1022) (6275cc2)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.135.0).
+
 ### [v1.134.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.5) — 2026-12-31
 
 #### Bug Fixes
