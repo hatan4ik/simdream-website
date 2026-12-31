@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.134.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.4) — 2026-12-31
+
+#### Bug Fixes
+
+- **book,i18n:** dedupe World Trio triggers, align promo badges & fix 7-locale copy (#1017) (06544c2)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.4).
+
 ### [v1.134.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.134.3) — 2026-12-30
 
 #### Bug Fixes
