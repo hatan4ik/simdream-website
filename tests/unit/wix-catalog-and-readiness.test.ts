@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { SUBSCRIPTION_PASSES } from '@/lib/data/subscription-passes';
 import {
+  WIX_SERVICE_HE_TITLES,
   listWixServices,
   reconcileCatalog,
   resetWixServicesCacheForTests,
@@ -108,8 +109,19 @@ describe('reconcileCatalog & physical capacity', () => {
   const allLive = (mutate?: (pkgId: string) => Partial<WixService> | undefined) =>
     Object.keys(WIX_SERVICE_IDS).map((id) => liveService(id, mutate?.(id)));
 
-  it('passes on exact, varied-min, and decimal prices; flags missing and drifted fields; verifies shared resource type', () => {
+  it('passes on exact, Hebrew primary, varied-min, and decimal prices; flags missing and drifted fields; verifies shared resource type', async () => {
+    const fs = await import('node:fs');
+    const heBundle = JSON.parse(fs.readFileSync('public/data/i18n/he.json', 'utf8')) as {
+      t: { packages: Record<string, { title: string }> };
+      promo45: { title: string };
+    };
+    for (const pkg of SIMULATOR_PACKAGES) {
+      const expected = pkg.id === 'pkg-promo-45' ? heBundle.promo45.title : heBundle.t.packages[pkg.id]?.title;
+      expect(WIX_SERVICE_HE_TITLES[pkg.id]).toBe(expected);
+    }
+
     expect(reconcileCatalog(allLive())).toEqual([]);
+    expect(reconcileCatalog(allLive((id) => ({ name: WIX_SERVICE_HE_TITLES[id] })))).toEqual([]);
     expect(reconcileCatalog(allLive((id) => id === 'pkg-ultimate-90' ? { payment: { rateType: 'VARIED', varied: { minPrice: { value: '890' }, maxPrice: { value: '950' } } } } : undefined))).toEqual([]);
     expect(
       reconcileCatalog(allLive((id) => ({ payment: { rateType: 'FIXED', fixed: { price: { value: `${SIMULATOR_PACKAGES.find((p) => p.id === id)!.priceIls}.00`, currency: 'ILS' } } } })))
