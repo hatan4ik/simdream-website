@@ -5,26 +5,15 @@ import { fulfillDigitalGiftCardOrderPaid, revokeDigitalGiftCardOrderReversed } f
 import { verifyWixLoyaltyWebhookRequest, type WixOrderWebhookEvent } from '@/lib/wix/loyalty-webhooks';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { ALL_LANGUAGES, ARABIC_RE, HEBREW_RE, findCopyHygieneViolations } from './_support/i18n-helpers';
+import { signCliOrderWebhook } from './_support/wix-mock-harness';
 
 const NOW = new Date('2026-12-28T18:00:00.000Z');
 const ORDER_ID = 'order-gc-12658';
 const SKYLINE_VARIANT_ID = '1110f759-2c10-48d0-8642-6440a873479a';
 const SECRET = 'test-webhook-secret-must-be-at-least-32-chars-long!';
 
-async function signCliHeaders(rawBody: string, timestamp = String(Math.floor(NOW.getTime() / 1000))) {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(SECRET),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${timestamp}.${rawBody}`)));
-  const b64 = Buffer.from(sig).toString('base64url');
-  return new Headers({
-    'x-simdream-webhook-timestamp': timestamp,
-    'x-simdream-webhook-signature': b64,
-  });
+async function signCliHeaders(rawBody: string, timestamp = Math.floor(NOW.getTime() / 1000)) {
+  return new Headers(await signCliOrderWebhook(rawBody, SECRET, timestamp));
 }
 
 function giftCardEvent(overrides: Partial<WixOrderWebhookEvent> = {}): WixOrderWebhookEvent {
@@ -377,8 +366,9 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
     expect(createSpy).not.toHaveBeenCalled();
   });
 
-  it('falls back to Wix native send-email when SendGrid fails, and revokes unredeemed cards on order reversal', async () => {
+  it('falls back to Wix native send-email when Wix Email Transmission V1 fails, and revokes unredeemed cards on order reversal', async () => {
     const ledger = new Map<string, Record<string, unknown>>();
+    const emailV1Spy = vi.fn();
     const nativeSendSpy = vi.fn();
     const disableSpy = vi.fn();
 
@@ -401,7 +391,8 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
         if (url.endsWith('/gift-cards/v1/gift-cards') && init?.method === 'POST') {
           return Response.json({ giftCard: { id: 'gc-fb-1', code: 'FALLBACKCODE1234', codeSuffix: '1234' } });
         }
-        if (url.includes('api.sendgrid.com')) {
+        if (url.includes('email-transmissions/v1/email-transmissions/send')) {
+          emailV1Spy();
           return new Response('down', { status: 503 });
         }
         if (url.endsWith('/gc-fb-1/send-email')) {
@@ -423,6 +414,7 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
 
     const issued = await fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW);
     expect(issued[0]?.emailDelivered).toBe(true);
+    expect(emailV1Spy).toHaveBeenCalledTimes(1);
     expect(nativeSendSpy).toHaveBeenCalledTimes(1);
     expect(String(ledger.get(`giftcard_${ORDER_ID}_0_0`)?.notes)).toContain('wixEmailSent:1');
 
@@ -433,6 +425,33 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
     expect(revoked).toBe(1);
     expect(disableSpy).toHaveBeenCalledTimes(1);
     expect(ledger.get(`giftcard_${ORDER_ID}_0_0`)?.status).toBe('REVERSED');
+  });
+
+  it('exercises SendGrid v3 fallback error path when managed Wix credentials are unset', async () => {
+    vi.unstubAllEnvs();
+    resetManagedWixAppAuthForTests();
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-fallback');
+    vi.stubEnv('SENDGRID_FROM_EMAIL', 'desk@simdream.co.il');
+    const sgSpy = vi.fn(async () => new Response('down', { status: 502 }));
+    vi.stubGlobal('fetch', sgSpy);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await sendDigitalGiftCardEmails({
+      code: 'ABCD1234EFGH5678',
+      amountIls: 50,
+      designId: 'skyline',
+      expiresAtIso: '2031-12-28T18:00:00.000Z',
+      recipientName: 'Natan',
+      recipientEmail: 'recipient@example.com',
+      senderName: 'Alex',
+      senderEmail: 'buyer@example.com',
+      orderNumber: '12658',
+      orderId: ORDER_ID,
+      language: 'en',
+    });
+    expect(res).toEqual({ recipientDelivered: false, senderDelivered: false });
+    expect(sgSpy).toHaveBeenCalledTimes(1);
+    expect(String((sgSpy.mock.calls[0] as unknown as [string])[0])).toBe('https://api.sendgrid.com/v3/mail/send');
   });
 
   it('matches native ORDER cards by unused id and denomination on partial retry and throws 503 on native ledger failure', async () => {

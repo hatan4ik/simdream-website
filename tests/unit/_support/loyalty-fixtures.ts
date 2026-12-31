@@ -15,7 +15,7 @@ import {
   type WixMockRouterConfig,
 } from './wix-mock-harness';
 
-export const LOYALTY_CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
+const LOYALTY_CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
 
 export const LOYALTY_CLAIM_FIELD_ID = '11111111-2222-4333-8444-555555555555';
 export const LOYALTY_DEFAULT_CLAIM_SECRET = 'crew-club-settlement-hmac-secret-at-least-32-bytes-long';

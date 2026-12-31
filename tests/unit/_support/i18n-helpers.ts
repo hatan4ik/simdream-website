@@ -15,10 +15,10 @@ export const HEBREW_RE = /[\u0590-\u05FF]/;
 export const ARABIC_RE = /[\u0600-\u06FF]/;
 export const EASTERN_ARABIC_DIGITS_RE = /[\u0660-\u0669]/;
 export const WIX_WORD_RE = /\bwix\b|וויקס|ויקס|викс|ويكس/i;
-export const SOFT_HYPHEN_RE = /\u00AD/;
+const SOFT_HYPHEN_RE = /\u00AD/;
 export const UNHYPHENATED_HEBREW_PREFIX_RE = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/g;
 
-export interface CopyHygieneOptions {
+interface CopyHygieneOptions {
   /** Flag "Wix" brand leaks (default: true). */
   wix?: boolean;
   /** Flag Eastern Arabic-Indic digits ٠-٩ (default: true). */
