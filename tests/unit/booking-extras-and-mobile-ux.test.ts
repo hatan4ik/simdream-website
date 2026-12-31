@@ -589,4 +589,31 @@ describe('CBT window, Israel TZ/weekday, consent gate, .ics invite & Tier 1 UI g
     expect(INCLUDED_TRIO_PICKER_COPY.ru.browseCta).not.toContain('{count} маршрутов');
     expect(getUpgradePromoCopy('ru').promoBundledNote(1, 90)).not.toContain('1 опция');
   });
+
+  it('guards PR A UI/a11y regressions across CheckoutSubmit, AddonCard, ConsentBlock, PackageSelectorStrip, calendar/slots, and Brand danger CSS', () => {
+    const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), 'utf8');
+    const checkoutSubmit = read('components/booking/CheckoutSubmit.tsx');
+    expect(checkoutSubmit).toContain('flex-wrap');
+    expect(checkoutSubmit).not.toContain('<span className="whitespace-nowrap">\n              {t.booking.proceedToPayment}');
+
+    const addonCard = read('components/booking/AddonCard.tsx');
+    expect(addonCard).not.toContain('onClick={isStorefront ? undefined :');
+    expect(addonCard).toContain('htmlFor={`${formId}-addon-${addon.id}`}');
+    expect(addonCard).toContain('focus-visible:ring-2');
+
+    const consentBlock = read('components/booking/ConsentBlock.tsx');
+    expect(consentBlock).toContain("'rounded-xl border px-3 py-2 transition-colors'");
+
+    const strip = read('components/scheduler/PackageSelectorStrip.tsx');
+    expect(strip).not.toContain('sm:pe-9');
+    expect(strip).toContain('focus-visible:ring-offset-2');
+
+    const cal = read('components/scheduler/BookingCalendarPicker.tsx');
+    const slots = read('components/scheduler/DepartureSlotGrid.tsx');
+    expect(cal).toContain('focus-visible:ring-offset-2');
+    expect(slots).toContain('focus-visible:ring-offset-2');
+
+    const css = read('app/globals.css');
+    expect(css).toContain('html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-700, .bg-red-600) *');
+  });
 });

@@ -117,6 +117,8 @@ describe('gift-certificate-pdf adapter', () => {
       expect(html).toContain(`dir="${expectedDir}"`);
       expect(html).toContain(`lang="${lang}"`);
       expect(html).toContain('@page { size: A4 landscape; margin: 12mm; }');
+      expect(html).not.toContain('min-height: 175mm');
+      expect(html).toContain('break-inside: avoid');
       expect(html).toContain('data:image/png;base64,iVBORw0KGgo');
       expect(html).toContain('Fly high! &lt;img src=x onerror=alert(1)&gt;');
       expect(html).not.toContain('<script>');
@@ -263,13 +265,122 @@ describe('gift-certificate-pdf adapter', () => {
     expect(okRes.recipientDelivered).toBe(true);
     const firstAtts = (sentBodies[0]!.emailTransmission as { attachments: Array<{ fileName: string; contentType: string }> }).attachments;
     expect(firstAtts.some((a) => a.fileName === 'SimDream-Gift-Certificate-60m.pdf' && a.contentType === 'application/pdf')).toBe(true);
+    expect(firstAtts.some((a) => a.contentType === 'image/png')).toBe(false);
+    expect(String(sentBodies[0]!.idempotencyKey)).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 
-    // Fallback when PDF fails: email still sends cleanly with QR PNG only
+    // Fallback when PDF fails: email still sends cleanly with QR PNG only & same deterministic GUID
     const fallbackRes = await sendGiftCertificateBoardingPassEmails(emailArgs);
     expect(fallbackRes.recipientDelivered).toBe(true);
     const secondAtts = (sentBodies[1]!.emailTransmission as { attachments: Array<{ fileName: string; contentType: string }> }).attachments;
     expect(secondAtts.some((a) => a.contentType === 'application/pdf')).toBe(false);
     expect(secondAtts.some((a) => a.contentType === 'image/png')).toBe(true);
+    expect(sentBodies[1]!.idempotencyKey).toBe(sentBodies[0]!.idempotencyKey);
     expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it('enforces a shared <= 4 s failover deadline across providers and skips remaining attempts when budget is exhausted', async () => {
+    vi.useFakeTimers();
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'cf-acc';
+    process.env.CLOUDFLARE_API_TOKEN = 'cf-tok';
+    process.env.PDFSHIFT_API_KEY = 'ps-secret';
+    process.env.BROWSERLESS_API_KEY = 'bl-secret';
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      vi.advanceTimersByTime(3_500);
+      return new Response('slow error', { status: 502 });
+    });
+
+    const att = await renderGiftCertificatePdfAttachment(sampleInput('he'));
+    expect(att).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('rejects oversized Content-Length and streaming PDF bodies > 7 MB without buffering the full response', async () => {
+    process.env.PDFSHIFT_API_KEY = 'ps-secret';
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    let cancelled = false;
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        new ReadableStream({
+          cancel() {
+            cancelled = true;
+          },
+          start(controller) {
+            controller.enqueue(new Uint8Array(10));
+          },
+        }),
+        { status: 200, headers: { 'Content-Length': '8000000' } }
+      )
+    );
+    expect(await renderGiftCertificatePdfAttachment(sampleInput('en'))).toBeNull();
+    expect(cancelled).toBe(true);
+
+    let pulledChunks = 0;
+    let streamCancelled = false;
+    const bigChunk = new Uint8Array(4_000_000).fill(0x20);
+    bigChunk.set(new TextEncoder().encode('%PDF-1.7\n'), 0);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            pulledChunks += 1;
+            if (pulledChunks <= 5) controller.enqueue(bigChunk.slice());
+            else controller.close();
+          },
+          cancel() {
+            streamCancelled = true;
+          },
+        }),
+        { status: 200 }
+      )
+    );
+    expect(await renderGiftCertificatePdfAttachment(sampleInput('en'))).toBeNull();
+    expect(streamCancelled).toBe(true);
+    // Web ReadableStream default highWaterMark=1 prefetches 1 extra chunk; chunks 4–5 must never be pulled.
+    expect(pulledChunks).toBeLessThanOrEqual(3);
+  });
+
+  it('supports skipRecipient so buyer §14C(b) receipt retries never re-email the recipient', async () => {
+    process.env.WIX_CLIENT_ID = 'wix-client';
+    process.env.WIX_CLIENT_SECRET = 'wix-secret';
+    process.env.WIX_CLIENT_INSTANCE_ID = 'wix-instance';
+
+    const recipients: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/oauth2/token')) {
+        return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }), { status: 200 });
+      }
+      if (url.includes('/email-transmissions/v1/email-transmissions/send')) {
+        const body = JSON.parse(String(init?.body ?? '{}'));
+        recipients.push(body.emailTransmission.toRecipients[0].emailAddress);
+        return new Response(JSON.stringify({ emailTransmission: { id: 'tx-r', status: 'ACCEPTED' } }), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    const res = await sendGiftCertificateBoardingPassEmails({
+      code: 'SDGC-60-TEST1234',
+      packageId: 'pkg-captain-60',
+      packageTitle: 'Captain for an Hour',
+      durationMinutes: 60,
+      amountIls: 690,
+      designId: 'skyline',
+      hidePrice: true,
+      expiresAtIso: '2028-12-30T21:59:59.000Z',
+      recipientName: 'Dana',
+      recipientEmail: 'dana@example.com',
+      senderName: 'Alex',
+      senderEmail: 'alex@example.com',
+      orderNumber: '12999',
+      orderId: 'ord-12999',
+      language: 'en',
+      skipRecipient: true,
+    });
+    expect(res).toEqual({ recipientDelivered: false, senderDelivered: true });
+    expect(recipients).toEqual(['alex@example.com']);
   });
 });

@@ -174,7 +174,7 @@ export function BookingCalendarPicker({
             tabIndex={isWizard ? 0 : undefined}
             className={
               isWizard
-                ? 'flex md:grid md:grid-cols-7 gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x snap-mandatory rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400'
+                ? 'flex md:grid md:grid-cols-7 gap-2 overflow-x-auto py-1 -mx-1 px-1 snap-x snap-mandatory rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400'
                 : 'grid grid-cols-7 gap-1 sm:gap-1.5'
             }
           >
@@ -195,12 +195,12 @@ export function BookingCalendarPicker({
                   onClick={() => onSelectDate(day.dateStr)}
                   className={
                     isWizard
-                      ? `scroll-mb-56 snap-start shrink-0 min-w-[68px] sm:min-w-0 min-h-[72px] p-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-35 ${
+                      ? `scroll-mb-56 snap-start shrink-0 min-w-[68px] sm:min-w-0 min-h-[72px] p-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-35 ${
                           isSelected
                             ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400'
                             : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700'
                         }`
-                      : `min-h-[64px] py-2 px-1 sm:p-2 rounded-xl border text-center transition-colors flex flex-col items-center justify-center touch-manipulation select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-35 ${
+                      : `min-h-[64px] py-2 px-1 sm:p-2 rounded-xl border text-center transition-colors flex flex-col items-center justify-center touch-manipulation select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-35 ${
                           isSelected
                             ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400'
                             : 'border-slate-800/90 bg-slate-950/70 hover:border-slate-700 text-slate-300'

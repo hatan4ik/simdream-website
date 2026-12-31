@@ -166,12 +166,12 @@ export function PackageSelectorStrip({
                 {...(cardDataAttr === 'storefront' ? { 'data-booking-package-card': pkg.durationMinutes } : {})}
                 aria-pressed={isSelected}
                 onClick={() => onSelectPackage(pkg)}
-                className={`flex-1 min-h-[84px] min-w-0 w-full p-3 text-start flex flex-col justify-between gap-2 cursor-pointer touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                className={`flex-1 min-h-[84px] min-w-0 w-full p-3 text-start flex flex-col justify-between gap-2 cursor-pointer touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                   isSelected ? 'pb-2 sm:pb-3' : ''
                 }`}
               >
                 <div className="space-y-1.5 w-full min-w-0">
-                  <div className="space-y-1 pe-11 sm:pe-9 min-w-0">
+                  <div className="space-y-1 pe-11 min-w-0">
                     {identity.flag && <PackageFlagPill flag={identity.flag} isBestValue={isBestValue} />}
                     <div className="text-sm font-semibold text-white leading-snug">{identity.name}</div>
                   </div>

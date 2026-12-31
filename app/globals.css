@@ -838,7 +838,7 @@ html[data-ui="brand"] .hover\:bg-red-500:hover {
   background-color: #991b1b;
 }
 html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-700, .bg-red-600),
-html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-700) * {
+html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-700, .bg-red-600) * {
   color: #ffffff;
 }
 

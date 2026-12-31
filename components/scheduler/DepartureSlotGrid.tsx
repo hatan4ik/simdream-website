@@ -271,14 +271,14 @@ export function DepartureSlotGrid({
                 const slotPrice = effectiveSlotPriceIls ?? packagePriceForSlot(selectedPackage, slot.isPrimeTime);
 
                 const buttonClass = isWizard
-                  ? `scroll-mb-56 relative min-h-[64px] px-3.5 py-3 rounded-xl border text-start transition-colors flex flex-col justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  ? `scroll-mb-56 relative min-h-[64px] px-3.5 py-3 rounded-xl border text-start transition-colors flex flex-col justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                       isSelected
                         ? 'border-sky-400 bg-sky-500/20 ring-2 ring-sky-400'
                         : isRecommended
                           ? 'border-emerald-500/60 bg-emerald-950/20 hover:border-emerald-400'
                           : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'
                     }`
-                  : `relative min-h-[64px] px-3 py-2.5 rounded-xl border text-start transition-colors flex flex-col justify-between gap-1 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  : `relative min-h-[64px] px-3 py-2.5 rounded-xl border text-start transition-colors flex flex-col justify-between gap-1 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                       isSelected
                         ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400 cursor-pointer'
                         : isRecommended

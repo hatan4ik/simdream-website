@@ -118,7 +118,7 @@ function AddonCardView({
           ? 'border-slate-800/80 bg-slate-950/60 hover:border-slate-700'
           : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'
       }`
-    : `scroll-mb-56 p-5 rounded-xl border transition-colors flex flex-col justify-between ${
+    : `scroll-mb-56 relative p-5 rounded-xl border transition-colors flex flex-col justify-between ${
         isDisabled
           ? 'border-slate-800/50 bg-slate-950/40 cursor-not-allowed'
           : isChecked
@@ -190,7 +190,6 @@ function AddonCardView({
       data-addon-card={isStorefront ? addon.id : undefined}
       data-addon-selected={isStorefront ? (isChecked ? 'true' : 'false') : undefined}
       data-addon-deemphasized={isStorefront ? (!isChecked && storefront!.hasSelectedAddons ? 'true' : 'false') : undefined}
-      onClick={isStorefront ? undefined : () => !isDisabled && onToggle()}
       className={cardClass}
     >
       <div className="space-y-2.5">
@@ -213,15 +212,23 @@ function AddonCardView({
           </>
         ) : (
           <div className="flex items-start justify-between gap-3">
-            <span id={`${formId}-addon-${addon.id}-name`} className="text-base font-semibold text-white leading-snug">
+            <label
+              htmlFor={`${formId}-addon-${addon.id}`}
+              id={`${formId}-addon-${addon.id}-name`}
+              className={`text-base font-semibold text-white leading-snug after:absolute after:inset-0 after:rounded-xl ${
+                isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'
+              }`}
+            >
               {addon.name}
-            </span>
+            </label>
             {badges}
           </div>
         )}
         <p className="text-sm sm:text-xs text-slate-300 leading-relaxed">{addon.description}</p>
         {showTrioTrigger && onInspectTrio && (
-          <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} stopPropagation={!isStorefront} />
+          <div className={isStorefront ? undefined : 'relative z-10 inline-flex'}>
+            <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} stopPropagation={!isStorefront} />
+          </div>
         )}
         {showPromoCallout && promo && (
           <AddonPromoCallout addonId={addon.id} promo={promo} promoCopy={promoCopy} />
@@ -255,8 +262,7 @@ function AddonCardView({
             checked={isChecked}
             disabled={isDisabled}
             onChange={() => !isDisabled && onToggle()}
-            onClick={(event) => event.stopPropagation()}
-            className="scroll-mb-56 relative z-10 size-5 shrink-0 cursor-pointer accent-sky-500 rounded border-slate-700 text-sky-500 focus:ring-sky-400 disabled:opacity-40"
+            className="scroll-mb-56 relative z-10 size-5 shrink-0 cursor-pointer accent-sky-500 rounded border-slate-700 text-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
           />
         )}
       </div>

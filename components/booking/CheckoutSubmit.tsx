@@ -47,8 +47,9 @@ export function CheckoutSubmit({
           ) : subscriptionCheckout?.cta ? (
             subscriptionCheckout.cta
           ) : (
-            <span className="whitespace-nowrap">
-              {t.booking.proceedToPayment} · <bdi dir="ltr">{formatCurrency(totalIls)}</bdi>
+            <span className="inline-flex flex-wrap items-center justify-center gap-x-1.5">
+              <span>{t.booking.proceedToPayment}</span>
+              <span className="whitespace-nowrap">· <bdi dir="ltr">{formatCurrency(totalIls)}</bdi></span>
             </span>
           )}
         </span>

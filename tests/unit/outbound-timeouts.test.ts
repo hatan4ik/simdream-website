@@ -137,16 +137,19 @@ describe('Wix pagination helpers (cursor & offset)', () => {
     vi.setSystemTime(new Date('2026-11-10T10:00:00.000Z'));
 
     const pages: number[] = [];
+    const seenRemainingMs: number[] = [];
     const stopped = await paginateWixCursor({
       maxPages: 5,
       deadlineAtMs: Date.now() - 10,
       stopOnTimeout: true,
-      fetchPage: async ({ page }) => {
+      fetchPage: async ({ page, remainingMs }) => {
         pages.push(page);
+        seenRemainingMs.push(remainingMs);
         return { items: [`p${page}`], hasNext: true, nextCursor: `c${page + 1}` };
       },
     });
     expect(pages).toEqual([0]);
+    expect(seenRemainingMs).toEqual([1]);
     expect(stopped).toEqual({ items: ['p0'], truncated: true });
 
     await expect(
