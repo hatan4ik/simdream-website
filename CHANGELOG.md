@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.135.0](https://github.com/hatan4ik/simdream-website/compare/v1.134.5...v1.135.0) (2026-12-31)
+
+
+### Features
+
+* **book:** add scenic approach banners, ICAO chips & two-band route layout ([#1022](https://github.com/hatan4ik/simdream-website/issues/1022)) ([6275cc2](https://github.com/hatan4ik/simdream-website/commit/6275cc261c4ab217813d26343429b8f6c06119e7))
+
 ## [1.134.5](https://github.com/hatan4ik/simdream-website/compare/v1.134.4...v1.134.5) (2026-12-31)
 
 
