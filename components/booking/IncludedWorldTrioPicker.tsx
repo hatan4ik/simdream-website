@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Compass, Globe, X } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { SKELETON_CLASS } from '@/components/ui/skeleton';
+import { WorldRouteBanner } from '@/components/experiences/WorldRouteBanner';
 import { RouteRegionFilter } from '@/components/experiences/WorldTrioPrimitives';
 import {
   MINIMUM_ROUTE_REQUEST_MINUTES,
@@ -173,7 +174,7 @@ export function IncludedWorldTrioPicker({
             <>
               <RouteRegionFilter region={region} onSelectRegion={setRegion} copy={routesCopy} compact />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[420px] overflow-y-auto pe-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[540px] overflow-y-auto pe-1">
                 {visibleRoutes.map((route) => {
                   const text = experiencesCopy.routes[route.id];
                   if (!text) return null;
@@ -189,7 +190,7 @@ export function IncludedWorldTrioPicker({
                       aria-pressed={isSelected}
                       data-included-trio-option={route.id}
                       onClick={() => onSelectRoute(route.id)}
-                      className={`text-start rounded-xl border p-3.5 space-y-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      className={`text-start overflow-hidden rounded-xl border transition-colors flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         isSelected
                           ? 'border-sky-400 bg-sky-500/15 cursor-pointer'
                           : isEligible
@@ -197,25 +198,30 @@ export function IncludedWorldTrioPicker({
                             : 'border-slate-800/70 bg-slate-950/40 opacity-60 cursor-not-allowed'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-bold text-white leading-snug">{text.title}</span>
-                        <Badge variant={isSelected ? 'emerald' : isEligible ? 'sky' : 'slate'} className="shrink-0">
-                          {isEligible ? copy.includedTag : copy.requires90Tag}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">{text.tagline}</p>
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {route.airports.map((airport, idx) => (
-                          <span
-                            key={airport.icao}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs text-slate-200"
-                          >
-                            <bdi dir="ltr" className="font-mono font-bold text-sky-300">
-                              {airport.icao}
-                            </bdi>
-                            <span className="truncate max-w-[110px]">{text.airports[idx]?.name}</span>
-                          </span>
-                        ))}
+                      <WorldRouteBanner routeId={route.id} flush />
+                      <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between w-full">
+                        <div className="space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-sm font-bold text-white leading-snug">{text.title}</span>
+                            <Badge variant={isSelected ? 'emerald' : isEligible ? 'sky' : 'slate'} className="shrink-0">
+                              {isEligible ? copy.includedTag : copy.requires90Tag}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">{text.tagline}</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          {route.airports.map((airport, idx) => (
+                            <span
+                              key={airport.icao}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs text-slate-200"
+                            >
+                              <bdi dir="ltr" className="font-mono font-bold text-sky-300">
+                                {airport.icao}
+                              </bdi>
+                              <span className="truncate max-w-[110px]">{text.airports[idx]?.name}</span>
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     </button>
                   );

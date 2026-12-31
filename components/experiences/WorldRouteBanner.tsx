@@ -6,6 +6,8 @@ import {
 
 interface WorldRouteBannerProps {
   routeId: string;
+  /** Omit negative card margins when rendered inside a `p-0 overflow-hidden` container. */
+  flush?: boolean;
 }
 
 /**
@@ -14,14 +16,14 @@ interface WorldRouteBannerProps {
  * and airport roster directly below (`alt=""` + `aria-hidden="true"`), keeping
  * contrast and screen-reader navigation clean across every theme and locale.
  */
-export function WorldRouteBanner({ routeId }: WorldRouteBannerProps) {
+export function WorldRouteBanner({ routeId, flush = false }: WorldRouteBannerProps) {
   const src = getWorldRouteBannerSrc(routeId);
   if (!src) return null;
 
   return (
     <div
       data-world-route-banner={routeId}
-      className="-mx-6 -mt-6 overflow-hidden rounded-t-[11px] border-b border-slate-800 aspect-[16/7]"
+      className={`${flush ? 'w-full' : '-mx-6 -mt-6'} overflow-hidden rounded-t-[11px] border-b border-slate-800 aspect-[16/7] shrink-0`}
     >
       <img
         src={src}

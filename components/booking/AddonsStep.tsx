@@ -6,7 +6,7 @@ import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPack
 import { Button } from '@/components/ui/Button';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
-import { isWorldTrioAddonId } from '@/lib/data/experience-routes-meta';
+import { getWorldRouteByAddonId, isWorldTrioAddonId } from '@/lib/data/experience-routes-meta';
 import { formatBookingTemplate, type SlotAdjustment } from '@/lib/booking/client';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { previewAddonUpgrade, type DurationAvailabilitySummary } from '@/lib/scheduler/mission-upgrade-promo';
@@ -123,6 +123,7 @@ export function AddonsStep({
                   ? () => setTrioDialog({ open: true, addonId: addon.id })
                   : undefined
               }
+              routeMeta={getWorldRouteByAddonId(addon.id)}
             />
           );
         })}

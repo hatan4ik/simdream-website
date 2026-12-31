@@ -4,19 +4,21 @@ import React, { useMemo, useState } from 'react';
 import { Check, CloudLightning, Compass, Globe, Layers, Mountain, Plane, Plus, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/ui/BidiText';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { WORLD_TRIO_ADDON_IDS, packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import { NoiseFreeAddonsBanner } from '@/components/scheduler/FearOfFlyingCbtToggle';
-import { AddonCard } from '@/components/booking/AddonCard';
+import { StorefrontAddonCatalogGrid } from '@/components/scheduler/StorefrontAddonCatalogGrid';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
 import type { StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
+import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import type { DurationAvailability } from '@/lib/scheduler/availability-view-model';
-import { CBT_THERAPIST_ADDON_ID, canUpgradedDurationFit, previewAddonUpgrade, resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
+import { CBT_THERAPIST_ADDON_ID, canUpgradedDurationFit, resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
 import type { SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import type { SlotAdjustment, UpgradePromoCopy } from '@/lib/booking/client';
 
@@ -78,7 +80,9 @@ export function StorefrontAddonsSection({
   promoCopy,
   onScrollToSlots,
 }: StorefrontAddonsSectionProps) {
-  const { express: fallbackExpressCopy } = useBookingSchedulerCopy();
+  const { t } = useLanguage();
+  const localHref = useLocalizedInternalHref();
+  const { express: fallbackExpressCopy, extras: extrasCopy } = useBookingSchedulerCopy();
   const expressCopy = expressCopyProp ?? fallbackExpressCopy;
   const [addonFilter, setAddonFilter] = useState<AddonFilterTab>('all');
   const [trioDialog, setTrioDialog] = useState<{ open: boolean; addonId: string | null }>({ open: false, addonId: null });
@@ -339,46 +343,25 @@ export function StorefrontAddonsSection({
 
         <SlotAdjustmentBanner adjustment={slotAdjustment} onChangeTime={onScrollToSlots} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {filteredAddons.map((addon) => {
-            const preview = previewAddonUpgrade({
-              pkg: selectedPackage,
-              isPrimeTime: selectedSlot?.isPrimeTime,
-              selectedAddonIds: selectedAddons,
-              candidateAddon: addon,
-              availableAddons: addons,
-              maxSlotMinutes: maxAvailableMinutes,
-              durationAvailability,
-            });
-            const isBundledInActivePromo = Boolean(
-              manifest.upgradePromo?.isPromoActive &&
-                manifest.upgradePromo.bundledMissionAddonIds.includes(addon.id)
-            );
-
-            return (
-              <AddonCard
-                variant="storefront"
-                key={addon.id}
-                addon={addon}
-                icon={getAddonIcon(addon)}
-                isWorldBundle={WORLD_TRIO_ADDON_IDS.has(addon.id)}
-                hasSelectedAddons={hasSelectedAddons}
-                preview={preview}
-                isBundledInActivePromo={isBundledInActivePromo}
-                maxAvailableMinutes={maxAvailableMinutes}
-                selectedStartTime={selectedSlot?.startTime}
-                expressCopy={expressCopy}
-                promoCopy={promoCopy}
-                onToggle={() => onToggleAddon(addon.id)}
-                onInspectTrio={
-                  WORLD_TRIO_ADDON_IDS.has(addon.id)
-                    ? () => setTrioDialog({ open: true, addonId: addon.id })
-                    : undefined
-                }
-              />
-            );
-          })}
-        </div>
+        <StorefrontAddonCatalogGrid
+          filteredAddons={filteredAddons}
+          allAddons={addons}
+          selectedPackage={selectedPackage}
+          selectedSlot={selectedSlot}
+          selectedAddons={selectedAddons}
+          hasSelectedAddons={hasSelectedAddons}
+          manifest={manifest}
+          durationAvailability={durationAvailability}
+          expressCopy={expressCopy}
+          promoCopy={promoCopy}
+          worldTrioHeading={addonCopy.filterWorldBundles}
+          experiencesLabel={t.nav.experiences}
+          experiencesHref={localHref('/experiences?category=recreational#world-routes')}
+          opensInNewTabLabel={extrasCopy.opensInNewTab}
+          getAddonIcon={getAddonIcon}
+          onToggleAddon={onToggleAddon}
+          onInspectTrio={(addonId) => setTrioDialog({ open: true, addonId })}
+        />
       </section>
       <WorldTrioDialog
         open={trioDialog.open}
