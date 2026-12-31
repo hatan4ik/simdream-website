@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.139.0](https://github.com/hatan4ik/simdream-website/compare/v1.138.1...v1.139.0) (2026-12-31)
+
+
+### Features
+
+* **loyalty:** redesign 7-locale Wingman referral gift card email ([#1040](https://github.com/hatan4ik/simdream-website/issues/1040)) ([ce69f06](https://github.com/hatan4ik/simdream-website/commit/ce69f06a77745e13d9136d5afdc5eba7e7a6b9d6))
+
 ## [1.138.1](https://github.com/hatan4ik/simdream-website/compare/v1.138.0...v1.138.1) (2026-12-31)
 
 
