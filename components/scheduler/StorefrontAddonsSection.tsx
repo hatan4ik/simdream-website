@@ -276,7 +276,6 @@ export function StorefrontAddonsSection({
         {hasSelectedAddons && (
           <div
             data-selected-addons
-            aria-live="polite"
             className="rounded-xl border border-sky-400/45 bg-sky-500/10 p-4 sm:p-5 space-y-3"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -287,7 +286,7 @@ export function StorefrontAddonsSection({
                 <h3 className="text-sm sm:text-base font-semibold text-white">{addonCopy.selectedPlanTitle}</h3>
                 <p className="text-sm sm:text-xs text-slate-300 leading-relaxed">{addonCopy.selectedPlanSubtitle}</p>
               </div>
-              <Badge variant="sky" className="shrink-0">
+              <Badge variant="sky" aria-live="polite" className="shrink-0">
                 {selectedAddonItems.length} {addonCopy.selected}
               </Badge>
             </div>

@@ -159,7 +159,7 @@ export function IncludedWorldTrioPicker({
                 <button
                   type="button"
                   onClick={() => void retryNamespaceCopy('experiences', language)}
-                  className="shrink-0 rounded-lg border border-red-400/50 px-2.5 py-1 font-semibold text-white hover:bg-red-500/20 cursor-pointer"
+                  className="shrink-0 rounded-lg border border-red-400/50 px-2.5 py-1 font-semibold text-white hover:bg-red-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 cursor-pointer"
                 >
                   {t.booking.retryLoad}
                 </button>
@@ -174,7 +174,7 @@ export function IncludedWorldTrioPicker({
             <>
               <RouteRegionFilter region={region} onSelectRegion={setRegion} copy={routesCopy} compact />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[540px] overflow-y-auto pe-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[540px] overflow-y-auto p-1">
                 {visibleRoutes.map((route) => {
                   const text = experiencesCopy.routes[route.id];
                   if (!text) return null;

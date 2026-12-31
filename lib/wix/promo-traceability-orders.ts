@@ -300,7 +300,7 @@ export async function recordOrderReversedTraceability(
       if (!certRow) continue;
       const certStatus = String(certRow.data.status ?? '').toUpperCase();
       const certNotes = String(certRow.data.notes ?? '');
-      if (certRow.data.orderId === event.orderId || certStatus !== 'REDEEMED') continue;
+      if (certStatus !== 'REDEEMED') continue;
       if (parseLedgerNoteTag(certNotes, 'purchaseRefunded') === '1') continue;
       if (!hasLedgerNoteToken(certNotes, `redeemedOrder:${event.orderId}`) || hasLedgerNoteToken(certNotes, restoredNote)) continue;
       const outcome = await tryRestoreCoupon(normalizedCode);

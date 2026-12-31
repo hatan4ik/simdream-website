@@ -474,6 +474,7 @@ describe('gift-card design registry', () => {
         '/media/cockpit/captain-seat-daylight.webp',
         '/media/cockpit/final-approach-poster.webp',
         '/media/ground-school/idan-eisenberg.webp',
+        '/media/ground-school/oleg-kazak.webp',
         '/media/og/alpine-approach.jpg',
         '/media/og/captain-mentorship.jpg',
         '/media/og/captain-seat-daylight.jpg',

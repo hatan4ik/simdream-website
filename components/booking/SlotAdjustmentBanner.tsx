@@ -34,7 +34,7 @@ export function SlotAdjustmentBanner({ adjustment, onChangeTime }: SlotAdjustmen
         <button
           type="button"
           onClick={onChangeTime}
-          className="shrink-0 text-xs font-semibold text-sky-300 hover:text-sky-200 underline underline-offset-4 cursor-pointer"
+          className="shrink-0 text-xs font-semibold text-sky-300 hover:text-sky-200 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded cursor-pointer"
         >
           {copy.changeTimeAction}
         </button>

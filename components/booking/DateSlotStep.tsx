@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useStickyBarOffset } from '@/components/booking/hooks/use-sticky-bar-offset';
 import { ChevronRight } from 'lucide-react';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
@@ -54,24 +55,8 @@ export function DateSlotStep({
   const { t, language, isRTL } = useLanguage();
   const { addons: addonCopy, getPackageIdentity } = useBookingSchedulerCopy();
   const suggestedCopy = SUGGESTED_SLOT_COPY[language] ?? SUGGESTED_SLOT_COPY.en;
-  const stickyBarRef = useRef<HTMLDivElement>(null);
+  const stickyBarRef = useStickyBarOffset<HTMLDivElement>();
   const [manualSlotKey, setManualSlotKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    const element = stickyBarRef.current;
-    if (!element) return undefined;
-    const root = document.documentElement;
-    const publish = () => {
-      root.style.setProperty('--booking-sticky-bar-offset', `${Math.ceil(element.getBoundingClientRect().height)}px`);
-    };
-    publish();
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(publish) : null;
-    observer?.observe(element);
-    return () => {
-      observer?.disconnect();
-      root.style.setProperty('--booking-sticky-bar-offset', '0px');
-    };
-  }, []);
 
   const handleSelectSlot = (slot: FlightSlot) => {
     setManualSlotKey(`${slot.date}|${slot.id}`);
@@ -159,7 +144,7 @@ export function DateSlotStep({
         <div className="min-w-0">
           {hasValidSelectedSlot && selectedSlot ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-xs sm:text-sm font-bold text-white truncate">
+              <span className="text-xs sm:text-sm font-bold text-white">
                 {missionIdentity.name} · {totalDurationMinutes} {t.booking.minutesShort}
                 {!isPromoActive && addonsDuration > 0
                   ? ` (${formatBookingTemplate(t.booking.baseAndAddons, { base: baseDuration, addons: addonsDuration })})`
@@ -178,7 +163,7 @@ export function DateSlotStep({
                 </span>
               )}
               <span className="text-xs sm:text-sm font-mono font-bold text-emerald-400">
-                ({formatCurrency(subtotal)})
+                (<bdi dir="ltr">{formatCurrency(subtotal)}</bdi>)
               </span>
               <button
                 type="button"

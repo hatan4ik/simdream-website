@@ -59,7 +59,7 @@ function buildBookingTargetHref(code: string, packageId: string | null | undefin
  * Strictly gated to `SDGC-*` Flight Gift Certificate codes so arbitrary promo or bearer
  * Gift Card codes never reach Wix APIs via `/r/[code]`.
  * - Active certificate → redirects straight to `/{lang}/book?package=<slug>&code=<CODE>`
- *   (or returns `{ action: 'pass' }` with zero PII when `viewPass: true`).
+ *   (or returns `{ action: 'pass' }` with recipient/sender display names and zero email/phone PII when `viewPass: true`).
  * - Redeemed / expired / revoked / unknown → renders a clear status screen before slot picking.
  * - Transient upstream outage → renders a retryable unavailable screen instead of redirecting unverified codes.
  */
@@ -105,7 +105,7 @@ export async function resolveGiftCertificateRedeemRedirect(
         designId = getCertificateDesign(parseLedgerNoteTag(notes, 'design')).id;
         hidePrice = parseLedgerNoteTag(notes, 'hide') === '1';
         recipientName = String(row.customerName ?? '').trim();
-        senderName = String(row.referrerName ?? '').trim();
+        senderName = (parseLedgerNoteTag(notes, 'from') ?? String(row.referrerName ?? '')).trim();
         expiresAtIso = expiresAtIso ?? parseLedgerNoteTag(notes, 'expiresAt') ?? undefined;
       }
     } catch {
