@@ -27,7 +27,7 @@ const RULES_EXTRA_EN: LegalBody = {
         },
         {
           number: '24.4',
-          text: 'Under the Wingman Referral program, a referred strictly-new pilot (verified across email, phone, and account) receives a ₪50 PromoCode toward their first paid flight of 60 minutes or longer. 24 hours after that flight completes without cancellation or refund, the referrer automatically receives a ₪100 never-expiring digital Gift Card, up to 10 rewarded referrals per calendar year; self-referrals, duplicate accounts, or abuse result in revocation.',
+          text: 'Under the Wingman Referral program, a referred strictly-new pilot (verified across email, phone, and account) receives a ₪50 PromoCode toward their first paid flight of 60 minutes or longer. 24 hours after that flight completes without cancellation or refund, the referrer automatically receives a ₪100 never-expiring digital Gift Card, up to 1,000 rewarded referrals per calendar year; self-referrals, duplicate accounts, or abuse result in revocation.',
           added: true,
         },
         {

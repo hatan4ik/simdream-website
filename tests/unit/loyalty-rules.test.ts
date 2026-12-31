@@ -109,7 +109,7 @@ describe('SimDream Crew Club — authoritative constants', () => {
         captain: { pointsCost: 4200, amountIls: 650 }, fleet_captain: { pointsCost: 5200, amountIls: 800 },
       },
       WINGMAN_FRIEND_PROMO_ILS: 50, WINGMAN_REFERRER_GIFTCARD_ILS: 100, WINGMAN_REFERRAL_MIN_DURATION_MINUTES: 60,
-      WINGMAN_SETTLEMENT_DELAY_HOURS: 24, WINGMAN_ANNUAL_CAP: 10, WELCOME_JUMPSEAT_MIN_ORDER_ILS: 690,
+      WINGMAN_SETTLEMENT_DELAY_HOURS: 24, WINGMAN_ANNUAL_CAP: 1000, WELCOME_JUMPSEAT_MIN_ORDER_ILS: 690,
       EXTRA_JUMPSEAT_ADDON_ID: 'addon-extra-seat', OFFPEAK_MODULE_ADDON_IDS: ['addon-cold-dark', 'addon-xwind-ifr'],
     });
     expect(CREW_RANKS.map((r) => [r.id, r.multiplier])).toEqual([

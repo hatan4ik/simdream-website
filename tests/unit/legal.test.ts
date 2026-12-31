@@ -522,12 +522,12 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = 'e5fe091dc3a00b16';
+const LEGAL_DOCUMENT_DIGEST = '588b7fccc0acafaf';
 const CONSENT_DIGEST = 'ccf9df457ef3bbaf';
 
 describe('legal versions', () => {
   it('pins the current version constants and full corporate registration in Section 1 across all 7 privacy policies', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-29.1');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-31.1');
     expect(CONSENT_VERSION).toBe('2026-12-27.1');
     expect(clauseText(RULES_CORE.he, '1.1')).toContain(FACILITY_INFO.legalNameHe);
     for (const language of LANGUAGES) {
@@ -551,7 +551,7 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-29.1', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-31.1', digest: LEGAL_DOCUMENT_DIGEST });
   });
 
   it('distinguishes single-session recreational flights from PRO training in Clause 8.9 across all 7 locales', () => {
