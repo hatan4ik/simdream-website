@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.136.1](https://github.com/hatan4ik/simdream-website/compare/v1.136.0...v1.136.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **wave2:** restore fallback SDGC cancel, persist sender pass name, pin media XMP, tighten a11y ([#1027](https://github.com/hatan4ik/simdream-website/issues/1027)) ([6911c46](https://github.com/hatan4ik/simdream-website/commit/6911c463e094c2524424435834e78ff9c0a66de8))
+
 ## [1.136.0](https://github.com/hatan4ik/simdream-website/compare/v1.135.0...v1.136.0) (2026-12-31)
 
 
