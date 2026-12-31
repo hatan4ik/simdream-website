@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.134.4](https://github.com/hatan4ik/simdream-website/compare/v1.134.3...v1.134.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* **book,i18n:** dedupe World Trio triggers, align promo badges & fix 7-locale copy ([#1017](https://github.com/hatan4ik/simdream-website/issues/1017)) ([06544c2](https://github.com/hatan4ik/simdream-website/commit/06544c211381483922c9eb86cff056de2c9db7fd))
+
 ## [1.134.3](https://github.com/hatan4ik/simdream-website/compare/v1.134.2...v1.134.3) (2026-12-30)
 
 
