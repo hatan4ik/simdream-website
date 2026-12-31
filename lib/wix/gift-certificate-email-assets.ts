@@ -20,3 +20,12 @@ export const EMAIL_CONCEPT_MEDIA = {
   coastalApproach:
     'https://static.wixstatic.com/media/35f77f_1378d3ef571f4f71b6e928730514087e~mv2.webp/v1/fit/w_640,h_360,q_85/coastal-approach.jpg',
 } as const;
+
+export const EMAIL_REFERRAL_MEDIA = {
+  crewClub:
+    'https://static.wixstatic.com/media/35f77f_fd607f52fec8449887d21cf564022505~mv2.jpg',
+  captainMentorship:
+    'https://static.wixstatic.com/media/35f77f_5baa8cd1f1704b5cb906c9afa79a0366~mv2.jpg',
+  captainSeatDaylight:
+    'https://static.wixstatic.com/media/35f77f_993074cd45e147489d1194d309ac3786~mv2.jpg',
+} as const;

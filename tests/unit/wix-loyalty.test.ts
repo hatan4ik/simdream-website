@@ -919,8 +919,12 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     expect(payloads[1]!.content.find((c) => c.type === 'text/plain')?.value).toContain('Hi Captain,');
     expect(payloads[2]!.subject).toContain('שובר מתנה');
     expect(payloads[2]!.content.find((c) => c.type === 'text/html')?.value).toContain('dir="rtl"');
+    expect(payloads[2]!.content.find((c) => c.type === 'text/html')?.value).toContain('35f77f_6acfef1ded7443098d2035e164201508~mv2.png');
+    expect(payloads[2]!.content.find((c) => c.type === 'text/html')?.value).toContain('35f77f_fd607f52fec8449887d21cf564022505~mv2.jpg');
+    expect(payloads[2]!.content.find((c) => c.type === 'text/html')?.value).not.toMatch(/\bwix\b/i);
     expect(payloads[3]!.subject).toContain('بطاقة هدية');
     expect(payloads[3]!.content.find((c) => c.type === 'text/html')?.value).toContain('dir="rtl"');
+    expect(payloads[3]!.content.find((c) => c.type === 'text/html')?.value).toContain('/ar/book');
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     createWixMockRouter({ routes: [{ match: 'api.sendgrid.com', handle: new Response('upstream failure', { status: 500 }) }] });
     expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-FAIL-500', amountIls: 100, friendOrderId: 'ord-44' })).toBe(false);
