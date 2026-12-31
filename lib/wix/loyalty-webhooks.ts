@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
+import { resolveRequestPublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { readTextBody } from '@/lib/http/read-json-body';
 import { importHmacKey, verifyHmacSha256 } from '@/lib/security/web-crypto';
@@ -387,7 +388,7 @@ export async function handleLoyaltyOrderWebhook(
   }
 
   try {
-    const requestOrigin = new URL(request.url).origin;
+    const requestOrigin = resolveRequestPublicSiteOrigin(request);
     const result = await config.handle(event, { claimSecret, claimFieldId, loyaltyEnabled, requestOrigin });
     return NextResponse.json(result, { status: 200, headers: PRIVATE_NO_STORE });
   } catch (error) {
