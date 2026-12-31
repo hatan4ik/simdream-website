@@ -36,7 +36,7 @@ The command performs no write: it does not publish a service or plan, create a c
 
 ## 3. Configuration ownership
 
-Copy the names below into the appropriate deployment environment only. Values are intentionally not stored in the repository; see [`.env.example`](../../.env.example) (**58 vars**, authoritative inventory) for the complete list and comments.
+Copy the names below into the appropriate deployment environment only. Values are intentionally not stored in the repository; see [`.env.example`](../../.env.example) (**64 vars**, authoritative inventory) for the complete list and comments.
 
 | Variable or setting | Owner | Purpose |
 | --- | --- | --- |
@@ -61,6 +61,7 @@ Copy the names below into the appropriate deployment environment only. Values ar
 | `WIX_LOYALTY_SITE_URL` *(GitHub repository variable)* | GitHub Actions repo variables | Target HTTPS origin invoked by `.github/workflows/loyalty-maintenance.yml` for scheduled 6h Wingman settlement & `/api/wix/loyalty/health` probes (`https://www.simdream.co.il` on production cutover; defaults to staging host when unset, `#809`). |
 | `RATE_LIMIT_CLIENT_IP_HEADER` (plus `RATE_LIMIT_TRUSTED_PROXY_HOPS` / `CLIENT_ADDRESS_DIAGNOSTIC_UNTIL`) | Trusted server environment | Names the single edge-overwritten client IP header (`cf-connecting-ip` verified on SimDream-Staging; re-verify at `simdream.co.il` cutover per `SECURITY.md`). |
 | Wix client secret, API key, privileged token | Wix or server-side secret manager only | Required only for approved privileged operations; never a browser value. |
+| `GIFT_CERT_PDF_PROVIDER`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `PDFSHIFT_API_KEY`, `BROWSERLESS_API_KEY`, `BROWSERLESS_BASE_URL` | Trusted server secret manager | Optional server-only HTML-to-PDF providers (`cloudflare` → `pdfshift` → `browserless`, `4 s` shared failover budget, `7 MB` cap) for A4 landscape Gift Certificate Boarding Pass attachments (`#1006`/`#1009`/`#1019`). |
 | PayPlus credentials | Wix payment settings only | Wix-hosted checkout payment-provider configuration; never this app. |
 
 Plan IDs are not treated as credentials, but they remain server-side so checkout mapping is managed with the trusted deployment configuration. Dynamic public-plan lookup is retained as a convenience; an explicit immutable mapping is the production preference.
@@ -160,7 +161,7 @@ unverifiable customer flows.
   checkout and make the boarding-pass concept immediately understandable; they
   must never be presented as real customer data.
 - Digital Gift Cards on `/gifts` map 1:1 across **7** signature visual designs (`skyline` ₪50 through `pearl` ₪1,000) to native Wix Gift Card product variants (`lib/catalog/gift-card-designs.ts`, `lib/wix/gift-cards.ts`) and redeem at `/book` via Cart V2 `add-gift-card` / `Calculate Cart`, which returns the authoritative payable total and masks the code.
-- Flight Gift Certificates on `/gifts` (`30/60/90/120m` = `₪450 / ₪690 / ₪890 / ₪1,200`, `lib/catalog/gift-voucher-packages.ts`) check out via the **4** dedicated DIGITAL Catalog V3 products (`WIX_GIFT_CERTIFICATE_PRODUCT_IDS`, `#956`), mint deterministic HMAC-derived exact **+2y Israel calendar** (`#756`/`#761`) single-use 100%-off `bookings/service` Wix Coupons V2 (`SDGC-<DUR>-<8-CHAR>`) on `ORDER_PAID` (even when `WIX_LOYALTY_ENABLED=false`), email the Digital Boarding Pass via Wix Email Transmission V1 (`#958`, `/r/[code]?view=pass` printable pass + PNG QR attachment; inline CID QR on SendGrid fallback; `lib/qr/` → `/r/[code]` smart redeem), verify via `POST /api/wix/vouchers/verify` (`isGiftCertificate: true`, `scopedPackageId`), auto-route to `add-coupon` & auto-apply at `/book`, surface in `/dashboard`, and deactivate unredeemed codes on `ORDER_REVERSED`.
+- Flight Gift Certificates on `/gifts` (`30/60/90/120m` = `₪450 / ₪690 / ₪890 / ₪1,200`, `lib/catalog/gift-voucher-packages.ts`) check out via the **4** dedicated DIGITAL Catalog V3 products (`WIX_GIFT_CERTIFICATE_PRODUCT_IDS`, `#956`), mint deterministic HMAC-derived exact **+2y Israel calendar** (`#756`/`#761`) single-use 100%-off `bookings/service` Wix Coupons V2 (`SDGC-<DUR>-<8-CHAR>`) on `ORDER_PAID` (even when `WIX_LOYALTY_ENABLED=false`), email the Digital Boarding Pass via Wix Email Transmission V1 (`#958`/`#1004`/`#1019`, optional A4 landscape PDF `#1006`/`#1009`/`#1019`, `/r/[code]?view=pass` printable pass; inline CID QR on SendGrid fallback; `lib/qr/` → `/r/[code]` smart redeem), verify via `POST /api/wix/vouchers/verify` (`isGiftCertificate: true`, `scopedPackageId`), auto-route to `add-coupon` & auto-apply at `/book`, surface in `/dashboard`, and deactivate unredeemed codes on `ORDER_REVERSED`.
 
 ### Search and migration safety
 
