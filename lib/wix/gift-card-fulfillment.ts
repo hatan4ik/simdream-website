@@ -62,11 +62,11 @@ function computeExpiryIso(now: Date): string {
   return expiry.toISOString();
 }
 
-function shouldRetryEmail(existingNotes: string, nowMs: number): boolean {
-  if (parseLedgerNoteTag(existingNotes, 'emailSent') === '1' || parseLedgerNoteTag(existingNotes, 'wixEmailSent') === '1') {
+function shouldRetryEmail(existingNotes: string, nowMs: number, sentTag = 'emailSent', failedTag = 'emailFailedAt'): boolean {
+  if (parseLedgerNoteTag(existingNotes, sentTag) === '1' || (sentTag === 'emailSent' && parseLedgerNoteTag(existingNotes, 'wixEmailSent') === '1')) {
     return false;
   }
-  const failedAtMs = Number(parseLedgerNoteTag(existingNotes, 'emailFailedAt') ?? NaN);
+  const failedAtMs = Number(parseLedgerNoteTag(existingNotes, failedTag) ?? NaN);
   const claimedAtMs = Number(parseLedgerNoteTag(existingNotes, 'emailClaimedAt') ?? NaN);
   if (Number.isFinite(failedAtMs) && (!Number.isFinite(claimedAtMs) || failedAtMs >= claimedAtMs)) return true;
   if (Number.isFinite(claimedAtMs) && nowMs - claimedAtMs <= EMAIL_CLAIM_RETRY_COOLDOWN_MS) return false;
@@ -121,7 +121,7 @@ export async function fulfillDigitalGiftCardOrderPaid(
     existing: { id: string; data: Record<string, unknown> },
     deterministicId: string,
     amountIls: number,
-    fallbackEmail: string | undefined
+    ctx: { targetEmail?: string; recipientEmail?: string; recipientName: string; senderName: string; designId?: GiftCardDesignId; imageUrl?: string; isDirectToRecipient: boolean }
   ): Promise<IssuedDigitalGiftCardSummary> => {
     const notes = String(existing.data.notes ?? '');
     const giftCardId = parseLedgerNoteTag(notes, 'giftCardId') ?? '';
@@ -129,28 +129,36 @@ export async function fulfillDigitalGiftCardOrderPaid(
     const codeSuffix = maskedCode.slice(-4);
     const status = String(existing.data.status ?? '').toUpperCase();
     let emailDelivered = false;
-    if (status === 'ISSUED' && giftCardId && fallbackEmail && shouldRetryEmail(notes, nowMs)) {
-      // Unmasked codes are never stored in the ledger, so retries delegate to Wix's native email sender.
-      emailDelivered = await sendWixGiftCardEmail(giftCardId, fallbackEmail);
-      if (emailDelivered) {
-        await upsertPromoLedgerEntry({
-          existingItem: existing,
-          deterministicId,
-          code: maskedCode || undefined,
-          giftCardCode: maskedCode || undefined,
-          instrumentKind: 'GIFT_CARD',
-          status: 'ISSUED',
-          orderId: event.orderId,
-          notes: 'wixEmailSent:1',
+    if (status === 'ISSUED' && giftCardId) {
+      if (ctx.targetEmail && shouldRetryEmail(notes, nowMs)) {
+        // Unmasked codes are never stored in the ledger, so retries delegate to Wix's native email sender.
+        emailDelivered = await sendWixGiftCardEmail(giftCardId, ctx.targetEmail);
+        if (emailDelivered) {
+          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: 'wixEmailSent:1' });
+        } else {
+          anyEmailFailed = true;
+        }
+      } else if (ctx.isDirectToRecipient && senderEmail && parseLedgerNoteTag(notes, 'wixOrderCard') !== '1' && isSendgridConfiguredNow() && shouldRetryEmail(notes, nowMs, 'buyerReceiptSent', 'buyerReceiptFailedAt')) {
+        const res = await sendDigitalGiftCardEmails({
+          code: maskedCode || `****-${codeSuffix}`, amountIls, designId: ctx.designId, imageUrl: ctx.imageUrl,
+          expiresAtIso: parseLedgerNoteTag(notes, 'expiresAt') ?? computeExpiryIso(now), recipientName: ctx.recipientName,
+          recipientEmail: ctx.recipientEmail, senderName: ctx.senderName, senderEmail, orderNumber: event.orderNumber,
+          orderId: event.orderId, language, skipRecipient: true,
         });
-      } else {
-        anyEmailFailed = true;
+        emailDelivered = res.senderDelivered;
+        if (res.senderDelivered) {
+          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: 'buyerReceiptSent:1' });
+        } else {
+          anyEmailFailed = true;
+        }
       }
     }
     return { orderId: event.orderId, giftCardId, codeSuffix, amountIls, alreadyIssued: true, emailDelivered };
   };
 
-  let nativeCursor = 0;
+  const usedNativeCardIds = new Set(
+    existingRows.map((row) => parseLedgerNoteTag(String(row.data.notes ?? ''), 'giftCardId')).filter((id): id is string => Boolean(id))
+  );
   for (const { item, lineIdx } of giftCardItems) {
     const rawQty = Math.round(item.quantity || 1);
     if (rawQty > MAX_GIFT_CARD_QUANTITY_PER_LINE) {
@@ -170,44 +178,42 @@ export async function fulfillDigitalGiftCardOrderPaid(
     const personalMessage = cleanText(opts.message, 500);
     const targetEmail = recipientEmail || senderEmail;
     const isDirectToRecipient = Boolean(recipientEmail) && recipientEmail !== senderEmail;
+    const rowCtx = { targetEmail, recipientEmail, recipientName, senderName, designId, imageUrl: item.imageUrl, isDirectToRecipient };
 
     for (let unitIdx = 0; unitIdx < quantity; unitIdx++) {
       const deterministicId = `giftcard_${event.orderId}_${lineIdx}_${unitIdx}`;
       const existing = existingById.get(deterministicId);
       if (existing) {
-        issued.push(await handleExistingRow(existing, deterministicId, amountIls, targetEmail));
+        issued.push(await handleExistingRow(existing, deterministicId, amountIls, rowCtx));
         continue;
       }
 
-      // If Wix Gift Cards V1 already created a native `source: "ORDER"` card for this order, record & skip minting.
-      const nativeCard = nativeOrderCards[nativeCursor++];
+      // If Wix Gift Cards V1 already created a native `source: "ORDER"` card matching this unused unit & denomination, record & skip minting.
+      const nativeCard = nativeOrderCards.find((card) => {
+        if (!card.id || usedNativeCardIds.has(card.id)) return false;
+        const cardAmount = card.initialValue?.amount;
+        return cardAmount == null || Math.abs(Number(cardAmount) - amountIls) < 0.01;
+      });
       if (nativeCard?.id) {
+        usedNativeCardIds.add(nativeCard.id);
         const masked = maskGiftCardCode(nativeCard.code, nativeCard.codeSuffix);
         const notes = `giftCardId:${nativeCard.id};wixOrderCard:1;wixEmailSent:1${variantId ? `;variantId:${variantId}` : ''}${designId ? `;design:${designId}` : ''}`;
-        await insertPromoLedgerEntry({
-          deterministicId,
-          code: masked,
-          giftCardCode: masked,
-          instrumentKind: 'GIFT_CARD',
-          status: 'ISSUED',
-          orderId: event.orderId,
-          ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}),
-          ...(event.contactId ? { customerContactId: event.contactId } : {}),
-          ...(targetEmail ? { customerEmail: targetEmail } : {}),
-          ...(recipientName ? { customerName: recipientName } : {}),
-          discountIls: amountIls,
-          orderTotalIls: event.orderTotalIls ?? amountIls,
-          claimedAt: now.toISOString(),
-          notes,
+        const nativeOutcome = await insertPromoLedgerEntry({
+          deterministicId, code: masked, giftCardCode: masked, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId,
+          ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}), ...(event.contactId ? { customerContactId: event.contactId } : {}),
+          ...(targetEmail ? { customerEmail: targetEmail } : {}), ...(recipientName ? { customerName: recipientName } : {}),
+          discountIls: amountIls, orderTotalIls: event.orderTotalIls ?? amountIls, claimedAt: now.toISOString(), notes,
         });
-        issued.push({
-          orderId: event.orderId,
-          giftCardId: nativeCard.id,
-          codeSuffix: (nativeCard.codeSuffix ?? '').trim() || masked.slice(-4),
-          amountIls,
-          alreadyIssued: true,
-          emailDelivered: true,
-        });
+        if (nativeOutcome === 'failed') throw new WixUpstreamError('Failed to persist native Digital Gift Card ledger entry.', 503);
+        if (nativeOutcome === 'conflict') {
+          const refreshed = await queryPromoLedgerItemsPaginated({ orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CARD' } }, { limit: GIFT_CARD_LEDGER_QUERY_LIMIT, strict: true });
+          const raced = refreshed.find((row) => row.id === deterministicId);
+          if (!raced) throw new WixUpstreamError('Failed to reload conflicting Digital Gift Card ledger entry.', 503);
+          existingById.set(deterministicId, raced);
+          issued.push(await handleExistingRow(raced, deterministicId, amountIls, rowCtx));
+          continue;
+        }
+        issued.push({ orderId: event.orderId, giftCardId: nativeCard.id, codeSuffix: (nativeCard.codeSuffix ?? '').trim() || masked.slice(-4), amountIls, alreadyIssued: true, emailDelivered: true });
         continue;
       }
 
@@ -264,42 +270,42 @@ export async function fulfillDigitalGiftCardOrderPaid(
         const raced = refreshed.find((row) => row.id === deterministicId);
         if (!raced) throw new WixUpstreamError('Failed to reload conflicting Digital Gift Card ledger entry.', 503);
         existingById.set(deterministicId, raced);
-        issued.push(await handleExistingRow(raced, deterministicId, amountIls, targetEmail));
+        issued.push(await handleExistingRow(raced, deterministicId, amountIls, rowCtx));
         continue;
       }
 
       let emailDelivered = false;
-      let sentTag = '';
+      const tags: string[] = [];
+      let receiptFailed = false;
       if (isSendgridConfiguredNow()) {
         const sendgridResult = await sendDigitalGiftCardEmails({
-          code: minted.code,
-          amountIls,
-          designId,
-          imageUrl: item.imageUrl,
-          expiresAtIso,
-          recipientName,
-          recipientEmail,
-          senderName,
-          senderEmail,
-          personalMessage,
-          orderNumber: event.orderNumber,
-          orderId: event.orderId,
-          language,
+          code: minted.code, amountIls, designId, imageUrl: item.imageUrl, expiresAtIso, recipientName,
+          recipientEmail, senderName, senderEmail, personalMessage, orderNumber: event.orderNumber, orderId: event.orderId, language,
         });
         emailDelivered = isDirectToRecipient ? sendgridResult.recipientDelivered : sendgridResult.senderDelivered;
-        if (emailDelivered) sentTag = 'emailSent:1';
+        if (emailDelivered) {
+          tags.push('emailSent:1');
+          if (isDirectToRecipient && senderEmail) {
+            if (sendgridResult.senderDelivered) tags.push('buyerReceiptSent:1');
+            else {
+              tags.push(`buyerReceiptFailedAt:${nowMs}`);
+              receiptFailed = true;
+            }
+          }
+        }
       }
       if (!emailDelivered && targetEmail) {
         emailDelivered = await sendWixGiftCardEmail(minted.giftCardId, targetEmail);
-        if (emailDelivered) sentTag = 'wixEmailSent:1';
+        if (emailDelivered) tags.push('wixEmailSent:1');
       }
 
-      if (emailDelivered && sentTag) {
-        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | ${sentTag}` });
+      if (tags.length > 0) {
+        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | ${tags.join(' | ')}` });
       } else if (targetEmail) {
         await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | emailFailedAt:${nowMs}` });
         anyEmailFailed = true;
       }
+      if (receiptFailed) anyEmailFailed = true;
 
       issued.push({
         orderId: event.orderId,

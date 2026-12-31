@@ -102,8 +102,8 @@ function OptionalMediaReleaseAgreement({
       data-consent-layout="slim"
       data-consent-state={checked ? 'checked' : 'idle'}
       className={cn(
-        'border-t border-slate-800/70 pt-2.5 transition-colors',
-        checked && 'rounded-xl border border-sky-500/30 bg-sky-500/5 px-3 py-2'
+        'rounded-xl border px-3 py-2 transition-colors',
+        checked ? 'border-sky-500/30 bg-sky-500/5' : 'border-slate-800/70'
       )}
     >
       <label htmlFor={id} className="flex min-h-11 cursor-pointer items-start gap-2.5">

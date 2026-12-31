@@ -22,6 +22,10 @@ interface DigitalGiftCardEmailInput {
   orderNumber?: string;
   orderId: string;
   language?: string;
+  /** Skips recipient send when retrying only a failed direct-mode buyer receipt. */
+  skipRecipient?: boolean;
+  /** Skips direct-mode buyer receipt when it was already delivered. */
+  skipBuyerReceipt?: boolean;
 }
 
 interface DigitalGiftCardEmailResult {
@@ -281,15 +285,24 @@ export async function sendDigitalGiftCardEmails(
 
   let recipientDelivered = false;
   let senderDelivered = false;
-  try {
-    await sendSendgridMail({ to: targetEmail, from: configuredSenderEmail(), subject, text, html });
-    if (isDirectToRecipient) recipientDelivered = true;
-    else senderDelivered = true;
-  } catch (error) {
-    console.error('Digital gift card email failed', error instanceof Error ? error.name : 'unknown');
+  if (!input.skipRecipient) {
+    try {
+      await sendSendgridMail({
+        to: targetEmail,
+        from: configuredSenderEmail(),
+        subject,
+        text,
+        html,
+        idempotencyKey: `giftcard-pass:${input.orderId}:${code}`,
+      });
+      if (isDirectToRecipient) recipientDelivered = true;
+      else senderDelivered = true;
+    } catch (error) {
+      console.error('Digital gift card email failed', error instanceof Error ? error.name : 'unknown');
+    }
   }
 
-  if (isDirectToRecipient && recipientDelivered && senderEmail) {
+  if (isDirectToRecipient && !input.skipBuyerReceipt && (recipientDelivered || input.skipRecipient) && senderEmail) {
     const receiptSubject = copy.receiptSubject(amount, recipientName);
     const receiptText = [
       shared.receiptHi(senderName),
@@ -314,7 +327,14 @@ export async function sendDigitalGiftCardEmails(
       '</div>',
     ].join('');
     try {
-      await sendSendgridMail({ to: senderEmail, from: configuredSenderEmail(), subject: receiptSubject, text: receiptText, html: receiptHtml });
+      await sendSendgridMail({
+        to: senderEmail,
+        from: configuredSenderEmail(),
+        subject: receiptSubject,
+        text: receiptText,
+        html: receiptHtml,
+        idempotencyKey: `giftcard-receipt:${input.orderId}:${code}`,
+      });
       senderDelivered = true;
     } catch (error) {
       console.error('Digital gift card buyer receipt email failed', error instanceof Error ? error.name : 'unknown');

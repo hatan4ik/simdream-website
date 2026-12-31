@@ -65,7 +65,7 @@ function checkDeadline(
     const op = options.operation ?? 'Wix query';
     throw makePaginationError(options, 504, `${op} exceeded the total read deadline.`);
   }
-  return { timedOut: false, remainingMs };
+  return { timedOut: false, remainingMs: Math.max(1, remainingMs) };
 }
 
 async function runPaginatedLoop<T>(

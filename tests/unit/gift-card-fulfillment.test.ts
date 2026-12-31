@@ -434,4 +434,124 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
     expect(disableSpy).toHaveBeenCalledTimes(1);
     expect(ledger.get(`giftcard_${ORDER_ID}_0_0`)?.status).toBe('REVERSED');
   });
+
+  it('matches native ORDER cards by unused id and denomination on partial retry and throws 503 on native ledger failure', async () => {
+    const ledger = new Map<string, Record<string, unknown>>([
+      [
+        `giftcard_${ORDER_ID}_0_0`,
+        {
+          code: '****-1111',
+          instrumentKind: 'GIFT_CARD',
+          status: 'ISSUED',
+          orderId: ORDER_ID,
+          notes: 'giftCardId:gc-nat-200;wixOrderCard:1;wixEmailSent:1',
+        },
+      ],
+    ]);
+    let queryBody: Record<string, unknown> | null = null;
+    let failInsert = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/oauth2/token')) {
+          return Response.json({ access_token: 'tok-test', expires_in: 3600 });
+        }
+        if (url.includes('/wix-data/v2/items/query')) {
+          return Response.json({
+            dataItems: [...ledger.entries()].map(([id, data]) => ({ id, data })),
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          queryBody = JSON.parse(String(init?.body ?? '{}'));
+          return Response.json({
+            giftCards: [
+              { id: 'gc-nat-200', source: 'ORDER', codeSuffix: '1111', initialValue: { amount: '200' }, sourceInfo: { orderInfo: { orderId: ORDER_ID } } },
+              { id: 'gc-nat-500', source: 'ORDER', codeSuffix: '2222', initialValue: { amount: '500' }, sourceInfo: { orderInfo: { orderId: ORDER_ID } } },
+            ],
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        if (url.endsWith('/wix-data/v2/items') || url.includes('/wix-data/v2/items/insert')) {
+          if (failInsert) return new Response('db down', { status: 503 });
+          const body = JSON.parse(String(init?.body ?? '{}'));
+          ledger.set(body.dataItem.id, body.dataItem.data);
+          return Response.json({ dataItem: body.dataItem });
+        }
+        return new Response('unexpected', { status: 500 });
+      })
+    );
+
+    const mixedEvent = giftCardEvent({
+      orderTotalIls: 700,
+      lineItems: [
+        { serviceId: WIX_GIFT_CARD_PRODUCT_ID, appId: WIX_GIFT_CARDS_APP_ID, quantity: 1, priceIls: 200 },
+        { serviceId: WIX_GIFT_CARD_PRODUCT_ID, appId: WIX_GIFT_CARDS_APP_ID, quantity: 1, priceIls: 500 },
+      ],
+    });
+    await expect(fulfillDigitalGiftCardOrderPaid(mixedEvent, NOW)).rejects.toThrow(/ledger/i);
+    expect((queryBody as { query?: { sort?: unknown } } | null)?.query?.sort).toEqual([
+      { fieldName: 'createdDate', order: 'DESC' },
+    ]);
+
+    failInsert = false;
+    const res = await fulfillDigitalGiftCardOrderPaid(mixedEvent, NOW);
+    expect(res[0]?.giftCardId).toBe('gc-nat-200');
+    expect(res[1]?.giftCardId).toBe('gc-nat-500');
+    expect(String(ledger.get(`giftcard_${ORDER_ID}_1_0`)?.notes)).toContain('giftCardId:gc-nat-500');
+  });
+
+  it('throws 503 when direct-mode buyer §14C(b) receipt fails and retries only the buyer receipt without re-mailing the recipient', async () => {
+    const ledger = new Map<string, Record<string, unknown>>();
+    const emailTargets: string[] = [];
+    let attempt = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/oauth2/token')) {
+          return Response.json({ access_token: 'tok-test', expires_in: 3600 });
+        }
+        if (url.includes('/wix-data/v2/items/query')) {
+          return Response.json({
+            dataItems: [...ledger.entries()].map(([id, data]) => ({ id, data })),
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          return Response.json({ giftCards: [], pagingMetadata: { hasNext: false } });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards') && init?.method === 'POST') {
+          return Response.json({ giftCard: { id: 'gc-rcpt-1', code: 'RECEIPTTEST9999', codeSuffix: '9999' } });
+        }
+        if (url.includes('email-transmissions/v1/email-transmissions/send')) {
+          const body = JSON.parse(String(init?.body ?? '{}'));
+          const to = String(body.emailTransmission.toRecipients[0].emailAddress);
+          emailTargets.push(to);
+          attempt += 1;
+          if (attempt === 2) return new Response('transient fail', { status: 503 });
+          return Response.json({ emailTransmission: { id: `tx-${attempt}`, status: 'ACCEPTED' } });
+        }
+        if (url.endsWith('/wix-data/v2/items') || url.includes('/wix-data/v2/items/insert') || url.includes('/wix-data/v2/items/save')) {
+          const body = JSON.parse(String(init?.body ?? '{}'));
+          ledger.set(body.dataItem.id, body.dataItem.data);
+          return Response.json({ dataItem: body.dataItem });
+        }
+        return new Response('unexpected', { status: 500 });
+      })
+    );
+
+    await expect(fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW)).rejects.toThrow(/receipt|email/i);
+    const afterFirst = String(ledger.get(`giftcard_${ORDER_ID}_0_0`)?.notes ?? '');
+    expect(afterFirst).toContain('emailSent:1');
+    expect(afterFirst).toContain('buyerReceiptFailedAt:');
+    expect(emailTargets).toEqual(['recipient@example.com', 'buyer@example.com']);
+
+    const retry = await fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW);
+    expect(retry[0]?.emailDelivered).toBe(true);
+    expect(emailTargets).toEqual(['recipient@example.com', 'buyer@example.com', 'buyer@example.com']);
+    expect(String(ledger.get(`giftcard_${ORDER_ID}_0_0`)?.notes ?? '')).toContain('buyerReceiptSent:1');
+  });
 });

@@ -55,6 +55,22 @@ export interface SendgridMailMessage {
   text?: string;
   html: string;
   attachments?: readonly SendgridMailAttachment[];
+  /** Optional caller seed or GUID for Wix Email Transmission V1 retry deduplication (~1h window). */
+  idempotencyKey?: string;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Produces a valid RFC 4122-shaped GUID from a seed using Web Crypto (`workerd`-safe). */
+async function resolveIdempotencyGuid(seed?: string): Promise<string> {
+  const trimmed = seed?.trim();
+  if (!trimmed) return crypto.randomUUID();
+  if (UUID_RE.test(trimmed)) return trimmed;
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(trimmed)));
+  digest[6] = (digest[6]! & 0x0f) | 0x40;
+  digest[8] = (digest[8]! & 0x3f) | 0x80;
+  const hex = Array.from(digest.subarray(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
 async function sendViaWixEmailTransmission(message: SendgridMailMessage, subject: string): Promise<void> {
@@ -80,7 +96,7 @@ async function sendViaWixEmailTransmission(message: SendgridMailMessage, subject
     method: 'POST',
     body: {
       emailTransmission,
-      idempotencyKey: crypto.randomUUID(),
+      idempotencyKey: await resolveIdempotencyGuid(message.idempotencyKey),
     },
     timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
   });

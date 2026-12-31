@@ -33,6 +33,10 @@ interface GiftCertificateEmailInput {
   orderNumber?: string;
   orderId: string;
   language?: string;
+  /** Skips the recipient pass send when retrying only a failed direct-mode buyer receipt. */
+  skipRecipient?: boolean;
+  /** Skips the direct-mode buyer receipt when it was already delivered. */
+  skipBuyerReceipt?: boolean;
 }
 
 interface GiftCertificateEmailResult {
@@ -179,41 +183,49 @@ export async function sendGiftCertificateBoardingPassEmails(
     ? `${rawHtml}<div style="max-width:640px;margin:0 auto">${disclosure.html}</div>`
     : rawHtml;
 
-  const pdfAttachment = await renderGiftCertificatePdfAttachment({
-    ...passInput,
-    qrPngBase64,
-    disclosureHtml: !isDirectToRecipient ? disclosure.html : undefined,
-  });
-  const attachments = [
-    ...(pdfAttachment ? [pdfAttachment] : []),
-    {
-      content: qrPngBase64,
-      filename: 'simdream-boarding-pass-qr.png',
-      type: 'image/png',
-      disposition: 'inline' as const,
-      contentId: BOARDING_PASS_QR_CID,
-    },
-  ];
-
   let recipientDelivered = false;
   let senderDelivered = false;
 
-  try {
-    await sendSendgridMail({
-      to: boardingPassTarget,
-      from: configuredSenderEmail(),
-      subject,
-      text,
-      html,
-      attachments,
+  if (!input.skipRecipient) {
+    const pdfAttachment = await renderGiftCertificatePdfAttachment({
+      ...passInput,
+      qrPngBase64,
+      disclosureHtml: !isDirectToRecipient ? disclosure.html : undefined,
     });
-    if (isDirectToRecipient) recipientDelivered = true;
-    else senderDelivered = true;
-  } catch (error) {
-    console.error('Gift certificate boarding pass email failed', error instanceof Error ? error.name : 'unknown');
+    const includeQrPng = !pdfAttachment || !isWixNativeEmailConfigured();
+    const attachments = [
+      ...(pdfAttachment ? [pdfAttachment] : []),
+      ...(includeQrPng
+        ? [
+            {
+              content: qrPngBase64,
+              filename: 'simdream-boarding-pass-qr.png',
+              type: 'image/png',
+              disposition: 'inline' as const,
+              contentId: BOARDING_PASS_QR_CID,
+            },
+          ]
+        : []),
+    ];
+
+    try {
+      await sendSendgridMail({
+        to: boardingPassTarget,
+        from: configuredSenderEmail(),
+        subject,
+        text,
+        html,
+        attachments,
+        idempotencyKey: `giftcert-pass:${input.orderId}:${code}`,
+      });
+      if (isDirectToRecipient) recipientDelivered = true;
+      else senderDelivered = true;
+    } catch (error) {
+      console.error('Gift certificate boarding pass email failed', error instanceof Error ? error.name : 'unknown');
+    }
   }
 
-  if (isDirectToRecipient && recipientDelivered && senderEmail) {
+  if (isDirectToRecipient && !input.skipBuyerReceipt && (recipientDelivered || input.skipRecipient) && senderEmail) {
     const receiptSubject = copy.receiptSubject(input.durationMinutes, recipientName);
     const receiptText = [
       copy.receiptHi(senderName),
@@ -244,6 +256,7 @@ export async function sendGiftCertificateBoardingPassEmails(
         subject: receiptSubject,
         text: receiptText,
         html: receiptHtml,
+        idempotencyKey: `giftcert-receipt:${input.orderId}:${code}`,
       });
       senderDelivered = true;
     } catch (error) {

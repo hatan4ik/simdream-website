@@ -4,9 +4,11 @@ import { cancelResponseBody } from '@/lib/http/timeouts';
 import { escapeHtml, type SendgridMailAttachment } from '@/lib/sendgrid-transport';
 import { buildBoardingPassEmailHtml, type SplitBoardingPassEmailInput } from './gift-certificate-email-html';
 
-export type GiftCertPdfProvider = 'cloudflare' | 'pdfshift' | 'browserless';
+type GiftCertPdfProvider = 'cloudflare' | 'pdfshift' | 'browserless';
 
-const PDF_RENDER_TIMEOUT_MS = 8_000;
+// Keep total failover under half of Wix's 8 s order-webhook forwarder timeout so email still completes.
+const PDF_TOTAL_BUDGET_MS = 4_000;
+const MIN_PROVIDER_ATTEMPT_MS = 800;
 const MIN_PDF_BYTES = 500;
 // Wix Email Transmission V1 caps `local.contentBase64` at 10,000,000 chars (~7.5 MB binary)
 // and aborts the entire email if any attachment fails validation.
@@ -22,7 +24,7 @@ interface ResolvedPdfConfig {
 }
 
 /** Resolves all configured HTML-to-PDF providers in priority order (`cloudflare` → `pdfshift` → `browserless`), or just the explicit override. */
-export function resolveGiftCertPdfProviders(): GiftCertPdfProvider[] {
+function resolveGiftCertPdfProviders(): GiftCertPdfProvider[] {
   const explicit = process.env.GIFT_CERT_PDF_PROVIDER?.trim().toLowerCase();
   const hasCloudflare = Boolean(
     process.env.CLOUDFLARE_ACCOUNT_ID?.trim() && process.env.CLOUDFLARE_API_TOKEN?.trim()
@@ -142,7 +144,7 @@ export function buildGiftCertificatePdfHtml(
   const title = escapeHtml(`${copy.headingPrefix} ${input.packageTitle}`);
   const footer = escapeHtml(copy.venueFooter);
   const disclosureBlock = input.disclosureHtml
-    ? `<div style="margin-top:18px;max-width:680px;margin-left:auto;margin-right:auto">${input.disclosureHtml}</div>`
+    ? `<div style="margin-top:10px;max-width:680px;margin-left:auto;margin-right:auto">${input.disclosureHtml}</div>`
     : '';
 
   return [
@@ -155,7 +157,7 @@ export function buildGiftCertificatePdfHtml(
     '@page { size: A4 landscape; margin: 12mm; }',
     '* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }',
     'html, body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: "Heebo", "Rubik", "Segoe UI", Arial, "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif; }',
-    '.sheet { width: 100%; min-height: 175mm; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8mm 4mm; }',
+    '.sheet { width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 4mm 4mm; page-break-inside: avoid; break-inside: avoid; }',
     '.card { width: 100%; max-width: 760px; }',
     '.card > div { max-width: 100% !important; font-family: inherit !important; }',
     '.footer { margin-top: 14px; font-size: 11px; color: #64748b; text-align: center; }',
@@ -170,6 +172,42 @@ export function buildGiftCertificatePdfHtml(
     '</body>',
     '</html>',
   ].join('');
+}
+
+async function readBoundedPdfBytes(response: Response): Promise<Uint8Array | null> {
+  const declaredLen = Number(response.headers.get('content-length') ?? NaN);
+  if (Number.isFinite(declaredLen) && declaredLen > MAX_PDF_BYTES) {
+    await cancelResponseBody(response);
+    return null;
+  }
+  if (!response.body) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return bytes.byteLength <= MAX_PDF_BYTES ? bytes : null;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_PDF_BYTES) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
 }
 
 /**
@@ -188,10 +226,13 @@ export async function renderGiftCertificatePdfAttachment(
   if (providers.length === 0) return null;
 
   const html = buildGiftCertificatePdfHtml(input);
+  const deadlineAtMs = Date.now() + PDF_TOTAL_BUDGET_MS;
   for (const provider of providers) {
+    const remainingMs = deadlineAtMs - Date.now();
+    if (remainingMs < MIN_PROVIDER_ATTEMPT_MS) break;
     const request = buildProviderRequest(provider, html);
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), PDF_RENDER_TIMEOUT_MS);
+    const timeoutId = setTimeout(() => controller.abort(), remainingMs);
 
     try {
       const response = await fetch(request.url, {
@@ -206,9 +247,9 @@ export async function renderGiftCertificatePdfAttachment(
         continue;
       }
 
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (!isValidPdfBytes(bytes)) {
-        console.error('Gift certificate PDF validation failed', { provider, size: bytes.byteLength });
+      const bytes = await readBoundedPdfBytes(response);
+      if (!bytes || !isValidPdfBytes(bytes)) {
+        console.error('Gift certificate PDF validation failed', { provider, size: bytes?.byteLength ?? -1 });
         continue;
       }
 

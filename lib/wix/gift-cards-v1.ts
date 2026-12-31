@@ -174,9 +174,8 @@ interface ListWixGiftCardsByEmailOptions {
 
 /**
  * Lists Wix Gift Cards V1 associated with an email address.
- * Note: Wix's `GET /gift-cards/v1/gift-cards?email=...` is deprecated (planned removal 2026-08-30)
- * and typically returns up to 50 cards with no `pagingMetadata`. Page 0 sends only `email`;
- * cursor paging activates only if an upstream response returns `pagingMetadata.hasNext`.
+ * Note: Wix's `GET /gift-cards/v1/gift-cards?email=...` is deprecated (use List Gift Cards By Contact Details).
+ * shortcut: keep GET email route until Wix REST docs expose the Contact Details endpoint URL/schema.
  */
 export async function listWixGiftCardsByEmail(
   email: string,
@@ -242,13 +241,17 @@ export async function issueWingmanReferrerGiftCard(input: {
   return { giftCardId, code, amountIls };
 }
 
-/** Finds native `source: "ORDER"` Gift Cards already created by Wix for a specific eCom order ID. */
-export async function findWixOrderGiftCards(orderId: string): Promise<WixGiftCardEntity[]> {
+/** Finds native `source: "ORDER"` Gift Cards already created by Wix for a specific eCom order ID (newest first). */
+export async function findWixOrderGiftCards(
+  orderId: string,
+  options: { createdAfterIso?: string; maxPages?: number } = {}
+): Promise<WixGiftCardEntity[]> {
   const targetOrderId = orderId.trim();
   if (!targetOrderId) return [];
   const deadlineAtMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
+  const filter = options.createdAfterIso ? { createdDate: { $gte: options.createdAfterIso } } : undefined;
   const { items } = await paginateWixCursor<WixGiftCardEntity>({
-    maxPages: 10,
+    maxPages: options.maxPages ?? 10,
     deadlineAtMs,
     strict: true,
     onError: onGiftCardIssueError,
@@ -258,6 +261,8 @@ export async function findWixOrderGiftCards(orderId: string): Promise<WixGiftCar
         method: 'POST',
         body: {
           query: {
+            ...(filter && !cursor ? { filter } : {}),
+            sort: [{ fieldName: 'createdDate', order: 'DESC' }],
             cursorPaging: cursor ? { limit: 100, cursor } : { limit: 100 },
           },
         },
