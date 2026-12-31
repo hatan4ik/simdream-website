@@ -227,6 +227,10 @@ test.describe('the unified checkout consent in checkout', () => {
     await expect(optionalMedia.locator('[data-media-release-fulltext]')).toBeVisible();
     await expect(optionalMedia.locator('[data-media-release-link]')).toHaveAttribute('href', '/rules#media-release');
     const rules = page.locator('[data-consent-agreement="rules"]');
+    const rulesDetails = rules.locator('details');
+    await expect(rulesDetails).not.toHaveAttribute('open');
+    await rulesDetails.locator('summary').click();
+    await expect(rulesDetails).toHaveAttribute('open');
     await expect(rules).toContainText(CONSENT.rules.summary);
 
     // All three links open in a new tab in order; the draft stays where it is; media release is not bundled.

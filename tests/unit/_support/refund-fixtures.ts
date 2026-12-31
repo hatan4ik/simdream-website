@@ -4,7 +4,7 @@ import { lookupWixOrderForRefund, type WixRefundOrderLookupResult } from '@/lib/
 import * as bookingsReader from '@/lib/wix/bookings-reader';
 import * as managedAppAuth from '@/lib/wix/managed-app-auth';
 
-export type MatchedWixOrder = Extract<WixRefundOrderLookupResult, { status: 'matched' }>;
+type MatchedWixOrder = Extract<WixRefundOrderLookupResult, { status: 'matched' }>;
 
 export const atIsrael = (date: string, time = '10:00') => new Date(`${date}T${time}:00+02:00`);
 
@@ -43,7 +43,7 @@ export const makeRefundSubmission = (
   ...overrides,
 });
 
-export function makeWixRefundOrder(overrides: Record<string, unknown> = {}) {
+function makeWixRefundOrder(overrides: Record<string, unknown> = {}) {
   return {
     number: '10042',
     status: 'APPROVED',

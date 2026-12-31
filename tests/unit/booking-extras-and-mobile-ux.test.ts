@@ -13,6 +13,7 @@ import {
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { whenConsented } from '@/lib/consent/store';
 import { createConsentStore } from '@/lib/consent/store';
+import { CONSENT_UI_LABELS } from '@/lib/legal/consent-ui-labels';
 import { isWithinCbtTherapistWindow } from '@/lib/scheduler/cbt-therapist-window';
 import { israelTimeZoneLabel } from '@/lib/scheduler/israel-clock';
 import { getDayOperatingConfig } from '@/lib/scheduler/kantorovich-engine';
@@ -55,7 +56,7 @@ import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 import { LANGUAGES, type Language } from '@/lib/i18n/translations';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal';
 import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
-import { ALL_LANGUAGES, ARABIC_RE, HEBREW_RE, renderInLanguage } from './_support/i18n-helpers';
+import { ALL_LANGUAGES, ARABIC_RE, findCopyHygieneViolations, HEBREW_RE, renderInLanguage } from './_support/i18n-helpers';
 
 // ---------------------------------------------------------------------------
 // Checkout extras: birthday preview, Wix consent note, copy & checkout blockers
@@ -622,5 +623,13 @@ describe('CBT window, Israel TZ/weekday, consent gate, .ics invite & Tier 1 UI g
 
     const css = read('app/globals.css');
     expect(css).toContain('html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-700, .bg-red-600) *');
+
+    for (const lang of ALL_LANGUAGES) {
+      const labels = CONSENT_UI_LABELS[lang];
+      for (const value of [labels.summaryToggle, labels.bookingMetaHint, labels.giftMetaHint, labels.optionalNote]) {
+        expect(value.trim().length, `${lang}: empty`).toBeGreaterThan(0);
+        expect(findCopyHygieneViolations(lang, value), lang).toEqual([]);
+      }
+    }
   });
 });

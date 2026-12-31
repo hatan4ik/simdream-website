@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
-import { withMockedReact } from './_support/react-hook-harness';
+import { createFakeEventTarget, withMockedReact } from './_support/react-hook-harness';
 import BookLayout from '@/app/(public)/book/layout';
 import { AddonCard } from '@/components/booking/AddonCard';
 import { DateSlotStep } from '@/components/booking/DateSlotStep';
@@ -337,6 +337,45 @@ describe('useSubscriptionCheckout auth retry discipline', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body ?? '{}'))).toMatchObject({ wixMemberCheckout: false });
     expect(fakeWindow.location.href).toBe('https://pay.wix.test/plan-hosted');
+  });
+
+  it('prevents concurrent double-submit via inFlightRef and resets lock on bfcache pageshow', async () => {
+    const target = createFakeEventTarget<{ persisted?: boolean }>();
+    const fakeWindow = { ...makeFakeWindow(), addEventListener: target.addEventListener, removeEventListener: target.removeEventListener };
+    vi.stubGlobal('window', fakeWindow);
+    vi.spyOn(memberClientConfig, 'isWixBrowserClientConfigured').mockReturnValue(false);
+    vi.spyOn(memberClientConfig, 'hasStoredWixMemberSession').mockReturnValue(false);
+    let resolveCheckout!: (res: Response) => void;
+    const fetchStub = stubFetchSequence([
+      () => new Promise<Response>((resolve) => { resolveCheckout = resolve; }),
+      Response.json({ checkoutUrl: 'https://pay.wix.test/plan-after-bfcache' }),
+    ]);
+
+    await withMockedReact(async ({ harness, mountEffects }) => {
+      vi.doMock('@/lib/i18n/language-context', () => ({ useLanguage: () => ({ language: 'en' }) }));
+      vi.doMock('@/components/booking/hooks', () => ({
+        useBookingConsent: () => ({ validate: () => false }),
+      }));
+      vi.doMock('@/lib/wix/member-client-config', () => ({
+        isWixBrowserClientConfigured: () => false,
+        hasStoredWixMemberSession: () => false,
+      }));
+      const { useSubscriptionCheckout: useHook } = await import('@/components/subscriptions/useSubscriptionCheckout');
+      harness.beginRender();
+      const sub = useHook();
+      mountEffects();
+
+      const first = sub.buySubscription({ id: 'flight-foundations-5x60', audience: 'consumer' });
+      const second = sub.buySubscription({ id: 'flight-foundations-5x60', audience: 'consumer' });
+      expect(fetchStub.spy).toHaveBeenCalledTimes(1);
+      resolveCheckout(Response.json({ checkoutUrl: 'https://pay.wix.test/plan-1' }));
+      await Promise.all([first, second]);
+
+      target.dispatch('pageshow', { persisted: true });
+      await sub.buySubscription({ id: 'flight-foundations-5x60', audience: 'consumer' });
+      expect(fetchStub.spy).toHaveBeenCalledTimes(2);
+      expect(fakeWindow.location.href).toBe('https://pay.wix.test/plan-after-bfcache');
+    }, { unmock: ['@/lib/i18n/language-context', '@/components/booking/hooks', '@/lib/wix/member-client-config'] });
   });
 });
 
