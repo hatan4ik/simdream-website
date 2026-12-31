@@ -22,6 +22,7 @@ import {
   GROUND_SCHOOL_TUITION_ILS,
   getGroundSchoolOfferingTuitionIls,
 } from '@/lib/data/ground-school';
+import { GROUND_SCHOOL_INSTRUCTOR_OLEG } from '@/lib/ground-school/constants';
 import { LANGUAGES } from '@/lib/i18n/translations';
 import { getKantorovichPricing, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 
@@ -258,6 +259,12 @@ describe('Ground School public registry', () => {
     expect(GROUND_SCHOOL_INSTRUCTOR.fullCredentials).toBe('FAA CPL / IR / CFI / CFII / MEI · HS-125');
     expect(GROUND_SCHOOL_INSTRUCTOR.firstTimePassRatePercent).toBe(86);
     expect(GROUND_SCHOOL_INSTRUCTOR.photoSrc).toBe('/media/ground-school/idan-eisenberg.webp');
+    expect(GROUND_SCHOOL_INSTRUCTOR_OLEG.name).toBe('Oleg Kazak');
+    expect(GROUND_SCHOOL_INSTRUCTOR_OLEG.credentials).toBe('Gold Seal CFI / CFII / MEI · ATP');
+    expect(GROUND_SCHOOL_INSTRUCTOR_OLEG.fullCredentials).toBe('FAA ATP · Gold Seal CFI / CFII / MEI · Jet Type-Rated');
+    expect(GROUND_SCHOOL_INSTRUCTOR_OLEG.yearsExperience).toBe(10);
+    expect(GROUND_SCHOOL_INSTRUCTOR_OLEG.studentsEndorsedMin).toBe(50);
+    expect(GROUND_SCHOOL_INSTRUCTOR_OLEG.photoSrc).toBe('/media/ground-school/oleg-kazak.webp');
 
     expect(GROUND_SCHOOL_LESSONS).toHaveLength(16);
     expect(GROUND_SCHOOL_LESSONS.map((lesson) => lesson.code)).toEqual(

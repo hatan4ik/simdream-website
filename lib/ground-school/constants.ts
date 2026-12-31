@@ -79,3 +79,17 @@ export const GROUND_SCHOOL_INSTRUCTOR = {
   photoWidth: 1200,
   photoHeight: 900,
 } as const;
+
+export const GROUND_SCHOOL_INSTRUCTOR_OLEG = {
+  id: 'oleg-kazak',
+  name: 'Oleg Kazak',
+  credentials: 'Gold Seal CFI / CFII / MEI · ATP',
+  fullCredentials: 'FAA ATP · Gold Seal CFI / CFII / MEI · Jet Type-Rated',
+  yearsExperience: 10,
+  studentsEndorsedMin: 50,
+  photoSrc: '/media/ground-school/oleg-kazak.webp',
+  photoWidth: 900,
+  photoHeight: 900,
+} as const;
+
+export const GROUND_SCHOOL_ADDITIONAL_INSTRUCTORS = [GROUND_SCHOOL_INSTRUCTOR_OLEG] as const;

@@ -1,4 +1,7 @@
-import { GROUND_SCHOOL_INSTRUCTOR_PROFILE_AR } from './instructor/ar';
+import {
+  GROUND_SCHOOL_ADDITIONAL_INSTRUCTORS_AR,
+  GROUND_SCHOOL_INSTRUCTOR_PROFILE_AR,
+} from './instructor/ar';
 import { GROUND_SCHOOL_ORAL_PREP_AR } from './oral-prep/ar';
 import type { GroundSchoolCopy } from './types';
 
@@ -359,4 +362,5 @@ export const GROUND_SCHOOL_COPY_AR: GroundSchoolCopy = {
   },
   oralPrep: GROUND_SCHOOL_ORAL_PREP_AR,
   instructorProfile: GROUND_SCHOOL_INSTRUCTOR_PROFILE_AR,
+  additionalInstructors: GROUND_SCHOOL_ADDITIONAL_INSTRUCTORS_AR,
 };

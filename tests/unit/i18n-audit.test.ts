@@ -717,6 +717,38 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(profileBlob, `instructorProfile.${lang} HS-125`).toContain('HS-125');
       expect(profileBlob, `instructorProfile.${lang} Hawker 800XPi`).toContain('Hawker 800XPi');
       expect(profileBlob, `instructorProfile.${lang} Gadfin`).toContain('Gadfin Ltd.');
+
+      const additional = GROUND_SCHOOL_COPY[lang].additionalInstructors;
+      expect(additional, `additionalInstructors.${lang}`).toHaveLength(1);
+      expect(shapeOf(additional), `additionalInstructors.${lang}.shape`).toEqual(
+        shapeOf(GROUND_SCHOOL_COPY.en.additionalInstructors)
+      );
+      const oleg = additional[0]!;
+      expect(oleg.id).toBe('oleg-kazak');
+      expect(oleg.highlights, `additionalInstructors.${lang}[0].highlights`).toHaveLength(4);
+      expect(oleg.bioParagraphs, `additionalInstructors.${lang}[0].bioParagraphs`).toHaveLength(3);
+      const olegLeaves = stringLeaves(oleg, `groundSchool.${lang}.additionalInstructors[0]`);
+      expect(olegLeaves.filter(([, text]) => text.trim() === '')).toEqual([]);
+      for (const [p, text] of olegLeaves) {
+        for (const { pattern, name } of FORBIDDEN_SCRIPTS[lang]) {
+          expect(pattern.test(text), `${p} contains ${name}`).toBe(false);
+        }
+        expect(WIX_WORD.test(text), `${p} exposes Wix`).toBe(false);
+        expect(/\bSim Dream\b/.test(text), `${p} uses two-word Sim Dream`).toBe(false);
+        if (lang === 'ar') {
+          expect(EASTERN_ARABIC_DIGITS.test(text), `${p} Eastern Arabic digits`).toBe(false);
+          expect(HEBREW.test(text), `${p} contains Hebrew`).toBe(false);
+        }
+        if (lang === 'he') {
+          expect(ARABIC.test(text), `${p} contains Arabic`).toBe(false);
+          expect(findUnhyphenatedHebrewPrefixes(text), `${p} unhyphenated Hebrew prefix`).toEqual([]);
+        }
+      }
+      const olegBlob = JSON.stringify(oleg);
+      expect(olegBlob, `additionalInstructors.${lang} Gold Seal`).toContain('Gold Seal');
+      expect(olegBlob, `additionalInstructors.${lang} ATP`).toContain('ATP');
+      expect(olegBlob, `additionalInstructors.${lang} 50`).toContain('50');
+      expect(olegBlob, `additionalInstructors.${lang} MBA`).toContain('MBA');
     }
   });
 
