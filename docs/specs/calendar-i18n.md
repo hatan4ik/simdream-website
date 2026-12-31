@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current suite baseline on `main` (`6911c463`, `#1027`, `v1.136.2` live on Staging): **76** Vitest `*.test.ts` files (`67` unit + `5` integration + `3` security + `1` reliability; `#1006` PDF suite + `#1021` merged wave micro-files; `2,697` tests) and **26** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `5` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `144` `.ts/.tsx` files / `48,372` L; `tests/visual/` PNG baselines & dead `a11y-baseline.json` were retired in Phase 2 / `#805`; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current suite baseline on `main` (`e569eab7`, `#1045`; `v1.139.1` live on Staging): **77** Vitest `*.test.ts` files (`68` unit + `5` integration + `3` security + `1` reliability; `#1006` PDF suite, `#1021` merged wave micro-files, `#1039`/`#1043`/`#1045` `gift-cert-email-assets-and-origin.test.ts`; `2,709` tests) and **26** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `5` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `145` `.ts/.tsx` files / `48,740` L; `tests/visual/` PNG baselines & dead `a11y-baseline.json` were retired in Phase 2 / `#805`; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
