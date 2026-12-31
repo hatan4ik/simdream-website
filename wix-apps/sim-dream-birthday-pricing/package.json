@@ -25,9 +25,9 @@
     "typescript": "~6.0.2"
   },
   "overrides": {
-    "glob": "^15.0.8",
+    "glob": "^15.0.14",
     "i18next": "26.3.4",
-    "minimatch": "^11.0.8",
-    "tar": "^8.1.9"
+    "minimatch": "^11.0.31",
+    "tar": "^8.2.2"
   }
 }

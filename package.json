@@ -83,7 +83,8 @@
     "wrangler": "^4.172.1"
   },
   "overrides": {
-    "minimatch": "^11.0.8",
+    "glob": "^15.0.14",
+    "minimatch": "^11.0.31",
     "terser": "^5.51.3",
     "ws": "^8.23.4"
   },
