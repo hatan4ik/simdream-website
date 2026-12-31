@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.136.0](https://github.com/hatan4ik/simdream-website/compare/v1.135.0...v1.136.0) (2026-12-31)
+
+
+### Features
+
+* **ground-school:** add Senior Instructor Oleg Kazak to FAA faculty spotlight ([#1025](https://github.com/hatan4ik/simdream-website/issues/1025)) ([2dc63e2](https://github.com/hatan4ik/simdream-website/commit/2dc63e284c45314059f40f1519cb51603cf01a67))
+
 ## [1.135.0](https://github.com/hatan4ik/simdream-website/compare/v1.134.5...v1.135.0) (2026-12-31)
 
 
