@@ -56,20 +56,12 @@ function sampleInput(lang: 'he' | 'en' | 'ru' | 'ar' = 'he', overrides: Partial<
 }
 
 describe('gift-certificate-pdf adapter', () => {
-  const savedEnv: Record<string, string | undefined> = {};
-
   beforeEach(() => {
-    for (const key of PDF_ENV_KEYS) {
-      savedEnv[key] = process.env[key];
-      delete process.env[key];
-    }
+    for (const key of PDF_ENV_KEYS) vi.stubEnv(key, '');
   });
 
   afterEach(() => {
-    for (const key of PDF_ENV_KEYS) {
-      if (savedEnv[key] === undefined) delete process.env[key];
-      else process.env[key] = savedEnv[key];
-    }
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -94,10 +86,11 @@ describe('gift-certificate-pdf adapter', () => {
   });
 
   it('validates %PDF- magic bytes and Wix attachment size bounds', () => {
-    expect(isValidPdfBytes(makeValidPdfBytes(1024))).toBe(true);
-    expect(isValidPdfBytes(makeValidPdfBytes(100))).toBe(false);
-    expect(isValidPdfBytes(new TextEncoder().encode('<html>'.repeat(200)))).toBe(false);
+    expect(isValidPdfBytes(makeValidPdfBytes(499))).toBe(false);
+    expect(isValidPdfBytes(makeValidPdfBytes(500))).toBe(true);
+    expect(isValidPdfBytes(makeValidPdfBytes(7_000_000))).toBe(true);
     expect(isValidPdfBytes(makeValidPdfBytes(7_000_001))).toBe(false);
+    expect(isValidPdfBytes(new TextEncoder().encode('<html>'.repeat(200)))).toBe(false);
   });
 
   it('encodes Uint8Array to base64 identically to Buffer across multiple chunks', () => {
@@ -125,6 +118,12 @@ describe('gift-certificate-pdf adapter', () => {
       expect(html).toContain('SDGC-60-TEST1234');
       expect(html).not.toContain('margin:20px 0 14px');
     }
+    const html = buildGiftCertificatePdfHtml(
+      sampleInput('en', { recipientName: '<b>Dana</b>', packageTitle: 'Flight <script>x</script>' })
+    );
+    expect(html).toContain('&lt;b&gt;Dana&lt;/b&gt;');
+    expect(html).toContain('Flight &lt;script&gt;x&lt;/script&gt;');
+    expect(html).toContain('Alex &lt;script&gt;alert(1)&lt;/script&gt;');
     const pricedHtml = buildGiftCertificatePdfHtml(sampleInput('en', { hidePrice: false }));
     expect(pricedHtml).toContain('690');
     const hiddenHtml = buildGiftCertificatePdfHtml(sampleInput('en', { hidePrice: true }));
@@ -214,6 +213,13 @@ describe('gift-certificate-pdf adapter', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('api.cloudflare.com');
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain('api.pdfshift.io');
+
+    // Explicit override must NOT fail over to PDFShift on error
+    fetchMock.mockClear();
+    vi.stubEnv('GIFT_CERT_PDF_PROVIDER', 'cloudflare');
+    expect(await renderGiftCertificatePdfAttachment(sampleInput('he'))).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('api.cloudflare.com');
   });
 
   it('attaches generated PDF to Wix Email Transmission V1 and still delivers when PDF render fails', async () => {

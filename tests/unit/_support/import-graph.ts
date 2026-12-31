@@ -3,7 +3,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { REPO_ROOT, parseSource, sourceFiles, walk } from './source';
 
-export interface ImportEdge {
+interface ImportEdge {
   from: string;
   to: string;
   /** `import type`, or every specifier is `type`: erased at build time, so it puts nothing in a bundle. */
@@ -21,7 +21,7 @@ export const rel = (file: string) => path.relative(REPO_ROOT, file).split(path.s
  * existing non-source asset such as `./globals.css` or `../../wix.config.json`. A relative or `@/`
  * specifier that names nothing throws: skipping it would hide every import behind it from the walk.
  */
-export function resolveSpecifier(from: string, specifier: string): string | null {
+function resolveSpecifier(from: string, specifier: string): string | null {
   const base = specifier.startsWith('@/')
     ? path.join(REPO_ROOT, specifier.slice(2))
     : specifier.startsWith('.')
