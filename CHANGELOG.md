@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.137.0](https://github.com/hatan4ik/simdream-website/compare/v1.136.2...v1.137.0) (2026-12-31)
+
+
+### Features
+
+* **gifts:** add 7 Google Drive certificate concepts mapped 1:1 to color swatches ([#1035](https://github.com/hatan4ik/simdream-website/issues/1035)) ([99f64c6](https://github.com/hatan4ik/simdream-website/commit/99f64c603595b13851287271c6f5d9abc9026724))
+
 ## [1.136.2](https://github.com/hatan4ik/simdream-website/compare/v1.136.1...v1.136.2) (2026-12-31)
 
 
