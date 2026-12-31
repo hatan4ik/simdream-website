@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { resolvePublicSiteOrigin } from '@/lib/config/public-site-origin';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { LEGAL_PATHS } from '@/lib/legal/anchors';
@@ -25,7 +26,7 @@ interface DisclosureStrings {
   cancelLinkLabel: string;
 }
 
-const { companyRegistrationNumber: REG, legalNameEn, legalNameHe, address, contact, primaryDomain } = FACILITY_INFO;
+const { companyRegistrationNumber: REG, legalNameEn, legalNameHe, address, contact } = FACILITY_INFO;
 
 const DISCLOSURE_COPY: Readonly<Record<Language, DisclosureStrings>> = {
   he: {
@@ -99,14 +100,16 @@ const DISCLOSURE_COPY: Readonly<Record<Language, DisclosureStrings>> = {
  */
 export function buildStatutoryDisclosureEmailBlock(
   locale: Language,
-  kind: StatutoryDisclosureKind
+  kind: StatutoryDisclosureKind,
+  siteOrigin?: string
 ): { text: string; html: string } {
   const copy = DISCLOSURE_COPY[locale] ?? DISCLOSURE_COPY.en;
   const dir = locale === 'he' || locale === 'ar' ? 'rtl' : 'ltr';
   const validityYears =
     kind === 'gift_card' ? MONETARY_GIFT_CARD_MIN_VALIDITY_YEARS : SPECIFIC_VOUCHER_MIN_VALIDITY_YEARS;
-  const rulesUrl = `${primaryDomain}${localizeInternalHref(LEGAL_PATHS.refunds, locale)}`;
-  const cancelUrl = `${primaryDomain}${localizeInternalHref(LEGAL_PATHS.refundForm, locale)}`;
+  const origin = resolvePublicSiteOrigin(siteOrigin);
+  const rulesUrl = `${origin}${localizeInternalHref(LEGAL_PATHS.refunds, locale)}`;
+  const cancelUrl = `${origin}${localizeInternalHref(LEGAL_PATHS.refundForm, locale)}`;
   const termsLine = copy.termsLine(validityYears);
 
   const text = [

@@ -1,0 +1,231 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+import { GET as getQrPng } from '@/app/api/qr/route';
+import { formatDisplayHost, resolvePublicSiteOrigin } from '@/lib/config/public-site-origin';
+import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
+import { EMAIL_BRAND_LOGO_URL, EMAIL_CONCEPT_MEDIA } from '@/lib/wix/gift-certificate-email-assets';
+import { resolveGiftCertEmailCopy } from '@/lib/wix/gift-certificate-email-copy';
+import { buildBoardingPassEmailHtml } from '@/lib/wix/gift-certificate-email-html';
+import { buildGiftCertificatePdfHtml } from '@/lib/wix/gift-certificate-pdf';
+import { sendGiftCertificateBoardingPassEmails } from '@/lib/wix/gift-certificate-email';
+import { sendDigitalGiftCardEmails } from '@/lib/wix/gift-card-email';
+
+const STAGING_ORIGIN = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+const PROD_ORIGIN = 'https://www.simdream.co.il';
+const SAMPLE_QR_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+describe('resolvePublicSiteOrigin & /api/qr', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('switches automatically between staging and production with zero code changes and rejects untrusted hosts', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', '');
+    expect(resolvePublicSiteOrigin(STAGING_ORIGIN)).toBe(STAGING_ORIGIN);
+    expect(resolvePublicSiteOrigin('https://simdream.co.il')).toBe('https://simdream.co.il');
+    expect(resolvePublicSiteOrigin(PROD_ORIGIN)).toBe(PROD_ORIGIN);
+    expect(resolvePublicSiteOrigin('https://preview-abc-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com')).toBe(
+      'https://preview-abc-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com'
+    );
+    // Reject spoofed/non-HTTPS hosts and fall back to canonical production domain
+    expect(resolvePublicSiteOrigin('https://evil.example')).toBe(PROD_ORIGIN);
+    expect(resolvePublicSiteOrigin('http://www.simdream.co.il')).toBe(PROD_ORIGIN);
+    expect(resolvePublicSiteOrigin('https://other-tenant.wix-site-host.com')).toBe(PROD_ORIGIN);
+    expect(resolvePublicSiteOrigin(undefined)).toBe(PROD_ORIGIN);
+
+    // Explicit env overrides requestOrigin when allowlisted
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', PROD_ORIGIN);
+    expect(resolvePublicSiteOrigin(STAGING_ORIGIN)).toBe(PROD_ORIGIN);
+
+    expect(formatDisplayHost(PROD_ORIGIN)).toBe('simdream.co.il');
+    expect(formatDisplayHost(STAGING_ORIGIN)).toBe('headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com');
+  });
+
+  it('serves PNG QR only for strict SDGC certificate codes and rejects arbitrary values', async () => {
+    const bad = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=https://evil.example`));
+    expect(bad.status).toBe(400);
+    const badShort = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=SDGC-60-SHORT`));
+    expect(badShort.status).toBe(400);
+
+    const ok = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=SDGC-30-W39FRDT7&lang=he`));
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('image/png');
+    expect(ok.headers.get('x-robots-tag')).toContain('noindex');
+    const bytes = new Uint8Array(await ok.arrayBuffer());
+    expect(Array.from(bytes.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  });
+});
+
+describe('Gift Certificate email & PDF templates across all 7 designs', () => {
+  it('uses permanent BrandLogo PNG, JPEG concept photos, staging-safe links, inline QR, and fixed RTL/bidi across all 7 designs', () => {
+    const copyHe = resolveGiftCertEmailCopy('he');
+    const copyEn = resolveGiftCertEmailCopy('en');
+    const baseQrUrl = `${STAGING_ORIGIN}/r/SDGC-60-XHHRAQXB`;
+
+    for (const design of GIFT_CARD_DESIGNS) {
+      const emailHtml = buildBoardingPassEmailHtml({
+        copy: copyHe,
+        designId: design.id,
+        code: 'SDGC-60-XHHRAQXB',
+        packageTitle: copyHe.packageTitles['pkg-captain-60']!,
+        durationMinutes: 60,
+        amountIls: 690,
+        hidePrice: false,
+        expiryLabel: '2028-12-31',
+        recipientName: 'Nat',
+        senderName: 'Captain Gift',
+        personalMessage: 'טיסה מהנה!',
+        orderRef: '12670',
+        qrUrl: baseQrUrl,
+        printablePassUrl: `${baseQrUrl}?view=pass`,
+        redeemUrl: `${STAGING_ORIGIN}/book?package=captains-command-60&code=SDGC-60-XHHRAQXB`,
+        displayBookUrl: `${formatDisplayHost(STAGING_ORIGIN)}/book`,
+        useInlineCidQr: false,
+        inlineQrCid: 'simdream-gift-qr',
+        qrImgUrl: `${STAGING_ORIGIN}/api/qr?code=SDGC-60-XHHRAQXB&lang=he`,
+      });
+
+      expect(emailHtml, `${design.id} brand logo`).toContain(EMAIL_BRAND_LOGO_URL);
+      expect(emailHtml, `${design.id} inline qr`).toContain(`${STAGING_ORIGIN}/api/qr?code=SDGC-60-XHHRAQXB&amp;lang=he`);
+      expect(emailHtml, `${design.id} no prod leak`).not.toContain('www.simdream.co.il');
+      expect(emailHtml, `${design.id} labeled order ref`).toContain(copyHe.orderRefLabel);
+      expect(emailHtml, `${design.id} no emoji plane`).not.toContain('>✈<');
+
+      if (design.id === 'moonlight') {
+        expect(emailHtml).toContain(EMAIL_CONCEPT_MEDIA.cockpitHero);
+        expect(emailHtml).toContain('<span dir="ltr">TLV → B737-8 MAX</span>');
+      }
+      if (design.id === 'sunset') {
+        expect(emailHtml).toContain(EMAIL_CONCEPT_MEDIA.runwayGoldenHour);
+        expect(emailHtml).toContain('←');
+      }
+      if (design.id === 'aurora') {
+        expect(emailHtml).toContain('<bdi dir="ltr">60</bdi> דק׳');
+      }
+      if (design.id === 'dusk') {
+        expect(emailHtml).toContain(EMAIL_CONCEPT_MEDIA.coastalApproach);
+        expect(emailHtml).toContain(copyHe.giftFromLabel);
+      }
+
+      const pdfHtml = buildGiftCertificatePdfHtml({
+        copy: copyEn,
+        designId: design.id,
+        code: 'SDGC-60-XHHRAQXB',
+        packageTitle: copyEn.packageTitles['pkg-captain-60']!,
+        durationMinutes: 60,
+        amountIls: 690,
+        hidePrice: false,
+        expiryLabel: '2028-12-31',
+        recipientName: 'Nat',
+        senderName: 'Captain Gift',
+        personalMessage: 'Enjoy your flight!',
+        orderRef: '12670',
+        qrUrl: baseQrUrl,
+        printablePassUrl: `${baseQrUrl}?view=pass`,
+        redeemUrl: `${STAGING_ORIGIN}/en/book?package=captains-command-60&code=SDGC-60-XHHRAQXB`,
+        displayBookUrl: `${formatDisplayHost(STAGING_ORIGIN)}/en/book`,
+        useInlineCidQr: false,
+        inlineQrCid: 'simdream-gift-qr',
+        qrPngBase64: SAMPLE_QR_BASE64,
+      });
+      expect(pdfHtml).toContain('min-height: 186mm');
+      expect(pdfHtml).toContain('family=Heebo');
+      expect(pdfHtml).toContain('data:image/png;base64,');
+      expect(pdfHtml).not.toContain('www.simdream.co.il');
+    }
+
+    expect(copyEn.qrAttachedHint).not.toMatch(/PNG attached/i);
+    expect(copyHe.qrAttachedHint).toContain('PDF');
+  });
+
+  it('delivers the exact same PDF attachment and full designed card to BOTH recipient and sender in direct mode', async () => {
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key');
+    vi.stubEnv('SENDGRID_FROM_EMAIL', 'desk@simdream.co.il');
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_SECRET', '');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
+    vi.stubEnv('GIFT_CERT_PDF_PROVIDER', 'pdfshift');
+    vi.stubEnv('PDFSHIFT_API_KEY', 'ps-test');
+
+    const pdfBytes = new Uint8Array(900);
+    pdfBytes.set([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a]);
+    const sentPayloads: Array<{ personalizations: Array<{ to: Array<{ email: string }> }>; content: Array<{ type: string; value: string }>; attachments?: Array<{ filename: string; type: string; content: string }> }> = [];
+    let pdfCalls = 0;
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const urlStr = String(url);
+      if (urlStr.includes('pdfshift.io')) {
+        pdfCalls++;
+        return new Response(pdfBytes.slice(), { status: 200, headers: { 'Content-Type': 'application/pdf' } });
+      }
+      if (urlStr.includes('sendgrid.com')) {
+        sentPayloads.push(JSON.parse(String(init?.body ?? '{}')));
+        return new Response(null, { status: 202 });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    try {
+      // 1) Flight Gift Certificate
+      const certRes = await sendGiftCertificateBoardingPassEmails({
+        code: 'SDGC-60-ABCD1234',
+        packageId: 'pkg-captain-60',
+        packageTitle: 'קברניט לשעה (60 דק׳)',
+        durationMinutes: 60,
+        amountIls: 690,
+        designId: 'dusk',
+        hidePrice: false,
+        expiresAtIso: '2028-12-31T00:00:00.000Z',
+        recipientName: 'Dan',
+        recipientEmail: 'recipient@example.com',
+        senderName: 'Maya',
+        senderEmail: 'buyer@example.com',
+        orderId: 'order-1',
+        orderNumber: '12700',
+        language: 'he',
+        siteOrigin: STAGING_ORIGIN,
+      });
+      expect(certRes).toEqual({ recipientDelivered: true, senderDelivered: true });
+      expect(pdfCalls).toBe(1); // Rendered ONCE, attached to BOTH emails
+      expect(sentPayloads).toHaveLength(2);
+      const certRecPdf = sentPayloads[0]!.attachments?.find((a) => a.type === 'application/pdf');
+      const certBuyPdf = sentPayloads[1]!.attachments?.find((a) => a.type === 'application/pdf');
+      expect(certRecPdf?.filename).toBe('SimDream-Gift-Certificate-60m.pdf');
+      expect(certBuyPdf?.content).toBe(certRecPdf?.content);
+      expect(sentPayloads[1]!.content[1]!.value).toContain(EMAIL_CONCEPT_MEDIA.coastalApproach);
+      expect(sentPayloads[1]!.content[1]!.value).toContain(STAGING_ORIGIN);
+      expect(sentPayloads[1]!.content[1]!.value).not.toContain('www.simdream.co.il');
+
+      // 2) Digital Gift Card
+      sentPayloads.length = 0;
+      pdfCalls = 0;
+      const cardRes = await sendDigitalGiftCardEmails({
+        code: 'GC1234567890ABCD',
+        amountIls: 500,
+        designId: 'sunset',
+        expiresAtIso: '2031-12-31T00:00:00.000Z',
+        recipientName: 'Dan',
+        recipientEmail: 'recipient@example.com',
+        senderName: 'Maya',
+        senderEmail: 'buyer@example.com',
+        orderId: 'order-2',
+        orderNumber: '12701',
+        language: 'he',
+        siteOrigin: STAGING_ORIGIN,
+      });
+      expect(cardRes).toEqual({ recipientDelivered: true, senderDelivered: true });
+      expect(pdfCalls).toBe(1); // Rendered ONCE, attached to BOTH emails
+      expect(sentPayloads).toHaveLength(2);
+      const cardRecPdf = sentPayloads[0]!.attachments?.find((a) => a.type === 'application/pdf');
+      const cardBuyPdf = sentPayloads[1]!.attachments?.find((a) => a.type === 'application/pdf');
+      expect(cardRecPdf?.filename).toBe('SimDream-Gift-Card-500ILS.pdf');
+      expect(cardBuyPdf?.content).toBe(cardRecPdf?.content);
+      expect(sentPayloads[1]!.content[1]!.value).toContain(STAGING_ORIGIN);
+      expect(sentPayloads[1]!.content[1]!.value).not.toContain('www.simdream.co.il');
+    } finally {
+      fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+});

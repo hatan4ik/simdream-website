@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { formatDisplayHost, resolvePublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { isSecondaryWixLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { buildStatutoryDisclosureEmailBlock } from '@/lib/legal/statutory-disclosure-email';
 import { encodeQrPngBase64 } from '@/lib/qr';
@@ -33,6 +34,8 @@ interface GiftCertificateEmailInput {
   orderNumber?: string;
   orderId: string;
   language?: string;
+  /** Optional request origin so Staging links follow Staging and Production links follow simdream.co.il automatically. */
+  siteOrigin?: string;
   /** Skips the recipient pass send when retrying only a failed direct-mode buyer receipt. */
   skipRecipient?: boolean;
   /** Skips the direct-mode buyer receipt when it was already delivered. */
@@ -44,7 +47,6 @@ interface GiftCertificateEmailResult {
   senderDelivered: boolean;
 }
 
-const SITE_BASE_URL = 'https://www.simdream.co.il';
 const BOARDING_PASS_QR_CID = 'simdream-gift-qr';
 
 function normalizeGiftLang(language?: string) {
@@ -55,15 +57,19 @@ function normalizeGiftLang(language?: string) {
 export function buildGiftCertificateQrUrl(options: {
   code: string;
   language?: string;
+  siteOrigin?: string;
 }): string {
-  return `${SITE_BASE_URL}${localizeInternalHref(`/r/${encodeURIComponent(options.code.trim())}`, normalizeGiftLang(options.language))}`;
+  const origin = resolvePublicSiteOrigin(options.siteOrigin);
+  return `${origin}${localizeInternalHref(`/r/${encodeURIComponent(options.code.trim())}`, normalizeGiftLang(options.language))}`;
 }
 
 export function buildGiftCertificateRedeemUrl(options: {
   packageId: string;
   code: string;
   language?: string;
+  siteOrigin?: string;
 }): string {
+  const origin = resolvePublicSiteOrigin(options.siteOrigin);
   const packageSlug =
     SIMULATOR_PACKAGES.find((p) => p.id === options.packageId || p.slug === options.packageId)?.slug ??
     options.packageId;
@@ -71,7 +77,7 @@ export function buildGiftCertificateRedeemUrl(options: {
     package: packageSlug,
     code: options.code,
   });
-  return `${SITE_BASE_URL}${localizeInternalHref(`/book?${params.toString()}`, normalizeGiftLang(options.language))}`;
+  return `${origin}${localizeInternalHref(`/book?${params.toString()}`, normalizeGiftLang(options.language))}`;
 }
 
 function formatExpiryDate(expiresAtIso: string): string {
@@ -108,22 +114,26 @@ export async function sendGiftCertificateBoardingPassEmails(
     return { recipientDelivered: false, senderDelivered: false };
   }
 
+  const siteOrigin = resolvePublicSiteOrigin(input.siteOrigin);
   const qrUrl = buildGiftCertificateQrUrl({
     code,
     language: input.language,
+    siteOrigin,
   });
   const redeemUrl = buildGiftCertificateRedeemUrl({
     packageId: input.packageId,
     code,
     language: input.language,
+    siteOrigin,
   });
   const copy = resolveGiftCertEmailCopy(input.language);
-  const disclosure = buildStatutoryDisclosureEmailBlock(copy.locale, 'voucher');
+  const disclosure = buildStatutoryDisclosureEmailBlock(copy.locale, 'voucher', siteOrigin);
   const qrPngBase64 = encodeQrPngBase64(qrUrl, { scale: 6, quietZone: 3 });
   const expiryLabel = formatExpiryDate(input.expiresAtIso);
   const recipientName = input.recipientName.trim() || copy.defaultRecipient;
   const senderName = input.senderName.trim() || copy.defaultSender;
-  const displayBookUrl = `simdream.co.il${localizeInternalHref('/book', copy.locale)}`;
+  const displayBookUrl = `${formatDisplayHost(siteOrigin)}${localizeInternalHref('/book', copy.locale)}`;
+  const qrImgUrl = `${siteOrigin}/api/qr?code=${encodeURIComponent(code)}&lang=${encodeURIComponent(copy.locale)}`;
   const safeRecipient = escapeHtml(recipientName);
   const safeSender = escapeHtml(senderName);
   const safeTitle = escapeHtml(input.packageTitle);
@@ -177,6 +187,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     displayBookUrl,
     useInlineCidQr: !isWixNativeEmailConfigured(),
     inlineQrCid: BOARDING_PASS_QR_CID,
+    qrImgUrl,
   };
   const rawHtml = buildBoardingPassEmailHtml(passInput);
   const html = !isDirectToRecipient
@@ -185,13 +196,17 @@ export async function sendGiftCertificateBoardingPassEmails(
 
   let recipientDelivered = false;
   let senderDelivered = false;
+  const needsReceipt = isDirectToRecipient && !input.skipBuyerReceipt && Boolean(senderEmail);
+  const pdfAttachment =
+    !input.skipRecipient || needsReceipt
+      ? await renderGiftCertificatePdfAttachment({
+          ...passInput,
+          qrPngBase64,
+          disclosureHtml: !isDirectToRecipient ? disclosure.html : undefined,
+        })
+      : null;
 
   if (!input.skipRecipient) {
-    const pdfAttachment = await renderGiftCertificatePdfAttachment({
-      ...passInput,
-      qrPngBase64,
-      disclosureHtml: !isDirectToRecipient ? disclosure.html : undefined,
-    });
     const includeQrPng = !pdfAttachment || !isWixNativeEmailConfigured();
     const attachments = [
       ...(pdfAttachment ? [pdfAttachment] : []),
@@ -225,7 +240,7 @@ export async function sendGiftCertificateBoardingPassEmails(
     }
   }
 
-  if (isDirectToRecipient && !input.skipBuyerReceipt && (recipientDelivered || input.skipRecipient) && senderEmail) {
+  if (needsReceipt && (recipientDelivered || input.skipRecipient)) {
     const receiptSubject = copy.receiptSubject(input.durationMinutes, recipientName);
     const receiptText = [
       copy.receiptHi(senderName),
@@ -235,17 +250,22 @@ export async function sendGiftCertificateBoardingPassEmails(
       `${copy.receiptValidLabel} ${expiryLabel}`,
       `${copy.orderRefLabel} ${input.orderNumber?.trim() || input.orderId.trim()}`,
       '',
+      `${copy.ctaLabel} ${qrUrl}`,
+      `${copy.directLinkLabel} ${redeemUrl}`,
+      '',
       copy.venueFooter,
       '',
       disclosure.text,
     ].join('\n');
     const receiptHtml = [
-      `<div dir="${copy.dir}" style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;color:#0f172a;line-height:1.5">`,
-      `<h1 style="font-size:19px;margin:0 0 12px">${escapeHtml(copy.receiptHeading)}</h1>`,
-      `<p>${escapeHtml(copy.receiptHi(senderName))}</p>`,
-      `<p>${escapeHtml(copy.receiptSentPrefix)} <strong>${safeRecipient}</strong> (${escapeHtml(copy.receiptSentMid)} <strong>${safeTitle}</strong>).</p>`,
-      `<p><strong>${escapeHtml(copy.receiptCodeLabel)}</strong> <code dir="ltr" style="font-family:monospace;background:#f1f5f9;padding:2px 6px;border-radius:4px">${safeCode}</code><br/><strong>${escapeHtml(copy.receiptValidLabel)}</strong> <span dir="ltr">${safeExpiry}</span><br/><strong>${escapeHtml(copy.orderRefLabel)}</strong> <span dir="ltr">${safeOrderRef}</span></p>`,
-      `<p style="font-size:11px;color:#64748b;margin-top:16px">${escapeHtml(copy.venueFooter)}</p>`,
+      `<div dir="${copy.dir}" style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto;color:#0f172a;line-height:1.5">`,
+      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px 18px;margin-bottom:18px">',
+      `<h1 style="font-size:18px;margin:0 0 8px">${escapeHtml(copy.receiptHeading)}</h1>`,
+      `<p style="margin:0 0 6px">${escapeHtml(copy.receiptHi(senderName))}</p>`,
+      `<p style="margin:0 0 8px">${escapeHtml(copy.receiptSentPrefix)} <strong>${safeRecipient}</strong> (${escapeHtml(copy.receiptSentMid)} <strong>${safeTitle}</strong>).</p>`,
+      `<p style="margin:0;font-size:13px"><strong>${escapeHtml(copy.receiptCodeLabel)}</strong> <code dir="ltr" style="font-family:monospace;background:#e2e8f0;padding:2px 6px;border-radius:4px">${safeCode}</code> · <strong>${escapeHtml(copy.receiptValidLabel)}</strong> <bdi dir="ltr">${safeExpiry}</bdi> · <strong>${escapeHtml(copy.orderRefLabel)}</strong> <bdi dir="ltr">${safeOrderRef}</bdi></p>`,
+      '</div>',
+      rawHtml,
       disclosure.html,
       '</div>',
     ].join('');
@@ -256,6 +276,7 @@ export async function sendGiftCertificateBoardingPassEmails(
         subject: receiptSubject,
         text: receiptText,
         html: receiptHtml,
+        ...(pdfAttachment ? { attachments: [pdfAttachment] } : {}),
         idempotencyKey: `giftcert-receipt:${input.orderId}:${code}`,
       });
       senderDelivered = true;

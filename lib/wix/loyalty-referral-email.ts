@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { formatDisplayHost, resolvePublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { isSecondaryWixLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { Language } from '@/lib/i18n/languages';
 import { configuredSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
@@ -11,6 +12,7 @@ interface WingmanGiftCardEmailInput {
   amountIls: number;
   friendOrderId: string;
   language?: Language;
+  siteOrigin?: string;
 }
 
 interface WingmanEmailCopy {
@@ -28,8 +30,6 @@ interface WingmanEmailCopy {
   refLabel: string;
   footerText: (url: string) => string;
 }
-
-const SITE_ORIGIN = 'https://www.simdream.co.il';
 
 const WINGMAN_EMAIL_COPY: Record<Language, WingmanEmailCopy> = {
   he: {
@@ -178,8 +178,9 @@ export async function sendWingmanGiftCardEmail(input: WingmanGiftCardEmailInput)
   const locale = resolveWingmanLocale(input.language);
   const copy = WINGMAN_EMAIL_COPY[locale];
   const localizedPath = localizeInternalHref('/', locale);
-  const siteUrl = `${SITE_ORIGIN}${localizedPath === '/' ? '' : localizedPath}`;
-  const displayUrl = `simdream.co.il${localizedPath === '/' ? '' : localizedPath}`;
+  const siteOrigin = resolvePublicSiteOrigin(input.siteOrigin);
+  const siteUrl = `${siteOrigin}${localizedPath === '/' ? '' : localizedPath}`;
+  const displayUrl = `${formatDisplayHost(siteOrigin)}${localizedPath === '/' ? '' : localizedPath}`;
   const safeCode = escapeHtml(code);
   const safeAmount = escapeHtml(amountIls);
   const safeOrderRef = escapeHtml(orderRef);

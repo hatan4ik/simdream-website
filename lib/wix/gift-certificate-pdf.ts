@@ -153,14 +153,17 @@ export function buildGiftCertificatePdfHtml(
     '<head>',
     '<meta charset="utf-8" />',
     `<title>${title}</title>`,
+    '<link rel="preconnect" href="https://fonts.googleapis.com" />',
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800;900&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" />',
     '<style>',
-    '@page { size: A4 landscape; margin: 12mm; }',
+    '@page { size: A4 landscape; margin: 10mm; }',
     '* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }',
-    'html, body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: "Heebo", "Rubik", "Segoe UI", Arial, "Noto Sans Arabic", "Noto Sans Hebrew", sans-serif; }',
-    '.sheet { width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 4mm 4mm; page-break-inside: avoid; break-inside: avoid; }',
-    '.card { width: 100%; max-width: 760px; }',
+    'html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #f8fafc; color: #0f172a; font-family: "Heebo", "Noto Sans Arabic", "Segoe UI", Arial, sans-serif; }',
+    '.sheet { width: 100%; min-height: 186mm; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 6mm 8mm; page-break-inside: avoid; break-inside: avoid; }',
+    '.card { width: 100%; max-width: 960px; zoom: 1.32; }',
     '.card > div { max-width: 100% !important; font-family: inherit !important; }',
-    '.footer { margin-top: 14px; font-size: 11px; color: #64748b; text-align: center; }',
+    '.footer { margin-top: 14px; font-size: 11px; color: #475569; text-align: center; letter-spacing: 0.01em; }',
     '</style>',
     '</head>',
     '<body>',
@@ -211,21 +214,18 @@ async function readBoundedPdfBytes(response: Response): Promise<Uint8Array | nul
 }
 
 /**
- * Renders the Gift Certificate Boarding Pass as a verified PDF attachment for Wix Email
- * Transmission V1. Best-effort: returns `null` when unconfigured, timed out, or invalid so
- * email delivery never blocks or aborts due to Wix's all-or-nothing attachment rule.
- * Never logs raw PDF bytes, coupon codes, personal messages, or recipient emails.
+ * Renders arbitrary print-ready HTML as a verified A4-landscape PDF attachment using the
+ * configured provider failover chain (`cloudflare` → `pdfshift` → `browserless`).
+ * Best-effort: returns `null` when unconfigured, timed out, or invalid so email delivery
+ * never aborts due to Wix's all-or-nothing attachment rule.
  */
-export async function renderGiftCertificatePdfAttachment(
-  input: Omit<SplitBoardingPassEmailInput, 'inlineQrDataUrl' | 'hideEmailActions'> & {
-    qrPngBase64: string;
-    disclosureHtml?: string;
-  }
+export async function renderHtmlToPdfAttachment(
+  html: string,
+  filename: string
 ): Promise<SendgridMailAttachment | null> {
   const providers = resolveGiftCertPdfProviders();
   if (providers.length === 0) return null;
 
-  const html = buildGiftCertificatePdfHtml(input);
   const deadlineAtMs = Date.now() + PDF_TOTAL_BUDGET_MS;
   for (const provider of providers) {
     const remainingMs = deadlineAtMs - Date.now();
@@ -255,7 +255,7 @@ export async function renderGiftCertificatePdfAttachment(
 
       return {
         content: uint8ArrayToBase64(bytes),
-        filename: `SimDream-Gift-Certificate-${Math.round(input.durationMinutes)}m.pdf`,
+        filename,
         type: 'application/pdf',
         disposition: 'attachment',
       };
@@ -269,4 +269,21 @@ export async function renderGiftCertificatePdfAttachment(
     }
   }
   return null;
+}
+
+/**
+ * Renders the Gift Certificate Boarding Pass as a verified PDF attachment for Wix Email
+ * Transmission V1. Never logs raw PDF bytes, coupon codes, personal messages, or recipient emails.
+ */
+export async function renderGiftCertificatePdfAttachment(
+  input: Omit<SplitBoardingPassEmailInput, 'inlineQrDataUrl' | 'hideEmailActions'> & {
+    qrPngBase64: string;
+    disclosureHtml?: string;
+  }
+): Promise<SendgridMailAttachment | null> {
+  if (resolveGiftCertPdfProviders().length === 0) return null;
+  return renderHtmlToPdfAttachment(
+    buildGiftCertificatePdfHtml(input),
+    `SimDream-Gift-Certificate-${Math.round(input.durationMinutes)}m.pdf`
+  );
 }

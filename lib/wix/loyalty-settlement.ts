@@ -52,7 +52,7 @@ const bookingServiceSchema = extendedBookingWithOrderSchema;
 type BookingAdditionalFields = Array<z.infer<typeof bookingAdditionalFieldSchema>>;
 
 interface ResolvedBookingSettlementInfo { serviceId?: string; paidWithPlan: boolean; paidPriceIls?: number; bookedAddOns?: readonly unknown[]; additionalFields?: BookingAdditionalFields; }
-interface LoyaltySettlementOptions { claimSecret?: string; claimFieldId?: string; now?: Date; strictTraceability?: boolean; }
+interface LoyaltySettlementOptions { claimSecret?: string; claimFieldId?: string; now?: Date; strictTraceability?: boolean; siteOrigin?: string; }
 
 type LoyaltyPaidSettlementResult =
   | { action: 'ignored-no-contact' | 'ineligible-discounted' | 'ineligible-package' | 'zero-earn'; earnedIls: 0 }
@@ -182,8 +182,8 @@ async function resolveBookingServiceIds(bookingIds: readonly string[]): Promise<
 export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, options: LoyaltySettlementOptions = {}): Promise<LoyaltyPaidSettlementResult> {
   const now = options.now ?? new Date();
   // Fulfill any Flight Gift Certificate or Digital Gift Card line items first (including guest buyers without a contactId).
-  await fulfillGiftCertificateOrderPaid(event, now);
-  await fulfillDigitalGiftCardOrderPaid(event, now);
+  await fulfillGiftCertificateOrderPaid(event, now, { siteOrigin: options.siteOrigin });
+  await fulfillDigitalGiftCardOrderPaid(event, now, { siteOrigin: options.siteOrigin });
   const finalize = async (result: LoyaltyPaidSettlementResult, claims: readonly VerifiedPromotionClaim[] = [], bookingId?: string) => {
     await recordOrderPaidTraceability({ event, claims, ...(bookingId ? { bookingId } : {}), now });
     return result;

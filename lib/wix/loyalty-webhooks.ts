@@ -345,7 +345,7 @@ interface LoyaltyOrderWebhookRouteConfig {
   failureLogLabel: string;
   handle: (
     event: WixOrderWebhookEvent,
-    opts: { claimSecret?: string; claimFieldId?: string; loyaltyEnabled: boolean }
+    opts: { claimSecret?: string; claimFieldId?: string; loyaltyEnabled: boolean; requestOrigin: string }
   ) => Promise<unknown>;
 }
 
@@ -387,7 +387,8 @@ export async function handleLoyaltyOrderWebhook(
   }
 
   try {
-    const result = await config.handle(event, { claimSecret, claimFieldId, loyaltyEnabled });
+    const requestOrigin = new URL(request.url).origin;
+    const result = await config.handle(event, { claimSecret, claimFieldId, loyaltyEnabled, requestOrigin });
     return NextResponse.json(result, { status: 200, headers: PRIVATE_NO_STORE });
   } catch (error) {
     console.error(config.failureLogLabel, error instanceof Error ? error.name : 'unknown');

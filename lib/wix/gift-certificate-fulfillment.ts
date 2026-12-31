@@ -72,7 +72,8 @@ interface IssuedGiftCertificateSummary {
  */
 export async function fulfillGiftCertificateOrderPaid(
   event: WixOrderWebhookEvent,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options?: { siteOrigin?: string }
 ): Promise<IssuedGiftCertificateSummary[]> {
   if (!getManagedWixAppCredentials()) return [];
 
@@ -131,7 +132,7 @@ export async function fulfillGiftCertificateOrderPaid(
       durationMinutes: pkg.durationMinutes, amountIls: giftCertificateAmount(pkg), designId: meta?.designId,
       hidePrice: Boolean(meta?.hidePrice), expiresAtIso, recipientName, recipientEmail, senderName, senderEmail,
       personalMessage: meta?.personalMessage, orderNumber: event.orderNumber, orderId: event.orderId,
-      language: meta?.language, ...opts,
+      language: meta?.language, siteOrigin: options?.siteOrigin, ...opts,
     });
 
   const handleExistingUnit = async (

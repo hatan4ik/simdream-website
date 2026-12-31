@@ -2,6 +2,7 @@ import 'server-only';
 
 import { getCertificateDesign } from '@/lib/catalog/gift-card-designs';
 import { escapeHtml } from '@/lib/sendgrid-transport';
+import { EMAIL_BRAND_LOGO_URL, EMAIL_CONCEPT_MEDIA } from './gift-certificate-email-assets';
 import { buildEmailConceptCard, emailConceptCopyFor } from './gift-certificate-email-concepts';
 import type { GiftCertEmailCopy } from './gift-certificate-email-copy';
 
@@ -24,13 +25,13 @@ export interface SplitBoardingPassEmailInput {
   displayBookUrl: string;
   useInlineCidQr: boolean;
   inlineQrCid: string;
+  /** Optional HTTPS PNG QR image URL (e.g. `/api/qr?code=...&lang=...`) rendered inline in Wix/Gmail emails. */
+  qrImgUrl?: string;
   /** Optional `data:image/png;base64,...` QR image embedded directly (used for PDF rendering). */
   inlineQrDataUrl?: string;
   /** When true, omits the email action buttons and booking prose below the Boarding Pass card. */
   hideEmailActions?: boolean;
 }
-
-const COCKPIT_EMAIL_BANNER_URL = 'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp';
 
 function extractSolidFallbackColor(gradient: string, fallback: string): string {
   const matches = gradient.match(/#[0-9a-fA-F]{6}/g);
@@ -70,7 +71,9 @@ export function buildBoardingPassEmailHtml(input: SplitBoardingPassEmailInput): 
     ? `<div style="background:#ffffff;border-radius:10px;padding:6px;display:inline-block;margin:8px auto 6px"><img src="${escapeHtml(input.inlineQrDataUrl)}" width="112" height="112" alt="${safeQrAlt}" style="display:block;border:0" /></div>`
     : input.useInlineCidQr
       ? `<div style="background:#ffffff;border-radius:10px;padding:6px;display:inline-block;margin:8px auto 6px"><a href="${safeQrUrl}" style="display:block"><img src="cid:${escapeHtml(input.inlineQrCid)}" width="112" height="112" alt="${safeQrAlt}" style="display:block;border:0" /></a></div>`
-      : `<div style="background:#ffffff;border-radius:10px;padding:10px 8px;margin:8px auto 6px;color:#0f172a;font-size:11px;font-weight:700;text-align:center"><a href="${safePrintableUrl}" style="color:${palette.accentTextOnWhite};text-decoration:none">${escapeHtml(copy.qrAttachedHint)}</a></div>`;
+      : input.qrImgUrl
+        ? `<div style="background:#ffffff;border-radius:10px;padding:6px;display:inline-block;margin:8px auto 6px"><a href="${safeQrUrl}" style="display:block"><img src="${escapeHtml(input.qrImgUrl)}" width="112" height="112" alt="${safeQrAlt}" style="display:block;border:0" /></a></div>`
+        : `<div style="background:#ffffff;border-radius:10px;padding:10px 8px;margin:8px auto 6px;color:#0f172a;font-size:11px;font-weight:700;text-align:center"><a href="${safePrintableUrl}" style="color:${palette.accentTextOnWhite};text-decoration:none">${escapeHtml(copy.qrAttachedHint)}</a></div>`;
 
   const conceptCard = buildEmailConceptCard(design.id, {
     input,
@@ -119,7 +122,7 @@ export function buildBoardingPassEmailHtml(input: SplitBoardingPassEmailInput): 
     '<td valign="top" style="width:65%;background:#ffffff;padding:0">',
     `<div style="background:${palette.headerBg};color:${palette.headerInk};padding:14px 18px;border-bottom:3px solid ${palette.accent}">`,
     '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>',
-    '<td align="left" dir="ltr" style="vertical-align:middle;font-size:14px;font-weight:800;letter-spacing:0.12em;color:#38bdf8"><span style="color:#ff5500">✈</span> SIM DREAM</td>',
+    `<td align="${isRtl ? 'right' : 'left'}" dir="ltr" style="vertical-align:middle"><img src="${EMAIL_BRAND_LOGO_URL}" height="22" alt="SIM DREAM" style="display:block;height:22px;width:auto;border:0" /></td>`,
     `<td style="text-align:${isRtl ? 'left' : 'right'};vertical-align:middle"><span style="display:inline-block;background:${palette.badgeBg};color:${palette.badgeInk};font-size:10px;font-weight:800;letter-spacing:0.06em;padding:3px 9px;border-radius:999px">BOARDING PASS</span></td>`,
     '</tr></table>',
     '</div>',
@@ -143,7 +146,7 @@ export function buildBoardingPassEmailHtml(input: SplitBoardingPassEmailInput): 
     `<td valign="top" style="width:35%;background-color:${stubFallbackBg};background-image:${palette.stubGradient};color:${palette.stubInk};${seamBorderSide}:2px dashed #cbd5e1;border-top:3px solid ${palette.accent};padding:14px 12px;text-align:center">`,
     `<div style="font-size:10px;font-family:monospace;letter-spacing:0.1em;color:${palette.stubMuted};font-weight:700;margin-bottom:6px">SD737 · TLV</div>`,
     `<div style="font-size:10px;font-family:monospace;color:${palette.stubMuted};margin-bottom:8px">B737-8 MAX</div>`,
-    `<div style="margin:0 auto 8px;border-radius:8px;overflow:hidden;border:1px solid ${palette.accent}"><img src="${COCKPIT_EMAIL_BANNER_URL}" width="180" alt="Boeing 737 MAX" style="display:block;width:100%;height:auto;border:0" /></div>`,
+    `<div style="margin:0 auto 8px;border-radius:8px;overflow:hidden;border:1px solid ${palette.accent}"><img src="${EMAIL_CONCEPT_MEDIA.cockpitHero}" width="180" alt="Boeing 737 MAX" style="display:block;width:100%;height:auto;border:0" /></div>`,
     `<div style="font-size:9px;font-family:monospace;color:${palette.stubMuted};text-transform:uppercase">${escapeHtml(copy.receiptCodeLabel)}</div>`,
     `<div dir="ltr" style="font-size:14px;font-family:monospace;font-weight:800;letter-spacing:0.06em;color:${palette.stubInk};margin:2px 0 6px;word-break:break-all">${safeCode}</div>`,
     qrCell,
