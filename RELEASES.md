@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.139.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.139.2) — 2026-12-31
+
+#### Bug Fixes
+
+- **email,qr:** handle Wix internal http request origin in resolveRequestPublicSiteOrigin (#1045) (e569eab)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.139.2).
+
 ### [v1.139.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.139.1) — 2026-12-31
 
 #### Bug Fixes
