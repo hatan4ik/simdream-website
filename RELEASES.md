@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.136.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.136.1) — 2026-12-31
+
+#### Bug Fixes
+
+- **wave2:** restore fallback SDGC cancel, persist sender pass name, pin media XMP, tighten a11y (#1027) (6911c46)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.136.1).
+
 ### [v1.136.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.136.0) — 2026-12-31
 
 #### Features
