@@ -16,6 +16,10 @@ import { localizeInternalHref, stripLocalePrefix } from '@/lib/i18n/locale-routi
  * header and anything that hangs below the viewport there can never be scrolled into reach,
  * so the last languages became untappable once the drawer grew.
  */
+const LANGUAGE_LISTBOX_LABELS: Record<Language, string> = {
+  he: 'שפה', en: 'Language', ru: 'Язык', fr: 'Langue', ar: 'اللغة', es: 'Idioma', de: 'Sprache',
+};
+
 export function LanguageSelector({
   variant = 'compact',
   placement = 'down',
@@ -137,7 +141,7 @@ export function LanguageSelector({
         <div
           id={listboxId}
           role="listbox"
-          aria-label={currentLanguageInfo.nativeName}
+          aria-label={LANGUAGE_LISTBOX_LABELS[language]}
           onKeyDown={(event) => {
             const current = focusIndex ?? selectedIndex;
             if (event.key === 'ArrowDown') {

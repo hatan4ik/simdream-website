@@ -194,6 +194,7 @@ export async function fulfillGiftCertificateOrderPaid(
         nowMs,
       });
 
+      const safeSenderNote = senderName.replace(/[;|]/g, ' ').trim().slice(0, 80);
       const notes = [
         `couponId:${minted.couponId}`,
         `pkg:${packageId}`,
@@ -201,6 +202,7 @@ export async function fulfillGiftCertificateOrderPaid(
         `design:${meta?.designId ?? 'skyline'}`,
         `hide:${meta?.hidePrice ? '1' : '0'}`,
         `expiresAt:${minted.expiresAtIso}`,
+        ...(safeSenderNote ? [`from:${safeSenderNote}`] : []),
         `emailClaimedAt:${nowMs}`,
       ].join(';');
 

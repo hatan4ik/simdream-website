@@ -474,6 +474,25 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     });
     expect(rowData(wix, 'giftcert_minimal')).toMatchObject({ status: 'REDEEMED', discountIls: 450 });
 
+    // Fallback SDGC-* redemption row (no purchase row -> orderId equals flightOrderId) MUST still restore on flight cancellation
+    const restoreFallbackSpy = vi.spyOn(giftCertificateCoupons, 'restoreUsedWixCouponByCode').mockResolvedValue('restored');
+    wix.cmsStore.push(
+      cmsRow('order-ord-flt-cancel-coupon-SDGC-30-FALLBK01', {
+        orderId: 'ord-flt-cancel',
+        code: 'SDGC-30-FALLBK01',
+        instrumentKind: 'GIFT_CERTIFICATE',
+        status: 'REDEEMED',
+        notes: 'Gift Cert 30m | Manual;redeemedOrder:ord-flt-cancel',
+      })
+    );
+    await recordOrderReversedTraceability(
+      makeOrderEvent({ orderId: 'ord-flt-cancel', eventType: 'order_canceled', appliedCouponCodes: ['SDGC-30-FALLBK01'] }),
+      NOW
+    );
+    expect(restoreFallbackSpy).toHaveBeenCalledWith('SDGC-30-FALLBK01');
+    expect(rowData(wix, 'order-ord-flt-cancel-coupon-SDGC-30-FALLBK01')?.status).toBe('ISSUED');
+    restoreFallbackSpy.mockRestore();
+
     // recordOrderReversedTraceability skips BOTH REDEEMED and ISSUED (e.g. failed-500) GIFT_CERTIFICATE rows
     await recordOrderReversedTraceability(makeOrderEvent({ orderId: 'ord-buy-1', eventType: 'order_refunded' }), NOW);
     expect(rowData(wix, 'giftcert_ord-buy-1_0_0')?.status).toBe('REDEEMED');

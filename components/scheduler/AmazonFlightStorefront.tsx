@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { useStickyBarOffset } from '@/components/booking/hooks/use-sticky-bar-offset';
 import { ShieldCheck } from 'lucide-react';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -107,6 +108,7 @@ export function AmazonFlightStorefront({
   missionLockedSummary = null,
 }: AmazonFlightStorefrontProps) {
   const { t, language, isRTL } = useLanguage();
+  const stickyBarRef = useStickyBarOffset<HTMLDivElement>();
   const localHref = useLocalizedInternalHref();
   const recreationalScopeNotice =
     selectedPackage.category === 'recreational'
@@ -308,7 +310,7 @@ export function AmazonFlightStorefront({
         />
 
         {/* STICKY MOBILE FLIGHT SUMMARY & QUICK-JUMP BAR (Parks above the Buy Box on scroll) */}
-        <div className="lg:hidden sticky bottom-safe-area-3 z-30 p-3.5 rounded-2xl border border-sky-500/40 bg-slate-950/95 backdrop-blur-md shadow-xl flex items-center justify-between gap-3">
+        <div ref={stickyBarRef} className="lg:hidden sticky bottom-safe-area-3 z-30 p-3.5 rounded-2xl border border-sky-500/40 bg-slate-950/95 backdrop-blur-md shadow-xl flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-300 truncate">
               <bdi dir="ltr" className="font-semibold text-sky-400">

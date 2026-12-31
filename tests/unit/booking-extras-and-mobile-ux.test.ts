@@ -624,6 +624,20 @@ describe('CBT window, Israel TZ/weekday, consent gate, .ics invite & Tier 1 UI g
     const css = read('app/globals.css');
     expect(css).toContain('html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-700, .bg-red-600) *');
 
+    // Wave 2 UI/a11y regressions (#2-#7)
+    expect(read('components/booking/IncludedWorldTrioPicker.tsx')).toContain('max-h-[540px] overflow-y-auto p-1');
+    expect(read('components/booking/IncludedWorldTrioPicker.tsx')).toContain('hover:bg-red-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400');
+    expect(read('components/scheduler/AmazonFlightStorefront.tsx')).toContain('useStickyBarOffset');
+    const dateStep = read('components/booking/DateSlotStep.tsx');
+    expect(dateStep).toContain('useStickyBarOffset');
+    expect(dateStep).toContain('<bdi dir="ltr">{formatCurrency(subtotal)}</bdi>');
+    expect(dateStep).not.toContain('text-xs sm:text-sm font-bold text-white truncate');
+    expect(read('components/layout/LanguageSelector.tsx')).not.toContain('aria-label={currentLanguageInfo.nativeName}');
+    expect(read('components/scheduler/StorefrontAddonsSection.tsx')).not.toMatch(/data-selected-addons[\s\S]{0,60}aria-live="polite"/);
+    expect(read('components/scheduler/PackageSelectorStrip.tsx')).toContain('hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation cursor-pointer');
+    expect(read('components/booking/BookingStepper.tsx')).toContain('focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400');
+    expect(read('components/booking/SlotAdjustmentBanner.tsx')).toContain('focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400');
+
     for (const lang of ALL_LANGUAGES) {
       const labels = CONSENT_UI_LABELS[lang];
       for (const value of [labels.summaryToggle, labels.bookingMetaHint, labels.giftMetaHint, labels.optionalNote]) {

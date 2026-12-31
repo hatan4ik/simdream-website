@@ -39,7 +39,7 @@ export function BookingStepper({ isNoiseFreeBooking, currentStep, onSelectStep }
                 aria-current={isCurrent ? 'step' : undefined}
                 disabled={!canJump}
                 onClick={() => canJump && onSelectStep(item.step)}
-                className={`w-full py-2 border-b-2 transition-colors ${
+                className={`w-full py-2 border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   isCurrent
                     ? 'border-sky-400 text-sky-400 font-bold cursor-default'
                     : canJump

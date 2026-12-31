@@ -120,7 +120,7 @@ export function PackageSelectorStrip({
             <button
               type="button"
               onClick={() => setShowAllLengths(false)}
-              className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 bg-slate-950/70 px-3 text-xs font-semibold text-slate-300 hover:text-white transition-colors touch-manipulation cursor-pointer"
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-700 bg-slate-950/70 px-3 text-xs font-semibold text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation cursor-pointer"
             >
               {copy.hideFlightLengths}
             </button>

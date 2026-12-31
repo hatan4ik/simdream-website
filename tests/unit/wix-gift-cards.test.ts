@@ -1268,6 +1268,18 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
 
     stubManagedWixEnv();
     createWixMockRouter({
+      cmsQuery: {
+        dataItems: [{
+          id: 'giftcert_ord-pass_0_0',
+          data: {
+            code: 'SDGC-60-PASS1234',
+            instrumentKind: 'GIFT_CERTIFICATE',
+            status: 'ISSUED',
+            customerName: 'Dana Levi',
+            notes: 'couponId:cpn-1;pkg:pkg-captain-60;dur:60;design:skyline;hide:1;expiresAt:2028-12-28T21:59:59.000Z;from:Alex Cohen',
+          },
+        }],
+      },
       couponsQuery: [{
         active: true,
         expired: false,
@@ -1286,6 +1298,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     if (res.action === 'pass') {
       expect(res.pass.code).toBe('SDGC-60-PASS1234');
       expect(res.pass.packageId).toBe('pkg-captain-60');
+      expect(res.pass.senderName).toBe('Alex Cohen');
       expect(res.pass.qrTargetUrl).toContain('/en/r/SDGC-60-PASS1234');
       expect(JSON.stringify(res.pass)).not.toContain('@');
     }

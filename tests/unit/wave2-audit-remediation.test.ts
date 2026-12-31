@@ -235,11 +235,15 @@ describe('Wave 2 — NEW-03 & B1: Sticky bar scroll offset, suggested slot badge
     expect(stepHtml).toContain('p-2.5');
   });
 
-  it('cleans up --booking-sticky-bar-offset to 0px when DateSlotStep unmounts', () => {
-    const src = readFileSync(path.join(REPO_ROOT, 'components/booking/DateSlotStep.tsx'), 'utf8');
-    expect(src).toContain("setProperty('--booking-sticky-bar-offset'");
-    expect(src).toContain("setProperty('--booking-sticky-bar-offset', '0px')");
-    expect(src).toContain('new ResizeObserver');
+  it('cleans up --booking-sticky-bar-offset to 0px when sticky bar components unmount', () => {
+    const hookSrc = readFileSync(path.join(REPO_ROOT, 'components/booking/hooks/use-sticky-bar-offset.ts'), 'utf8');
+    expect(hookSrc).toContain("setProperty('--booking-sticky-bar-offset'");
+    expect(hookSrc).toContain("setProperty('--booking-sticky-bar-offset', '0px')");
+    expect(hookSrc).toContain('new ResizeObserver');
+    const dateStepSrc = readFileSync(path.join(REPO_ROOT, 'components/booking/DateSlotStep.tsx'), 'utf8');
+    expect(dateStepSrc).toContain('useStickyBarOffset');
+    const storefrontSrc = readFileSync(path.join(REPO_ROOT, 'components/scheduler/AmazonFlightStorefront.tsx'), 'utf8');
+    expect(storefrontSrc).toContain('useStickyBarOffset');
   });
 });
 
