@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.139.2](https://github.com/hatan4ik/simdream-website/compare/v1.139.1...v1.139.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **email,qr:** handle Wix internal http request origin in resolveRequestPublicSiteOrigin ([#1045](https://github.com/hatan4ik/simdream-website/issues/1045)) ([e569eab](https://github.com/hatan4ik/simdream-website/commit/e569eab7772ff7117c06b4cd206e814bfe275948))
+
 ## [1.139.1](https://github.com/hatan4ik/simdream-website/compare/v1.139.0...v1.139.1) (2026-12-31)
 
 
