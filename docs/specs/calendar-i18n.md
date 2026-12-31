@@ -34,7 +34,7 @@ The change is present in both supported booking experiences:
 | Interface | Component | Calendar behavior |
 | --- | --- | --- |
 | Shared calendar picker | `components/scheduler/BookingCalendarPicker.tsx` | Shared week/month calendar picker consumed by both booking interfaces (`BookingPeriodPager`, `mode="week" \| "month"`) |
-| One-page storefront | `components/scheduler/AmazonFlightStorefront.tsx` (with `StorefrontPackagesSection.tsx` wrapping shared `PackageSelectorStrip.tsx` `#1014`, `StorefrontDepartureSection.tsx`, `StorefrontAddonsSection.tsx`, `StorefrontBuyBox.tsx`) | Default week view, optional month grid, localized slots and recovery copy |
+| One-page storefront | `components/scheduler/AmazonFlightStorefront.tsx` (with `StorefrontPackagesSection.tsx` wrapping shared `PackageSelectorStrip.tsx` `#1014`, `StorefrontDepartureSection.tsx`, `StorefrontAddonsSection.tsx`, `StorefrontAddonCatalogGrid.tsx` `#1022`, `StorefrontBuyBox.tsx`, shared `useStickyBarOffset` `#1027`) | Default week view, optional month grid, localized slots and recovery copy |
 | Guided wizard | `components/scheduler/KantorovichCalendarScheduler.tsx` | Default week view, optional month grid, localized date selection |
 
 ## Engineering Design
@@ -78,7 +78,7 @@ Browser tests use those ISO identifiers rather than English accessible names. Th
 | --- | --- |
 | `lib/i18n/calendar-presentation.ts` | Shared locale, grid, week, and date-formatting logic |
 | `components/scheduler/BookingCalendarPicker.tsx` | Shared localized week/month calendar picker (`BookingPeriodPager.tsx`) |
-| `components/scheduler/AmazonFlightStorefront.tsx` | Localized one-page booking storefront orchestrator (`StorefrontPackagesSection.tsx` → `PackageSelectorStrip.tsx`, `StorefrontDepartureSection.tsx`, `StorefrontAddonsSection.tsx`, `StorefrontBuyBox.tsx`) |
+| `components/scheduler/AmazonFlightStorefront.tsx` | Localized one-page booking storefront orchestrator (`StorefrontPackagesSection.tsx` → `PackageSelectorStrip.tsx`, `StorefrontDepartureSection.tsx`, `StorefrontAddonsSection.tsx`, `StorefrontAddonCatalogGrid.tsx` `#1022`, `StorefrontBuyBox.tsx`, shared `useStickyBarOffset` `#1027`) |
 | `components/scheduler/KantorovichCalendarScheduler.tsx` | Localized guided-wizard calendar |
 | `tests/unit/scheduler-policies.test.ts` | Locale week-start, 42-cell grid, Hebrew/Arabic script coverage, booking horizon & zero-waste completeness |
 | `tests/usability/i18n.spec.ts` | RTL telemetry isolation in both calendar experiences |
@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current suite baseline on `main` (`1efdfcae`, `v1.134.4` live on Staging, `v1.134.5` awaiting publish approval): **76** Vitest `*.test.ts` files (`67` unit + `5` integration + `3` security + `1` reliability; `#1006` PDF suite + `#1021` merged wave micro-files) and **26** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `5` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `144` `.ts/.tsx` files / `48,258` L; `tests/visual/` PNG baselines & dead `a11y-baseline.json` were retired in Phase 2 / `#805`; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current suite baseline on `main` (`6911c463`, `#1027`, `v1.136.0` live on Staging): **76** Vitest `*.test.ts` files (`67` unit + `5` integration + `3` security + `1` reliability; `#1006` PDF suite + `#1021` merged wave micro-files; `2,697` tests) and **26** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `5` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `144` `.ts/.tsx` files / `48,372` L; `tests/visual/` PNG baselines & dead `a11y-baseline.json` were retired in Phase 2 / `#805`; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
