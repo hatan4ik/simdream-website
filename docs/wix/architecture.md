@@ -96,7 +96,7 @@ Isolated per-scope, bounded per-isolate fixed-window maps (`64` max scopes × `2
 | `POST /api/wix/bookings/checkout` | `30 / 10m` | `240 / 10m` |
 | `POST /api/subscriptions/checkout` | `10 / 10m` | `60 / 10m` |
 | `GET /r/[code]` (`gift-cert-redeem-ip`) | `20 / 10m` | `120 / 10m` |
-| `POST /api/checkout` (Gift Cards) | `10 / 10m` | `60 / 10m` |
+| `POST /api/checkout` (Gift Cards) | `30 / 10m` | `240 / 10m` |
 | `POST /api/ground-school/checkout` | `10 / 10m` | `60 / 10m` |
 | `POST /api/refund-requests/lookup` (`refund-lookup-ip` + `refund-lookup-order`) | `20 / 1h` IP · `10 / 1h` order | `100 / 1h` IP · `10 / 1h` order |
 | `POST /api/wix/vouchers/verify` | `20 / 10m` | `120 / 10m` |

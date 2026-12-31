@@ -27,7 +27,7 @@ interface ScopeLimitSpec {
 const SCOPE_LIMITS: Record<string, ScopeLimitSpec> = {
   'wix-booking-checkout-ip': { perAddress: 30, shared: 240, windowSeconds: TEN_MINUTES },
   'subscription-checkout-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
-  'wix-gift-card-checkout-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
+  'wix-gift-card-checkout-ip': { perAddress: 30, shared: 240, windowSeconds: TEN_MINUTES },
   'wix-voucher-verify-ip': { perAddress: 20, shared: 120, windowSeconds: TEN_MINUTES },
   'gift-cert-redeem-ip': { perAddress: 20, shared: 120, windowSeconds: TEN_MINUTES },
   'wix-slots-read-ip': {
