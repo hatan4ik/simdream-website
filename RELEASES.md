@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.139.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.139.1) — 2026-12-31
+
+#### Bug Fixes
+
+- **booking,email:** clamp slots to operating hours, surface cart errors, fix QR & staging origin (#1043) (5ef76c3)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.139.1).
+
 ### [v1.139.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.139.0) — 2026-12-31
 
 #### Features
