@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { resolvePublicSiteOrigin } from '@/lib/config/public-site-origin';
+import { resolveRequestPublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { isSecondaryWixLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { encodeQrPngBase64 } from '@/lib/qr';
 
@@ -33,7 +33,7 @@ export function GET(request: NextRequest): NextResponse {
   // Prefer `locale` over `lang` because Wix Edge intercepts `?lang=` with a 301 redirect.
   const rawLang = (request.nextUrl.searchParams.get('locale') ?? request.nextUrl.searchParams.get('lang'))?.trim().toLowerCase();
   const language = isSecondaryWixLanguage(rawLang) ? rawLang : 'he';
-  const siteOrigin = resolvePublicSiteOrigin(request.nextUrl.origin);
+  const siteOrigin = resolveRequestPublicSiteOrigin(request);
   const qrUrl = `${siteOrigin}${localizeInternalHref(`/r/${encodeURIComponent(rawCode)}`, language)}`;
   const pngBase64 = encodeQrPngBase64(qrUrl, { scale: 6, quietZone: 3 });
   const pngBytes = base64ToUint8Array(pngBase64);

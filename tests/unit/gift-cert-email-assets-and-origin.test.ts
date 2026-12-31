@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET as getQrPng } from '@/app/api/qr/route';
-import { formatDisplayHost, resolvePublicSiteOrigin } from '@/lib/config/public-site-origin';
+import { formatDisplayHost, resolvePublicSiteOrigin, resolveRequestPublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import { EMAIL_BRAND_LOGO_URL, EMAIL_CONCEPT_MEDIA } from '@/lib/wix/gift-certificate-email-assets';
 import { resolveGiftCertEmailCopy } from '@/lib/wix/gift-certificate-email-copy';
@@ -37,6 +37,28 @@ describe('resolvePublicSiteOrigin & /api/qr', () => {
     // Allowlisted requestOrigin wins over pre-populated prod env so Staging stays on Staging
     vi.stubEnv('NEXT_PUBLIC_APP_URL', PROD_ORIGIN);
     expect(resolvePublicSiteOrigin(STAGING_ORIGIN)).toBe(STAGING_ORIGIN);
+    // Wix Managed Hosting terminates TLS and forwards internal `http://<host>` without X-Forwarded-Proto
+    expect(resolvePublicSiteOrigin(STAGING_ORIGIN.replace('https://', 'http://'))).toBe(STAGING_ORIGIN);
+    expect(resolvePublicSiteOrigin('http://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com:8080')).toBe(PROD_ORIGIN);
+    expect(
+      resolveRequestPublicSiteOrigin(
+        new Request('http://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/api/wix/loyalty/webhooks/order-paid')
+      )
+    ).toBe(STAGING_ORIGIN);
+    expect(
+      resolveRequestPublicSiteOrigin(
+        new Request('http://internal-worker/api/wix/loyalty/webhooks/order-paid', {
+          headers: { 'x-forwarded-host': 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com, proxy.internal' },
+        })
+      )
+    ).toBe(STAGING_ORIGIN);
+    expect(
+      resolveRequestPublicSiteOrigin(
+        new Request('http://internal-worker/api/qr?code=SDGC-60-HGTYAYGT', {
+          headers: { host: 'evil.example' },
+        })
+      )
+    ).toBe(PROD_ORIGIN);
     // Untrusted/internal requestOrigin falls back to allowlisted NEXT_PUBLIC_APP_URL
     expect(resolvePublicSiteOrigin('https://internal-forwarder.wix.internal')).toBe(PROD_ORIGIN);
 
