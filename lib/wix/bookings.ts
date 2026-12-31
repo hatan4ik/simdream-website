@@ -256,9 +256,24 @@ function servicePrice(service: WixService): string {
   return service.payment?.rateType ?? 'none';
 }
 
+/** Canonical Hebrew base service names on SimDream-Staging (primary locale `he`). */
+export const WIX_SERVICE_HE_TITLES: Readonly<Record<string, string>> = {
+  'pkg-discovery-30': 'טיסת טעימה — בואינג 737 MAX (30 דק׳)',
+  'pkg-promo-45': 'טיסת יום א׳–ג׳ (45 דק׳)',
+  'pkg-captain-60': 'קברניט לשעה (60 דק׳)',
+  'pkg-ultimate-90': 'אתגר הקברניטים (90 דק׳)',
+  'pkg-grand-120': 'אודיסיאת הקברניט הגדולה (120 דק׳)',
+  'pkg-pro-60': 'הכנה למיוני חברות תעופה 60 PRO',
+  'pkg-pro-90': 'הכנה למיוני חברות תעופה 90 PRO',
+  'pkg-assessment-prep-120': 'הכנה למיוני חברות תעופה 120 PRO',
+  'pkg-fear-of-flying-90': 'מפגש התמודדות עם פחד טיסה (60 דק׳)',
+  'pkg-corporate-crm': 'סדנת מנהיגות ו-CRM לצוותי הנהלה',
+};
+
 /**
  * Compares the local catalog with the live Wix services it maps to (all 10 of 10 mapped).
  * SimDream operates flat fixed tariffs with no surcharge.
+ * Accepts either the canonical English catalog title or the Hebrew primary-locale name.
  */
 export function reconcileCatalog(services: WixService[]): CatalogMismatch[] {
   const byId = new Map(services.map((service) => [service.id, service]));
@@ -277,7 +292,10 @@ export function reconcileCatalog(services: WixService[]): CatalogMismatch[] {
     }
     if (service.type !== 'APPOINTMENT') report('type', 'APPOINTMENT', service.type);
     if (service.hidden) report('hidden', 'visible', 'hidden');
-    if (service.name !== pkg.title) report('name', pkg.title, service.name);
+    const expectedHeTitle = WIX_SERVICE_HE_TITLES[pkg.id];
+    if (service.name !== pkg.title && service.name !== expectedHeTitle) {
+      report('name', pkg.title, service.name);
+    }
 
     const durations = service.schedule?.availabilityConstraints?.sessionDurations ?? [];
     if (!durations.includes(pkg.durationMinutes)) {

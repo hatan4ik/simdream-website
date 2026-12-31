@@ -90,11 +90,17 @@ export async function listWixPlans(): Promise<WixPlan[]> {
 }
 
 function isProWixPlanName(cleanName: string): boolean {
-  return cleanName.includes('pro') || cleanName.includes('interview');
+  return cleanName.includes('pro') || cleanName.includes('interview') || cleanName.includes('מיוני');
 }
 
 function isWorldTourWixPlanName(cleanName: string): boolean {
-  return cleanName.includes('80days') || cleanName.includes('aroundtheworld') || cleanName.includes('worldtour');
+  return (
+    cleanName.includes('80days') ||
+    cleanName.includes('aroundtheworld') ||
+    cleanName.includes('worldtour') ||
+    cleanName.includes('80יום') ||
+    cleanName.includes('מסביבלעולם')
+  );
 }
 
 /** Returns true when a Wix Pricing Plan name matches the same lane (`pro`, `world_tour`, or standard consumer) as `pass`. */

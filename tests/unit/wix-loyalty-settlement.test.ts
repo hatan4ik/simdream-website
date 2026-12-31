@@ -198,12 +198,18 @@ describe('lib/wix/loyalty-rank-history & loyalty-hold-reconcile', () => {
 
   it.each([
     ['world-tour-80-10x60', 'Around the World 80 Days 10x60', true],
+    ['world-tour-80-10x60', 'מסביב לעולם ב-80 יום · 10 × 60 דקות', true],
     ['atpl-concepts-10x60', 'Around the World 80 Days 10x60', false],
+    ['atpl-concepts-10x60', 'מסביב לעולם ב-80 יום · 10 × 60 דקות', false],
     ['airline-readiness-10x90', 'World Tour 80 Days 10x90', false],
     ['world-tour-80-10x90', 'World Tour 80 Days 10x90', true],
+    ['world-tour-80-10x90', 'מסביב לעולם ב-80 יום · 10 × 90 דקות', true],
     ['pro-interview-5x60', 'Flight Foundations 5x60', false],
+    ['pro-interview-5x60', 'יסודות הטיסה · 5 × 60 דקות', false],
     ['flight-foundations-5x60', 'Interview Prep 5x60 PRO', false],
+    ['flight-foundations-5x60', 'הכנה למיוני חברות תעופה · 5 × 60 PRO', false],
     ['pro-interview-5x60', 'Interview Prep 5x60 PRO', true],
+    ['pro-interview-5x60', 'הכנה למיוני חברות תעופה · 5 × 60 PRO', true],
   ] as const)('isSameWixPlanLane separates %s vs %s -> %s', (passId, planName, expected) => {
     const pass = SUBSCRIPTION_PASSES_META.find((p) => p.id === passId)!;
     expect(isSameWixPlanLane(pass, planName)).toBe(expected);
