@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.140.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.140.0) — 2026-12-31
+
+#### Features
+
+- **loyalty:** raise Wingman annual referral cap to 1,000 & bump legal version (#1048) (039ae4f)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.140.0).
+
 ### [v1.139.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.139.2) — 2026-12-31
 
 #### Bug Fixes
