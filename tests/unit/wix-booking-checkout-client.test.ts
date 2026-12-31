@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  WixBookingCheckoutClientError,
   applyWixCoupon,
   applyWixGiftCard,
   createWixCartForBooking,
@@ -280,12 +281,22 @@ describe('Wix native booking checkout client', () => {
       label: 'applicationError JSON',
       reply: () => jsonResponse({ message: 'Catalog item was not found', details: { applicationError: { code: 'ITEM_NOT_FOUND_IN_CATALOG', description: 'Product cold-dark-v1 does not exist in Wix Stores' } } }, 400),
       expected: 'We could not create a checkout cart (400): ITEM_NOT_FOUND_IN_CATALOG — Catalog item was not found — Product cold-dark-v1 does not exist in Wix Stores',
+      expectedStatus: 400,
     },
-    { label: 'empty 502', reply: () => new Response(null, { status: 502 }), expected: 'We could not create a checkout cart. Please try again.' },
-    { label: 'HTML 502', reply: () => new Response('<html>Bad Gateway</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }), expected: 'We could not create a checkout cart. Please try again.' },
-  ])('formats createWixCartForBooking error cleanly for $label', async ({ reply, expected }) => {
+    {
+      label: 'pricing provider 428',
+      reply: () => jsonResponse({ message: 'Failed contacting the pricing provider for price calculation', details: { applicationError: { code: 'ERROR_CONTACTING_PRICING_PROVIDER' } } }, 428),
+      expected: 'We could not create a checkout cart (428): ERROR_CONTACTING_PRICING_PROVIDER — Failed contacting the pricing provider for price calculation',
+      expectedStatus: 428,
+    },
+    { label: 'empty 502', reply: () => new Response(null, { status: 502 }), expected: 'We could not create a checkout cart. Please try again.', expectedStatus: 502 },
+    { label: 'HTML 502', reply: () => new Response('<html>Bad Gateway</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }), expected: 'We could not create a checkout cart. Please try again.', expectedStatus: 502 },
+  ])('formats createWixCartForBooking error cleanly for $label', async ({ reply, expected, expectedStatus }) => {
     const mock = createWixBrowserClientMock([reply()]);
-    await expect(createWixCartForBooking(mock.client, 'booking-123', ['addon-cold-dark'])).rejects.toThrow(expected);
+    const caught = await createWixCartForBooking(mock.client, 'booking-123', ['addon-cold-dark']).catch((err: unknown) => err);
+    expect(caught).toBeInstanceOf(WixBookingCheckoutClientError);
+    expect((caught as WixBookingCheckoutClientError).status).toBe(expectedStatus);
+    expect((caught as Error).message).toBe(expected);
   });
 
   it('allows DELIVERY/MISSING_DELIVERY_METHOD violations, warns on shipping prefill 500, and rejects non-delivery violations', async () => {

@@ -95,10 +95,10 @@ describe('Wix capacity-preserving availability', () => {
       ...normalizeWixAvailability('pkg-ultimate-90', fiveMinuteRaster(18 * 60, 22 * 60 + 30, 90, SAT)),
       ...normalizeWixAvailability('pkg-grand-120', fiveMinuteRaster(18 * 60, 22 * 60, 120, SAT)),
     ];
-    expect(startsFor('pkg-discovery-30', availability, [], { date: SAT })).toEqual(['18:00', '18:45', '19:30', '20:15', '21:00', '21:45', '22:30', '23:15']);
-    expect(startsFor('pkg-captain-60', availability, [], { date: SAT })).toEqual(['18:00', '19:15', '20:30', '21:45', '23:00']);
-    expect(startsFor('pkg-ultimate-90', availability, [], { date: SAT })).toEqual(['18:00', '19:45', '21:30']);
-    expect(startsFor('pkg-grand-120', availability, [], { date: SAT })).toEqual(['18:00', '20:15']);
+    expect(startsFor('pkg-discovery-30', availability, [], { date: SAT })).toEqual(['19:00', '19:45', '20:30', '21:15', '22:00']);
+    expect(startsFor('pkg-captain-60', availability, [], { date: SAT })).toEqual(['19:00', '20:15', '21:30']);
+    expect(startsFor('pkg-ultimate-90', availability, [], { date: SAT })).toEqual(['19:00', '20:45']);
+    expect(startsFor('pkg-grand-120', availability, [], { date: SAT })).toEqual(['19:00']);
   });
 
   it('re-anchors duration-stepped departures inside free windows and enforces 45m promo days', () => {
@@ -115,12 +115,12 @@ describe('Wix capacity-preserving availability', () => {
       ...normalizeWixAvailability('pkg-ultimate-90', fiveMinuteRaster(9 * 60 + 30, 22 * 60, 90)),
       ...normalizeWixAvailability('pkg-grand-120', fiveMinuteRaster(9 * 60 + 30, 21 * 60 + 30, 120)),
     ];
-    expect(startsFor('pkg-discovery-30', availability, bookings)).toEqual(['10:05', '12:30', '13:15', '14:00', '14:45', '17:45', '18:30', '19:15', '21:30', '22:15', '23:00']);
+    expect(startsFor('pkg-discovery-30', availability, bookings)).toEqual(['10:05', '12:30', '13:15', '14:00', '14:45', '17:45', '18:30', '19:15', '21:30']);
     expect(startsFor('pkg-promo-45', availability, bookings)).toEqual(['12:30', '13:30', '14:30', '17:45']);
     expect(startsFor('pkg-promo-45', availability, bookings, { date: '2026-12-30' })).toEqual([]);
-    expect(startsFor('pkg-captain-60', availability, bookings)).toEqual(['12:30', '13:45', '17:45', '19:00', '21:30']);
-    expect(startsFor('pkg-ultimate-90', availability, bookings)).toEqual(['12:30', '14:15', '17:45', '21:30']);
-    expect(startsFor('pkg-grand-120', availability, bookings)).toEqual(['12:30', '17:45', '21:30']);
+    expect(startsFor('pkg-captain-60', availability, bookings)).toEqual(['12:30', '13:45', '17:45', '19:00']);
+    expect(startsFor('pkg-ultimate-90', availability, bookings)).toEqual(['12:30', '14:15', '17:45']);
+    expect(startsFor('pkg-grand-120', availability, bookings)).toEqual(['12:30', '17:45']);
   });
 
   it('validates pricing-provider signed slots against cadence, add-on durations, closed days, and off-grid starts', () => {
@@ -128,11 +128,12 @@ describe('Wix capacity-preserving availability', () => {
     const check = (cand: WixTimeSlot, avail = availability) =>
       startsFor('pkg-captain-60', avail, [], { date: SAT, selectedCandidates: normalizeWixAvailability('pkg-captain-60', [cand]) });
 
-    expect(check(slot('19:15', '20:15', SAT))).toEqual(['19:15']);
-    expect(check(slot('18:05', '19:05', SAT))).toEqual([]);
-    expect(check(slot('19:35', '20:55', SAT))).toEqual(['19:35']);
-    expect(check(slot('19:15', '20:15', SAT), [])).toEqual([]);
-    for (const bad of [slot('03:00', '04:00', SAT), slot('17:55', '18:55', SAT), slot('18:03', '19:03', SAT)]) {
+    expect(check(slot('19:00', '20:00', SAT))).toEqual(['19:00']);
+    expect(check(slot('18:00', '19:00', SAT))).toEqual([]);
+    expect(check(slot('19:15', '20:15', SAT))).toEqual([]);
+    expect(check(slot('19:00', '20:20', SAT))).toEqual(['19:00']);
+    expect(check(slot('19:00', '20:00', SAT), [])).toEqual([]);
+    for (const bad of [slot('03:00', '04:00', SAT), slot('17:55', '18:55', SAT), slot('18:03', '19:03', SAT), slot('22:15', '23:15', SAT)]) {
       expect(check(bad)).toEqual([]);
     }
   });
@@ -178,17 +179,17 @@ describe('Wix capacity-preserving availability', () => {
       )
     ).toContain('12:50');
 
-    const base60 = normalizeWixAvailability('pkg-captain-60', [slot('09:00', '10:00'), slot('10:15', '11:15')]);
-    const extended90 = normalizeWixAvailability('pkg-captain-60', [slot('09:00', '10:30')]);
-    const booking = [occupied(11 * 60 + 30, 12 * 60 + 30)];
+    const base60 = normalizeWixAvailability('pkg-captain-60', [slot('10:00', '11:00'), slot('11:15', '12:15')]);
+    const extended90 = normalizeWixAvailability('pkg-captain-60', [slot('10:00', '11:30')]);
+    const booking = [occupied(12 * 60 + 30, 13 * 60 + 30)];
     expect(
       filterCapacityPreservingStarts({ selectedPackageId: 'pkg-captain-60', date: DATE, availability: base60, extendedSelectedAvailability: extended90, confirmedBookings: booking })
         .map((s) => `${s.startTime}-${s.endTime}`)
-    ).toEqual(['09:00-10:30']);
+    ).toEqual(['10:00-11:30']);
     expect(
       filterCapacityPreservingStarts({ selectedPackageId: 'pkg-captain-60', date: DATE, availability: base60, confirmedBookings: booking })
         .map((s) => `${s.startTime}-${s.endTime}`)
-    ).toEqual(['09:00-10:00', '10:15-11:15']);
+    ).toEqual(['10:00-11:00', '11:15-12:15']);
 
     const d = '2027-01-18';
     const baseRaw = ['09:00', '09:05', '09:10', '09:15', '10:45', '11:00', '11:30', '12:00', '12:45'].map((t) =>
@@ -247,8 +248,8 @@ describe('Wix capacity-preserving availability', () => {
     expect(startsFor('pkg-promo-45', availWithBlock, bookingsWithBlock, { date: MON })).toEqual(['10:45', '14:15', '15:15', '16:15', '17:15']);
     expect(startsFor('pkg-captain-60', availWithBlock, bookingsWithBlock, { date: MON })).toEqual(['10:45', '14:15', '15:30', '16:45']);
 
-    const standaloneBlock = normalizeWixAvailability('pkg-captain-60', [...fiveMinuteRaster(9 * 60, 11 * 60, 60, MON), ...fiveMinuteRaster(13 * 60, 17 * 60, 60, MON)]);
-    expect(startsFor('pkg-captain-60', standaloneBlock, [], { date: MON })).toEqual(['09:00', '10:15', '13:00', '14:15', '15:30', '16:45']);
+    const standaloneBlock = normalizeWixAvailability('pkg-captain-60', [...fiveMinuteRaster(10 * 60, 12 * 60, 60, MON), ...fiveMinuteRaster(14 * 60, 18 * 60, 60, MON)]);
+    expect(startsFor('pkg-captain-60', standaloneBlock, [], { date: MON })).toEqual(['10:00', '11:15', '14:00', '15:15', '16:30', '17:45']);
 
     const mutualAvail = [
       ...normalizeWixAvailability('pkg-discovery-30', [slot('10:05', '10:35', MON), slot('11:25', '11:55', MON)]),

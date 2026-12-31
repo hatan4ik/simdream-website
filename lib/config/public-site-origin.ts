@@ -24,15 +24,16 @@ function normalizeAllowedOrigin(raw?: string | null): string | null {
  * and printable pass routes — zero code edits required when failing over Staging to Production.
  *
  * Precedence:
- * 1. Explicit allowlisted `NEXT_PUBLIC_APP_URL` (overrides Wix internal forwarder host if set on prod).
- * 2. Allowlisted `requestOrigin` (`new URL(request.url).origin` — automatically resolves to Staging today
- *    and `www.simdream.co.il` after DNS cutover even with env unset).
+ * 1. Allowlisted `requestOrigin` (`new URL(request.url).origin` — automatically stays on Staging
+ *    today even if `NEXT_PUBLIC_APP_URL` is pre-populated with production, and switches to
+ *    `www.simdream.co.il` automatically after DNS cutover with zero code edits).
+ * 2. Explicit allowlisted `NEXT_PUBLIC_APP_URL` (used when the request arrives via an internal host).
  * 3. `FACILITY_INFO.primaryDomain` (`https://www.simdream.co.il`).
  */
 export function resolvePublicSiteOrigin(requestOrigin?: string | null): string {
   return (
-    normalizeAllowedOrigin(process.env.NEXT_PUBLIC_APP_URL) ??
     normalizeAllowedOrigin(requestOrigin) ??
+    normalizeAllowedOrigin(process.env.NEXT_PUBLIC_APP_URL) ??
     FACILITY_INFO.primaryDomain
   );
 }

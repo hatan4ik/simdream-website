@@ -137,7 +137,10 @@ export async function createWixCartForBooking(
   );
   const cart = (payload as WixCartCreateResponse | null)?.cart;
   if (!response.ok || !cart?.id) {
-    throw new Error(formatWixErrorMessage('We could not create a checkout cart', response.status, payload, FALLBACK_CART_CREATE_ERROR));
+    throw new WixBookingCheckoutClientError(
+      formatWixErrorMessage('We could not create a checkout cart', response.status, payload, FALLBACK_CART_CREATE_ERROR),
+      response.status
+    );
   }
   return cart.id;
 }

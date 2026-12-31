@@ -304,8 +304,9 @@ describe('calculateWixBookingPrice integrated with unmocked offeredWixDepartureF
       ['promo-45 Tue <10:00', promoServiceId, '2026-11-10T07:00:00.000Z', '2026-11-10T07:45:00.000Z', { ok: false, code: 'off-grid-departure' }],
       ['promo-45 Tue >18:00', promoServiceId, '2026-11-10T16:15:00.000Z', '2026-11-10T17:00:00.000Z', { ok: false, code: 'off-grid-departure' }],
       ['promo-45 Tue 10:00', promoServiceId, '2026-11-10T08:00:00.000Z', '2026-11-10T08:45:00.000Z', { ok: true, calculatedPrice: 490, birthdayApplied: false }],
-      ['captain-60 off-grid', CAPTAIN_60, '2026-11-10T07:15:00.000Z', '2026-11-10T08:15:00.000Z', { ok: false, code: 'off-grid-departure' }],
-      ['captain-60 on-grid', CAPTAIN_60, '2026-11-10T07:00:00.000Z', '2026-11-10T08:00:00.000Z', { ok: true, calculatedPrice: 690, birthdayApplied: false }],
+      ['captain-60 Tue <10:00', CAPTAIN_60, '2026-11-10T07:00:00.000Z', '2026-11-10T08:00:00.000Z', { ok: false, code: 'off-grid-departure' }],
+      ['captain-60 off-grid', CAPTAIN_60, '2026-11-10T08:15:00.000Z', '2026-11-10T09:15:00.000Z', { ok: false, code: 'off-grid-departure' }],
+      ['captain-60 on-grid', CAPTAIN_60, '2026-11-10T08:00:00.000Z', '2026-11-10T09:00:00.000Z', { ok: true, calculatedPrice: 690, birthdayApplied: false }],
     ] as const) {
       await expect(priceBooking({ serviceId, startDate, endDate }, { full: true }), label).resolves.toMatchObject(expected);
     }

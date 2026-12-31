@@ -25,7 +25,7 @@ export interface SplitBoardingPassEmailInput {
   displayBookUrl: string;
   useInlineCidQr: boolean;
   inlineQrCid: string;
-  /** Optional HTTPS PNG QR image URL (e.g. `/api/qr?code=...&lang=...`) rendered inline in Wix/Gmail emails. */
+  /** Optional HTTPS PNG QR image URL (e.g. `/api/qr?code=...&locale=...`) rendered inline in Wix/Gmail emails. */
   qrImgUrl?: string;
   /** Optional `data:image/png;base64,...` QR image embedded directly (used for PDF rendering). */
   inlineQrDataUrl?: string;

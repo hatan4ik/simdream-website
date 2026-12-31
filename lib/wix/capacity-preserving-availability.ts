@@ -1,5 +1,6 @@
+import { getHoursForDayOfWeek } from '@/lib/config/facility-info';
 import { is45MinutePromoDay } from '@/lib/scheduler/kantorovich-engine';
-import { isWithin45MinutePromoWindow } from '@/lib/scheduler/israel-clock';
+import { isWithin45MinutePromoWindow, weekdayOf } from '@/lib/scheduler/israel-clock';
 import type { WixTimeSlot } from './bookings';
 
 const NORMAL_CLEARANCE_MINUTES = 15;
@@ -134,6 +135,10 @@ interface FreeWindow {
 }
 
 function isAllowedByPackageWindow(packageId: string, date: string | undefined, candidate: WixNormalizedAvailability): boolean {
+  if (date) {
+    const hours = getHoursForDayOfWeek(weekdayOf(date));
+    if (candidate.startMinutes < hours.openMin || candidate.endMinutes > hours.closeMin) return false;
+  }
   if (packageId !== PROMO_45_PACKAGE_ID) return true;
   if (date && !is45MinutePromoDay(date)) return false;
   return isWithin45MinutePromoWindow(candidate.startMinutes);

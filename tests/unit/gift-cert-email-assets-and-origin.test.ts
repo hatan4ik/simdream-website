@@ -34,9 +34,11 @@ describe('resolvePublicSiteOrigin & /api/qr', () => {
     expect(resolvePublicSiteOrigin('https://other-tenant.wix-site-host.com')).toBe(PROD_ORIGIN);
     expect(resolvePublicSiteOrigin(undefined)).toBe(PROD_ORIGIN);
 
-    // Explicit env overrides requestOrigin when allowlisted
+    // Allowlisted requestOrigin wins over pre-populated prod env so Staging stays on Staging
     vi.stubEnv('NEXT_PUBLIC_APP_URL', PROD_ORIGIN);
-    expect(resolvePublicSiteOrigin(STAGING_ORIGIN)).toBe(PROD_ORIGIN);
+    expect(resolvePublicSiteOrigin(STAGING_ORIGIN)).toBe(STAGING_ORIGIN);
+    // Untrusted/internal requestOrigin falls back to allowlisted NEXT_PUBLIC_APP_URL
+    expect(resolvePublicSiteOrigin('https://internal-forwarder.wix.internal')).toBe(PROD_ORIGIN);
 
     expect(formatDisplayHost(PROD_ORIGIN)).toBe('simdream.co.il');
     expect(formatDisplayHost(STAGING_ORIGIN)).toBe('headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com');
@@ -48,12 +50,15 @@ describe('resolvePublicSiteOrigin & /api/qr', () => {
     const badShort = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=SDGC-60-SHORT`));
     expect(badShort.status).toBe(400);
 
-    const ok = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=SDGC-30-W39FRDT7&lang=he`));
+    const ok = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=SDGC-30-W39FRDT7&locale=he`));
     expect(ok.status).toBe(200);
     expect(ok.headers.get('content-type')).toBe('image/png');
     expect(ok.headers.get('x-robots-tag')).toContain('noindex');
     const bytes = new Uint8Array(await ok.arrayBuffer());
     expect(Array.from(bytes.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+
+    const okLegacy = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=SDGC-30-W39FRDT7&lang=en`));
+    expect(okLegacy.status).toBe(200);
   });
 });
 
@@ -83,11 +88,11 @@ describe('Gift Certificate email & PDF templates across all 7 designs', () => {
         displayBookUrl: `${formatDisplayHost(STAGING_ORIGIN)}/book`,
         useInlineCidQr: false,
         inlineQrCid: 'simdream-gift-qr',
-        qrImgUrl: `${STAGING_ORIGIN}/api/qr?code=SDGC-60-XHHRAQXB&lang=he`,
+        qrImgUrl: `${STAGING_ORIGIN}/api/qr?code=SDGC-60-XHHRAQXB&locale=he`,
       });
 
       expect(emailHtml, `${design.id} brand logo`).toContain(EMAIL_BRAND_LOGO_URL);
-      expect(emailHtml, `${design.id} inline qr`).toContain(`${STAGING_ORIGIN}/api/qr?code=SDGC-60-XHHRAQXB&amp;lang=he`);
+      expect(emailHtml, `${design.id} inline qr`).toContain(`${STAGING_ORIGIN}/api/qr?code=SDGC-60-XHHRAQXB&amp;locale=he`);
       expect(emailHtml, `${design.id} no prod leak`).not.toContain('www.simdream.co.il');
       expect(emailHtml, `${design.id} labeled order ref`).toContain(copyHe.orderRefLabel);
       expect(emailHtml, `${design.id} no emoji plane`).not.toContain('>✈<');
