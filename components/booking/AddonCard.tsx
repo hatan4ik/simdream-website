@@ -2,9 +2,11 @@
 
 import type { ReactNode } from 'react';
 import { Check, Plus } from 'lucide-react';
+import { WorldRouteBanner } from '@/components/experiences/WorldRouteBanner';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { AddonPromoCallout, resolveAddonCardPromoState } from '@/components/booking/AddonPromoCallout';
 import type { StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
+import type { WorldRouteMeta } from '@/lib/data/experience-routes-meta';
 import type { FlightAddon } from '@/types';
 import type { AddonUpgradePreview } from '@/lib/scheduler/mission-upgrade-promo';
 import { formatBookingTemplate, type UpgradePromoCopy } from '@/lib/booking/client';
@@ -26,6 +28,7 @@ interface WizardAddonCardProps {
   startTime: string;
   onToggle: () => void;
   onInspectTrio?: () => void;
+  routeMeta?: WorldRouteMeta;
 }
 
 interface StorefrontAddonCardProps {
@@ -42,6 +45,7 @@ interface StorefrontAddonCardProps {
   promoCopy: UpgradePromoCopy;
   onToggle: () => void;
   onInspectTrio?: () => void;
+  routeMeta?: WorldRouteMeta;
 }
 
 type AddonCardProps = WizardAddonCardProps | StorefrontAddonCardProps;
@@ -60,6 +64,7 @@ function AddonCardView({
   promoCopy,
   onToggle,
   onInspectTrio,
+  routeMeta,
   showTrioTrigger,
   formId,
   wizardLabels,
@@ -78,6 +83,7 @@ function AddonCardView({
   promoCopy: UpgradePromoCopy;
   onToggle: () => void;
   onInspectTrio?: () => void;
+  routeMeta?: WorldRouteMeta;
   showTrioTrigger: boolean;
   formId?: string;
   wizardLabels?: {
@@ -108,8 +114,9 @@ function AddonCardView({
   const isStorefront = mode === 'storefront' && Boolean(storefront);
   const rounded = isStorefront ? 'rounded' : 'rounded-md';
 
+  const hasBanner = Boolean(routeMeta);
   const cardClass = isStorefront
-    ? `p-4 sm:p-5 rounded-xl border transition-colors flex flex-col justify-between ${
+    ? `${hasBanner ? 'overflow-hidden' : 'p-4 sm:p-5'} rounded-xl border transition-colors flex flex-col justify-between ${
         isDisabled
           ? 'border-slate-800/50 bg-slate-950/40'
           : isChecked
@@ -118,7 +125,7 @@ function AddonCardView({
           ? 'border-slate-800/80 bg-slate-950/60 hover:border-slate-700'
           : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'
       }`
-    : `scroll-mb-56 relative p-5 rounded-xl border transition-colors flex flex-col justify-between ${
+    : `scroll-mb-56 relative ${hasBanner ? 'overflow-hidden' : 'p-5'} rounded-xl border transition-colors flex flex-col justify-between ${
         isDisabled
           ? 'border-slate-800/50 bg-slate-950/40 cursor-not-allowed'
           : isChecked
@@ -185,13 +192,8 @@ function AddonCardView({
     </span>
   );
 
-  return (
-    <div
-      data-addon-card={isStorefront ? addon.id : undefined}
-      data-addon-selected={isStorefront ? (isChecked ? 'true' : 'false') : undefined}
-      data-addon-deemphasized={isStorefront ? (!isChecked && storefront!.hasSelectedAddons ? 'true' : 'false') : undefined}
-      className={cardClass}
-    >
+  const innerContent = (
+    <>
       <div className="space-y-2.5">
         {isStorefront ? (
           <>
@@ -224,7 +226,21 @@ function AddonCardView({
             {badges}
           </div>
         )}
-        <p className="text-sm sm:text-xs text-slate-300 leading-relaxed">{addon.description}</p>
+        {routeMeta && (
+          <div className="flex flex-wrap items-center gap-1.5" data-route-icao-chips={routeMeta.id}>
+            {routeMeta.airports.map((airport) => (
+              <bdi
+                key={airport.icao}
+                dir="ltr"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900/80 px-1.5 py-0.5 font-mono text-xs font-bold text-sky-300 tracking-wide"
+              >
+                {airport.icao}
+                <span className="font-normal text-slate-400">{airport.iata}</span>
+              </bdi>
+            ))}
+          </div>
+        )}
+        <p className={`text-sm sm:text-xs text-slate-300 leading-relaxed ${hasBanner ? 'line-clamp-3' : ''}`}>{addon.description}</p>
         {showTrioTrigger && onInspectTrio && (
           <div className={isStorefront ? undefined : 'relative z-10 inline-flex'}>
             <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} stopPropagation={!isStorefront} />
@@ -266,6 +282,24 @@ function AddonCardView({
           />
         )}
       </div>
+    </>
+  );
+
+  return (
+    <div
+      data-addon-card={isStorefront ? addon.id : undefined}
+      data-addon-selected={isStorefront ? (isChecked ? 'true' : 'false') : undefined}
+      data-addon-deemphasized={isStorefront ? (!isChecked && storefront!.hasSelectedAddons ? 'true' : 'false') : undefined}
+      className={cardClass}
+    >
+      {hasBanner && routeMeta ? (
+        <>
+          <WorldRouteBanner routeId={routeMeta.id} flush />
+          <div className={`flex-1 flex flex-col justify-between ${isStorefront ? 'p-4 sm:p-5' : 'p-5'}`}>
+            {innerContent}
+          </div>
+        </>
+      ) : innerContent}
     </div>
   );
 }
@@ -289,6 +323,7 @@ function WizardAddonCard(props: WizardAddonCardProps) {
       promoCopy={promoCopy}
       onToggle={props.onToggle}
       onInspectTrio={props.onInspectTrio}
+      routeMeta={props.routeMeta}
       showTrioTrigger={Boolean(props.onInspectTrio)}
       formId={props.formId}
       wizardLabels={{
@@ -326,6 +361,7 @@ export function AddonCard(props: AddonCardProps) {
         promoCopy={props.promoCopy}
         onToggle={props.onToggle}
         onInspectTrio={props.onInspectTrio}
+        routeMeta={props.routeMeta}
         showTrioTrigger={props.isWorldBundle && Boolean(props.onInspectTrio)}
         storefront={{
           icon: props.icon,

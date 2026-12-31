@@ -228,6 +228,15 @@ export const WORLD_TRIO_ADDON_IDS: ReadonlySet<string> = new Set(
   WORLD_ROUTES_META.flatMap((route) => (route.addonId ? [route.addonId] : []))
 );
 
+const WORLD_ROUTE_BY_ADDON_ID: ReadonlyMap<string, WorldRouteMeta> = new Map(
+  WORLD_ROUTES_META.flatMap((route) => (route.addonId ? [[route.addonId, route] as const] : []))
+);
+
+/** Returns the curated World Trio metadata backing a bookable add-on id, if any. */
+export function getWorldRouteByAddonId(addonId: string): WorldRouteMeta | undefined {
+  return WORLD_ROUTE_BY_ADDON_ID.get(addonId);
+}
+
 /** True when an add-on ID represents one of the 18 bookable World Trio routes. */
 export function isWorldTrioAddonId(addonId: string): boolean {
   return WORLD_TRIO_ADDON_IDS.has(addonId);

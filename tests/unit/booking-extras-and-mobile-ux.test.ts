@@ -40,6 +40,7 @@ import {
   type BirthdayFieldInputs,
 } from '@/lib/booking/client';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { getWorldRouteByAddonId } from '@/lib/data/experience-routes-meta';
 import { INCLUDED_TRIO_PICKER_COPY } from '@/lib/booking/client/included-trio-picker-copy';
 import { getUpgradePromoCopy } from '@/lib/booking/client/upgrade-promo-copy';
 import { previewAddonUpgrade } from '@/lib/scheduler/mission-upgrade-promo';
@@ -556,6 +557,7 @@ describe('CBT window, Israel TZ/weekday, consent gate, .ics invite & Tier 1 UI g
   it('hides standalone +min and strikes standalone price on AddonCard when a promo tier callout applies', () => {
     const ultimate90 = SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-ultimate-90')!;
     const extremeAddon = FLIGHT_ADDONS.find((addon) => addon.id === 'addon-extreme-airports')!;
+    const routeMeta = getWorldRouteByAddonId(extremeAddon.id)!;
     const preview = previewAddonUpgrade({
       pkg: ultimate90,
       selectedAddonIds: [],
@@ -578,11 +580,16 @@ describe('CBT window, Israel TZ/weekday, consent gate, .ics invite & Tier 1 UI g
         expressCopy: STOREFRONT_EXPRESS_COPY.en,
         promoCopy: getUpgradePromoCopy('en'),
         onToggle: vi.fn(),
+        routeMeta,
       })
     );
     expect(html).not.toContain('+25 min');
     expect(html).toContain('line-through');
     expect(html).toContain('data-addon-promo-callout="addon-extreme-airports"');
+    expect(html).toContain('data-world-route-banner="route-extreme-airports"');
+    expect(html).toContain('data-route-icao-chips="route-extreme-airports"');
+    expect(html).toContain('VQPR');
+    expect(html).not.toContain('-mx-6 -mt-6');
 
     const section = readFileSync(path.join(process.cwd(), 'components/scheduler/StorefrontAddonsSection.tsx'), 'utf8');
     expect(section).toContain('!packageHasWorldTrio(selectedPackage)');
