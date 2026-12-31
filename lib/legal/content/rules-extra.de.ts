@@ -27,7 +27,7 @@ const RULES_EXTRA_DE: LegalBody = {
         },
         {
           number: '24.4',
-          text: 'Im Wingman-Empfehlungsprogramm erhält ein geworbener, strikt neuer Pilot (geprüft anhand von E-Mail, Telefonnummer und Konto) einen ₪50-Aktionscode für seinen ersten bezahlten Flug ab 60 Minuten. 24 Stunden nach Abschluss dieses Fluges ohne Stornierung oder Erstattung erhält der Werbende automatisch eine unbefristete digitale Geschenkkarte über ₪100, bis zu 10 prämierte Empfehlungen pro Kalenderjahr; Selbstempfehlungen, doppelte Konten oder Missbrauch führen zum Widerruf.',
+          text: 'Im Wingman-Empfehlungsprogramm erhält ein geworbener, strikt neuer Pilot (geprüft anhand von E-Mail, Telefonnummer und Konto) einen ₪50-Aktionscode für seinen ersten bezahlten Flug ab 60 Minuten. 24 Stunden nach Abschluss dieses Fluges ohne Stornierung oder Erstattung erhält der Werbende automatisch eine unbefristete digitale Geschenkkarte über ₪100, bis zu 1,000 prämierte Empfehlungen pro Kalenderjahr; Selbstempfehlungen, doppelte Konten oder Missbrauch führen zum Widerruf.',
           added: true,
         },
         {

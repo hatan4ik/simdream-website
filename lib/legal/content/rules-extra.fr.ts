@@ -27,7 +27,7 @@ const RULES_EXTRA_FR: LegalBody = {
         },
         {
           number: '24.4',
-          text: 'Dans le cadre du parrainage Wingman, un nouveau pilote strictement inédit (vérifié par e-mail, téléphone et compte) reçoit un code promo de ₪50 sur son premier vol payé d’au moins 60 minutes. 24 heures après la réalisation de ce vol sans annulation ni remboursement, le parrain reçoit automatiquement une carte cadeau numérique de ₪100 sans expiration, dans la limite de 10 parrainages récompensés par année civile ; l’auto-parrainage, les comptes multiples ou tout abus entraînent la révocation.',
+          text: 'Dans le cadre du parrainage Wingman, un nouveau pilote strictement inédit (vérifié par e-mail, téléphone et compte) reçoit un code promo de ₪50 sur son premier vol payé d’au moins 60 minutes. 24 heures après la réalisation de ce vol sans annulation ni remboursement, le parrain reçoit automatiquement une carte cadeau numérique de ₪100 sans expiration, dans la limite de 1 000 parrainages récompensés par année civile ; l’auto-parrainage, les comptes multiples ou tout abus entraînent la révocation.',
           added: true,
         },
         {

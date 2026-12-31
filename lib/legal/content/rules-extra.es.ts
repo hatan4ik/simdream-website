@@ -27,7 +27,7 @@ const RULES_EXTRA_ES: LegalBody = {
         },
         {
           number: '24.4',
-          text: 'En el programa de referidos Wingman, un piloto estrictamente nuevo referido (verificado por correo electrónico, teléfono y cuenta) recibe un código promocional de ₪50 para su primer vuelo pagado de 60 minutos o más. 24 horas después de completarse ese vuelo sin cancelación ni reembolso, quien refirió recibe automáticamente una tarjeta regalo digital de ₪100 sin caducidad, hasta 10 referidos recompensados por año natural; las autorreferencias, cuentas duplicadas o abusos conllevan la revocación.',
+          text: 'En el programa de referidos Wingman, un piloto estrictamente nuevo referido (verificado por correo electrónico, teléfono y cuenta) recibe un código promocional de ₪50 para su primer vuelo pagado de 60 minutos o más. 24 horas después de completarse ese vuelo sin cancelación ni reembolso, quien refirió recibe automáticamente una tarjeta regalo digital de ₪100 sin caducidad, hasta 1,000 referidos recompensados por año natural; las autorreferencias, cuentas duplicadas o abusos conllevan la revocación.',
           added: true,
         },
         {

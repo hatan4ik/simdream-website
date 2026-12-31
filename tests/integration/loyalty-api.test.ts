@@ -677,7 +677,7 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
       giftCardsGet: [], ordersSearch: { orders: [], metadata: { hasNext: false } },
     }, { id: 'acc-ref', balance: 120, earned: 180 });
     const okRef = await getLoyalty('/api/loyalty/referral');
-    expect(okRef).toMatchObject({ status: 200, body: { enabled: true, unlocked: true, annualRewardedCount: 1, pendingCount: 0, annualCap: 10, friendDiscountIls: 50, referrerGiftCardIls: 100, minFlightMinutes: 60 } });
+    expect(okRef).toMatchObject({ status: 200, body: { enabled: true, unlocked: true, annualRewardedCount: 1, pendingCount: 0, annualCap: 1000, friendDiscountIls: 50, referrerGiftCardIls: 100, minFlightMinutes: 60 } });
     expect(String(okRef.body.referralCode)).toMatch(/^CREW-REF-/);
 
     muteConsoleError();
