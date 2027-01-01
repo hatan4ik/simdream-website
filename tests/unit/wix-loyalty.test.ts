@@ -650,30 +650,44 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     expect(await getMemberWingmanReferralStatus({ memberId: 'mem-vet', contactId: 'contact-vet', now: P2_NOW })).toMatchObject({ unlocked: true, referralCode: null });
 
     mountWingmanSettlement({
+      inMemoryCms: [
+        { id: 'r-p1a', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'REDEEMED', referrerContactId: 'contact-vet', orderId: 'ord-pending-1' } },
+        { id: 'r-p1b', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'REDEEMED', referrerContactId: 'contact-vet', orderId: 'ord-pending-1' } },
+        { id: 'r-p2', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'REDEEMED', referrerContactId: 'contact-vet', orderId: 'ord-pending-2' } },
+        { id: 'r-s1', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'REDEEMED', referrerContactId: 'contact-vet', orderId: 'ord-settled-1' } },
+        { id: 'r-stx', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'REDEEMED', referrerContactId: 'contact-vet', orderId: 'ord-settled-tx' } },
+        { id: 'r-other', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'REDEEMED', referrerContactId: 'contact-other', orderId: 'ord-other-ref' } },
+      ],
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-vet', contactId: 'contact-vet', balance: 120, earned: 180 }),
       loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' }, { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-settled-tx]', createdDate: '2026-09-10T10:00:00Z' }],
       giftCardsGet: [{ id: 'gc-1', createdDate: '2026-06-01T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-settled-1] [ref:contact-vet]' } }, { id: 'gc-2', createdDate: '2026-07-01T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-settled-2] [ref:CONTACT-VET]' } }, { id: 'gc-other', createdDate: '2026-07-01T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-other] [ref:contact-someone-else]' } }, { id: 'gc-plain', createdDate: '2026-07-02T10:00:00Z' }],
-      ordersSearch: { orders: [wingmanOrder('ord-settled-1', { ref: 'contact-vet' }), wingmanOrder('ord-settled-tx', { ref: 'contact-vet' }), wingmanOrder('ord-pending-1', { ref: 'contact-vet', contactId: 'friend-1' }), wingmanOrder('ord-pending-1', { ref: 'contact-vet', contactId: 'friend-1' }), { _id: 'ord-pending-2', status: 'APPROVED', paymentStatus: 'PAID', buyerInfo: { contactId: 'friend-2' }, appliedDiscounts: [{ coupon: { name: 'Wingman ref:contact-vet' } }], lineItems: [{ serviceId: ULTIMATE_90_SERVICE_ID }] }, wingmanOrder('ord-canceled', { ref: 'contact-vet', status: 'CANCELED' }), wingmanOrder('ord-unpaid', { ref: 'contact-vet', paymentStatus: 'NOT_PAID' }), wingmanOrder('ord-30m', { ref: 'contact-vet', serviceId: DISCOVERY_30_SERVICE_ID }), wingmanOrder('ord-self', { ref: 'contact-vet', contactId: 'contact-vet' }), wingmanOrder('ord-other-ref', { ref: 'contact-other' })], metadata: { hasNext: false } },
     }, { [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
     expect(await getMemberWingmanReferralStatus({ memberId: 'mem-vet', contactId: 'contact-vet', email: 'vet@pilots.test', now: P2_NOW })).toMatchObject({ unlocked: true, annualRewardedCount: 2, pendingCount: 2 });
 
     mountWingmanSettlement({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-vet', contactId: 'contact-vet', balance: 60, earned: 60 }), loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' }], cmsQuery: jsonResponse({ error: 'down' }, 503), giftCardsGet: jsonResponse({ error: 'down' }, 503), ordersSearch: () => { throw new Error('timeout'); } }, { [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
     expect(await getMemberWingmanReferralStatus({ memberId: 'mem-vet', contactId: 'contact-vet', email: 'vet@pilots.test', now: P2_NOW })).toMatchObject({ unlocked: true, annualRewardedCount: 0, pendingCount: 0 });
 
-    // O(1) Wingman status NEVER scans /gift-cards/v1/gift-cards/query and caches per-referrer payouts + orders
-    const qWix = mountWingmanSettlement({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-c', contactId: 'contact-c', balance: 100, earned: 100 }), loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-01-10T10:00:00Z' }], referrals: jsonResponse({}, 404), pricingPlanOrders: [], giftCardsQuery: jsonResponse({ error: 'must not scan all gift cards' }, 500), ordersSearch: { orders: [{ id: 'ord-strip', paymentStatus: 'PAID', extraHugeBlob: { nested: 'strip' } }], metadata: { hasNext: false } } }, { [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
+    // O(1) Wingman status NEVER scans /gift-cards/v1/gift-cards/query or /ecom/v1/orders/search
+    const qWix = mountWingmanSettlement({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-c', contactId: 'contact-c', balance: 100, earned: 100 }), loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-01-10T10:00:00Z' }], referrals: jsonResponse({}, 404), pricingPlanOrders: [], giftCardsQuery: jsonResponse({ error: 'must not scan all gift cards' }, 500), ordersSearch: jsonResponse({ error: 'must not scan all orders' }, 500) }, { [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
     await getMemberWingmanReferralStatus({ memberId: 'm1', contactId: 'contact-c', email: 'c@pilots.test', now: new Date('2026-01-15T10:00:00.100Z') });
     await getMemberWingmanReferralStatus({ memberId: 'm1', contactId: 'contact-c', email: 'c@pilots.test', now: new Date('2026-01-15T10:00:00.600Z') });
     expect(qWix.callsFor('/gift-cards/v1/gift-cards/query')).toHaveLength(0);
+    expect(qWix.callsFor('/ecom/v1/orders/search')).toHaveLength(0);
     expect(qWix.callsFor('/gift-cards/v1/gift-cards', 'GET')).toHaveLength(1);
     await getMemberWingmanReferralStatus({ memberId: 'm1', contactId: 'contact-c', email: 'c@pilots.test', now: new Date('2026-11-15T12:34:56.789Z') });
     expect(qWix.callsFor('/gift-cards/v1/gift-cards/query')).toHaveLength(0);
+    expect(qWix.callsFor('/ecom/v1/orders/search')).toHaveLength(0);
+    createWixMockRouter({ ordersSearch: { orders: [{ id: 'ord-strip', paymentStatus: 'PAID', extraHugeBlob: { nested: 'strip' } }], metadata: { hasNext: false } } });
     expect((await searchPaidWixOrders(mkReferralErr, 1))[0]).not.toHaveProperty('extraHugeBlob');
 
     createWixMockRouter({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-su', contactId: 'c-su', balance: 50, earned: 50 }), loyaltyTransactions: [{ id: 't-su', transactionType: 'EARN', amount: 50, description: 'Welcome bonus', createdDate: '2026-11-10T10:00:00Z' }], extendedBookings: [], pricingPlanOrders: [] });
     expect(await getMemberWingmanReferralStatus({ memberId: 'm-su', contactId: 'c-su', now: P2_NOW })).toMatchObject({ unlocked: false, referralCode: null });
 
-    mountWingmanSettlement({ referrals: jsonResponse({}, 404), giftCardsGet: capGiftCards('ref-near-cap', WINGMAN_ANNUAL_CAP - 1, {}, 'ord-done'), ordersSearch: { orders: ['p1', 'p2', 'p3'].map((id) => wingmanOrder(`ord-${id}`, { contactId: `f-${id}`, ref: 'ref-near-cap' })), metadata: { hasNext: false } } }, { [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
+    mountWingmanSettlement({
+      inMemoryCms: ['p1', 'p2', 'p3'].map((id) => ({ id: `r-${id}`, data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'REDEEMED', referrerContactId: 'ref-near-cap', orderId: `ord-${id}` } })),
+      referrals: jsonResponse({}, 404),
+      giftCardsGet: capGiftCards('ref-near-cap', WINGMAN_ANNUAL_CAP - 1, {}, 'ord-done'),
+    }, { [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
     expect(await getMemberWingmanReferralStatus({ memberId: 'm-nc', contactId: 'ref-near-cap', email: 'near-cap@pilots.test', snapshot: unlockedSnapshot('acc-nc'), now: P2_NOW })).toMatchObject({ annualRewardedCount: WINGMAN_ANNUAL_CAP - 1, pendingCount: 1 });
   });
 
@@ -787,7 +801,6 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     const over24h = '2026-11-14T10:00:00.000Z';
     const under24h = '2026-11-14T20:00:00.000Z';
     const wMain = mountWingmanSettlement({
-      giftCardsQuery: jsonResponse({ error: 'must not scan all gift cards' }, 500),
       inMemoryCms: capLedgerRows('ref-capped'),
       giftCardsGet: [{ id: 'gc-unrelated', createdDate: '2026-11-01T10:00:00Z' }, { id: 'gc-prev-1', createdDate: '2026-11-10T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-already-gc] [ref:ref-valid]' } }],
       ordersSearch: { orders: [wingmanOrder('ord-valid-60m', { contactId: 'friend-1', lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID, options: { slot: { endDate: over24h } } } }], extra: { coupon: { name: 'Wingman ref:ref-valid', code: 'WINGMAN-AAAA1111' } } }), wingmanOrder('ord-valid-60m-second', { contactId: 'friend-1b', ref: null, endDate: over24h, extra: { appliedDiscounts: [{ name: 'Wingman ref:ref-valid' }], createdDate: over24h } }), { _id: 'ord-valid-90m', status: 'APPROVED', paymentStatus: 'PAID', buyerInfo: { contactId: 'friend-2' }, appliedDiscounts: [{ coupon: { name: 'Wingman ref:ref-nocontact', code: 'WINGMAN-BBBB2222' } }], purchasedDate: over24h, lineItems: [{ serviceId: ULTIMATE_90_SERVICE_ID, bookingEndDate: over24h }] }, wingmanOrder('ord-too-recent', { contactId: 'friend-3', lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID, options: { bookingEndDate: under24h } } }] }), wingmanOrder('ord-canceled', { contactId: 'friend-4', status: 'CANCELED', purchasedDate: over24h }), wingmanOrder('ord-refunded', { contactId: 'friend-5', status: 'REFUNDED', purchasedDate: over24h }), wingmanOrder('ord-30m', { contactId: 'friend-6', serviceId: DISCOVERY_30_SERVICE_ID, purchasedDate: over24h }), wingmanOrder('ord-45m', { contactId: 'friend-7', serviceId: PROMO_45_SERVICE_ID, purchasedDate: over24h }), wingmanOrder('ord-already-gc', { contactId: 'friend-8', purchasedDate: over24h }), wingmanOrder('ord-already-tx', { contactId: 'friend-9', purchasedDate: over24h }), wingmanOrder('ord-over-cap', { contactId: 'friend-10', ref: 'ref-capped', purchasedDate: over24h }), wingmanOrder('ord-self', { contactId: 'ref-valid', purchasedDate: over24h }), wingmanOrder('ord-regular', { contactId: 'friend-11', ref: null, purchasedDate: over24h })], metadata: { hasNext: false } },
@@ -796,6 +809,7 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
       contactById: (c) => (c.pathname.endsWith('/ref-valid') ? { contact: { primaryInfo: { email: 'referrer@simdream.test' }, info: { name: { first: 'Avi', last: 'Levi' } } } } : jsonResponse({}, 404)),
     });
     const resMain = await settleEligibleWingmanReferrals({ now: P2_NOW });
+    expect(wMain.callsFor('/gift-cards/v1/gift-cards', 'GET')).toHaveLength(0);
     expect(wMain.callsFor('/gift-cards/v1/gift-cards/query')).toHaveLength(0);
     expect(resMain).toMatchObject({ inspectedCount: 12, issuedCount: 3, skippedCount: 9, failedCount: 0, failed: [] });
     expect(resMain.issued.map((i) => i.orderId)).toEqual(['ord-valid-60m', 'ord-valid-60m-second', 'ord-valid-90m']);
@@ -858,8 +872,8 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
       contactById: (c) => { const id = c.pathname.split('/').pop() ?? ''; const m = /^ref-self-(\d+)$/.exec(id); return { contact: { primaryInfo: { email: m ? `same-${m[1]}@pilots.test` : `${id}@pilots.test` } } }; },
     });
     expect(await settleEligibleWingmanReferrals({ now: P2_NOW })).toMatchObject({ inspectedCount: 12, issuedCount: 2, skippedCount: 10, hasMore: false });
-    // Memoized once per referrer so disabled gift cards can be evicted before trusting ledger cap rows.
-    expect(starveWix.callsFor('/contacts/v4/contacts/ref-capped')).toHaveLength(1);
+    // Disabled cards are evicted in batch before the loop, so capped referrers trigger zero Contacts V4 lookups.
+    expect(starveWix.callsFor('/contacts/v4/contacts/ref-capped')).toHaveLength(0);
 
     const batchWix = createWixMockRouter({ couponsQuery: { coupons: [...Array.from({ length: 52 }, (_, i) => ({ id: `cpn-u-${i + 1}`, numberOfUsages: 1 })), ...Array.from({ length: 10 }, (_, i) => ({ id: `cpn-i-${i + 1}`, numberOfUsages: 0 }))], totalResults: 62 }, ordersSearch: { orders: [{ id: 'ord-shared-dup', paymentStatus: 'PAID' }], metadata: { hasNext: false } } });
     expect(await searchUsedWingmanPaidOrders(mkReferralErr, { strict: true, sinceIso: '2026-06-01T00:00:00.000Z' })).toHaveLength(1);
@@ -1274,7 +1288,7 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
       fetchReferrerWingmanPayoutsCached,
       indexWingmanLedgerRows,
       loadBatchWingmanLedgerPayouts,
-      mergeReferrerEmailGiftCards,
+      mergeLedgerGiftCardStatuses,
       recordIssuedWingmanPayout,
     } = await import('@/lib/wix/loyalty-referral-payouts');
     clearWingmanPayoutCaches();
@@ -1310,16 +1324,15 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     );
     expect(idxDisabled.issuedOrderIds.has('ord-dis-1')).toBe(true);
     expect(idxDisabled.annualKeysByRefLower.get('ref-dis-1')?.size).toBe(1);
-    createWixMockRouter({
-      giftCardsGet: [{ id: 'gc-dis-untagged', disabledDate: '2026-08-05T10:00:00Z', notificationInfo: {} }],
+    const gcIdQ = createWixMockRouter({
+      giftCardsQuery: [{ id: 'gc-dis-untagged', disabledDate: '2026-08-05T10:00:00Z', notificationInfo: {} }],
     });
-    await mergeReferrerEmailGiftCards({
+    await mergeLedgerGiftCardStatuses({
       index: idxDisabled,
-      emails: ['dis@pilots.test'],
       currentYear: 2026,
-      emailCache: new Map(),
       onError: mkReferralErr,
     });
+    expect(gcIdQ.bodiesFor<{ query: { filter: { id: { $in: string[] } } } }>('/gift-cards/v1/gift-cards/query')[0]?.query.filter.id.$in).toEqual(['gc-dis-untagged']);
     expect(idxDisabled.issuedOrderIds.has('ord-dis-1')).toBe(false);
     expect(idxDisabled.annualKeysByRefLower.get('ref-dis-1')?.size).toBe(0);
 
@@ -1389,8 +1402,8 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     stubManagedWixEnv({ [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
     const settledDates = { purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' };
 
-    // Referrer has 10 PAYOUT_SENT ledger rows, 1 card is disabled in Wix -> active = 9 < 10 -> issues eligible payout
-    mountWingmanSettlement({
+    // Referrer has 10 PAYOUT_SENT ledger rows, 1 card is disabled in Wix -> active = 9 < 10 -> issues eligible payout (zero GET ?email=)
+    const wEvict = mountWingmanSettlement({
       inMemoryCms: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
         id: `ledger-evict-${i}`,
         data: {
@@ -1407,9 +1420,13 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
         metadata: { hasNext: false },
       },
       contactById: (c) => ({ contact: { primaryInfo: { email: c.pathname.endsWith('/ref-evict-cap') ? 'ref.evict@pilots.test' : 'new.evict@pilots.test' } } }),
-      giftCardsGet: [{ id: 'gc-evict-0', disabledDate: '2026-08-05T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-evict-old-0] [ref:ref-evict-cap]' } }],
+      giftCardsQuery: { giftCards: [{ id: 'gc-evict-0', disabledDate: '2026-08-05T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-evict-old-0] [ref:ref-evict-cap]' } }], pagingMetadata: { hasNext: false } },
     });
     const capRes = await settleEligibleWingmanReferrals({ now: P2_NOW });
+    expect(wEvict.callsFor('/gift-cards/v1/gift-cards', 'GET')).toHaveLength(0);
+    const idBatches = wEvict.bodiesFor<{ query: { filter: { id: { $in: string[] } } } }>('/gift-cards/v1/gift-cards/query').map((b) => b.query.filter.id.$in);
+    expect(idBatches.every((b) => b.length <= 100)).toBe(true);
+    expect(idBatches.flat()).toHaveLength(WINGMAN_ANNUAL_CAP);
     expect(capRes).toMatchObject({ inspectedCount: 1, issuedCount: 1, skippedCount: 0, failedCount: 0 });
     expect(capRes.issued.map((r) => r.orderId)).toEqual(['ord-evict-new']);
 
@@ -1431,7 +1448,7 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
         metadata: { hasNext: false },
       },
       contactById: (c) => ({ contact: { primaryInfo: { email: c.pathname.endsWith('/ref-reissue') ? 'ref.reissue@pilots.test' : 'buyer.reissue@pilots.test' } } }),
-      giftCardsGet: [{ id: 'gc-reissue-disabled', disabledDate: '2026-08-10T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-reissue-1] [ref:ref-reissue]' } }],
+      giftCardsQuery: { giftCards: [{ id: 'gc-reissue-disabled', disabledDate: '2026-08-10T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-reissue-1] [ref:ref-reissue]' } }], pagingMetadata: { hasNext: false } },
       giftCardSendEmail: { ok: true },
     });
     const reissueRes = await settleEligibleWingmanReferrals({ now: P2_NOW });

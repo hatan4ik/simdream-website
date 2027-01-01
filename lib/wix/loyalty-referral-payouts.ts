@@ -3,8 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
-import { listWixGiftCardsByEmail } from './gift-cards-v1';
-import { searchUsedWingmanPaidOrders, type WixReferralOrder } from './loyalty-referral-wix';
+import { listWixGiftCardsByEmail, queryWixGiftCardsByIds } from './gift-cards-v1';
 import { fetchManagedWixJson, getManagedWixAppAuthEpoch, WixUpstreamError } from './managed-app-auth';
 import { paginateWixOffset } from './pagination';
 import { queryPromoLedgerItems, queryPromoLedgerItemsPaginated } from './promo-traceability-ledger';
@@ -24,7 +23,6 @@ const WINGMAN_GC_REF_TAG_RE = /\[ref:([^\]\s]+)\]/i;
 const LEDGER_REFERRER_QUERY_LIMIT = 100;
 const LEDGER_REFERRER_MAX_PAGES = 15;
 const WINGMAN_READ_CACHE_TTL_MS = 60_000;
-const MAX_WINGMAN_ORDERS_CACHE_ENTRIES = 4;
 const MAX_WINGMAN_REFERRER_CACHE_ENTRIES = 128;
 
 interface WingmanPayoutIndex {
@@ -34,14 +32,8 @@ interface WingmanPayoutIndex {
   ledgerPayoutsByGiftCardId: Map<string, Array<{ orderId?: string; refKeyLower?: string; payoutKey?: string }>>;
 }
 
-export type WingmanGiftCardLike = Awaited<ReturnType<typeof listWixGiftCardsByEmail>>[number];
+type WingmanGiftCardLike = Awaited<ReturnType<typeof listWixGiftCardsByEmail>>[number];
 type WingmanLedgerRow = Awaited<ReturnType<typeof queryPromoLedgerItems>>[number];
-
-const wingmanOrdersCache = createTtlCache<string, WixReferralOrder[]>({
-  maxEntries: MAX_WINGMAN_ORDERS_CACHE_ENTRIES,
-  ttlMs: WINGMAN_READ_CACHE_TTL_MS,
-  epoch: getManagedWixAppAuthEpoch,
-});
 
 const wingmanReferrerPayoutsCache = createTtlCache<string, { issuedOrderIds: Set<string>; annualCount: number }>({
   maxEntries: MAX_WINGMAN_REFERRER_CACHE_ENTRIES,
@@ -50,25 +42,25 @@ const wingmanReferrerPayoutsCache = createTtlCache<string, { issuedOrderIds: Set
 });
 
 export function clearWingmanPayoutCaches(): void {
-  wingmanOrdersCache.clear();
   wingmanReferrerPayoutsCache.clear();
 }
 
-export async function fetchWingmanOrdersCached(
-  ordersSinceIso: string,
-  onError: (status: number, message: string) => Error
-): Promise<WixReferralOrder[]> {
-  const cached = wingmanOrdersCache.get(ordersSinceIso);
-  if (cached) return cached;
-  const epoch = getManagedWixAppAuthEpoch();
-  let ok = true;
-  const orders = await searchUsedWingmanPaidOrders(onError, { sinceIso: ordersSinceIso }).catch(() => {
-    ok = false;
-    return [] as WixReferralOrder[];
-  });
-  if (ok) wingmanOrdersCache.set(ordersSinceIso, orders, { epoch });
-  else console.warn('Wingman orders cache load failed; returning empty list');
-  return orders;
+/** Sparse per-referrer lookup of `WINGMAN_REFERRAL` / `REDEEMED` order IDs awaiting settlement. */
+export async function loadPendingWingmanLedgerOrderIds(referrerContactId: string): Promise<string[]> {
+  const rows = await queryPromoLedgerItemsPaginated(
+    {
+      instrumentKind: { $eq: 'WINGMAN_REFERRAL' },
+      status: { $eq: 'REDEEMED' },
+      referrerContactId: { $eq: referrerContactId },
+    },
+    { limit: LEDGER_REFERRER_QUERY_LIMIT, maxPages: 5, strict: false }
+  );
+  const orderIds = new Set<string>();
+  for (const row of rows) {
+    const orderId = typeof row.data.orderId === 'string' ? row.data.orderId.trim() : '';
+    if (orderId) orderIds.add(orderId);
+  }
+  return [...orderIds];
 }
 
 export function createWingmanPayoutIndex(): WingmanPayoutIndex {
@@ -264,34 +256,23 @@ export async function fetchReferrerWingmanPayoutsCached(input: {
   return value;
 }
 
-/** Merges O(1) email-scoped Wix Gift Cards into the settlement payout index (memoized per email). */
-export async function mergeReferrerEmailGiftCards(input: {
+/** Batches `POST /gift-cards/v1/gift-cards/query` (`id: { $in: [...] }`) to evict disabled ledger-tracked reward cards. */
+export async function mergeLedgerGiftCardStatuses(input: {
   index: WingmanPayoutIndex;
-  emails: readonly string[];
   currentYear: number;
-  emailCache: Map<string, WingmanGiftCardLike[]>;
   onError: (status: number, message: string) => Error;
   deadlineAtMs?: number;
 }): Promise<void> {
-  if (input.emails.length === 0) return;
-  const cardLists = await Promise.all(
-    input.emails.map(async (email) => {
-      const key = email.trim().toLowerCase();
-      if (!key) return [] as WingmanGiftCardLike[];
-      if (!input.emailCache.has(key)) {
-        input.emailCache.set(
-          key,
-          await listWixGiftCardsByEmail(
-            key,
-            input.onError,
-            input.deadlineAtMs !== undefined ? { deadlineAtMs: input.deadlineAtMs } : undefined
-          )
-        );
-      }
-      return input.emailCache.get(key) ?? [];
-    })
+  const giftCardIds = [...input.index.ledgerPayoutsByGiftCardId.keys()].filter(
+    (id) => id && !input.index.disabledGiftCardIds.has(id)
   );
-  for (const cards of cardLists) indexWingmanGiftCardEntities(input.index, cards, input.currentYear);
+  if (giftCardIds.length === 0) return;
+  const cards = await queryWixGiftCardsByIds(
+    giftCardIds,
+    input.onError,
+    input.deadlineAtMs !== undefined ? { deadlineAtMs: input.deadlineAtMs } : undefined
+  );
+  indexWingmanGiftCardEntities(input.index, cards, input.currentYear);
 }
 
 /** Queries `PromoAndReferralLedger` `WINGMAN_REFERRAL` / `PAYOUT_SENT` rows (one referrer per query, bounded concurrency of 4). */

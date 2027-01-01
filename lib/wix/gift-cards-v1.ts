@@ -212,6 +212,53 @@ export async function listWixGiftCardsByEmail(
   return items;
 }
 
+const GIFT_CARD_ID_QUERY_BATCH_SIZE = 100;
+
+/** Queries Wix Gift Cards V1 by IDs via `POST /gift-cards/v1/gift-cards/query` (`id: { $in: [...] }`, chunks <= 100). */
+export async function queryWixGiftCardsByIds(
+  giftCardIds: readonly string[],
+  onError: (status: number, message: string) => Error = onGiftCardIssueError,
+  options: ListWixGiftCardsByEmailOptions = {}
+): Promise<WixGiftCardEntity[]> {
+  const uniqueIds = [...new Set(giftCardIds.map((id) => id.trim()).filter(Boolean))];
+  if (uniqueIds.length === 0) return [];
+  const deadlineAtMs = options.deadlineAtMs ?? Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
+  const collected: WixGiftCardEntity[] = [];
+  for (let i = 0; i < uniqueIds.length; i += GIFT_CARD_ID_QUERY_BATCH_SIZE) {
+    const chunk = uniqueIds.slice(i, i + GIFT_CARD_ID_QUERY_BATCH_SIZE);
+    const { items } = await paginateWixCursor<WixGiftCardEntity>({
+      maxPages: options.maxPages ?? 5,
+      deadlineAtMs,
+      strict: options.strict ?? true,
+      onError,
+      operation: 'Wix Gift Cards ID query',
+      fetchPage: async ({ cursor, remainingMs }) => {
+        const parsed = await fetchManagedWixJson(`${WIX_GIFT_CARDS_BASE_URL}/query`, {
+          method: 'POST',
+          body: {
+            query: {
+              ...(cursor ? {} : { filter: { id: { $in: chunk } } }),
+              cursorPaging: cursor ? { limit: GIFT_CARD_ID_QUERY_BATCH_SIZE, cursor } : { limit: GIFT_CARD_ID_QUERY_BATCH_SIZE },
+            },
+          },
+          readOnly: true,
+          timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
+          onError,
+          operation: 'Wix Gift Cards ID query',
+          parse: queryGiftCardsResponseSchema,
+        });
+        return {
+          items: parsed.giftCards,
+          hasNext: Boolean(parsed.pagingMetadata?.hasNext),
+          nextCursor: parsed.pagingMetadata?.cursors?.next,
+        };
+      },
+    });
+    collected.push(...items);
+  }
+  return collected;
+}
+
 /** Mints a never-expiring Wix Gift Card (default ₪100) via Gift Cards V1 with idempotency key `referral-gc:<friendOrderId>`. */
 export async function issueWingmanReferrerGiftCard(input: {
   referrerContactId: string;

@@ -104,6 +104,41 @@ jobs:
             exit 1
           fi
 
+      - name: Retry failed Gift Card and Wingman emails (14d ledger sweep)
+        id: sweep
+        if: always() && steps.check_secret.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *')
+        env:
+          WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          status="$(curl -sS --connect-timeout 10 --max-time 45 --retry 2 --retry-delay 5 --retry-connrefused \
+            -o /tmp/sweep.json -w '%{http_code}' \
+            -X POST "${WIX_LOYALTY_SITE_URL%/}/api/wix/loyalty/sweep" \
+            -H "Authorization: Bearer ${WIX_LOYALTY_CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d '{}')"
+          echo "### Loyalty Email Retry Sweep (${WIX_LOYALTY_SITE_URL%/})" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${status}" -ne 200 ]; then
+            snippet="$(head -c 300 /tmp/sweep.json | tr '\n' ' ')"
+            echo "::error::Loyalty email retry sweep returned HTTP ${status}: ${snippet}"
+            exit 1
+          fi
+          if ! jq -e 'type == "object"' /tmp/sweep.json >/dev/null 2>&1; then
+            snippet="$(head -c 300 /tmp/sweep.json | tr '\n' ' ')"
+            echo "::error::Loyalty email retry sweep returned non-JSON HTTP 200 payload: ${snippet}"
+            exit 1
+          fi
+          inspected="$(jq -r '.inspectedCount // 0' /tmp/sweep.json)"
+          retried="$(jq -r '.retriedCount // 0' /tmp/sweep.json)"
+          failed="$(jq -r '.failedCount // 0' /tmp/sweep.json)"
+          skipped="$(jq -r '.skippedCount // 0' /tmp/sweep.json)"
+          has_more="$(jq -r '.hasMore // false' /tmp/sweep.json)"
+          echo "- Inspected=\`${inspected}\`, Retried=\`${retried}\`, Failed=\`${failed}\`, Skipped=\`${skipped}\`, HasMore=\`${has_more}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Sweep: inspected=${inspected} retried=${retried} failed=${failed} skipped=${skipped} hasMore=${has_more}"
+          if [ "${failed}" -gt 0 ]; then
+            echo "::warning::Loyalty email retry sweep had ${failed} failed delivery attempt(s)."
+          fi
+
       - name: Check live Wix loyalty backend health
         if: always() && steps.check_secret.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '41 */6 * * *')
         env:
