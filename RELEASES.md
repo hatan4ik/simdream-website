@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.141.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.141.0) — 2027-01-01
+
+#### Features
+
+- **a11y:** add IS 5568 / WCAG 2.1 AA accessibility menu button (#1056) (9831438)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.141.0).
+
 ### [v1.140.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.140.2) — 2027-01-01
 
 #### Bug Fixes
