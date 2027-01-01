@@ -135,7 +135,7 @@ One Wix Headless project is the sole canonical writer per environment; never dua
 
 ## 7. What requires explicit operator approval before production cutover
 
-- Selecting **Option A (Recommended: promote `SimDream-Staging` in place, then clone a fresh staging site post-launch)** vs. **Option B (new Production Wix project + mandatory 7+ file UUID PR + Wix CLI Custom App **next minor release**).
+- Selecting **Option A (Recommended: promote `SimDream-Staging` in place, then clone a fresh staging site post-launch)** vs. **Option B (new Production Wix project + mandatory 10+ file UUID PR + Wix CLI Custom App **next minor release**).
 - Connecting live **PayPlus** merchant credentials in Wix **Accept Payments** on the production Wix project.
 - Updating `SIMDREAM_SITE_ORIGIN=https://www.simdream.co.il` on the **SimDream Birthday Pricing** Custom App (`wix-apps/sim-dream-birthday-pricing/`, **`v5.8.0`** under Option A — or releasing & installing **`v5.9.0+`** with fresh `WIX_BIRTHDAY_CLAIM_SECRET` and custom field GUID under Option B), setting `NEXT_PUBLIC_APP_URL=https://www.simdream.co.il`, and setting GitHub repo var `WIX_LOYALTY_SITE_URL=https://www.simdream.co.il`.
 - Configuring production OAuth callbacks (`/wix/members/callback`), permitted checkout return origins, and `simdream.co.il` custom domain DNS cutover (never modifying the live Editor site per `AGENTS.md` §2).
