@@ -121,7 +121,8 @@ async function resolveLoyaltyRewardId(spec: ResolvedVoucherSpec, tierId?: string
       onError: onConversionError,
       operation: 'Wix Loyalty Rewards lookup',
       parse: listRewardsResponseSchema,
-    })).rewards
+    })).rewards,
+    { shouldCache: (items) => items.length > 0 }
   );
 
   const scoped = rewards.filter((r) => Boolean((r.id ?? r._id ?? '').trim()) && r.active === true && r.type === 'COUPON_REWARD' && rewardMatchesScope(r, spec));
@@ -153,7 +154,6 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   if (input.amountIls !== undefined && input.amountIls !== spec.amountIls) {
     throw new WixLoyaltyTierMismatchError();
   }
-  if (account.balanceIls < spec.pointsCost) throw new WixLoyaltyInsufficientBalanceError();
 
   const reqKey = input.idempotencyKey?.trim();
   let idemCacheKey: string | null = null;
@@ -164,8 +164,9 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
     const nowMs = Date.now();
     idemCacheKey = await sha256Hex(`${account.accountId}:${reqKey}`, 12);
     if (conversionIdempotencyCache.get(idemCacheKey, nowMs)) throw new WixLoyaltyDuplicateConversionError();
-    conversionIdempotencyCache.set(idemCacheKey, { status: 'pending' }, { nowMs });
   }
+  if (account.balanceIls < spec.pointsCost) throw new WixLoyaltyInsufficientBalanceError();
+  if (idemCacheKey) conversionIdempotencyCache.set(idemCacheKey, { status: 'pending' }, { nowMs: Date.now() });
 
   let response: Response | null = null;
   try {

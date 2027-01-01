@@ -615,4 +615,59 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
     );
     await expect(revokeDigitalGiftCardOrderReversed(giftCardEvent({ eventType: 'order_refunded' }), NOW)).rejects.toMatchObject({ status: 503 });
   });
+
+  it('falls back from Wix Email Transmission V1 runtime failure to SendGrid v3 and retries buyer receipt after recipient retry succeeds', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubEnv('WIX_CLIENT_ID', 'cid-test');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'csec-test');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'inst-test');
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.runtime-fallback-key');
+    let wixMailCalls = 0;
+    let sendgridCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/oauth2/token')) return Response.json({ access_token: 'tok', expires_in: 3600 });
+        if (url.includes('email-transmissions/v1')) { wixMailCalls += 1; return new Response('forbidden', { status: 403 }); }
+        if (url.includes('api.sendgrid.com')) { sendgridCalls += 1; return new Response('', { status: 202 }); }
+        return new Response('unexpected', { status: 500 });
+      })
+    );
+    const { sendSendgridMail } = await import('@/lib/sendgrid-transport');
+    await expect(sendSendgridMail({ to: 'a@example.com', from: 'desk@simdream.co.il', subject: 'Hi', html: '<p>Hi</p>' })).resolves.toBeUndefined();
+    expect([wixMailCalls, sendgridCalls]).toEqual([1, 1]);
+
+    // Direct-mode retry: recipient send-email succeeds AND buyer receipt is attempted in the same retry (not skipped by else-if).
+    const savedNotes: string[] = [];
+    let buyerMailCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/oauth2/token')) return Response.json({ access_token: 'tok', expires_in: 3600 });
+        if (url.includes('/wix-data/v2/items/query')) {
+          return Response.json({
+            dataItems: [{ id: `giftcard_${ORDER_ID}_0_0`, data: { status: 'ISSUED', code: '****-5555', notes: 'giftCardId:gc-dir-1;emailClaimedAt:100 | emailFailedAt:200' } }],
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return Response.json({ giftCards: [], pagingMetadata: { hasNext: false } });
+        if (url.endsWith('/gift-cards/v1/gift-cards/gc-dir-1/send-email')) return Response.json({ ok: true });
+        if (url.includes('email-transmissions/v1')) { buyerMailCalls += 1; return Response.json({ emailTransmission: { id: 'tx-b' } }); }
+        if (url.includes('/wix-data/v2/items/save')) {
+          savedNotes.push(String((JSON.parse(String(init?.body ?? '{}')) as { dataItem?: { data?: { notes?: string } } }).dataItem?.data?.notes ?? ''));
+          return Response.json({ dataItem: { id: `giftcard_${ORDER_ID}_0_0`, data: {} } });
+        }
+        return new Response('unexpected', { status: 500 });
+      })
+    );
+    await expect(fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW)).resolves.toEqual([
+      { orderId: ORDER_ID, giftCardId: 'gc-dir-1', codeSuffix: '5555', amountIls: 50, alreadyIssued: true, emailDelivered: true },
+    ]);
+    expect(buyerMailCalls).toBe(1);
+    expect(savedNotes.join(' ')).toContain('wixEmailSent:1');
+    expect(savedNotes.join(' ')).toContain('buyerReceiptSent:1');
+    warnSpy.mockRestore();
+  });
 });

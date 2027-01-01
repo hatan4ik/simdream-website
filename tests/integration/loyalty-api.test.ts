@@ -24,6 +24,7 @@ import {
   makeLoyaltyAccount,
   MANAGED_WIX_TEST_ENV,
   signCliOrderWebhook,
+  stubManagedWixEnv,
   stubNoopFetch,
   type WixMockRouterConfig,
 } from '../unit/_support/wix-mock-harness';
@@ -1125,5 +1126,26 @@ describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbac
     expect((await postLoyalty('/api/loyalty/claim-social', { channel: 'youtube' }, 'tok-captain')).status).toBe(409);
     mountMemberLoyalty({ earnPoints: jsonResponse({ error: 'down' }, 502) });
     expect((await postLoyalty('/api/loyalty/claim-social', { channel: 'youtube' }, 'tok-captain')).status).toBe(503);
+  });
+
+  it('bypasses unauthenticated IP throttle when cron Bearer is valid on settle and health', async () => {
+    vi.stubEnv('WIX_LOYALTY_ENABLED', 'true');
+    vi.stubEnv('WIX_LOYALTY_CRON_SECRET', 'cron-secret-value-at-least-32-bytes-long!!');
+    stubManagedWixEnv();
+    healthRouter();
+    const { POST: settlePost } = await import('@/app/api/wix/loyalty/referrals/settle/route');
+    const { GET: healthGet } = await import('@/app/api/wix/loyalty/health/route');
+    const ip = '198.51.100.201';
+    for (let i = 0; i < 15; i += 1) {
+      expect((await settlePost(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', body: {}, headers: { 'x-forwarded-for': ip } }))).status).toBe(401);
+      expect((await healthGet(apiRequest('/api/wix/loyalty/health', { headers: { 'x-forwarded-for': ip } }))).status).toBe(401);
+    }
+    expect((await settlePost(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', body: {}, headers: { 'x-forwarded-for': ip } }))).status).toBe(429);
+    expect((await healthGet(apiRequest('/api/wix/loyalty/health', { headers: { 'x-forwarded-for': ip } }))).status).toBe(429);
+
+    const authHeaders = { 'x-forwarded-for': ip, authorization: 'Bearer cron-secret-value-at-least-32-bytes-long!!' };
+    expect((await healthGet(apiRequest('/api/wix/loyalty/health', { headers: authHeaders }))).status).toBe(200);
+    createWixMockRouter({ couponsQuery: { coupons: [], totalResults: 0 } });
+    expect((await settlePost(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', body: {}, headers: authHeaders }))).status).toBe(200);
   });
 });

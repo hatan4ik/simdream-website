@@ -125,37 +125,41 @@ export async function fulfillDigitalGiftCardOrderPaid(
     deterministicId: string,
     amountIls: number,
     ctx: { targetEmail?: string; recipientEmail?: string; recipientName: string; senderName: string; designId?: GiftCardDesignId; imageUrl?: string; isDirectToRecipient: boolean }
-  ): Promise<IssuedDigitalGiftCardSummary> => {
+  ): Promise<IssuedDigitalGiftCardSummary | undefined> => {
     const notes = String(existing.data.notes ?? '');
     const giftCardId = parseLedgerNoteTag(notes, 'giftCardId') ?? '';
     const maskedCode = String(existing.data.code ?? '').trim();
     const codeSuffix = maskedCode.slice(-4);
     const status = String(existing.data.status ?? '').toUpperCase();
+    if (status === 'ISSUED' && !giftCardId) {
+      const claimedAtMs = Number(parseLedgerNoteTag(notes, 'emailClaimedAt') ?? NaN);
+      const canRecover = Boolean(parseLedgerNoteTag(notes, 'mintFailedAt')) || !Number.isFinite(claimedAtMs) || nowMs - claimedAtMs > EMAIL_CLAIM_RETRY_COOLDOWN_MS;
+      if (!canRecover) throw new WixUpstreamError('Digital gift card minting is currently in progress.', 503);
+      return undefined;
+    }
     let emailDelivered = false;
     if (status === 'ISSUED' && giftCardId) {
-      if (ctx.targetEmail && shouldRetryEmail(notes, nowMs)) {
+      const needsRecipientRetry = Boolean(ctx.targetEmail && shouldRetryEmail(notes, nowMs));
+      let recipientSucceededOnRetry = false;
+      if (needsRecipientRetry && ctx.targetEmail) {
         // Unmasked codes are never stored in the ledger, so retries delegate to Wix's native email sender.
         emailDelivered = await sendWixGiftCardEmail(giftCardId, ctx.targetEmail);
-        if (emailDelivered) {
-          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: `emailClaimedAt:${nowMs} | wixEmailSent:1` });
-        } else {
-          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: `emailClaimedAt:${nowMs} | emailFailedAt:${nowMs}` });
-          anyEmailFailed = true;
-        }
-      } else if (ctx.isDirectToRecipient && senderEmail && parseLedgerNoteTag(notes, 'wixOrderCard') !== '1' && isSendgridConfiguredNow() && shouldRetryEmail(notes, nowMs, 'buyerReceiptSent', 'buyerReceiptFailedAt')) {
+        recipientSucceededOnRetry = emailDelivered;
+        const ok = await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: emailDelivered ? `emailClaimedAt:${nowMs} | wixEmailSent:1` : `emailClaimedAt:${nowMs} | emailFailedAt:${nowMs}` });
+        if (!ok) console.warn('[gift-card] Failed to update recipient email status in ledger', { orderId: event.orderId, deterministicId });
+        if (!emailDelivered) anyEmailFailed = true;
+      }
+      if ((!needsRecipientRetry || recipientSucceededOnRetry) && ctx.isDirectToRecipient && senderEmail && parseLedgerNoteTag(notes, 'wixOrderCard') !== '1' && isSendgridConfiguredNow() && shouldRetryEmail(notes, nowMs, 'buyerReceiptSent', 'buyerReceiptFailedAt')) {
         const res = await sendDigitalGiftCardEmails({
           code: maskedCode || `****-${codeSuffix}`, amountIls, designId: ctx.designId, imageUrl: ctx.imageUrl,
           expiresAtIso: parseLedgerNoteTag(notes, 'expiresAt') ?? computeExpiryIso(now), recipientName: ctx.recipientName,
           recipientEmail: ctx.recipientEmail, senderName: ctx.senderName, senderEmail, orderNumber: event.orderNumber,
           orderId: event.orderId, language, siteOrigin: options?.siteOrigin, pdfDeadlineAtMs, skipRecipient: true,
         });
-        emailDelivered = res.senderDelivered;
-        if (res.senderDelivered) {
-          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: `emailClaimedAt:${nowMs} | buyerReceiptSent:1` });
-        } else {
-          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: `emailClaimedAt:${nowMs} | buyerReceiptFailedAt:${nowMs}` });
-          anyEmailFailed = true;
-        }
+        emailDelivered = emailDelivered || res.senderDelivered;
+        const ok = await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: res.senderDelivered ? `emailClaimedAt:${nowMs} | buyerReceiptSent:1` : `emailClaimedAt:${nowMs} | buyerReceiptFailedAt:${nowMs}` });
+        if (!ok) console.warn('[gift-card] Failed to update buyer receipt status in ledger', { orderId: event.orderId, deterministicId });
+        if (!res.senderDelivered) anyEmailFailed = true;
       }
     }
     return { orderId: event.orderId, giftCardId, codeSuffix, amountIls, alreadyIssued: true, emailDelivered };
@@ -188,17 +192,19 @@ export async function fulfillDigitalGiftCardOrderPaid(
     for (let unitIdx = 0; unitIdx < quantity; unitIdx++) {
       const deterministicId = `giftcard_${event.orderId}_${lineIdx}_${unitIdx}`;
       const existing = existingById.get(deterministicId);
+      let recoveryRow: { id: string; data: Record<string, unknown> } | undefined;
       if (existing) {
-        issued.push(await handleExistingRow(existing, deterministicId, amountIls, rowCtx));
-        continue;
+        const handled = await handleExistingRow(existing, deterministicId, amountIls, rowCtx);
+        if (handled) { issued.push(handled); continue; }
+        recoveryRow = existing;
       }
 
       // If Wix Gift Cards V1 already created a native `source: "ORDER"` card matching this unused unit & denomination, record & skip minting.
-      const nativeCard = nativeOrderCards.find((card) => {
+      const nativeCard = !recoveryRow ? nativeOrderCards.find((card) => {
         if (!card.id || usedNativeCardIds.has(card.id)) return false;
         const cardAmount = card.initialValue?.amount;
         return cardAmount == null || Math.abs(Number(cardAmount) - amountIls) < 0.01;
-      });
+      }) : undefined;
       if (nativeCard?.id) {
         usedNativeCardIds.add(nativeCard.id);
         const masked = maskGiftCardCode(nativeCard.code, nativeCard.codeSuffix);
@@ -215,14 +221,38 @@ export async function fulfillDigitalGiftCardOrderPaid(
           const raced = refreshed.find((row) => row.id === deterministicId);
           if (!raced) throw new WixUpstreamError('Failed to reload conflicting Digital Gift Card ledger entry.', 503);
           existingById.set(deterministicId, raced);
-          issued.push(await handleExistingRow(raced, deterministicId, amountIls, rowCtx));
+          const handled = await handleExistingRow(raced, deterministicId, amountIls, rowCtx);
+          if (handled) { issued.push(handled); continue; }
+          recoveryRow = raced;
+        } else {
+          issued.push({ orderId: event.orderId, giftCardId: nativeCard.id, codeSuffix: (nativeCard.codeSuffix ?? '').trim() || masked.slice(-4), amountIls, alreadyIssued: true, emailDelivered: true });
           continue;
         }
-        issued.push({ orderId: event.orderId, giftCardId: nativeCard.id, codeSuffix: (nativeCard.codeSuffix ?? '').trim() || masked.slice(-4), amountIls, alreadyIssued: true, emailDelivered: true });
-        continue;
       }
 
       const expiresAtIso = computeExpiryIso(now);
+      const claimNotes = [...(variantId ? [`variantId:${variantId}`] : []), ...(designId ? [`design:${designId}`] : []), `expiresAt:${expiresAtIso}`, `emailClaimedAt:${nowMs}`, 'minting:1'].join(';');
+      const baseClaim = {
+        deterministicId, instrumentKind: 'GIFT_CARD' as const, status: 'ISSUED' as const, orderId: event.orderId,
+        ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}), ...(event.contactId ? { customerContactId: event.contactId } : {}),
+        ...(targetEmail ? { customerEmail: targetEmail } : {}), ...(recipientName ? { customerName: recipientName } : {}),
+        ...(senderEmail && recipientEmail && senderEmail !== recipientEmail ? { referrerEmail: senderEmail } : {}),
+        discountIls: amountIls, orderTotalIls: event.orderTotalIls ?? amountIls, claimedAt: now.toISOString(),
+      };
+      if (!recoveryRow) {
+        const claimOutcome = await insertPromoLedgerEntry({ ...baseClaim, code: '', notes: claimNotes });
+        if (claimOutcome === 'failed') throw new WixUpstreamError('Failed to persist Digital Gift Card claim entry.', 503);
+        if (claimOutcome === 'conflict') {
+          const refreshed = await queryPromoLedgerItemsPaginated({ orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CARD' } }, { limit: GIFT_CARD_LEDGER_QUERY_LIMIT, strict: true });
+          const raced = refreshed.find((row) => row.id === deterministicId);
+          if (!raced) throw new WixUpstreamError('Failed to reload conflicting Digital Gift Card ledger entry.', 503);
+          existingById.set(deterministicId, raced);
+          const handled = await handleExistingRow(raced, deterministicId, amountIls, rowCtx);
+          if (handled) { issued.push(handled); continue; }
+          recoveryRow = raced;
+        }
+      }
+
       const notificationInfo: Record<string, unknown> = {
         ...(targetEmail ? { recipient: { email: targetEmail, ...(recipientName ? { name: recipientName } : {}) } } : {}),
         ...(senderEmail || senderName
@@ -230,54 +260,36 @@ export async function fulfillDigitalGiftCardOrderPaid(
           : {}),
         ...(personalMessage ? { personalizedMessage: personalMessage } : {}),
       };
-      const minted = await createWixGiftCardV1({
-        amountIls,
-        expirationDate: expiresAtIso,
-        idempotencyKey: `order-gc:${event.orderId}:${lineIdx}:${unitIdx}`,
-        notificationInfo,
-      });
+      let minted: Awaited<ReturnType<typeof createWixGiftCardV1>>;
+      try {
+        minted = await createWixGiftCardV1({
+          amountIls, expirationDate: expiresAtIso, idempotencyKey: `order-gc:${event.orderId}:${lineIdx}:${unitIdx}`, notificationInfo,
+        });
+      } catch (error) {
+        await upsertPromoLedgerEntry({ ...(recoveryRow ? { existingItem: recoveryRow } : {}), ...baseClaim, code: '', notes: `mintFailedAt:${nowMs}` });
+        throw error;
+      }
 
       const maskedCode = maskGiftCardCode(minted.code, minted.codeSuffix);
-      const notes = [
-        `giftCardId:${minted.giftCardId}`,
-        ...(variantId ? [`variantId:${variantId}`] : []),
-        ...(designId ? [`design:${designId}`] : []),
-        `expiresAt:${expiresAtIso}`,
-        `emailClaimedAt:${nowMs}`,
-      ].join(';');
-
-      const ledgerPayload = {
-        deterministicId,
-        code: maskedCode,
-        giftCardCode: maskedCode,
-        instrumentKind: 'GIFT_CARD' as const,
-        status: 'ISSUED' as const,
-        orderId: event.orderId,
-        ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}),
-        ...(event.contactId ? { customerContactId: event.contactId } : {}),
-        ...(targetEmail ? { customerEmail: targetEmail } : {}),
-        ...(recipientName ? { customerName: recipientName } : {}),
-        ...(senderEmail && recipientEmail && senderEmail !== recipientEmail ? { referrerEmail: senderEmail } : {}),
-        discountIls: amountIls,
-        orderTotalIls: event.orderTotalIls ?? amountIls,
-        claimedAt: now.toISOString(),
-        notes,
-      };
-      const outcome = await insertPromoLedgerEntry(ledgerPayload);
-      if (outcome === 'failed') {
-        throw new WixUpstreamError('Failed to persist Digital Gift Card ledger entry.', 503);
+      const notes = `giftCardId:${minted.giftCardId};${claimNotes.replace(';minting:1', '')} | minting:0`;
+      let afterMintRow = recoveryRow;
+      try {
+        const afterMintRows = await queryPromoLedgerItemsPaginated({ orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CARD' } }, { limit: GIFT_CARD_LEDGER_QUERY_LIMIT, strict: true });
+        afterMintRow = afterMintRows.find((row) => row.id === deterministicId) ?? recoveryRow;
+      } catch (err) {
+        console.warn('[gift-card] Post-mint reversal check query failed; saving minted card', err instanceof Error ? err.name : 'unknown');
       }
-      if (outcome === 'conflict') {
-        const refreshed = await queryPromoLedgerItemsPaginated(
-          { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CARD' } },
-          { limit: GIFT_CARD_LEDGER_QUERY_LIMIT, strict: true }
-        );
-        const raced = refreshed.find((row) => row.id === deterministicId);
-        if (!raced) throw new WixUpstreamError('Failed to reload conflicting Digital Gift Card ledger entry.', 503);
-        existingById.set(deterministicId, raced);
-        issued.push(await handleExistingRow(raced, deterministicId, amountIls, rowCtx));
+      if (String(afterMintRow?.data.status ?? '').toUpperCase() === 'REVERSED') {
+        const disabled = await disableWixGiftCardV1(minted.giftCardId);
+        if (!disabled) throw new WixUpstreamError('Failed to disable Digital Gift Card after concurrent reversal.', 503);
+        const revoked = await upsertPromoLedgerEntry({ existingItem: afterMintRow, ...baseClaim, code: maskedCode, giftCardCode: maskedCode, status: 'REVERSED', reversedAt: now.toISOString(), notes });
+        if (!revoked) throw new WixUpstreamError('Failed to persist Digital Gift Card reversal.', 503);
+        issued.push({ orderId: event.orderId, giftCardId: minted.giftCardId, codeSuffix: minted.codeSuffix, amountIls, alreadyIssued: false, emailDelivered: false });
         continue;
       }
+      const ledgerPayload = { ...baseClaim, code: maskedCode, giftCardCode: maskedCode, notes };
+      const saved = await upsertPromoLedgerEntry({ ...(afterMintRow ? { existingItem: afterMintRow } : {}), ...ledgerPayload });
+      if (!saved) throw new WixUpstreamError('Failed to persist Digital Gift Card ledger entry.', 503);
 
       let emailDelivered = false;
       const tags: string[] = [];
@@ -311,9 +323,13 @@ export async function fulfillDigitalGiftCardOrderPaid(
       }
 
       if (tags.length > 0) {
-        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | ${tags.join(' | ')}` });
+        if (!(await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | ${tags.join(' | ')}` }))) {
+          console.warn('[gift-card] Failed to persist email tags in ledger', { orderId: event.orderId, deterministicId });
+        }
       } else if (targetEmail) {
-        await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | emailFailedAt:${nowMs}` });
+        if (!(await upsertPromoLedgerEntry({ ...ledgerPayload, notes: `${notes} | emailFailedAt:${nowMs}` }))) {
+          console.warn('[gift-card] Failed to persist emailFailedAt in ledger', { orderId: event.orderId, deterministicId });
+        }
         anyEmailFailed = true;
       }
       if (receiptFailed) anyEmailFailed = true;

@@ -157,8 +157,26 @@ export async function fulfillGiftCertificateOrderPaid(
       throw error;
     }
     const mintedNotes = `${baseNotes} | couponId:${minted.couponId};expiresAt:${minted.expiresAtIso} | minting:0`;
+    // Re-read after minting so a concurrent ORDER_CANCELED reversal deactivates the coupon instead of overwriting REVERSED.
+    // On a transient query error, keep existingItem so minted couponId metadata is still persisted.
+    let afterMintRow = existingItem;
+    try {
+      const afterMintRows = await queryPromoLedgerItemsPaginated(
+        { orderId: { $eq: event.orderId }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
+        { limit: GIFT_CERT_LEDGER_QUERY_LIMIT, strict: true }
+      );
+      afterMintRow = afterMintRows.find((row) => row.id === deterministicId) ?? existingItem;
+    } catch (err) {
+      console.warn('[gift-cert] Post-mint reversal check query failed; saving minted coupon', err instanceof Error ? err.name : 'unknown');
+    }
+    if (String(afterMintRow?.data.status ?? '').toUpperCase() === 'REVERSED') {
+      await deactivateWixGiftCertificateCoupon(minted.couponId);
+      const revoked = await upsertPromoLedgerEntry({ existingItem: afterMintRow, ...buildBasePayload(deterministicId, packageId, pkg, minted.code, mintedNotes), status: 'REVERSED', reversedAt: now.toISOString() });
+      if (!revoked) throw new WixUpstreamError('Failed to persist deactivated Gift Certificate reversal.', 503);
+      return { orderId: event.orderId, packageId, couponId: minted.couponId, code: minted.code, expiresAtIso: minted.expiresAtIso, alreadyIssued: false, emailDelivered: false };
+    }
     const ledgerPayload = buildBasePayload(deterministicId, packageId, pkg, minted.code, mintedNotes);
-    const saved = await upsertPromoLedgerEntry({ ...(existingItem ? { existingItem } : {}), ...ledgerPayload });
+    const saved = await upsertPromoLedgerEntry({ ...(afterMintRow ? { existingItem: afterMintRow } : {}), ...ledgerPayload });
     if (!saved) throw new WixUpstreamError('Failed to persist minted Gift Certificate coupon in ledger.', 503);
 
     const emailResult = await dispatchBoardingPass(minted.code, packageId, pkg, minted.expiresAtIso);

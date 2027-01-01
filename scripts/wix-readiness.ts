@@ -61,7 +61,7 @@ const [
   { resolveWixPlanId },
   { listWixGiftCardProducts, reconcileGiftCardProduct },
   { assessWixReadiness, wixGridEnforcement, wixGridEnforcementReport },
-  { getWixLoyaltyCronSecret, getWixLoyaltyWebhookConfig, isWixLoyaltyFlagEnabled },
+  { getWixLoyaltyCronSecret, getWixLoyaltyReferralSecret, getWixLoyaltyWebhookConfig, isWixLoyaltyFlagEnabled },
   { fetchManagedWixJson, getManagedWixAppCredentials },
   { israelToday },
 ] = await Promise.all([
@@ -91,8 +91,7 @@ if (gridEnforcement.warning) console.warn(gridEnforcement.warning);
 const loyaltyEnabled = isWixLoyaltyFlagEnabled();
 const loyaltyWebhookReady = getWixLoyaltyWebhookConfig() !== null;
 const loyaltyCronReady = getWixLoyaltyCronSecret() !== null;
-const loyaltyReferralSecret = process.env.WIX_LOYALTY_REFERRAL_SECRET?.trim() ?? '';
-const loyaltyReferralReady = new TextEncoder().encode(loyaltyReferralSecret).byteLength >= 32;
+const loyaltyReferralReady = getWixLoyaltyReferralSecret() !== null;
 console.log(
   loyaltyEnabled
     ? `Crew Club loyalty: enabled (webhook key: ${loyaltyWebhookReady ? 'yes' : 'no'}, cron secret: ${loyaltyCronReady ? 'yes' : 'no'}, referral secret: ${loyaltyReferralReady ? 'yes' : 'no'})`

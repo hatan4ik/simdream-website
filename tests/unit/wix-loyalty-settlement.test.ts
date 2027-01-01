@@ -1053,4 +1053,24 @@ describe('wix-referral-program, WhatsApp phone normalization & Wingman friend co
     expect(String((revLong.wix.bodiesFor(/\/adjust/)[0] as { description?: string })?.description)).toContain(`[hold-release:${longHold}]`);
     expect(String((revLong.wix.bodiesFor(/\/adjust/)[0] as { description?: string })?.description)).not.toContain(`[restore:${longOrder}]`);
   });
+
+  it('writes zero-delta [revoke:<orderId>] tombstone on out-of-order reversal and blocks delayed order-paid free points', async () => {
+    const rev = await runReverse(
+      { existingAccount: { id: 'acc-tomb', balance: 200, revision: 3 } },
+      { orderId: 'ord-ooo-pts', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 690 }] },
+    );
+    expect(rev.wix.bodiesFor('/adjust-points')).toEqual([
+      { balance: 200, description: 'Crew Club order reversed tombstone [revoke:ord-ooo-pts]', revision: 3 },
+    ]);
+
+    const late = await runSettle(
+      {
+        existingAccount: { id: 'acc-tomb', balance: 200, revision: 4 },
+        transactions: [{ id: 'tx-tomb', type: 'ADJUST', amount: 0, description: 'Crew Club order reversed tombstone [revoke:ord-ooo-pts]', createdDate: NOW.toISOString() }],
+      },
+      { orderId: 'ord-ooo-pts', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 690 }] },
+    );
+    expect(late.res).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+    expect(late.wix.callsFor('/earn-points')).toHaveLength(0);
+  });
 });

@@ -349,7 +349,10 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     await reverseOrderLoyalty({ ...paidEvent, eventType: 'order_refunded' }, { claimSecret: CLAIM_SECRET, now: NOW });
     const reversedRows = wix.cmsStore.filter((r) => r.data.orderId === 'ord-paid-wing');
     expect(reversedRows.length).toBeGreaterThanOrEqual(2);
-    for (const row of reversedRows) expect(row.data).toMatchObject({ status: 'REVERSED', reversedAt: { $date: NOW.toISOString() } });
+    for (const row of reversedRows) {
+      const expectedStatus = row.data.instrumentKind === 'WINGMAN_REFERRAL' ? 'PAYOUT_SENT' : 'REVERSED';
+      expect(row.data).toMatchObject({ status: expectedStatus, reversedAt: { $date: NOW.toISOString() } });
+    }
     expect(contactPatches.at(-1)).toEqual({ contactId: 'c-friend-new', items: { 'custom.wingman-status-ghi': 'REVERSED (#10555)' } });
   });
 
@@ -632,5 +635,32 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
 
     restoreSpy.mockRestore();
     warnSpy.mockRestore();
+  });
+
+  it('clears stale *FailedAt note tags on success and disables unspent PAYOUT_SENT Wingman gift cards on full cancel', async () => {
+    const wix = mountTraceability({
+      contactExtendedFields: [],
+      inMemoryCms: [
+        cmsRow('gc-retry', { orderId: 'ord-gc-ok', code: '****-1234', instrumentKind: 'GIFT_CARD', status: 'ISSUED', notes: 'giftCardId:gc-1;mintFailedAt:100 | emailFailedAt:200 | buyerReceiptFailedAt:300' }),
+        cmsRow('wm-payout-rev', { orderId: 'ord-wm-rev', code: 'WINGMAN-REV123456789', instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', payoutGiftCardId: 'gc-payout-rev' }),
+      ],
+      routes: [{ match: '/gift-cards/v1/gift-cards/gc-payout-rev/disable', method: 'POST', handle: { giftCard: { id: 'gc-payout-rev', disabledDate: NOW.toISOString() } } }],
+    });
+    await upsertPromoLedgerEntry({
+      existingItem: wix.cmsStore.find((r) => r.id === 'gc-retry'),
+      deterministicId: 'gc-retry', instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: 'ord-gc-ok',
+      notes: 'minting:0 | emailSent:1 | buyerReceiptSent:1',
+    });
+    const cleanedNotes = String(rowData(wix, 'gc-retry')?.notes ?? '');
+    expect(cleanedNotes).not.toContain('mintFailedAt:');
+    expect(cleanedNotes).not.toContain('emailFailedAt:');
+    expect(cleanedNotes).not.toContain('buyerReceiptFailedAt:');
+    expect(cleanedNotes).toContain('emailSent:1');
+    expect(cleanedNotes).toContain('buyerReceiptSent:1');
+
+    await recordOrderReversedTraceability(makeOrderEvent({ orderId: 'ord-wm-rev', eventType: 'order_canceled' }), NOW);
+    expect(wix.callsFor('/gift-cards/v1/gift-cards/gc-payout-rev/disable', 'POST')).toHaveLength(1);
+    expect(rowData(wix, 'wm-payout-rev')?.status).toBe('PAYOUT_SENT');
+    expect(String(rowData(wix, 'wm-payout-rev')?.notes)).toContain('payoutGiftCardDisabled:1');
   });
 });

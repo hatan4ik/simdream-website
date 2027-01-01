@@ -167,32 +167,43 @@ function extractGiftCardId(explicitId: string | undefined, notes: unknown): stri
 }
 
 const REPLACEABLE_NOTE_KEYS = new Set(['emailClaimedAt', 'emailFailedAt', 'buyerReceiptFailedAt', 'minting', 'mintFailedAt']);
+const CLEAR_KEYS_ON_TOKEN: Record<string, readonly string[]> = {
+  'emailSent:1': ['emailFailedAt'],
+  'wixEmailSent:1': ['emailFailedAt'],
+  'buyerReceiptSent:1': ['buyerReceiptFailedAt'],
+  'minting:0': ['mintFailedAt'],
+};
+
+function stripNoteKey(segments: string[], key: string): { segments: string[]; removed: boolean } {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const tokenRe = new RegExp(`(?:^|;)\\s*${escaped}:[^;|]*`, 'gi');
+  let removed = false;
+  const next = segments.flatMap((seg) => {
+    if (!tokenRe.test(seg)) return [seg];
+    tokenRe.lastIndex = 0;
+    const cleaned = seg.split(';').map((t) => t.trim()).filter((t) => t && !t.toLowerCase().startsWith(`${key.toLowerCase()}:`));
+    removed = true;
+    return cleaned.length > 0 ? [cleaned.join(';')] : [];
+  });
+  return { segments: next, removed };
+}
 
 function mergeLedgerNotes(existingRaw: unknown, incomingRaw: string | undefined): string | undefined {
-  const existing = typeof existingRaw === 'string' ? existingRaw.trim() : '';
-  const incoming = incomingRaw?.trim() ?? '';
+  const existing = typeof existingRaw === 'string' ? existingRaw.trim() : '', incoming = incomingRaw?.trim() ?? '';
   if (!existing) return incoming || undefined;
   if (!incoming) return existing;
   let segments = existing.split(' | ').map((s) => s.trim()).filter(Boolean);
   for (const part of incoming.split(' | ').map((s) => s.trim()).filter(Boolean)) {
-    const colonIdx = part.indexOf(':');
-    const key = colonIdx > 0 ? part.slice(0, colonIdx).trim() : '';
+    const clearKeys = CLEAR_KEYS_ON_TOKEN[part];
+    if (clearKeys) for (const staleKey of clearKeys) segments = stripNoteKey(segments, staleKey).segments;
+    const colonIdx = part.indexOf(':'), key = colonIdx > 0 ? part.slice(0, colonIdx).trim() : '';
     if (key && REPLACEABLE_NOTE_KEYS.has(key)) {
-      const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const tokenRe = new RegExp(`(?:^|;)\\s*${escaped}:[^;|]*`, 'gi');
-      let replaced = false;
-      segments = segments.flatMap((seg) => {
-        if (!tokenRe.test(seg)) return [seg];
-        tokenRe.lastIndex = 0;
-        const cleaned = seg.split(';').map((t) => t.trim()).filter((t) => t && !t.toLowerCase().startsWith(`${key.toLowerCase()}:`));
-        replaced = true;
-        return cleaned.length > 0 ? [cleaned.join(';')] : [];
-      });
-      if (replaced || !segments.includes(part)) segments.push(part);
+      const stripped = stripNoteKey(segments, key);
+      segments = stripped.segments;
+      if (stripped.removed || !segments.includes(part)) segments.push(part);
       continue;
     }
-    const alreadyPresent = segments.some((seg) => seg === part || seg.split(';').map((t) => t.trim()).includes(part));
-    if (!alreadyPresent) segments.push(part);
+    if (!segments.some((seg) => seg === part || seg.split(';').map((t) => t.trim()).includes(part))) segments.push(part);
   }
   return segments.join(' | ');
 }
