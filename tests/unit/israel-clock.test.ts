@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FlightSlot } from '@/types';
 import { getHoursForDayOfWeek, getLiveFacilityStatus } from '@/lib/config/facility-info';

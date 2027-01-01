@@ -1,5 +1,5 @@
 import path from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasUsableValue } from '@/lib/config/server-env';
 import { createStaticJsonAssetCache, fetchStaticJsonFallback, resolveTrustedRequestOrigin } from '@/lib/data/static-json-loader';
