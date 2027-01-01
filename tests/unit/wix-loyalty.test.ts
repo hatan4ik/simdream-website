@@ -388,7 +388,6 @@ describe('lib/wix/loyalty-coupon-convert & loyalty-gift-card-convert', () => {
     expect(await listMemberWixLoyaltyCoupons({ accountId: 'acc-list', memberAccessToken: 'mem-tok' })).toEqual([
       { id: 'lc-new', code: 'CODE-NEW', name: 'Track ₪800', amountIls: 800, scope: 'plan', status: 'ACTIVE', createdAt: '2026-11-01T10:00:00Z' },
       { id: 'lc-old', code: 'CODE-OLD', name: 'Flight ₪200', amountIls: 200, scope: 'flight', status: 'APPLIED', createdAt: '2026-10-01T10:00:00Z' },
-      { id: 'lc-del', code: 'CODE-DEL', name: 'Deleted voucher', amountIls: 0, scope: 'other', status: 'ARCHIVED', createdAt: '2026-09-01T10:00:00Z' },
     ]);
     expect(wList.callsFor('/my-coupons')[0]?.headers.authorization).toBe('Bearer mem-tok');
 

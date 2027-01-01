@@ -1030,6 +1030,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
         { id: 'gc-b', data: { instrumentKind: 'GIFT_CERTIFICATE', customerEmail: 'pilot@example.com', code: 'SDGC-90-BBBBBBBB', status: 'REDEEMED', _createdDate: '2026-12-15T10:00:00Z', notes: 'pkg:pkg-ultimate-90;dur:90' } },
         { id: 'gc-c', data: { instrumentKind: 'GIFT_CERTIFICATE', referrerEmail: 'pilot@example.com', code: 'SDGC-30-CCCCCCCC', status: 'REVERSED', notes: 'dur:bad' } },
       ],
+      couponsQuery: [{ id: 'cpn-a', numberOfUsages: 0, expired: false, specification: { code: 'SDGC-60-AAAAAAAA', active: true, usageLimit: 1 } }],
     });
     const listed = await listMemberGiftCertificates({ contactId: 'c-1', email: 'Pilot@Example.COM' });
     expect(listed.map((r) => [r.id, r.status, r.durationMinutes])).toEqual([
@@ -1043,6 +1044,33 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       { customerEmail: { $eq: 'pilot@example.com' }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
       { referrerEmail: { $eq: 'pilot@example.com' }, instrumentKind: { $eq: 'GIFT_CERTIFICATE' } },
     ]);
+
+    // Live Coupons V2 overlay: used -> REDEEMED, inactive/expired/missing(>=5m) -> REVERSED, fresh missing(<5m) -> stays ISSUED, 503 -> fallback
+    const freshIso = new Date().toISOString();
+    createWixMockRouter({
+      inMemoryCms: [
+        { id: 'ov-used', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-USED0001', status: 'ISSUED', claimedAt: '2026-12-01T10:00:00Z' } },
+        { id: 'ov-off', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-OFF00001', status: 'ISSUED', claimedAt: '2026-12-01T10:00:00Z' } },
+        { id: 'ov-exp', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-EXP00001', status: 'ISSUED', claimedAt: '2026-12-01T10:00:00Z' } },
+        { id: 'ov-gone', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-GONE0001', status: 'ISSUED', claimedAt: '2026-12-01T10:00:00Z' } },
+        { id: 'ov-new', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-NEW00001', status: 'ISSUED', claimedAt: freshIso } },
+      ],
+      couponsQuery: [
+        { id: 'c-used', numberOfUsages: 1, specification: { code: 'SDGC-60-USED0001', active: true, usageLimit: 1 } },
+        { id: 'c-off', numberOfUsages: 0, specification: { code: 'SDGC-60-OFF00001', active: false, usageLimit: 1 } },
+        { id: 'c-exp', numberOfUsages: 0, expired: true, specification: { code: 'SDGC-60-EXP00001', active: true, usageLimit: 1 } },
+      ],
+    });
+    const overlaid = await listMemberGiftCertificates({ contactId: 'c-ov' });
+    expect(Object.fromEntries(overlaid.map((r) => [r.id, r.status]))).toEqual({
+      'ov-new': 'ISSUED', 'ov-used': 'REDEEMED', 'ov-off': 'REVERSED', 'ov-exp': 'REVERSED', 'ov-gone': 'REVERSED',
+    });
+
+    createWixMockRouter({
+      inMemoryCms: [{ id: 'ov-fb', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-FALLBK01', status: 'ISSUED', claimedAt: '2026-12-01T10:00:00Z' } }],
+      couponsQuery: () => jsonResponse({ error: 'coupons-503' }, 503),
+    });
+    expect((await listMemberGiftCertificates({ contactId: 'c-ov' })).map((r) => [r.id, r.status])).toEqual([['ov-fb', 'ISSUED']]);
 
     createWixMockRouter({ cmsQuery: () => { throw new Error('cms down'); } });
     expect(await listMemberGiftCertificates({ contactId: 'c-1' })).toEqual([]);

@@ -771,7 +771,8 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     expect(deg).toMatchObject({ status: 200, body: { ok: false, probes: { contacts: { ok: false, status: 403, detail: 'HTTP 403' }, giftCards: { ok: false, status: 403, detail: 'HTTP 403' }, ecomOrders: { ok: false, status: 500, detail: 'HTTP 500' } } } });
     expect(JSON.stringify(deg.body)).not.toMatch(/contacts-denied|no-permission|upstream-500/);
 
-    // POST /api/wix/loyalty/sweep retries recent emailFailedAt rows, skips delivered/missing/old rows, and clears stale marker
+    // POST /api/wix/loyalty/sweep retries recent emailFailedAt rows, skips delivered/missing/old rows, clears stale marker,
+    // and runs one-way Wix -> Ledger reconciliation (preserving PAYOUT_SENT on disabled Wingman reward cards).
     await resetLoyaltyTestCachesDynamic();
     const sweepRouter = createWixMockRouter({
       inMemoryCms: [
@@ -780,15 +781,32 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
         { id: 'wm-done', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', payoutGiftCardId: 'gc-wm-done', referrerEmail: 'done@pilots.test', settledAt: { $date: '2026-11-12T10:00:00.000Z' }, notes: 'emailSent:1 | emailFailedAt:1794477600000' } },
         { id: 'wm-old', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', payoutGiftCardId: 'gc-wm-old', referrerEmail: 'old@pilots.test', settledAt: { $date: '2026-10-01T10:00:00.000Z' }, notes: 'emailFailedAt:1790848800000' } },
         { id: 'gc-no-email', data: { instrumentKind: 'GIFT_CARD', status: 'ISSUED', claimedAt: { $date: '2026-11-12T10:00:00.000Z' }, notes: 'giftCardId:gc-missing-em | emailFailedAt:1794477600000' } },
+        { id: 'cert-used', data: { instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', code: 'SDGC-60-USEDSWP1', claimedAt: { $date: '2026-11-01T10:00:00.000Z' }, notes: 'couponId:cpn-used' } },
+        { id: 'cert-gone', data: { instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', code: 'SDGC-60-GONESWP1', claimedAt: { $date: '2026-11-01T10:00:00.000Z' }, notes: 'couponId:cpn-gone' } },
+        { id: 'lv-off', data: { instrumentKind: 'LOYALTY_VOUCHER', status: 'ISSUED', code: 'CREW-OFF-SWP1', claimedAt: { $date: '2026-11-01T10:00:00.000Z' } } },
+      ],
+      couponsQuery: [
+        { id: 'cpn-used', numberOfUsages: 1, specification: { code: 'SDGC-60-USEDSWP1', active: true, usageLimit: 1 } },
+        { id: 'cpn-lv-off', numberOfUsages: 0, specification: { code: 'CREW-OFF-SWP1', active: false, usageLimit: 1 } },
+      ],
+      giftCardsQuery: [
+        { id: 'gc-wm-1', balance: { amount: '100' }, disabledDate: '2026-11-13T10:00:00.000Z' },
+        { id: 'gc-card-2', balance: { amount: '0' }, disabledDate: null },
       ],
       giftCardSendEmail: (c) => (c.pathname.includes('gc-wm-1') ? { ok: true } : jsonResponse({ error: 'smtp' }, 500)),
     });
     expect(await postLoyalty('/api/wix/loyalty/sweep', undefined, CRON_SECRET)).toMatchObject({
       status: 200,
-      body: { inspectedCount: 3, retriedCount: 1, failedCount: 1, skippedCount: 1, hasMore: false },
+      body: {
+        inspectedCount: 3, retriedCount: 1, failedCount: 1, skippedCount: 1, hasMore: false,
+        reconciliation: { inspectedCount: 8, updatedCount: 5, skippedCount: 3, failedCount: 0 },
+      },
     });
-    expect(sweepRouter.cmsStore.find((r) => r.id === 'wm-fail')?.data.notes).toBe('wixEmailSent:1');
-    expect(sweepRouter.cmsStore.find((r) => r.id === 'gc-fail')?.data.notes).toBe('giftCardId:gc-card-2 | emailFailedAt:1794477600000');
+    expect(sweepRouter.cmsStore.find((r) => r.id === 'wm-fail')?.data).toMatchObject({ status: 'PAYOUT_SENT', notes: 'wixEmailSent:1 | giftCardDisabled:1' });
+    expect(sweepRouter.cmsStore.find((r) => r.id === 'gc-fail')?.data).toMatchObject({ status: 'REDEEMED', notes: 'giftCardId:gc-card-2 | emailFailedAt:1794477600000 | reconciledBySweep:1;reason:balance_zero' });
+    expect(sweepRouter.cmsStore.find((r) => r.id === 'cert-used')?.data.status).toBe('REDEEMED');
+    expect(sweepRouter.cmsStore.find((r) => r.id === 'cert-gone')?.data.status).toBe('REVERSED');
+    expect(sweepRouter.cmsStore.find((r) => r.id === 'lv-off')?.data.status).toBe('REVERSED');
   });
 
   it('convert-gift-card & guest-benefits handle validation, unlimited conversions, conflicts, zero-PII bounds, and 503', async () => {

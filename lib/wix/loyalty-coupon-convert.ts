@@ -258,11 +258,11 @@ function mapLoyaltyCouponRecord(coupon: z.infer<typeof loyaltyCouponSchema>): Me
   if (coupon.refundable === true) return null;
   const code = coupon.couponReference?.code?.trim() ?? '';
   if (!code) return null;
+  if (coupon.couponReference?.deleted === true) return null;
   const upper = coupon.status?.trim().toUpperCase();
-  if (!coupon.couponReference?.deleted && upper === 'FAILED') return null;
-  const status: MemberLoyaltyVoucherRecord['status'] = coupon.couponReference?.deleted
-    ? 'ARCHIVED'
-    : upper === 'ACTIVE' || upper === 'APPLIED' || upper === 'PENDING' || upper === 'ARCHIVED'
+  if (upper === 'FAILED') return null;
+  const status: MemberLoyaltyVoucherRecord['status'] =
+    upper === 'ACTIVE' || upper === 'APPLIED' || upper === 'PENDING' || upper === 'ARCHIVED'
       ? upper
       : 'PENDING';
 
