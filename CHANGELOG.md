@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.142.0](https://github.com/hatan4ik/simdream-website/compare/v1.141.2...v1.142.0) (2027-01-01)
+
+
+### Features
+
+* **loyalty:** harden settlement scale, 10-probe health, and hourly cron ([#1069](https://github.com/hatan4ik/simdream-website/issues/1069)) ([8494c2b](https://github.com/hatan4ik/simdream-website/commit/8494c2b2912deca4ae269e50a25c6f6b3a288c62))
+
 ## [1.141.2](https://github.com/hatan4ik/simdream-website/compare/v1.141.1...v1.141.2) (2027-01-01)
 
 
