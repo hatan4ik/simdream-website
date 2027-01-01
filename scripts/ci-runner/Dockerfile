@@ -12,4 +12,4 @@ FROM myoung34/github-runner@sha256:9609c8c386860a0673f06cf51c6e106c00f34a4929af5
 COPY --from=node26 /usr/local /usr/local
 
 # Bake Playwright's Chromium system libraries so each ephemeral job skips the apt round trip.
-RUN npx -y playwright@1.65.2 install-deps chromium && rm -rf /var/lib/apt/lists/*
+RUN npx -y playwright@1.66.1 install-deps chromium && rm -rf /var/lib/apt/lists/*
