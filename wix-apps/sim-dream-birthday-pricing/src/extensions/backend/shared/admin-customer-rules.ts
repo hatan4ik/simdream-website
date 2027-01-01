@@ -69,6 +69,7 @@ export interface CustomerContactSummary {
 
 export interface AdminLoyaltySummary {
   accountId: string;
+  memberId?: string;
   balanceIls: number;
   totalEarnedIls: number;
   tierName?: string;
@@ -93,6 +94,9 @@ export interface AdminCouponSummary {
   tags: string[];
   protected: boolean;
   protectionReason?: string;
+  source?: 'ledger' | 'loyalty';
+  loyaltyCouponId?: string;
+  loyaltyCouponRevision?: string;
 }
 
 export interface AdminGiftCardSummary {
@@ -138,24 +142,11 @@ export interface AdminLedgerRowSummary {
   reversedAt?: string;
 }
 
-export interface SectionResult<T> {
-  data: T;
-  error?: string;
-  status?: number;
-}
+export interface SectionResult<T> { data: T; error?: string; status?: number; }
 
 export interface CustomerLookupResponse {
-  environment: {
-    siteId: string;
-    isStaging: boolean;
-    callerUserId: string;
-  };
-  matches: Array<{
-    id: string;
-    fullName: string;
-    email: string;
-    phone: string;
-  }>;
+  environment: { siteId: string; isStaging: boolean; callerUserId: string };
+  matches: Array<{ id: string; fullName: string; email: string; phone: string }>;
   contact: CustomerContactSummary | null;
   loyalty: SectionResult<AdminLoyaltySummary | null>;
   coupons: SectionResult<AdminCouponSummary[]>;
@@ -167,6 +158,7 @@ export interface CustomerLookupResponse {
 export interface WipeActionsInput {
   couponIdsToDeactivate?: string[];
   couponIdsToDelete?: string[];
+  loyaltyCouponsToDelete?: Array<{ id: string; revision: string; code?: string }>;
   giftCardIdsToDisable?: string[];
   bookingIdsToCancel?: string[];
   cancelNotifyParticipants?: boolean;
@@ -185,7 +177,7 @@ export interface WipeRequest {
 }
 
 export interface WipeActionResult {
-  kind: 'coupon-deactivate' | 'coupon-delete' | 'gift-card-disable' | 'booking-cancel' | 'ledger-reverse' | 'ledger-delete' | 'contact-fields-clear' | 'loyalty-zero';
+  kind: 'coupon-deactivate' | 'coupon-delete' | 'loyalty-coupon-delete' | 'gift-card-disable' | 'booking-cancel' | 'ledger-reverse' | 'ledger-delete' | 'contact-fields-clear' | 'loyalty-zero';
   targetId: string;
   label: string;
   outcome: 'succeeded' | 'skipped' | 'failed';
@@ -194,11 +186,7 @@ export interface WipeActionResult {
 }
 
 export interface WipeResponse {
-  environment: {
-    siteId: string;
-    isStaging: boolean;
-    callerUserId: string;
-  };
+  environment: { siteId: string; isStaging: boolean; callerUserId: string };
   contactId: string;
   auditLogged: boolean;
   auditError?: string;
@@ -329,13 +317,14 @@ export function getCouponProtectionReason(coupon: {
   code: string;
   usageLimit?: number;
   tags: readonly string[];
+  source?: 'ledger' | 'loyalty';
 }): string | undefined {
   const upperCode = coupon.code.trim().toUpperCase();
   if (typeof coupon.usageLimit !== 'number' || coupon.usageLimit !== 1) {
     return 'Shared or multi-use coupon (usageLimit is not 1).';
   }
   const hasAccountTag = coupon.tags.some((t) => PROTECTED_COUPON_TAGS_ALLOW_WIPE.has(t.trim().toLowerCase()));
-  if (!hasAccountTag && !upperCode.startsWith('SDGC-')) {
+  if (coupon.source !== 'loyalty' && !hasAccountTag && !upperCode.startsWith('SDGC-')) {
     return 'Coupon lacks an account-issued tag (gift-certificate / wingman / loyalty).';
   }
   return undefined;
@@ -386,6 +375,7 @@ export function hasAnyWipeAction(actions: WipeActionsInput): boolean {
   return (
     dedupeStrings(actions.couponIdsToDeactivate).length > 0 ||
     dedupeStrings(actions.couponIdsToDelete).length > 0 ||
+    (Array.isArray(actions.loyaltyCouponsToDelete) && actions.loyaltyCouponsToDelete.length > 0) ||
     dedupeStrings(actions.giftCardIdsToDisable).length > 0 ||
     dedupeStrings(actions.bookingIdsToCancel).length > 0 ||
     dedupeStrings(actions.ledgerIdsToReverse).length > 0 ||

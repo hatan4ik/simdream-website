@@ -356,7 +356,7 @@ describe('lib/wix/loyalty-coupon-convert & loyalty-gift-card-convert', () => {
         : { loyaltyCoupons: [{ id: 'c-plan-name', status: 'ACTIVE', rewardName: 'Track ₪400', createdDate: '2026-10-01T10:00:00Z', couponReference: { code: 'CREW-PLAN-99' } }], pagingMetadata: { hasNext: false } },
     });
     await expect(convertWixLoyaltyCreditsToCoupon({ memberId: 'm2', contactId: 'c-fc', scope: 'flight', amountIls: 200, idempotencyKey: 'pend-dup' })).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
-    expect((await listMemberWixLoyaltyCoupons({ accountId: 'acc-fc' })).map((c) => ({ id: c.id, scope: c.scope }))).toEqual([{ id: 'c-pend', scope: 'flight' }, { id: 'c-plan-name', scope: 'plan' }]);
+    expect((await listMemberWixLoyaltyCoupons({ accountId: 'acc-fc', memberId: 'm2' })).map((c) => ({ id: c.id, scope: c.scope }))).toEqual([{ id: 'c-pend', scope: 'flight' }, { id: 'c-plan-name', scope: 'plan' }]);
 
     // Validation, low balance, 401 retry, omitted-rewardId guard, pagination, tier mismatch, skew & concurrent dedup
     for (const invalid of [{ amountIls: 25 }, { amountIls: 75 }, { amountIls: 300 }, { scope: 'flight' as const, amountIls: 75 }, { scope: 'flight' as const, amountIls: 800 }, { scope: 'plan' as const, amountIls: 100 }, { scope: 'plan' as const, amountIls: 999 }, { scope: 'invalid' as 'flight', amountIls: 200 }]) {
@@ -392,18 +392,18 @@ describe('lib/wix/loyalty-coupon-convert & loyalty-gift-card-convert', () => {
     expect(wList.callsFor('/my-coupons')[0]?.headers.authorization).toBe('Bearer mem-tok');
 
     createWixMockRouter({ loyaltyMyCoupons: jsonResponse({}, 401), loyaltyCouponsQuery: { coupons: [{ _id: 'lc-q1', status: 'UNKNOWN', couponReference: { code: 'CODE-Q1', name: '₪200 Flight' } }] } });
-    expect(await listMemberWixLoyaltyCoupons({ accountId: 'acc-q1', memberAccessToken: 'expired' })).toEqual([{ id: 'lc-q1', code: 'CODE-Q1', name: '₪200 Flight', amountIls: 200, scope: 'flight', status: 'PENDING', createdAt: '' }]);
+    expect(await listMemberWixLoyaltyCoupons({ accountId: 'acc-q1', memberId: 'm1', memberAccessToken: 'expired' })).toEqual([{ id: 'lc-q1', code: 'CODE-Q1', name: '₪200 Flight', amountIls: 200, scope: 'flight', status: 'PENDING', createdAt: '' }]);
 
     let myCouponsCalls = 0;
     const wPage2Fail = createWixMockRouter({
       loyaltyMyCoupons: () => (++myCouponsCalls === 1 ? { loyaltyCoupons: [{ id: 'lc-p1', status: 'ACTIVE', createdDate: '2026-11-01T10:00:00Z', couponReference: { code: 'CODE-P1', name: '₪200 Flight' } }], pagingMetadata: { hasNext: true, cursors: { next: 'cur-p2' } } } : jsonResponse({ error: 'transient page 2 failure' }, 502)),
       loyaltyCouponsQuery: { loyaltyCoupons: [{ id: 'lc-full-2', status: 'ACTIVE', createdDate: '2026-11-02T10:00:00Z', couponReference: { code: 'CODE-FULL-2', name: '₪200 Flight' } }, { id: 'lc-full-1', status: 'ACTIVE', createdDate: '2026-11-01T10:00:00Z', couponReference: { code: 'CODE-FULL-1', name: '₪200 Flight' } }] },
     });
-    expect((await listMemberWixLoyaltyCoupons({ accountId: 'acc-p2', memberAccessToken: 'mem-tok' })).map((c) => c.id)).toEqual(['lc-full-2', 'lc-full-1']);
+    expect((await listMemberWixLoyaltyCoupons({ accountId: 'acc-p2', memberId: 'm1', memberAccessToken: 'mem-tok' })).map((c) => c.id)).toEqual(['lc-full-2', 'lc-full-1']);
     expect(wPage2Fail.callsFor('/loyalty-coupons/v1/coupons/query')).toHaveLength(1);
     expect(await paginateWixCursor<string>({ maxPages: 3, fetchPage: async () => ({ items: ['a', 'b'], hasNext: true, nextCursor: '   ' }) })).toEqual({ items: ['a', 'b'], truncated: true });
     createWixMockRouter({ loyaltyCouponsQuery: jsonResponse({ error: 'boom' }, 500) });
-    await expect(listMemberWixLoyaltyCoupons({ accountId: 'acc-q1' })).rejects.toMatchObject({ status: 500 });
+    await expect(listMemberWixLoyaltyCoupons({ accountId: 'acc-q1', memberId: 'm1' })).rejects.toMatchObject({ status: 500 });
 
     let balance = 4000;
     let activeCoupons: Array<Record<string, unknown>> = [{ id: 'lc-old', status: 'ACTIVE', rewardId: 'rwd-flight-200', createdDate: new Date(Date.now() - 120_000).toISOString(), couponReference: { code: 'WIX-OLD' } }];
@@ -1124,13 +1124,14 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
   it('checks guest loyalty benefits without leaking PII or querying unused resources', async () => {
     stubManagedWixEnv();
     expect(await checkGuestLoyaltyBenefits({ email: '  ', phone: '' }, P2_NOW)).toEqual({ hasBenefits: false, benefitKinds: [] });
-    const wEmail = createWixMockRouter({ contactsQuery: [{ id: 'c-email-1' }], loyaltyAccount: makeLoyaltyAccount({ id: 'acc-1', contactId: 'c-email-1', tier: { name: 'First Officer' }, balance: 690, earned: 1690 }), loyaltyCouponsQuery: [{ id: 'lc-used', status: 'APPLIED', couponReference: { code: 'SECRET-USED' } }, { id: 'lc-active', status: 'ACTIVE', couponReference: { code: 'SECRET-LIVE' } }] });
+    const wEmail = createWixMockRouter({ contactsQuery: [{ id: 'c-email-1' }], loyaltyAccount: makeLoyaltyAccount({ id: 'acc-1', contactId: 'c-email-1', memberId: 'm-email-1', tier: { name: 'First Officer' }, balance: 690, earned: 1690 }), loyaltyCouponsQuery: [{ id: 'lc-used', status: 'APPLIED', couponReference: { code: 'SECRET-USED' } }, { id: 'lc-active', status: 'ACTIVE', couponReference: { code: 'SECRET-LIVE' } }] });
     const gbRes = await checkGuestLoyaltyBenefits({ email: '  Pilot@Example.COM ', phone: '050-123-4567' }, P2_NOW);
     expect(gbRes).toEqual({ hasBenefits: true, benefitKinds: ['points', 'vouchers', 'rank_perks'] });
     expect(JSON.stringify(gbRes)).not.toMatch(/SECRET-LIVE|c-email-1|690/);
     expect(wEmail.calls.filter((c) => !c.url.endsWith('/oauth2/token'))).toHaveLength(3);
+    expect(wEmail.bodiesFor<{ query: { filter: unknown } }>('/loyalty-coupons/v1/coupons/query')[0]?.query.filter).toEqual({ memberId: { $eq: 'm-email-1' } });
 
-    const wPhone = createWixMockRouter({ contactsQuery: [{ id: 'c-vet' }], loyaltyAccount: makeLoyaltyAccount({ id: 'acc-vet', contactId: 'c-vet', balance: 0, earned: 1500 }), loyaltyCouponsQuery: [{ id: 'lc-arch', status: 'ARCHIVED', couponReference: { code: 'OLD' } }] });
+    const wPhone = createWixMockRouter({ contactsQuery: [{ id: 'c-vet' }], loyaltyAccount: makeLoyaltyAccount({ id: 'acc-vet', contactId: 'c-vet', memberId: 'm-vet', balance: 0, earned: 1500 }), loyaltyCouponsQuery: [{ id: 'lc-arch', status: 'ARCHIVED', couponReference: { code: 'OLD' } }] });
     expect(await checkGuestLoyaltyBenefits({ phone: '050-123-4567' }, P2_NOW)).toEqual({ hasBenefits: true, benefitKinds: ['rank_perks'] });
     expect(wPhone.bodiesFor<{ query: { filter: unknown } }>('/contacts/v4/contacts/query')[0]?.query.filter).toEqual({
       $or: [

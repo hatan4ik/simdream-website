@@ -77,7 +77,7 @@ export async function checkGuestLoyaltyBenefits(
       detected.add('rank_perks');
     }
 
-    const coupons = await listMemberWixLoyaltyCoupons({ accountId: account.id, maxPages: 1, pageLimit: 20 }).catch((error) => {
+    const coupons = await listMemberWixLoyaltyCoupons({ accountId: account.id, memberId: account.memberId, maxPages: 1, pageLimit: 20 }).catch((error) => {
       console.warn('Guest loyalty coupons lookup failed', error instanceof Error ? error.name : 'unknown');
       return [];
     });

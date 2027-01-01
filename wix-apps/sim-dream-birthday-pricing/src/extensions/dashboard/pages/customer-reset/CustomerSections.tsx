@@ -43,8 +43,8 @@ export const CouponsSection: FC<{
 }> = ({ section, selectedIds, deleteMode, onToggleId, onDeleteModeChange }) => (
   <Card>
     <Card.Header
-      title={`Coupons & Flight Gift Certificates (${section.data.length})`}
-      subtitle="Shared/multi-use promo codes (e.g. BRAVO15) are automatically protected."
+      title={`Coupons, Flight Certs & Loyalty Vouchers (${section.data.length})`}
+      subtitle="Shared/multi-use codes (e.g. BRAVO15) are protected. Enable Hard delete to also remove Loyalty Vouchers from /dashboard."
       suffix={
         <Box verticalAlign="middle" gap="SP2">
           <Text size="small">Hard delete instead of deactivate</Text>
@@ -109,9 +109,16 @@ export const CouponsSection: FC<{
             {
               title: 'Tags / Guard',
               render: (row) => (
-                <Text size="tiny" secondary>
-                  {row.protectionReason ?? (row.tags.join(', ') || '—')}
-                </Text>
+                <Box gap="SP1" verticalAlign="middle">
+                  {row.source === 'loyalty' && (
+                    <Badge size="tiny" skin="standard">
+                      Loyalty Voucher
+                    </Badge>
+                  )}
+                  <Text size="tiny" secondary>
+                    {row.protectionReason ?? (row.tags.join(', ') || (row.source === 'loyalty' ? 'Single-use Loyalty V1' : '—'))}
+                  </Text>
+                </Box>
               ),
             },
           ]}

@@ -330,10 +330,10 @@ export function createWixBrowserClientMock(
 }
 
 export function makeLoyaltyAccount(
-  input: { id?: string; contactId?: string; balance?: number; earned?: number; revision?: number | string; tier?: { id?: string; name?: string; points?: number }; lastActivityDate?: string } = {}
+  input: { id?: string; contactId?: string; memberId?: string; balance?: number; earned?: number; revision?: number | string; tier?: { id?: string; name?: string; points?: number }; lastActivityDate?: string } = {}
 ): Record<string, unknown> {
-  const { id = 'acc-1', contactId = 'contact-1', balance = 0, earned = balance, revision = 1, tier, lastActivityDate } = input;
-  return { id, contactId, revision, points: { balance, earned }, ...(tier ? { tier } : {}), ...(lastActivityDate ? { lastActivityDate } : {}) };
+  const { id = 'acc-1', contactId = 'contact-1', memberId, balance = 0, earned = balance, revision = 1, tier, lastActivityDate } = input;
+  return { id, contactId, ...(memberId ? { memberId } : {}), revision, points: { balance, earned }, ...(tier ? { tier } : {}), ...(lastActivityDate ? { lastActivityDate } : {}) };
 }
 
 export function makeExtendedBooking(
