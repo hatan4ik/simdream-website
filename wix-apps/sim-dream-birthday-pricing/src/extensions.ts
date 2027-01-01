@@ -4,10 +4,12 @@ import couponValidation from './extensions/backend/service-plugins/coupon-valida
 import orderPaymentUpdated from './extensions/backend/events/order-payment-updated/order-payment-updated.extension.ts';
 import orderApproved from './extensions/backend/events/order-approved/order-approved.extension.ts';
 import orderCanceled from './extensions/backend/events/order-canceled/order-canceled.extension.ts';
+import customerResetPage from './extensions/dashboard/pages/customer-reset/customer-reset.extension.ts';
 
 export default app()
   .use(birthdayPricing)
   .use(couponValidation)
   .use(orderPaymentUpdated)
   .use(orderApproved)
-  .use(orderCanceled);
+  .use(orderCanceled)
+  .use(customerResetPage);
