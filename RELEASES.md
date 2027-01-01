@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.144.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.144.1) — 2027-01-01
+
+#### Bug Fixes
+
+- **gift-cert:** unwrap Wix $date timestamps and send coupon fieldMask on deactivate (#1077) (d3843fe)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.144.1).
+
 ### [v1.144.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.144.0) — 2027-01-01
 
 #### Features
