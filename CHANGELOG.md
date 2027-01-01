@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.145.1](https://github.com/hatan4ik/simdream-website/compare/v1.145.0...v1.145.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **wix-app:** mount WipeConfirmModal outside WDS Page so resets execute ([#1082](https://github.com/hatan4ik/simdream-website/issues/1082)) ([6834fa0](https://github.com/hatan4ik/simdream-website/commit/6834fa0b3f3b73c48d9497948dcd1c936b04df36))
+
 ## [1.145.0](https://github.com/hatan4ik/simdream-website/compare/v1.144.2...v1.145.0) (2027-01-01)
 
 
