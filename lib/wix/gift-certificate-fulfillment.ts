@@ -303,6 +303,14 @@ export async function revokeGiftCertificateOrderReversed(
   return revokedCount;
 }
 
+const readWixDateIso = (value: unknown): string | undefined => {
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  if (value && typeof value === 'object' && '$date' in value && typeof (value as { $date?: unknown }).$date === 'string') {
+    return (value as { $date: string }).$date.trim() || undefined;
+  }
+  return undefined;
+};
+
 /** Lists Flight Gift Certificates issued to or purchased by the signed-in member for `/dashboard`. */
 export async function listMemberGiftCertificates(input: {
   contactId?: string | null;
@@ -345,7 +353,10 @@ export async function listMemberGiftCertificates(input: {
       const expiresAtIso = parseLedgerNoteTag(notes, 'expiresAt');
       const recipientName = String(item.data.customerName ?? '').trim() || undefined;
       const orderNumber = String(item.data.orderNumber ?? '').trim() || undefined;
-      const createdAt = String(item.data.claimedAt ?? item.data._createdDate ?? '').trim() || new Date(0).toISOString();
+      const createdAt =
+        readWixDateIso(item.data.claimedAt) ??
+        readWixDateIso(item.data._createdDate) ??
+        new Date(0).toISOString();
 
       byId.set(item.id, {
         id: item.id,

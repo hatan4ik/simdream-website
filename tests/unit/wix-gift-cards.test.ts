@@ -562,7 +562,10 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
 
     // ORDER_REVERSED deactivates unused coupon and marks ledger REVERSED
     expect(await revokeGiftCertificateOrderReversed({ ...paidEvent, eventType: 'order_refunded' })).toBe(1);
-    expect(wix.callsFor('/stores/v2/coupons/wix-coupon-uuid-1', 'PATCH')[0]?.body).toEqual({ specification: { active: false } });
+    expect(wix.callsFor('/stores/v2/coupons/wix-coupon-uuid-1', 'PATCH')[0]?.body).toEqual({
+      fieldMask: { paths: ['active'] },
+      specification: { active: false },
+    });
     expect(wix.cmsStore.find((r) => r.id === 'giftcert_order-cert-1001_0_0')?.data.status).toBe('REVERSED');
   });
 
@@ -1052,8 +1055,8 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
         { id: 'ov-used', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-USED0001', status: 'ISSUED', claimedAt: '2026-12-01T10:00:00Z' } },
         { id: 'ov-off', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-OFF00001', status: 'ISSUED', claimedAt: '2026-12-01T10:00:00Z' } },
         { id: 'ov-exp', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-EXP00001', status: 'ISSUED', claimedAt: '2026-12-01T10:00:00Z' } },
-        { id: 'ov-gone', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-GONE0001', status: 'ISSUED', claimedAt: '2026-12-01T10:00:00Z' } },
-        { id: 'ov-new', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-NEW00001', status: 'ISSUED', claimedAt: freshIso } },
+        { id: 'ov-gone', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-GONE0001', status: 'ISSUED', claimedAt: { $date: '2026-12-01T10:00:00.000Z' } } },
+        { id: 'ov-new', data: { instrumentKind: 'GIFT_CERTIFICATE', customerContactId: 'c-ov', code: 'SDGC-60-NEW00001', status: 'ISSUED', claimedAt: { $date: freshIso } } },
       ],
       couponsQuery: [
         { id: 'c-used', numberOfUsages: 1, specification: { code: 'SDGC-60-USED0001', active: true, usageLimit: 1 } },
@@ -1062,6 +1065,8 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       ],
     });
     const overlaid = await listMemberGiftCertificates({ contactId: 'c-ov' });
+    expect(overlaid.find((r) => r.id === 'ov-gone')?.createdAt).toBe('2026-12-01T10:00:00.000Z');
+    expect(overlaid.find((r) => r.id === 'ov-new')?.createdAt).toBe(freshIso);
     expect(Object.fromEntries(overlaid.map((r) => [r.id, r.status]))).toEqual({
       'ov-new': 'ISSUED', 'ov-used': 'REDEEMED', 'ov-off': 'REVERSED', 'ov-exp': 'REVERSED', 'ov-gone': 'REVERSED',
     });
