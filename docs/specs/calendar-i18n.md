@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current suite baseline on `main` (`62746dca`, `#1049`; `v1.139.2` live on Staging, `v1.140.0` deploying): **77** Vitest `*.test.ts` files (`68` unit + `5` integration + `3` security + `1` reliability; `#1006` PDF suite, `#1021` merged wave micro-files, `#1039`/`#1043`/`#1045` `gift-cert-email-assets-and-origin.test.ts`; `2,709` tests) and **26** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `5` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `145` `.ts/.tsx` files / `48,740` L; `tests/visual/` PNG baselines & dead `a11y-baseline.json` were retired in Phase 2 / `#805`; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current suite baseline on `main` (`576115c8`, `#1053`; `v1.140.0` live on Staging, `v1.140.1` deploying): **77** Vitest `*.test.ts` files (`68` unit + `5` integration + `3` security + `1` reliability; `#1006` PDF suite, `#1021` merged wave micro-files, `#1039`/`#1043`/`#1045`/`#1053` `gift-cert-email-assets-and-origin.test.ts`; `2,713` tests) and **26** Playwright `*.spec.ts` files (`13` e2e + `4` a11y + `5` usability + `2` security-web + `2` resilience; `0` `waitForTimeout`; `tests/` totals `145` `.ts/.tsx` files / `48,899` L; `tests/visual/` PNG baselines & dead `a11y-baseline.json` were retired in Phase 2 / `#805`; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
