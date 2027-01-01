@@ -111,10 +111,12 @@ export async function fulfillDigitalGiftCardOrderPaid(
   );
   const existingById = new Map(existingRows.map((row) => [row.id, row]));
 
-  const nativeOrderCards = await findWixOrderGiftCards(event.orderId);
+  const createdAfterIso = new Date(now.getTime() - 7 * 86_400_000).toISOString();
+  const nativeOrderCards = await findWixOrderGiftCards(event.orderId, { createdAfterIso, maxPages: 2 });
   const language = extractPageLanguage(event.buyerNote);
   const senderEmail = parseSafeEmail(event.customerEmail);
   const nowMs = now.getTime();
+  const pdfDeadlineAtMs = Date.now() + 2_500;
   const issued: IssuedDigitalGiftCardSummary[] = [];
   let anyEmailFailed = false;
 
@@ -135,8 +137,9 @@ export async function fulfillDigitalGiftCardOrderPaid(
         // Unmasked codes are never stored in the ledger, so retries delegate to Wix's native email sender.
         emailDelivered = await sendWixGiftCardEmail(giftCardId, ctx.targetEmail);
         if (emailDelivered) {
-          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: 'wixEmailSent:1' });
+          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: `emailClaimedAt:${nowMs} | wixEmailSent:1` });
         } else {
+          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: `emailClaimedAt:${nowMs} | emailFailedAt:${nowMs}` });
           anyEmailFailed = true;
         }
       } else if (ctx.isDirectToRecipient && senderEmail && parseLedgerNoteTag(notes, 'wixOrderCard') !== '1' && isSendgridConfiguredNow() && shouldRetryEmail(notes, nowMs, 'buyerReceiptSent', 'buyerReceiptFailedAt')) {
@@ -144,12 +147,13 @@ export async function fulfillDigitalGiftCardOrderPaid(
           code: maskedCode || `****-${codeSuffix}`, amountIls, designId: ctx.designId, imageUrl: ctx.imageUrl,
           expiresAtIso: parseLedgerNoteTag(notes, 'expiresAt') ?? computeExpiryIso(now), recipientName: ctx.recipientName,
           recipientEmail: ctx.recipientEmail, senderName: ctx.senderName, senderEmail, orderNumber: event.orderNumber,
-          orderId: event.orderId, language, siteOrigin: options?.siteOrigin, skipRecipient: true,
+          orderId: event.orderId, language, siteOrigin: options?.siteOrigin, pdfDeadlineAtMs, skipRecipient: true,
         });
         emailDelivered = res.senderDelivered;
         if (res.senderDelivered) {
-          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: 'buyerReceiptSent:1' });
+          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: `emailClaimedAt:${nowMs} | buyerReceiptSent:1` });
         } else {
+          await upsertPromoLedgerEntry({ existingItem: existing, deterministicId, code: maskedCode || undefined, giftCardCode: maskedCode || undefined, instrumentKind: 'GIFT_CARD', status: 'ISSUED', orderId: event.orderId, notes: `emailClaimedAt:${nowMs} | buyerReceiptFailedAt:${nowMs}` });
           anyEmailFailed = true;
         }
       }
@@ -281,7 +285,7 @@ export async function fulfillDigitalGiftCardOrderPaid(
       if (isSendgridConfiguredNow()) {
         const sendgridResult = await sendDigitalGiftCardEmails({
           code: minted.code, amountIls, designId, imageUrl: item.imageUrl, expiresAtIso, recipientName,
-          recipientEmail, senderName, senderEmail, personalMessage, orderNumber: event.orderNumber, orderId: event.orderId, language, siteOrigin: options?.siteOrigin,
+          recipientEmail, senderName, senderEmail, personalMessage, orderNumber: event.orderNumber, orderId: event.orderId, language, siteOrigin: options?.siteOrigin, pdfDeadlineAtMs,
         });
         emailDelivered = isDirectToRecipient ? sendgridResult.recipientDelivered : sendgridResult.senderDelivered;
         if (emailDelivered) {
@@ -297,7 +301,13 @@ export async function fulfillDigitalGiftCardOrderPaid(
       }
       if (!emailDelivered && targetEmail) {
         emailDelivered = await sendWixGiftCardEmail(minted.giftCardId, targetEmail);
-        if (emailDelivered) tags.push('wixEmailSent:1');
+        if (emailDelivered) {
+          tags.push('wixEmailSent:1');
+          if (isDirectToRecipient && senderEmail && isSendgridConfiguredNow()) {
+            tags.push(`buyerReceiptFailedAt:${nowMs}`);
+            receiptFailed = true;
+          }
+        }
       }
 
       if (tags.length > 0) {

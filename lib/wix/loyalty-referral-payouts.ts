@@ -1,10 +1,12 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { listWixGiftCardsByEmail } from './gift-cards-v1';
 import { searchUsedWingmanPaidOrders, type WixReferralOrder } from './loyalty-referral-wix';
 import { fetchManagedWixJson, getManagedWixAppAuthEpoch, WixUpstreamError } from './managed-app-auth';
+import { paginateWixOffset } from './pagination';
 import { queryPromoLedgerItems, queryPromoLedgerItemsPaginated } from './promo-traceability-ledger';
 import { parseTimestampMs } from './voucher-verify-server';
 
@@ -14,12 +16,14 @@ const pendingWingmanCouponsSchema = z.object({
     numberOfUsages: z.number().optional(), expired: z.boolean().nullable().optional(),
     specification: z.object({ active: z.boolean().nullable().optional(), expirationTime: z.union([z.number(), z.string()]).nullable().optional() }).loose().optional(),
   }).loose()).default([]),
+  totalResults: z.number().int().nonnegative().optional(),
 }).loose();
 
 const WINGMAN_GC_ORDER_TAG_RE = /\[wingman-gc:([^\]\s]+)\]/i;
 const WINGMAN_GC_REF_TAG_RE = /\[ref:([^\]\s]+)\]/i;
-const LEDGER_REFERRER_BATCH_SIZE = 10;
+const LEDGER_REFERRER_BATCH_SIZE = 1;
 const LEDGER_REFERRER_QUERY_LIMIT = 100;
+const LEDGER_REFERRER_MAX_PAGES = 15;
 const WINGMAN_READ_CACHE_TTL_MS = 60_000;
 const MAX_WINGMAN_ORDERS_CACHE_ENTRIES = 4;
 const MAX_WINGMAN_REFERRER_CACHE_ENTRIES = 128;
@@ -200,14 +204,13 @@ async function loadReferrerWingmanPayouts(input: {
   const uniqueEmails = [...new Set((input.emails ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean))];
   let ok = true;
 
-  const ledgerPromise = queryPromoLedgerItems(
+  const ledgerPromise = queryPromoLedgerItemsPaginated(
     {
       instrumentKind: { $eq: 'WINGMAN_REFERRAL' },
       status: { $eq: 'PAYOUT_SENT' },
       referrerContactId: { $eq: input.referrerContactId },
     },
-    LEDGER_REFERRER_QUERY_LIMIT,
-    { strict: input.strict }
+    { limit: LEDGER_REFERRER_QUERY_LIMIT, maxPages: LEDGER_REFERRER_MAX_PAGES, strict: input.strict }
   ).catch((error) => {
     if (input.strict) throw error;
     ok = false;
@@ -311,7 +314,7 @@ export async function loadBatchWingmanLedgerPayouts(input: {
     };
     const batchRows = await queryPromoLedgerItemsPaginated(filter, {
       limit: LEDGER_REFERRER_QUERY_LIMIT,
-      maxPages: 10,
+      maxPages: LEDGER_REFERRER_MAX_PAGES,
       strict: input.strict === true,
       deadlineAtMs: input.deadlineAtMs,
     });
@@ -325,17 +328,32 @@ export async function countPendingWingmanCouponsForReferrer(
   couponName: string, sinceMs: number, nowMs: number, onError: (status: number, message: string) => Error
 ): Promise<number> {
   const filter = JSON.stringify({ 'specification.name': { $eq: couponName }, dateCreated: { $gte: sinceMs } });
-  const parsed = await fetchManagedWixJson(WIX_COUPONS_QUERY_URL, {
-    method: 'POST', body: { query: { filter, paging: { limit: 100 } } },
-    readOnly: true, onError, operation: 'Wix Coupons query', parse: pendingWingmanCouponsSchema,
-  });
+  const sort = JSON.stringify([{ dateCreated: 'desc' }]);
   let count = 0;
-  for (const c of parsed.coupons) {
-    if (c.expired === true || c.specification?.active === false || (typeof c.numberOfUsages === 'number' && c.numberOfUsages > 0)) continue;
-    const rawExp = c.specification?.expirationTime;
-    const expNum = typeof rawExp === 'number' ? rawExp : typeof rawExp === 'string' && rawExp.trim() ? Number(rawExp) : NaN;
-    if (Number.isFinite(expNum) && (expNum < 1e12 ? expNum * 1000 : expNum) <= nowMs) continue;
-    count += 1;
-  }
+  await paginateWixOffset({
+    pageSize: 100,
+    maxPages: LEDGER_REFERRER_MAX_PAGES,
+    advanceByCount: true,
+    timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
+    strict: true,
+    onError,
+    operation: 'Wix Coupons query',
+    fetchPage: async ({ offset, remainingMs }) => {
+      const parsed = await fetchManagedWixJson(WIX_COUPONS_QUERY_URL, {
+        method: 'POST', body: { query: { filter, sort, paging: { limit: 100, offset } } },
+        readOnly: true, timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs), onError, operation: 'Wix Coupons query', parse: pendingWingmanCouponsSchema,
+      });
+      for (const c of parsed.coupons) {
+        if (c.expired === true || c.specification?.active === false || (typeof c.numberOfUsages === 'number' && c.numberOfUsages > 0)) continue;
+        const rawExp = c.specification?.expirationTime;
+        const expNum = typeof rawExp === 'number' ? rawExp : typeof rawExp === 'string' && rawExp.trim() ? Number(rawExp) : NaN;
+        if (Number.isFinite(expNum) && (expNum < 1e12 ? expNum * 1000 : expNum) <= nowMs) continue;
+        count += 1;
+      }
+      const nextOffset = offset + parsed.coupons.length;
+      const hasMore = parsed.coupons.length === 100 && (parsed.totalResults === undefined || nextOffset < parsed.totalResults);
+      return { items: parsed.coupons, hasMore };
+    },
+  });
   return count;
 }

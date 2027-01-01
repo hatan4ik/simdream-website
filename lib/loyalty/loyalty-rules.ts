@@ -4,7 +4,7 @@ import { isCalendarDate } from '@/lib/utils';
 /**
  * SimDream Crew Club — authoritative pure loyalty & referral rules.
  *
- * Source of truth: `docs/LOYALTY_PROGRAM_SPEC.md` (Rev 2, owner-approved).
+ * Source of truth: `docs/specs/loyalty.md` (owner-approved).
  * Zero I/O, client-safe, deterministic. All checkout/server settlement enforces
  * these exact constants and bounds server-side.
  */

@@ -40,6 +40,8 @@ interface GiftCertificateEmailInput {
   skipRecipient?: boolean;
   /** Skips the direct-mode buyer receipt when it was already delivered. */
   skipBuyerReceipt?: boolean;
+  /** Shared deadline across multi-unit webhook runs so PDF renders stay under Wix's 8 s timeout. */
+  pdfDeadlineAtMs?: number;
 }
 
 interface GiftCertificateEmailResult {
@@ -203,11 +205,11 @@ export async function sendGiftCertificateBoardingPassEmails(
           ...passInput,
           qrPngBase64,
           disclosureHtml: !isDirectToRecipient ? disclosure.html : undefined,
-        })
+        }, input.pdfDeadlineAtMs)
       : null;
 
   if (!input.skipRecipient) {
-    const includeQrPng = !pdfAttachment || !isWixNativeEmailConfigured();
+    const includeQrPng = !isWixNativeEmailConfigured();
     const attachments = [
       ...(pdfAttachment ? [pdfAttachment] : []),
       ...(includeQrPng

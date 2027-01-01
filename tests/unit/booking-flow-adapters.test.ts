@@ -415,5 +415,13 @@ describe('lib/wix/booking-checkout-client fail-closed guards', () => {
     ] as const) {
       await expect(fn(createWixBrowserClientMock([...responses]).client, 'cart-1', code)).rejects.toThrow(errRe);
     }
+
+    const res428 = await real.applyWixCoupon(
+      createWixBrowserClientMock([jsonResponse({ message: 'Operating hours closed' }, 428)]).client,
+      'cart-1',
+      'SDGC-60-TEST2345'
+    ).catch((err) => err);
+    expect(res428).toMatchObject({ name: 'WixBookingCheckoutClientError', status: 428 });
+    expect(res428.message).toContain('Operating hours closed');
   });
 });

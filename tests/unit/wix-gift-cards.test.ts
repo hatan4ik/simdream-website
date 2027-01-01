@@ -516,14 +516,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(mailSpy.mock.calls[0]?.[0].text).toContain(redeemUrl);
     expect(mailSpy.mock.calls[0]?.[0].html).not.toContain('cid:simdream-gift-qr');
     expect(mailSpy.mock.calls[0]?.[0].html).toContain(qrUrl);
-    expect(mailSpy.mock.calls[0]?.[0].attachments).toEqual([
-      expect.objectContaining({
-        filename: 'simdream-boarding-pass-qr.png',
-        type: 'image/png',
-        disposition: 'inline',
-        contentId: 'simdream-gift-qr',
-      }),
-    ]);
+    expect(mailSpy.mock.calls[0]?.[0].attachments).toEqual([]);
     expect(mailSpy.mock.calls[1]?.[0].to).toBe('danielle@example.com');
 
     // Retry is 100% idempotent (0 duplicate coupons or emails)
@@ -606,7 +599,8 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
       lineItems: [{ serviceId: WIX_GIFT_CERTIFICATE_PRODUCT_IDS['pkg-captain-60']!, quantity: 2, priceIls: 690 }],
     });
     await expect(fulfillGiftCertificateOrderPaid(qty2Event, CERT_NOW)).rejects.toMatchObject({ status: 500 });
-    expect(partialWix.cmsStore).toHaveLength(1);
+    expect(partialWix.cmsStore).toHaveLength(2);
+    expect(String(partialWix.cmsStore[1]?.data.notes)).toContain('mintFailedAt:');
     expect(mailSpy).toHaveBeenCalledTimes(1);
 
     const retryQty2 = await fulfillGiftCertificateOrderPaid(qty2Event, CERT_NOW);
@@ -616,6 +610,32 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(retryQty2[0]!.code).not.toBe(retryQty2[1]!.code);
     expect(partialWix.callsFor('/stores/v2/coupons', 'POST')).toHaveLength(3); // 1 ok + 1 failed + 1 retry
     expect(mailSpy).toHaveBeenCalledTimes(2); // unit 0 NOT re-emailed
+
+    // 2b. Claim-before-mint race: a 409 conflict on ledger insert never calls POST /stores/v2/coupons
+    const raceWix = createWixMockRouter({
+      inMemoryCms: true,
+      cmsInsert: () => jsonResponse({ message: 'Item already exists', details: { applicationError: { code: 'WDE0074' } } }, 409),
+      cmsQuery: (call) => {
+        const calls = raceWix.callsFor('/wix-data/v2/items/query', 'POST');
+        if (calls.length === 1) return { dataItems: [] };
+        void call;
+        return {
+          dataItems: [{
+            id: 'giftcert_ord-race_0_0',
+            data: {
+              instrumentKind: 'GIFT_CERTIFICATE',
+              status: 'ISSUED',
+              orderId: 'ord-race',
+              code: 'SDGC-60-RACE2345',
+              notes: `couponId:cpn-winner;pkg:pkg-captain-60;dur:60;expiresAt:2028-12-31T00:00:00.000Z;emailClaimedAt:${CERT_NOW.getTime()};emailSent:1`,
+            },
+          }],
+        };
+      },
+    });
+    const raceRes = await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-race' }), CERT_NOW);
+    expect(raceWix.callsFor('/stores/v2/coupons', 'POST')).toHaveLength(0);
+    expect(raceRes[0]).toMatchObject({ alreadyIssued: true, code: 'SDGC-60-RACE2345', couponId: 'cpn-winner' });
 
     // 3. Multi-line order (30m + 120m), bulk qty 15 (all 15 issued), & clamping quantity: 105 -> 100 with error log
     stubSendgrid(false);
@@ -741,7 +761,7 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     });
     const keepNotesRes = await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-keep-notes' }), CERT_NOW);
     expect(keepNotesRes[0]).toMatchObject({ couponId: 'cpn-keep-notes-1', emailDelivered: true });
-    expect([insertCalls, saveCalls]).toEqual([1, 1]);
+    expect([insertCalls, saveCalls]).toEqual([1, 2]);
     expect(savedNotesAfterEmail).toContain('couponId:cpn-keep-notes-1');
     expect(savedNotesAfterEmail).toContain('pkg:pkg-captain-60');
     expect(savedNotesAfterEmail).toContain('dur:60');
@@ -767,23 +787,39 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
         recipientName: 'Aviad Stern', recipientEmail: 'aviad@example.com', senderName: '', senderEmail: 'danielle@example.com',
       }),
     });
-    const [r1, r2] = await Promise.all([
+    const [r1, r2] = await Promise.allSettled([
       fulfillGiftCertificateOrderPaid(raceEvent, CERT_NOW),
       fulfillGiftCertificateOrderPaid(raceEvent, new Date(CERT_NOW.getTime() + 1_000)),
     ]);
-    expect(r1[0]!.emailDelivered !== r2[0]!.emailDelivered).toBe(true);
+    const winner = r1.status === 'fulfilled' ? r1.value : r2.status === 'fulfilled' ? r2.value : null;
+    const loser = r1.status === 'rejected' ? r1.reason : r2.status === 'rejected' ? r2.reason : null;
+    expect(winner?.[0]).toMatchObject({ alreadyIssued: false, emailDelivered: true, couponId: 'cpn-race-1' });
+    expect(loser).toMatchObject({ status: 503 });
+    expect(cpnRaceSeq).toBe(1); // ZERO orphan coupons minted!
     expect(dedupeMailSpy).toHaveBeenCalledTimes(2); // 1 recipient + 1 buyer receipt total (0 duplicates!)
     expect(dedupeMailSpy.mock.calls[0]?.[0].text).toContain('SimDream Guest');
     expect(dedupeMailSpy.mock.calls[0]?.[0].text).not.toContain('Sim Dream Guest');
     expect(raceWix.cmsStore).toHaveLength(1);
+    const replayRace = await fulfillGiftCertificateOrderPaid(raceEvent, new Date(CERT_NOW.getTime() + 2_000));
+    expect(replayRace[0]).toMatchObject({ alreadyIssued: true, emailDelivered: false, couponId: 'cpn-race-1' });
+    expect(cpnRaceSeq).toBe(1);
+    expect(dedupeMailSpy).toHaveBeenCalledTimes(2);
 
-    // Failed emailSent:1 stamp logs sanitized warning without throwing 503
+    // Failed emailSent:1 stamp logs sanitized warning without throwing 503 (first save persists minted coupon)
     dedupeMailSpy.mockClear();
     dedupeWarnSpy.mockClear();
+    let saveAttempt = 0;
     createWixMockRouter({
       inMemoryCms: true,
       couponsCreate: { id: 'cpn-warn-stamp' },
-      cmsSave: jsonResponse({ error: 'save down' }, 500),
+      cmsSave: (c) => {
+        saveAttempt += 1;
+        if (saveAttempt === 1) {
+          const data = (c.body as { dataItem: { data: Record<string, unknown> } }).dataItem.data;
+          return { dataItem: { id: 'giftcert_ord-warn-stamp_0_0', data } };
+        }
+        return jsonResponse({ error: 'save down' }, 500);
+      },
     });
     const warnStampRes = await fulfillGiftCertificateOrderPaid(makeCertEvent({ orderId: 'ord-warn-stamp' }), CERT_NOW);
     expect(warnStampRes[0]).toMatchObject({ couponId: 'cpn-warn-stamp', emailDelivered: true });

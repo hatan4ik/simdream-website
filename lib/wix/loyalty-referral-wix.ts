@@ -226,7 +226,7 @@ export async function queryUsedWingmanCouponIds(
   onError: (status: number, message: string) => Error,
   options?: { maxPages?: number; strict?: boolean; sinceIso?: string }
 ): Promise<string[]> {
-  const maxPages = options?.maxPages ?? 20;
+  const maxPages = options?.maxPages ?? 50;
   const strict = options?.strict === true;
   const sinceMs = options?.sinceIso?.trim() ? Date.parse(options.sinceIso.trim()) : NaN;
   const cutoffMs = Number.isFinite(sinceMs) ? sinceMs - 90 * 86_400_000 : undefined;

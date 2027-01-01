@@ -176,39 +176,39 @@ describe('Crew Club rules, account reads, adjustments & rank resolution', () => 
 
     const wV1 = createWixMockRouter({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-v1', contactId: 'contact-v1', revision: '12', lastActivityDate: '2026-10-25T14:30:00Z', balance: 180, earned: 420 }), loyaltyTransactions: [{ id: 'ltx-1', transactionType: 'EARN', amount: 90, description: 'Crew Club flight earn (pkg-ultimate-90)', createdDate: '2026-10-25T14:30:00Z' }, { id: 'ltx-2', transactionType: 'REDEEM', amount: -60, description: 'Checkout hold', createdDate: '2026-10-20T09:00:00Z' }] });
     expect(await getWixLoyaltyAccountByContactId('contact-v1')).toMatchObject({ accountId: 'acc-v1', balanceIls: 180, totalEarnedIls: 420, revision: '12', lastActivityAt: '2026-10-25T14:30:00Z' });
-    expect(wV1.bodiesFor('/loyalty-transactions/v1/loyalty-transactions/query')[0]).toEqual({ query: { filter: { accountId: { $eq: 'acc-v1' } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 25 } } });
+    expect(wV1.bodiesFor('/loyalty-transactions/v1/loyalty-transactions/query')[0]).toEqual({ query: { filter: { accountId: { $eq: 'acc-v1' } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 100 } } });
 
     const wCur = createWixMockRouter({
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-cur', contactId: 'c-cur', revision: 2, tier: { id: 'tier-cap-uuid' }, balance: 1000, earned: 3600 }),
       loyaltyTransactions: (c) => !(c.body as { query: { cursorPaging?: { cursor?: string } } }).query.cursorPaging?.cursor
-        ? { loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({ id: `tx-${i}`, transactionType: 'EARN', amount: 10, description: `Item ${i}`, createdDate: '2026-11-01T10:00:00Z' })), pagingMetadata: { hasNext: true, cursors: { next: 'cursor-page-2' } } }
-        : { loyaltyTransactions: [{ id: 'tx-25', transactionType: 'EARN', amount: 50, description: 'Page 2 tx', createdDate: '2026-10-01T10:00:00Z' }], pagingMetadata: { hasNext: false } },
+        ? { loyaltyTransactions: Array.from({ length: 100 }, (_, i) => ({ id: `tx-${i}`, transactionType: 'EARN', amount: 10, description: `Item ${i}`, createdDate: '2026-11-01T10:00:00Z' })), pagingMetadata: { hasNext: true, cursors: { next: 'cursor-page-2' } } }
+        : { loyaltyTransactions: [{ id: 'tx-100', transactionType: 'EARN', amount: 50, description: 'Page 2 tx', createdDate: '2026-10-01T10:00:00Z' }], pagingMetadata: { hasNext: false } },
     });
     const curAcc = await getWixLoyaltyAccountByContactId('c-cur', { strict: true, maxPages: 4 });
     expect(curAcc?.tierId).toBe('tier-cap-uuid');
-    expect(curAcc?.transactions).toHaveLength(26);
-    expect(wCur.bodiesFor<{ query: { cursorPaging?: Record<string, unknown> } }>('/loyalty-transactions/v1/loyalty-transactions/query').map((b) => b.query.cursorPaging)).toEqual([{ limit: 25 }, { limit: 25, cursor: 'cursor-page-2' }]);
+    expect(curAcc?.transactions).toHaveLength(101);
+    expect(wCur.bodiesFor<{ query: { cursorPaging?: Record<string, unknown> } }>('/loyalty-transactions/v1/loyalty-transactions/query').map((b) => b.query.cursorPaging)).toEqual([{ limit: 100 }, { limit: 100, cursor: 'cursor-page-2' }]);
 
     // Strict ledger pagination throws 502 on missing cursor or maxPages truncation; non-strict returns partial
     createWixMockRouter({
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-trunc', contactId: 'c-trunc' }),
       loyaltyTransactions: () => ({
-        loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({ id: `tx-t-${i}`, transactionType: 'EARN', amount: 10, description: `T ${i}`, createdDate: '2026-11-01T10:00:00Z' })),
+        loyaltyTransactions: Array.from({ length: 100 }, (_, i) => ({ id: `tx-t-${i}`, transactionType: 'EARN', amount: 10, description: `T ${i}`, createdDate: '2026-11-01T10:00:00Z' })),
         pagingMetadata: { hasNext: true },
       }),
     });
     await expect(getWixLoyaltyAccountByContactId('c-trunc', { strict: true, maxPages: 2 })).rejects.toMatchObject({ name: 'WixLoyaltyUpstreamError', status: 502 });
-    expect((await getWixLoyaltyAccountByContactId('c-trunc', { strict: false, maxPages: 2 }))?.transactions).toHaveLength(25);
+    expect((await getWixLoyaltyAccountByContactId('c-trunc', { strict: false, maxPages: 2 }))?.transactions).toHaveLength(100);
 
     createWixMockRouter({
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-cap', contactId: 'c-cap' }),
       loyaltyTransactions: () => ({
-        loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({ id: `tx-c-${i}`, transactionType: 'EARN', amount: 10, description: `C ${i}`, createdDate: '2026-11-01T10:00:00Z' })),
+        loyaltyTransactions: Array.from({ length: 100 }, (_, i) => ({ id: `tx-c-${i}`, transactionType: 'EARN', amount: 10, description: `C ${i}`, createdDate: '2026-11-01T10:00:00Z' })),
         pagingMetadata: { hasNext: true, cursors: { next: 'more-pages' } },
       }),
     });
     await expect(getWixLoyaltyAccountByContactId('c-cap', { strict: true, maxPages: 1 })).rejects.toMatchObject({ name: 'WixLoyaltyUpstreamError', status: 502 });
-    expect((await getWixLoyaltyAccountByContactId('c-cap', { strict: false, maxPages: 1 }))?.transactions).toHaveLength(25);
+    expect((await getWixLoyaltyAccountByContactId('c-cap', { strict: false, maxPages: 1 }))?.transactions).toHaveLength(100);
 
     createWixMockRouter({ loyaltyAccount: null });
     expect(await getWixLoyaltyAccountByContactId('missing-contact')).toBeNull();
@@ -925,6 +925,9 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     expect(payloads[3]!.subject).toContain('بطاقة هدية');
     expect(payloads[3]!.content.find((c) => c.type === 'text/html')?.value).toContain('dir="rtl"');
     expect(payloads[3]!.content.find((c) => c.type === 'text/html')?.value).toContain('/ar/book');
+    expect(payloads[3]!.content.find((c) => c.type === 'text/html')?.value).toContain('simdream.co.il/ar/book');
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-ORIG-1', amountIls: 100, friendOrderId: 'ord-47', language: 'en', siteOrigin: 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com' })).toBe(true);
+    expect(wSg.bodiesFor<{ content: Array<{ type: string; value: string }> }>('api.sendgrid.com')[4]!.content.find((c) => c.type === 'text/html')?.value).toContain('headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/en/book');
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     createWixMockRouter({ routes: [{ match: 'api.sendgrid.com', handle: new Response('upstream failure', { status: 500 }) }] });
     expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-FAIL-500', amountIls: 100, friendOrderId: 'ord-44' })).toBe(false);
@@ -1321,6 +1324,38 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
     await expect(
       loadBatchWingmanLedgerPayouts({ referrerContactIds: ['ref-paged'], strict: true, deadlineAtMs: Date.now() - 1 })
     ).rejects.toMatchObject({ status: 504 });
+
+    // countPendingWingmanCouponsForReferrer paginates past 100 coupons
+    const { countPendingWingmanCouponsForReferrer } = await import('@/lib/wix/loyalty-referral-payouts');
+    let pendingCall = 0;
+    createWixMockRouter({
+      couponsQuery: () => {
+        pendingCall += 1;
+        return pendingCall === 1
+          ? { coupons: Array.from({ length: 100 }, () => ({ numberOfUsages: 0, specification: { active: true } })), totalResults: 102 }
+          : { coupons: [{ numberOfUsages: 0, specification: { active: true } }, { numberOfUsages: 1, specification: { active: true } }], totalResults: 102 };
+      },
+    });
+    expect(await countPendingWingmanCouponsForReferrer('Wingman ref:ref-1', 0, P2_NOW.getTime(), mkReferralErr)).toBe(101);
+
+    // Per-referrer batch queries & Loyalty transactions limit 100
+    const batchQueries: unknown[] = [];
+    createWixMockRouter({
+      cmsQuery: (call) => {
+        batchQueries.push((call.body as { query?: { filter?: unknown } })?.query?.filter);
+        return { dataItems: [], pagingMetadata: { hasNext: false } };
+      },
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-100', contactId: 'c-100', balance: 0, earned: 0 }),
+      loyaltyTransactions: [],
+    });
+    await loadBatchWingmanLedgerPayouts({ referrerContactIds: ['ref-a', 'ref-b'], strict: true });
+    expect(batchQueries).toHaveLength(2);
+    const txRouter = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-100', contactId: 'c-100', balance: 0, earned: 0 }),
+      loyaltyTransactions: [],
+    });
+    await getWixLoyaltyAccountByContactId('c-100', { strict: true, maxPages: 10 });
+    expect((txRouter.callsFor('/loyalty-transactions/v1/loyalty-transactions/query', 'POST')[0]!.body as { query?: { cursorPaging?: { limit?: number } } })?.query?.cursorPaging?.limit).toBe(100);
 
     // #19c: resolveMemberCrewClubSnapshot derives couponRank from live Wix account only (ignoring qualifyingSpendIls24m fallback)
     createWixMockRouter({

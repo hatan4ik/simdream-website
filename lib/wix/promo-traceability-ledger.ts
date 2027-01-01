@@ -166,22 +166,33 @@ function extractGiftCardId(explicitId: string | undefined, notes: unknown): stri
   return GIFT_CARD_ID_NOTE_RE.exec(notes)?.[1]?.trim() || undefined;
 }
 
+const REPLACEABLE_NOTE_KEYS = new Set(['emailClaimedAt', 'emailFailedAt', 'buyerReceiptFailedAt', 'minting', 'mintFailedAt']);
+
 function mergeLedgerNotes(existingRaw: unknown, incomingRaw: string | undefined): string | undefined {
   const existing = typeof existingRaw === 'string' ? existingRaw.trim() : '';
   const incoming = incomingRaw?.trim() ?? '';
   if (!existing) return incoming || undefined;
   if (!incoming) return existing;
-  const segments = existing.split(' | ').map((s) => s.trim()).filter(Boolean);
-  const existingTokens = new Set<string>();
-  for (const segment of segments) {
-    existingTokens.add(segment);
-    for (const token of segment.split(';').map((t) => t.trim()).filter(Boolean)) existingTokens.add(token);
-  }
+  let segments = existing.split(' | ').map((s) => s.trim()).filter(Boolean);
   for (const part of incoming.split(' | ').map((s) => s.trim()).filter(Boolean)) {
-    if (!existingTokens.has(part)) {
-      segments.push(part);
-      existingTokens.add(part);
+    const colonIdx = part.indexOf(':');
+    const key = colonIdx > 0 ? part.slice(0, colonIdx).trim() : '';
+    if (key && REPLACEABLE_NOTE_KEYS.has(key)) {
+      const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const tokenRe = new RegExp(`(?:^|;)\\s*${escaped}:[^;|]*`, 'gi');
+      let replaced = false;
+      segments = segments.flatMap((seg) => {
+        if (!tokenRe.test(seg)) return [seg];
+        tokenRe.lastIndex = 0;
+        const cleaned = seg.split(';').map((t) => t.trim()).filter((t) => t && !t.toLowerCase().startsWith(`${key.toLowerCase()}:`));
+        replaced = true;
+        return cleaned.length > 0 ? [cleaned.join(';')] : [];
+      });
+      if (replaced || !segments.includes(part)) segments.push(part);
+      continue;
     }
+    const alreadyPresent = segments.some((seg) => seg === part || seg.split(';').map((t) => t.trim()).includes(part));
+    if (!alreadyPresent) segments.push(part);
   }
   return segments.join(' | ');
 }
@@ -306,22 +317,23 @@ export async function upsertPromoLedgerEntry(entry: PromoLedgerEntryInput): Prom
   if (!getManagedWixAppCredentials()) return false;
   try {
     let existing = entry.existingItem;
+    const itemId = existing?.id || sanitizeLedgerItemId(entry.deterministicId);
     if (!existing) {
       const orderId = entry.orderId?.trim();
       const code = entry.code?.trim() ? (entry.instrumentKind === 'GIFT_CARD' ? maskGiftCardCode(entry.code) : entry.code.trim()) : undefined;
       const lookupEntry = code && code !== entry.code ? { ...entry, code } : entry;
       if (orderId) {
         const orderCandidates = entry.preloadedOrderItems ?? await queryPromoLedgerItems({ orderId: { $eq: orderId } }, ORDER_LEDGER_LOOKUP_LIMIT);
-        existing = selectMatchingLedgerItem(orderCandidates, lookupEntry);
+        existing = (itemId ? orderCandidates.find((item) => item.id === itemId) : undefined) ?? selectMatchingLedgerItem(orderCandidates, lookupEntry);
       }
       if (!existing && code) existing = selectMatchingLedgerItem(await queryPromoLedgerItems({ code: { $eq: code } }, 10), lookupEntry);
     }
-    const itemId = existing?.id || sanitizeLedgerItemId(entry.deterministicId);
+    const resolvedItemId = existing?.id || itemId;
     const saveRes = await fetchManagedWixApi(WIX_DATA_SAVE_URL, {
       method: 'POST',
       body: {
         dataCollectionId: PROMO_LEDGER_COLLECTION_ID,
-        dataItem: { ...(itemId ? { id: itemId } : {}), data: buildMergedLedgerData(existing?.data, entry) },
+        dataItem: { ...(resolvedItemId ? { id: resolvedItemId } : {}), data: buildMergedLedgerData(existing?.data, entry) },
       },
       readOnly: false,
     });

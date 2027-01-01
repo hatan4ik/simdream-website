@@ -9,9 +9,6 @@ import 'server-only';
 export const EMAIL_BRAND_LOGO_URL =
   'https://static.wixstatic.com/media/35f77f_6acfef1ded7443098d2035e164201508~mv2.png';
 
-export const EMAIL_BRAND_PLANE_URL =
-  'https://static.wixstatic.com/media/35f77f_04a932e9118442ea81249f8872fad372~mv2.png';
-
 export const EMAIL_CONCEPT_MEDIA = {
   cockpitHero:
     'https://static.wixstatic.com/media/35f77f_9f7b300a8cb74e629b96a8c659ed7c30~mv2.webp/v1/fit/w_1280,h_720,q_85/alpine-approach.jpg',

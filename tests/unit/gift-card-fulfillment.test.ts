@@ -413,11 +413,11 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
       })
     );
 
-    const issued = await fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW);
-    expect(issued[0]?.emailDelivered).toBe(true);
+    await expect(fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW)).rejects.toMatchObject({ status: 503 });
     expect(emailV1Spy).toHaveBeenCalledTimes(1);
     expect(nativeSendSpy).toHaveBeenCalledTimes(1);
     expect(String(ledger.get(`giftcard_${ORDER_ID}_0_0`)?.notes)).toContain('wixEmailSent:1');
+    expect(String(ledger.get(`giftcard_${ORDER_ID}_0_0`)?.notes)).toContain('buyerReceiptFailedAt:');
 
     const revoked = await revokeDigitalGiftCardOrderReversed(
       giftCardEvent({ eventType: 'order_refunded' }),
@@ -573,5 +573,28 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
     expect(retry[0]?.emailDelivered).toBe(true);
     expect(emailTargets).toEqual(['recipient@example.com', 'buyer@example.com', 'buyer@example.com']);
     expect(String(ledger.get(`giftcard_${ORDER_ID}_0_0`)?.notes ?? '')).toContain('buyerReceiptSent:1');
+  });
+
+  it('bounds findWixOrderGiftCards query with createdDate filter inside fulfillDigitalGiftCardOrderPaid', async () => {
+    vi.stubEnv('WIX_CLIENT_ID', 'cid-test');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'csec-test');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'inst-test');
+    let giftCardQueryBody: Record<string, unknown> | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes('oauth2/token')) return Response.json({ access_token: 'tok-test', expires_in: 3600 });
+        if (url.includes('/wix-data/v2/items/query')) return Response.json({ dataItems: [], pagingMetadata: { hasNext: false } });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          giftCardQueryBody = JSON.parse(String(init?.body ?? '{}'));
+          return Response.json({ giftCards: [{ id: 'gc-native-bound', codeSuffix: '1234', source: 'ORDER', sourceInfo: { orderInfo: { orderId: ORDER_ID } }, initialValue: { amount: 50 } }], pagingMetadata: { hasNext: false } });
+        }
+        if (url.endsWith('/wix-data/v2/items')) return Response.json({ dataItem: { id: `giftcard_${ORDER_ID}_0_0`, data: {} } });
+        return new Response('unexpected', { status: 500 });
+      })
+    );
+    await fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW);
+    expect((giftCardQueryBody as { query?: { filter?: { createdDate?: { $gte?: string } } } })?.query?.filter?.createdDate?.$gte).toBeTruthy();
   });
 });

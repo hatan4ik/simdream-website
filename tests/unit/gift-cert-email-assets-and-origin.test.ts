@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET as getQrPng } from '@/app/api/qr/route';
-import { formatDisplayHost, resolvePublicSiteOrigin, resolveRequestPublicSiteOrigin } from '@/lib/config/public-site-origin';
+import { formatDisplayHost, resolveHeadersPublicSiteOrigin, resolvePublicSiteOrigin, resolveRequestPublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import { EMAIL_BRAND_LOGO_URL, EMAIL_CONCEPT_MEDIA } from '@/lib/wix/gift-certificate-email-assets';
 import { resolveGiftCertEmailCopy } from '@/lib/wix/gift-certificate-email-copy';
@@ -64,6 +64,9 @@ describe('resolvePublicSiteOrigin & /api/qr', () => {
 
     expect(formatDisplayHost(PROD_ORIGIN)).toBe('simdream.co.il');
     expect(formatDisplayHost(STAGING_ORIGIN)).toBe('headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com');
+    expect(
+      resolveHeadersPublicSiteOrigin(new Headers({ 'x-forwarded-host': 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com, proxy', host: 'internal' }))
+    ).toBe(STAGING_ORIGIN);
   });
 
   it('serves PNG QR only for strict SDGC certificate codes and rejects arbitrary values', async () => {
@@ -71,6 +74,8 @@ describe('resolvePublicSiteOrigin & /api/qr', () => {
     expect(bad.status).toBe(400);
     const badShort = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=SDGC-60-SHORT`));
     expect(badShort.status).toBe(400);
+    const badNonCrockford = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=SDGC-60-01ILOBCD`));
+    expect(badNonCrockford.status).toBe(400);
 
     const ok = getQrPng(new NextRequest(`${STAGING_ORIGIN}/api/qr?code=SDGC-30-W39FRDT7&locale=he`));
     expect(ok.status).toBe(200);
@@ -250,6 +255,71 @@ describe('Gift Certificate email & PDF templates across all 7 designs', () => {
       expect(cardBuyPdf?.content).toBe(cardRecPdf?.content);
       expect(sentPayloads[1]!.content[1]!.value).toContain(STAGING_ORIGIN);
       expect(sentPayloads[1]!.content[1]!.value).not.toContain('www.simdream.co.il');
+
+      // 3) Digital Gift Card self-purchase PDF includes §14C(b) disclosure, and Wix native mail skips loose QR PNG when PDF fails
+      let capturedCardPdfHtml = '';
+      const pdfOnlySpy = fetchSpy.mockImplementation(async (url, init) => {
+        const urlStr = String(url);
+        if (urlStr.includes('pdfshift.io')) {
+          capturedCardPdfHtml = String(JSON.parse(String(init?.body ?? '{}')).source ?? '');
+          return new Response(pdfBytes.slice(), { status: 200, headers: { 'Content-Type': 'application/pdf' } });
+        }
+        if (urlStr.includes('sendgrid.com')) {
+          sentPayloads.push(JSON.parse(String(init?.body ?? '{}')));
+          return new Response(null, { status: 202 });
+        }
+        return new Response(null, { status: 404 });
+      });
+      await sendDigitalGiftCardEmails({
+        code: 'GCSELF1234567890',
+        amountIls: 300,
+        designId: 'skyline',
+        expiresAtIso: '2031-12-31T00:00:00.000Z',
+        recipientName: 'Maya',
+        recipientEmail: 'buyer@example.com',
+        senderName: 'Maya',
+        senderEmail: 'buyer@example.com',
+        orderId: 'order-self',
+        orderNumber: '12702',
+        language: 'en',
+        siteOrigin: STAGING_ORIGIN,
+      });
+      expect(capturedCardPdfHtml).toMatch(/cancellation|§14|consumer protection/i);
+
+      vi.stubEnv('WIX_CLIENT_ID', 'cid-test');
+      vi.stubEnv('WIX_CLIENT_SECRET', 'csec-test');
+      vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'inst-test');
+      const wixSentAttachments: unknown[] = [];
+      pdfOnlySpy.mockImplementation(async (url, init) => {
+        const urlStr = String(url);
+        if (urlStr.includes('oauth2/token')) return Response.json({ access_token: 'tok', expires_in: 3600 });
+        if (urlStr.includes('pdfshift.io')) return new Response('fail', { status: 503 });
+        if (urlStr.includes('email-transmissions/v1/email-transmissions/send')) {
+          wixSentAttachments.push(JSON.parse(String(init?.body ?? '{}')).emailTransmission?.attachments);
+          return Response.json({ emailTransmission: { id: 'tx-1', status: 'ACCEPTED' } });
+        }
+        return new Response(null, { status: 404 });
+      });
+      await sendGiftCertificateBoardingPassEmails({
+        code: 'SDGC-60-WIXNOREF',
+        packageId: 'pkg-captain-60',
+        packageTitle: 'Captain for an Hour (60m)',
+        durationMinutes: 60,
+        amountIls: 690,
+        designId: 'skyline',
+        hidePrice: false,
+        expiresAtIso: '2028-12-31T00:00:00.000Z',
+        recipientName: 'Dan',
+        recipientEmail: 'dan@example.com',
+        senderName: 'Dan',
+        senderEmail: 'dan@example.com',
+        orderId: 'order-wix-no-qr',
+        orderNumber: '12703',
+        language: 'en',
+        siteOrigin: STAGING_ORIGIN,
+      });
+      expect(wixSentAttachments).toHaveLength(1);
+      expect(wixSentAttachments[0]).toBeUndefined();
     } finally {
       fetchSpy.mockRestore();
       vi.unstubAllEnvs();

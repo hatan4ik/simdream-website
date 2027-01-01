@@ -1,20 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveRequestPublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { isSecondaryWixLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
-import { encodeQrPngBase64 } from '@/lib/qr';
+import { encodeQrMatrix, renderQrMatrixToPng } from '@/lib/qr';
 
 export const dynamic = 'force-dynamic';
 
-const VALID_CERT_CODE_RE = /^SDGC-(?:30|45|60|90|120)-[A-Z0-9]{8}$/;
-
-function base64ToUint8Array(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-}
+const VALID_CERT_CODE_RE = /^SDGC-(?:30|45|60|90|120)-[2-9A-HJKMNP-Z]{8}$/;
 
 /**
  * Stateless PNG QR endpoint strictly locked to issued `SDGC-*` Flight Gift Certificate codes
@@ -35,8 +26,7 @@ export function GET(request: NextRequest): NextResponse {
   const language = isSecondaryWixLanguage(rawLang) ? rawLang : 'he';
   const siteOrigin = resolveRequestPublicSiteOrigin(request);
   const qrUrl = `${siteOrigin}${localizeInternalHref(`/r/${encodeURIComponent(rawCode)}`, language)}`;
-  const pngBase64 = encodeQrPngBase64(qrUrl, { scale: 6, quietZone: 3 });
-  const pngBytes = base64ToUint8Array(pngBase64);
+  const pngBytes = renderQrMatrixToPng(encodeQrMatrix(qrUrl), { scale: 6, quietZone: 3 });
 
   return new NextResponse(pngBytes.slice().buffer, {
     status: 200,

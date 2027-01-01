@@ -895,14 +895,14 @@ describe('lib/wix/loyalty-settlement', () => {
     const wF10 = createWixMockRouter({
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-f10', contactId: 'contact-f10', revision: 4, balance: 900, earned: 900 }),
       loyaltyTransactions: (c) => !(c.body as { query: { cursorPaging: { cursor?: string } } }).query.cursorPaging.cursor
-        ? { loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({ id: `tx-adj-${i}`, transactionType: 'ADJUST', amount: 10, description: 'Misc bonus', createdDate: '2026-11-10T10:00:00.000Z' })), pagingMetadata: { hasNext: true, cursors: { next: 'cur-page-2' } } }
+        ? { loyaltyTransactions: Array.from({ length: 100 }, (_, i) => ({ id: `tx-adj-${i}`, transactionType: 'ADJUST', amount: 10, description: 'Misc bonus', createdDate: '2026-11-10T10:00:00.000Z' })), pagingMetadata: { hasNext: true, cursors: { next: 'cur-page-2' } } }
         : { loyaltyTransactions: [{ id: 'tx-p2-1', transactionType: 'EARN', amount: 690, description: 'Crew Club flight earn [order:ord-p2-1]', createdDate: '2026-10-20T10:00:00.000Z' }, { id: 'tx-p2-2', transactionType: 'EARN', amount: 690, description: 'Crew Club flight earn [order:ord-p2-2]', createdDate: '2026-09-20T10:00:00.000Z' }], pagingMetadata: { hasNext: false } },
       extendedBookings: [], pricingPlanOrders: [],
     });
     const snapF10 = await resolveMemberCrewClubSnapshot({ id: 'mem-f10', contactId: 'contact-f10' }, NOW);
     expect(wF10.callsFor('/loyalty-transactions/v1/loyalty-transactions/query')).toHaveLength(2);
     expect(snapF10).toMatchObject({ qualifyingFlights24m: 2, withinCurrencyWindow: true, rank: { id: 'first_officer' } });
-    expect(snapF10.recentTransactions).toHaveLength(27);
+    expect(snapF10.recentTransactions).toHaveLength(102);
 
     resetManagedWixAppAuthForTests();
     const BK_COLD_DARK = 'dddddddd-1111-4222-8333-dddddddddddd';

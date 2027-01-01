@@ -31,6 +31,8 @@ interface DigitalGiftCardEmailInput {
   skipRecipient?: boolean;
   /** Skips direct-mode buyer receipt when it was already delivered. */
   skipBuyerReceipt?: boolean;
+  /** Shared deadline across multi-unit webhook runs so PDF renders stay under Wix's 8 s timeout. */
+  pdfDeadlineAtMs?: number;
 }
 
 interface DigitalGiftCardEmailResult {
@@ -317,13 +319,13 @@ export async function sendDigitalGiftCardEmails(
     `<div style="font-size:12px;color:#475569;margin-top:4px">${escapeHtml(shared.validUntilPrefix)} <bdi dir="ltr" style="font-weight:700">${safeExpiry}</bdi> ${escapeHtml(copy.validSuffix)}</div>`,
     '</div>',
     '</td></tr></table></div>',
-    `<div class="footer">${escapeHtml(shared.orderRefLabel)} <bdi dir="ltr">${safeOrderRef}</bdi> · ${escapeHtml(shared.venueFooter)}</div></div></body></html>`,
+    `<div class="footer">${escapeHtml(shared.orderRefLabel)} <bdi dir="ltr">${safeOrderRef}</bdi> · ${escapeHtml(shared.venueFooter)}</div>${!isDirectToRecipient ? disclosure.html : ''}</div></body></html>`,
   ].join('');
 
   const needsReceipt = isDirectToRecipient && !input.skipBuyerReceipt && Boolean(senderEmail);
   const pdfAttachment =
     (!input.skipRecipient || needsReceipt) && !code.includes('*')
-      ? await renderHtmlToPdfAttachment(pdfHtml, `SimDream-Gift-Card-${amount}ILS.pdf`)
+      ? await renderHtmlToPdfAttachment(pdfHtml, `SimDream-Gift-Card-${amount}ILS.pdf`, input.pdfDeadlineAtMs)
       : null;
 
   let recipientDelivered = false;

@@ -88,8 +88,8 @@ describe('gift-certificate-pdf adapter', () => {
   it('validates %PDF- magic bytes and Wix attachment size bounds', () => {
     expect(isValidPdfBytes(makeValidPdfBytes(499))).toBe(false);
     expect(isValidPdfBytes(makeValidPdfBytes(500))).toBe(true);
-    expect(isValidPdfBytes(makeValidPdfBytes(7_000_000))).toBe(true);
-    expect(isValidPdfBytes(makeValidPdfBytes(7_000_001))).toBe(false);
+    expect(isValidPdfBytes(makeValidPdfBytes(2_500_000))).toBe(true);
+    expect(isValidPdfBytes(makeValidPdfBytes(2_500_001))).toBe(false);
     expect(isValidPdfBytes(new TextEncoder().encode('<html>'.repeat(200)))).toBe(false);
   });
 
@@ -274,12 +274,11 @@ describe('gift-certificate-pdf adapter', () => {
     expect(firstAtts.some((a) => a.contentType === 'image/png')).toBe(false);
     expect(String(sentBodies[0]!.idempotencyKey)).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 
-    // Fallback when PDF fails: email still sends cleanly with QR PNG only & same deterministic GUID
+    // Fallback when PDF fails: email still sends cleanly with zero unreferenced PNG attachments & same deterministic GUID
     const fallbackRes = await sendGiftCertificateBoardingPassEmails(emailArgs);
     expect(fallbackRes.recipientDelivered).toBe(true);
-    const secondAtts = (sentBodies[1]!.emailTransmission as { attachments: Array<{ fileName: string; contentType: string }> }).attachments;
-    expect(secondAtts.some((a) => a.contentType === 'application/pdf')).toBe(false);
-    expect(secondAtts.some((a) => a.contentType === 'image/png')).toBe(true);
+    const secondAtts = (sentBodies[1]!.emailTransmission as { attachments?: Array<{ fileName: string; contentType: string }> }).attachments;
+    expect(secondAtts).toBeUndefined();
     expect(sentBodies[1]!.idempotencyKey).toBe(sentBodies[0]!.idempotencyKey);
     expect(fetchMock).toHaveBeenCalled();
   });
@@ -303,7 +302,7 @@ describe('gift-certificate-pdf adapter', () => {
     vi.useRealTimers();
   });
 
-  it('rejects oversized Content-Length and streaming PDF bodies > 7 MB without buffering the full response', async () => {
+  it('rejects oversized Content-Length and streaming PDF bodies > 2.5 MB without buffering the full response', async () => {
     process.env.PDFSHIFT_API_KEY = 'ps-secret';
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
