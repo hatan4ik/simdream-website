@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ArrowDown, Gift, ShieldCheck, CreditCard } from 'lucide-react';
 import type { SimulatorPackage } from '@/types';
 import { ConsentBlock } from '@/components/booking/ConsentBlock';
+import { useStickyBarOffset } from '@/components/booking/hooks/use-sticky-bar-offset';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { VoucherDeliverySection } from '@/components/vouchers/VoucherDeliverySection';
 import { VoucherSenderFields } from '@/components/vouchers/VoucherSenderFields';
@@ -44,6 +45,7 @@ interface GiftVouchersViewProps {
 
 export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialConsentCopy, initialSchedulerCopy, relatedGuides }: GiftVouchersViewProps) {
   const { language } = useLanguage();
+  const stickyBarRef = useStickyBarOffset<HTMLDivElement>();
   const pageFaqs = useNamespaceCopy(
     'page-faqs',
     initialPageFaqs ? (initialLanguage ?? 'he') : 'he',
@@ -162,6 +164,7 @@ export function GiftVouchersView({ initialLanguage, initialPageFaqs, initialCons
 
             {/* Mobile & tablet sticky summary bar keeps selected gift + jump CTA reachable while browsing */}
             <div
+              ref={stickyBarRef}
               data-testid="gift-sticky-bar"
               className="lg:hidden sticky bottom-safe-area-3 z-30 flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/95 p-3 shadow-2xl backdrop-blur-md"
             >

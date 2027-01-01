@@ -14,6 +14,7 @@ import { LiveMetarBar } from '@/components/layout/LiveMetarBar';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { SkipLink } from '@/components/layout/SkipLink';
+import { AccessibilityMenu } from '@/components/layout/accessibility';
 import { ConsentManager } from '@/components/consent';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { seoPageKeyForPathname } from '@/lib/seo/page-structured-data';
@@ -111,6 +112,7 @@ export default async function RootLayout({
           >
             <AuthProvider>
               <SkipLink />
+              <AccessibilityMenu />
               <ConsentManager />
               <header data-site-chrome className="sticky top-0 z-[60]">
                 <LiveMetarBar />

@@ -36,3 +36,20 @@ try {
   var themeColorMeta = document.querySelector('meta[name="theme-color"]');
   if (themeColorMeta) themeColorMeta.setAttribute('content', themeColor);
 } catch (e) {}
+
+// Restore saved IS 5568 / WCAG display preferences before first paint (no attributes when absent/default).
+try {
+  var rawA11y = localStorage.getItem('simdream_a11y_prefs');
+  if (rawA11y) {
+    var a11y = JSON.parse(rawA11y);
+    if (a11y && typeof a11y === 'object') {
+      var a11yRoot = document.documentElement;
+      if (a11y.textScale === 'lg' || a11y.textScale === 'xl') a11yRoot.setAttribute('data-a11y-text', a11y.textScale);
+      if (a11y.contrast === 'high') a11yRoot.setAttribute('data-a11y-contrast', 'high');
+      if (a11y.reduceMotion === true) a11yRoot.setAttribute('data-a11y-motion', 'reduce');
+      if (a11y.underlineLinks === true) a11yRoot.setAttribute('data-a11y-links', 'underline');
+      if (a11y.readableSpacing === true) a11yRoot.setAttribute('data-a11y-spacing', 'wide');
+      if (a11y.focusHighlight === true) a11yRoot.setAttribute('data-a11y-focus', 'strong');
+    }
+  }
+} catch (a11yErr) {}

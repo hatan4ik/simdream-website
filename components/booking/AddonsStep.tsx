@@ -13,6 +13,7 @@ import { previewAddonUpgrade, type DurationAvailabilitySummary } from '@/lib/sch
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { AddonCard } from './AddonCard';
+import { useStickyBarOffset } from './hooks/use-sticky-bar-offset';
 import { IncludedWorldTrioPicker } from './IncludedWorldTrioPicker';
 import { SlotAdjustmentBanner } from './SlotAdjustmentBanner';
 
@@ -50,6 +51,7 @@ export function AddonsStep({
   onContinue,
 }: AddonsStepProps) {
   const { t, isRTL } = useLanguage();
+  const stickyBarRef = useStickyBarOffset<HTMLDivElement>();
   const [trioDialog, setTrioDialog] = useState<{ open: boolean; addonId: string | null }>({ open: false, addonId: null });
   const { upgradePromo: promoCopy } = useBookingSchedulerCopy();
   const {
@@ -129,7 +131,7 @@ export function AddonsStep({
         })}
       </div>
 
-      <div className="sticky bottom-safe-area-3 z-30 p-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 rounded-2xl border border-slate-800 bg-slate-950/95 backdrop-blur-md shadow-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div ref={stickyBarRef} className="sticky bottom-safe-area-3 z-30 p-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 rounded-2xl border border-slate-800 bg-slate-950/95 backdrop-blur-md shadow-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center justify-between gap-2 sm:order-2 sm:ms-auto sm:flex-col sm:items-end sm:gap-0.5">
           <div className="text-xs font-mono text-slate-300 flex flex-wrap items-center gap-1.5 sm:justify-end">
             <span className="text-sky-400 font-bold tabular-nums">
