@@ -82,14 +82,15 @@ export const WipeConfirmModal: FC<WipeConfirmModalProps> = ({
         title={result ? 'Reset Complete' : isStaging ? 'Confirm Staging Account Reset' : 'Confirm LIVE Production Reset'}
         subtitle={result ? `Logged in audit ledger: ${result.auditLogged ? 'Yes' : 'No'}` : 'Review every affected item before executing.'}
         primaryButtonText={result ? 'Done' : submitting ? 'Executing...' : 'Execute Reset'}
+        primaryButtonOnClick={result ? onClose : onSubmit}
         primaryButtonProps={{
-          onClick: result ? onClose : onSubmit,
           disabled: result ? false : !canSubmit,
           priority: 'primary',
           skin: result ? 'standard' : 'destructive',
         }}
         secondaryButtonText={result ? undefined : 'Cancel'}
-        secondaryButtonProps={{ onClick: onClose, disabled: submitting }}
+        secondaryButtonOnClick={onClose}
+        secondaryButtonProps={{ disabled: submitting }}
         onCloseButtonClick={submitting ? undefined : onClose}
         content={
           result ? (

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   PROMO_CONTACT_EXTENDED_FIELD_NAME_LIST,
@@ -298,5 +300,18 @@ describe('Wix Admin Customer Reset — lookup & wipe orchestration', () => {
       dataCollectionId: PROMO_LEDGER_COLLECTION_ID,
       dataItem: { data: { instrumentKind: 'ADMIN_AUDIT', status: 'REVERSED', customerContactId: 'c-1' } },
     });
+  });
+
+  it('mounts WipeConfirmModal outside WDS <Page> (which silently drops non-compound children) and wires primaryButtonOnClick', () => {
+    const pageDir = resolve(process.cwd(), 'wix-apps/sim-dream-birthday-pricing/src/extensions/dashboard/pages/customer-reset');
+    const pageSource = readFileSync(resolve(pageDir, 'customer-reset.tsx'), 'utf8');
+    const modalSource = readFileSync(resolve(pageDir, 'WipeConfirmModal.tsx'), 'utf8');
+
+    const closePageIdx = pageSource.indexOf('</Page>');
+    const modalMountIdx = pageSource.indexOf('<WipeConfirmModal');
+    expect(closePageIdx).toBeGreaterThan(-1);
+    expect(modalMountIdx).toBeGreaterThan(closePageIdx);
+    expect(modalSource).toContain('primaryButtonOnClick={result ? onClose : onSubmit}');
+    expect(modalSource).toContain('secondaryButtonOnClick={onClose}');
   });
 });
