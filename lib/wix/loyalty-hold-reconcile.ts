@@ -236,7 +236,17 @@ export async function reconcileExpiredLoyaltyHolds(
   let updatedBalanceIls = account.balanceIls;
 
   for (const { hold, createdMs } of expiredHolds) {
-    if (confirmedHoldIds.has(hold.holdId)) continue;
+    if (confirmedHoldIds.has(hold.holdId)) {
+      // Backfill zero-delta [hold-settled:*] marker once so future reads skip Bookings Reader V2 scans.
+      if (currentRevision !== undefined) {
+        await adjustWixLoyaltyPoints({
+          accountId: account.accountId, balance: updatedBalanceIls,
+          description: formatTaggedLoyaltyDescription('Crew Club hold settled', `[hold-settled:${hold.holdId}]`),
+          revision: currentRevision, requireRevision: true,
+        }).then((r) => { if (r.revision !== undefined) currentRevision = r.revision; }).catch(() => undefined);
+      }
+      continue;
+    }
     const pairKey = `${hold.packageId}|${hold.flightDate}`;
     const candidates = legacyConfirmedByPair.get(pairKey);
     if (candidates && candidates.length > 0) {

@@ -21,7 +21,6 @@ const pendingWingmanCouponsSchema = z.object({
 
 const WINGMAN_GC_ORDER_TAG_RE = /\[wingman-gc:([^\]\s]+)\]/i;
 const WINGMAN_GC_REF_TAG_RE = /\[ref:([^\]\s]+)\]/i;
-const LEDGER_REFERRER_BATCH_SIZE = 1;
 const LEDGER_REFERRER_QUERY_LIMIT = 100;
 const LEDGER_REFERRER_MAX_PAGES = 15;
 const WINGMAN_READ_CACHE_TTL_MS = 60_000;
@@ -68,6 +67,7 @@ export async function fetchWingmanOrdersCached(
     return [] as WixReferralOrder[];
   });
   if (ok) wingmanOrdersCache.set(ordersSinceIso, orders, { epoch });
+  else console.warn('Wingman orders cache load failed; returning empty list');
   return orders;
 }
 
@@ -204,12 +204,14 @@ async function loadReferrerWingmanPayouts(input: {
   const uniqueEmails = [...new Set((input.emails ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean))];
   let ok = true;
 
+  const ledgerFilter: Record<string, unknown> = {
+    instrumentKind: { $eq: 'WINGMAN_REFERRAL' },
+    status: { $eq: 'PAYOUT_SENT' },
+    referrerContactId: { $eq: input.referrerContactId },
+    settledAt: { $gte: { $date: `${input.currentYear - 1}-01-01T00:00:00.000Z` } },
+  };
   const ledgerPromise = queryPromoLedgerItemsPaginated(
-    {
-      instrumentKind: { $eq: 'WINGMAN_REFERRAL' },
-      status: { $eq: 'PAYOUT_SENT' },
-      referrerContactId: { $eq: input.referrerContactId },
-    },
+    ledgerFilter,
     { limit: LEDGER_REFERRER_QUERY_LIMIT, maxPages: LEDGER_REFERRER_MAX_PAGES, strict: input.strict }
   ).catch((error) => {
     if (input.strict) throw error;
@@ -292,33 +294,42 @@ export async function mergeReferrerEmailGiftCards(input: {
   for (const cards of cardLists) indexWingmanGiftCardEntities(input.index, cards, input.currentYear);
 }
 
-/** Batch-queries `PromoAndReferralLedger` for `WINGMAN_REFERRAL` / `PAYOUT_SENT` rows in chunks of 10 referrers. */
+/** Queries `PromoAndReferralLedger` `WINGMAN_REFERRAL` / `PAYOUT_SENT` rows (one referrer per query, bounded concurrency of 4). */
 export async function loadBatchWingmanLedgerPayouts(input: {
   referrerContactIds: readonly string[];
   strict?: boolean;
   deadlineAtMs?: number;
+  settledSinceIso?: string;
 }): Promise<WingmanLedgerRow[]> {
   const uniqueIds = [...new Set(input.referrerContactIds.map((id) => id.trim()).filter(Boolean))];
   if (uniqueIds.length === 0) return [];
   const rows: WingmanLedgerRow[] = [];
-  for (let i = 0; i < uniqueIds.length; i += LEDGER_REFERRER_BATCH_SIZE) {
+  const CONCURRENCY = 4;
+  for (let i = 0; i < uniqueIds.length; i += CONCURRENCY) {
     if (input.deadlineAtMs !== undefined && input.deadlineAtMs - Date.now() <= 0) {
       if (input.strict) throw new WixUpstreamError('Promo ledger batch query exceeded the total read deadline.', 504);
       break;
     }
-    const batch = uniqueIds.slice(i, i + LEDGER_REFERRER_BATCH_SIZE);
-    const filter = {
-      instrumentKind: { $eq: 'WINGMAN_REFERRAL' },
-      status: { $eq: 'PAYOUT_SENT' },
-      referrerContactId: batch.length === 1 ? { $eq: batch[0] } : { $in: batch },
-    };
-    const batchRows = await queryPromoLedgerItemsPaginated(filter, {
-      limit: LEDGER_REFERRER_QUERY_LIMIT,
-      maxPages: LEDGER_REFERRER_MAX_PAGES,
-      strict: input.strict === true,
-      deadlineAtMs: input.deadlineAtMs,
-    });
-    rows.push(...batchRows);
+    const chunk = uniqueIds.slice(i, i + CONCURRENCY);
+    const chunkResults = await Promise.all(
+      chunk.map((refId) =>
+        queryPromoLedgerItemsPaginated(
+          {
+            instrumentKind: { $eq: 'WINGMAN_REFERRAL' },
+            status: { $eq: 'PAYOUT_SENT' },
+            referrerContactId: { $eq: refId },
+            ...(input.settledSinceIso ? { settledAt: { $gte: { $date: input.settledSinceIso } } } : {}),
+          },
+          {
+            limit: LEDGER_REFERRER_QUERY_LIMIT,
+            maxPages: LEDGER_REFERRER_MAX_PAGES,
+            strict: input.strict === true,
+            deadlineAtMs: input.deadlineAtMs,
+          }
+        )
+      )
+    );
+    for (const batchRows of chunkResults) rows.push(...batchRows);
   }
   return rows;
 }

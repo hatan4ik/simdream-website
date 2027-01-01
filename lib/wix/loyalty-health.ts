@@ -1,9 +1,10 @@
 import 'server-only';
 
 import { cancelResponseBody } from '@/lib/http/timeouts';
-import { isSendgridConfiguredNow } from '@/lib/sendgrid-transport';
+import { isSendgridConfiguredNow, isSendgridFallbackConfigured, isWixNativeEmailConfigured } from '@/lib/sendgrid-transport';
 import { isWixBirthdayPricingProviderEnabled } from './birthday-pricing-config';
 import {
+  getWixLoyaltyCliWebhookSecret,
   getWixLoyaltyCronSecret,
   getWixLoyaltyReferralSecret,
   getWixLoyaltyWebhookConfig,
@@ -15,6 +16,7 @@ import {
   getManagedWixAppToken,
   WixManagedAppAuthError,
 } from './managed-app-auth';
+import { PROMO_LEDGER_COLLECTION_ID } from './promo-traceability-schema';
 
 const WIX_LOYALTY_PROGRAMS_URL = 'https://www.wixapis.com/loyalty-programs/v1/program';
 const WIX_LOYALTY_ACCOUNTS_QUERY_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query';
@@ -24,14 +26,19 @@ const WIX_GIFT_CARDS_QUERY_URL = 'https://www.wixapis.com/gift-cards/v1/gift-car
 const WIX_ECOM_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
 const WIX_PRICING_PLANS_ORDERS_LIST_URL = 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1';
 const WIX_BOOKINGS_READER_QUERY_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query';
+const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
+const WIX_DATA_ITEMS_QUERY_URL = 'https://www.wixapis.com/wix-data/v2/items/query';
 
 interface WixLoyaltyHealthConfig {
   loyaltyEnabled: boolean;
   pricingProviderConfigured: boolean;
   webhookConfigured: boolean;
+  cliWebhookSecretConfigured: boolean;
   cronSecretConfigured: boolean;
   referralSecretConfigured: boolean;
   sendgridConfigured: boolean;
+  wixNativeEmailConfigured: boolean;
+  sendgridFallbackConfigured: boolean;
   managedAppCredsPresent: boolean;
 }
 
@@ -59,6 +66,8 @@ interface WixLoyaltyHealthReport {
     ecomOrders: WixLoyaltyProbeResult;
     pricingPlans: WixLoyaltyProbeResult;
     bookingsReader: WixLoyaltyProbeResult;
+    coupons: WixLoyaltyProbeResult;
+    promoLedger: WixLoyaltyProbeResult;
   };
 }
 
@@ -82,7 +91,10 @@ function extractLoyaltyProgramInfo(json: unknown): Partial<WixLoyaltyProgramProb
   };
 }
 
-async function probeEndpoint(
+const isTransientStatus = (status: number | null): boolean =>
+  status === 408 || status === 429 || (status !== null && status >= 500);
+
+async function probeOnce(
   url: string,
   method: 'GET' | 'POST',
   body?: unknown,
@@ -99,7 +111,7 @@ async function probeEndpoint(
       try {
         extra = extractOk(await response.json());
       } catch {
-        // Malformed or empty JSON body on optional metadata extraction; keep HTTP status result.
+        return { ok: false, status: response.status, detail: 'Malformed probe JSON.' };
       }
       return { ok: true, status: response.status, ...extra };
     }
@@ -108,11 +120,22 @@ async function probeEndpoint(
   } catch (error) {
     if (error instanceof WixManagedAppAuthError) {
       if (error.status === 504) return { ok: false, status: 504, detail: 'Upstream read timed out.' };
-      if (error.status === 502) return { ok: false, status: null, detail: 'Upstream request failed.' };
+      if (error.status === 502) return { ok: false, status: 502, detail: 'Upstream request failed.' };
       return { ok: false, status: error.status ?? null, detail: 'Wix OAuth refresh failed.' };
     }
     return { ok: false, status: null, detail: 'Upstream request failed.' };
   }
+}
+
+async function probeEndpoint(
+  url: string,
+  method: 'GET' | 'POST',
+  body?: unknown,
+  extractOk?: (json: unknown) => Partial<WixLoyaltyProgramProbeResult>
+): Promise<WixLoyaltyProgramProbeResult> {
+  const first = await probeOnce(url, method, body, extractOk);
+  if (first.ok || !isTransientStatus(first.status)) return first;
+  return probeOnce(url, method, body, extractOk);
 }
 
 function buildUnprobedMatrix(status: number | null, detail: string): WixLoyaltyHealthReport['probes'] {
@@ -126,12 +149,14 @@ function buildUnprobedMatrix(status: number | null, detail: string): WixLoyaltyH
     ecomOrders: { ...failed },
     pricingPlans: { ...failed },
     bookingsReader: { ...failed },
+    coupons: { ...failed },
+    promoLedger: { ...failed },
   };
 }
 
 /**
  * Runs a 100% read-only configuration and live Wix upstream capability probe across
- * all eight Crew Club backend surfaces. Never returns tokens, keys, PII, or raw error bodies.
+ * all ten Crew Club backend surfaces. Never returns tokens, keys, PII, or raw error bodies.
  */
 export async function runWixLoyaltyHealthCheck(now = new Date()): Promise<WixLoyaltyHealthReport> {
   const creds = getManagedWixAppCredentials();
@@ -139,20 +164,18 @@ export async function runWixLoyaltyHealthCheck(now = new Date()): Promise<WixLoy
     loyaltyEnabled: isWixLoyaltyFlagEnabled(),
     pricingProviderConfigured: isWixBirthdayPricingProviderEnabled(),
     webhookConfigured: getWixLoyaltyWebhookConfig() !== null,
+    cliWebhookSecretConfigured: getWixLoyaltyCliWebhookSecret() !== null,
     cronSecretConfigured: getWixLoyaltyCronSecret() !== null,
     referralSecretConfigured: getWixLoyaltyReferralSecret() !== null,
     sendgridConfigured: isSendgridConfiguredNow(),
+    wixNativeEmailConfigured: isWixNativeEmailConfigured(),
+    sendgridFallbackConfigured: isSendgridFallbackConfigured(),
     managedAppCredsPresent: creds !== null,
   };
   const checkedAt = now.toISOString();
 
   if (!creds) {
-    return {
-      ok: false,
-      checkedAt,
-      config,
-      probes: buildUnprobedMatrix(null, 'Wix managed app credentials missing.'),
-    };
+    return { ok: false, checkedAt, config, probes: buildUnprobedMatrix(null, 'Wix managed app credentials missing.') };
   }
 
   try {
@@ -160,12 +183,7 @@ export async function runWixLoyaltyHealthCheck(now = new Date()): Promise<WixLoy
   } catch (error) {
     const status = error instanceof WixManagedAppAuthError ? (error.status ?? null) : null;
     const detail = status === 504 ? 'Wix OAuth token read timed out.' : 'Wix OAuth token acquisition failed.';
-    return {
-      ok: false,
-      checkedAt,
-      config,
-      probes: buildUnprobedMatrix(status, detail),
-    };
+    return { ok: false, checkedAt, config, probes: buildUnprobedMatrix(status, detail) };
   }
 
   const [
@@ -177,6 +195,8 @@ export async function runWixLoyaltyHealthCheck(now = new Date()): Promise<WixLoy
     ecomOrders,
     pricingPlans,
     bookingsReader,
+    coupons,
+    promoLedger,
   ] = await Promise.all([
     probeEndpoint(WIX_LOYALTY_PROGRAMS_URL, 'GET', undefined, extractLoyaltyProgramInfo),
     probeEndpoint(WIX_LOYALTY_ACCOUNTS_QUERY_URL, 'POST', { query: { paging: { limit: 1 } } }),
@@ -186,13 +206,15 @@ export async function runWixLoyaltyHealthCheck(now = new Date()): Promise<WixLoy
     probeEndpoint(WIX_ECOM_ORDERS_SEARCH_URL, 'POST', { search: { cursorPaging: { limit: 1 } } }),
     probeEndpoint(WIX_PRICING_PLANS_ORDERS_LIST_URL, 'GET'),
     probeEndpoint(WIX_BOOKINGS_READER_QUERY_URL, 'POST', { query: { paging: { limit: 1 } } }),
+    probeEndpoint(WIX_COUPONS_QUERY_URL, 'POST', { query: { paging: { limit: 1 } } }),
+    probeEndpoint(WIX_DATA_ITEMS_QUERY_URL, 'POST', { dataCollectionId: PROMO_LEDGER_COLLECTION_ID, query: { paging: { limit: 1 } }, consistentRead: true }),
   ]);
 
-  const programActive =
-    !loyaltyProgram.programStatus || loyaltyProgram.programStatus.toUpperCase() === 'ACTIVE';
+  const programActive = Boolean(loyaltyProgram.programStatus && loyaltyProgram.programStatus.toUpperCase() === 'ACTIVE');
   const ok =
     config.loyaltyEnabled &&
     config.managedAppCredsPresent &&
+    config.referralSecretConfigured &&
     programActive &&
     loyaltyProgram.ok &&
     loyaltyAccounts.ok &&
@@ -201,7 +223,9 @@ export async function runWixLoyaltyHealthCheck(now = new Date()): Promise<WixLoy
     giftCards.ok &&
     ecomOrders.ok &&
     pricingPlans.ok &&
-    bookingsReader.ok;
+    bookingsReader.ok &&
+    coupons.ok &&
+    promoLedger.ok;
 
   return {
     ok,
@@ -216,6 +240,8 @@ export async function runWixLoyaltyHealthCheck(now = new Date()): Promise<WixLoy
       ecomOrders,
       pricingPlans,
       bookingsReader,
+      coupons,
+      promoLedger,
     },
   };
 }

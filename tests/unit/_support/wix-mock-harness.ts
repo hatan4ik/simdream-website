@@ -246,10 +246,27 @@ export function createWixMockRouter(config: WixMockRouterConfig = {}): WixMockRo
     if (pathname.endsWith('/wix-data/v2/items/query')) {
       if (config.cmsQuery !== undefined) return resolveValue(config.cmsQuery, call);
       if (config.inMemoryCms) {
-        const q = (call.body as { query?: { filter?: Record<string, { $eq?: unknown; $in?: unknown[] }>; paging?: { limit?: number; offset?: number }; cursorPaging?: { limit?: number; cursor?: string } } })?.query;
+        const q = (call.body as { query?: { filter?: Record<string, { $eq?: unknown; $in?: unknown[]; $gte?: unknown; $lte?: unknown }>; paging?: { limit?: number; offset?: number }; cursorPaging?: { limit?: number; cursor?: string } } })?.query;
         const filter = q?.filter ?? {};
+        const toComparable = (v: unknown): number | null => {
+          if (typeof v === 'number') return v;
+          const raw = v && typeof v === 'object' && '$date' in v ? (v as { $date?: unknown }).$date : v;
+          const ms = typeof raw === 'string' ? Date.parse(raw) : NaN;
+          return Number.isFinite(ms) ? ms : null;
+        };
         const matched = cmsStore.filter((row) =>
-          Object.entries(filter).every(([k, c]) => (Array.isArray(c.$in) ? c.$in.includes(row.data[k]) : row.data[k] === c.$eq))
+          Object.entries(filter).every(([k, c]) => {
+            const val = row.data[k];
+            if (Array.isArray(c.$in)) return c.$in.includes(val);
+            if (c.$gte !== undefined || c.$lte !== undefined) {
+              const lhs = toComparable(val);
+              if (lhs === null) return false;
+              if (c.$gte !== undefined && (toComparable(c.$gte) ?? Infinity) > lhs) return false;
+              if (c.$lte !== undefined && lhs > (toComparable(c.$lte) ?? -Infinity)) return false;
+              return true;
+            }
+            return val === c.$eq;
+          })
         );
         const start = q?.cursorPaging?.cursor ? Number(q.cursorPaging.cursor) || 0 : (q?.paging?.offset ?? 0);
         const limit = q?.cursorPaging?.limit ?? q?.paging?.limit;

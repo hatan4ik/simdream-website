@@ -253,7 +253,7 @@ export async function queryUsedWingmanCouponIds(
       });
       for (const c of parsed.coupons) {
         const id = (c.id ?? c._id ?? '').trim();
-        if (id && (c.numberOfUsages === undefined || c.numberOfUsages > 0)) usedIds.add(id);
+        if (id && typeof c.numberOfUsages === 'number' && c.numberOfUsages > 0) usedIds.add(id);
       }
       const nextOffset = offset + parsed.coupons.length;
       const hasMore = parsed.coupons.length === 100 && (parsed.totalResults === undefined || nextOffset < parsed.totalResults);

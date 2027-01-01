@@ -185,6 +185,8 @@ export function healthRouter(overrides: WixMockRouterConfig = {}) {
     ordersSearch: [],
     pricingPlanOrders: [],
     extendedBookings: [],
+    couponsQuery: { coupons: [] },
+    cmsQuery: { dataItems: [] },
     ...overrides,
   });
 }
@@ -361,7 +363,11 @@ export async function mountHoldReconcile(opts: {
   stubManagedWixEnv(opts.env);
   const wix = createWixMockRouter({
     extendedBookings: opts.bookings,
-    adjustPoints: (c) => ({ account: { id: opts.id, revision: Number((c.body as { revision?: number }).revision ?? opts.rev ?? 1) + 1, points: { balance: opts.bal + Number((c.body as { amount: number }).amount) } } }),
+    adjustPoints: (c) => {
+      const body = c.body as { amount?: number; balance?: number; revision?: number };
+      const nextBal = typeof body.balance === 'number' ? body.balance : opts.bal + Number(body.amount ?? 0);
+      return { account: { id: opts.id, revision: Number(body.revision ?? opts.rev ?? 1) + 1, points: { balance: nextBal } } };
+    },
     ...opts.extraRouter,
   });
   const res = await reconcileExpiredLoyaltyHolds(holdAccount(opts.id, opts.bal, opts.txs, { ...(opts.rev ? { revision: opts.rev } : {}), ...(opts.contactId ? { contactId: opts.contactId } : {}), now: opts.now }), opts.now);
