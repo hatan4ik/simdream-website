@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.144.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.144.2) — 2027-01-01
+
+#### Bug Fixes
+
+- **i18n:** tighten booking step2Title across locales (#1076) (a309762)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.144.2).
+
 ### [v1.144.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.144.1) — 2027-01-01
 
 #### Bug Fixes
