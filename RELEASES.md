@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.145.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.145.0) — 2027-01-01
+
+#### Features
+
+- **wix-app:** add Customer Inspector & Reset dashboard page with RBAC (#1080) (bf82648)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.145.0).
+
 ### [v1.144.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.144.2) — 2027-01-01
 
 #### Bug Fixes
