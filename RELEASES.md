@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.141.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.141.1) — 2027-01-01
+
+#### Bug Fixes
+
+- **i18n:** remove residual airline-captain wording and fix two Hebrew strings (#1065) (1763470)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.141.1).
+
 ### [v1.141.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.141.0) — 2027-01-01
 
 #### Features
