@@ -301,6 +301,25 @@ export function mountGiftCardConvert(overrides: WixMockRouterConfig = {}, accOve
   });
 }
 
+export function capLedgerRows(
+  refId: string,
+  count = WINGMAN_ANNUAL_CAP,
+  settledAt = '2026-08-01T10:00:00Z',
+  prefix = 'ord-cap'
+) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `ledger-${refId}-${i}`,
+    data: {
+      instrumentKind: 'WINGMAN_REFERRAL',
+      status: 'PAYOUT_SENT',
+      referrerContactId: refId,
+      orderId: `${prefix}-${i}`,
+      payoutGiftCardId: `gc-${prefix}-${i}`,
+      settledAt: { $date: settledAt },
+    },
+  }));
+}
+
 export function capGiftCards(refId: string, count = WINGMAN_ANNUAL_CAP, extra: Record<string, unknown> = {}, prefix = 'ord-cap') {
   return Array.from({ length: count }, (_, i) => ({
     id: `gc-${prefix}-${i}`,

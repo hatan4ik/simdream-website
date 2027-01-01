@@ -1238,29 +1238,36 @@ describe('Flight Gift Certificate (Wix Coupons V2) lifecycle', () => {
     expect(new Date(Number(spec2.expirationTime)).toISOString()).toBe('2028-04-21T20:59:59.000Z');
     expect(mailSpy.mock.calls[1]?.[0].text).toContain('Valid Until: 2028-04-21');
 
-    // 2. /r/[code] page Server Component: rate-limit throttling, malformed percent-encoding, and SimDream title
+    // 2. /r/[code] page Server Component: redirect, x-forwarded-host, inactive, malformed percent-encoding, throttling, and SimDream title
     vi.resetModules();
     resetInMemoryRateLimitsForTests();
+    const redirectMock = vi.fn(() => { throw new Error('NEXT_REDIRECT'); });
     const resolveMock = vi.fn().mockResolvedValue({ action: 'invalid' as const });
     vi.doMock('next/headers', () => ({
-      headers: async () => new Headers({ 'x-forwarded-for': '203.0.113.55', 'x-simdream-locale': 'en' }),
+      headers: async () => new Headers({ 'x-forwarded-for': '203.0.113.55', 'x-forwarded-host': 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com', 'x-simdream-locale': 'en' }),
     }));
-    vi.doMock('next/navigation', () => ({ redirect: vi.fn() }));
+    vi.doMock('next/navigation', () => ({ redirect: redirectMock }));
     vi.doMock('@/lib/wix/gift-certificate-redeem-route', () => ({
       resolveGiftCertificateRedeemRedirect: resolveMock,
     }));
     try {
       const { default: RedeemPage, metadata } = await import('@/app/(public)/r/[code]/page');
       expect(metadata.title).toBe('Redeem Flight Gift Certificate | SimDream');
-      // Malformed percent-encoding (%E0%A4%A) must not throw
       const malformedMarkup = renderToStaticMarkup(await RedeemPage({ params: Promise.resolve({ code: '%E0%A4%A' }) }));
       expect(malformedMarkup).toContain('Invalid Redemption Link');
-      // Exhaust remaining 19 attempts of the 20/10m per-IP window
-      for (let i = 0; i < 19; i++) {
+      expect(resolveMock).toHaveBeenLastCalledWith('%E0%A4%A', 'en', {
+        viewPass: false,
+        siteOrigin: 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com',
+      });
+      resolveMock.mockResolvedValueOnce({ action: 'redirect', href: '/en/book?code=SDGC-60-TEST0001' });
+      await expect(RedeemPage({ params: Promise.resolve({ code: 'SDGC-60-TEST0001' }) })).rejects.toThrow('NEXT_REDIRECT');
+      expect(redirectMock).toHaveBeenCalledWith('/en/book?code=SDGC-60-TEST0001');
+      resolveMock.mockResolvedValueOnce({ action: 'inactive', code: 'SDGC-60-TEST0001' });
+      expect(renderToStaticMarkup(await RedeemPage({ params: Promise.resolve({ code: 'SDGC-60-TEST0001' }) }))).toContain('SDGC-60-TEST0001');
+      for (let i = 0; i < 17; i++) {
         await RedeemPage({ params: Promise.resolve({ code: 'SDGC-60-TEST0001' }) });
       }
       expect(resolveMock).toHaveBeenCalledTimes(20);
-      // 21st attempt renders throttled card WITHOUT calling resolveGiftCertificateRedeemRedirect / Wix
       const throttledMarkup = renderToStaticMarkup(await RedeemPage({ params: Promise.resolve({ code: 'SDGC-60-TEST0001' }) }));
       expect(throttledMarkup).toContain('Too Many Redemption Attempts');
       expect(resolveMock).toHaveBeenCalledTimes(20);

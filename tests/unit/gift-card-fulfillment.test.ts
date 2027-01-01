@@ -12,10 +12,6 @@ const ORDER_ID = 'order-gc-12658';
 const SKYLINE_VARIANT_ID = '1110f759-2c10-48d0-8642-6440a873479a';
 const SECRET = 'test-webhook-secret-must-be-at-least-32-chars-long!';
 
-async function signCliHeaders(rawBody: string, timestamp = Math.floor(NOW.getTime() / 1000)) {
-  return new Headers(await signCliOrderWebhook(rawBody, SECRET, timestamp));
-}
-
 function giftCardEvent(overrides: Partial<WixOrderWebhookEvent> = {}): WixOrderWebhookEvent {
   return {
     eventType: 'order_paid',
@@ -89,7 +85,7 @@ describe('verifyWixLoyaltyWebhookRequest gift card metadata extraction', () => {
     });
     const event = await verifyWixLoyaltyWebhookRequest({
       rawBody,
-      headers: await signCliHeaders(rawBody),
+      headers: new Headers(await signCliOrderWebhook(rawBody, SECRET, Math.floor(NOW.getTime() / 1000))),
       webhookConfig: null,
       claimSecret: SECRET,
       now: NOW,
@@ -596,5 +592,27 @@ describe('fulfillDigitalGiftCardOrderPaid & revokeDigitalGiftCardOrderReversed',
     );
     await fulfillDigitalGiftCardOrderPaid(giftCardEvent(), NOW);
     expect((giftCardQueryBody as { query?: { filter?: { createdDate?: { $gte?: string } } } })?.query?.filter?.createdDate?.$gte).toBeTruthy();
+  });
+
+  it('throws 503 when revokeDigitalGiftCardOrderReversed fails to disable a card in Wix', async () => {
+    vi.stubEnv('WIX_CLIENT_ID', 'cid-test');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'csec-test');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'inst-test');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes('oauth2/token')) return Response.json({ access_token: 'tok-test', expires_in: 3600 });
+        if (url.includes('/wix-data/v2/items/query')) {
+          return Response.json({
+            dataItems: [{ id: `giftcard_${ORDER_ID}_0_0`, data: { status: 'ISSUED', code: '****-1234', notes: 'giftCardId:gc-fail-rev' } }],
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        if (url.endsWith('/gc-fail-rev/disable')) return new Response('down', { status: 503 });
+        return new Response('unexpected', { status: 500 });
+      })
+    );
+    await expect(revokeDigitalGiftCardOrderReversed(giftCardEvent({ eventType: 'order_refunded' }), NOW)).rejects.toMatchObject({ status: 503 });
   });
 });

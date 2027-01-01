@@ -85,6 +85,7 @@ import { stringLeaves as collectStrings } from './_support/i18n-helpers';
 import {
   BIRTHDAY_TEST_CONFIG,
   capGiftCards,
+  capLedgerRows,
   expectedGcTag,
   healthRouter,
   LOYALTY_CLAIM_FIELD_ID as CLAIM_FIELD_ID,
@@ -785,12 +786,6 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     // Wingman referral settlement (60m+ >=24h, cap, failure isolation, emails, bookingId, anti-fraud, Jan 1 rollover, batching & starvation)
     const over24h = '2026-11-14T10:00:00.000Z';
     const under24h = '2026-11-14T20:00:00.000Z';
-    const capLedgerRows = (refId: string, count = WINGMAN_ANNUAL_CAP, settledAt = '2026-08-01T10:00:00Z', prefix = 'ord-cap') =>
-      Array.from({ length: count }, (_, i) => ({
-        id: `ledger-${refId}-${i}`,
-        data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', referrerContactId: refId, orderId: `${prefix}-${i}`, payoutGiftCardId: `gc-${prefix}-${i}`, settledAt: { $date: settledAt } },
-      }));
-
     const wMain = mountWingmanSettlement({
       giftCardsQuery: jsonResponse({ error: 'must not scan all gift cards' }, 500),
       inMemoryCms: capLedgerRows('ref-capped'),
