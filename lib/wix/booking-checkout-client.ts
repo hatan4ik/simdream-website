@@ -287,7 +287,10 @@ async function applyCartDiscountItem<TRes, TMeta, TOut>(input: {
   if (!code) throw new WixBookingCheckoutClientError(`Enter a ${input.label} code before applying it.`);
   let res: TRes;
   try { res = await wixPost<TRes>(input.client, wixCartUrl(input.cartId, input.addAction), input.buildBody(code)); }
-  catch { throw new WixBookingCheckoutClientError(`We could not apply this ${input.label}.`); }
+  catch (error) {
+    if (error instanceof WixBookingCheckoutClientError && error.status === 428) throw error;
+    throw new WixBookingCheckoutClientError(`We could not apply this ${input.label}.`, error instanceof WixBookingCheckoutClientError ? error.status : undefined);
+  }
   const applied = input.extractApplied(res, code);
   if (!applied) throw new WixBookingCheckoutClientError(`We could not apply this ${input.label}.`);
   try {

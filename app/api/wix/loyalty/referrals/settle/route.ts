@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { resolveRequestPublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { throttleRequest } from '@/lib/security/throttle';
 import { getWixLoyaltyCronSecret, isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await settleEligibleWingmanReferrals();
+    const result = await settleEligibleWingmanReferrals({ siteOrigin: resolveRequestPublicSiteOrigin(request) });
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE });
   } catch (error) {
     console.error('Wingman referral settlement failed', error instanceof Error ? error.name : 'unknown');

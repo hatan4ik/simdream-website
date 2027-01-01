@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, MissionUpgradePromo } from '@/types';
 import { CHECKOUT_EXTRAS_COPY } from '@/lib/booking/client/extras-copy';
+import { WixBookingCheckoutClientError } from '@/lib/wix/cart-v2-client';
 import {
   computeDraftTotalDeduction,
   formatCouponAppliedMessage,
@@ -376,6 +377,8 @@ describe('checkout mode, draft keying, mission notes & blockers', () => {
     expect(formatGiftCardAppliedMessage(copy, 200, 490)).toContain('200');
 
     expect(resolveVoucherVerifyError(new WixDraftPrepareError('Slot gone', 409), 'coupon', copy)).toBe('Slot gone');
+    expect(resolveVoucherVerifyError(new WixBookingCheckoutClientError('Slot closed (428)', 428), 'coupon', copy)).toBe('Slot closed (428)');
+    expect(resolveVoucherVerifyError(new WixBookingCheckoutClientError('Generic 500', 500), 'coupon', copy)).toBe('Coupon failed');
     expect(resolveVoucherVerifyError(new WixBirthdayClaimContactError(), 'gift-card', copy)).toBe('GC needs pilot');
     expect(resolveVoucherVerifyError(new Error('boom'), 'gift-card', copy)).toBe('GC failed');
     expect(resolveVoucherVerifyError(new WixBirthdayClaimContactError(), 'coupon', copy)).toBe('Coupon needs pilot');

@@ -246,12 +246,17 @@ export function createWixMockRouter(config: WixMockRouterConfig = {}): WixMockRo
     if (pathname.endsWith('/wix-data/v2/items/query')) {
       if (config.cmsQuery !== undefined) return resolveValue(config.cmsQuery, call);
       if (config.inMemoryCms) {
-        const filter = (call.body as { query?: { filter?: Record<string, { $eq?: unknown; $in?: unknown[] }> } })?.query?.filter ?? {};
-        return jsonResponse({
-          dataItems: cmsStore.filter((row) =>
-            Object.entries(filter).every(([k, c]) => (Array.isArray(c.$in) ? c.$in.includes(row.data[k]) : row.data[k] === c.$eq))
-          ),
-        });
+        const q = (call.body as { query?: { filter?: Record<string, { $eq?: unknown; $in?: unknown[] }>; paging?: { limit?: number; offset?: number }; cursorPaging?: { limit?: number; cursor?: string } } })?.query;
+        const filter = q?.filter ?? {};
+        const matched = cmsStore.filter((row) =>
+          Object.entries(filter).every(([k, c]) => (Array.isArray(c.$in) ? c.$in.includes(row.data[k]) : row.data[k] === c.$eq))
+        );
+        const start = q?.cursorPaging?.cursor ? Number(q.cursorPaging.cursor) || 0 : (q?.paging?.offset ?? 0);
+        const limit = q?.cursorPaging?.limit ?? q?.paging?.limit;
+        const page = typeof limit === 'number' && limit > 0 ? matched.slice(start, start + limit) : matched.slice(start);
+        const nextIdx = start + page.length;
+        const hasNext = typeof limit === 'number' && limit > 0 && nextIdx < matched.length;
+        return jsonResponse({ dataItems: page, pagingMetadata: { count: page.length, hasNext, ...(hasNext ? { cursors: { next: String(nextIdx) } } : {}) } });
       }
       if (!config.fallback) return jsonResponse({ dataItems: [] });
     }

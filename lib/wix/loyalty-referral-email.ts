@@ -219,10 +219,11 @@ export async function sendWingmanGiftCardEmail(input: WingmanGiftCardEmailInput)
   const locale = resolveWingmanLocale(input.language);
   const copy = WINGMAN_EMAIL_COPY[locale];
   const localizedPath = localizeInternalHref('/', locale);
+  const bookPath = localizeInternalHref('/book', locale);
   const siteOrigin = resolvePublicSiteOrigin(input.siteOrigin);
   const siteUrl = `${siteOrigin}${localizedPath === '/' ? '' : localizedPath}`;
-  const bookUrl = `${siteOrigin}${localizeInternalHref('/book', locale)}`;
-  const displayUrl = `${formatDisplayHost(siteOrigin)}${localizedPath === '/' ? '' : localizedPath}`;
+  const bookUrl = `${siteOrigin}${bookPath}`;
+  const displayUrl = `${formatDisplayHost(siteOrigin)}${bookPath}`;
   const isRtl = copy.dir === 'rtl';
   const safeCode = escapeHtml(code);
   const safeAmount = escapeHtml(amountIls);
@@ -281,6 +282,7 @@ export async function sendWingmanGiftCardEmail(input: WingmanGiftCardEmailInput)
       subject: copy.subject(amountIls),
       text,
       html,
+      idempotencyKey: `wingman-gc:${orderRef}`,
     });
     return true;
   } catch (error) {

@@ -269,7 +269,7 @@ export async function claimWingmanFriendCoupon(input: {
 }
 
 /** Settles eligible paid Wingman referral orders >= 24h after completion by minting a ₪100 Wix Gift Card. */
-export async function settleEligibleWingmanReferrals(options?: { now?: Date }): Promise<SettleWingmanReferralsResult> {
+export async function settleEligibleWingmanReferrals(options?: { now?: Date; siteOrigin?: string }): Promise<SettleWingmanReferralsResult> {
   const now = options?.now ?? new Date();
   const nowMs = now.getTime();
   const delayMs = WINGMAN_SETTLEMENT_DELAY_HOURS * 3_600_000;
@@ -363,6 +363,7 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
           : sendWingmanGiftCardEmail({
               recipientEmail: referrerContact.primaryEmail, code: minted.code, amountIls: minted.amountIls, friendOrderId: orderId,
               ...(referrerContact.fullName ? { recipientName: referrerContact.fullName } : {}),
+              ...(options?.siteOrigin ? { siteOrigin: options.siteOrigin } : {}),
             })
         ).catch(() => false);
       }

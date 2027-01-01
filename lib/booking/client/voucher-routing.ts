@@ -4,6 +4,7 @@ import {
   parseGiftCertificateCodeDuration,
 } from '@/lib/catalog/gift-voucher-packages';
 import { formatCurrency } from '@/lib/utils';
+import { WixBookingCheckoutClientError } from '@/lib/wix/cart-v2-client';
 import type { translations } from '@/lib/i18n/translations';
 import {
   formatBookingTemplate,
@@ -90,6 +91,7 @@ export function resolveVoucherVerifyError(
   >
 ): string {
   if (err instanceof WixDraftPrepareError && err.message) return err.message;
+  if (err instanceof WixBookingCheckoutClientError && err.status === 428 && err.message) return err.message;
   const needsPilotDetails = err instanceof WixBirthdayClaimContactError;
   if (effectiveKind === 'gift-card') {
     return needsPilotDetails ? copy.wixGiftCardNeedsPilotDetails : copy.wixGiftCardVerifyFailed;

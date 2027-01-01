@@ -42,22 +42,29 @@ export function resolvePublicSiteOrigin(requestOrigin?: string | null): string {
 }
 
 /**
- * Resolves the canonical public HTTPS site origin from an incoming `Request`, handling Wix Managed
- * Hosting's internal `http://` TLS-termination proxy and falling back through `x-forwarded-host`
- * and `host` headers before `NEXT_PUBLIC_APP_URL` and `FACILITY_INFO.primaryDomain`.
+ * Resolves the canonical public HTTPS site origin from request headers (`x-forwarded-host`, then
+ * `host`), upgrading allowlisted hosts from Wix's internal `http://` proxy to `https://`.
  */
-export function resolveRequestPublicSiteOrigin(request: Request): string {
+export function resolveHeadersPublicSiteOrigin(headers: Pick<Headers, 'get'>): string {
   const firstHeaderOrigin = (raw: string | null): string | null => {
     const host = raw?.split(',')[0]?.trim();
     return host && /^[A-Za-z0-9.-]+$/.test(host) ? `https://${host}` : null;
   };
   return (
-    normalizeAllowedOrigin(request.url) ??
-    normalizeAllowedOrigin(firstHeaderOrigin(request.headers.get('x-forwarded-host'))) ??
-    normalizeAllowedOrigin(firstHeaderOrigin(request.headers.get('host'))) ??
+    normalizeAllowedOrigin(firstHeaderOrigin(headers.get('x-forwarded-host'))) ??
+    normalizeAllowedOrigin(firstHeaderOrigin(headers.get('host'))) ??
     normalizeAllowedOrigin(process.env.NEXT_PUBLIC_APP_URL) ??
     FACILITY_INFO.primaryDomain
   );
+}
+
+/**
+ * Resolves the canonical public HTTPS site origin from an incoming `Request`, handling Wix Managed
+ * Hosting's internal `http://` TLS-termination proxy and falling back through `x-forwarded-host`
+ * and `host` headers before `NEXT_PUBLIC_APP_URL` and `FACILITY_INFO.primaryDomain`.
+ */
+export function resolveRequestPublicSiteOrigin(request: Request): string {
+  return normalizeAllowedOrigin(request.url) ?? resolveHeadersPublicSiteOrigin(request.headers);
 }
 
 /** Returns bare display host (e.g. `simdream.co.il` or staging host) without protocol or `www.`. */

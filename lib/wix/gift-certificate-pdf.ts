@@ -6,13 +6,12 @@ import { buildBoardingPassEmailHtml, type SplitBoardingPassEmailInput } from './
 
 type GiftCertPdfProvider = 'cloudflare' | 'pdfshift' | 'browserless';
 
-// Keep total failover under half of Wix's 8 s order-webhook forwarder timeout so email still completes.
-const PDF_TOTAL_BUDGET_MS = 4_000;
+// Shared budget leaves plenty of headroom under Wix's 8 s order-webhook forwarder timeout.
+const PDF_TOTAL_BUDGET_MS = 2_500;
 const MIN_PROVIDER_ATTEMPT_MS = 800;
 const MIN_PDF_BYTES = 500;
-// Wix Email Transmission V1 caps `local.contentBase64` at 10,000,000 chars (~7.5 MB binary)
-// and aborts the entire email if any attachment fails validation.
-const MAX_PDF_BYTES = 7_000_000;
+// Cap at 2.5 MB to avoid ~40 MB+ base64/JSON memory spikes inside Cloudflare Workers (`workerd`).
+const MAX_PDF_BYTES = 2_500_000;
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] as const; // `%PDF-`
 const DEFAULT_BROWSERLESS_BASE_URL = 'https://production-sfo.browserless.io';
 
@@ -221,12 +220,13 @@ async function readBoundedPdfBytes(response: Response): Promise<Uint8Array | nul
  */
 export async function renderHtmlToPdfAttachment(
   html: string,
-  filename: string
+  filename: string,
+  deadlineAtMsOverride?: number
 ): Promise<SendgridMailAttachment | null> {
   const providers = resolveGiftCertPdfProviders();
   if (providers.length === 0) return null;
 
-  const deadlineAtMs = Date.now() + PDF_TOTAL_BUDGET_MS;
+  const deadlineAtMs = deadlineAtMsOverride ?? Date.now() + PDF_TOTAL_BUDGET_MS;
   for (const provider of providers) {
     const remainingMs = deadlineAtMs - Date.now();
     if (remainingMs < MIN_PROVIDER_ATTEMPT_MS) break;
@@ -279,11 +279,13 @@ export async function renderGiftCertificatePdfAttachment(
   input: Omit<SplitBoardingPassEmailInput, 'inlineQrDataUrl' | 'hideEmailActions'> & {
     qrPngBase64: string;
     disclosureHtml?: string;
-  }
+  },
+  deadlineAtMsOverride?: number
 ): Promise<SendgridMailAttachment | null> {
   if (resolveGiftCertPdfProviders().length === 0) return null;
   return renderHtmlToPdfAttachment(
     buildGiftCertificatePdfHtml(input),
-    `SimDream-Gift-Certificate-${Math.round(input.durationMinutes)}m.pdf`
+    `SimDream-Gift-Certificate-${Math.round(input.durationMinutes)}m.pdf`,
+    deadlineAtMsOverride
   );
 }

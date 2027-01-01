@@ -14,7 +14,7 @@ export { computeCrewClubRankState } from './loyalty-rank-history';
 const LOYALTY_ACCOUNTS_QUERY_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query';
 const LOYALTY_ACCOUNTS_BASE_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts';
 const LOYALTY_TRANSACTIONS_QUERY_URL = 'https://www.wixapis.com/loyalty-transactions/v1/loyalty-transactions/query';
-const TRANSACTIONS_LIMIT = 25;
+const TRANSACTIONS_LIMIT = 100;
 const MAX_LOYALTY_DESCRIPTION_LENGTH = 100;
 
 interface LoyaltyAccountQueryOptions { strict?: boolean; maxPages?: number; }

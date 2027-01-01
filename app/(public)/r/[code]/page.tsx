@@ -11,6 +11,7 @@ import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { checkRateLimitScope } from '@/lib/security/throttle';
 import { resolveRequestLanguage } from '@/lib/seo/request-locale';
+import { resolveHeadersPublicSiteOrigin } from '@/lib/config/public-site-origin';
 import { resolveGiftCertificateRedeemRedirect } from '@/lib/wix/gift-certificate-redeem-route';
 
 export const dynamic = 'force-dynamic';
@@ -253,8 +254,7 @@ export default async function GiftCertificateRedeemPage({
     }
   })();
 
-  const host = requestHeaders.get('host')?.trim();
-  const siteOrigin = host ? `https://${host}` : undefined;
+  const siteOrigin = resolveHeadersPublicSiteOrigin(requestHeaders);
   const resolution = await resolveGiftCertificateRedeemRedirect(decoded, language, { viewPass, siteOrigin });
   if (resolution.action === 'redirect') {
     redirect(resolution.href);
