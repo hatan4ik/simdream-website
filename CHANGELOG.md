@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.141.2](https://github.com/hatan4ik/simdream-website/compare/v1.141.1...v1.141.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **loyalty:** close P0 race, tombstone, clawback, email fallback, and cron auth bugs ([#1066](https://github.com/hatan4ik/simdream-website/issues/1066)) ([5d2b68c](https://github.com/hatan4ik/simdream-website/commit/5d2b68cce62e3c1c340749d1f6ee95864122c728))
+
 ## [1.141.1](https://github.com/hatan4ik/simdream-website/compare/v1.141.0...v1.141.1) (2027-01-01)
 
 
