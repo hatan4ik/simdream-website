@@ -723,5 +723,27 @@ describe('Wix order lookup adapter, SSR ReviewStep & 7-locale copy hygiene', () 
       { productKind: 'voucher_booking', reason: 'gift_voucher', purchaseChannel: 'distance', orderDate: '2026-12-06', paidIls: 690, requestedAt: new Date('2026-12-10T10:00:00Z') },
     );
     expect(missingDate.outcome).not.toBe('full_refund_possible');
+
+    // Ground School in-person exclusions & missing sessionDate
+    const gsUnder50 = evaluateRefundEligibility({ productKind: 'ground_school', reason: 'change_of_plans', purchaseChannel: 'in_person', orderDate: '2026-12-06', sessionDateTime: '2026-12-30T10:00', paidIls: 50, requestedAt: at('2026-12-10') });
+    expect(gsUnder50).toMatchObject({ outcome: 'no_refund_window', refundBlockers: expect.arrayContaining(['in_person_under_50_ils']) });
+    const gsVoucher = evaluateRefundEligibility({ productKind: 'ground_school', reason: 'change_of_plans', purchaseChannel: 'in_person', orderDate: '2026-12-06', sessionDateTime: '2026-12-30T10:00', paidIls: 1500, paidWithGiftVoucher: true, requestedAt: at('2026-12-10') });
+    expect(gsVoucher).toMatchObject({ outcome: 'no_refund_window', refundBlockers: expect.arrayContaining(['in_person_paid_with_voucher']) });
+    expect(evaluateRefundEligibility({ productKind: 'ground_school', reason: 'change_of_plans', purchaseChannel: 'distance', orderDate: '2026-12-06', paidIls: 1500, requestedAt: at('2026-12-10') }).outcome).toBe('manual_review');
+    expect(evaluateRefundEligibility({ productKind: 'ground_school', reason: 'change_of_plans', purchaseChannel: 'distance', orderDate: '2026-11-01', paidIls: 1500, requestedAt: at('2026-12-10') })).toMatchObject({ outcome: 'no_refund_window', refundBlockers: ['order_older_than_14_days'] });
+
+    // Subscription in-person exclusions & cancellation fee clamped to prorata refundIls
+    const subVoucher = evaluateRefundEligibility({ productKind: 'subscription', reason: 'change_of_plans', purchaseChannel: 'in_person', orderDate: '2026-12-06', paidIls: 1000, paidWithGiftVoucher: true, requestedAt: at('2026-12-10') });
+    expect(subVoucher).toMatchObject({ outcome: 'manual_review', refundBlockers: expect.arrayContaining(['in_person_paid_with_voucher']) });
+    const subClamped = evaluateRefundEligibility({
+      productKind: 'subscription', reason: 'change_of_plans', purchaseChannel: 'distance', orderDate: '2026-12-06', paidIls: 980,
+      subscription: { audience: 'pro', usedSessions: { 60: 1 }, paidIls: 980 }, requestedAt: at('2026-12-10'),
+    });
+    expect(subClamped.amounts.cancellationFeeIls).toBe(30);
+    expect(subClamped.amounts.estimatedNetRefundIls).toBe(0);
+
+    // Upcoming flight in-person paidIls <= 50
+    const flightUnder50 = evaluateRefundEligibility({ productKind: 'flight', reason: 'change_of_plans', purchaseChannel: 'in_person', orderDate: '2026-12-06', sessionDateTime: '2026-12-30T10:00', paidIls: 50, requestedAt: at('2026-12-10') });
+    expect(flightUnder50.refundBlockers).toContain('in_person_under_50_ils');
   });
 });

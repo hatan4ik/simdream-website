@@ -29,6 +29,7 @@ import {
   mkLoyaltyClaim,
   signOrderWebhook,
 } from './_support/loyalty-fixtures';
+import { apiRequest } from '../support/http';
 import { clearEnv, stubEnv } from './_support/env';
 import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { createWixMockRouter, jsonResponse, makeExtendedBooking, stubManagedWixEnv } from './_support/wix-mock-harness';
@@ -154,10 +155,10 @@ describe('verifyWixVoucherOrCouponCode (read-only server verifier)', () => {
 
 describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
   const makeReq = (body: unknown, headers: Record<string, string> = {}) =>
-    new Request(`${ORIGIN}/api/wix/vouchers/verify`, {
+    apiRequest(`${ORIGIN}/api/wix/vouchers/verify`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-forwarded-for': '203.0.113.9', ...headers },
-      body: JSON.stringify(body),
+      body,
+      headers: { origin: ORIGIN, 'x-forwarded-for': '203.0.113.9', ...headers },
     });
 
   it('enforces same-origin, validation, per-IP rate limiting, and never caches responses', async () => {

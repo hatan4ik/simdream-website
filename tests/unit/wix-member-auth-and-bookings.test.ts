@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiRequest } from '../support/http';
 import { stubEnv } from './_support/env';
 import { stubFetchSequence } from './_support/fetch-stub';
 import { dynamic as myBookingsDynamic, GET as myBookingsGet } from '@/app/api/my-bookings/route';
@@ -87,7 +88,7 @@ describe('Wix member identity verification', () => {
 
     resetInMemoryRateLimitsForTests();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const makeReq = (ip: string) => new Request('https://simdream.co.il/api/my-bookings', { headers: { authorization: `Bearer ${VALID_MEMBER_TOKEN}`, 'x-forwarded-for': ip } });
+    const makeReq = (ip: string) => apiRequest('https://simdream.co.il/api/my-bookings', { headers: { authorization: `Bearer ${VALID_MEMBER_TOKEN}`, 'x-forwarded-for': ip } });
 
     createWixMockRouter({ membersMy: new Response(null, { status: 401 }) });
     const unauth = await myBookingsGet(makeReq('203.0.113.88'));

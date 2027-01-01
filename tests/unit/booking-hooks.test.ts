@@ -582,6 +582,8 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
 
   it('exercises real useBookingVoucher (offer guard, SDGC auto-apply, mismatch switch & error) and useNativeModal drag-release safety', async () => {
     const applyCouponMock = vi.fn();
+    const applyGiftCardMock = vi.fn();
+    const removeCodeMock = vi.fn();
 
     await withMockedReact(async ({ harness: h }) => {
       vi.doMock('@/lib/i18n/use-namespace-copy', () => ({
@@ -589,7 +591,7 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       }));
       vi.doMock('@/lib/booking/client', async () => {
         const actual = await vi.importActual<typeof import('@/lib/booking/client')>('@/lib/booking/client');
-        return { ...actual, applyCouponToDraft: applyCouponMock };
+        return { ...actual, applyCouponToDraft: applyCouponMock, applyGiftCardToDraft: applyGiftCardMock, removeAppliedCodeFromDraft: removeCodeMock };
       });
 
       const { useBookingVoucher: realUseBookingVoucher } = await import('@/components/booking/hooks/use-booking-voucher');
@@ -753,7 +755,76 @@ describe('Round-16 audit fixes (#4, #8, #10, #12, #18, #20b)', () => {
       expect(mounted.wixCheckoutCodeKind).toBe('coupon');
       expect(mounted.preservedCouponCode).toBe('NEW20');
 
-      // 5. useNativeModal: drag from inside dialog panel onto backdrop MUST NOT dismiss; direct backdrop click MUST dismiss
+      // 5. Native Gift Card apply happy path, remove (ok + error), 428 discount preservation, draft-reset GC notice, subscription wipe, SDGC under Birthday, inFlightRef guard
+      resetHarness();
+      storedDraft = null;
+      const gcDraft = { ...baseDraft, giftCardId: 'gc-1', giftCardObfuscatedCode: '****K98D', giftCardCreditIls: 300, totalIls: 390 };
+      const renderGcVoucher = (extra: Partial<Parameters<typeof realUseBookingVoucher>[0]> = {}) =>
+        renderVoucher({
+          initialVoucherCode: '',
+          draft: {
+            draft: storedDraft,
+            activeDraft: storedDraft && storedDraft.inputKey === 'k1' ? storedDraft : null,
+            setDraft: syncSetDraft,
+            ensureDraft: vi.fn(async () => storedDraft ?? (storedDraft = { ...baseDraft })),
+          },
+          ...extra,
+        });
+      applyGiftCardMock.mockResolvedValueOnce({ draft: gcDraft, appliedCreditIls: 300, totalIls: 390 });
+      let gv = renderGcVoucher();
+      gv.selectCodeKind('gift-card');
+      gv = renderGcVoucher();
+      await gv.verifyVoucher('SECRET-BEARER-GC');
+      gv = renderGcVoucher();
+      expect(gv.voucherCode).toBe('');
+      expect(gv.voucherDiscount).toBe(300);
+      expect(gv.wixCheckoutCodeKind).toBe('coupon');
+
+      // 428 error preserves existing activeDraft discount
+      applyCouponMock.mockRejectedValueOnce(new WixDraftPrepareError('reauth', 428));
+      await gv.verifyVoucher('SAVE10');
+      gv = renderGcVoucher();
+      expect(gv.voucherDiscount).toBe(300);
+      expect(gv.voucherError.length).toBeGreaterThan(0);
+
+      // inFlightRef ignores concurrent verify while first call is pending
+      const beforeInFlightCalls = applyCouponMock.mock.calls.length;
+      let releaseFirst!: () => void;
+      applyCouponMock.mockImplementationOnce(() => new Promise((resolve) => { releaseFirst = () => resolve({ kind: 'applied', draft: gcDraft, discountIls: 0, percentageOff: 0, totalIls: 390 }); }));
+      const p1 = gv.verifyVoucher('ONCE');
+      await gv.verifyVoucher('TWICE');
+      releaseFirst();
+      await p1;
+      expect(applyCouponMock).toHaveBeenCalledTimes(beforeInFlightCalls + 1);
+
+      // handleRemoveVoucher failure surfaces error, success clears Gift Card
+      removeCodeMock.mockRejectedValueOnce(new Error('503'));
+      await gv.removeVoucher('gift-card');
+      gv = renderGcVoucher();
+      expect(gv.voucherError).toBe(translations.en.booking.wixGiftCardVerifyFailed);
+
+      removeCodeMock.mockResolvedValueOnce({ ...baseDraft, totalIls: 690 });
+      await gv.removeVoucher('gift-card');
+      gv = renderGcVoucher();
+      expect(gv.voucherDiscount).toBe(0);
+      expect(gv.wixCheckoutCodeKind).toBe('gift-card');
+
+      // Finding 10: draft reset clearing a draft with giftCardId surfaces wixGiftCardApplyFirst notice
+      storedDraft = { ...gcDraft, inputKey: 'old-key' };
+      gv = renderGcVoucher();
+      gv = renderGcVoucher();
+      expect(gv.voucherError).toBe(translations.en.booking.wixGiftCardApplyFirst);
+
+      // ?code= transition preserves SDGC-* under Birthday (not Loyalty/Promo45), and subscription mode wipes state
+      gv = renderGcVoucher({ initialVoucherCode: 'SDGC-60-KEEP1234', birthdayDiscountApplied: true });
+      gv = renderGcVoucher({ initialVoucherCode: 'SDGC-60-KEEP1234', birthdayDiscountApplied: true });
+      expect(gv.voucherCode).toBe('SDGC-60-KEEP1234');
+      gv = renderGcVoucher({ isWixSubscriptionRedemption: true });
+      gv = renderGcVoucher({ isWixSubscriptionRedemption: true });
+      expect(gv.voucherCode).toBe('');
+      expect(gv.voucherError).toBe('');
+
+      // 6. useNativeModal: drag from inside dialog panel onto backdrop MUST NOT dismiss; direct backdrop click MUST dismiss
       resetHarness();
       const onClose = vi.fn();
       h.beginRender();

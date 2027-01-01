@@ -18,7 +18,7 @@ import {
 } from './_support/wix-cli-handlers-fixtures';
 import { stubFetchRoutes, stubFetchSequence } from './_support/fetch-stub';
 import { stubNoopFetch } from './_support/wix-mock-harness';
-import { splitWindowsByNonBookingBlocks } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/availability-slots';
+import { normalizeAvailabilitySlots, splitWindowsByNonBookingBlocks } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/availability-slots';
 import { PACKAGE_DURATION_MINUTES, isOnCapacityPreservingGrid } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/schedule-grid';
 
 type CalculatePriceFn = (ctx: { request: { booking?: Record<string, unknown> } }) => Promise<{ calculatedPrice: number }>;
@@ -181,6 +181,17 @@ describe('Wix CLI Custom App — duration parity & grid edge cases', () => {
     const satSlots = rasterSlots('2026-12-26', 60, 19 * 60, 24 * 60).timeSlots;
     expect(onGrid({ packageId: 'pkg-captain-60', flightDate: '2026-12-26', startDate: '2026-12-26T19:30:00.000Z', availableTimeSlots: satSlots })).toBe(true); // Sat 21:30–22:30 IST (on 75m grid)
     expect(onGrid({ packageId: 'pkg-captain-60', flightDate: '2026-12-26', startDate: '2026-12-26T20:15:00.000Z', availableTimeSlots: satSlots })).toBe(false); // Sat 22:15–23:15 IST clipped
+
+    // normalizeAvailabilitySlots drops bookable:false, invalid hour/min, cross-day start; keeps cross-midnight end within close
+    expect(
+      normalizeAvailabilitySlots('2026-12-20', [
+        { localStartDate: '2026-12-20T10:00:00', localEndDate: '2026-12-20T11:00:00', bookable: false },
+        { localStartDate: '2026-12-20T25:00:00', localEndDate: '2026-12-20T26:00:00', bookable: true },
+        { localStartDate: '2026-12-20T10:70:00', localEndDate: '2026-12-20T11:00:00', bookable: true },
+        { localStartDate: '2026-12-21T10:00:00', localEndDate: '2026-12-21T11:00:00', bookable: true },
+        { localStartDate: '2026-12-20T23:15:00', localEndDate: '2026-12-21T00:15:00', bookable: true },
+      ], 10 * 60, 25 * 60)
+    ).toEqual([{ startMinutes: 23 * 60 + 15, endMinutes: 24 * 60 + 15 }]);
   });
 });
 
@@ -566,6 +577,9 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
     [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], false],
     [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], false],
     [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'COUPON', coupon: { code: 'CREW-FLT123' } }], true],
+    [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-CORP1234' } }], false],
+    [wixServiceIdFor('pkg-corporate-crm')!, [{ discountType: 'LOYALTY', loyalty: { id: 'loy-1' } }], true],
+    [wixServiceIdFor('pkg-pro-60')!, [{ discountType: 'COUPON', coupon: { code: 'SDGC-60-PRO12345' } }], false],
   ] as const)('enforces coupon scope isolation (%s %j -> blocked=%s)', async (svcId, appliedDiscounts, blocked) => {
     mocks.queryExtendedBookings.mockResolvedValueOnce({ extendedBookings: [mkBookingRecord('bk-scope', svcId)] });
     const v = await couponViolations({

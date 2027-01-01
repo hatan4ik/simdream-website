@@ -8,7 +8,7 @@ import { claimWingmanFriendCoupon, settleEligibleWingmanReferrals } from '@/lib/
 import { issueWingmanReferralCode } from '@/lib/wix/loyalty-referral-token';
 import { reverseOrderLoyalty, settlePaidOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import { verifyWixLoyaltyWebhookRequest } from '@/lib/wix/loyalty-webhooks';
-import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
+import { resetManagedWixAppAuthForTests, WixUpstreamError } from '@/lib/wix/managed-app-auth';
 import { stampContactPromoTraceability } from '@/lib/wix/promo-traceability-contacts';
 import {
   maskGiftCardCode,
@@ -582,5 +582,55 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     });
     expect(rowData(wix, 'cert-ooo')?.status).toBe('ISSUED');
     expect(rowData(wix, `order-${orderId}-coupon-SAVE10`)?.status).toBe('REVERSED');
+  });
+
+  it('classifies HTTP transient vs deterministic coupon restore errors and throws 503 when strict SDGC ledger upsert fails', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const restoreSpy = vi.spyOn(giftCertificateCoupons, 'restoreUsedWixCouponByCode');
+
+    for (const [status, transient] of [[408, true], [429, true], [500, true], [503, true], [400, false], [404, false]] as const) {
+      const orderId = `ord-http-${status}`;
+      const wix = mountTraceability({
+        contactExtendedFields: [],
+        inMemoryCms: [cmsRow(`row-${status}`, { orderId, code: 'PROMO10', instrumentKind: 'PROMO_COUPON', status: 'REDEEMED' })],
+      });
+      const err = new WixUpstreamError(`http ${status}`, status);
+      restoreSpy.mockRejectedValueOnce(err);
+      const call = recordOrderReversedTraceability(makeOrderEvent({ orderId, eventType: 'order_canceled' }), NOW, { strict: true });
+      if (transient) {
+        await expect(call, String(status)).rejects.toBe(err);
+        expect(rowData(wix, `row-${status}`)?.status).toBe('REDEEMED');
+      } else {
+        await expect(call, String(status)).resolves.toBeUndefined();
+        expect(rowData(wix, `row-${status}`)?.status).toBe('REVERSED');
+      }
+    }
+
+    // strict: true throws 503 if SDGC-* coupon restore succeeds but CMS upsert fails
+    const orderId = 'ord-sdgc-upsert-fail';
+    mountTraceability({
+      contactExtendedFields: [],
+      inMemoryCms: false,
+      fallback: (c) => {
+        if (c.pathname.endsWith('/wix-data/v2/items/query')) {
+          return jsonResponse({
+            dataItems: JSON.stringify(c.body).includes('SDGC-60-FAIL1234')
+              ? [cmsRow('cert-fail', { orderId: 'ord-buy', code: 'SDGC-60-FAIL1234', instrumentKind: 'GIFT_CERTIFICATE', status: 'REDEEMED', notes: `redeemedOrder:${orderId}` })]
+              : [],
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        return c.pathname.includes('/wix-data/v2/items') && (c.method === 'PUT' || c.method === 'PATCH' || c.method === 'POST')
+          ? jsonResponse({ error: 'down' }, 503)
+          : jsonResponse({ error: 'nope' }, 404);
+      },
+    });
+    restoreSpy.mockResolvedValueOnce('restored');
+    await expect(
+      recordOrderReversedTraceability(makeOrderEvent({ orderId, eventType: 'order_canceled', appliedCouponCodes: ['SDGC-60-FAIL1234'] }), NOW, { strict: true })
+    ).rejects.toMatchObject({ status: 503 });
+
+    restoreSpy.mockRestore();
+    warnSpy.mockRestore();
   });
 });

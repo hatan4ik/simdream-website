@@ -137,6 +137,9 @@ describe('same-origin, CSRF & edge proxy guards', () => {
     const pass2 = await proxy(new NextRequest('https://simdream.co.il/', { headers: { [REQUEST_LANGUAGE_HEADER]: pass1Locale!, 'x-simdream-locale-mark': pass1Mark! } }));
     expect(pass2.headers.get(`x-middleware-request-${REQUEST_LANGUAGE_HEADER}`)).toBe('en');
 
+    const giftsRewrite = await proxy(new NextRequest('https://simdream.co.il/en/gifts?package=captain-60'));
+    expect(giftsRewrite.headers.get('x-middleware-rewrite')).toBe('https://simdream.co.il/gifts?package=captain-60');
+
     const previewRes = await proxy(new NextRequest('https://headless-preview.wix-site-host.com/en/book', { headers: { host: 'headless-preview.wix-site-host.com' } }));
     expect(previewRes.headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
     expect(previewRes.headers.get('x-simdream-release')).toMatch(/^v\d+\.\d+\.\d+/);
