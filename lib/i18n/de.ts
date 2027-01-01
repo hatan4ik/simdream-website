@@ -334,7 +334,7 @@ export const germanTranslations = {
     step4: '4. PILOT & ZAHLUNG',
     step1Title: 'Wählen Sie Ihre Flugmission',
     select: 'Auswählen',
-    step2Title: 'Flugdatum & Zeitfenster wählen',
+    step2Title: 'Flugtermin wählen',
     step2Subtitle: 'So–Do 10:00–22:00 · Fr 09:00–17:00 · Sa 19:00–23:00 • Gershon Shatz 36, Tel Aviv',
     back: 'Zurück',
     continueToAddons: 'Weiter zu den Extras',
