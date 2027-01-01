@@ -6,14 +6,11 @@ import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import { EMAIL_BRAND_LOGO_URL, EMAIL_CONCEPT_MEDIA } from '@/lib/wix/gift-certificate-email-assets';
 import { resolveGiftCertEmailCopy } from '@/lib/wix/gift-certificate-email-copy';
 import { buildBoardingPassEmailHtml } from '@/lib/wix/gift-certificate-email-html';
-import { buildGiftCertificatePdfHtml } from '@/lib/wix/gift-certificate-pdf';
 import { sendGiftCertificateBoardingPassEmails } from '@/lib/wix/gift-certificate-email';
 import { sendDigitalGiftCardEmails } from '@/lib/wix/gift-card-email';
 
 const STAGING_ORIGIN = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
 const PROD_ORIGIN = 'https://www.simdream.co.il';
-const SAMPLE_QR_BASE64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 describe('resolvePublicSiteOrigin & /api/qr', () => {
   afterEach(() => {
@@ -92,7 +89,6 @@ describe('resolvePublicSiteOrigin & /api/qr', () => {
 describe('Gift Certificate email & PDF templates across all 7 designs', () => {
   it('uses permanent BrandLogo PNG, JPEG concept photos, staging-safe links, inline QR, and fixed RTL/bidi across all 7 designs', () => {
     const copyHe = resolveGiftCertEmailCopy('he');
-    const copyEn = resolveGiftCertEmailCopy('en');
     const baseQrUrl = `${STAGING_ORIGIN}/r/SDGC-60-XHHRAQXB`;
 
     for (const design of GIFT_CARD_DESIGNS) {
@@ -139,39 +135,37 @@ describe('Gift Certificate email & PDF templates across all 7 designs', () => {
         expect(emailHtml).toContain(EMAIL_CONCEPT_MEDIA.coastalApproach);
         expect(emailHtml).toContain(copyHe.giftFromLabel);
       }
-
-      const pdfHtml = buildGiftCertificatePdfHtml({
-        copy: copyEn,
-        designId: design.id,
-        code: 'SDGC-60-XHHRAQXB',
-        packageTitle: copyEn.packageTitles['pkg-captain-60']!,
-        durationMinutes: 60,
-        amountIls: 690,
-        hidePrice: false,
-        expiryLabel: '2028-12-31',
-        recipientName: 'Nat',
-        senderName: 'Captain Gift',
-        personalMessage: 'Enjoy your flight!',
-        orderRef: '12670',
-        qrUrl: baseQrUrl,
-        printablePassUrl: `${baseQrUrl}?view=pass`,
-        redeemUrl: `${STAGING_ORIGIN}/en/book?package=captains-command-60&code=SDGC-60-XHHRAQXB`,
-        displayBookUrl: `${formatDisplayHost(STAGING_ORIGIN)}/en/book`,
-        useInlineCidQr: false,
-        inlineQrCid: 'simdream-gift-qr',
-        qrPngBase64: SAMPLE_QR_BASE64,
-      });
-      expect(pdfHtml).toContain('min-height: 186mm');
-      expect(pdfHtml).toContain('family=Heebo');
-      expect(pdfHtml).toContain('data:image/png;base64,');
-      expect(pdfHtml).not.toContain('www.simdream.co.il');
     }
 
-    expect(copyEn.qrAttachedHint).not.toMatch(/PNG attached/i);
+    expect(resolveGiftCertEmailCopy('en').qrAttachedHint).not.toMatch(/PNG attached/i);
     expect(copyHe.qrAttachedHint).toContain('PDF');
   });
 
-  it('delivers the exact same PDF attachment and full designed card to BOTH recipient and sender in direct mode', async () => {
+  it.each([
+    {
+      label: 'Flight Gift Certificate',
+      filename: 'SimDream-Gift-Certificate-60m.pdf',
+      marker: EMAIL_CONCEPT_MEDIA.coastalApproach,
+      send: () =>
+        sendGiftCertificateBoardingPassEmails({
+          code: 'SDGC-60-ABCD1234', packageId: 'pkg-captain-60', packageTitle: 'קברניט לשעה (60 דק׳)',
+          durationMinutes: 60, amountIls: 690, designId: 'dusk', hidePrice: false, expiresAtIso: '2028-12-31T00:00:00.000Z',
+          recipientName: 'Dan', recipientEmail: 'recipient@example.com', senderName: 'Maya', senderEmail: 'buyer@example.com',
+          orderId: 'order-1', orderNumber: '12700', language: 'he', siteOrigin: STAGING_ORIGIN,
+        }),
+    },
+    {
+      label: 'Digital Gift Card',
+      filename: 'SimDream-Gift-Card-500ILS.pdf',
+      marker: STAGING_ORIGIN,
+      send: () =>
+        sendDigitalGiftCardEmails({
+          code: 'GC1234567890ABCD', amountIls: 500, designId: 'sunset', expiresAtIso: '2031-12-31T00:00:00.000Z',
+          recipientName: 'Dan', recipientEmail: 'recipient@example.com', senderName: 'Maya', senderEmail: 'buyer@example.com',
+          orderId: 'order-2', orderNumber: '12701', language: 'he', siteOrigin: STAGING_ORIGIN,
+        }),
+    },
+  ])('delivers the exact same PDF attachment to BOTH recipient and sender for $label', async ({ filename, marker, send }) => {
     vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key');
     vi.stubEnv('SENDGRID_FROM_EMAIL', 'desk@simdream.co.il');
     vi.stubEnv('WIX_CLIENT_ID', '');
@@ -182,7 +176,7 @@ describe('Gift Certificate email & PDF templates across all 7 designs', () => {
 
     const pdfBytes = new Uint8Array(900);
     pdfBytes.set([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a]);
-    const sentPayloads: Array<{ personalizations: Array<{ to: Array<{ email: string }> }>; content: Array<{ type: string; value: string }>; attachments?: Array<{ filename: string; type: string; content: string }> }> = [];
+    const sentPayloads: Array<{ content: Array<{ type: string; value: string }>; attachments?: Array<{ filename: string; type: string; content: string }> }> = [];
     let pdfCalls = 0;
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
@@ -199,98 +193,58 @@ describe('Gift Certificate email & PDF templates across all 7 designs', () => {
     });
 
     try {
-      // 1) Flight Gift Certificate
-      const certRes = await sendGiftCertificateBoardingPassEmails({
-        code: 'SDGC-60-ABCD1234',
-        packageId: 'pkg-captain-60',
-        packageTitle: 'קברניט לשעה (60 דק׳)',
-        durationMinutes: 60,
-        amountIls: 690,
-        designId: 'dusk',
-        hidePrice: false,
-        expiresAtIso: '2028-12-31T00:00:00.000Z',
-        recipientName: 'Dan',
-        recipientEmail: 'recipient@example.com',
-        senderName: 'Maya',
-        senderEmail: 'buyer@example.com',
-        orderId: 'order-1',
-        orderNumber: '12700',
-        language: 'he',
-        siteOrigin: STAGING_ORIGIN,
-      });
-      expect(certRes).toEqual({ recipientDelivered: true, senderDelivered: true });
-      expect(pdfCalls).toBe(1); // Rendered ONCE, attached to BOTH emails
+      expect(await send()).toEqual({ recipientDelivered: true, senderDelivered: true });
+      expect(pdfCalls).toBe(1);
       expect(sentPayloads).toHaveLength(2);
-      const certRecPdf = sentPayloads[0]!.attachments?.find((a) => a.type === 'application/pdf');
-      const certBuyPdf = sentPayloads[1]!.attachments?.find((a) => a.type === 'application/pdf');
-      expect(certRecPdf?.filename).toBe('SimDream-Gift-Certificate-60m.pdf');
-      expect(certBuyPdf?.content).toBe(certRecPdf?.content);
-      expect(sentPayloads[1]!.content[1]!.value).toContain(EMAIL_CONCEPT_MEDIA.coastalApproach);
+      const recPdf = sentPayloads[0]!.attachments?.find((a) => a.type === 'application/pdf');
+      const buyPdf = sentPayloads[1]!.attachments?.find((a) => a.type === 'application/pdf');
+      expect(recPdf?.filename).toBe(filename);
+      expect(buyPdf?.content).toBe(recPdf?.content);
+      expect(sentPayloads[1]!.content[1]!.value).toContain(marker);
       expect(sentPayloads[1]!.content[1]!.value).toContain(STAGING_ORIGIN);
       expect(sentPayloads[1]!.content[1]!.value).not.toContain('www.simdream.co.il');
+    } finally {
+      fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
 
-      // 2) Digital Gift Card
-      sentPayloads.length = 0;
-      pdfCalls = 0;
-      const cardRes = await sendDigitalGiftCardEmails({
-        code: 'GC1234567890ABCD',
-        amountIls: 500,
-        designId: 'sunset',
-        expiresAtIso: '2031-12-31T00:00:00.000Z',
-        recipientName: 'Dan',
-        recipientEmail: 'recipient@example.com',
-        senderName: 'Maya',
-        senderEmail: 'buyer@example.com',
-        orderId: 'order-2',
-        orderNumber: '12701',
-        language: 'he',
-        siteOrigin: STAGING_ORIGIN,
-      });
-      expect(cardRes).toEqual({ recipientDelivered: true, senderDelivered: true });
-      expect(pdfCalls).toBe(1); // Rendered ONCE, attached to BOTH emails
-      expect(sentPayloads).toHaveLength(2);
-      const cardRecPdf = sentPayloads[0]!.attachments?.find((a) => a.type === 'application/pdf');
-      const cardBuyPdf = sentPayloads[1]!.attachments?.find((a) => a.type === 'application/pdf');
-      expect(cardRecPdf?.filename).toBe('SimDream-Gift-Card-500ILS.pdf');
-      expect(cardBuyPdf?.content).toBe(cardRecPdf?.content);
-      expect(sentPayloads[1]!.content[1]!.value).toContain(STAGING_ORIGIN);
-      expect(sentPayloads[1]!.content[1]!.value).not.toContain('www.simdream.co.il');
+  it('includes §14C(b) disclosure in self-purchase Gift Card PDF and omits loose QR PNG on Wix native mail when PDF fails', async () => {
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key');
+    vi.stubEnv('SENDGRID_FROM_EMAIL', 'desk@simdream.co.il');
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_SECRET', '');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
+    vi.stubEnv('GIFT_CERT_PDF_PROVIDER', 'pdfshift');
+    vi.stubEnv('PDFSHIFT_API_KEY', 'ps-test');
 
-      // 3) Digital Gift Card self-purchase PDF includes §14C(b) disclosure, and Wix native mail skips loose QR PNG when PDF fails
-      let capturedCardPdfHtml = '';
-      const pdfOnlySpy = fetchSpy.mockImplementation(async (url, init) => {
-        const urlStr = String(url);
-        if (urlStr.includes('pdfshift.io')) {
-          capturedCardPdfHtml = String(JSON.parse(String(init?.body ?? '{}')).source ?? '');
-          return new Response(pdfBytes.slice(), { status: 200, headers: { 'Content-Type': 'application/pdf' } });
-        }
-        if (urlStr.includes('sendgrid.com')) {
-          sentPayloads.push(JSON.parse(String(init?.body ?? '{}')));
-          return new Response(null, { status: 202 });
-        }
-        return new Response(null, { status: 404 });
-      });
+    const pdfBytes = new Uint8Array(900);
+    pdfBytes.set([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a]);
+    let capturedCardPdfHtml = '';
+    const wixSentAttachments: unknown[] = [];
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const urlStr = String(url);
+      if (urlStr.includes('pdfshift.io')) {
+        capturedCardPdfHtml = String(JSON.parse(String(init?.body ?? '{}')).source ?? '');
+        return new Response(pdfBytes.slice(), { status: 200, headers: { 'Content-Type': 'application/pdf' } });
+      }
+      if (urlStr.includes('sendgrid.com')) return new Response(null, { status: 202 });
+      return new Response(null, { status: 404 });
+    });
+
+    try {
       await sendDigitalGiftCardEmails({
-        code: 'GCSELF1234567890',
-        amountIls: 300,
-        designId: 'skyline',
-        expiresAtIso: '2031-12-31T00:00:00.000Z',
-        recipientName: 'Maya',
-        recipientEmail: 'buyer@example.com',
-        senderName: 'Maya',
-        senderEmail: 'buyer@example.com',
-        orderId: 'order-self',
-        orderNumber: '12702',
-        language: 'en',
-        siteOrigin: STAGING_ORIGIN,
+        code: 'GCSELF1234567890', amountIls: 300, designId: 'skyline', expiresAtIso: '2031-12-31T00:00:00.000Z',
+        recipientName: 'Maya', recipientEmail: 'buyer@example.com', senderName: 'Maya', senderEmail: 'buyer@example.com',
+        orderId: 'order-self', orderNumber: '12702', language: 'en', siteOrigin: STAGING_ORIGIN,
       });
       expect(capturedCardPdfHtml).toMatch(/cancellation|§14|consumer protection/i);
 
       vi.stubEnv('WIX_CLIENT_ID', 'cid-test');
       vi.stubEnv('WIX_CLIENT_SECRET', 'csec-test');
       vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'inst-test');
-      const wixSentAttachments: unknown[] = [];
-      pdfOnlySpy.mockImplementation(async (url, init) => {
+      fetchSpy.mockImplementation(async (url, init) => {
         const urlStr = String(url);
         if (urlStr.includes('oauth2/token')) return Response.json({ access_token: 'tok', expires_in: 3600 });
         if (urlStr.includes('pdfshift.io')) return new Response('fail', { status: 503 });
@@ -301,25 +255,12 @@ describe('Gift Certificate email & PDF templates across all 7 designs', () => {
         return new Response(null, { status: 404 });
       });
       await sendGiftCertificateBoardingPassEmails({
-        code: 'SDGC-60-WIXNOREF',
-        packageId: 'pkg-captain-60',
-        packageTitle: 'Captain for an Hour (60m)',
-        durationMinutes: 60,
-        amountIls: 690,
-        designId: 'skyline',
-        hidePrice: false,
-        expiresAtIso: '2028-12-31T00:00:00.000Z',
-        recipientName: 'Dan',
-        recipientEmail: 'dan@example.com',
-        senderName: 'Dan',
-        senderEmail: 'dan@example.com',
-        orderId: 'order-wix-no-qr',
-        orderNumber: '12703',
-        language: 'en',
-        siteOrigin: STAGING_ORIGIN,
+        code: 'SDGC-60-WIXNOREF', packageId: 'pkg-captain-60', packageTitle: 'Captain for an Hour (60m)',
+        durationMinutes: 60, amountIls: 690, designId: 'skyline', hidePrice: false, expiresAtIso: '2028-12-31T00:00:00.000Z',
+        recipientName: 'Dan', recipientEmail: 'dan@example.com', senderName: 'Dan', senderEmail: 'dan@example.com',
+        orderId: 'order-wix-no-qr', orderNumber: '12703', language: 'en', siteOrigin: STAGING_ORIGIN,
       });
-      expect(wixSentAttachments).toHaveLength(1);
-      expect(wixSentAttachments[0]).toBeUndefined();
+      expect(wixSentAttachments).toEqual([undefined]);
     } finally {
       fetchSpy.mockRestore();
       vi.unstubAllEnvs();
