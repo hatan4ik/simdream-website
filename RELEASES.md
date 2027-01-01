@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.142.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.142.0) — 2027-01-01
+
+#### Features
+
+- **loyalty:** harden settlement scale, 10-probe health, and hourly cron (#1069) (8494c2b)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.142.0).
+
 ### [v1.141.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.141.2) — 2027-01-01
 
 #### Bug Fixes
