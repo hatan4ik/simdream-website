@@ -857,7 +857,7 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     for (const bad of [{}, { email: '', phone: '' }, { email: 'bad-email' }, { phone: '123' }]) expect((await postLoyalty(GB, bad)).status).toBe(400);
     const wixGb = createWixMockRouter({
       contactsQuery: [{ id: 'c-gb-int' }, { id: 'c-gb-extra' }],
-      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-gb-int', contactId: 'c-gb-int', balance: 850 }),
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-gb-int', contactId: 'c-gb-int', memberId: 'm-gb-int', balance: 850 }),
       loyaltyCouponsQuery: [{ id: 'lc-gb-1', status: 'ACTIVE', couponReference: { code: 'PRIVATE-CODE' } }],
     });
     const gbOk = await postLoyalty(GB, { email: 'pilot@example.com' });
@@ -872,7 +872,7 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     await resetLoyaltyTestCachesDynamic();
     const wixBounded = createWixMockRouter({
       contactsQuery: [{ id: 'contact-bounded-1' }],
-      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-bounded-1', contactId: 'contact-bounded-1', balance: 0 }),
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-bounded-1', contactId: 'contact-bounded-1', memberId: 'm-bounded-1', balance: 0 }),
       loyaltyCouponsQuery: {
         loyaltyCoupons: [{ id: 'lc-b-1', status: 'APPLIED', createdDate: '2026-10-01T10:00:00Z', couponReference: { code: 'USED-1' } }],
         pagingMetadata: { hasNext: true, cursors: { next: 'page-2-cursor' } },
