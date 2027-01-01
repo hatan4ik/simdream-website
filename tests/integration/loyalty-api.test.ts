@@ -97,6 +97,7 @@ async function loadRouteHandler(path: string): Promise<(req: Request) => Promise
     case '/api/loyalty/referral': return (await import('@/app/api/loyalty/referral/route')).GET;
     case '/api/loyalty/referral/claim': return (await import('@/app/api/loyalty/referral/claim/route')).POST;
     case '/api/wix/loyalty/referrals/settle': return (await import('@/app/api/wix/loyalty/referrals/settle/route')).POST;
+    case '/api/wix/loyalty/sweep': return (await import('@/app/api/wix/loyalty/sweep/route')).POST;
     case '/api/wix/loyalty/health': return (await import('@/app/api/wix/loyalty/health/route')).GET;
     case '/api/loyalty/convert-gift-card': return (await import('@/app/api/loyalty/convert-gift-card/route')).POST;
     case '/api/loyalty/claim-social': return (await import('@/app/api/loyalty/claim-social/route')).POST;
@@ -194,6 +195,8 @@ describe('Loyalty API shared security, flag, validation & rate-limit contracts',
     { path: '/api/loyalty/referral/claim', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: '', WIX_BIRTHDAY_CLAIM_SECRET: '' }, headers: { origin: TEST_ORIGIN }, body: { referralCode: 'CREW-REF-x', friendEmail: 'f@test.com', friendPhone: '052-111-2233' }, expectedStatus: 503 },
     { path: '/api/wix/loyalty/referrals/settle', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: bearer(CRON_SECRET), expectedStatus: 503 },
     { path: '/api/wix/loyalty/referrals/settle', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: '' }, headers: bearer(CRON_SECRET), expectedStatus: 503 },
+    { path: '/api/wix/loyalty/sweep', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: bearer(CRON_SECRET), expectedStatus: 503 },
+    { path: '/api/wix/loyalty/sweep', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: '' }, headers: bearer(CRON_SECRET), expectedStatus: 503 },
     { path: '/api/wix/loyalty/health', method: 'GET', env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: '' }, headers: bearer(CRON_SECRET), expectedStatus: 503 },
     { path: '/api/loyalty/convert-gift-card', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') }, body: { amountIls: 200 }, expectedStatus: 503 },
   ])('handles feature-flag/unconfigured fail-closed behavior on $method $path -> $expectedStatus', async ({ path, method, env, headers, body, rawBody, expectedStatus, expectedBody }) => {
@@ -229,6 +232,7 @@ describe('Loyalty API shared security, flag, validation & rate-limit contracts',
     { path: '/api/loyalty/referral', method: 'GET', limit: 30, okStatus: 200, env: { WIX_LOYALTY_ENABLED: 'false' }, headers: bearer('tok-captain'), ip: '203.0.113.101' },
     { path: '/api/loyalty/referral/claim', method: 'POST', limit: 10, okStatus: 400, env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET }, headers: { origin: TEST_ORIGIN }, bodyFor: () => ({ referralCode: '', friendEmail: 'bad', friendPhone: '12' }), ip: '203.0.113.102' },
     { path: '/api/wix/loyalty/referrals/settle', method: 'POST', limit: 15, okStatus: 401, env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: {}, ip: '203.0.113.103' },
+    { path: '/api/wix/loyalty/sweep', method: 'POST', limit: 15, okStatus: 401, env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: {}, ip: '203.0.113.105' },
     { path: '/api/wix/loyalty/health', method: 'GET', limit: 15, okStatus: 401, env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: {}, ip: '203.0.113.104' },
     { path: '/api/loyalty/convert-gift-card', method: 'POST', limit: 10, okStatus: 409, env: { WIX_LOYALTY_ENABLED: 'true' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-nocontact') }, bodyFor: (i) => ({ amountIls: 200, idempotencyKey: `gc-throttle-${i}` }), ip: '203.0.113.190' },
     { path: '/api/loyalty/guest-benefits', method: 'POST', limit: 12, okStatus: 400, env: { WIX_LOYALTY_ENABLED: 'true' }, headers: { origin: TEST_ORIGIN }, bodyFor: () => ({}), ip: '203.0.113.240' },
@@ -243,7 +247,7 @@ describe('Loyalty API shared security, flag, validation & rate-limit contracts',
     expect(throttled.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
   });
 
-  it.each([['/api/wix/loyalty/referrals/settle', 'POST'], ['/api/wix/loyalty/health', 'GET']] as const)('rejects invalid cron secrets (401) on %s %s', async (path, method) => {
+  it.each([['/api/wix/loyalty/referrals/settle', 'POST'], ['/api/wix/loyalty/sweep', 'POST'], ['/api/wix/loyalty/health', 'GET']] as const)('rejects invalid cron secrets (401) on %s %s', async (path, method) => {
     await loadLoyaltyApp({ WIX_LOYALTY_CRON_SECRET: CRON_SECRET });
     const handler = await loadRouteHandler(path);
     for (const headers of [{}, { authorization: 'Basic abc' }, { authorization: 'Bearer    ' }, bearer('wrong-cron-secret-that-is-also-at-least-32-bytes')]) {
@@ -766,6 +770,25 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     const deg = await getLoyalty<{ ok: boolean; probes: Record<string, { ok: boolean; status: number | null; detail?: string }> }>('/api/wix/loyalty/health', CRON_SECRET);
     expect(deg).toMatchObject({ status: 200, body: { ok: false, probes: { contacts: { ok: false, status: 403, detail: 'HTTP 403' }, giftCards: { ok: false, status: 403, detail: 'HTTP 403' }, ecomOrders: { ok: false, status: 500, detail: 'HTTP 500' } } } });
     expect(JSON.stringify(deg.body)).not.toMatch(/contacts-denied|no-permission|upstream-500/);
+
+    // POST /api/wix/loyalty/sweep retries recent emailFailedAt rows, skips delivered/missing/old rows, and clears stale marker
+    await resetLoyaltyTestCachesDynamic();
+    const sweepRouter = createWixMockRouter({
+      inMemoryCms: [
+        { id: 'wm-fail', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', payoutGiftCardId: 'gc-wm-1', referrerEmail: 'ref@pilots.test', settledAt: { $date: '2026-11-12T10:00:00.000Z' }, notes: 'emailFailedAt:1794477600000' } },
+        { id: 'gc-fail', data: { instrumentKind: 'GIFT_CARD', status: 'ISSUED', customerEmail: 'buyer@pilots.test', claimedAt: { $date: '2026-11-12T10:00:00.000Z' }, notes: 'giftCardId:gc-card-2 | emailFailedAt:1794477600000' } },
+        { id: 'wm-done', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', payoutGiftCardId: 'gc-wm-done', referrerEmail: 'done@pilots.test', settledAt: { $date: '2026-11-12T10:00:00.000Z' }, notes: 'emailSent:1 | emailFailedAt:1794477600000' } },
+        { id: 'wm-old', data: { instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT', payoutGiftCardId: 'gc-wm-old', referrerEmail: 'old@pilots.test', settledAt: { $date: '2026-10-01T10:00:00.000Z' }, notes: 'emailFailedAt:1790848800000' } },
+        { id: 'gc-no-email', data: { instrumentKind: 'GIFT_CARD', status: 'ISSUED', claimedAt: { $date: '2026-11-12T10:00:00.000Z' }, notes: 'giftCardId:gc-missing-em | emailFailedAt:1794477600000' } },
+      ],
+      giftCardSendEmail: (c) => (c.pathname.includes('gc-wm-1') ? { ok: true } : jsonResponse({ error: 'smtp' }, 500)),
+    });
+    expect(await postLoyalty('/api/wix/loyalty/sweep', undefined, CRON_SECRET)).toMatchObject({
+      status: 200,
+      body: { inspectedCount: 3, retriedCount: 1, failedCount: 1, skippedCount: 1, hasMore: false },
+    });
+    expect(sweepRouter.cmsStore.find((r) => r.id === 'wm-fail')?.data.notes).toBe('wixEmailSent:1');
+    expect(sweepRouter.cmsStore.find((r) => r.id === 'gc-fail')?.data.notes).toBe('giftCardId:gc-card-2 | emailFailedAt:1794477600000');
   });
 
   it('convert-gift-card & guest-benefits handle validation, unlimited conversions, conflicts, zero-PII bounds, and 503', async () => {

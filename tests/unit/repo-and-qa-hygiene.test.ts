@@ -340,6 +340,7 @@ describe('release origin guards, security headers & cutover workflows', () => {
       "cron: '23 * * * *'",
       "cron: '41 */6 * * *'",
       '--max-time 60',
+      '/api/wix/loyalty/sweep',
       'failedCount',
       'emailFailedCount',
       'hasMore',

@@ -14,8 +14,8 @@ import { getWixLoyaltyReferralSecret } from './loyalty-config';
 import { sendWingmanGiftCardEmail } from './loyalty-referral-email';
 import {
   clearWingmanPayoutCaches, countPendingWingmanCouponsForReferrer, createWingmanPayoutIndex,
-  fetchReferrerWingmanPayoutsCached, fetchWingmanOrdersCached, indexWingmanLedgerRows,
-  loadBatchWingmanLedgerPayouts, mergeReferrerEmailGiftCards, recordIssuedWingmanPayout, type WingmanGiftCardLike,
+  fetchReferrerWingmanPayoutsCached, indexWingmanLedgerRows,
+  loadBatchWingmanLedgerPayouts, loadPendingWingmanLedgerOrderIds, mergeLedgerGiftCardStatuses, recordIssuedWingmanPayout,
 } from './loyalty-referral-payouts';
 import { deriveWingmanCouponCode, issueWingmanReferralCode, verifyWingmanReferralCode } from './loyalty-referral-token';
 import { eqOrIn, findWixReferralContactsByPhone, upsertWixWingmanFriendContact } from './loyalty-referral-contacts';
@@ -25,7 +25,7 @@ import {
   buildReferralPhoneQueryCandidates, canonicalizeReferralEmail, canonicalPhoneDigits,
   createWixWingmanCoupon, extractReferrerContactId, fetchWixReferralContact,
   isIneligibleReferralOrderStatus, meetsWingmanMinFlightDuration, phoneDigitVariants, resolveReferralOrderBookings,
-  resolveReferralOrderCompletionMs, searchUsedWingmanPaidOrders, type ParsedWixContact, type ResolvedReferralBooking,
+  resolveReferralOrderCompletionMs, searchUsedWingmanPaidOrders, type ParsedWixContact,
 } from './loyalty-referral-wix';
 import { buyerMatchesReferrerContact, hasBuyerPriorConfirmedBooking } from './loyalty-referral-settlement-guard';
 import { recordWingmanClaimTraceability, recordWingmanPayoutTraceability } from './promo-traceability-orders';
@@ -113,7 +113,7 @@ export async function getMemberWingmanReferralStatus(input: {
   let annualRewardedCount = txAnnualCount, pendingCount = 0, nativeReferralCode: string | null = null;
 
   if (unlocked && trimmedContactId) {
-    const [payouts, orders, nativeCustomer] = await Promise.all([
+    const [payouts, pendingOrderIds, nativeCustomer] = await Promise.all([
       fetchReferrerWingmanPayoutsCached({
         referrerContactId: trimmedContactId,
         emails: input.email ? [input.email] : [],
@@ -121,23 +121,14 @@ export async function getMemberWingmanReferralStatus(input: {
         strict: false,
         onError: upstreamError,
       }),
-      fetchWingmanOrdersCached(computeWingmanOrdersLookbackIso(now), upstreamError),
+      loadPendingWingmanLedgerOrderIds(trimmedContactId).catch(() => []),
       getOrCreateWixReferringCustomer(trimmedContactId).catch(() => null),
     ]);
     nativeReferralCode = nativeCustomer?.referralCode ?? null;
     annualRewardedCount = Math.max(txAnnualCount, payouts.annualCount);
 
-    const candidateOrders = orders.filter((order) => extractReferrerContactId(order) === trimmedContactId);
-    const resolvedBookings = await resolveReferralOrderBookings(candidateOrders).catch(() => new Map<string, ResolvedReferralBooking>());
-    const seenPendingOrderIds = new Set<string>();
-    for (const order of candidateOrders) {
-      const orderId = (order.id ?? order._id ?? '').trim();
-      if (
-        !orderId || isIneligibleReferralOrderStatus(order) || seenPendingOrderIds.has(orderId) ||
-        order.buyerInfo?.contactId?.trim() === trimmedContactId || !meetsWingmanMinFlightDuration(order, resolvedBookings) ||
-        payouts.issuedOrderIds.has(orderId) || snapshot.recentTransactions.some((tx) => tx.description.includes(`[wingman-gc:${orderId}]`))
-      ) continue;
-      seenPendingOrderIds.add(orderId);
+    for (const orderId of pendingOrderIds) {
+      if (payouts.issuedOrderIds.has(orderId) || snapshot.recentTransactions.some((tx) => tx.description.includes(`[wingman-gc:${orderId}]`))) continue;
       pendingCount += 1;
     }
     pendingCount = Math.min(pendingCount, Math.max(0, WINGMAN_ANNUAL_CAP - annualRewardedCount));
@@ -302,10 +293,10 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date; sit
   });
   const payoutIndex = createWingmanPayoutIndex();
   indexWingmanLedgerRows(payoutIndex, ledgerRows, currentYear);
+  // Evict disabled ledger-tracked reward cards in one batched POST /gift-cards/v1/gift-cards/query call.
+  await mergeLedgerGiftCardStatuses({ index: payoutIndex, currentYear, onError: upstreamError, deadlineAtMs: batchDeadlineAtMs });
 
   const contactCache = new Map<string, ParsedWixContact | null>();
-  const emailGiftCardsCache = new Map<string, WingmanGiftCardLike[]>();
-  const mergedReferrerIds = new Set<string>();
   const loadContact = (id: string) =>
     contactCache.has(id)
       ? Promise.resolve(contactCache.get(id) ?? null)
@@ -313,8 +304,7 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date; sit
 
   for (const { order, orderId, referrerContactId, completionMs } of eligible) {
     const refKeyLower = referrerContactId.toLowerCase();
-    const referrerMerged = mergedReferrerIds.has(referrerContactId);
-    if (referrerMerged && (payoutIndex.issuedOrderIds.has(orderId) || (payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0) >= WINGMAN_ANNUAL_CAP)) {
+    if (payoutIndex.issuedOrderIds.has(orderId) || (payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0) >= WINGMAN_ANNUAL_CAP) {
       inspectedCount += 1; skippedCount += 1; continue;
     }
     if (attemptedCount >= MAX_SETTLEMENTS_PER_RUN || batchDeadlineAtMs - Date.now() < SETTLEMENT_MIN_REMAINING_MS) {
@@ -324,21 +314,7 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date; sit
     let countedAttempt = false;
 
     try {
-      // Evict disabled Wingman gift cards once per referrer before trusting ledger issued/annual-cap state.
       const referrerContact = await loadContact(referrerContactId);
-      if (!mergedReferrerIds.has(referrerContactId)) {
-        if (referrerContact?.emails.length) {
-          await mergeReferrerEmailGiftCards({
-            index: payoutIndex, emails: referrerContact.emails, currentYear,
-            emailCache: emailGiftCardsCache, onError: upstreamError, deadlineAtMs: batchDeadlineAtMs,
-          });
-        }
-        mergedReferrerIds.add(referrerContactId);
-      }
-      if (payoutIndex.issuedOrderIds.has(orderId) || (payoutIndex.annualKeysByRefLower.get(refKeyLower)?.size ?? 0) >= WINGMAN_ANNUAL_CAP) {
-        skippedCount += 1; continue;
-      }
-
       const buyerContactId = order.buyerInfo?.contactId?.trim();
       const buyerContact = buyerContactId ? await loadContact(buyerContactId) : null;
       if (
