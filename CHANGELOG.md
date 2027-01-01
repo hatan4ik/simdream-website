@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.144.2](https://github.com/hatan4ik/simdream-website/compare/v1.144.1...v1.144.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **i18n:** tighten booking step2Title across locales ([#1076](https://github.com/hatan4ik/simdream-website/issues/1076)) ([a309762](https://github.com/hatan4ik/simdream-website/commit/a309762289a9469ec4e8d620af0a8a044da4976a))
+
 ## [1.144.1](https://github.com/hatan4ik/simdream-website/compare/v1.144.0...v1.144.1) (2027-01-01)
 
 
