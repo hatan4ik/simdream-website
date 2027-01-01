@@ -357,37 +357,37 @@ const CustomerResetPage: FC = () => {
             )}
           </Box>
         </Page.Content>
-
-        <WipeConfirmModal
-          isOpen={modalOpen}
-          isStaging={snapshot?.environment.isStaging ?? false}
-          expectedConfirm={expectedConfirm}
-          selection={{
-            couponMode: couponDeleteMode ? 'delete' : 'deactivate',
-            couponCount: selectedCoupons.size,
-            giftCardCount: selectedGiftCards.size,
-            bookingCount: selectedBookings.size,
-            ledgerMode: ledgerDeleteMode ? 'delete' : 'reverse',
-            ledgerCount: selectedLedger.size,
-            clearContactFields,
-            zeroLoyalty,
-            loyaltyBalanceIls: snapshot?.loyalty.data?.balanceIls ?? 0,
-          }}
-          reason={reason}
-          confirmText={confirmText}
-          notifyParticipants={notifyParticipants}
-          waiveCancellationFee={waiveCancellationFee}
-          submitting={submitting}
-          error={wipeError}
-          result={wipeResult}
-          onReasonChange={setReason}
-          onConfirmTextChange={setConfirmText}
-          onNotifyParticipantsChange={setNotifyParticipants}
-          onWaiveCancellationFeeChange={setWaiveCancellationFee}
-          onSubmit={() => void handleExecuteWipe()}
-          onClose={() => setModalOpen(false)}
-        />
       </Page>
+
+      <WipeConfirmModal
+        isOpen={modalOpen}
+        isStaging={snapshot?.environment.isStaging ?? false}
+        expectedConfirm={expectedConfirm}
+        selection={{
+          couponMode: couponDeleteMode ? 'delete' : 'deactivate',
+          couponCount: selectedCoupons.size,
+          giftCardCount: selectedGiftCards.size,
+          bookingCount: selectedBookings.size,
+          ledgerMode: ledgerDeleteMode ? 'delete' : 'reverse',
+          ledgerCount: selectedLedger.size,
+          clearContactFields,
+          zeroLoyalty,
+          loyaltyBalanceIls: snapshot?.loyalty.data?.balanceIls ?? 0,
+        }}
+        reason={reason}
+        confirmText={confirmText}
+        notifyParticipants={notifyParticipants}
+        waiveCancellationFee={waiveCancellationFee}
+        submitting={submitting}
+        error={wipeError}
+        result={wipeResult}
+        onReasonChange={setReason}
+        onConfirmTextChange={setConfirmText}
+        onNotifyParticipantsChange={setNotifyParticipants}
+        onWaiveCancellationFeeChange={setWaiveCancellationFee}
+        onSubmit={() => void handleExecuteWipe()}
+        onClose={() => setModalOpen(false)}
+      />
     </WixDesignSystemProvider>
   );
 };
