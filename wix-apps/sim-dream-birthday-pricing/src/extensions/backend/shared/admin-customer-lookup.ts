@@ -1,5 +1,5 @@
 import { asRecord, isoOrString, num, optNum, str, wixRequestJson, type WixFetcher } from './admin-customer-http';
-import { fetchCoupons, fetchGiftCards } from './admin-customer-instruments';
+import { fetchCoupons, fetchGiftCards, fetchLoyaltyCouponsByMemberId } from './admin-customer-instruments';
 import {
   PROMO_CONTACT_FIELD_NAMES,
   PROMO_LEDGER_COLLECTION_ID,
@@ -162,6 +162,7 @@ async function fetchLoyalty(fetcher: WixFetcher, contactId: string): Promise<Sec
   return {
     data: {
       accountId,
+      ...(str(acct.memberId) ? { memberId: str(acct.memberId) } : {}),
       balanceIls: Math.max(0, Math.round(num(points.balance))),
       totalEarnedIls: Math.max(0, Math.round(num(points.earned ?? points.totalEarned))),
       ...(str(tier.name) || str(acct.tierName) ? { tierName: str(tier.name) || str(acct.tierName) } : {}),
@@ -305,9 +306,12 @@ export async function lookupCustomerSnapshot(params: {
     fetchBookings(params.fetcher, contact),
     fetchLedger(params.fetcher, contact),
   ]);
+  const resolvedMemberId = loyalty.data?.memberId ?? contact.memberId;
+  const loyaltyCoupons = await fetchLoyaltyCouponsByMemberId(params.fetcher, resolvedMemberId);
   const [coupons, giftCards] = await Promise.all([
-    fetchCoupons(params.fetcher, ledgerBundle.couponCodes),
+    fetchCoupons(params.fetcher, ledgerBundle.couponCodes, loyaltyCoupons.byCode),
     fetchGiftCards(params.fetcher, contact.email, ledgerBundle.giftCardIds),
   ]);
-  return { environment: params.environment, matches, contact, loyalty, coupons, giftCards, bookings, ledger: ledgerBundle.result };
+  const mergedCoupons = loyaltyCoupons.error && !coupons.error ? { ...coupons, error: loyaltyCoupons.error, status: loyaltyCoupons.status } : coupons;
+  return { environment: params.environment, matches, contact, loyalty, coupons: mergedCoupons, giftCards, bookings, ledger: ledgerBundle.result };
 }

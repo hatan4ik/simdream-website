@@ -1,5 +1,5 @@
 import { asRecord, num, str, wixRequestJson, type WixFetcher } from './admin-customer-http';
-import { normalizeCouponSummary } from './admin-customer-instruments';
+import { fetchLoyaltyCouponsByMemberId, normalizeCouponSummary, type LoyaltyCouponRef } from './admin-customer-instruments';
 import { fetchPromoExtendedFieldKeys } from './admin-customer-lookup';
 import {
   PROMO_CONTACT_FIELD_NAMES,
@@ -18,29 +18,36 @@ const BOOKINGS_QUERY_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/exte
 const BOOKINGS_WRITER_URL = 'https://www.wixapis.com/_api/bookings-service/v2/bookings';
 const LOYALTY_ACCOUNTS_QUERY_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query';
 const LOYALTY_ACCOUNTS_BASE_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts';
+const LOYALTY_COUPONS_BASE_URL = 'https://www.wixapis.com/loyalty-coupons/v1/coupons';
 const WIX_DATA_ITEMS_URL = 'https://www.wixapis.com/wix-data/v2/items';
 const WIX_DATA_BULK_REMOVE_URL = 'https://www.wixapis.com/wix-data/v2/bulk/items/remove';
 
-async function loadFreshCoupon(fetcher: WixFetcher, couponId: string) {
+async function loadFreshCoupon(fetcher: WixFetcher, couponId: string, loyaltyByCode?: ReadonlyMap<string, LoyaltyCouponRef>) {
   const res = await wixRequestJson<{ coupon?: unknown }>(fetcher, `${COUPONS_BASE_URL}/${encodeURIComponent(couponId)}`, {
     method: 'GET',
     fallbackError: 'Failed to inspect coupon',
   });
   if (!res.ok) return { error: res.error, status: res.status };
   const rec = asRecord(res.data?.coupon ?? res.data);
-  const normalized = normalizeCouponSummary(rec);
+  const code = str(asRecord(rec.specification).code).toUpperCase();
+  const normalized = normalizeCouponSummary(rec, loyaltyByCode?.get(code));
   if (!normalized) return { error: 'Coupon response missing specification or ID.', status: 502 };
   return { coupon: normalized };
 }
 
-async function processCoupon(fetcher: WixFetcher, couponId: string, mode: 'deactivate' | 'delete'): Promise<WipeActionResult> {
+async function processCoupon(
+  fetcher: WixFetcher,
+  couponId: string,
+  mode: 'deactivate' | 'delete',
+  loyaltyByCode?: ReadonlyMap<string, LoyaltyCouponRef>
+): Promise<WipeActionResult> {
   const kind = mode === 'delete' ? 'coupon-delete' : 'coupon-deactivate';
-  const fresh = await loadFreshCoupon(fetcher, couponId);
+  const fresh = await loadFreshCoupon(fetcher, couponId, loyaltyByCode);
   if (!fresh.coupon) {
     return { kind, targetId: couponId, label: couponId, outcome: 'failed', status: fresh.status, message: fresh.error ?? 'Lookup failed.' };
   }
   const c = fresh.coupon;
-  const protection = getCouponProtectionReason({ code: c.code, usageLimit: c.usageLimit, tags: c.tags });
+  const protection = getCouponProtectionReason({ code: c.code, usageLimit: c.usageLimit, tags: c.tags, source: c.source });
   if (protection) {
     return { kind, targetId: c.id, label: c.code, outcome: 'skipped', message: `Protected: ${protection}` };
   }
@@ -62,11 +69,7 @@ async function processCoupon(fetcher: WixFetcher, couponId: string, mode: 'deact
     return { kind, targetId: c.id, label: c.code, outcome: 'failed', status: res.status, message: res.error ?? 'Failed.' };
   }
   return {
-    kind,
-    targetId: c.id,
-    label: c.code,
-    outcome: 'succeeded',
-    status: res.status,
+    kind, targetId: c.id, label: c.code, outcome: 'succeeded', status: res.status,
     message: mode === 'delete' ? 'Coupon deleted.' : 'Coupon deactivated.',
   };
 }
@@ -142,11 +145,8 @@ async function reverseLedgerItem(fetcher: WixFetcher, itemId: string, nowIso: st
   );
   if (!existingRes.ok) {
     return {
-      kind: 'ledger-reverse',
-      targetId: itemId,
-      label: itemId,
-      outcome: existingRes.status === 404 ? 'skipped' : 'failed',
-      status: existingRes.status,
+      kind: 'ledger-reverse', targetId: itemId, label: itemId,
+      outcome: existingRes.status === 404 ? 'skipped' : 'failed', status: existingRes.status,
       message: existingRes.error ?? 'Failed to read ledger row before reversing.',
     };
   }
@@ -251,12 +251,8 @@ async function clearContactFields(fetcher: WixFetcher, contactId: string): Promi
     return { kind: 'contact-fields-clear', targetId: contactId, label: 'Contact promo fields', outcome: 'failed', status: patchRes.status, message: patchRes.error ?? 'Failed.' };
   }
   return {
-    kind: 'contact-fields-clear',
-    targetId: contactId,
-    label: 'Contact promo fields',
-    outcome: 'succeeded',
-    status: patchRes.status,
-    message: `Cleared ${Object.keys(itemsToClear).length} contact field(s).`,
+    kind: 'contact-fields-clear', targetId: contactId, label: 'Contact promo fields', outcome: 'succeeded',
+    status: patchRes.status, message: `Cleared ${Object.keys(itemsToClear).length} contact field(s).`,
   };
 }
 
@@ -291,6 +287,29 @@ async function zeroLoyaltyPoints(fetcher: WixFetcher, contactId: string, reason:
   return { kind: 'loyalty-zero', targetId: accountId, label: 'Loyalty points', outcome: 'succeeded', status: adj.status, message: `Balance reset from ${balance} to 0.` };
 }
 
+async function deleteLoyaltyCouponRecord(
+  fetcher: WixFetcher,
+  reqItem: { id: string; revision: string; code?: string },
+  verifiedById: ReadonlyMap<string, LoyaltyCouponRef>
+): Promise<WipeActionResult> {
+  const id = reqItem.id.trim();
+  const verified = verifiedById.get(id);
+  const label = verified?.code || reqItem.code || id;
+  if (!verified) {
+    return { kind: 'loyalty-coupon-delete', targetId: id, label, outcome: 'skipped', message: 'Not found on this customer Loyalty account.' };
+  }
+  const rev = verified.revision || reqItem.revision.trim();
+  const query = rev ? `?revision=${encodeURIComponent(rev)}` : '';
+  const res = await wixRequestJson(fetcher, `${LOYALTY_COUPONS_BASE_URL}/${encodeURIComponent(id)}${query}`, {
+    method: 'DELETE',
+    fallbackError: 'Loyalty coupon delete failed',
+  });
+  if (!res.ok) {
+    return { kind: 'loyalty-coupon-delete', targetId: id, label, outcome: res.status === 404 ? 'skipped' : 'failed', status: res.status, message: res.error ?? 'Failed.' };
+  }
+  return { kind: 'loyalty-coupon-delete', targetId: id, label, outcome: 'succeeded', status: res.status, message: 'Removed from customer /dashboard vouchers.' };
+}
+
 export async function executeCustomerWipe(params: {
   fetcher: WixFetcher;
   environment: { siteId: string; isStaging: boolean; callerUserId: string };
@@ -303,9 +322,30 @@ export async function executeCustomerWipe(params: {
   const nowIso = params.nowIso ?? new Date().toISOString();
   const actions = request.actions;
   const results: WipeActionResult[] = [];
+  const needLoyaltyMap =
+    dedupeStrings(actions.couponIdsToDeactivate).length > 0 ||
+    dedupeStrings(actions.couponIdsToDelete).length > 0 ||
+    (actions.loyaltyCouponsToDelete?.length ?? 0) > 0;
+  let loyaltyByCode = new Map<string, LoyaltyCouponRef>();
+  const loyaltyById = new Map<string, LoyaltyCouponRef>();
+  if (needLoyaltyMap) {
+    const q = await wixRequestJson<{ loyaltyAccounts?: unknown[]; accounts?: unknown[] }>(fetcher, LOYALTY_ACCOUNTS_QUERY_URL, {
+      method: 'POST',
+      body: { query: { filter: { contactId: { $eq: request.contactId } }, paging: { limit: 1 } } },
+      fallbackError: 'Failed to load loyalty account',
+    });
+    const memberId = str(asRecord((q.data?.loyaltyAccounts ?? q.data?.accounts ?? [])[0]).memberId);
+    if (memberId) {
+      loyaltyByCode = (await fetchLoyaltyCouponsByMemberId(fetcher, memberId)).byCode;
+      for (const ref of loyaltyByCode.values()) loyaltyById.set(ref.id, ref);
+    }
+  }
 
-  for (const id of dedupeStrings(actions.couponIdsToDeactivate)) results.push(await processCoupon(fetcher, id, 'deactivate'));
-  for (const id of dedupeStrings(actions.couponIdsToDelete)) results.push(await processCoupon(fetcher, id, 'delete'));
+  for (const id of dedupeStrings(actions.couponIdsToDeactivate)) results.push(await processCoupon(fetcher, id, 'deactivate', loyaltyByCode));
+  for (const id of dedupeStrings(actions.couponIdsToDelete)) results.push(await processCoupon(fetcher, id, 'delete', loyaltyByCode));
+  for (const lc of (actions.loyaltyCouponsToDelete ?? []).slice(0, 100)) {
+    results.push(await deleteLoyaltyCouponRecord(fetcher, lc, loyaltyById));
+  }
   for (const id of dedupeStrings(actions.giftCardIdsToDisable)) results.push(await disableGiftCard(fetcher, id));
   for (const id of dedupeStrings(actions.bookingIdsToCancel)) {
     results.push(

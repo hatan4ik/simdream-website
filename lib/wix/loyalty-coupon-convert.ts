@@ -171,7 +171,7 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   let response: Response | null = null;
   try {
     const rewardId = await resolveLoyaltyRewardId(spec, account.tierId);
-    if (await hasRecentActiveCouponForReward({ accountId: account.accountId, memberAccessToken: input.memberAccessToken, rewardId, spec, nowMs: Date.now() })) {
+    if (await hasRecentActiveCouponForReward({ accountId: account.accountId, memberId: input.memberId || account.memberId, memberAccessToken: input.memberAccessToken, rewardId, spec, nowMs: Date.now() })) {
       if (idemCacheKey) conversionIdempotencyCache.set(idemCacheKey, { status: 'done' });
       throw new WixLoyaltyDuplicateConversionError();
     }
@@ -289,7 +289,7 @@ function nextCouponCursor(parsed: z.infer<typeof listCouponsResponseSchema>): st
 }
 
 async function fetchRawMemberLoyaltyCoupons(input: {
-  accountId?: string | null; memberAccessToken?: string | null; maxPages?: number; pageLimit?: number;
+  accountId?: string | null; memberId?: string | null; memberAccessToken?: string | null; maxPages?: number; pageLimit?: number;
 }): Promise<Array<z.infer<typeof loyaltyCouponSchema>>> {
   const maxPages = Math.max(1, input.maxPages ?? MAX_COUPON_QUERY_PAGES);
   const pageLimit = Math.max(1, Math.min(50, input.pageLimit ?? 50));
@@ -319,15 +319,16 @@ async function fetchRawMemberLoyaltyCoupons(input: {
       rawCoupons = items;
     } catch { rawCoupons = null; }
   }
-  const accountId = input.accountId?.trim();
-  if (rawCoupons === null && accountId) {
+  const queryMemberId = input.memberId?.trim();
+  if (rawCoupons === null && queryMemberId) {
     const { items } = await paginateWixCursor<z.infer<typeof loyaltyCouponSchema>>({
       maxPages,
       timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
       fetchPage: async ({ cursor, remainingMs }) => {
+        // Live Wix rejects `accountId` with 400 INVALID_FILTER; filter strictly by `memberId`.
         const parsed = await fetchManagedWixJson(WIX_LOYALTY_QUERY_COUPONS_URL, {
           method: 'POST',
-          body: { query: { filter: { accountId: { $eq: accountId } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: cursor ? { limit: pageLimit, cursor } : { limit: pageLimit } } },
+          body: { query: { filter: { memberId: { $eq: queryMemberId } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: cursor ? { limit: pageLimit, cursor } : { limit: pageLimit } } },
           readOnly: true,
           timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
           onError: onConversionError,
@@ -344,10 +345,10 @@ async function fetchRawMemberLoyaltyCoupons(input: {
 }
 
 /** Cross-isolate double-spend guard: detects an ACTIVE or PENDING coupon for the same reward minted within 60s. */
-async function hasRecentActiveCouponForReward(input: { accountId: string; memberAccessToken?: string | null; rewardId: string; spec: ResolvedVoucherSpec; nowMs: number }): Promise<boolean> {
+async function hasRecentActiveCouponForReward(input: { accountId: string; memberId?: string | null; memberAccessToken?: string | null; rewardId: string; spec: ResolvedVoucherSpec; nowMs: number }): Promise<boolean> {
   let rawCoupons: Array<z.infer<typeof loyaltyCouponSchema>>;
   try {
-    rawCoupons = await fetchRawMemberLoyaltyCoupons({ accountId: input.accountId, memberAccessToken: input.memberAccessToken });
+    rawCoupons = await fetchRawMemberLoyaltyCoupons({ accountId: input.accountId, memberId: input.memberId, memberAccessToken: input.memberAccessToken });
   } catch {
     throw new WixLoyaltyConversionError('Unable to verify recent Crew Club voucher redemptions. Please try again shortly.', 503);
   }

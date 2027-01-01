@@ -9,20 +9,56 @@ import {
 } from './admin-customer-rules';
 
 const COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
+const LOYALTY_COUPONS_QUERY_URL = 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query';
 const GIFT_CARDS_BASE_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards';
 
-export function normalizeCouponSummary(raw: Record<string, unknown>): AdminCouponSummary | null {
+export interface LoyaltyCouponRef {
+  id: string;
+  revision: string;
+  code: string;
+  rewardName?: string;
+}
+
+export async function fetchLoyaltyCouponsByMemberId(
+  fetcher: WixFetcher,
+  memberId?: string
+): Promise<{ byCode: Map<string, LoyaltyCouponRef>; error?: string; status?: number }> {
+  const byCode = new Map<string, LoyaltyCouponRef>();
+  const trimmed = memberId?.trim();
+  if (!trimmed) return { byCode };
+  // Wix live server rejects `accountId` with 400 INVALID_FILTER; filter strictly by `memberId`.
+  const res = await wixRequestJson<{ loyaltyCoupons?: unknown[]; coupons?: unknown[] }>(fetcher, LOYALTY_COUPONS_QUERY_URL, {
+    method: 'POST',
+    body: { query: { filter: { memberId: { $eq: trimmed } }, cursorPaging: { limit: 100 } } },
+    fallbackError: 'Failed to query Loyalty Coupons',
+  });
+  if (!res.ok) return { byCode, error: res.error, status: res.status };
+  for (const raw of res.data?.loyaltyCoupons ?? res.data?.coupons ?? []) {
+    const rec = asRecord(raw);
+    const ref = asRecord(rec.couponReference);
+    if (rec.refundable === true || ref.deleted === true) continue;
+    const id = str(rec.id) || str(rec._id);
+    const code = str(ref.code).toUpperCase();
+    const revision = rec.revision !== undefined ? String(rec.revision).trim() : '';
+    if (!id || !code) continue;
+    byCode.set(code, { id, revision, code, ...(str(rec.rewardName) ? { rewardName: str(rec.rewardName) } : {}) });
+  }
+  return { byCode };
+}
+
+export function normalizeCouponSummary(raw: Record<string, unknown>, loyaltyRef?: LoyaltyCouponRef): AdminCouponSummary | null {
   const id = str(raw.id) || str(raw._id);
   const spec = asRecord(raw.specification);
   const code = str(spec.code).toUpperCase();
   if (!id || !code) return null;
   const tags = Array.isArray(spec.tags) ? spec.tags.map((t) => str(t)).filter(Boolean) : [];
   const usageLimit = optNum(spec.usageLimit);
-  const protectionReason = getCouponProtectionReason({ code, usageLimit, tags });
+  const source: 'ledger' | 'loyalty' = loyaltyRef ? 'loyalty' : 'ledger';
+  const protectionReason = getCouponProtectionReason({ code, usageLimit, tags, source });
   return {
     id,
     code,
-    ...(str(spec.name) ? { name: str(spec.name) } : {}),
+    ...(str(spec.name) || loyaltyRef?.rewardName ? { name: str(spec.name) || loyaltyRef?.rewardName } : {}),
     active: spec.active !== false,
     expired: raw.expired === true,
     numberOfUsages: num(raw.numberOfUsages),
@@ -30,16 +66,23 @@ export function normalizeCouponSummary(raw: Record<string, unknown>): AdminCoupo
     tags,
     protected: Boolean(protectionReason),
     ...(protectionReason ? { protectionReason } : {}),
+    source,
+    ...(loyaltyRef ? { loyaltyCouponId: loyaltyRef.id, loyaltyCouponRevision: loyaltyRef.revision } : {}),
   };
 }
 
-export async function fetchCoupons(fetcher: WixFetcher, codes: readonly string[]): Promise<SectionResult<AdminCouponSummary[]>> {
-  if (codes.length === 0) return { data: [] };
+export async function fetchCoupons(
+  fetcher: WixFetcher,
+  codes: readonly string[],
+  loyaltyByCode?: ReadonlyMap<string, LoyaltyCouponRef>
+): Promise<SectionResult<AdminCouponSummary[]>> {
+  const allCodes = [...new Set([...codes.map((c) => c.toUpperCase()), ...(loyaltyByCode ? [...loyaltyByCode.keys()] : [])])];
+  if (allCodes.length === 0) return { data: [] };
   const collected: AdminCouponSummary[] = [];
   let lastError: string | undefined;
   let lastStatus: number | undefined;
-  for (let i = 0; i < codes.length; i += 100) {
-    const chunk = codes.slice(i, i + 100);
+  for (let i = 0; i < allCodes.length; i += 100) {
+    const chunk = allCodes.slice(i, i + 100);
     const res = await wixRequestJson<{ coupons?: unknown[] }>(fetcher, COUPONS_QUERY_URL, {
       method: 'POST',
       body: { query: { filter: JSON.stringify({ 'specification.code': { $hasSome: chunk } }), paging: { limit: 100 } } },
@@ -51,7 +94,9 @@ export async function fetchCoupons(fetcher: WixFetcher, codes: readonly string[]
       continue;
     }
     for (const raw of res.data?.coupons ?? []) {
-      const normalized = normalizeCouponSummary(asRecord(raw));
+      const spec = asRecord(asRecord(raw).specification);
+      const code = str(spec.code).toUpperCase();
+      const normalized = normalizeCouponSummary(asRecord(raw), loyaltyByCode?.get(code));
       if (normalized) collected.push(normalized);
     }
   }

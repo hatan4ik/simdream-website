@@ -314,4 +314,78 @@ describe('Wix Admin Customer Reset — lookup & wipe orchestration', () => {
     expect(modalSource).toContain('primaryButtonOnClick={result ? onClose : onSubmit}');
     expect(modalSource).toContain('secondaryButtonOnClick={onClose}');
   });
+
+  it('discovers untagged Loyalty Coupons V1 via memberId, wipes both Stores V2 + Loyalty V1, and blocks spoofed IDs', async () => {
+    const calls: Array<{ method: string; url: string; body?: unknown }> = [];
+    const fetcher: WixFetcher = async (url, init) => {
+      const method = init?.method ?? 'GET';
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, url, body });
+
+      if (url.includes('/extended-fields/query')) return jsonRes({ fields: [] });
+      if (url.includes('/contacts/v4/contacts/c-1') && method === 'GET') {
+        return jsonRes({ contact: { id: 'c-1', revision: 1, primaryInfo: { email: 'pilot@example.com' } } });
+      }
+      if (url.includes('/loyalty-accounts/v1/accounts/query')) {
+        return jsonRes({ loyaltyAccounts: [{ id: 'ly-1', memberId: 'mem-1', revision: 2, points: { balance: 0, earned: 1800 } }] });
+      }
+      if (url.includes('/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
+      if (url.includes('/extended-bookings/query')) return jsonRes({ extendedBookings: [] });
+      if (url.includes('/wix-data/v2/items/query')) return jsonRes({ dataItems: [] });
+      if (url.includes('/loyalty-coupons/v1/coupons/query')) {
+        expect(body).toMatchObject({ query: { filter: { memberId: { $eq: 'mem-1' } } } });
+        return jsonRes({
+          loyaltyCoupons: [
+            { id: 'lc-1', revision: '2', status: 'ACTIVE', rewardName: 'SimDream Flight Voucher', couponReference: { code: '72CWW4XLB3P3' } },
+            { id: 'lc-del', revision: '3', status: 'ACTIVE', couponReference: { code: 'ALREADY-GONE', deleted: true } },
+          ],
+        });
+      }
+      if (url.includes('/stores/v2/coupons/query')) {
+        return jsonRes({ coupons: [{ id: 'cpn-lc-1', specification: { code: '72CWW4XLB3P3', usageLimit: 1, active: true }, numberOfUsages: 0 }] });
+      }
+      if (url.endsWith('/stores/v2/coupons/cpn-lc-1') && method === 'GET') {
+        return jsonRes({ coupon: { id: 'cpn-lc-1', specification: { code: '72CWW4XLB3P3', usageLimit: 1, active: true } } });
+      }
+      if (url.endsWith('/stores/v2/coupons/cpn-lc-1') && method === 'DELETE') return jsonRes({});
+      if (url.includes('/loyalty-coupons/v1/coupons/lc-1?revision=2') && method === 'DELETE') return jsonRes({});
+      if (url.includes('/gift-cards/v1/gift-cards?email=')) return jsonRes({ giftCards: [] });
+      if (url.endsWith('/wix-data/v2/items') && method === 'POST') return jsonRes({ dataItem: { id: 'audit-2' } });
+      return jsonRes({}, 404);
+    };
+
+    const snap = await lookupCustomerSnapshot({ fetcher, environment: ENV_STAGING, contactId: 'c-1' });
+    expect(snap.coupons.data).toHaveLength(1);
+    expect(snap.coupons.data[0]).toMatchObject({
+      id: 'cpn-lc-1',
+      code: '72CWW4XLB3P3',
+      source: 'loyalty',
+      protected: false,
+      loyaltyCouponId: 'lc-1',
+      loyaltyCouponRevision: '2',
+    });
+
+    const wipeRes = await executeCustomerWipe({
+      fetcher,
+      environment: ENV_STAGING,
+      contactEmail: 'pilot@example.com',
+      validatedReason: 'Remove converted voucher',
+      request: {
+        contactId: 'c-1',
+        confirmText: 'pilot@example.com',
+        reason: 'Remove converted voucher',
+        actions: {
+          couponIdsToDelete: ['cpn-lc-1'],
+          loyaltyCouponsToDelete: [
+            { id: 'lc-1', revision: '2', code: '72CWW4XLB3P3' },
+            { id: 'lc-other-customer', revision: '1', code: 'SPOOF' },
+          ],
+        },
+      },
+    });
+    expect(wipeRes.counts).toEqual({ succeeded: 2, skipped: 1, failed: 0 });
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/stores/v2/coupons/cpn-lc-1'))).toBe(true);
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/loyalty-coupons/v1/coupons/lc-1?revision=2'))).toBe(true);
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.includes('lc-other-customer'))).toBe(false);
+  });
 });
