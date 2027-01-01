@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.141.1](https://github.com/hatan4ik/simdream-website/compare/v1.141.0...v1.141.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **i18n:** remove residual airline-captain wording and fix two Hebrew strings ([#1065](https://github.com/hatan4ik/simdream-website/issues/1065)) ([1763470](https://github.com/hatan4ik/simdream-website/commit/176347000ddcde511702edf8794e888a18077089))
+
 ## [1.141.0](https://github.com/hatan4ik/simdream-website/compare/v1.140.2...v1.141.0) (2027-01-01)
 
 
