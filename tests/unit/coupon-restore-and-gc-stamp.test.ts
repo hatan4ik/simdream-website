@@ -219,7 +219,8 @@ describe('multi-gift-card Contact stamp & coupon restoration on canceled flight'
     expect(String(wix.cmsStore.find((r) => r.id === 'giftcert_buy_1')?.data.notes)).toContain('restoredForOrder:ord-flight-1');
     expect(wix.cmsStore.find((r) => r.id === 'lv_1')?.data.status).toBe('ISSUED');
     expect(wix.cmsStore.find((r) => r.id === 'promo_1')?.data.status).toBe('REVERSED');
-    expect(wix.cmsStore.find((r) => r.id === 'wm_paid')?.data.status).toBe('REVERSED');
+    expect(wix.cmsStore.find((r) => r.id === 'wm_paid')?.data.status).toBe('PAYOUT_SENT');
+    expect(String(wix.cmsStore.find((r) => r.id === 'wm_paid')?.data.notes)).toContain('orderRefundedAfterPayout:ord-flight-1');
   });
 
   it('keeps still-available LOYALTY_VOUCHER/WINGMAN_REFERRAL as ISSUED across duplicate webhooks and blocks resurrecting purchaseRefunded SDGC-* rows', async () => {

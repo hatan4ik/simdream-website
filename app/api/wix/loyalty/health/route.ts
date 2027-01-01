@@ -13,13 +13,16 @@ export const dynamic = 'force-dynamic';
  * once authenticated so monitoring dashboards can inspect the full probe matrix.
  */
 export async function GET(request: Request) {
-  const limited = await throttleRequest(request, 'wix-loyalty-health-ip', {
-    tooManyMessage: 'Too many Crew Club health check requests. Please wait and try again.',
-    headers: PRIVATE_NO_STORE,
-  });
-  if (limited) return limited;
-
   const cronSecret = getWixLoyaltyCronSecret();
+  const authorized = cronSecret ? await isAuthorizedLoyaltyCronRequest(request, cronSecret) : false;
+  if (!authorized) {
+    const limited = await throttleRequest(request, 'wix-loyalty-health-ip', {
+      tooManyMessage: 'Too many Crew Club health check requests. Please wait and try again.',
+      headers: PRIVATE_NO_STORE,
+    });
+    if (limited) return limited;
+  }
+
   if (!cronSecret) {
     return NextResponse.json(
       { error: 'Crew Club health check is not configured.' },
@@ -27,7 +30,6 @@ export async function GET(request: Request) {
     );
   }
 
-  const authorized = await isAuthorizedLoyaltyCronRequest(request, cronSecret);
   if (!authorized) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401, headers: PRIVATE_NO_STORE });
   }

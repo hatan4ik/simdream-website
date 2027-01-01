@@ -1,21 +1,14 @@
 import 'server-only';
 
 import type { VerifiedPromotionClaim } from './birthday-pricing-claim';
+import { disableWixGiftCardV1 } from './gift-cards-v1';
 import { parseLedgerNoteTag } from './gift-certificate-codec';
 import { restoreUsedWixCouponByCode } from './gift-certificate-coupons';
 import type { WixOrderWebhookAppliedCoupon, WixOrderWebhookEvent } from './loyalty-webhooks';
 import { getManagedWixAppCredentials, WixUpstreamError } from './managed-app-auth';
-import {
-  stampContactPromoTraceability,
-  type ContactPromoTraceabilityStamp,
-} from './promo-traceability-contacts';
+import { stampContactPromoTraceability, type ContactPromoTraceabilityStamp } from './promo-traceability-contacts';
 import { fetchOrderGiftCardPayments, type OrderGiftCardPayment } from './promo-traceability-gift-cards';
-import {
-  maskGiftCardCode,
-  queryPromoLedgerItems,
-  upsertPromoLedgerEntry,
-  type PromoInstrumentKind,
-} from './promo-traceability-ledger';
+import { maskGiftCardCode, queryPromoLedgerItems, upsertPromoLedgerEntry, type PromoInstrumentKind } from './promo-traceability-ledger';
 
 export { fetchOrderGiftCardPayments };
 
@@ -43,20 +36,12 @@ function classifyCoupon(coupon: WixOrderWebhookAppliedCoupon): { instrumentKind:
 
 const formatOrderRefSuffix = (orderNumber: string | undefined): string =>
   orderNumber?.trim() ? ` (#${orderNumber.trim()})` : '';
-
 const normalizedAppliedCoupons = (event: WixOrderWebhookEvent): WixOrderWebhookAppliedCoupon[] =>
   event.appliedCoupons?.length ? event.appliedCoupons : event.appliedCouponCodes.map((code) => ({ code }));
 
-/**
- * Best-effort Wix Dashboard traceability for a paid eCom order:
- * records coupons, Wingman referrals, loyalty holds, birthday claims, and Gift Card payments
- * into `PromoAndReferralLedger` and stamps customer Contact extended fields. Never throws.
- */
+/** Best-effort Wix Dashboard traceability for paid eCom orders (`PromoAndReferralLedger` + Contacts). Never throws. */
 export async function recordOrderPaidTraceability(input: {
-  event: WixOrderWebhookEvent;
-  claims?: readonly VerifiedPromotionClaim[];
-  bookingId?: string;
-  now?: Date;
+  event: WixOrderWebhookEvent; claims?: readonly VerifiedPromotionClaim[]; bookingId?: string; now?: Date;
 }): Promise<void> {
   if (!getManagedWixAppCredentials()) return;
   const { event, bookingId } = input;
@@ -140,17 +125,19 @@ export async function recordOrderPaidTraceability(input: {
     }
 
     const seenClaimKeys = new Set<string>();
+    const hasReversedRow = (detId: string) => isRestoredOrReversed(preloadedOrderItems.find((row) => row.id === detId));
     for (const claim of claims) {
       if (claim.promoKind === 'loyalty') {
         const code = claim.holdId?.trim() ? `HOLD-${claim.holdId.trim()}` : `LOYALTY-${event.orderId}`;
         if (seenClaimKeys.has(code)) continue;
         seenClaimKeys.add(code);
-        writeTasks.push(upsertPromoLedgerEntry({
-          ...common, code, instrumentKind: 'LOYALTY_POINTS', status: 'REDEEMED',
-          deterministicId: `order-${event.orderId}-loyalty-${claim.holdId?.trim() || 'direct'}`,
-          ...(claim.discountIls ? { discountIls: claim.discountIls } : {}),
-          ...(claim.upgradeId ? { notes: `upgrade:${claim.upgradeId}` } : {}),
-        }));
+        const detId = `order-${event.orderId}-loyalty-${claim.holdId?.trim() || 'direct'}`;
+        if (!hasReversedRow(detId)) {
+          writeTasks.push(upsertPromoLedgerEntry({
+            ...common, code, instrumentKind: 'LOYALTY_POINTS', status: 'REDEEMED', deterministicId: detId,
+            ...(claim.discountIls ? { discountIls: claim.discountIls } : {}), ...(claim.upgradeId ? { notes: `upgrade:${claim.upgradeId}` } : {}),
+          }));
+        }
         if (!contactStamp.lastPromoUsed) {
           const label = claim.upgradeId ? `CREW-UPGRADE (${claim.upgradeId})` : claim.discountIls ? `CREW-POINTS (₪${claim.discountIls})` : 'CREW-POINTS';
           contactStamp.lastPromoUsed = `${label}${orderSuffix}`;
@@ -159,11 +146,13 @@ export async function recordOrderPaidTraceability(input: {
         const code = `BIRTHDAY-${claim.birthdayMonthDay || event.orderId}`;
         if (seenClaimKeys.has(code)) continue;
         seenClaimKeys.add(code);
-        writeTasks.push(upsertPromoLedgerEntry({
-          ...common, code, instrumentKind: 'BIRTHDAY', status: 'REDEEMED',
-          deterministicId: `order-${event.orderId}-birthday`,
-          ...(claim.discountPercent ? { notes: `birthday:${claim.discountPercent}%` } : {}),
-        }));
+        const detId = `order-${event.orderId}-birthday`;
+        if (!hasReversedRow(detId)) {
+          writeTasks.push(upsertPromoLedgerEntry({
+            ...common, code, instrumentKind: 'BIRTHDAY', status: 'REDEEMED', deterministicId: detId,
+            ...(claim.discountPercent ? { notes: `birthday:${claim.discountPercent}%` } : {}),
+          }));
+        }
         if (!contactStamp.lastPromoUsed) contactStamp.lastPromoUsed = `${code}${orderSuffix}`;
       }
     }
@@ -182,9 +171,10 @@ export async function recordOrderPaidTraceability(input: {
     for (const [maskedCode, bucket] of gcBuckets) {
       writeTasks.push((async () => {
         for (const { gc, idx } of bucket) {
+          const detId = `order-${event.orderId}-gc-${gc.giftCardPaymentId || idx}`;
+          if (hasReversedRow(detId)) continue;
           await upsertPromoLedgerEntry({
-            ...common, code: maskedCode, instrumentKind: 'GIFT_CARD', status: 'REDEEMED',
-            deterministicId: `order-${event.orderId}-gc-${gc.giftCardPaymentId || idx}`,
+            ...common, code: maskedCode, instrumentKind: 'GIFT_CARD', status: 'REDEEMED', deterministicId: detId,
             giftCardCode: maskedCode, giftCardPaidIls: gc.amountIls,
             ...(gc.giftCardPaymentId ? { giftCardPaymentId: gc.giftCardPaymentId } : {}),
             ...(gc.giftCardId ? { giftCardId: gc.giftCardId, notes: `giftCardId:${gc.giftCardId}` } : {}),
@@ -271,18 +261,22 @@ export async function recordOrderReversedTraceability(
       const kind = typeof row.data.instrumentKind === 'string' ? row.data.instrumentKind : '';
       const rowStatus = typeof row.data.status === 'string' ? row.data.status.toUpperCase() : '';
       const rowNotes = typeof row.data.notes === 'string' ? row.data.notes : '';
-      if (kind === 'GIFT_CERTIFICATE' || (kind === 'GIFT_CARD' && rowStatus === 'ISSUED' && parseLedgerNoteTag(rowNotes, 'giftCardId'))) {
-        continue;
-      }
+      if (kind === 'GIFT_CERTIFICATE' || (kind === 'GIFT_CARD' && rowStatus === 'ISSUED' && parseLedgerNoteTag(rowNotes, 'giftCardId'))) continue;
       if (kind === 'WINGMAN_REFERRAL') isWingman = true;
-      if (!ledgerContactId && typeof row.data.customerContactId === 'string' && row.data.customerContactId.trim()) {
-        ledgerContactId = row.data.customerContactId.trim();
-      }
+      if (!ledgerContactId && typeof row.data.customerContactId === 'string' && row.data.customerContactId.trim()) ledgerContactId = row.data.customerContactId.trim();
       const rowCode = typeof row.data.code === 'string' ? row.data.code.trim() : '';
-      const alreadyRestored = hasLedgerNoteToken(rowNotes, restoredNote);
-      if (alreadyRestored && (KEEP_ISSUED_KINDS.has(kind) || (kind === 'PROMO_COUPON' && rowStatus === 'REVERSED'))) {
+      // Preserve PAYOUT_SENT rows so refunded post-24h orders stay in annual-cap/idempotency queries; auto-disable the reward card on full cancel/refund.
+      if (kind === 'WINGMAN_REFERRAL' && rowStatus === 'PAYOUT_SENT') {
+        const payoutGcId = typeof row.data.payoutGiftCardId === 'string' ? row.data.payoutGiftCardId.trim() : '';
+        const shouldClawback = Boolean(payoutGcId) && (event.eventType === 'order_canceled' || event.eventType === 'order_refunded') && !hasLedgerNoteToken(rowNotes, 'payoutClawbackAttempted:1');
+        const disabled = shouldClawback ? await disableWixGiftCardV1(payoutGcId).catch(() => false) : false;
+        const note = [`orderRefundedAfterPayout:${event.orderId}`, ...(shouldClawback ? ['payoutClawbackAttempted:1', disabled ? 'payoutGiftCardDisabled:1' : 'payoutClawbackRequired:1'] : [])].join(' | ');
+        const saved = await upsertPromoLedgerEntry({ status: 'PAYOUT_SENT', orderId: event.orderId, reversedAt, existingItem: row, ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}), notes: note });
+        if (!saved && options?.strict) throw new WixUpstreamError('Failed to persist Wingman payout reversal note.', 503);
         continue;
       }
+      const alreadyRestored = hasLedgerNoteToken(rowNotes, restoredNote);
+      if (alreadyRestored && (KEEP_ISSUED_KINDS.has(kind) || (kind === 'PROMO_COUPON' && rowStatus === 'REVERSED'))) continue;
       const shouldRestore = RESTORABLE_COUPON_KINDS.has(kind) && rowStatus === 'REDEEMED' && rowCode && !alreadyRestored;
       const outcome = shouldRestore ? await tryRestoreCoupon(rowCode) : null;
       if (outcome === 'error-transient') continue;

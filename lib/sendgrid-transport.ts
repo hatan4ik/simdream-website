@@ -16,9 +16,13 @@ export function isWixNativeEmailConfigured(): boolean {
   return Boolean(getManagedWixAppCredentials());
 }
 
+export function isSendgridFallbackConfigured(): boolean {
+  return Boolean(configuredSendgridApiKey());
+}
+
 /** True when Wix native Email Transmission V1 (preferred) or legacy SendGrid fallback is configured. */
 export function isSendgridConfiguredNow(): boolean {
-  return isWixNativeEmailConfigured() || Boolean(configuredSendgridApiKey());
+  return isWixNativeEmailConfigured() || isSendgridFallbackConfigured();
 }
 
 export function defaultSenderEmail(): string {
@@ -110,16 +114,24 @@ async function sendViaWixEmailTransmission(message: SendgridMailMessage, subject
 /**
  * Transactional email transport: uses native **Wix Email Transmission V1** whenever
  * Managed Wix App credentials are available (zero SendGrid dependency on Wix hosting).
- * Falls back to SendGrid v3 only when Wix managed credentials are absent.
+ * Falls back to SendGrid v3 when Wix managed credentials are absent or fail at runtime.
  */
 export async function sendSendgridMail(message: SendgridMailMessage): Promise<void> {
   const subject = message.subject.replace(/[\r\n]+/g, ' ').trim();
+  const apiKey = configuredSendgridApiKey();
   if (isWixNativeEmailConfigured()) {
-    await sendViaWixEmailTransmission(message, subject);
-    return;
+    try {
+      await sendViaWixEmailTransmission(message, subject);
+      return;
+    } catch (err) {
+      if (!apiKey) throw err;
+      console.warn(
+        '[mail] Wix Email Transmission failed; falling back to SendGrid',
+        err instanceof Error ? err.message : 'unknown'
+      );
+    }
   }
 
-  const apiKey = configuredSendgridApiKey();
   if (!apiKey) throw new Error('Neither Wix Email Transmission nor SendGrid is configured.');
 
   const content: Array<{ type: string; value: string }> = [];

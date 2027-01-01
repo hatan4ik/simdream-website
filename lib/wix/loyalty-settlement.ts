@@ -10,27 +10,14 @@ import { findClaimFieldValue } from './birthday-coupon-validation';
 import { verifyPromotionClaimForSettlement, type VerifiedPromotionClaim } from './birthday-pricing-claim';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
 import {
-  packageIdForWixService,
-  subscriptionPassIdForWixPlan,
-  WIX_ADDON_PRODUCT_IDS,
-  WIX_GIFT_CARD_PRODUCT_ID,
-  WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
+  packageIdForWixService, subscriptionPassIdForWixPlan,
+  WIX_ADDON_PRODUCT_IDS, WIX_GIFT_CARD_PRODUCT_ID, WIX_GIFT_CERTIFICATE_PRODUCT_IDS,
 } from './catalog';
+import { fulfillDigitalGiftCardOrderPaid, revokeDigitalGiftCardOrderReversed } from './gift-card-fulfillment';
+import { fulfillGiftCertificateOrderPaid, revokeGiftCertificateOrderReversed } from './gift-certificate-fulfillment';
 import {
-  fulfillDigitalGiftCardOrderPaid,
-  revokeDigitalGiftCardOrderReversed,
-} from './gift-card-fulfillment';
-import {
-  fulfillGiftCertificateOrderPaid,
-  revokeGiftCertificateOrderReversed,
-} from './gift-certificate-fulfillment';
-import {
-  adjustWixLoyaltyPoints,
-  computeCrewClubRankState,
-  ensureWixLoyaltyAccountRevision,
-  formatTaggedLoyaltyDescription,
-  getOrCreateWixLoyaltyAccountByContactId,
-  getWixLoyaltyAccountByContactId,
+  adjustWixLoyaltyPoints, computeCrewClubRankState, ensureWixLoyaltyAccountRevision,
+  formatTaggedLoyaltyDescription, getOrCreateWixLoyaltyAccountByContactId, getWixLoyaltyAccountByContactId,
 } from './loyalty';
 import { isUnappliedLoyaltyClaim } from './loyalty-claim-pricing';
 import { extractResolvedHoldIds, recordSettledLoyaltyHold } from './loyalty-hold-reconcile';
@@ -316,6 +303,9 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
   }
 
   if (earnedIls <= 0) return finalize({ action: 'zero-earn', earnedIls: 0 }, [], resolvedBookingId);
+  if (account.transactions.some((tx) => tx.description.includes(`[revoke:${event.orderId}]`))) {
+    return finalize({ action: 'ineligible-discounted', earnedIls: 0 }, [], resolvedBookingId);
+  }
 
   const summary = [...new Set(earnedIds)].join(', ');
   const earnLabel =
@@ -377,6 +367,7 @@ export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: 
     restoredIls += amount;
     currentBalance = restored.newBalanceIls;
     if (restored.revision !== undefined) currentRevision = restored.revision;
+    else if (currentRevision !== undefined) currentRevision += 1;
   };
   const hasBlanketRestore = account.transactions.some((tx) => tx.description.includes(restoreTag) && !/\[hold-release:/i.test(tx.description));
   if (!hasBlanketRestore) {
@@ -384,14 +375,18 @@ export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: 
     if (unheldRestore > 0) await postRestore(unheldRestore);
   }
   const revokeTag = `[revoke:${event.orderId}]`;
+  const hasRevoke = account.transactions.some((tx) => tx.description.includes(revokeTag));
   const earnedTx = account.transactions.find((tx) => tx.amountIls > 0 && tx.description.includes(`[order:${event.orderId}]`));
-  if (earnedTx && !account.transactions.some((tx) => tx.description.includes(revokeTag)) && currentBalance > 0) {
+  if (earnedTx && !hasRevoke && currentBalance > 0) {
     const revokeAmount = Math.min(earnedTx.amountIls, currentBalance);
     if (revokeAmount > 0) {
       const revoked = await adjustWixLoyaltyPoints({ accountId: account.accountId, amount: -revokeAmount, description: formatTaggedLoyaltyDescription('Crew Club order reversal revoke', revokeTag), revision: currentRevision, requireRevision: true });
       revokedIls = revokeAmount;
       currentBalance = revoked.newBalanceIls;
     }
+  } else if (!earnedTx && !hasRevoke && !hasBlanketRestore && restoredIls === 0 && !verifiedClaims.some((c) => c.promoKind === 'loyalty') && !event.hasAnyDiscount && event.appliedCouponCodes.length === 0 && currentRevision !== undefined) {
+    // Zero-delta tombstone blocks delayed out-of-order order-paid webhooks from minting free points.
+    await adjustWixLoyaltyPoints({ accountId: account.accountId, balance: currentBalance, description: formatTaggedLoyaltyDescription('Crew Club order reversed tombstone', revokeTag), revision: currentRevision, requireRevision: true });
   }
   await recordOrderReversedTraceability(event, options.now, traceabilityOpts);
   return { action: 'reversed', restoredIls, revokedIls, newBalanceIls: currentBalance };

@@ -14,11 +14,15 @@ export const dynamic = 'force-dynamic';
  * Authenticated exclusively via `WIX_LOYALTY_CRON_SECRET` Bearer token.
  */
 export async function POST(request: Request) {
-  const limited = await throttleRequest(request, 'wix-loyalty-referral-settle-ip', {
-    tooManyMessage: 'Too many Wingman settlement requests. Please wait and try again.',
-    headers: PRIVATE_NO_STORE,
-  });
-  if (limited) return limited;
+  const cronSecret = getWixLoyaltyCronSecret();
+  const authorized = cronSecret ? await isAuthorizedLoyaltyCronRequest(request, cronSecret) : false;
+  if (!authorized) {
+    const limited = await throttleRequest(request, 'wix-loyalty-referral-settle-ip', {
+      tooManyMessage: 'Too many Wingman settlement requests. Please wait and try again.',
+      headers: PRIVATE_NO_STORE,
+    });
+    if (limited) return limited;
+  }
 
   if (!isWixLoyaltyFlagEnabled()) {
     return NextResponse.json(
@@ -27,7 +31,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const cronSecret = getWixLoyaltyCronSecret();
   if (!cronSecret) {
     return NextResponse.json(
       { error: 'Wingman referral settlement is not configured.' },
@@ -35,7 +38,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const authorized = await isAuthorizedLoyaltyCronRequest(request, cronSecret);
   if (!authorized) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401, headers: PRIVATE_NO_STORE });
   }
