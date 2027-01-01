@@ -41,6 +41,7 @@ const queryCouponsResponseSchema = z
           .object({
             id: z.string().optional(),
             _id: z.string().optional(),
+            expired: z.boolean().optional(),
             specification: z
               .object({
                 code: z.string().optional(),
@@ -56,8 +57,78 @@ const queryCouponsResponseSchema = z
           .loose()
       )
       .default([]),
+    totalResults: z.number().optional(),
   })
   .loose();
+
+const COUPON_CODE_QUERY_BATCH_SIZE = 100;
+const COUPON_QUERY_MAX_PAGES = 5;
+
+export interface WixCouponLiveStatus {
+  id: string;
+  code: string;
+  active: boolean;
+  expired: boolean;
+  numberOfUsages: number;
+  usageLimit?: number;
+}
+
+/**
+ * Queries live Wix Coupons V2 status for up to N codes using the documented
+ * `specification.code: { $hasSome }` filter (chunks <= 100, offset pagination).
+ * Keys are uppercase coupon codes; missing codes are omitted from the returned map.
+ */
+export async function queryWixCouponsByCodes(
+  codes: readonly string[]
+): Promise<Map<string, WixCouponLiveStatus>> {
+  const uniqueCodes = [...new Set(codes.map((c) => c.trim().toUpperCase()).filter(Boolean))];
+  const byCode = new Map<string, WixCouponLiveStatus>();
+  if (uniqueCodes.length === 0 || !getManagedWixAppCredentials()) return byCode;
+
+  for (let i = 0; i < uniqueCodes.length; i += COUPON_CODE_QUERY_BATCH_SIZE) {
+    const chunk = uniqueCodes.slice(i, i + COUPON_CODE_QUERY_BATCH_SIZE);
+    let offset = 0;
+    for (let page = 0; page < COUPON_QUERY_MAX_PAGES; page += 1) {
+      const parsed = await fetchManagedWixJson(WIX_COUPONS_QUERY_URL, {
+        method: 'POST',
+        body: {
+          query: {
+            filter: JSON.stringify({ 'specification.code': { $hasSome: chunk } }),
+            paging: { limit: COUPON_CODE_QUERY_BATCH_SIZE, offset },
+          },
+        },
+        readOnly: true,
+        onError: (status, message) => new WixUpstreamError(message, status),
+        operation: 'Wix Coupons live status query',
+        parse: queryCouponsResponseSchema,
+      });
+
+      for (const entry of parsed.coupons) {
+        const rawCode = entry.specification?.code?.trim().toUpperCase();
+        if (!rawCode) continue;
+        const candidate: WixCouponLiveStatus = {
+          id: (entry.id ?? entry._id ?? '').trim(),
+          code: rawCode,
+          active: entry.specification?.active !== false,
+          expired: entry.expired === true,
+          numberOfUsages: typeof entry.numberOfUsages === 'number' && Number.isFinite(entry.numberOfUsages) ? entry.numberOfUsages : 0,
+          ...(typeof entry.specification?.usageLimit === 'number' ? { usageLimit: entry.specification.usageLimit } : {}),
+        };
+        const existing = byCode.get(rawCode);
+        if (!existing) {
+          byCode.set(rawCode, candidate);
+        } else if (existing.numberOfUsages === 0 && (candidate.numberOfUsages > 0 || (candidate.active && !candidate.expired && (!existing.active || existing.expired)))) {
+          byCode.set(rawCode, candidate);
+        }
+      }
+
+      offset += parsed.coupons.length;
+      const total = typeof parsed.totalResults === 'number' ? parsed.totalResults : 0;
+      if (parsed.coupons.length < COUPON_CODE_QUERY_BATCH_SIZE || (total > 0 && offset >= total)) break;
+    }
+  }
+  return byCode;
+}
 
 function resolveGiftCertificateHmacSecret(): string | null {
   const configured =
