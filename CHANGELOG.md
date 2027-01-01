@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.144.0](https://github.com/hatan4ik/simdream-website/compare/v1.143.0...v1.144.0) (2027-01-01)
+
+
+### Features
+
+* **loyalty:** one-way live Wix voucher sync and collapsible past items ([#1074](https://github.com/hatan4ik/simdream-website/issues/1074)) ([a90030e](https://github.com/hatan4ik/simdream-website/commit/a90030e609b45829fc93091cce4e13454a157195))
+
 ## [1.143.0](https://github.com/hatan4ik/simdream-website/compare/v1.142.0...v1.143.0) (2027-01-01)
 
 
