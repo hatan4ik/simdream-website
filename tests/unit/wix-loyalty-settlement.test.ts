@@ -27,6 +27,7 @@ import {
   LOYALTY_HOLD_TTL_MS,
   parseLoyaltyHoldTransaction,
   reconcileExpiredLoyaltyHolds,
+  recordSettledLoyaltyHold,
 } from '@/lib/wix/loyalty-hold-reconcile';
 import { fetchMember24mRankHistory, isBookingPaidWithPlan, resolveExtendedBookingPaidPriceIls } from '@/lib/wix/loyalty-rank-history';
 import { resetWingmanContactLabelCacheForTests, upsertWixWingmanFriendContact } from '@/lib/wix/loyalty-referral-contacts';
@@ -1002,5 +1003,54 @@ describe('wix-referral-program, WhatsApp phone normalization & Wingman friend co
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('covers hold-reconcile non-409 rethrow, recordSettledLoyaltyHold, zero-earn, and reverse tag overflow fallback', async () => {
+    const expiredTx = holdTx('tx-old', 'pkg-captain-60', '2026-11-28', 'hold-err-500', -150, '2026-11-14T10:00:00.000Z');
+    await expect(
+      mountHoldReconcile({
+        id: 'acc-err-500', bal: 100, rev: '2', bookings: [], txs: [expiredTx],
+        extraRouter: { adjustPoints: () => jsonResponse({ error: 'boom' }, 500) },
+      })
+    ).rejects.toBeInstanceOf(WixLoyaltyUpstreamError);
+
+    // recordSettledLoyaltyHold posts zero-delta marker once, skips already-resolved, and swallows errors
+    resetManagedWixAppAuthForTests();
+    stubManagedWixEnv();
+    const wRec = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-rec', contactId: 'c-rec', revision: 4, balance: 300 }),
+      loyaltyTransactions: [],
+      adjustPoints: { account: { id: 'acc-rec', revision: 5, points: { balance: 300 } } },
+    });
+    await recordSettledLoyaltyHold('c-rec', 'hold-settle-1');
+    expect(String((wRec.bodiesFor(/\/adjust/)[0] as { description?: string })?.description)).toContain('[hold-settled:hold-settle-1]');
+    wRec.calls.length = 0;
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-rec2', contactId: 'c-rec2', revision: 4, balance: 300 }),
+      loyaltyTransactions: [{ id: 't1', type: 'ADJUST', amount: 0, description: 'settled [hold-settled:hold-done]', createdDate: '2026-11-15T10:00:00.000Z' }],
+      adjustPoints: { account: { id: 'acc-rec2', revision: 5, points: { balance: 300 } } },
+    });
+    await expect(recordSettledLoyaltyHold('c-rec2', 'hold-done')).resolves.toBeUndefined();
+    createWixMockRouter({ loyaltyAccount: () => { throw new Error('503'); } });
+    await expect(recordSettledLoyaltyHold('c-rec3', 'hold-swallow')).resolves.toBeUndefined();
+
+    // zero-earn when capped paid amount rounds down to 0 credits
+    const zero = await runSettle(
+      { existingAccount: { id: 'acc-zero', balance: 100, revision: 1 } },
+      { orderId: 'ord-zero', orderTotalIls: 0.1 },
+    );
+    expect(zero.res).toEqual({ action: 'zero-earn', earnedIls: 0 });
+
+    // reverseOrderLoyalty drops [restore:...] when combined tag length > 100, preserving [hold-release:...]
+    const longOrder = `ord-${'a'.repeat(55)}`;
+    const longHold = `hold-${'b'.repeat(55)}`;
+    const longClaim = await mkLoyaltyClaim({ holdId: longHold, discountIls: 150, flightDate: '2026-11-28', now: NOW, ttlSeconds: 600 });
+    const revLong = await runReverse(
+      { existingAccount: { id: 'acc-long', balance: 100, revision: 1 }, transactions: [{ id: 'th', type: 'ADJUST', amount: -150, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-28', longHold), createdDate: '2026-11-15T10:00:00.000Z' }] },
+      { orderId: longOrder, lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 540, claimToken: longClaim }] },
+    );
+    expect(revLong.res.action).toBe('reversed');
+    expect(String((revLong.wix.bodiesFor(/\/adjust/)[0] as { description?: string })?.description)).toContain(`[hold-release:${longHold}]`);
+    expect(String((revLong.wix.bodiesFor(/\/adjust/)[0] as { description?: string })?.description)).not.toContain(`[restore:${longOrder}]`);
   });
 });

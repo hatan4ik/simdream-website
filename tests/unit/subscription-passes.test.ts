@@ -634,6 +634,22 @@ describe('/api/subscriptions/checkout API Route', () => {
     });
     expect(evilHostGet.status).toBe(303);
     expect(evilHostGet.headers.get('location')).toBe('https://simdream.co.il/subscriptions');
+
+    // Cross-site top-level GET navigation still redirects cleanly with 303; oversized form-urlencoded POST returns 413.
+    const crossSiteNavGet = await getCheckout('language=en', {
+      headers: { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' },
+    });
+    expect(crossSiteNavGet.status).toBe(303);
+    expect(crossSiteNavGet.headers.get('location')).toBe('https://simdream.co.il/en/subscriptions');
+
+    const oversizedForm = await POST(
+      new NextRequest(BASE_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://simdream.co.il' },
+        body: `planId=pro-interview-3x90&pad=${'x'.repeat(20 * 1024)}`,
+      })
+    );
+    expect(oversizedForm.status).toBe(413);
   });
 
   it.each([
