@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.140.2](https://github.com/hatan4ik/simdream-website/compare/v1.140.1...v1.140.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **wave2:** close audit findings in refund, media-release, loyalty, and voucher flow ([#1057](https://github.com/hatan4ik/simdream-website/issues/1057)) ([643589d](https://github.com/hatan4ik/simdream-website/commit/643589d569d603dc65a9c41cfa5b40b082f84b59))
+
 ## [1.140.1](https://github.com/hatan4ik/simdream-website/compare/v1.140.0...v1.140.1) (2027-01-01)
 
 

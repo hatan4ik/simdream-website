@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.140.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.140.2) — 2027-01-01
+
+#### Bug Fixes
+
+- **wave2:** close audit findings in refund, media-release, loyalty, and voucher flow (#1057) (643589d)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.140.2).
+
 ### [v1.140.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.140.1) — 2027-01-01
 
 #### Bug Fixes
