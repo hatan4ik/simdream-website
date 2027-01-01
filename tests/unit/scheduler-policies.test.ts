@@ -305,9 +305,9 @@ describe('slot engine completeness: duration-aware cadence', () => {
     expect(starts.slice(0, 3)).toEqual(['10:45', '11:30', '12:15']);
   });
 
-  it('keeps the share of dark (day, duration) pairs and dark windows within the measured bound', () => {
+  it('keeps the share of dark (day, duration) pairs and dark windows within the measured bound', async () => {
     // Fixed seed: this is a ratchet on the current trade-off, not a search for new failures.
-    const sample = fc.sample(fc.record({ date: dateArb, steps: bookingStepsArb }), { numRuns: COMPLETENESS_SAMPLE_RUNS, seed: 7 });
+    const sample = await fc.sample(fc.record({ date: dateArb, steps: bookingStepsArb }), { numRuns: COMPLETENESS_SAMPLE_RUNS, seed: 7 });
     let pairs = 0;
     let darkPairs = 0;
     let windows = 0;
