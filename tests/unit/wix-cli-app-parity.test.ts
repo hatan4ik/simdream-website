@@ -384,4 +384,31 @@ describe('Wix CLI Custom App — order webhook forwarder & status classification
     });
     expect(refunded).toMatchObject({ eventType: 'order_refunded', orderId: 'ord-hmac-200' });
   });
+
+  it('keeps Next.js and Wix CLI schedule-grid slot normalization and interval merging in parity', async () => {
+    const { mergeOpenIntervals: nextMerge, normalizeWixAvailability: nextNorm } = await import('@/lib/wix/capacity-preserving-availability');
+    const { mergeOpenIntervals: cliMerge, normalizeAvailabilitySlots: cliNorm } = await import(
+      '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/availability-slots'
+    );
+    const sameDaySlots = [
+      { localStartDate: '2026-12-20T10:00:00', localEndDate: '2026-12-20T11:15:00', bookable: true },
+      { localStartDate: '2026-12-20T11:00:00', localEndDate: '2026-12-20T12:15:00', bookable: true },
+      { localStartDate: '2026-12-20T13:00:00', localEndDate: '2026-12-20T14:15:00', bookable: false },
+      { localStartDate: '2026-12-20T22:00:00', localEndDate: '2026-12-20T23:15:00', bookable: true },
+    ];
+    const nextIntervals = nextNorm('pkg-captain-60', sameDaySlots.map((s) => ({
+      slot: { startDate: `${s.localStartDate}Z`, endDate: `${s.localEndDate}Z` },
+      localStartDate: s.localStartDate,
+      localEndDate: s.localEndDate,
+      bookable: s.bookable,
+    })));
+    const cliIntervals = cliNorm('2026-12-20', sameDaySlots, 10 * 60, 24 * 60);
+    expect(cliIntervals).toEqual(nextIntervals.map(({ startMinutes, endMinutes }) => ({ startMinutes, endMinutes })));
+    expect(cliMerge(cliIntervals)).toEqual(nextMerge(nextIntervals));
+    // CLI helper additionally filters out next-day records when callers pass multi-day payloads.
+    expect(cliNorm('2026-12-20', [
+      ...sameDaySlots,
+      { localStartDate: '2026-12-21T10:00:00', localEndDate: '2026-12-21T11:15:00', bookable: true },
+    ], 10 * 60, 24 * 60)).toEqual(cliIntervals);
+  });
 });

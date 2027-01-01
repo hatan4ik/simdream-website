@@ -280,7 +280,7 @@ export async function recordSettledLoyaltyHold(contactId: string, holdId: string
   const trimmedHoldId = holdId?.trim();
   if (!trimmedHoldId || !getManagedWixAppCredentials()) return;
   try {
-    const account = await getWixLoyaltyAccountByContactId(contactId, { strict: true, maxPages: 4 });
+    const account = await getWixLoyaltyAccountByContactId(contactId, { strict: true, maxPages: 10 });
     if (!account || extractResolvedHoldIds(account.transactions).has(trimmedHoldId)) return;
     const revision = await ensureWixLoyaltyAccountRevision(account.accountId, account.revision);
     if (!revision) return;

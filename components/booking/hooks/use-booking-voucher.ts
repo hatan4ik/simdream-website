@@ -148,6 +148,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
   useEffect(() => {
     if (!draft || activeDraft) return;
     const formerCoupon = draft.couponCode?.trim() || null;
+    const hadGiftCard = Boolean(draft.giftCardId);
     setDraft(null);
     setVoucherDiscount(0);
     setVoucherSuccess('');
@@ -156,11 +157,11 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
       setPreservedCouponCode(formerCoupon);
       setWixCheckoutCodeKind('coupon');
       setVoucherCodeState(formerCoupon);
-      setVoucherError('');
+      setVoucherError(hadGiftCard ? copy.wixGiftCardApplyFirst : '');
     } else if (!couponBlockedByOffer) {
-      setVoucherError('');
+      setVoucherError(hadGiftCard ? copy.wixGiftCardApplyFirst : '');
     }
-  }, [activeDraft, draft, couponBlockedByOffer, isWixSubscriptionRedemption]);
+  }, [activeDraft, draft, couponBlockedByOffer, isWixSubscriptionRedemption, copy.wixGiftCardApplyFirst]);
 
   const applyCouponOnDraft = async (current: WixCheckoutDraftState, code: string): Promise<WixCheckoutDraftState | null> => {
     const application = await applyCouponToDraft(current, code);

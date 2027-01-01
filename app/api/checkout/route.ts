@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { handleWixCheckoutPost, NO_STORE, PRIVATE_NO_STORE } from '@/lib/http/api-route';
+import { handleWixCheckoutPost, PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { voucherCheckoutSchema } from '@/lib/validation';
 import { isWixConfigured } from '@/lib/wix/config';
 import { CheckoutError } from '@/lib/wix/cart-v2-server';
@@ -16,7 +16,7 @@ export function POST(request: Request) {
   return handleWixCheckoutPost(request, {
     scope: 'wix-gift-card-checkout-ip',
     throttleAfterValidation: true,
-    throttleHeaders: NO_STORE,
+    throttleHeaders: PRIVATE_NO_STORE,
     schema: voucherCheckoutSchema,
     isConfigured: isWixConfigured,
     unavailableMessage: 'Online payments are temporarily unavailable. Please contact us to book.',

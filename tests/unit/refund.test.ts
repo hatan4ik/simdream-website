@@ -704,4 +704,24 @@ describe('Wix order lookup adapter, SSR ReviewStep & 7-locale copy hygiene', () 
     expect(staffHtml).toContain('&lt;b&gt;Pilot&lt;/b&gt;');
     expect(staffHtml).toContain('&lt;img src=x onerror=alert(1)&gt;<br>Line 2');
   });
+
+  it('enforces in-person Reg. 2/6(c) exclusions and requires a session date on voucher_booking cash refunds', async () => {
+    const { evaluateRefundEligibility } = await import('@/lib/refund/eligibility');
+    const under50 = evaluateRefundEligibility(
+      { productKind: 'voucher_booking', reason: 'gift_voucher', purchaseChannel: 'in_person', orderDate: '2026-12-06', sessionDateTime: '2026-12-30T10:00', paidIls: 50, requestedAt: new Date('2026-12-10T10:00:00Z') },
+    );
+    expect(under50.outcome).toBe('voucher_valid_no_refund');
+    expect(under50.refundBlockers).toContain('in_person_under_50_ils');
+
+    const withVoucher = evaluateRefundEligibility(
+      { productKind: 'voucher_booking', reason: 'gift_voucher', purchaseChannel: 'in_person', orderDate: '2026-12-06', sessionDateTime: '2026-12-30T10:00', paidIls: 690, paidWithGiftVoucher: true, requestedAt: new Date('2026-12-10T10:00:00Z') },
+    );
+    expect(withVoucher.outcome).toBe('voucher_valid_no_refund');
+    expect(withVoucher.refundBlockers).toContain('in_person_paid_with_voucher');
+
+    const missingDate = evaluateRefundEligibility(
+      { productKind: 'voucher_booking', reason: 'gift_voucher', purchaseChannel: 'distance', orderDate: '2026-12-06', paidIls: 690, requestedAt: new Date('2026-12-10T10:00:00Z') },
+    );
+    expect(missingDate.outcome).not.toBe('full_refund_possible');
+  });
 });

@@ -88,6 +88,10 @@ export async function recordOrderPaidTraceability(input: {
     const contactStamp: ContactPromoTraceabilityStamp = {};
     const writeTasks: Array<Promise<unknown>> = [];
 
+    const restoredTag = `restoredForOrder:${event.orderId}`.toLowerCase();
+    const isRestoredOrReversed = (row?: { data: Record<string, unknown> }) =>
+      String(row?.data.status ?? '').toUpperCase() === 'REVERSED' ||
+      (typeof row?.data.notes === 'string' && row.data.notes.split(/[;|]/).some((p) => p.trim().toLowerCase() === restoredTag));
     for (const coupon of coupons) {
       const { instrumentKind, referrerContactId } = classifyCoupon(coupon);
       if (instrumentKind === 'GIFT_CERTIFICATE') {
@@ -98,6 +102,7 @@ export async function recordOrderPaidTraceability(input: {
             10
           );
           const issuedRow = existingCerts[0];
+          if (issuedRow && isRestoredOrReversed(issuedRow)) return;
           if (issuedRow) {
             const purchaseOrderId = typeof issuedRow.data.orderId === 'string' ? issuedRow.data.orderId.trim() : '';
             const purchaseOrderNumber = typeof issuedRow.data.orderNumber === 'string' ? issuedRow.data.orderNumber.trim() : '';
@@ -122,13 +127,13 @@ export async function recordOrderPaidTraceability(input: {
           }
         })());
       } else {
-        writeTasks.push(upsertPromoLedgerEntry({
-          ...common, code: coupon.code, instrumentKind, status: 'REDEEMED',
-          deterministicId: `order-${event.orderId}-coupon-${coupon.code}`,
-          ...(referrerContactId ? { referrerContactId } : {}),
-          ...(coupon.amountIls ? { discountIls: coupon.amountIls } : {}),
-          ...(coupon.name ? { notes: coupon.name } : {}),
-        }));
+        const detId = `order-${event.orderId}-coupon-${coupon.code}`;
+        if (!isRestoredOrReversed(preloadedOrderItems.find((row) => row.id === detId))) {
+          writeTasks.push(upsertPromoLedgerEntry({
+            ...common, code: coupon.code, instrumentKind, status: 'REDEEMED', deterministicId: detId,
+            ...(referrerContactId ? { referrerContactId } : {}), ...(coupon.amountIls ? { discountIls: coupon.amountIls } : {}), ...(coupon.name ? { notes: coupon.name } : {}),
+          }));
+        }
       }
       if (!contactStamp.lastPromoUsed) contactStamp.lastPromoUsed = `${coupon.code}${orderSuffix}`;
       if (instrumentKind === 'WINGMAN_REFERRAL') contactStamp.wingmanStatus = `REDEEMED${orderSuffix}`;
