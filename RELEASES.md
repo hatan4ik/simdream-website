@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.144.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.144.0) — 2027-01-01
+
+#### Features
+
+- **loyalty:** one-way live Wix voucher sync and collapsible past items (#1074) (a90030e)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.144.0).
+
 ### [v1.143.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.143.0) — 2027-01-01
 
 #### Features
