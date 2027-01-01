@@ -272,7 +272,7 @@ export async function deactivateWixGiftCertificateCoupon(couponId: string): Prom
     `${WIX_COUPONS_BASE_URL}/${encodeURIComponent(couponId)}`,
     {
       method: 'PATCH',
-      body: { specification: { active: false } },
+      body: { fieldMask: { paths: ['active'] }, specification: { active: false } },
       readOnly: false,
     }
   );
