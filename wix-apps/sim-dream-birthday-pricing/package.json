@@ -14,17 +14,25 @@
   },
   "dependencies": {
     "@wix/bookings": "^1.0.1787",
+    "@wix/dashboard": "^1.4.0",
+    "@wix/design-system": "^1.367.0",
     "@wix/ecom": "^1.0.2675",
-    "@wix/essentials": "^1.0.15"
+    "@wix/essentials": "^1.0.15",
+    "@wix/wix-ui-icons-common": "^3.200.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
     "@wix/cli": "^1.2.10",
     "@wix/cli-zero-config-flow": "^1.0.7",
     "@wix/custom-extensions": "^1.0.8",
     "typescript": "~6.0.2"
   },
   "overrides": {
+    "d3-color": "^3.1.0",
     "glob": "^15.0.14",
     "i18next": "26.3.4",
     "minimatch": "^11.0.31",
