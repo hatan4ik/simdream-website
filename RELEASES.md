@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.145.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.145.1) — 2027-01-01
+
+#### Bug Fixes
+
+- **wix-app:** mount WipeConfirmModal outside WDS Page so resets execute (#1082) (6834fa0)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.145.1).
+
 ### [v1.145.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.145.0) — 2027-01-01
 
 #### Features
