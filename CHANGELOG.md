@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.143.0](https://github.com/hatan4ik/simdream-website/compare/v1.142.0...v1.143.0) (2027-01-01)
+
+
+### Features
+
+* **loyalty:** replace settlement email scan, add sparse queue and email retry sweep ([#1071](https://github.com/hatan4ik/simdream-website/issues/1071)) ([60d58ab](https://github.com/hatan4ik/simdream-website/commit/60d58ab6f87e34ceea46b71e377b12296c5f1229))
+
 ## [1.142.0](https://github.com/hatan4ik/simdream-website/compare/v1.141.2...v1.142.0) (2027-01-01)
 
 
