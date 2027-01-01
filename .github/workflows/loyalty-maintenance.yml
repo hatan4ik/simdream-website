@@ -2,7 +2,8 @@ name: Crew Club loyalty maintenance
 
 on:
   schedule:
-    - cron: '23 */6 * * *' # Every 6 hours off the hour (00:23, 06:23, 12:23, 18:23 UTC)
+    - cron: '23 * * * *' # Hourly off the hour: fast-path Wingman settlement
+    - cron: '41 */6 * * *' # Every 6 hours off the hour: deep 10-API Wix loyalty health probe
   workflow_dispatch:
 
 permissions: {}
@@ -19,6 +20,7 @@ jobs:
     timeout-minutes: 5
     env:
       WIX_LOYALTY_SITE_URL: ${{ vars.WIX_LOYALTY_SITE_URL || 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com' }}
+      WIX_LOYALTY_MAINTENANCE_ENABLED: ${{ vars.WIX_LOYALTY_MAINTENANCE_ENABLED || 'true' }}
     steps:
       - name: Verify WIX_LOYALTY_CRON_SECRET is configured
         id: check_secret
@@ -26,62 +28,118 @@ jobs:
           WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
         run: |
           set -euo pipefail
-          if [ -z "${WIX_LOYALTY_CRON_SECRET}" ]; then
-            echo "::notice::WIX_LOYALTY_CRON_SECRET is not set in GitHub Actions secrets; skipping scheduled Crew Club maintenance."
+          if [ "${WIX_LOYALTY_MAINTENANCE_ENABLED}" = "false" ]; then
+            echo "::notice::WIX_LOYALTY_MAINTENANCE_ENABLED is false; skipping scheduled Crew Club maintenance."
             echo "configured=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          if [ -z "${WIX_LOYALTY_CRON_SECRET}" ]; then
+            echo "::error::WIX_LOYALTY_CRON_SECRET is missing on main while maintenance is enabled."
+            exit 1
+          fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
 
-      - name: Run 24h post-flight Wingman referral settlement
-        if: steps.check_secret.outputs.configured == 'true'
+      - name: Run 24h post-flight Wingman referral settlement (drain up to 5 batches)
+        id: settle
+        if: steps.check_secret.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *')
         env:
           WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
         run: |
           set -euo pipefail
-          status="$(curl -sS -o /tmp/settle.json -w '%{http_code}' \
-            -X POST "${WIX_LOYALTY_SITE_URL%/}/api/wix/loyalty/referrals/settle" \
-            -H "Authorization: Bearer ${WIX_LOYALTY_CRON_SECRET}" \
-            -H "Content-Type: application/json" \
-            -d '{}')"
-          echo "### Wingman Referral Settlement" >> "$GITHUB_STEP_SUMMARY"
-          echo "- HTTP status: \`${status}\`" >> "$GITHUB_STEP_SUMMARY"
-          if [ "${status}" -eq 200 ]; then
+          total_inspected=0
+          total_issued=0
+          total_skipped=0
+          total_failed=0
+          total_email_failed=0
+          has_more="false"
+          max_batches=5
+          echo "### Wingman Referral Settlement (${WIX_LOYALTY_SITE_URL%/})" >> "$GITHUB_STEP_SUMMARY"
+
+          for batch in $(seq 1 "${max_batches}"); do
+            status="$(curl -sS --connect-timeout 10 --max-time 60 --retry 2 --retry-delay 5 --retry-connrefused \
+              -o /tmp/settle.json -w '%{http_code}' \
+              -X POST "${WIX_LOYALTY_SITE_URL%/}/api/wix/loyalty/referrals/settle" \
+              -H "Authorization: Bearer ${WIX_LOYALTY_CRON_SECRET}" \
+              -H "Content-Type: application/json" \
+              -d '{}')"
+            if [ "${status}" -ne 200 ]; then
+              err_msg="$(jq -r '.error // empty' /tmp/settle.json 2>/dev/null || head -c 300 /tmp/settle.json | tr '\n' ' ')"
+              echo "- Batch ${batch}: HTTP \`${status}\` (${err_msg})" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::Wingman settlement batch ${batch} returned HTTP ${status}: ${err_msg}"
+              exit 1
+            fi
+            if ! jq -e 'type == "object"' /tmp/settle.json >/dev/null 2>&1; then
+              snippet="$(head -c 300 /tmp/settle.json | tr '\n' ' ')"
+              echo "::error::Wingman settlement returned non-JSON HTTP 200 payload: ${snippet}"
+              exit 1
+            fi
             inspected="$(jq -r '.inspectedCount // 0' /tmp/settle.json)"
             issued="$(jq -r '.issuedCount // 0' /tmp/settle.json)"
             skipped="$(jq -r '.skippedCount // 0' /tmp/settle.json)"
-            echo "- Inspected: \`${inspected}\`, Issued: \`${issued}\`, Skipped: \`${skipped}\`" >> "$GITHUB_STEP_SUMMARY"
-          else
-            err_msg="$(jq -r '.error // empty' /tmp/settle.json 2>/dev/null || true)"
-            echo "::error::Wingman referral settlement returned HTTP ${status}${err_msg:+ (${err_msg})}"
+            failed="$(jq -r '.failedCount // 0' /tmp/settle.json)"
+            email_failed="$(jq -r '.emailFailedCount // 0' /tmp/settle.json)"
+            has_more="$(jq -r '.hasMore // false' /tmp/settle.json)"
+            total_inspected=$((total_inspected + inspected))
+            total_issued=$((total_issued + issued))
+            total_skipped=$((total_skipped + skipped))
+            total_failed=$((total_failed + failed))
+            total_email_failed=$((total_email_failed + email_failed))
+            echo "Batch ${batch}: inspected=${inspected} issued=${issued} skipped=${skipped} failed=${failed} emailFailed=${email_failed} hasMore=${has_more}"
+            if [ "${failed}" -gt 0 ]; then
+              jq -r '.failed[]? | "- Failed order \(.orderId) status=\(.status)"' /tmp/settle.json | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            if [ "${has_more}" != "true" ] || [ $((issued + skipped)) -eq 0 ]; then
+              break
+            fi
+          done
+
+          echo "- Totals: Inspected=\`${total_inspected}\`, Issued=\`${total_issued}\`, Skipped=\`${total_skipped}\`, Failed=\`${total_failed}\`, EmailFailed=\`${total_email_failed}\`, HasMore=\`${has_more}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Totals: inspected=${total_inspected} issued=${total_issued} skipped=${total_skipped} failed=${total_failed} emailFailed=${total_email_failed} hasMore=${has_more}"
+          if [ "${total_failed}" -gt 0 ] || [ "${total_email_failed}" -gt 0 ]; then
+            echo "::error::Wingman referral settlement reported failed=${total_failed}, emailFailed=${total_email_failed}."
+            exit 1
+          fi
+          if [ "${has_more}" = "true" ]; then
+            echo "::warning::Wingman referral settlement still has remaining backlog (hasMore=true) after ${max_batches} batches."
             exit 1
           fi
 
       - name: Check live Wix loyalty backend health
-        if: always() && steps.check_secret.outputs.configured == 'true'
+        if: always() && steps.check_secret.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '41 */6 * * *')
         env:
           WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
         run: |
           set -euo pipefail
-          status="$(curl -sS -o /tmp/health.json -w '%{http_code}' \
+          status="$(curl -sS --connect-timeout 10 --max-time 45 --retry 2 --retry-delay 5 --retry-connrefused \
+            -o /tmp/health.json -w '%{http_code}' \
             "${WIX_LOYALTY_SITE_URL%/}/api/wix/loyalty/health" \
             -H "Authorization: Bearer ${WIX_LOYALTY_CRON_SECRET}")"
-          echo "### Wix Loyalty Backend Health" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Wix Loyalty Backend Health (${WIX_LOYALTY_SITE_URL%/})" >> "$GITHUB_STEP_SUMMARY"
           echo "- HTTP status: \`${status}\`" >> "$GITHUB_STEP_SUMMARY"
           if [ "${status}" -ne 200 ]; then
-            echo "::error::Wix loyalty health endpoint returned HTTP ${status}"
+            snippet="$(head -c 300 /tmp/health.json | tr '\n' ' ')"
+            echo "::error::Wix loyalty health endpoint returned HTTP ${status}: ${snippet}"
+            exit 1
+          fi
+          if ! jq -e 'type == "object"' /tmp/health.json >/dev/null 2>&1; then
+            snippet="$(head -c 300 /tmp/health.json | tr '\n' ' ')"
+            echo "::error::Wix loyalty health endpoint returned non-JSON HTTP 200 payload: ${snippet}"
             exit 1
           fi
           overall_ok="$(jq -r '.ok // false' /tmp/health.json)"
-          sendgrid_ok="$(jq -r '.config.sendgridConfigured // false' /tmp/health.json)"
-          echo "- Overall ready: \`${overall_ok}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- SendGrid configured: \`${sendgrid_ok}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "Overall ready: ${overall_ok} | sendgridConfigured: ${sendgrid_ok}"
-          if [ "${sendgrid_ok}" != "true" ]; then
-            echo "::warning::No email transport configured (Wix Email Transmission V1 managed credentials / SENDGRID_API_KEY fallback) on ${WIX_LOYALTY_SITE_URL}; Boarding Pass, Gift Card, and Wingman emails will not send."
+          native_email_ok="$(jq -r '.config.wixNativeEmailConfigured // false' /tmp/health.json)"
+          sendgrid_fb_ok="$(jq -r '.config.sendgridFallbackConfigured // false' /tmp/health.json)"
+          webhook_ok="$(jq -r '.config.webhookConfigured // false' /tmp/health.json)"
+          referral_ok="$(jq -r '.config.referralSecretConfigured // false' /tmp/health.json)"
+          echo "- Overall ready: \`${overall_ok}\` | wixNativeEmail=\`${native_email_ok}\` | sendgridFallback=\`${sendgrid_fb_ok}\` | webhook=\`${webhook_ok}\` | referralSecret=\`${referral_ok}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Overall ready: ${overall_ok} | wixNativeEmail: ${native_email_ok} | sendgridFallback: ${sendgrid_fb_ok} | webhook: ${webhook_ok} | referralSecret: ${referral_ok}"
+          if [ "${native_email_ok}" != "true" ] && [ "${sendgrid_fb_ok}" != "true" ]; then
+            echo "::warning::No email transport configured on ${WIX_LOYALTY_SITE_URL}; Boarding Pass, Gift Card, and Wingman emails will not send."
+          elif [ "${sendgrid_fb_ok}" != "true" ]; then
+            echo "::notice::Wix Email Transmission V1 is active without a SENDGRID_API_KEY fallback."
           fi
           jq -r '.probes | to_entries[] | "- \(.key): ok=\(.value.ok) status=\(.value.status // "err") \(.value.detail // "")"' /tmp/health.json | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "${overall_ok}" != "true" ]; then
-            echo "::error::One or more Wix loyalty backend probes reported ok=false; inspect the step summary."
+            echo "::error::One or more Wix loyalty backend probes or required config flags reported ok=false; inspect the step summary."
             exit 1
           fi

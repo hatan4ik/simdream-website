@@ -334,7 +334,17 @@ describe('release origin guards, security headers & cutover workflows', () => {
     expect(releaseWf).toContain('site_url: ${{ steps.wix.outputs.url }}');
     expect(releaseWf).toContain('STAGING_BASE_URL: ${{ needs.publish.outputs.site_url }}');
     expect(releaseWf).toContain('ALLOW_PROD_VERIFY:');
-    expect(readFileSync(path.join(REPO_ROOT, '.github/workflows/loyalty-maintenance.yml'), 'utf8')).toContain(`vars.WIX_LOYALTY_SITE_URL || '${STAGING_ORIGIN}'`);
+    const loyaltyWf = readFileSync(path.join(REPO_ROOT, '.github/workflows/loyalty-maintenance.yml'), 'utf8');
+    for (const token of [
+      `vars.WIX_LOYALTY_SITE_URL || '${STAGING_ORIGIN}'`,
+      "cron: '23 * * * *'",
+      "cron: '41 */6 * * *'",
+      '--max-time 60',
+      'failedCount',
+      'emailFailedCount',
+      'hasMore',
+      'WIX_LOYALTY_CRON_SECRET is missing on main',
+    ]) expect(loyaltyWf).toContain(token);
 
     const smokePath = path.join(REPO_ROOT, 'scripts/wix-deploy-smoke.sh');
     expect(spawnSync('bash', ['-n', smokePath], { encoding: 'utf8' }).status).toBe(0);

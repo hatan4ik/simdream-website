@@ -621,7 +621,11 @@ describe('lib/wix/loyalty-settlement', () => {
     const rescheduledToken = await mkLoyaltyClaim({ holdId: 'hold-rescheduled', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, now: new Date('2026-11-15T10:00:00Z'), ttlSeconds: 600 });
     const rA5 = await mountHoldReconcile({ id: 'acc-a5', bal: 100, rev: '10', env: { WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID, WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET }, bookings: [bk({ startDate: '2026-11-20T10:00:00.000Z', claimToken: confirmedToken }), bk({ serviceId: ULTIMATE_90_SERVICE_ID, startDate: '2026-11-28T10:00:00.000Z', claimToken: rescheduledToken })], txs: [holdTx('h2', 'pkg-captain-60', '2026-11-20', 'hold-retry-2', -1000, expiredAt), holdTx('h1', 'pkg-captain-60', '2026-11-20', 'hold-retry-1', -1000, expiredEarlier), holdTx('h3', 'pkg-ultimate-90', '2026-11-20', 'hold-rescheduled', -1500, expiredEarlier)] });
     expect(rA5.res).toEqual({ releasedCount: 1, releasedIls: 1000, updatedBalanceIls: 1100 });
-    expect(rA5.wix.bodiesFor<{ description: string }>('/adjust-points').map((b) => b.description)).toEqual(['Crew Club expired hold release (pkg-captain-60 2026-11-20) [hold-release:hold-retry-1]']);
+    expect(rA5.wix.bodiesFor<{ description: string; revision: number }>('/adjust-points').map((b) => [b.description, b.revision])).toEqual([
+      ['Crew Club hold settled [hold-settled:hold-retry-2]', 10],
+      ['Crew Club expired hold release (pkg-captain-60 2026-11-20) [hold-release:hold-retry-1]', 11],
+      ['Crew Club hold settled [hold-settled:hold-rescheduled]', 12],
+    ]);
 
     const rNoDbl = await runReverse({ existingAccount: { id: 'acc-nodbl', balance: 1000 }, transactions: [{ id: 'tx-h', transactionType: 'ADJUST', amount: -1000, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-retry-2'), createdDate: expiredAt }, { id: 'tx-rel', transactionType: 'ADJUST', amount: 1000, description: 'Crew Club expired hold release (pkg-captain-60 2026-11-20) [hold-release:hold-retry-2]', createdDate: NOW.toISOString() }] }, { orderId: 'ord-cancel-after-reconcile', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 590, claimToken: confirmedToken }] });
     expect(rNoDbl.res).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 1000 });

@@ -173,7 +173,6 @@ async function queryAccountTransactions(
           items: pageItems,
           hasNext: Boolean(meta?.hasNext),
           nextCursor: meta?.cursors?.next,
-          stop: rows.length < TRANSACTIONS_LIMIT,
         };
       },
     });

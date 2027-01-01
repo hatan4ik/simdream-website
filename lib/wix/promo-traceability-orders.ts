@@ -356,7 +356,7 @@ export async function recordWingmanClaimTraceability(input: {
 /** Best-effort traceability when Wingman referrer ₪100 Gift Card payout is minted (`PAYOUT_SENT`). Never throws. */
 export async function recordWingmanPayoutTraceability(input: {
   orderId: string; couponCode?: string; buyerContactId?: string; buyerEmail?: string; buyerPhone?: string;
-  buyerName?: string; referrerContactId: string; referrerEmail?: string; payoutGiftCardId: string; now: Date;
+  buyerName?: string; referrerContactId: string; referrerEmail?: string; payoutGiftCardId: string; now: Date; notes?: string;
 }): Promise<void> {
   if (!getManagedWixAppCredentials()) return;
   try {
@@ -383,6 +383,7 @@ export async function recordWingmanPayoutTraceability(input: {
       ...(input.buyerPhone ? { customerPhone: input.buyerPhone } : {}),
       ...(input.buyerName ? { customerName: input.buyerName } : {}),
       ...(input.referrerEmail ? { referrerEmail: input.referrerEmail } : {}),
+      ...(input.notes ? { notes: input.notes } : {}),
       ...(existing ? { existingItem: existing } : {}),
     });
     if (input.buyerContactId) {

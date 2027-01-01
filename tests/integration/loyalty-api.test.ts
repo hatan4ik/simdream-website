@@ -735,11 +735,11 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
       giftCardsGet: [], couponsQuery: { coupons: [{ id: 'cpn-int-1', numberOfUsages: 1 }], totalResults: 1 },
       ordersSearch: [wingmanOrder('ord-settle-int-1', { contactId: 'friend-int-1', ref: 'ref-int-1', purchasedDate: '2026-11-13T10:00:00.000Z', endDate: '2026-11-13T11:00:00.000Z' })],
       loyaltyAccount: null, contactById: (c) => (c.pathname.endsWith('/ref-int-1') ? { contact: { primaryInfo: { email: 'ref@pilots.test' } } } : jsonResponse({}, 404)),
-      extendedBookings: [], giftCardsCreate: { giftCard: { id: 'gc-int-1', code: 'GC-INT-0001' } },
+      extendedBookings: [], giftCardsCreate: { giftCard: { id: 'gc-int-1', code: 'GC-INT-0001' } }, giftCardSendEmail: { ok: true },
     });
     expect(await postLoyalty('/api/wix/loyalty/referrals/settle', undefined, CRON_SECRET)).toMatchObject({
       status: 200,
-      body: { inspectedCount: 1, issuedCount: 1, skippedCount: 0, failedCount: 0, hasMore: false, issued: [{ orderId: 'ord-settle-int-1', referrerContactId: 'ref-int-1', giftCardId: 'gc-int-1', code: 'GC-INT-0001', amountIls: 100 }], failed: [] },
+      body: { inspectedCount: 1, issuedCount: 1, skippedCount: 0, failedCount: 0, emailFailedCount: 0, hasMore: false, issued: [{ orderId: 'ord-settle-int-1', referrerContactId: 'ref-int-1', giftCardId: 'gc-int-1', code: 'GC-INT-0001', amountIls: 100 }], failed: [] },
     });
 
     muteConsoleError();
@@ -754,8 +754,8 @@ describe('Phase 2 referral, health, gift-card & guest-benefits API routes', () =
     expect(okRes).toMatchObject({
       status: 200,
       body: {
-        ok: true, config: { loyaltyEnabled: true, cronSecretConfigured: true, sendgridConfigured: true, managedAppCredsPresent: true },
-        probes: { loyaltyProgram: { ok: true, status: 200, programStatus: 'ACTIVE', programName: 'SimDream Crew Club' }, loyaltyAccounts: { ok: true, status: 200 }, loyaltyRewards: { ok: true, status: 200 }, contacts: { ok: true, status: 200 }, giftCards: { ok: true, status: 200 }, ecomOrders: { ok: true, status: 200 }, pricingPlans: { ok: true, status: 200 }, bookingsReader: { ok: true, status: 200 } },
+        ok: true, config: { loyaltyEnabled: true, cronSecretConfigured: true, referralSecretConfigured: true, cliWebhookSecretConfigured: true, sendgridConfigured: true, wixNativeEmailConfigured: true, sendgridFallbackConfigured: true, managedAppCredsPresent: true },
+        probes: { loyaltyProgram: { ok: true, status: 200, programStatus: 'ACTIVE', programName: 'SimDream Crew Club' }, loyaltyAccounts: { ok: true, status: 200 }, loyaltyRewards: { ok: true, status: 200 }, contacts: { ok: true, status: 200 }, giftCards: { ok: true, status: 200 }, ecomOrders: { ok: true, status: 200 }, pricingPlans: { ok: true, status: 200 }, bookingsReader: { ok: true, status: 200 }, coupons: { ok: true, status: 200 }, promoLedger: { ok: true, status: 200 } },
       },
     });
     const okRaw = JSON.stringify(okRes.body);

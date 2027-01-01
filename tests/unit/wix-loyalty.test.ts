@@ -809,7 +809,7 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
       giftCardsCreate: (c) => ((c.body as { idempotencyKey: string }).idempotencyKey === 'referral-gc:ord-gc-fail' ? jsonResponse({ error: 'gc down' }, 502) : { giftCard: { id: 'gc-masked-1', code: '****-9876' } }),
       giftCardSendEmail: {}, routes: [{ match: 'api.sendgrid.com', handle: new Response(null, { status: 202 }) }],
     }, { SENDGRID_API_KEY: 'SG.test-key-for-unit-tests' });
-    expect(await settleEligibleWingmanReferrals({ now: P2_NOW })).toEqual({ inspectedCount: 2, issuedCount: 1, skippedCount: 0, failedCount: 1, hasMore: false, issued: [{ orderId: 'ord-gc-ok', referrerContactId: 'ref-ok', giftCardId: 'gc-masked-1', code: '****-9876', amountIls: 100 }], failed: [{ orderId: 'ord-gc-fail', referrerContactId: 'ref-x', status: 502 }] });
+    expect(await settleEligibleWingmanReferrals({ now: P2_NOW })).toEqual({ inspectedCount: 2, issuedCount: 1, skippedCount: 0, failedCount: 1, emailFailedCount: 0, hasMore: false, issued: [{ orderId: 'ord-gc-ok', referrerContactId: 'ref-ok', giftCardId: 'gc-masked-1', code: '****-9876', amountIls: 100 }], failed: [{ orderId: 'ord-gc-fail', referrerContactId: 'ref-x', status: 502 }] });
     expect(wIso.callsFor('/send-email')).toHaveLength(1);
     expect(wIso.callsFor('api.sendgrid.com')).toHaveLength(0);
     expect(await sendWixGiftCardEmail('   ')).toBe(false);
@@ -845,7 +845,7 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     expect((await settleEligibleWingmanReferrals({ now: jan1Now })).issued.map((r) => r.orderId)).toEqual(['ord-dec-new']);
 
     const zeroWix = mountWingmanSettlement({ couponsQuery: { coupons: [{ id: 'cpn-u1', numberOfUsages: 0 }], totalResults: 1 } });
-    expect(await settleEligibleWingmanReferrals({ now: P2_NOW })).toEqual({ inspectedCount: 0, issuedCount: 0, skippedCount: 0, failedCount: 0, hasMore: false, issued: [], failed: [] });
+    expect(await settleEligibleWingmanReferrals({ now: P2_NOW })).toEqual({ inspectedCount: 0, issuedCount: 0, skippedCount: 0, failedCount: 0, emailFailedCount: 0, hasMore: false, issued: [], failed: [] });
     expect(zeroWix.callsFor('/ecom/v1/orders/search')).toHaveLength(0);
 
     mountWingmanSettlement({ couponsQuery: { coupons: [{ id: 'cpn-cap-batch', numberOfUsages: 12 }], totalResults: 1 }, ordersSearch: { orders: Array.from({ length: 12 }, (_, idx) => wingmanOrder(`ord-batch-${idx + 1}`, { contactId: `buyer-batch-${idx + 1}`, ref: `ref-batch-${idx + 1}`, ...settledDates })), metadata: { hasNext: false } }, contactById: (c) => ({ contact: { primaryInfo: { email: `${c.pathname.split('/').pop()}@pilots.test` } } }) });
@@ -941,13 +941,32 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
 
     const cron = 'test-cron-secret-0000000000000000'; const tok = 'test-oauth-access-token-0000';
     resetManagedWixAppAuthForTests();
-    stubManagedWixEnv({ WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: cron, SENDGRID_API_KEY: 'SG.test-key-for-unit-tests' });
-    let accCalls = 0;
-    healthRouter({ oauthToken: tok, loyaltyAccount: () => (++accCalls === 1 ? jsonResponse({ error: 'expired' }, 401) : { loyaltyAccounts: [] }) });
+    stubManagedWixEnv({ WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: cron, WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET, SENDGRID_API_KEY: 'SG.test-key-for-unit-tests' });
+    let accCalls = 0; let cpnProbeCalls = 0;
+    healthRouter({
+      oauthToken: tok,
+      loyaltyAccount: () => (++accCalls === 1 ? jsonResponse({ error: 'expired' }, 401) : { loyaltyAccounts: [] }),
+      couponsQuery: () => (++cpnProbeCalls === 1 ? jsonResponse({ error: 'transient' }, 502) : { coupons: [] }),
+    });
     const healthy = await runWixLoyaltyHealthCheck(P2_NOW);
     expect(healthy.ok).toBe(true);
     expect(accCalls).toBe(2);
-    for (const s of [cron, tok, 'managed-client-secret', 'SG.test-key-for-unit-tests']) expect(JSON.stringify(healthy)).not.toContain(s);
+    expect(cpnProbeCalls).toBe(2);
+    expect(Object.keys(healthy.probes).sort()).toEqual([
+      'bookingsReader', 'contacts', 'coupons', 'ecomOrders', 'giftCards', 'loyaltyAccounts', 'loyaltyProgram', 'loyaltyRewards', 'pricingPlans', 'promoLedger',
+    ]);
+    expect(healthy.config).toMatchObject({ wixNativeEmailConfigured: true, sendgridFallbackConfigured: true, cliWebhookSecretConfigured: false, referralSecretConfigured: true });
+    for (const s of [cron, tok, 'managed-client-secret', 'SG.test-key-for-unit-tests', REFERRAL_SECRET]) expect(JSON.stringify(healthy)).not.toContain(s);
+
+    resetManagedWixAppAuthForTests();
+    healthRouter({ loyaltyProgram: { loyaltyProgram: { name: 'SimDream Flight Credits' } } });
+    expect((await runWixLoyaltyHealthCheck(P2_NOW)).ok).toBe(false);
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, '');
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
+    resetManagedWixAppAuthForTests();
+    healthRouter();
+    expect((await runWixLoyaltyHealthCheck(P2_NOW)).ok).toBe(false);
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
 
     resetManagedWixAppAuthForTests();
     healthRouter({ oauthToken: tok, loyaltyRewards: jsonResponse({ error: 'rewards-forbidden' }, 403), giftCardsQuery: jsonResponse({ error: 'gc-forbidden' }, 403), ordersSearch: jsonResponse({ error: 'orders-500' }, 500) });
@@ -965,7 +984,7 @@ describe('Wingman Referrals, Gift Card Issuer, Health Check & Phase 2 UI/Copy', 
     healthRouter({ oauthToken: () => (++oauthCalls === 1 ? { access_token: 'tok-initial', expires_in: 3600 } : jsonResponse({ error: 'revoked' }, 403)), contactsQuery: () => { throw new DOMException('probe timed out', 'TimeoutError'); }, giftCardsQuery: () => { throw new Error('ECONNRESET'); }, ordersSearch: jsonResponse({ error: 'expired' }, 401) });
     const probeErrs = await runWixLoyaltyHealthCheck(P2_NOW);
     expect(probeErrs.probes.contacts).toEqual({ ok: false, status: 504, detail: 'Upstream read timed out.' });
-    expect(probeErrs.probes.giftCards).toEqual({ ok: false, status: null, detail: 'Upstream request failed.' });
+    expect(probeErrs.probes.giftCards).toEqual({ ok: false, status: 502, detail: 'Upstream request failed.' });
     expect(probeErrs.probes.ecomOrders).toEqual({ ok: false, status: 403, detail: 'Wix OAuth refresh failed.' });
 
     // MemberLedgerList + 7-locale member & phase2 copy
@@ -1413,9 +1432,38 @@ describe('Pricing claims, Burn Path #3 upgrades, guest benefits, client claim ca
       },
       contactById: (c) => ({ contact: { primaryInfo: { email: c.pathname.endsWith('/ref-reissue') ? 'ref.reissue@pilots.test' : 'buyer.reissue@pilots.test' } } }),
       giftCardsGet: [{ id: 'gc-reissue-disabled', disabledDate: '2026-08-10T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-reissue-1] [ref:ref-reissue]' } }],
+      giftCardSendEmail: { ok: true },
     });
     const reissueRes = await settleEligibleWingmanReferrals({ now: P2_NOW });
-    expect(reissueRes).toMatchObject({ inspectedCount: 1, issuedCount: 1, skippedCount: 0, failedCount: 0 });
+    expect(reissueRes).toMatchObject({ inspectedCount: 1, issuedCount: 1, skippedCount: 0, failedCount: 0, emailFailedCount: 0 });
     expect(reissueRes.issued.map((r) => r.orderId)).toEqual(['ord-reissue-1']);
+
+    // PR 2: oldest-first ordering, undefined numberOfUsages ignored, 365d settledAt bound, and email fallback/emailFailedCount
+    createWixMockRouter({ couponsQuery: { coupons: [{ id: 'cpn-undef-usages' }, { id: 'cpn-used-real', numberOfUsages: 1 }], totalResults: 2 } });
+    expect(await queryUsedWingmanCouponIds(mkReferralErr, { strict: true })).toEqual(['cpn-used-real']);
+
+    const errSpy2 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const wOrderFallback = mountWingmanSettlement({
+      inMemoryCms: true,
+      ordersSearch: {
+        orders: [
+          wingmanOrder('ord-newer', { contactId: 'b-new', ref: 'ref-new', email: 'bnew@pilots.test', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-13T11:00:00.000Z' }),
+          wingmanOrder('ord-older', { contactId: 'b-old', ref: 'ref-old', email: 'bold@pilots.test', purchasedDate: '2026-11-05T10:00:00.000Z', endDate: '2026-11-07T11:00:00.000Z' }),
+        ],
+        metadata: { hasNext: false },
+      },
+      contactById: (c) => ({ contact: { primaryInfo: { email: `${c.pathname.split('/').pop()}@pilots.test` } } }),
+      giftCardSendEmail: (c) => (c.pathname.includes('gc-new-1') ? {} : jsonResponse({ error: 'wix email fail' }, 500)),
+      routes: [{ match: '/email-transmissions/v1/email-transmissions/send', method: 'POST', handle: jsonResponse({ error: 'tx fail' }, 500) }],
+    }, { SENDGRID_API_KEY: '' });
+    const ordRes = await settleEligibleWingmanReferrals({ now: P2_NOW });
+    expect(ordRes.issued.map((r) => r.orderId)).toEqual(['ord-older', 'ord-newer']);
+    expect(ordRes.emailFailedCount).toBe(1);
+    expect(wOrderFallback.cmsStore.find((r) => r.data.orderId === 'ord-older')?.data.notes).toContain('wixEmailSent:1');
+    expect(wOrderFallback.cmsStore.find((r) => r.data.orderId === 'ord-newer')?.data.notes).toContain(`emailFailedAt:${P2_NOW.getTime()}`);
+    expect(wOrderFallback.bodiesFor<{ query: { filter: { settledAt?: unknown } } }>('/wix-data/v2/items/query')[0]?.query.filter.settledAt).toEqual({
+      $gte: { $date: '2025-11-15T00:00:00.000Z' },
+    });
+    errSpy2.mockRestore();
   });
 });
