@@ -1343,3 +1343,106 @@ html[data-look="studio"] .sd-discovery-tab[aria-pressed="true"] {
   background-color: #e3f1f9;
   border-color: #91d0f2;
 }
+
+/* ==========================================================================
+   USER ACCESSIBILITY MENU ADJUSTMENTS (IS 5568 / WCAG 2.1 AA)
+   Restored pre-paint by public/theme-bootstrap.js and toggled from
+   components/layout/accessibility/AccessibilityMenu.tsx.
+   ========================================================================== */
+html[data-a11y-text="lg"] {
+  font-size: 115%;
+}
+html[data-a11y-text="xl"] {
+  font-size: 130%;
+}
+html:is([data-look="studio"], [lang="ar"])[data-a11y-text="lg"] {
+  font-size: 122%;
+}
+html:is([data-look="studio"], [lang="ar"])[data-a11y-text="xl"] {
+  font-size: 138%;
+}
+
+html[data-a11y-motion="reduce"] *,
+html[data-a11y-motion="reduce"] *::before,
+html[data-a11y-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-a11y-links="underline"] :is(main, footer, nav, article) a[href]:not(:has(img)):not([data-ui-control="button"]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+
+html[data-a11y-spacing="wide"] body {
+  line-height: 1.8;
+  word-spacing: 0.12em;
+}
+html[data-a11y-spacing="wide"]:not([lang="ar"]) body {
+  letter-spacing: 0.04em;
+}
+html[data-a11y-spacing="wide"] main :is(p, dd, blockquote) {
+  line-height: 1.8;
+}
+
+html[data-a11y-focus="strong"] :is(a, button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid #0b4f6c !important;
+  outline-offset: 3px !important;
+}
+html[data-ui="cockpit"][data-a11y-focus="strong"] :is(a, button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline-color: #facc15 !important;
+}
+
+html[data-ui="brand"][data-a11y-contrast="high"] {
+  --background: #ffffff;
+  --foreground: #000000;
+  --sd-canvas: #ffffff;
+  --sd-chrome: #ffffff;
+  --sd-chrome-low: #ffffff;
+  --sd-chrome-mid: #ffffff;
+  --sd-chrome-high: #ffffff;
+  --sd-card: #ffffff;
+  --sd-card-low: #ffffff;
+  --sd-card-mid: #ffffff;
+  --sd-card-high: #ffffff;
+  --sd-well: #f2f2f2;
+  --sd-well-translucent: #f2f2f2;
+  --sd-border: #111111;
+  --sd-border-strong: #000000;
+  --sd-ink-primary: #000000;
+  --sd-ink-secondary: #111111;
+  --sd-ink-muted: #1f2937;
+  --sd-bc-link: #0b4f6c;
+  --sd-bc-link-hover: #07364b;
+}
+html[data-ui="brand"][data-a11y-contrast="high"] :is([data-package-card], article, footer, nav[data-site-navbar], .sd-discovery-tab, .sd-bc) {
+  border-color: #111111;
+}
+html[data-ui="brand"][data-a11y-contrast="high"] :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600) {
+  color: #111111;
+}
+html[data-ui="brand"][data-a11y-contrast="high"] :is(.text-sky-300, .text-sky-400, .text-sky-500) {
+  color: #0b4f6c;
+}
+
+html[data-ui="cockpit"][data-a11y-contrast="high"] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --sd-canvas: #000000;
+  --sd-chrome: #000000;
+  --sd-card: #0a0a0a;
+  --sd-well: #171717;
+  --sd-border: #e5e7eb;
+  --sd-border-strong: #ffffff;
+  --sd-ink-primary: #ffffff;
+  --sd-ink-secondary: #f3f4f6;
+  --sd-ink-muted: #e5e7eb;
+  --sd-bc-link: #7dd3fc;
+  --sd-bc-link-hover: #bae6fd;
+}
+html[data-ui="cockpit"][data-a11y-contrast="high"] :is([data-package-card], article, footer, nav[data-site-navbar], .sd-discovery-tab, .sd-bc) {
+  border-color: #e5e7eb;
+}

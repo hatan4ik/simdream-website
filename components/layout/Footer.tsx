@@ -16,6 +16,7 @@ import { SOCIAL_CHANNELS } from './social-channels';
 import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
 import { ConsentSettingsLink } from '@/components/consent';
+import { AccessibilitySettingsButton } from '@/components/layout/accessibility';
 import { ACCESSIBILITY_FOOTER_LABEL } from '@/lib/legal/accessibility-label';
 import { LEGAL_PATHS } from '@/lib/legal/anchors';
 import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
@@ -273,6 +274,7 @@ export function Footer() {
                   </Link>
                 ))}
                 <ConsentSettingsLink className={FOOTER_LEGAL_LINK_CLASS} />
+                <AccessibilitySettingsButton className={FOOTER_LEGAL_LINK_CLASS} />
               </div>
             </div>
             <p className="max-w-lg text-center md:text-end">

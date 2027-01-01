@@ -106,6 +106,38 @@ describe('public/theme-bootstrap.js pre-paint contracts', () => {
   it('swallows localStorage exceptions without crashing', () => {
     expect(runThemeBootstrap('throw').attrs).toEqual({});
   });
+
+  it('restores non-default saved accessibility preferences pre-paint and ignores corrupt JSON', () => {
+    const applied = runThemeBootstrap(
+      {
+        simdream_ui_theme: 'studio',
+        simdream_a11y_prefs: JSON.stringify({
+          textScale: 'lg',
+          contrast: 'high',
+          reduceMotion: true,
+          underlineLinks: false,
+          readableSpacing: true,
+          focusHighlight: true,
+        }),
+      },
+      { prefersDark: false, hour: 12 }
+    );
+    expect(applied.attrs).toEqual({
+      'data-ui': 'brand',
+      'data-look': 'studio',
+      'data-a11y-text': 'lg',
+      'data-a11y-contrast': 'high',
+      'data-a11y-motion': 'reduce',
+      'data-a11y-spacing': 'wide',
+      'data-a11y-focus': 'strong',
+    });
+
+    const corrupt = runThemeBootstrap(
+      { simdream_ui_theme: 'studio', simdream_a11y_prefs: '{invalid' },
+      { prefersDark: false, hour: 12 }
+    );
+    expect(corrupt.attrs).toEqual({ 'data-ui': 'brand', 'data-look': 'studio' });
+  });
 });
 
 describe('BrandLogo & chrome loading contracts', () => {
