@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.141.0](https://github.com/hatan4ik/simdream-website/compare/v1.140.2...v1.141.0) (2027-01-01)
+
+
+### Features
+
+* **a11y:** add IS 5568 / WCAG 2.1 AA accessibility menu button ([#1056](https://github.com/hatan4ik/simdream-website/issues/1056)) ([9831438](https://github.com/hatan4ik/simdream-website/commit/9831438dc51f2d6555ba2cb2d0ab9524e7720589))
+
 ## [1.140.2](https://github.com/hatan4ik/simdream-website/compare/v1.140.1...v1.140.2) (2027-01-01)
 
 
