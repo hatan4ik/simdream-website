@@ -189,7 +189,8 @@ async function fetchPricingPlanTracks24m(
       pageSize: PRICING_PLANS_PAGE_SIZE,
       maxPages: PRICING_PLANS_MAX_PAGES,
       timeoutMs: PRICING_PLANS_TOTAL_TIMEOUT_MS,
-      stopOnTimeout: true,
+      strict,
+      stopOnTimeout: !strict,
       fetchPage: async ({ offset, remainingMs }) => {
         const url = `${PRICING_PLANS_ORDERS_LIST_URL}?buyerIds=${encodeURIComponent(trimmedMemberId)}&orderStatuses=ACTIVE&orderStatuses=ENDED&paymentStatuses=PAID&limit=${PRICING_PLANS_PAGE_SIZE}&offset=${offset}&sorting.fieldName=createdDate&sorting.order=DESC`;
         const parsed = await fetchManagedWixJson(url, {

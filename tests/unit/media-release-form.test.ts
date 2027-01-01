@@ -99,6 +99,19 @@ describe('mediaReleaseSubmissionSchema validation', () => {
         participantSignature: { mode: 'draw', dataUrl: 'data:image/svg+xml;base64,PHN2Zz4=' },
       }).success
     ).toBe(false);
+    // Reject non-PNG magic bytes and URL/newline phishing payloads in unverified name fields
+    expect(
+      mediaReleaseSubmissionSchema.safeParse({
+        ...VALID_ADULT_BODY,
+        participantSignature: { mode: 'draw', dataUrl: `data:image/png;base64,${'A'.repeat(64)}` },
+      }).success
+    ).toBe(false);
+    expect(
+      mediaReleaseSubmissionSchema.safeParse({
+        ...VALID_ADULT_BODY,
+        firstName: 'Click https://phish.example',
+      }).success
+    ).toBe(false);
   });
 });
 
@@ -158,6 +171,10 @@ describe('POST /api/media-release', () => {
       'simdream-participant-sig',
       'simdream-guardian-sig',
     ]);
+    const receiptPayload = JSON.parse(String(mockFetch.calls[1]?.init?.body)) as {
+      content: Array<{ value: string }>;
+    };
+    expect(receiptPayload.content.map((c) => c.value).join('\n')).not.toContain('Aviad Stern');
     mockFetch.restore();
   });
 });

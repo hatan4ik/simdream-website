@@ -18,7 +18,7 @@ interface ReceiptCopy {
   dir: 'rtl' | 'ltr';
   subject: (ref: string) => string;
   heading: string;
-  greeting: (name: string) => string;
+  greeting: string;
   body: string;
   referenceLabel: string;
   signedDateLabel: string;
@@ -33,7 +33,7 @@ const SIGNER_RECEIPT_COPY: Record<Language, ReceiptCopy> = {
     dir: 'rtl',
     subject: (ref) => `אישור חתימה על טופס אישור צילום ומדיה — SimDream (${ref})`,
     heading: 'אישור חתימה על אישור צילום ומדיה',
-    greeting: (name) => `שלום ${name},`,
+    greeting: 'שלום,',
     body: 'אישור הצילום והמדיה הוולונטרי שלכם (תקנון פרק 15, סעיף 15.9) נקלט ונשמר.',
     referenceLabel: 'אסמכתא',
     signedDateLabel: 'תאריך חתימה',
@@ -46,7 +46,7 @@ const SIGNER_RECEIPT_COPY: Record<Language, ReceiptCopy> = {
     dir: 'ltr',
     subject: (ref) => `SimDream Media Release Confirmation · ${ref}`,
     heading: 'SimDream Media Release Confirmation',
-    greeting: (name) => `Hello ${name},`,
+    greeting: 'Hello,',
     body: 'Your voluntary Media Release & Waiver (Terms Chapter 15, Clause 15.9) has been recorded.',
     referenceLabel: 'Reference',
     signedDateLabel: 'Date signed',
@@ -59,7 +59,7 @@ const SIGNER_RECEIPT_COPY: Record<Language, ReceiptCopy> = {
     dir: 'ltr',
     subject: (ref) => `Подтверждение согласия на фото- и видеосъёмку — SimDream (${ref})`,
     heading: 'Подтверждение согласия на съёмку и медиа',
-    greeting: (name) => `Здравствуйте, ${name}!`,
+    greeting: 'Здравствуйте!',
     body: 'Ваше добровольное согласие на фото- и видеосъёмку (Условия, глава 15, пункт 15.9) зафиксировано.',
     referenceLabel: 'Номер документа',
     signedDateLabel: 'Дата подписания',
@@ -72,7 +72,7 @@ const SIGNER_RECEIPT_COPY: Record<Language, ReceiptCopy> = {
     dir: 'ltr',
     subject: (ref) => `Confirmation d’autorisation média — SimDream (${ref})`,
     heading: 'Confirmation d’autorisation média SimDream',
-    greeting: (name) => `Bonjour ${name},`,
+    greeting: 'Bonjour,',
     body: 'Votre autorisation média volontaire (Conditions, chapitre 15, clause 15.9) a bien été enregistrée.',
     referenceLabel: 'Référence',
     signedDateLabel: 'Date de signature',
@@ -85,7 +85,7 @@ const SIGNER_RECEIPT_COPY: Record<Language, ReceiptCopy> = {
     dir: 'rtl',
     subject: (ref) => `تأكيد توقيع إقرار التصوير والنشر — SimDream (${ref})`,
     heading: 'تأكيد إقرار التصوير والنشر — SimDream',
-    greeting: (name) => `مرحباً ${name}،`,
+    greeting: 'مرحباً،',
     body: 'تم تسجيل موافقتك الطوعية على التصوير والنشر (الشروط، الفصل 15، البند 15.9).',
     referenceLabel: 'المرجع',
     signedDateLabel: 'تاريخ التوقيع',
@@ -98,7 +98,7 @@ const SIGNER_RECEIPT_COPY: Record<Language, ReceiptCopy> = {
     dir: 'ltr',
     subject: (ref) => `Confirmación de autorización de imagen — SimDream (${ref})`,
     heading: 'Confirmación de autorización de imagen SimDream',
-    greeting: (name) => `Hola ${name},`,
+    greeting: 'Hola,',
     body: 'Tu autorización voluntaria de imagen y medios (Términos, capítulo 15, cláusula 15.9) ha quedado registrada.',
     referenceLabel: 'Referencia',
     signedDateLabel: 'Fecha de firma',
@@ -111,7 +111,7 @@ const SIGNER_RECEIPT_COPY: Record<Language, ReceiptCopy> = {
     dir: 'ltr',
     subject: (ref) => `Bestätigung der Medienfreigabe — SimDream (${ref})`,
     heading: 'Bestätigung der SimDream-Medienfreigabe',
-    greeting: (name) => `Hallo ${name},`,
+    greeting: 'Hallo,',
     body: 'Ihre freiwillige Medienfreigabe (AGB Kapitel 15, Klausel 15.9) wurde gespeichert.',
     referenceLabel: 'Referenz',
     signedDateLabel: 'Unterschriftsdatum',
@@ -258,7 +258,6 @@ export async function deliverSignedMediaRelease(
 
   // Best-effort signer confirmation receipt (never fails archival if recipient inbox bounces).
   const receiptCopy = SIGNER_RECEIPT_COPY[resolveReceiptLocale(submission.language)];
-  const safeFullName = escapeHtml(fullName);
   const safeReferenceId = escapeHtml(referenceId);
   const safeSignedDate = escapeHtml(submission.signedDate);
   const safeSignedAtIso = escapeHtml(signedAtIso);
@@ -270,7 +269,7 @@ export async function deliverSignedMediaRelease(
       replyTo: FACILITY_INFO.contact.email,
       subject: receiptCopy.subject(referenceId),
       text: [
-        receiptCopy.greeting(fullName),
+        receiptCopy.greeting,
         '',
         receiptCopy.body,
         `${receiptCopy.referenceLabel}: ${referenceId}`,
@@ -281,7 +280,7 @@ export async function deliverSignedMediaRelease(
         receiptCopy.withdrawText(FACILITY_INFO.contact.email),
         `${FACILITY_INFO.primaryDomain}/rules#media-release`,
       ].join('\n'),
-      html: `<div dir="${receiptCopy.dir}" style="font-family:Arial,sans-serif;max-width:600px;color:#0f172a;line-height:1.55"><h1>${escapeHtml(receiptCopy.heading)}</h1><p>${escapeHtml(receiptCopy.greeting(fullName))}</p><p>${escapeHtml(receiptCopy.body)}</p><p><strong>${escapeHtml(receiptCopy.referenceLabel)}:</strong> <span dir="ltr">${safeReferenceId}</span><br><strong>${escapeHtml(receiptCopy.signedDateLabel)}:</strong> <span dir="ltr">${safeSignedDate}</span><br><strong>${escapeHtml(receiptCopy.recordedLabel)}:</strong> <span dir="ltr">${safeSignedAtIso}</span><br><strong>${escapeHtml(receiptCopy.legalVersionLabel)}:</strong> <span dir="ltr">${safeLegalVersion}</span></p><p style="font-size:12px;color:#475569">${receiptCopy.withdrawHtml(FACILITY_INFO.contact.email)}</p></div>`,
+      html: `<div dir="${receiptCopy.dir}" style="font-family:Arial,sans-serif;max-width:600px;color:#0f172a;line-height:1.55"><h1>${escapeHtml(receiptCopy.heading)}</h1><p>${escapeHtml(receiptCopy.greeting)}</p><p>${escapeHtml(receiptCopy.body)}</p><p><strong>${escapeHtml(receiptCopy.referenceLabel)}:</strong> <span dir="ltr">${safeReferenceId}</span><br><strong>${escapeHtml(receiptCopy.signedDateLabel)}:</strong> <span dir="ltr">${safeSignedDate}</span><br><strong>${escapeHtml(receiptCopy.recordedLabel)}:</strong> <span dir="ltr">${safeSignedAtIso}</span><br><strong>${escapeHtml(receiptCopy.legalVersionLabel)}:</strong> <span dir="ltr">${safeLegalVersion}</span></p><p style="font-size:12px;color:#475569">${receiptCopy.withdrawHtml(FACILITY_INFO.contact.email)}</p></div>`,
     });
   } catch {
     console.warn('Media release signer receipt email failed (archival copy succeeded).');

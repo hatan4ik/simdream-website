@@ -566,4 +566,21 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     restoreSpy.mockRestore();
     warnSpy.mockRestore();
   });
+
+  it('does not flip restored coupons back to REDEEMED on delayed out-of-order order_paid replay', async () => {
+    const orderId = 'ord-ooo-1';
+    const wix = mountTraceability({
+      contactExtendedFields: [],
+      inMemoryCms: [
+        cmsRow('cert-ooo', { orderId: 'ord-purchase', code: 'SDGC-60-OOO23456', instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', notes: `redeemedOrder:${orderId} | restoredForOrder:${orderId}` }),
+        cmsRow(`order-${orderId}-coupon-SAVE10`, { orderId, code: 'SAVE10', instrumentKind: 'PROMO_COUPON', status: 'REVERSED', notes: `restoredForOrder:${orderId}` }),
+      ],
+    });
+    await recordOrderPaidTraceability({
+      event: makeOrderEvent({ orderId, appliedCouponCodes: ['SDGC-60-OOO23456', 'SAVE10'], appliedCoupons: [{ code: 'SDGC-60-OOO23456' }, { code: 'SAVE10' }], hasAnyDiscount: true }),
+      now: NOW,
+    });
+    expect(rowData(wix, 'cert-ooo')?.status).toBe('ISSUED');
+    expect(rowData(wix, `order-${orderId}-coupon-SAVE10`)?.status).toBe('REVERSED');
+  });
 });

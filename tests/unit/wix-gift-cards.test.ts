@@ -352,7 +352,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     for (let i = 0; i < 30; i += 1) expect((await checkoutPost(voucherReq({}, { 'x-forwarded-for': '198.51.100.77' }))).status).toBe(201);
     const throttled = await checkoutPost(voucherReq({}, { 'x-forwarded-for': '198.51.100.77' }));
     expect(throttled.status).toBe(429);
-    expect(throttled.headers.get('cache-control')).toBe('no-store');
+    expect(throttled.headers.get('cache-control')).toBe('private, no-store');
   });
 
   it('caches listWixGiftCardProducts, resolves live/fallback presets, and reconciles drifted/missing variants', async () => {

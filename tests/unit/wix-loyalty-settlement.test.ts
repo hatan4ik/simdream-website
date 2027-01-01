@@ -974,4 +974,33 @@ describe('wix-referral-program, WhatsApp phone normalization & Wingman friend co
     createWixMockRouter({ contactsQuery: [], fallback: () => jsonResponse({ error: 'forbidden' }, 403) });
     expect(await upsertWixWingmanFriendContact({ friendEmail: 'no-perm@example.com', friendPhone: '050-000-0000' })).toBeNull();
   });
+
+  it('throws on timeout in fetchPricingPlanTracks24m when strict is true', async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      const { fetchMember24mRankHistory } = await import('@/lib/wix/loyalty-rank-history');
+      stubManagedWixEnv();
+      createWixMockRouter({
+        extendedBookings: [],
+        routes: [{
+          match: '/pricing-plans/v2/orders',
+          handle: () => {
+            vi.advanceTimersByTime(7_000);
+            return {
+              orders: Array.from({ length: 100 }, (_, i) => ({
+                id: `po-${i}`, status: 'ACTIVE', lastPaymentStatus: 'PAID', createdDate: '2026-10-01T10:00:00.000Z',
+                buyer: { contactId: 'contact-timeout', memberId: 'member-timeout' },
+              })),
+              pagingMetadata: { count: 100, total: 200 },
+            };
+          },
+        }],
+      });
+      await expect(
+        fetchMember24mRankHistory('contact-timeout', NOW, { strict: true, memberId: 'member-timeout' })
+      ).rejects.toThrow(/deadline/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

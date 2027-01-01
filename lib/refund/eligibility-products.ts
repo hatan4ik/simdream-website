@@ -89,11 +89,22 @@ export function judgeVoucherBooking(reason: RefundReason, facts: RefundFacts, pa
   const freeWindow = facts.hoursUntilSession !== null && facts.hoursUntilSession >= freeReschedule.minHoursBeforeSession;
   const originalPurchaseEligible =
     facts.orderWithinRefundWindow === true &&
-    facts.meetsBusinessDayNotice !== false &&
+    facts.sessionDate !== null &&
+    facts.meetsBusinessDayNotice === true &&
     !facts.sessionStarted &&
     !facts.sessionIsToday;
 
   if (reason === 'gift_voucher') {
+    const exclusions = inPersonExclusionBlockers(facts, paidIls);
+    if (exclusions.blockers.length > 0) {
+      return {
+        outcome: 'voucher_valid_no_refund',
+        clauses: [voucherBooking.purchaseClause, fullRefund.inPersonClause, ...exclusions.clauses, '6.3', '6.7'],
+        coverage: 'explicit',
+        blockers: exclusions.blockers,
+        flags: ['voucher_booking_slot_cancel', ...exclusions.flags],
+      };
+    }
     if (facts.sessionStarted) {
       return {
         outcome: 'no_refund_window',
