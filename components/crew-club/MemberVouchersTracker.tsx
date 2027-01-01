@@ -155,12 +155,102 @@ export function MemberVouchersTracker({
       .trim();
   };
 
+  const activeVouchers = vouchers.filter((v) => v.status === 'ACTIVE' || v.status === 'PENDING');
+  const pastVouchers = vouchers.filter((v) => v.status === 'APPLIED' || v.status === 'ARCHIVED');
   const sortedGiftCards = giftCards.toSorted((a, b) => {
     const activeDiff = Number(isActiveGiftCard(b)) - Number(isActiveGiftCard(a));
     return activeDiff !== 0 ? activeDiff : giftCardCreatedMs(b) - giftCardCreatedMs(a);
   });
-  const hasMoreGiftCards = sortedGiftCards.length > MAX_VISIBLE_GIFT_CARDS;
-  const visibleGiftCards = showAllGiftCards ? sortedGiftCards : sortedGiftCards.slice(0, MAX_VISIBLE_GIFT_CARDS);
+  const activeGiftCards = sortedGiftCards.filter(isActiveGiftCard);
+  const pastGiftCards = sortedGiftCards.filter((gc) => !isActiveGiftCard(gc));
+  const hasMoreGiftCards = activeGiftCards.length > MAX_VISIBLE_GIFT_CARDS;
+  const visibleActiveGiftCards = showAllGiftCards ? activeGiftCards : activeGiftCards.slice(0, MAX_VISIBLE_GIFT_CARDS);
+  const pastTotalCount = pastVouchers.length + pastGiftCards.length;
+
+  const renderVoucherRow = (voucher: MemberVoucherItem, index: number) => {
+    const statusMeta = voucherStatusBadge(voucher.status, copy);
+    const dateLabel = formatCrewDate(voucher.createdAt, language);
+    const scopeLabel = voucher.scope === 'plan' ? copy.planVoucherLabel : voucher.scope === 'other' ? copy.otherVoucherLabel : copy.flightVoucherLabel;
+    const packageSlug = voucher.packageId
+      ? (SIMULATOR_PACKAGES.find((p) => p.id === voucher.packageId || p.slug === voucher.packageId)?.slug ?? voucher.packageId)
+      : undefined;
+    const redeemHref = voucher.scope === 'other' ? '' : localHref(
+      voucher.scope === 'plan' ? '/subscriptions'
+        : packageSlug ? `/book?package=${encodeURIComponent(packageSlug)}&code=${encodeURIComponent(voucher.code)}` : `/book?code=${encodeURIComponent(voucher.code)}`
+    );
+    const shareText = voucher.status === 'ACTIVE' ? buildShareText(voucher) : '';
+    const waHref = shareText ? `https://wa.me/?text=${encodeURIComponent(shareText)}` : '';
+    const subjectAmount = voucher.amountIls > 0 ? ` (₪${voucher.amountIls})` : '';
+    const mailHref = shareText ? `mailto:?subject=${encodeURIComponent(`SimDream ${scopeLabel}${subjectAmount}`)}&body=${encodeURIComponent(shareText)}` : '';
+    const copyLabel = copiedCode === voucher.code ? copy.copiedCta : copy.copyCodeCta;
+
+    return (
+      <li key={voucher.id || `${voucher.code}-${index}`} className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-crew-club-voucher-row>
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-mono font-bold text-white"><bdi dir="ltr">{voucher.code}</bdi></span>
+            {voucher.amountIls > 0 && <span className="text-xs font-mono font-semibold text-sky-400 tabular-nums"><bdi dir="ltr">₪{formatCrewNumber(voucher.amountIls, language)}</bdi></span>}
+            <Badge variant="sky">{scopeLabel}</Badge>
+            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+          </div>
+          {dateLabel && <time dateTime={voucher.createdAt} className="block text-xs text-slate-400"><bdi>{dateLabel}</bdi></time>}
+        </div>
+        {voucher.status === 'ACTIVE' && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {redeemHref && (
+              <Link href={redeemHref} aria-label={`${copy.redeemVoucherCta} (${voucher.code})`} onClick={voucher.scope === 'plan' ? () => void handleCopy(voucher.code) : undefined} data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
+                <span>{copy.redeemVoucherCta}</span>
+                <ArrowUpRight className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" />
+              </Link>
+            )}
+            <Button type="button" variant="secondary" size="sm" aria-label={`${copyLabel} (${voucher.code})`} onClick={() => void handleCopy(voucher.code)}>
+              {copiedCode === voucher.code ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+              <span>{copyLabel}</span>
+            </Button>
+            <a href={waHref} target="_blank" rel="noopener noreferrer" aria-label={`${copy.shareWhatsappCta} (${voucher.code}, ${opensNewTab})`} data-ui-control="button" data-button-variant="ghost" className={buttonClassName('ghost', 'sm')}>
+              <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{copy.shareWhatsappCta}</span>
+            </a>
+            <a href={mailHref} aria-label={`${copy.shareEmailCta} (${voucher.code})`} data-ui-control="button" data-button-variant="ghost" className={buttonClassName('ghost', 'sm')}>
+              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{copy.shareEmailCta}</span>
+            </a>
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const renderGiftCardRow = (gc: MemberGiftCardItem, index: number) => {
+    const active = isActiveGiftCard(gc);
+    const statusMeta = giftCardStatusBadge(gc, copy);
+    const dateLabel = formatCrewDate(gc.createdAt, language);
+    const balanceText = copy.balanceRemainingLabel.replace('{balance}', `₪${formatCrewNumber(gc.balanceIls, language)}`).replace('{initial}', `₪${formatCrewNumber(gc.initialValueIls, language)}`);
+    const recipientEmail = gc.recipientEmail?.trim() ?? '';
+    const isForSelf = Boolean(normalizedMemberEmail && recipientEmail && recipientEmail.toLowerCase() === normalizedMemberEmail);
+
+    return (
+      <li key={gc.id || `${gc.codeSuffix}-${index}`} className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2" data-crew-club-giftcard-row>
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-mono font-bold text-white"><bdi dir="ltr">****-{gc.codeSuffix}</bdi></span>
+            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+            {dateLabel && <time dateTime={gc.createdAt} className="text-xs text-slate-400"><bdi>{dateLabel}</bdi></time>}
+          </div>
+          <GiftCardPartyLine gc={gc} isForSelf={isForSelf} active={active} normalizedMemberEmail={normalizedMemberEmail} copy={copy} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span className="text-xs font-semibold text-sky-400 tabular-nums whitespace-nowrap"><BidiText text={balanceText} /></span>
+          {isForSelf && active && (
+            <Link href={localHref('/book')} aria-label={`${copy.redeemVoucherCta} (****-${gc.codeSuffix})`} data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
+              <span>{copy.redeemVoucherCta}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-4" data-crew-club-vouchers-tracker>
@@ -178,197 +268,47 @@ export function MemberVouchersTracker({
         </p>
       ) : (
         <div className="space-y-4">
-          {vouchers.length > 0 && (
-            <ul className="divide-y divide-slate-800" data-crew-club-vouchers-list>
-              {vouchers.map((voucher, index) => {
-                const statusMeta = voucherStatusBadge(voucher.status, copy);
-                const dateLabel = formatCrewDate(voucher.createdAt, language);
-                const scopeLabel =
-                  voucher.scope === 'plan'
-                    ? copy.planVoucherLabel
-                    : voucher.scope === 'other'
-                      ? copy.otherVoucherLabel
-                      : copy.flightVoucherLabel;
-                const packageSlug = voucher.packageId
-                  ? (SIMULATOR_PACKAGES.find((p) => p.id === voucher.packageId || p.slug === voucher.packageId)?.slug ??
-                      voucher.packageId)
-                  : undefined;
-                const redeemHref =
-                  voucher.scope === 'other'
-                    ? ''
-                    : localHref(
-                        voucher.scope === 'plan'
-                          ? '/subscriptions'
-                          : packageSlug
-                            ? `/book?package=${encodeURIComponent(packageSlug)}&code=${encodeURIComponent(voucher.code)}`
-                            : `/book?code=${encodeURIComponent(voucher.code)}`
-                      );
-                const shareText = voucher.status === 'ACTIVE' ? buildShareText(voucher) : '';
-                const waHref = shareText ? `https://wa.me/?text=${encodeURIComponent(shareText)}` : '';
-                const subjectAmount = voucher.amountIls > 0 ? ` (₪${voucher.amountIls})` : '';
-                const mailHref = shareText
-                  ? `mailto:?subject=${encodeURIComponent(`SimDream ${scopeLabel}${subjectAmount}`)}&body=${encodeURIComponent(shareText)}`
-                  : '';
-                const copyLabel = copiedCode === voucher.code ? copy.copiedCta : copy.copyCodeCta;
-
-                return (
-                  <li
-                    key={voucher.id || `${voucher.code}-${index}`}
-                    className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    data-crew-club-voucher-row
-                  >
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-mono font-bold text-white"><bdi dir="ltr">{voucher.code}</bdi></span>
-                        {voucher.amountIls > 0 && (
-                          <span className="text-xs font-mono font-semibold text-sky-400 tabular-nums">
-                            <bdi dir="ltr">₪{formatCrewNumber(voucher.amountIls, language)}</bdi>
-                          </span>
-                        )}
-                        <Badge variant="sky">{scopeLabel}</Badge>
-                        <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-                      </div>
-                      {dateLabel && (
-                        <time dateTime={voucher.createdAt} className="block text-xs text-slate-400">
-                          <bdi>{dateLabel}</bdi>
-                        </time>
-                      )}
-                    </div>
-                    {voucher.status === 'ACTIVE' && (
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {redeemHref && (
-                          <Link
-                            href={redeemHref}
-                            aria-label={`${copy.redeemVoucherCta} (${voucher.code})`}
-                            onClick={voucher.scope === 'plan' ? () => void handleCopy(voucher.code) : undefined}
-                            data-ui-control="button"
-                            data-button-variant="outline"
-                            className={buttonClassName('outline', 'sm')}
-                          >
-                            <span>{copy.redeemVoucherCta}</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" />
-                          </Link>
-                        )}
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          aria-label={`${copyLabel} (${voucher.code})`}
-                          onClick={() => void handleCopy(voucher.code)}
-                        >
-                          {copiedCode === voucher.code
-                            ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                            : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-                          <span>{copyLabel}</span>
-                        </Button>
-                        <a
-                          href={waHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${copy.shareWhatsappCta} (${voucher.code}, ${opensNewTab})`}
-                          data-ui-control="button"
-                          data-button-variant="ghost"
-                          className={buttonClassName('ghost', 'sm')}
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{copy.shareWhatsappCta}</span>
-                        </a>
-                        <a
-                          href={mailHref}
-                          aria-label={`${copy.shareEmailCta} (${voucher.code})`}
-                          data-ui-control="button"
-                          data-button-variant="ghost"
-                          className={buttonClassName('ghost', 'sm')}
-                        >
-                          <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{copy.shareEmailCta}</span>
-                        </a>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+          {activeVouchers.length > 0 && (
+            <ul className="divide-y divide-slate-800" data-crew-club-vouchers-list>{activeVouchers.map(renderVoucherRow)}</ul>
           )}
 
-          {sortedGiftCards.length > 0 && (
-            <div className={vouchers.length > 0 ? 'pt-3 border-t border-slate-800 space-y-2.5' : 'space-y-2.5'}>
+          {activeGiftCards.length > 0 && (
+            <div className={activeVouchers.length > 0 ? 'pt-3 border-t border-slate-800 space-y-2.5' : 'space-y-2.5'}>
               <h4 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                 <Gift className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
                 <span>{copy.myGiftCardsTitle}</span>
               </h4>
-              <ul className="divide-y divide-slate-800" data-crew-club-giftcards-list>
-                {visibleGiftCards.map((gc, index) => {
-                  const active = isActiveGiftCard(gc);
-                  const statusMeta = giftCardStatusBadge(gc, copy);
-                  const dateLabel = formatCrewDate(gc.createdAt, language);
-                  const balanceText = copy.balanceRemainingLabel
-                    .replace('{balance}', `₪${formatCrewNumber(gc.balanceIls, language)}`)
-                    .replace('{initial}', `₪${formatCrewNumber(gc.initialValueIls, language)}`);
-                  const recipientEmail = gc.recipientEmail?.trim() ?? '';
-                  const isForSelf = Boolean(
-                    normalizedMemberEmail && recipientEmail && recipientEmail.toLowerCase() === normalizedMemberEmail
-                  );
-
-                  return (
-                    <li
-                      key={gc.id || `${gc.codeSuffix}-${index}`}
-                      className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2"
-                      data-crew-club-giftcard-row
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-mono font-bold text-white"><bdi dir="ltr">****-{gc.codeSuffix}</bdi></span>
-                          <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-                          {dateLabel && (
-                            <time dateTime={gc.createdAt} className="text-xs text-slate-400"><bdi>{dateLabel}</bdi></time>
-                          )}
-                        </div>
-                        <GiftCardPartyLine
-                          gc={gc}
-                          isForSelf={isForSelf}
-                          active={active}
-                          normalizedMemberEmail={normalizedMemberEmail}
-                          copy={copy}
-                        />
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <span className="text-xs font-semibold text-sky-400 tabular-nums whitespace-nowrap">
-                          <BidiText text={balanceText} />
-                        </span>
-                        {isForSelf && active && (
-                          <Link
-                            href={localHref('/book')}
-                            aria-label={`${copy.redeemVoucherCta} (****-${gc.codeSuffix})`}
-                            data-ui-control="button"
-                            data-button-variant="outline"
-                            className={buttonClassName('outline', 'sm')}
-                          >
-                            <span>{copy.redeemVoucherCta}</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" />
-                          </Link>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <ul className="divide-y divide-slate-800" data-crew-club-giftcards-list>{visibleActiveGiftCards.map(renderGiftCardRow)}</ul>
               {hasMoreGiftCards && (
                 <div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowAllGiftCards((prev) => !prev)}
-                    data-crew-club-giftcards-toggle
-                  >
-                    {showAllGiftCards
-                      ? copy.showFewerLabel
-                      : copy.showAllLabel.replace('{count}', String(sortedGiftCards.length))}
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setShowAllGiftCards((prev) => !prev)} data-crew-club-giftcards-toggle>
+                    {showAllGiftCards ? copy.showFewerLabel : copy.showAllLabel.replace('{count}', String(activeGiftCards.length))}
                   </Button>
                 </div>
               )}
             </div>
+          )}
+
+          {pastTotalCount > 0 && (
+            <details className="pt-3 border-t border-slate-800 group" data-crew-club-past-section>
+              <summary className="cursor-pointer select-none text-xs font-semibold text-slate-400 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-md py-1" data-crew-club-past-toggle>
+                <BidiText text={copy.pastItemsLabel.replace('{count}', String(pastTotalCount))} />
+              </summary>
+              <div className="mt-3 space-y-4">
+                {pastVouchers.length > 0 && (
+                  <ul className="divide-y divide-slate-800" data-crew-club-past-vouchers-list>{pastVouchers.map(renderVoucherRow)}</ul>
+                )}
+                {pastGiftCards.length > 0 && (
+                  <div className={pastVouchers.length > 0 ? 'pt-3 border-t border-slate-800 space-y-2.5' : 'space-y-2.5'}>
+                    <h4 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                      <Gift className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
+                      <span>{copy.myGiftCardsTitle}</span>
+                    </h4>
+                    <ul className="divide-y divide-slate-800" data-crew-club-past-giftcards-list>{pastGiftCards.map(renderGiftCardRow)}</ul>
+                  </div>
+                )}
+              </div>
+            </details>
           )}
         </div>
       )}

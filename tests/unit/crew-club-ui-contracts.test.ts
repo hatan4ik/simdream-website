@@ -381,6 +381,22 @@ describe('Crew Club Dashboard UI fixes', () => {
     expect(manyHtml.match(/data-crew-club-giftcard-row/g)).toHaveLength(5);
     expect(manyHtml).toContain('data-crew-club-giftcards-toggle');
     expect(manyHtml).toContain('Show all (7)');
+    expect(manyHtml).not.toContain('data-crew-club-past-section');
+
+    const pastHtml = renderStatic(MemberVouchersTracker, {
+      language: 'he',
+      vouchers: [
+        { id: 'v-act', code: 'ACT-1', amountIls: 100, scope: 'flight', status: 'ACTIVE' },
+        { id: 'v-used', code: 'USED-1', amountIls: 100, scope: 'flight', status: 'APPLIED' },
+      ],
+      giftCards: [gc('gc-past', '9999', 0, '2026-12-01T10:00:00.000Z')],
+    });
+    expect(pastHtml).toContain('data-crew-club-past-section');
+    expect(pastHtml).toContain('data-crew-club-past-toggle');
+    expect(pastHtml).toContain('מומשו ובארכיון (<bdi dir="ltr">2</bdi>)');
+    expect(pastHtml.indexOf('ACT-1')).toBeLessThan(pastHtml.indexOf('data-crew-club-past-section'));
+    expect(pastHtml.indexOf('USED-1')).toBeGreaterThan(pastHtml.indexOf('data-crew-club-past-section'));
+    expect(pastHtml.indexOf('****-9999')).toBeGreaterThan(pastHtml.indexOf('data-crew-club-past-section'));
   });
 
   it('(e2–g) parser optimistic ledger rows, MemberLedgerList collapse (>8), and MemberVoucherConverter deficit/tier hints', () => {

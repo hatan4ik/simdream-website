@@ -20,6 +20,7 @@ import {
 import {
   deactivateWixGiftCertificateCoupon,
   mintWixGiftCertificateCoupon,
+  queryWixCouponsByCodes,
 } from './gift-certificate-coupons';
 import { sendGiftCertificateBoardingPassEmails } from './gift-certificate-email';
 import { resolveGiftCertPackageTitle } from './gift-certificate-email-copy';
@@ -360,5 +361,25 @@ export async function listMemberGiftCertificates(input: {
     }
   }
 
-  return [...byId.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const certs = [...byId.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const issuedCodes = certs.filter((c) => c.status === 'ISSUED').map((c) => c.code);
+  if (issuedCodes.length === 0) return certs;
+
+  const liveByCode = await queryWixCouponsByCodes(issuedCodes).catch(() => null);
+  if (!liveByCode) return certs;
+  const nowMs = Date.now();
+  return certs.map((cert) => {
+    if (cert.status !== 'ISSUED') return cert;
+    const live = liveByCode.get(cert.code.trim().toUpperCase());
+    if (!live) {
+      const createdMs = Date.parse(cert.createdAt);
+      const isOldEnough = Number.isFinite(createdMs) && nowMs - createdMs >= 5 * 60_000;
+      return isOldEnough ? { ...cert, status: 'REVERSED' as const } : cert;
+    }
+    if (live.numberOfUsages > 0 && (live.usageLimit === undefined || live.numberOfUsages >= live.usageLimit)) {
+      return { ...cert, status: 'REDEEMED' as const };
+    }
+    if (!live.active || live.expired) return { ...cert, status: 'REVERSED' as const };
+    return cert;
+  });
 }
