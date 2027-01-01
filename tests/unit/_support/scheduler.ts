@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { Booking, BookingStatus, FlightAddon, SimulatorPackage } from '@/types';
 import {

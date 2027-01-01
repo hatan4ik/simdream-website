@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';

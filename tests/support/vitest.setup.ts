@@ -47,7 +47,7 @@ setNamespaceFallbackForTests((namespace, language) => readNamespaceCopy(namespac
 
 // FC_SEED=<n> replays a property-test failure exactly (fast-check prints the seed on failure).
 if (process.env.FC_SEED) {
-  const { default: fc } = await import('fast-check');
+  const fc = await import('fast-check');
   fc.configureGlobal({ seed: Number(process.env.FC_SEED) });
 }
 
