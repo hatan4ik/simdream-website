@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.140.1](https://github.com/hatan4ik/simdream-website/compare/v1.140.0...v1.140.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **wave:** harden gift cert races, Wingman caps, 428 errors & lean cleanups ([#1051](https://github.com/hatan4ik/simdream-website/issues/1051)) ([e796538](https://github.com/hatan4ik/simdream-website/commit/e796538264f9854b2bcf8ac9b7c7dc35df50b04d))
+
 ## [1.140.0](https://github.com/hatan4ik/simdream-website/compare/v1.139.2...v1.140.0) (2026-12-31)
 
 

@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.140.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.140.1) — 2027-01-01
+
+#### Bug Fixes
+
+- **wave:** harden gift cert races, Wingman caps, 428 errors & lean cleanups (#1051) (e796538)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.140.1).
+
 ### [v1.140.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.140.0) — 2026-12-31
 
 #### Features
