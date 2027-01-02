@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.145.2](https://github.com/hatan4ik/simdream-website/compare/v1.145.1...v1.145.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **admin,loyalty:** discover & delete Loyalty Coupons V1 via memberId filter ([#1084](https://github.com/hatan4ik/simdream-website/issues/1084)) ([b95f6ee](https://github.com/hatan4ik/simdream-website/commit/b95f6eee7863d787b7b0ecbe6ec1baef189db0c4))
+
 ## [1.145.1](https://github.com/hatan4ik/simdream-website/compare/v1.145.0...v1.145.1) (2027-01-01)
 
 
