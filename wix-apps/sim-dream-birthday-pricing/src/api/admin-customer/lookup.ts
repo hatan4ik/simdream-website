@@ -16,7 +16,9 @@ export const POST: APIRoute = async ({ request }) => {
     return jsonResponse({ error: 'Authentication required.' }, 401);
   }
 
-  const gate = verifyAdminCallerPolicy(tokenInfo);
+  const gate = verifyAdminCallerPolicy(tokenInfo, process.env.ADMIN_WIPE_ALLOWED_USER_IDS, {
+    requireAllowlistMatch: true,
+  });
   if (!gate.ok) return jsonResponse({ error: gate.error }, gate.status);
 
   let body: { query?: unknown; contactId?: unknown };

@@ -22,7 +22,15 @@ const LOYALTY_TX_QUERY_URL = 'https://www.wixapis.com/loyalty-transactions/v1/lo
 const BOOKINGS_QUERY_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query';
 const WIX_DATA_QUERY_URL = 'https://www.wixapis.com/wix-data/v2/items/query';
 
-function contactPrimaryEmail(raw: Record<string, unknown>): string {
+const MAX_CURSOR_PAGES = 5;
+
+function nextCursor(data: Record<string, unknown>): string | undefined {
+  const meta = asRecord(data.pagingMetadata ?? data.metadata);
+  if (meta.hasNext === false) return undefined;
+  return str(asRecord(meta.cursors).next) || undefined;
+}
+
+export function contactPrimaryEmail(raw: Record<string, unknown>): string {
   const primary = str(asRecord(raw.primaryInfo).email) || str(asRecord(raw.primaryEmail).email);
   if (primary) return normalizeEmail(primary);
   const items = asRecord(asRecord(raw.info).emails).items;
@@ -87,6 +95,7 @@ export async function fetchPromoExtendedFieldKeys(fetcher: WixFetcher): Promise<
     method: 'POST',
     body: { query: { paging: { limit: 100 } } },
     fallbackError: 'Failed to load contact custom fields',
+    readOnly: true,
   });
   if (!res.ok || !res.data) return {};
   const out: Record<string, string> = {};
@@ -114,19 +123,20 @@ async function queryContacts(fetcher: WixFetcher, target: LookupTarget): Promise
     method: 'POST',
     body: { query: { filter, paging: { limit: 20 } } },
     fallbackError: 'Failed to query Contacts',
+    readOnly: true,
   });
   if (!res.ok) return { contacts: [], error: res.error, status: res.status };
   return { contacts: (res.data?.contacts ?? []).map(asRecord).filter((c) => Boolean(str(c.id) || str(c._id))) };
 }
 
-async function fetchContactById(fetcher: WixFetcher, contactId: string): Promise<Record<string, unknown> | null> {
+async function fetchContactById(fetcher: WixFetcher, contactId: string): Promise<{ contact: Record<string, unknown> | null; error?: string; status?: number }> {
   const res = await wixRequestJson<{ contact?: unknown }>(fetcher, `${CONTACTS_BASE_URL}/${encodeURIComponent(contactId)}`, {
     method: 'GET',
     fallbackError: 'Failed to load contact',
   });
-  if (!res.ok) return null;
+  if (!res.ok) return { contact: null, ...(res.status !== 404 ? { error: res.error, status: res.status } : {}) };
   const wrapped = asRecord(res.data?.contact);
-  return str(wrapped.id) || str(wrapped._id) ? wrapped : asRecord(res.data);
+  return { contact: str(wrapped.id) || str(wrapped._id) ? wrapped : asRecord(res.data) };
 }
 
 async function fetchLoyalty(fetcher: WixFetcher, contactId: string): Promise<SectionResult<AdminLoyaltySummary | null>> {
@@ -134,6 +144,7 @@ async function fetchLoyalty(fetcher: WixFetcher, contactId: string): Promise<Sec
     method: 'POST',
     body: { query: { filter: { contactId: { $eq: contactId } }, paging: { limit: 1 } } },
     fallbackError: 'Failed to load loyalty account',
+    readOnly: true,
   });
   if (!res.ok) return { data: null, error: res.error, status: res.status };
   const acct = asRecord((res.data?.loyaltyAccounts ?? res.data?.accounts ?? [])[0]);
@@ -146,6 +157,7 @@ async function fetchLoyalty(fetcher: WixFetcher, contactId: string): Promise<Sec
       query: { filter: { accountId: { $eq: accountId } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 20 } },
     },
     fallbackError: 'Failed to load loyalty transactions',
+    readOnly: true,
   });
   const recentTransactions = (txRes.data?.loyaltyTransactions ?? txRes.data?.transactions ?? []).map((raw) => {
     const t = asRecord(raw);
@@ -173,87 +185,107 @@ async function fetchLoyalty(fetcher: WixFetcher, contactId: string): Promise<Sec
   };
 }
 
-async function fetchLedger(
+export async function fetchLedger(
   fetcher: WixFetcher,
-  contact: CustomerContactSummary
+  contact: Pick<CustomerContactSummary, 'id' | 'email'>
 ): Promise<{ result: SectionResult<AdminLedgerRowSummary[]>; couponCodes: string[]; giftCardIds: string[] }> {
   const predicates: Record<string, unknown>[] = [{ customerContactId: { $eq: contact.id } }, { referrerContactId: { $eq: contact.id } }];
   if (contact.email) predicates.push({ customerEmail: { $eq: contact.email } }, { referrerEmail: { $eq: contact.email } });
-  const res = await wixRequestJson<{ dataItems?: unknown[] }>(fetcher, WIX_DATA_QUERY_URL, {
-    method: 'POST',
-    body: { dataCollectionId: PROMO_LEDGER_COLLECTION_ID, query: { filter: { $or: predicates }, cursorPaging: { limit: 100 } }, consistentRead: true },
-    fallbackError: 'Failed to load Promo & Referral Ledger',
-  });
-  if (!res.ok) return { result: { data: [], error: res.error, status: res.status }, couponCodes: [], giftCardIds: [] };
-
   const couponCodes = new Set<string>();
   const rawGcRefs: Array<{ payoutGiftCardId?: string; notes?: string }> = [];
   const rows: AdminLedgerRowSummary[] = [];
-  for (const rawItem of res.data?.dataItems ?? []) {
-    const rec = asRecord(rawItem);
-    const id = str(rec.id) || str(rec._id);
-    const data = asRecord(rec.data);
-    if (!id) continue;
-    const instrumentKind = str(data.instrumentKind);
-    const code = str(data.code);
-    const notes = str(data.notes);
-    const payoutGiftCardId = str(data.payoutGiftCardId);
-    if (instrumentKind !== 'ADMIN_AUDIT') {
-      rawGcRefs.push({ payoutGiftCardId, notes });
-      if (code && !code.startsWith('****') && instrumentKind !== 'GIFT_CARD' && instrumentKind !== 'LOYALTY_POINTS') {
-        couponCodes.add(code.toUpperCase());
-      }
-    }
-    rows.push({
-      id,
-      code,
-      instrumentKind,
-      status: str(data.status),
-      ...(str(data.orderId) ? { orderId: str(data.orderId) } : {}),
-      ...(str(data.orderNumber) ? { orderNumber: str(data.orderNumber) } : {}),
-      ...(str(data.bookingId) ? { bookingId: str(data.bookingId) } : {}),
-      ...(optNum(data.discountIls) !== undefined ? { discountIls: optNum(data.discountIls) } : {}),
-      ...(optNum(data.giftCardPaidIls) !== undefined ? { giftCardPaidIls: optNum(data.giftCardPaidIls) } : {}),
-      ...(optNum(data.orderTotalIls) !== undefined ? { orderTotalIls: optNum(data.orderTotalIls) } : {}),
-      ...(notes ? { notes } : {}),
-      ...(isoOrString(data.claimedAt) ? { claimedAt: isoOrString(data.claimedAt) } : {}),
-      ...(isoOrString(data.reversedAt) ? { reversedAt: isoOrString(data.reversedAt) } : {}),
+  let cursor: string | undefined;
+  let error: string | undefined;
+  let status: number | undefined;
+  for (let page = 0; page < MAX_CURSOR_PAGES; page += 1) {
+    const query = cursor ? { cursorPaging: { limit: 100, cursor } } : { filter: { $or: predicates }, cursorPaging: { limit: 100 } };
+    const res = await wixRequestJson<{ dataItems?: unknown[]; pagingMetadata?: unknown }>(fetcher, WIX_DATA_QUERY_URL, {
+      method: 'POST',
+      body: { dataCollectionId: PROMO_LEDGER_COLLECTION_ID, query, consistentRead: true },
+      fallbackError: 'Failed to load Promo & Referral Ledger',
+      readOnly: true,
     });
+    if (!res.ok) { error = res.error; status = res.status; break; }
+    for (const rawItem of res.data?.dataItems ?? []) {
+      const rec = asRecord(rawItem);
+      const id = str(rec.id) || str(rec._id);
+      const data = asRecord(rec.data);
+      if (!id) continue;
+      const instrumentKind = str(data.instrumentKind);
+      const code = str(data.code);
+      const notes = str(data.notes);
+      const payoutGiftCardId = str(data.payoutGiftCardId);
+      if (instrumentKind !== 'ADMIN_AUDIT') {
+        rawGcRefs.push({ payoutGiftCardId, notes });
+        if (code && !code.startsWith('****') && instrumentKind !== 'GIFT_CARD' && instrumentKind !== 'LOYALTY_POINTS') {
+          couponCodes.add(code.toUpperCase());
+        }
+      }
+      rows.push({
+        id, code, instrumentKind, status: str(data.status),
+        ...(str(data.orderId) ? { orderId: str(data.orderId) } : {}),
+        ...(str(data.orderNumber) ? { orderNumber: str(data.orderNumber) } : {}),
+        ...(str(data.bookingId) ? { bookingId: str(data.bookingId) } : {}),
+        ...(optNum(data.discountIls) !== undefined ? { discountIls: optNum(data.discountIls) } : {}),
+        ...(optNum(data.giftCardPaidIls) !== undefined ? { giftCardPaidIls: optNum(data.giftCardPaidIls) } : {}),
+        ...(optNum(data.orderTotalIls) !== undefined ? { orderTotalIls: optNum(data.orderTotalIls) } : {}),
+        ...(notes ? { notes } : {}),
+        ...(isoOrString(data.claimedAt) ? { claimedAt: isoOrString(data.claimedAt) } : {}),
+        ...(isoOrString(data.reversedAt) ? { reversedAt: isoOrString(data.reversedAt) } : {}),
+      });
+    }
+    cursor = nextCursor(asRecord(res.data));
+    if (!cursor) break;
   }
-  return { result: { data: rows }, couponCodes: [...couponCodes], giftCardIds: extractGiftCardIdsFromLedger(rawGcRefs) };
+  return {
+    result: { data: rows, ...(error ? { error, status } : {}) },
+    couponCodes: [...couponCodes],
+    giftCardIds: extractGiftCardIdsFromLedger(rawGcRefs),
+  };
 }
 
-async function fetchBookings(fetcher: WixFetcher, contact: CustomerContactSummary): Promise<SectionResult<AdminBookingSummary[]>> {
+export async function fetchBookings(
+  fetcher: WixFetcher,
+  contact: Pick<CustomerContactSummary, 'id' | 'email' | 'memberId'>
+): Promise<SectionResult<AdminBookingSummary[]>> {
   const filters: Record<string, unknown>[] = [{ 'booking.contactDetails.contactId': { $eq: contact.id } }];
   if (contact.email) filters.push({ 'booking.contactDetails.email': { $eq: contact.email } });
   if (contact.memberId) filters.push({ 'booking.createdBy.id.memberId': { $eq: contact.memberId } });
-  const res = await wixRequestJson<{ extendedBookings?: unknown[] }>(fetcher, BOOKINGS_QUERY_URL, {
-    method: 'POST',
-    body: { query: { filter: { $or: filters }, cursorPaging: { limit: 100 } } },
-    fallbackError: 'Failed to query Bookings',
-  });
-  if (!res.ok) return { data: [], error: res.error, status: res.status };
-
   const bookings: AdminBookingSummary[] = [];
-  for (const item of res.data?.extendedBookings ?? []) {
-    const booking = asRecord(asRecord(item).booking);
-    const id = str(booking.id);
-    if (!id) continue;
-    const status = str(booking.status).toUpperCase() || 'UNKNOWN';
-    const slot = asRecord(asRecord(booking.bookedEntity).slot);
-    bookings.push({
-      id,
-      serviceTitle: str(asRecord(booking.bookedEntity).title) || 'SimDream Flight Session',
-      status,
-      paymentStatus: str(booking.paymentStatus) || 'UNKNOWN',
-      startDate: str(booking.startDate) || str(slot.startDate),
-      endDate: str(booking.endDate) || str(slot.endDate),
-      revision: booking.revision !== undefined ? String(booking.revision) : '',
-      cancelable: status !== 'CANCELED' && status !== 'CANCELLED' && status !== 'DECLINED',
+  let cursor: string | undefined;
+  let error: string | undefined;
+  let status: number | undefined;
+  for (let page = 0; page < MAX_CURSOR_PAGES; page += 1) {
+    const query = cursor ? { cursorPaging: { limit: 100, cursor } } : { filter: { $or: filters }, cursorPaging: { limit: 100 } };
+    const res = await wixRequestJson<{ extendedBookings?: unknown[]; pagingMetadata?: unknown }>(fetcher, BOOKINGS_QUERY_URL, {
+      method: 'POST',
+      body: { query },
+      fallbackError: 'Failed to query Bookings',
+      readOnly: true,
     });
+    if (!res.ok) { error = res.error; status = res.status; break; }
+    for (const item of res.data?.extendedBookings ?? []) {
+      const booking = asRecord(asRecord(item).booking);
+      const id = str(booking.id);
+      if (!id) continue;
+      const bStatus = str(booking.status).toUpperCase() || 'UNKNOWN';
+      const slot = asRecord(asRecord(booking.bookedEntity).slot);
+      bookings.push({
+        id,
+        serviceTitle: str(asRecord(booking.bookedEntity).title) || 'SimDream Flight Session',
+        status: bStatus,
+        paymentStatus: str(booking.paymentStatus) || 'UNKNOWN',
+        startDate: str(booking.startDate) || str(slot.startDate),
+        endDate: str(booking.endDate) || str(slot.endDate),
+        revision: booking.revision !== undefined ? String(booking.revision) : '',
+        cancelable: bStatus !== 'CANCELED' && bStatus !== 'CANCELLED' && bStatus !== 'DECLINED',
+      });
+    }
+    cursor = nextCursor(asRecord(res.data));
+    if (!cursor) break;
   }
   bookings.sort((a, b) => b.startDate.localeCompare(a.startDate));
-  return { data: bookings };
+  return { data: bookings, ...(error ? { error, status } : {}) };
 }
 
 export async function lookupCustomerSnapshot(params: {
@@ -267,7 +299,14 @@ export async function lookupCustomerSnapshot(params: {
   let rawContacts: Record<string, unknown>[] = [];
   if (params.contactId) {
     const single = await fetchContactById(params.fetcher, params.contactId);
-    if (single) rawContacts = [single];
+    if (single.error) {
+      return {
+        environment: params.environment, matches: [], contact: null,
+        loyalty: { data: null, error: single.error, status: single.status },
+        coupons: emptySection([]), giftCards: emptySection([]), bookings: emptySection([]), ledger: emptySection([]),
+      };
+    }
+    if (single.contact) rawContacts = [single.contact];
   } else if (params.target) {
     const q = await queryContacts(params.fetcher, params.target);
     if (q.error && q.contacts.length === 0) {

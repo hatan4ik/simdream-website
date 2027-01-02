@@ -264,12 +264,21 @@ export function verifyAdminCallerPolicy(
     .split(',')
     .map((id) => id.trim())
     .filter(Boolean);
-  if (options?.requireAllowlistMatch && allowlist.length > 0 && !allowlist.includes(userId)) {
-    return {
-      ok: false,
-      status: 403,
-      error: 'Your Wix user ID is not on ADMIN_WIPE_ALLOWED_USER_IDS for destructive resets.',
-    };
+  if (options?.requireAllowlistMatch) {
+    if (allowlist.length === 0) {
+      return {
+        ok: false,
+        status: 403,
+        error: `ADMIN_WIPE_ALLOWED_USER_IDS is not configured; add your Wix user ID (${userId}) to enable Customer Inspector & Reset.`,
+      };
+    }
+    if (!allowlist.includes(userId)) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Your Wix user ID is not on ADMIN_WIPE_ALLOWED_USER_IDS for Customer Inspector & Reset.',
+      };
+    }
   }
   return { ok: true, userId, siteId, isStaging: siteId === STAGING_SITE_ID };
 }
@@ -294,7 +303,7 @@ export function validateWipeConfirmation(params: {
   const expected = expectedConfirmationText(params);
   const actual = params.confirmText.trim();
   const matches = params.isStaging
-    ? normalizeEmail(actual) === expected
+    ? normalizeEmail(actual) === expected.toLowerCase()
     : actual.toUpperCase() === expected.toUpperCase();
   if (!matches) {
     return { ok: false, error: `Confirmation mismatch. Type exactly: ${expected}` };

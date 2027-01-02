@@ -1,6 +1,6 @@
 import '@wix/design-system/styles.global.css';
 
-import { useCallback, useMemo, useState, type FC } from 'react';
+import type { FC } from 'react';
 import {
   Badge,
   Box,
@@ -18,14 +18,6 @@ import {
   WixDesignSystemProvider,
 } from '@wix/design-system';
 import { Delete, Refresh, Search } from '@wix/wix-ui-icons-common';
-import { dashboard } from '@wix/dashboard';
-import { httpClient } from '@wix/essentials';
-import {
-  expectedConfirmationText,
-  type CustomerLookupResponse,
-  type WipeRequest,
-  type WipeResponse,
-} from '../../../backend/shared/admin-customer-rules.ts';
 import {
   BookingsSection,
   CouponsSection,
@@ -34,162 +26,14 @@ import {
   LoyaltySection,
   toggleInSet,
 } from './CustomerSections.tsx';
+import { useCustomerReset } from './useCustomerReset.ts';
 import { WipeConfirmModal } from './WipeConfirmModal.tsx';
 
-function apiEndpointUrl(path: string): string {
-  const origin = new URL(import.meta.url).origin;
-  const rawBase = (import.meta as { env?: { WIX_SERVER_BASE_PATH?: string } }).env?.WIX_SERVER_BASE_PATH || '/';
-  const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
-  return `${origin}${base}${path.replace(/^\/+/, '')}`;
-}
-
 const CustomerResetPage: FC = () => {
-  const [query, setQuery] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [snapshot, setSnapshot] = useState<CustomerLookupResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<string>('coupons');
-
-  const [selectedCoupons, setSelectedCoupons] = useState<Set<string>>(new Set());
-  const [couponDeleteMode, setCouponDeleteMode] = useState(false);
-  const [selectedGiftCards, setSelectedGiftCards] = useState<Set<string>>(new Set());
-  const [selectedBookings, setSelectedBookings] = useState<Set<string>>(new Set());
-  const [selectedLedger, setSelectedLedger] = useState<Set<string>>(new Set());
-  const [ledgerDeleteMode, setLedgerDeleteMode] = useState(false);
-  const [clearContactFields, setClearContactFields] = useState(false);
-  const [zeroLoyalty, setZeroLoyalty] = useState(false);
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [reason, setReason] = useState('');
-  const [confirmText, setConfirmText] = useState('');
-  const [notifyParticipants, setNotifyParticipants] = useState(false);
-  const [waiveCancellationFee, setWaiveCancellationFee] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [wipeError, setWipeError] = useState<string | null>(null);
-  const [wipeResult, setWipeResult] = useState<WipeResponse | null>(null);
-
-  const resetSelection = () => {
-    setSelectedCoupons(new Set());
-    setSelectedGiftCards(new Set());
-    setSelectedBookings(new Set());
-    setSelectedLedger(new Set());
-    setClearContactFields(false);
-    setZeroLoyalty(false);
-  };
-
-  const runLookup = useCallback(async (payload: { query?: string; contactId?: string }) => {
-    setLoading(true);
-    setError(null);
-    resetSelection();
-    try {
-      const res = await httpClient.fetchWithAuth(apiEndpointUrl('admin-customer/lookup'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const json = (await res.json().catch(() => ({}))) as CustomerLookupResponse & { error?: string };
-      if (!res.ok) {
-        setError(json.error ?? `Lookup failed (HTTP ${res.status}).`);
-        return;
-      }
-      setSnapshot(json);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach lookup endpoint.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const totalSelected =
-    selectedCoupons.size +
-    selectedGiftCards.size +
-    selectedBookings.size +
-    selectedLedger.size +
-    (clearContactFields ? 1 : 0) +
-    (zeroLoyalty ? 1 : 0);
-
-  const selectAllSafe = () => {
-    if (!snapshot?.contact) return;
-    setSelectedCoupons(new Set(snapshot.coupons.data.filter((c) => !c.protected && c.active && !c.expired).map((c) => c.id)));
-    setSelectedGiftCards(new Set(snapshot.giftCards.data.filter((g) => !g.disabled).map((g) => g.id)));
-    setSelectedBookings(new Set(snapshot.bookings.data.filter((b) => b.cancelable).map((b) => b.id)));
-    setSelectedLedger(
-      new Set(
-        snapshot.ledger.data
-          .filter((l) => l.instrumentKind !== 'ADMIN_AUDIT' && (ledgerDeleteMode || l.status !== 'REVERSED'))
-          .map((l) => l.id)
-      )
-    );
-    setClearContactFields(snapshot.contact.extendedFieldKeysToClear.length > 0);
-    setZeroLoyalty(Boolean(snapshot.loyalty.data && snapshot.loyalty.data.balanceIls > 0));
-  };
-
-  const expectedConfirm = useMemo(() => {
-    if (!snapshot?.contact) return '';
-    return expectedConfirmationText({
-      isStaging: snapshot.environment.isStaging,
-      email: snapshot.contact.email,
-      contactId: snapshot.contact.id,
-    });
-  }, [snapshot]);
-
-  const openModal = () => {
-    setWipeError(null);
-    setWipeResult(null);
-    setConfirmText('');
-    setReason('');
-    setModalOpen(true);
-  };
-
-  const handleExecuteWipe = async () => {
-    if (!snapshot?.contact) return;
-    setSubmitting(true);
-    setWipeError(null);
-    const selectedLoyaltyCoupons = snapshot?.coupons.data
-      .filter((c) => selectedCoupons.has(c.id) && c.loyaltyCouponId)
-      .map((c) => ({ id: c.loyaltyCouponId!, revision: c.loyaltyCouponRevision ?? '', code: c.code })) ?? [];
-    const body: WipeRequest = {
-      contactId: snapshot.contact.id, confirmText, reason,
-      actions: {
-        ...(couponDeleteMode
-          ? { couponIdsToDelete: [...selectedCoupons], ...(selectedLoyaltyCoupons.length > 0 ? { loyaltyCouponsToDelete: selectedLoyaltyCoupons } : {}) }
-          : { couponIdsToDeactivate: [...selectedCoupons] }),
-        giftCardIdsToDisable: [...selectedGiftCards],
-        bookingIdsToCancel: [...selectedBookings],
-        cancelNotifyParticipants: notifyParticipants,
-        waiveCancellationFee,
-        ...(ledgerDeleteMode
-          ? { ledgerIdsToDelete: [...selectedLedger] }
-          : { ledgerIdsToReverse: [...selectedLedger] }),
-        clearContactFields,
-        zeroLoyalty,
-      },
-    };
-    try {
-      const res = await httpClient.fetchWithAuth(apiEndpointUrl('admin-customer/wipe'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const json = (await res.json().catch(() => ({}))) as WipeResponse & { error?: string };
-      if (!res.ok) {
-        setWipeError(json.error ?? `Reset failed (HTTP ${res.status}).`);
-        return;
-      }
-      setWipeResult(json);
-      dashboard.showToast({
-        message: `Reset finished: ${json.counts.succeeded} succeeded, ${json.counts.failed} failed.`,
-        type: json.counts.failed > 0 ? 'warning' : 'success',
-      });
-      await runLookup({ contactId: snapshot.contact.id });
-    } catch (err) {
-      setWipeError(err instanceof Error ? err.message : 'Unable to execute reset.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const contact = snapshot?.contact ?? null;
+  const s = useCustomerReset();
+  const contact = s.snapshot?.contact ?? null;
+  const lookupError = s.error ?? (!contact ? s.snapshot?.loyalty.error ?? null : null);
+  const anyHardDelete = s.couponDeleteMode || s.ledgerDeleteMode;
 
   return (
     <WixDesignSystemProvider features={{ newColorsBranding: true }}>
@@ -199,31 +43,18 @@ const CustomerResetPage: FC = () => {
           subtitle="Owner/Admin tool to inspect and clean loyalty points, coupons, gift cards, and flights."
           actionsBar={
             <Box gap="SP2" verticalAlign="middle">
-              {snapshot && (
-                <Badge skin={snapshot.environment.isStaging ? 'warning' : 'danger'}>
-                  {snapshot.environment.isStaging ? 'STAGING' : 'PRODUCTION — LIVE'}
+              {s.snapshot && (
+                <Badge skin={s.snapshot.environment.isStaging ? 'warning' : 'danger'}>
+                  {s.snapshot.environment.isStaging ? 'STAGING' : 'PRODUCTION — LIVE'}
                 </Badge>
               )}
               {contact && (
-                <Button
-                  size="small"
-                  priority="secondary"
-                  prefixIcon={<Refresh />}
-                  disabled={loading}
-                  onClick={() => runLookup({ contactId: contact.id })}
-                >
+                <Button size="small" priority="secondary" prefixIcon={<Refresh />} disabled={s.loading} onClick={() => void s.runLookup({ contactId: contact.id })}>
                   Refresh
                 </Button>
               )}
-              <Button
-                size="small"
-                priority="primary"
-                skin="destructive"
-                prefixIcon={<Delete />}
-                disabled={!contact || totalSelected === 0 || loading}
-                onClick={openModal}
-              >
-                Clean Selected ({totalSelected})
+              <Button size="small" priority="primary" skin="destructive" prefixIcon={<Delete />} disabled={!contact || s.totalSelected === 0 || s.loading} onClick={s.openModal}>
+                Clean Selected ({s.totalSelected})
               </Button>
             </Box>
           }
@@ -235,21 +66,16 @@ const CustomerResetPage: FC = () => {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (query.trim()) void runLookup({ query: query.trim() });
+                    if (s.query.trim()) void s.runLookup({ query: s.query.trim() });
                   }}
                 >
                   <Box gap="SP2" verticalAlign="bottom">
                     <Box width="100%">
                       <FormField label="Customer email or phone number">
-                        <Input
-                          value={query}
-                          onChange={(e) => setQuery(e.target.value)}
-                          placeholder="pilot@example.com or 050-123-4567"
-                          prefix={<Search />}
-                        />
+                        <Input value={s.query} onChange={(e) => s.setQuery(e.target.value)} placeholder="pilot@example.com or 050-123-4567" prefix={<Search />} />
                       </FormField>
                     </Box>
-                    <Button type="submit" disabled={loading || !query.trim()}>
+                    <Button type="submit" disabled={s.loading || !s.query.trim()}>
                       Lookup
                     </Button>
                   </Box>
@@ -257,27 +83,27 @@ const CustomerResetPage: FC = () => {
               </Card.Content>
             </Card>
 
-            {error && <SectionHelper skin="danger">{error}</SectionHelper>}
+            {lookupError && <SectionHelper skin="danger">{lookupError}</SectionHelper>}
 
-            {loading && (
+            {s.loading && (
               <Box align="center" padding="SP6">
                 <Loader text="Loading customer data from Wix..." />
               </Box>
             )}
 
-            {!loading && snapshot && !contact && snapshot.matches.length > 1 && (
+            {!s.loading && s.snapshot && !contact && s.snapshot.matches.length > 1 && (
               <Card>
-                <Card.Header title={`Multiple Contacts Found (${snapshot.matches.length})`} subtitle="Choose the exact contact to inspect." />
+                <Card.Header title={`Multiple Contacts Found (${s.snapshot.matches.length})`} subtitle="Choose the exact contact to inspect." />
                 <Card.Divider />
                 <Card.Content>
                   <Box direction="vertical" gap="SP2">
-                    {snapshot.matches.map((m) => (
+                    {s.snapshot.matches.map((m) => (
                       <Box key={m.id} align="space-between" verticalAlign="middle" gap="SP2">
                         <Box direction="vertical">
                           <Text size="small" weight="bold">{m.fullName}</Text>
                           <Text size="tiny" secondary>{m.email || 'No email'} · {m.phone || 'No phone'}</Text>
                         </Box>
-                        <Button size="tiny" priority="secondary" onClick={() => runLookup({ contactId: m.id })}>
+                        <Button size="tiny" priority="secondary" onClick={() => void s.runLookup({ contactId: m.id })}>
                           Inspect
                         </Button>
                       </Box>
@@ -287,11 +113,11 @@ const CustomerResetPage: FC = () => {
               </Card>
             )}
 
-            {!loading && snapshot && !contact && snapshot.matches.length === 0 && !error && (
+            {!s.loading && s.snapshot && !contact && s.snapshot.matches.length === 0 && !lookupError && (
               <EmptyState title="No matching customer" subtitle="Check the email address or Israeli/international phone format and retry." />
             )}
 
-            {!loading && snapshot && contact && (
+            {!s.loading && s.snapshot && contact && (
               <>
                 <Card>
                   <Card.Header
@@ -299,10 +125,10 @@ const CustomerResetPage: FC = () => {
                     subtitle={`${contact.email || 'No email'} · ${contact.phone || 'No phone'} · Contact ${contact.id}`}
                     suffix={
                       <Box gap="SP2" verticalAlign="middle">
-                        <Button size="tiny" priority="secondary" onClick={selectAllSafe}>
-                          Select All Active
+                        <Button size="tiny" priority="secondary" onClick={s.selectAllSafe}>
+                          {anyHardDelete ? 'Select Active (Hard Delete)' : 'Select All Active'}
                         </Button>
-                        <Button size="tiny" priority="secondary" onClick={resetSelection} disabled={totalSelected === 0}>
+                        <Button size="tiny" priority="secondary" onClick={s.resetSelection} disabled={s.totalSelected === 0}>
                           Clear Selection
                         </Button>
                       </Box>
@@ -312,14 +138,14 @@ const CustomerResetPage: FC = () => {
                   <Card.Content>
                     <Box gap="SP4" verticalAlign="middle" align="space-between">
                       <Box gap="SP4">
-                        <Text size="small">Loyalty: <strong>₪{snapshot.loyalty.data?.balanceIls ?? 0}</strong></Text>
-                        <Text size="small">Coupons: <strong>{snapshot.coupons.data.length}</strong></Text>
-                        <Text size="small">Gift Cards: <strong>{snapshot.giftCards.data.length}</strong></Text>
-                        <Text size="small">Flights: <strong>{snapshot.bookings.data.length}</strong></Text>
-                        <Text size="small">Ledger: <strong>{snapshot.ledger.data.length}</strong></Text>
+                        <Text size="small">Loyalty: <strong>₪{s.snapshot.loyalty.data?.balanceIls ?? 0}</strong></Text>
+                        <Text size="small">Coupons: <strong>{s.snapshot.coupons.data.length}</strong></Text>
+                        <Text size="small">Gift Cards: <strong>{s.snapshot.giftCards.data.length}</strong></Text>
+                        <Text size="small">Flights: <strong>{s.snapshot.bookings.data.length}</strong></Text>
+                        <Text size="small">Ledger: <strong>{s.snapshot.ledger.data.length}</strong></Text>
                       </Box>
                       {contact.extendedFieldKeysToClear.length > 0 && (
-                        <Checkbox checked={clearContactFields} onChange={(e) => setClearContactFields(e.target.checked)}>
+                        <Checkbox checked={s.clearContactFields} onChange={(e) => s.setClearContactFields(e.target.checked)}>
                           Clear {contact.extendedFieldKeysToClear.length} promo tracking field(s)
                         </Checkbox>
                       )}
@@ -328,31 +154,31 @@ const CustomerResetPage: FC = () => {
                 </Card>
 
                 <Tabs
-                  activeId={activeTab}
-                  onClick={(tab) => setActiveTab(String(tab.id))}
+                  activeId={s.activeTab}
+                  onClick={(tab) => s.setActiveTab(String(tab.id))}
                   items={[
-                    { id: 'coupons', title: `Coupons & Certs (${snapshot.coupons.data.length})` },
-                    { id: 'gift-cards', title: `Gift Cards (${snapshot.giftCards.data.length})` },
-                    { id: 'bookings', title: `Flights (${snapshot.bookings.data.length})` },
-                    { id: 'loyalty', title: `Loyalty (₪${snapshot.loyalty.data?.balanceIls ?? 0})` },
-                    { id: 'ledger', title: `Ledger (${snapshot.ledger.data.length})` },
+                    { id: 'coupons', title: `Coupons & Certs (${s.snapshot.coupons.data.length})` },
+                    { id: 'gift-cards', title: `Gift Cards (${s.snapshot.giftCards.data.length})` },
+                    { id: 'bookings', title: `Flights (${s.snapshot.bookings.data.length})` },
+                    { id: 'loyalty', title: `Loyalty (₪${s.snapshot.loyalty.data?.balanceIls ?? 0})` },
+                    { id: 'ledger', title: `Ledger (${s.snapshot.ledger.data.length})` },
                   ]}
                 />
 
-                {activeTab === 'coupons' && (
-                  <CouponsSection section={snapshot.coupons} selectedIds={selectedCoupons} deleteMode={couponDeleteMode} onToggleId={(id) => setSelectedCoupons((prev) => toggleInSet(prev, id))} onDeleteModeChange={setCouponDeleteMode} />
+                {s.activeTab === 'coupons' && (
+                  <CouponsSection section={s.snapshot.coupons} selectedIds={s.selectedCoupons} deleteMode={s.couponDeleteMode} onToggleId={(id) => s.setSelectedCoupons((prev) => toggleInSet(prev, id))} onDeleteModeChange={s.setCouponDeleteMode} />
                 )}
-                {activeTab === 'gift-cards' && (
-                  <GiftCardsSection section={snapshot.giftCards} selectedIds={selectedGiftCards} onToggleId={(id) => setSelectedGiftCards((prev) => toggleInSet(prev, id))} />
+                {s.activeTab === 'gift-cards' && (
+                  <GiftCardsSection section={s.snapshot.giftCards} selectedIds={s.selectedGiftCards} onToggleId={(id) => s.setSelectedGiftCards((prev) => toggleInSet(prev, id))} />
                 )}
-                {activeTab === 'bookings' && (
-                  <BookingsSection section={snapshot.bookings} selectedIds={selectedBookings} onToggleId={(id) => setSelectedBookings((prev) => toggleInSet(prev, id))} />
+                {s.activeTab === 'bookings' && (
+                  <BookingsSection section={s.snapshot.bookings} selectedIds={s.selectedBookings} onToggleId={(id) => s.setSelectedBookings((prev) => toggleInSet(prev, id))} />
                 )}
-                {activeTab === 'loyalty' && (
-                  <LoyaltySection section={snapshot.loyalty} zeroLoyalty={zeroLoyalty} onZeroLoyaltyChange={setZeroLoyalty} />
+                {s.activeTab === 'loyalty' && (
+                  <LoyaltySection section={s.snapshot.loyalty} zeroLoyalty={s.zeroLoyalty} onZeroLoyaltyChange={s.setZeroLoyalty} />
                 )}
-                {activeTab === 'ledger' && (
-                  <LedgerSection section={snapshot.ledger} selectedIds={selectedLedger} deleteMode={ledgerDeleteMode} onToggleId={(id) => setSelectedLedger((prev) => toggleInSet(prev, id))} onDeleteModeChange={setLedgerDeleteMode} />
+                {s.activeTab === 'ledger' && (
+                  <LedgerSection section={s.snapshot.ledger} selectedIds={s.selectedLedger} deleteMode={s.ledgerDeleteMode} onToggleId={(id) => s.setSelectedLedger((prev) => toggleInSet(prev, id))} onDeleteModeChange={s.setLedgerDeleteMode} />
                 )}
               </>
             )}
@@ -361,34 +187,35 @@ const CustomerResetPage: FC = () => {
       </Page>
 
       <WipeConfirmModal
-        isOpen={modalOpen}
-        isStaging={snapshot?.environment.isStaging ?? false}
-        expectedConfirm={expectedConfirm}
+        isOpen={s.modalOpen}
+        isStaging={s.snapshot?.environment.isStaging ?? false}
+        expectedConfirm={s.expectedConfirm}
         selection={{
-          couponMode: couponDeleteMode ? 'delete' : 'deactivate',
-          couponCount: selectedCoupons.size,
-          loyaltyCouponCount: snapshot?.coupons.data.filter((c) => selectedCoupons.has(c.id) && c.loyaltyCouponId).length ?? 0,
-          giftCardCount: selectedGiftCards.size,
-          bookingCount: selectedBookings.size,
-          ledgerMode: ledgerDeleteMode ? 'delete' : 'reverse',
-          ledgerCount: selectedLedger.size,
-          clearContactFields,
-          zeroLoyalty,
-          loyaltyBalanceIls: snapshot?.loyalty.data?.balanceIls ?? 0,
+          couponMode: s.couponDeleteMode ? 'delete' : 'deactivate',
+          couponCount: s.selectedCoupons.size,
+          loyaltyCouponCount: s.snapshot?.coupons.data.filter((c) => s.selectedCoupons.has(c.id) && c.loyaltyCouponId).length ?? 0,
+          giftCardCount: s.selectedGiftCards.size,
+          bookingCount: s.selectedBookings.size,
+          ledgerMode: s.ledgerDeleteMode ? 'delete' : 'reverse',
+          ledgerCount: s.selectedLedger.size,
+          clearContactFields: s.clearContactFields,
+          zeroLoyalty: s.zeroLoyalty,
+          loyaltyBalanceIls: s.snapshot?.loyalty.data?.balanceIls ?? 0,
         }}
-        reason={reason}
-        confirmText={confirmText}
-        notifyParticipants={notifyParticipants}
-        waiveCancellationFee={waiveCancellationFee}
-        submitting={submitting}
-        error={wipeError}
-        result={wipeResult}
-        onReasonChange={setReason}
-        onConfirmTextChange={setConfirmText}
-        onNotifyParticipantsChange={setNotifyParticipants}
-        onWaiveCancellationFeeChange={setWaiveCancellationFee}
-        onSubmit={() => void handleExecuteWipe()}
-        onClose={() => setModalOpen(false)}
+        reason={s.reason}
+        confirmText={s.confirmText}
+        notifyParticipants={s.notifyParticipants}
+        waiveCancellationFee={s.waiveCancellationFee}
+        submitting={s.submitting}
+        error={s.wipeError}
+        refreshError={s.refreshError}
+        result={s.wipeResult}
+        onReasonChange={s.setReason}
+        onConfirmTextChange={s.setConfirmText}
+        onNotifyParticipantsChange={s.setNotifyParticipants}
+        onWaiveCancellationFeeChange={s.setWaiveCancellationFee}
+        onSubmit={() => void s.handleExecuteWipe()}
+        onClose={() => { if (!s.submitting) s.setModalOpen(false); }}
       />
     </WixDesignSystemProvider>
   );

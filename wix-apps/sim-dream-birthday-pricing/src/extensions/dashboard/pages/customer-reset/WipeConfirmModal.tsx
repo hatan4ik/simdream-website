@@ -37,6 +37,7 @@ interface WipeConfirmModalProps {
   waiveCancellationFee: boolean;
   submitting: boolean;
   error: string | null;
+  refreshError?: string | null;
   result: WipeResponse | null;
   onReasonChange: (value: string) => void;
   onConfirmTextChange: (value: string) => void;
@@ -57,6 +58,7 @@ export const WipeConfirmModal: FC<WipeConfirmModalProps> = ({
   waiveCancellationFee,
   submitting,
   error,
+  refreshError,
   result,
   onReasonChange,
   onConfirmTextChange,
@@ -76,11 +78,20 @@ export const WipeConfirmModal: FC<WipeConfirmModalProps> = ({
     : confirmText.trim().toUpperCase() === expectedConfirm.toUpperCase();
   const canSubmit = !submitting && !result && confirmMatches && reason.trim().length >= 3;
 
+  const allFailed = Boolean(result && result.counts.succeeded === 0 && result.counts.failed > 0);
+  const resultSkin = result && (allFailed || !result.auditLogged)
+    ? 'danger'
+    : result && result.counts.failed > 0
+      ? 'warning'
+      : 'success';
+  const hasLoyaltyMismatchWarning = selection.loyaltyCouponCount > 0 && selection.couponMode === 'deactivate';
+  const hasLoyaltyDualDeleteNote = selection.loyaltyCouponCount > 0 && selection.couponMode === 'delete';
+
   return (
-    <Modal isOpen={isOpen} onRequestClose={onClose} shouldCloseOnOverlayClick={!submitting}>
+    <Modal isOpen={isOpen} onRequestClose={submitting ? undefined : onClose} shouldCloseOnOverlayClick={!submitting}>
       <CustomModalLayout
         width="640px"
-        title={result ? 'Reset Complete' : isStaging ? 'Confirm Staging Account Reset' : 'Confirm LIVE Production Reset'}
+        title={result ? (allFailed ? 'Reset Failed' : 'Reset Complete') : isStaging ? 'Confirm Staging Account Reset' : 'Confirm LIVE Production Reset'}
         subtitle={result ? `Logged in audit ledger: ${result.auditLogged ? 'Yes' : 'No'}` : 'Review every affected item before executing.'}
         primaryButtonText={result ? 'Done' : submitting ? 'Executing...' : 'Execute Reset'}
         primaryButtonOnClick={result ? onClose : onSubmit}
@@ -92,27 +103,29 @@ export const WipeConfirmModal: FC<WipeConfirmModalProps> = ({
         secondaryButtonText={result ? undefined : 'Cancel'}
         secondaryButtonOnClick={onClose}
         secondaryButtonProps={{ disabled: submitting }}
-        onCloseButtonClick={submitting ? undefined : onClose}
+        closeButtonProps={{ onClick: submitting ? undefined : onClose }}
         content={
           result ? (
             <Box direction="vertical" gap="SP3">
               <SectionHelper
-                skin={result.counts.failed > 0 ? 'warning' : 'success'}
+                skin={resultSkin}
                 title={`${result.counts.succeeded} succeeded · ${result.counts.skipped} skipped · ${result.counts.failed} failed`}
               >
                 {result.auditLogged
                   ? 'Audit log entry recorded in PromoAndReferralLedger.'
                   : `Warning: audit log write failed (${result.auditError ?? 'unknown error'}).`}
               </SectionHelper>
-              <Box direction="vertical" gap="SP1">
+              {refreshError && (
+                <SectionHelper skin="warning" title="View behind modal may be stale">
+                  {`Post-reset refresh failed: ${refreshError}. Click Refresh after closing.`}
+                </SectionHelper>
+              )}
+              <Box direction="vertical" gap="SP2">
                 {result.results.map((item, idx) => (
-                  <Box key={`${item.kind}-${item.targetId}-${idx}`} align="space-between" verticalAlign="middle" gap="SP2">
-                    <Text size="small" weight="bold">
-                      {item.label}
-                    </Text>
-                    <Box gap="SP2" verticalAlign="middle">
-                      <Text size="small" secondary>
-                        {item.message}
+                  <Box key={`${item.kind}-${item.targetId}-${idx}`} direction="vertical" gap="SP1">
+                    <Box align="space-between" verticalAlign="middle" gap="SP2" flexWrap="wrap">
+                      <Text size="small" weight="bold">
+                        {item.label}
                       </Text>
                       <Badge
                         size="tiny"
@@ -121,6 +134,9 @@ export const WipeConfirmModal: FC<WipeConfirmModalProps> = ({
                         {item.outcome}
                       </Badge>
                     </Box>
+                    <Text size="tiny" secondary>
+                      {item.message}
+                    </Text>
                   </Box>
                 ))}
               </Box>
@@ -132,9 +148,17 @@ export const WipeConfirmModal: FC<WipeConfirmModalProps> = ({
                 title={isStaging ? 'SimDream-Staging Environment' : 'PRODUCTION — LIVE SITE WARNING'}
                 prefixIcon={<StatusWarningFilled />}
               >
-                {hasIrreversible
-                  ? 'Disabled gift cards, deleted coupons, deleted ledger rows, and loyalty resets to 0 cannot be undone in Wix.'
-                  : 'Deactivated coupons and reversed ledger rows can be reviewed in Wix later.'}
+                {[
+                  hasIrreversible
+                    ? 'Disabled gift cards, deleted coupons, deleted ledger rows, and loyalty resets to 0 cannot be undone in Wix.'
+                    : 'Deactivated coupons and reversed ledger rows can be reviewed in Wix later.',
+                  hasLoyaltyMismatchWarning
+                    ? 'Selected Loyalty V1 vouchers STAY Active on /dashboard unless Hard delete is ON.'
+                    : '',
+                  hasLoyaltyDualDeleteNote
+                    ? 'Loyalty V1 vouchers delete before Stores V2 mirrors so partial failures remain visible.'
+                    : '',
+                ].filter(Boolean).join(' ')}
               </SectionHelper>
 
               <Box direction="vertical" gap="SP1">
@@ -197,6 +221,7 @@ export const WipeConfirmModal: FC<WipeConfirmModalProps> = ({
                   value={confirmText}
                   onChange={(e) => onConfirmTextChange(e.target.value)}
                   placeholder={expectedConfirm}
+                  autocomplete="off"
                 />
               </FormField>
 
