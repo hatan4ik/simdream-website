@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.146.0](https://github.com/hatan4ik/simdream-website/compare/v1.145.2...v1.146.0) (2027-01-02)
+
+
+### Features
+
+* **wix-app:** show voucher origin, date & Loyalty V1 warning in Customer Reset ([#1087](https://github.com/hatan4ik/simdream-website/issues/1087)) ([bb1b5eb](https://github.com/hatan4ik/simdream-website/commit/bb1b5eb41dc3ef30454c52886fca97a811c17ad6))
+
 ## [1.145.2](https://github.com/hatan4ik/simdream-website/compare/v1.145.1...v1.145.2) (2027-01-01)
 
 
