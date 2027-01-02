@@ -335,9 +335,9 @@ describe('release origin guards, security headers & cutover workflows', () => {
     expect(releaseWf).toContain('STAGING_BASE_URL: ${{ needs.publish.outputs.site_url }}');
     expect(releaseWf).toContain('ALLOW_PROD_VERIFY:');
     const loyaltyWf = readFileSync(path.join(REPO_ROOT, '.github/workflows/loyalty-maintenance.yml'), 'utf8');
+    expect(loyaltyWf).not.toContain("cron: '23 * * * *'");
     for (const token of [
       `vars.WIX_LOYALTY_SITE_URL || '${STAGING_ORIGIN}'`,
-      "cron: '23 * * * *'",
       "cron: '41 */6 * * *'",
       '--max-time 60',
       '/api/wix/loyalty/sweep',
