@@ -2,8 +2,7 @@ name: Crew Club loyalty maintenance
 
 on:
   schedule:
-    - cron: '23 * * * *' # Hourly off the hour: fast-path Wingman settlement
-    - cron: '41 */6 * * *' # Every 6 hours off the hour: deep 10-API Wix loyalty health probe
+    - cron: '41 */6 * * *' # 4×/day off the hour (UTC): Wingman settlement, 14d email retry sweep, and 10-API health probe
   workflow_dispatch:
 
 permissions: {}
@@ -41,7 +40,7 @@ jobs:
 
       - name: Run 24h post-flight Wingman referral settlement (drain up to 5 batches)
         id: settle
-        if: steps.check_secret.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *')
+        if: steps.check_secret.outputs.configured == 'true'
         env:
           WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
         run: |
@@ -106,7 +105,7 @@ jobs:
 
       - name: Retry failed Gift Card and Wingman emails (14d ledger sweep)
         id: sweep
-        if: always() && steps.check_secret.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *')
+        if: always() && steps.check_secret.outputs.configured == 'true'
         env:
           WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
         run: |
@@ -140,7 +139,7 @@ jobs:
           fi
 
       - name: Check live Wix loyalty backend health
-        if: always() && steps.check_secret.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '41 */6 * * *')
+        if: always() && steps.check_secret.outputs.configured == 'true'
         env:
           WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
         run: |
