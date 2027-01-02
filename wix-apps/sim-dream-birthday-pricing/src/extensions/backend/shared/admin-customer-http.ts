@@ -9,10 +9,12 @@ export interface WixHttpResult<T> {
   error?: string;
 }
 
+const READ_TIMEOUT_MS = 8_000;
+
 export async function wixRequestJson<T>(
   fetcher: WixFetcher,
   url: string,
-  options: { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; fallbackError: string }
+  options: { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; fallbackError: string; readOnly?: boolean }
 ): Promise<WixHttpResult<T>> {
   const headers: Record<string, string> = {};
   let body: string | undefined;
@@ -20,9 +22,18 @@ export async function wixRequestJson<T>(
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(options.body);
   }
+  const isRead = options.method === 'GET' || options.readOnly === true;
+  const signal = isRead && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(READ_TIMEOUT_MS)
+    : undefined;
   let res: Response;
   try {
-    res = await fetcher(url, { method: options.method, headers, ...(body !== undefined ? { body } : {}) });
+    res = await fetcher(url, {
+      method: options.method,
+      headers,
+      ...(body !== undefined ? { body } : {}),
+      ...(signal ? { signal } : {}),
+    });
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'Network error';
     return { ok: false, status: 0, error: `${options.fallbackError} (${reason}).` };
@@ -32,11 +43,13 @@ export async function wixRequestJson<T>(
     return { ok: false, status: res.status, error: sanitizeAdminErrorMessage(res.status, options.fallbackError) };
   }
   if (res.status === 204) return { ok: true, status: res.status, data: {} as T };
+  const text = await res.text().catch(() => '');
+  if (!text.trim()) return { ok: true, status: res.status, data: {} as T };
   try {
-    const data = (await res.json()) as T;
-    return { ok: true, status: res.status, data };
+    return { ok: true, status: res.status, data: JSON.parse(text) as T };
   } catch {
-    return { ok: true, status: res.status, data: {} as T };
+    if (options.method === 'DELETE') return { ok: true, status: res.status, data: {} as T };
+    return { ok: false, status: 502, error: `${options.fallbackError} (invalid JSON response).` };
   }
 }
 

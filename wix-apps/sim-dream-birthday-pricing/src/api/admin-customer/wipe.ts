@@ -1,9 +1,9 @@
 import type { APIRoute } from '@wix/custom-extensions/types';
 import { auth, httpClient } from '@wix/essentials';
 import { asRecord, jsonResponse, str, wixRequestJson } from '../../extensions/backend/shared/admin-customer-http.ts';
+import { contactPrimaryEmail } from '../../extensions/backend/shared/admin-customer-lookup.ts';
 import {
   hasAnyWipeAction,
-  normalizeEmail,
   validateWipeConfirmation,
   verifyAdminCallerPolicy,
   type TokenInfoLike,
@@ -51,7 +51,8 @@ export const POST: APIRoute = async ({ request }) => {
     return jsonResponse({ error: contactRes.error ?? 'Target contact not found.' }, contactRes.status || 404);
   }
   const rawContact = asRecord(contactRes.data?.contact ?? contactRes.data);
-  const contactEmail = normalizeEmail(str(asRecord(rawContact.primaryInfo).email) || str(asRecord(rawContact.primaryEmail).email));
+  const contactEmail = contactPrimaryEmail(rawContact);
+  const contactMemberId = str(asRecord(rawContact.source).wixMemberId) || str(asRecord(rawContact.memberInfo).memberId) || undefined;
 
   const confirmation = validateWipeConfirmation({
     isStaging: gate.isStaging,
@@ -68,6 +69,7 @@ export const POST: APIRoute = async ({ request }) => {
     fetcher,
     environment: { siteId: gate.siteId, isStaging: gate.isStaging, callerUserId: gate.userId },
     contactEmail,
+    ...(contactMemberId ? { contactMemberId } : {}),
     request: { contactId, confirmText, reason, actions },
     validatedReason: confirmation.reason,
   });

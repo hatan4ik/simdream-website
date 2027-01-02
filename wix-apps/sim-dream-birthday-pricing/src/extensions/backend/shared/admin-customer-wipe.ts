@@ -1,6 +1,6 @@
 import { asRecord, num, str, wixRequestJson, type WixFetcher } from './admin-customer-http';
-import { fetchLoyaltyCouponsByMemberId, normalizeCouponSummary, type LoyaltyCouponRef } from './admin-customer-instruments';
-import { fetchPromoExtendedFieldKeys } from './admin-customer-lookup';
+import { fetchGiftCards, fetchLoyaltyCouponsByMemberId, normalizeCouponSummary, type LoyaltyCouponRef } from './admin-customer-instruments';
+import { fetchBookings, fetchLedger, fetchPromoExtendedFieldKeys } from './admin-customer-lookup';
 import {
   PROMO_CONTACT_FIELD_NAMES,
   PROMO_LEDGER_COLLECTION_ID,
@@ -39,6 +39,7 @@ async function processCoupon(
   fetcher: WixFetcher,
   couponId: string,
   mode: 'deactivate' | 'delete',
+  allowedCodes: ReadonlySet<string>,
   loyaltyByCode?: ReadonlyMap<string, LoyaltyCouponRef>
 ): Promise<WipeActionResult> {
   const kind = mode === 'delete' ? 'coupon-delete' : 'coupon-deactivate';
@@ -47,6 +48,9 @@ async function processCoupon(
     return { kind, targetId: couponId, label: couponId, outcome: 'failed', status: fresh.status, message: fresh.error ?? 'Lookup failed.' };
   }
   const c = fresh.coupon;
+  if (!allowedCodes.has(c.code)) {
+    return { kind, targetId: c.id, label: c.code, outcome: 'skipped', message: 'Coupon does not belong to target customer.' };
+  }
   const protection = getCouponProtectionReason({ code: c.code, usageLimit: c.usageLimit, tags: c.tags, source: c.source });
   if (protection) {
     return { kind, targetId: c.id, label: c.code, outcome: 'skipped', message: `Protected: ${protection}` };
@@ -143,20 +147,10 @@ async function reverseLedgerItem(fetcher: WixFetcher, itemId: string, nowIso: st
     `${WIX_DATA_ITEMS_URL}/${encodeURIComponent(itemId)}?dataCollectionId=${encodeURIComponent(PROMO_LEDGER_COLLECTION_ID)}`,
     { method: 'GET', fallbackError: 'Failed to read ledger row' }
   );
-  if (!existingRes.ok) {
-    return {
-      kind: 'ledger-reverse', targetId: itemId, label: itemId,
-      outcome: existingRes.status === 404 ? 'skipped' : 'failed', status: existingRes.status,
-      message: existingRes.error ?? 'Failed to read ledger row before reversing.',
-    };
-  }
+  if (!existingRes.ok) return { kind: 'ledger-reverse', targetId: itemId, label: itemId, outcome: existingRes.status === 404 ? 'skipped' : 'failed', status: existingRes.status, message: existingRes.error ?? 'Failed to read ledger row before reversing.' };
   const existingData = asRecord(existingRes.data?.dataItem?.data);
-  if (str(existingData.instrumentKind) === 'ADMIN_AUDIT') {
-    return { kind: 'ledger-reverse', targetId: itemId, label: itemId, outcome: 'skipped', message: 'Audit rows cannot be reversed.' };
-  }
-  if (str(existingData.status) === 'REVERSED') {
-    return { kind: 'ledger-reverse', targetId: itemId, label: itemId, outcome: 'skipped', message: 'Ledger row is already REVERSED.' };
-  }
+  if (str(existingData.instrumentKind) === 'ADMIN_AUDIT') return { kind: 'ledger-reverse', targetId: itemId, label: itemId, outcome: 'skipped', message: 'Audit rows cannot be reversed.' };
+  if (str(existingData.status) === 'REVERSED') return { kind: 'ledger-reverse', targetId: itemId, label: itemId, outcome: 'skipped', message: 'Ledger row is already REVERSED.' };
   const existingNotes = str(existingData.notes);
   const auditToken = `admin-reset:${nowIso};by:${actorUserId}`;
   const nextNotes = existingNotes ? `${existingNotes} | ${auditToken}` : auditToken;
@@ -176,16 +170,7 @@ async function reverseLedgerItem(fetcher: WixFetcher, itemId: string, nowIso: st
     },
     fallbackError: 'Ledger reverse failed',
   });
-  if (!res.ok) {
-    return {
-      kind: 'ledger-reverse',
-      targetId: itemId,
-      label: itemId,
-      outcome: res.status === 404 || res.status === 409 ? 'skipped' : 'failed',
-      status: res.status,
-      message: res.error ?? 'Failed.',
-    };
-  }
+  if (!res.ok) return { kind: 'ledger-reverse', targetId: itemId, label: itemId, outcome: res.status === 404 || res.status === 409 ? 'skipped' : 'failed', status: res.status, message: res.error ?? 'Failed.' };
   return { kind: 'ledger-reverse', targetId: itemId, label: itemId, outcome: 'succeeded', status: res.status, message: 'Ledger row marked REVERSED.' };
 }
 
@@ -194,19 +179,9 @@ async function bulkDeleteLedgerItems(fetcher: WixFetcher, itemIds: readonly stri
   const res = await wixRequestJson<{ results?: Array<{ itemMetadata?: { id?: string; success?: boolean; error?: { description?: string } } }> }>(
     fetcher,
     WIX_DATA_BULK_REMOVE_URL,
-    {
-      method: 'POST',
-      body: {
-        dataCollectionId: PROMO_LEDGER_COLLECTION_ID,
-        dataItemIds: [...itemIds],
-        condition: { filter: { instrumentKind: { $ne: 'ADMIN_AUDIT' } } },
-      },
-      fallbackError: 'Ledger bulk delete failed',
-    }
+    { method: 'POST', body: { dataCollectionId: PROMO_LEDGER_COLLECTION_ID, dataItemIds: [...itemIds], condition: { filter: { instrumentKind: { $ne: 'ADMIN_AUDIT' } } } }, fallbackError: 'Ledger bulk delete failed' }
   );
-  if (!res.ok) {
-    return itemIds.map((id) => ({ kind: 'ledger-delete', targetId: id, label: id, outcome: 'failed', status: res.status, message: res.error ?? 'Failed.' }));
-  }
+  if (!res.ok) return itemIds.map((id) => ({ kind: 'ledger-delete', targetId: id, label: id, outcome: 'failed', status: res.status, message: res.error ?? 'Failed.' }));
   const byId = new Map<string, { success: boolean; desc?: string }>();
   for (const r of res.data?.results ?? []) {
     const id = str(r.itemMetadata?.id);
@@ -214,10 +189,13 @@ async function bulkDeleteLedgerItems(fetcher: WixFetcher, itemIds: readonly stri
   }
   return itemIds.map((id) => {
     const entry = byId.get(id);
-    if (entry && !entry.success) {
+    if (entry?.success === true) {
+      return { kind: 'ledger-delete', targetId: id, label: id, outcome: 'succeeded', status: res.status, message: 'Ledger row deleted.' };
+    }
+    if (entry) {
       return { kind: 'ledger-delete', targetId: id, label: id, outcome: 'skipped', message: entry.desc ?? 'Not deleted (protected or already removed).' };
     }
-    return { kind: 'ledger-delete', targetId: id, label: id, outcome: 'succeeded', status: res.status, message: 'Ledger row deleted.' };
+    return { kind: 'ledger-delete', targetId: id, label: id, outcome: 'failed', status: res.status, message: 'Unconfirmed by Wix bulk remove response.' };
   });
 }
 
@@ -304,9 +282,8 @@ async function deleteLoyaltyCouponRecord(
     method: 'DELETE',
     fallbackError: 'Loyalty coupon delete failed',
   });
-  if (!res.ok) {
-    return { kind: 'loyalty-coupon-delete', targetId: id, label, outcome: res.status === 404 ? 'skipped' : 'failed', status: res.status, message: res.error ?? 'Failed.' };
-  }
+  if (res.status === 404) return { kind: 'loyalty-coupon-delete', targetId: id, label, outcome: 'skipped', status: 404, message: res.error ?? 'Not found.' };
+  if (!res.ok) return { kind: 'loyalty-coupon-delete', targetId: id, label, outcome: 'failed', status: res.status, message: res.error ?? 'Failed.' };
   return { kind: 'loyalty-coupon-delete', targetId: id, label, outcome: 'succeeded', status: res.status, message: 'Removed from customer /dashboard vouchers.' };
 }
 
@@ -314,6 +291,7 @@ export async function executeCustomerWipe(params: {
   fetcher: WixFetcher;
   environment: { siteId: string; isStaging: boolean; callerUserId: string };
   contactEmail: string;
+  contactMemberId?: string;
   request: WipeRequest;
   validatedReason: string;
   nowIso?: string;
@@ -322,41 +300,59 @@ export async function executeCustomerWipe(params: {
   const nowIso = params.nowIso ?? new Date().toISOString();
   const actions = request.actions;
   const results: WipeActionResult[] = [];
-  const needLoyaltyMap =
-    dedupeStrings(actions.couponIdsToDeactivate).length > 0 ||
-    dedupeStrings(actions.couponIdsToDelete).length > 0 ||
-    (actions.loyaltyCouponsToDelete?.length ?? 0) > 0;
-  let loyaltyByCode = new Map<string, LoyaltyCouponRef>();
-  const loyaltyById = new Map<string, LoyaltyCouponRef>();
-  if (needLoyaltyMap) {
-    const q = await wixRequestJson<{ loyaltyAccounts?: unknown[]; accounts?: unknown[] }>(fetcher, LOYALTY_ACCOUNTS_QUERY_URL, {
-      method: 'POST',
-      body: { query: { filter: { contactId: { $eq: request.contactId } }, paging: { limit: 1 } } },
-      fallbackError: 'Failed to load loyalty account',
-    });
-    const memberId = str(asRecord((q.data?.loyaltyAccounts ?? q.data?.accounts ?? [])[0]).memberId);
-    if (memberId) {
-      loyaltyByCode = (await fetchLoyaltyCouponsByMemberId(fetcher, memberId)).byCode;
-      for (const ref of loyaltyByCode.values()) loyaltyById.set(ref.id, ref);
-    }
-  }
+  const couponDeact = dedupeStrings(actions.couponIdsToDeactivate);
+  const couponDel = dedupeStrings(actions.couponIdsToDelete);
+  const loyaltyDel = (actions.loyaltyCouponsToDelete ?? []).slice(0, 100);
+  const gcIds = dedupeStrings(actions.giftCardIdsToDisable);
+  const bkIds = dedupeStrings(actions.bookingIdsToCancel);
+  const lgRevIds = dedupeStrings(actions.ledgerIdsToReverse);
+  const lgDelIds = dedupeStrings(actions.ledgerIdsToDelete);
 
-  for (const id of dedupeStrings(actions.couponIdsToDeactivate)) results.push(await processCoupon(fetcher, id, 'deactivate', loyaltyByCode));
-  for (const id of dedupeStrings(actions.couponIdsToDelete)) results.push(await processCoupon(fetcher, id, 'delete', loyaltyByCode));
-  for (const lc of (actions.loyaltyCouponsToDelete ?? []).slice(0, 100)) {
-    results.push(await deleteLoyaltyCouponRecord(fetcher, lc, loyaltyById));
+  const needLedger = couponDeact.length > 0 || couponDel.length > 0 || gcIds.length > 0 || lgRevIds.length > 0 || lgDelIds.length > 0;
+  const needLoyalty = couponDeact.length > 0 || couponDel.length > 0 || loyaltyDel.length > 0;
+  const contactKey = { id: request.contactId, email: params.contactEmail, memberId: params.contactMemberId };
+
+  const [ledgerBundle, bookingsRes, loyaltyAcctRes] = await Promise.all([
+    needLedger ? fetchLedger(fetcher, contactKey) : Promise.resolve({ result: { data: [] }, couponCodes: [] as string[], giftCardIds: [] as string[] }),
+    bkIds.length > 0 ? fetchBookings(fetcher, contactKey) : Promise.resolve({ data: [] }),
+    needLoyalty ? wixRequestJson<{ loyaltyAccounts?: unknown[]; accounts?: unknown[] }>(fetcher, LOYALTY_ACCOUNTS_QUERY_URL, {
+      method: 'POST', body: { query: { filter: { contactId: { $eq: request.contactId } }, paging: { limit: 1 } } }, fallbackError: 'Failed to load loyalty account', readOnly: true,
+    }) : Promise.resolve(null),
+  ]);
+  const memberId = str(asRecord((loyaltyAcctRes?.data?.loyaltyAccounts ?? loyaltyAcctRes?.data?.accounts ?? [])[0]).memberId) || params.contactMemberId || '';
+  const loyaltyRes = needLoyalty && memberId ? await fetchLoyaltyCouponsByMemberId(fetcher, memberId) : { byCode: new Map<string, LoyaltyCouponRef>() };
+  const loyaltyByCode = loyaltyRes.byCode;
+  const loyaltyById = new Map<string, LoyaltyCouponRef>();
+  for (const ref of loyaltyByCode.values()) loyaltyById.set(ref.id, ref);
+
+  const allowedCouponCodes = new Set([...ledgerBundle.couponCodes.map((c) => c.toUpperCase()), ...loyaltyByCode.keys()]);
+  const allowedGcIds = new Set(gcIds.length > 0 ? (await fetchGiftCards(fetcher, params.contactEmail, ledgerBundle.giftCardIds)).data.map((g) => g.id) : []);
+  const allowedBkIds = new Set(bookingsRes.data.map((b) => b.id));
+  const allowedLedgerIds = new Set(ledgerBundle.result.data.map((r) => r.id));
+
+  // Delete Loyalty V1 BEFORE Stores V2 so transient V1 failures never strand orphaned Active cards.
+  if (loyaltyDel.length > 0 && loyaltyRes.error) {
+    for (const lc of loyaltyDel) results.push({ kind: 'loyalty-coupon-delete', targetId: lc.id, label: lc.code || lc.id, outcome: 'failed', status: loyaltyRes.status, message: loyaltyRes.error });
+  } else {
+    for (const lc of loyaltyDel) results.push(await deleteLoyaltyCouponRecord(fetcher, lc, loyaltyById));
   }
-  for (const id of dedupeStrings(actions.giftCardIdsToDisable)) results.push(await disableGiftCard(fetcher, id));
-  for (const id of dedupeStrings(actions.bookingIdsToCancel)) {
-    results.push(
-      await cancelBooking(fetcher, id, {
-        notifyParticipants: actions.cancelNotifyParticipants === true,
-        waiveCancellationFee: actions.waiveCancellationFee !== false,
-      })
-    );
+  for (const id of couponDeact) results.push(await processCoupon(fetcher, id, 'deactivate', allowedCouponCodes, loyaltyByCode));
+  for (const id of couponDel) results.push(await processCoupon(fetcher, id, 'delete', allowedCouponCodes, loyaltyByCode));
+  const skipMismatch = (kind: WipeActionResult['kind'], id: string, entity: string): WipeActionResult =>
+    ({ kind, targetId: id, label: id, outcome: 'skipped', message: `${entity} does not belong to target customer.` });
+  for (const id of gcIds) results.push(allowedGcIds.has(id) ? await disableGiftCard(fetcher, id) : skipMismatch('gift-card-disable', id, 'Gift card'));
+  for (const id of bkIds) {
+    results.push(allowedBkIds.has(id)
+      ? await cancelBooking(fetcher, id, { notifyParticipants: actions.cancelNotifyParticipants === true, waiveCancellationFee: actions.waiveCancellationFee !== false })
+      : skipMismatch('booking-cancel', id, 'Booking'));
   }
-  for (const id of dedupeStrings(actions.ledgerIdsToReverse)) results.push(await reverseLedgerItem(fetcher, id, nowIso, environment.callerUserId));
-  results.push(...(await bulkDeleteLedgerItems(fetcher, dedupeStrings(actions.ledgerIdsToDelete))));
+  for (const id of lgRevIds) results.push(allowedLedgerIds.has(id) ? await reverseLedgerItem(fetcher, id, nowIso, environment.callerUserId) : skipMismatch('ledger-reverse', id, 'Ledger row'));
+  const ownedDelLedgerIds = lgDelIds.filter((id) => {
+    if (allowedLedgerIds.has(id)) return true;
+    results.push(skipMismatch('ledger-delete', id, 'Ledger row'));
+    return false;
+  });
+  results.push(...(await bulkDeleteLedgerItems(fetcher, ownedDelLedgerIds)));
   if (actions.clearContactFields) results.push(await clearContactFields(fetcher, request.contactId));
   if (actions.zeroLoyalty) results.push(await zeroLoyaltyPoints(fetcher, request.contactId, validatedReason, environment.callerUserId));
 
@@ -365,20 +361,7 @@ export async function executeCustomerWipe(params: {
 
   const auditRes = await wixRequestJson(fetcher, WIX_DATA_ITEMS_URL, {
     method: 'POST',
-    body: {
-      dataCollectionId: PROMO_LEDGER_COLLECTION_ID,
-      dataItem: {
-        data: {
-          code: `AUDIT-${nowIso.slice(0, 10)}`,
-          instrumentKind: 'ADMIN_AUDIT',
-          status: 'REVERSED',
-          customerContactId: request.contactId,
-          ...(params.contactEmail ? { customerEmail: params.contactEmail } : {}),
-          reversedAt: { $date: nowIso },
-          notes: `actor:${environment.callerUserId};site:${environment.siteId};ok:${counts.succeeded};skip:${counts.skipped};fail:${counts.failed};reason:${validatedReason}`.slice(0, 500),
-        },
-      },
-    },
+    body: { dataCollectionId: PROMO_LEDGER_COLLECTION_ID, dataItem: { data: { code: `AUDIT-${nowIso.slice(0, 10)}`, instrumentKind: 'ADMIN_AUDIT', status: 'REVERSED', customerContactId: request.contactId, ...(params.contactEmail ? { customerEmail: params.contactEmail } : {}), reversedAt: { $date: nowIso }, notes: `actor:${environment.callerUserId};site:${environment.siteId};ok:${counts.succeeded};skip:${counts.skipped};fail:${counts.failed};reason:${validatedReason}`.slice(0, 500) } } },
     fallbackError: 'Audit log write failed',
   });
 

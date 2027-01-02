@@ -18,16 +18,15 @@ import {
   validateWipeConfirmation,
   verifyAdminCallerPolicy,
 } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-rules';
-import { lookupCustomerSnapshot } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-lookup';
-import { normalizeCouponSummary } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-instruments';
+import { lookupCustomerSnapshot, contactPrimaryEmail } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-lookup';
+import { fetchCoupons, normalizeCouponSummary } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-instruments';
 import { executeCustomerWipe } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-wipe';
-import type { WixFetcher } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-http';
+import { wixRequestJson, type WixFetcher } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-http';
+import { jsonResponse } from './_support/wix-mock-harness';
+import { buildWipeRequestBody } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/dashboard/pages/customer-reset/useCustomerReset';
 
 const ENV_STAGING = { siteId: STAGING_SITE_ID, isStaging: true, callerUserId: 'user-owner-1' };
-
-function jsonRes(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-}
+const jsonRes = jsonResponse;
 
 describe('Wix Admin Customer Reset — schema parity & lookup normalization', () => {
   it('stays in 1:1 parity with PromoAndReferralLedger and Contacts V4 field names', () => {
@@ -113,6 +112,18 @@ describe('Wix Admin Customer Reset — RBAC, confirmation & coupon protection', 
         { requireAllowlistMatch: true }
       )
     ).toMatchObject({ ok: true });
+    // Fail closed when ADMIN_WIPE_ALLOWED_USER_IDS is unset, empty, or whitespace/comma-only
+    for (const emptyCsv of [undefined, '', ' , ']) {
+      const denied = verifyAdminCallerPolicy(
+        { active: true, subjectType: 'USER', subjectId: 'u-owner-1', siteId: STAGING_SITE_ID },
+        emptyCsv,
+        { requireAllowlistMatch: true }
+      );
+      expect(denied).toMatchObject({ ok: false, status: 403 });
+      if (!denied.ok) expect(denied.error).toContain('u-owner-1');
+    }
+    // Mixed-case contactId confirmation works when contact has no email
+    expect(validateWipeConfirmation({ isStaging: true, email: '', contactId: 'ContactABC', confirmText: 'ContactABC', reason: 'QA reset' })).toEqual({ ok: true, reason: 'QA reset' });
   });
 
   it('requires exact staging email or WIPE LIVE <email> on production plus non-empty reason', () => {
@@ -193,6 +204,7 @@ describe('Wix Admin Customer Reset — lookup & wipe orchestration', () => {
         return jsonRes({ giftCards: [{ id: 'gc-email-1', codeSuffix: '1111', initialValue: { amount: 200 }, balance: { amount: 200 }, currency: 'ILS' }] });
       }
       if (url.includes('/gift-cards/v1/gift-cards/query')) {
+        expect(JSON.parse(String(init?.body ?? '{}'))).toMatchObject({ query: { filter: { id: { $in: ['gc-ledger-2'] } } } });
         return jsonRes({ giftCards: [{ _id: 'gc-ledger-2', codeSuffix: '2222', initialValue: { amount: 100 }, balance: { amount: 50 }, currency: 'ILS' }] });
       }
       return jsonRes({}, 404);
@@ -235,9 +247,17 @@ describe('Wix Admin Customer Reset — lookup & wipe orchestration', () => {
         return jsonRes({ giftCard: { id: 'gc-active', codeSuffix: '2222' } });
       }
       if (url.endsWith('/gift-cards/gc-active/disable')) return jsonRes({}, 403);
-      if (url.includes('/extended-bookings/query')) {
+      if (url.endsWith('/extended-bookings/query')) {
         return jsonRes({ extendedBookings: [{ booking: { id: 'bk-1', status: 'CONFIRMED', revision: '5', bookedEntity: { title: 'Captain 60m' } } }] });
       }
+      if (url.endsWith('/wix-data/v2/items/query')) {
+        return jsonRes({ dataItems: [
+          { id: 'l-1', data: { code: 'SDGC-30-XYZ9999', instrumentKind: 'GIFT_CERTIFICATE', status: 'ISSUED', notes: 'giftCardId:gc-disabled | giftCardId:gc-active' } },
+          { id: 'l-shared', data: { code: 'BRAVO15', instrumentKind: 'PROMO_COUPON', status: 'REDEEMED' } },
+        ] });
+      }
+      if (url.includes('/gift-cards/v1/gift-cards?email=')) return jsonRes({ giftCards: [] });
+      if (url.includes('/gift-cards/v1/gift-cards/query')) return jsonRes({ giftCards: [{ id: 'gc-disabled' }, { id: 'gc-active' }] });
       if (url.endsWith('/bookings/bk-1/cancel')) return jsonRes({});
       if (url.includes('/wix-data/v2/items/l-1') && method === 'GET') {
         return jsonRes({ dataItem: { id: 'l-1', data: { notes: 'giftCardId:gc-keep' } } });
@@ -314,6 +334,62 @@ describe('Wix Admin Customer Reset — lookup & wipe orchestration', () => {
     expect(modalMountIdx).toBeGreaterThan(closePageIdx);
     expect(modalSource).toContain('primaryButtonOnClick={result ? onClose : onSubmit}');
     expect(modalSource).toContain('secondaryButtonOnClick={onClose}');
+    expect(modalSource).toContain('onRequestClose={submitting ? undefined : onClose}');
+  });
+
+  it('hardens IDOR ownership, bulk-delete unconfirmed results, orphan Loyalty V1 ordering, 10-digit epochs, and email items', async () => {
+    // 1. 10-digit Unix seconds converts to real year, not 1970; 13-digit ms unchanged
+    expect(normalizeCouponSummary({ id: 'c-sec', dateCreated: '1798405260', specification: { code: 'SDGC-30-SEC1', usageLimit: 1, active: true } })?.createdDate).toBe(new Date(1798405260 * 1000).toISOString());
+    // 2. contactPrimaryEmail reads info.emails.items fallback
+    expect(contactPrimaryEmail({ info: { emails: { items: [{ email: 'ItemsOnly@Example.com' }] } } })).toBe('itemsonly@example.com');
+    // 3. wixRequestJson rejects non-empty invalid JSON on non-DELETE
+    const badJson = await wixRequestJson(async () => new Response('<html>oops</html>', { status: 200 }), 'https://example.test/q', { method: 'POST', fallbackError: 'Query failed' });
+    expect(badJson).toMatchObject({ ok: false, status: 502 });
+
+    // 4. Orphaned Loyalty V1 voucher with missing Stores V2 mirror surfaces as v1:<id> & buildWipeRequestBody excludes it from Stores V2
+    const orphans = await fetchCoupons(
+      async () => jsonRes({ coupons: [] }),
+      [],
+      new Map([['ORPHAN-1', { id: 'lc-orph', revision: '4', code: 'ORPHAN-1', rewardName: 'Orphan ₪200' }]])
+    );
+    expect(orphans.data[0]).toMatchObject({ id: 'v1:lc-orph', code: 'ORPHAN-1', source: 'loyalty', loyaltyCouponId: 'lc-orph', loyaltyCouponRevision: '4' });
+    const reqBody = buildWipeRequestBody({
+      snapshot: { environment: ENV_STAGING, matches: [], contact: { id: 'c-1', revision: 1, fullName: 'A', email: 'a@b.com', phone: '', extendedFields: {}, extendedFieldKeysToClear: [] }, loyalty: { data: null }, coupons: orphans, giftCards: { data: [] }, bookings: { data: [] }, ledger: { data: [] } },
+      selectedCoupons: new Set(['v1:lc-orph']), couponDeleteMode: true, selectedGiftCards: new Set(), selectedBookings: new Set(),
+      notifyParticipants: false, waiveCancellationFee: true, selectedLedger: new Set(), ledgerDeleteMode: false,
+      clearContactFields: false, zeroLoyalty: false, confirmText: 'a@b.com', reason: 'Clean orphan',
+    });
+    expect(reqBody.actions.couponIdsToDelete).toBeUndefined();
+    expect(reqBody.actions.loyaltyCouponsToDelete).toEqual([{ id: 'lc-orph', revision: '4', code: 'ORPHAN-1' }]);
+
+    // 5. IDOR mismatch skips foreign resources + unconfirmed bulkDeleteLedgerItems returns failed + failed audit surfaces auditLogged=false
+    const calls: string[] = [];
+    const res = await executeCustomerWipe({
+      environment: ENV_STAGING, contactEmail: 'a@b.com', validatedReason: 'IDOR test',
+      fetcher: async (url, init) => {
+        const m = init?.method ?? 'GET';
+        calls.push(`${m} ${url}`);
+        if (url.endsWith('/wix-data/v2/items/query')) return jsonRes({ dataItems: [{ id: 'lg-mine', data: { instrumentKind: 'GIFT_CARD', status: 'ISSUED' } }] });
+        if (url.endsWith('/extended-bookings/query')) return jsonRes({ extendedBookings: [] });
+        if (url.includes('/gift-cards/v1/gift-cards?email=')) return jsonRes({ giftCards: [] });
+        if (url.endsWith('/bulk/items/remove')) return jsonRes({ results: [] }); // omits lg-mine -> must be failed!
+        if (url.endsWith('/wix-data/v2/items') && m === 'POST') return jsonRes({ error: 'audit down' }, 500);
+        return jsonRes({}, 404);
+      },
+      request: {
+        contactId: 'c-1', confirmText: 'a@b.com', reason: 'IDOR test',
+        actions: {
+          giftCardIdsToDisable: ['gc-foreign'],
+          bookingIdsToCancel: ['bk-foreign'],
+          ledgerIdsToReverse: ['lg-foreign'],
+          ledgerIdsToDelete: ['lg-foreign', 'lg-mine'],
+        },
+      },
+    });
+    expect(res.auditLogged).toBe(false);
+    expect(res.auditError).toBeTruthy();
+    expect(res.counts).toEqual({ succeeded: 0, skipped: 4, failed: 1 });
+    expect(calls.some((c) => c.includes('gc-foreign/disable') || c.includes('bk-foreign/cancel') || c.includes('PATCH '))).toBe(false);
   });
 
   it('discovers untagged Loyalty Coupons V1 via memberId, wipes both Stores V2 + Loyalty V1, and blocks spoofed IDs', async () => {
@@ -387,8 +463,10 @@ describe('Wix Admin Customer Reset — lookup & wipe orchestration', () => {
       },
     });
     expect(wipeRes.counts).toEqual({ succeeded: 2, skipped: 1, failed: 0 });
-    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/stores/v2/coupons/cpn-lc-1'))).toBe(true);
-    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/loyalty-coupons/v1/coupons/lc-1?revision=2'))).toBe(true);
+    const lcDelIdx = calls.findIndex((c) => c.method === 'DELETE' && c.url.endsWith('/loyalty-coupons/v1/coupons/lc-1?revision=2'));
+    const stDelIdx = calls.findIndex((c) => c.method === 'DELETE' && c.url.endsWith('/stores/v2/coupons/cpn-lc-1'));
+    expect(lcDelIdx).toBeGreaterThan(-1);
+    expect(stDelIdx).toBeGreaterThan(lcDelIdx);
     expect(calls.some((c) => c.method === 'DELETE' && c.url.includes('lc-other-customer'))).toBe(false);
   });
 });

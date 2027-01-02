@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { CSSProperties, FC } from 'react';
 import {
   Badge,
   Box,
@@ -19,6 +19,11 @@ import type {
   AdminLoyaltySummary,
   SectionResult,
 } from '../../../backend/shared/admin-customer-rules.ts';
+
+const srOnlyStyle: CSSProperties = {
+  position: 'absolute', width: 1, height: 1, padding: 0, margin: -1,
+  overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0,
+};
 
 function formatDate(iso?: string | null): string {
   if (!iso) return '—';
@@ -48,7 +53,7 @@ export const CouponsSection: FC<{
       suffix={
         <Box verticalAlign="middle" gap="SP2">
           <Text size="small">Hard delete instead of deactivate</Text>
-          <ToggleSwitch size="small" checked={deleteMode} onChange={(e) => onDeleteModeChange(e.target.checked)} />
+          <ToggleSwitch size="small" ariaLabel="Hard delete coupons instead of deactivate" checked={deleteMode} onChange={(e) => onDeleteModeChange(e.target.checked)} />
         </Box>
       }
     />
@@ -76,7 +81,9 @@ export const CouponsSection: FC<{
                   checked={selectedIds.has(row.id)}
                   disabled={row.protected}
                   onChange={() => onToggleId(row.id)}
-                />
+                >
+                  <span style={srOnlyStyle}>{`Select coupon ${row.code}`}</span>
+                </Checkbox>
               ),
             },
             {
@@ -119,7 +126,7 @@ export const CouponsSection: FC<{
                 <Box gap="SP1" verticalAlign="middle">
                   {row.source === 'loyalty' && (
                     <Badge size="tiny" skin="standard">
-                      Loyalty Voucher
+                      {row.id.startsWith('v1:') ? 'V1 only (orphan)' : 'Loyalty Voucher'}
                     </Badge>
                   )}
                   <Text size="tiny" secondary>
@@ -160,7 +167,9 @@ export const GiftCardsSection: FC<{
               title: 'Select',
               width: '70px',
               render: (row) => (
-                <Checkbox checked={selectedIds.has(row.id)} disabled={row.disabled} onChange={() => onToggleId(row.id)} />
+                <Checkbox checked={selectedIds.has(row.id)} disabled={row.disabled} onChange={() => onToggleId(row.id)}>
+                  <span style={srOnlyStyle}>{`Select gift card ${row.maskedCode}`}</span>
+                </Checkbox>
               ),
             },
             { title: 'Card', render: (row) => <Text size="small" weight="bold">{row.maskedCode}</Text> },
@@ -212,7 +221,9 @@ export const BookingsSection: FC<{
               title: 'Select',
               width: '70px',
               render: (row) => (
-                <Checkbox checked={selectedIds.has(row.id)} disabled={!row.cancelable} onChange={() => onToggleId(row.id)} />
+                <Checkbox checked={selectedIds.has(row.id)} disabled={!row.cancelable} onChange={() => onToggleId(row.id)}>
+                  <span style={srOnlyStyle}>{`Select booking ${row.serviceTitle}`}</span>
+                </Checkbox>
               ),
             },
             { title: 'Session', render: (row) => <Text size="small" weight="bold">{row.serviceTitle}</Text> },
@@ -284,7 +295,7 @@ export const LedgerSection: FC<{
       suffix={
         <Box verticalAlign="middle" gap="SP2">
           <Text size="small">Hard delete instead of REVERSED</Text>
-          <ToggleSwitch size="small" checked={deleteMode} onChange={(e) => onDeleteModeChange(e.target.checked)} />
+          <ToggleSwitch size="small" ariaLabel="Hard delete ledger rows instead of marking REVERSED" checked={deleteMode} onChange={(e) => onDeleteModeChange(e.target.checked)} />
         </Box>
       }
     />
@@ -302,7 +313,11 @@ export const LedgerSection: FC<{
               width: '70px',
               render: (row) => {
                 const blocked = row.instrumentKind === 'ADMIN_AUDIT' || (!deleteMode && row.status === 'REVERSED');
-                return <Checkbox checked={selectedIds.has(row.id)} disabled={blocked} onChange={() => onToggleId(row.id)} />;
+                return (
+                  <Checkbox checked={selectedIds.has(row.id)} disabled={blocked} onChange={() => onToggleId(row.id)}>
+                    <span style={srOnlyStyle}>{`Select ledger row ${row.code || row.id}`}</span>
+                  </Checkbox>
+                );
               },
             },
             { title: 'Kind', render: (row) => <Badge size="tiny" skin={row.instrumentKind === 'ADMIN_AUDIT' ? 'standard' : 'neutral'}>{row.instrumentKind || '—'}</Badge> },
