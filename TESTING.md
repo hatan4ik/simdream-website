@@ -189,7 +189,7 @@ They run in the pinned Playwright Docker image through `scripts/booking-qa/run.s
 
 The same workflow runs `wix-blog-languages` every night: `npm run wix:check-blog-languages` queries the live Wix Blog API as an anonymous visitor (read-only, 14 requests) and fails if any of the 41 translation groups lacks a post in any of the 7 languages. It exists because mocks cannot see an operator the live API rejects (`docs/ops/blog-language.md`).
 
-`.github/workflows/loyalty-maintenance.yml` (**Crew Club loyalty maintenance**) runs every 6 hours (`23 */6 * * *` UTC, plus `workflow_dispatch`) on `ubuntu-slim` when `WIX_LOYALTY_CRON_SECRET` is configured, calling `POST /api/wix/loyalty/referrals/settle` and `GET /api/wix/loyalty/health` against `SimDream-Staging` to settle 24h post-flight Wingman referrals and verify live 8-API Wix backend health, failing closed (`exit 1`) on non-200 HTTP responses or `ok != true` probes.
+`.github/workflows/loyalty-maintenance.yml` (**Crew Club loyalty maintenance**) runs 4 times a day (`41 */6 * * *` UTC, plus `workflow_dispatch`) on `ubuntu-slim` when `WIX_LOYALTY_CRON_SECRET` is configured, calling `POST /api/wix/loyalty/referrals/settle`, `POST /api/wix/loyalty/sweep`, and `GET /api/wix/loyalty/health` against `SimDream-Staging` to settle 24h post-flight Wingman referrals, retry recent failed Gift Card/Wingman emails, and verify live 10-API Wix backend health, failing closed (`exit 1`) on non-200 HTTP responses or `ok != true` probes.
 
 ## Backlog
 
