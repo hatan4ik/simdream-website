@@ -74,7 +74,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 | Security policy & disclosure | [`SECURITY.md`](SECURITY.md) |
 | Scheduler, Dashboard, Calendar i18n, Crew Club specs | [`docs/specs/scheduler.md`](docs/specs/scheduler.md), [`docs/specs/dashboard.md`](docs/specs/dashboard.md), [`docs/specs/calendar-i18n.md`](docs/specs/calendar-i18n.md), [`docs/specs/loyalty.md`](docs/specs/loyalty.md), [`docs/specs/slot-utilization-study.md`](docs/specs/slot-utilization-study.md) |
 | Wix Headless integration, pricing SPI & cutover | [`docs/wix/architecture.md`](docs/wix/architecture.md), [`docs/wix/cutover-runbook.md`](docs/wix/cutover-runbook.md) |
-| Wix CLI Custom App (pricing, validations, order webhooks) | [`wix-apps/sim-dream-birthday-pricing/`](wix-apps/sim-dream-birthday-pricing/) |
+| Wix CLI Custom App (pricing, validations, webhooks, customer reset) | [`wix-apps/sim-dream-birthday-pricing/`](wix-apps/sim-dream-birthday-pricing/) |
 | CI/CD, reviews, blog languages, booking QA, bundle ops | [`docs/ops/ci-cd.md`](docs/ops/ci-cd.md), [`docs/ops/google-reviews.md`](docs/ops/google-reviews.md), [`docs/ops/blog-language.md`](docs/ops/blog-language.md), [`docs/ops/booking-qa.md`](docs/ops/booking-qa.md), [`docs/ops/client-bundle.md`](docs/ops/client-bundle.md) |
 | Copy, Chief Pilot, art & audit skills | [`simdream-copy-i18n`](.agents/skills/simdream-copy-i18n/SKILL.md), [`simdream-chief-pilot`](.agents/skills/simdream-chief-pilot/SKILL.md), [`simdream-marketing-art-direction`](.agents/skills/simdream-marketing-art-direction/SKILL.md), [`simdream-wave-audit`](.agents/skills/simdream-wave-audit/SKILL.md) |
 
