@@ -55,6 +55,13 @@ export const CouponsSection: FC<{
     <Card.Divider />
     <Card.Content>
       {section.error && <SectionHelper skin="warning">{section.error}</SectionHelper>}
+      {!deleteMode && section.data.some((c) => c.source === 'loyalty') && (
+        <Box marginBottom="SP3">
+          <SectionHelper skin="warning">
+            Loyalty Vouchers stay Active on /dashboard unless you toggle Hard delete ON — deactivating only disables checkout redemption.
+          </SectionHelper>
+        </Box>
+      )}
       {section.data.length === 0 ? (
         <EmptyState title="No coupons found" subtitle="No ledger-linked coupons or SDGC certificates for this customer." />
       ) : (
@@ -79,9 +86,9 @@ export const CouponsSection: FC<{
                   <Text size="small" weight="bold">
                     {row.code}
                   </Text>
-                  {row.name && (
+                  {(row.name || row.createdDate) && (
                     <Text size="tiny" secondary>
-                      {row.name}
+                      {[row.name, row.createdDate ? `Created ${formatDate(row.createdDate)}` : ''].filter(Boolean).join(' · ')}
                     </Text>
                   )}
                 </Box>
@@ -116,7 +123,9 @@ export const CouponsSection: FC<{
                     </Badge>
                   )}
                   <Text size="tiny" secondary>
-                    {row.protectionReason ?? (row.tags.join(', ') || (row.source === 'loyalty' ? 'Single-use Loyalty V1' : '—'))}
+                    {row.protectionReason ??
+                      (row.tags.join(', ') ||
+                        (row.loyaltyCouponId ? `V1: ${row.loyaltyCouponId.slice(0, 8)}…` : row.source === 'loyalty' ? 'Single-use Loyalty V1' : '—'))}
                   </Text>
                 </Box>
               ),

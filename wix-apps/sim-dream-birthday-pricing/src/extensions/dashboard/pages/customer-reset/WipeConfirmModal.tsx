@@ -16,6 +16,7 @@ import type { WipeResponse } from '../../../backend/shared/admin-customer-rules.
 export interface WipeModalSelectionSummary {
   couponMode: 'deactivate' | 'delete';
   couponCount: number;
+  loyaltyCouponCount: number;
   giftCardCount: number;
   bookingCount: number;
   ledgerMode: 'reverse' | 'delete';
@@ -143,6 +144,15 @@ export const WipeConfirmModal: FC<WipeConfirmModalProps> = ({
                 {selection.couponCount > 0 && (
                   <Text size="small">
                     • Coupons / Flight Certs: {selection.couponCount} ({selection.couponMode === 'delete' ? 'HARD DELETE' : 'deactivate'})
+                  </Text>
+                )}
+                {selection.loyaltyCouponCount > 0 && (
+                  <Text size="small">
+                    • Loyalty Vouchers (V1): {selection.loyaltyCouponCount} (
+                    {selection.couponMode === 'delete'
+                      ? 'HARD DELETE — removes card from /dashboard'
+                      : 'deactivate only — card STAYS Active on /dashboard unless Hard delete is ON'}
+                    )
                   </Text>
                 )}
                 {selection.giftCardCount > 0 && (

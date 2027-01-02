@@ -145,15 +145,11 @@ const CustomerResetPage: FC = () => {
     if (!snapshot?.contact) return;
     setSubmitting(true);
     setWipeError(null);
-    const selectedLoyaltyCoupons = couponDeleteMode
-      ? snapshot.coupons.data
-          .filter((c) => selectedCoupons.has(c.id) && c.loyaltyCouponId)
-          .map((c) => ({ id: c.loyaltyCouponId!, revision: c.loyaltyCouponRevision ?? '', code: c.code }))
-      : [];
+    const selectedLoyaltyCoupons = snapshot?.coupons.data
+      .filter((c) => selectedCoupons.has(c.id) && c.loyaltyCouponId)
+      .map((c) => ({ id: c.loyaltyCouponId!, revision: c.loyaltyCouponRevision ?? '', code: c.code })) ?? [];
     const body: WipeRequest = {
-      contactId: snapshot.contact.id,
-      confirmText,
-      reason,
+      contactId: snapshot.contact.id, confirmText, reason,
       actions: {
         ...(couponDeleteMode
           ? { couponIdsToDelete: [...selectedCoupons], ...(selectedLoyaltyCoupons.length > 0 ? { loyaltyCouponsToDelete: selectedLoyaltyCoupons } : {}) }
@@ -371,6 +367,7 @@ const CustomerResetPage: FC = () => {
         selection={{
           couponMode: couponDeleteMode ? 'delete' : 'deactivate',
           couponCount: selectedCoupons.size,
+          loyaltyCouponCount: snapshot?.coupons.data.filter((c) => selectedCoupons.has(c.id) && c.loyaltyCouponId).length ?? 0,
           giftCardCount: selectedGiftCards.size,
           bookingCount: selectedBookings.size,
           ledgerMode: ledgerDeleteMode ? 'delete' : 'reverse',
