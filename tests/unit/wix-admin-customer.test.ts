@@ -19,6 +19,7 @@ import {
   verifyAdminCallerPolicy,
 } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-rules';
 import { lookupCustomerSnapshot } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-lookup';
+import { normalizeCouponSummary } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-instruments';
 import { executeCustomerWipe } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-wipe';
 import type { WixFetcher } from '../../wix-apps/sim-dream-birthday-pricing/src/extensions/backend/shared/admin-customer-http';
 
@@ -336,13 +337,13 @@ describe('Wix Admin Customer Reset — lookup & wipe orchestration', () => {
         expect(body).toMatchObject({ query: { filter: { memberId: { $eq: 'mem-1' } } } });
         return jsonRes({
           loyaltyCoupons: [
-            { id: 'lc-1', revision: '2', status: 'ACTIVE', rewardName: 'SimDream Flight Voucher', couponReference: { code: '72CWW4XLB3P3' } },
+            { id: 'lc-1', revision: '2', status: 'ACTIVE', rewardName: 'SimDream Flight Voucher', createdDate: '2026-12-27T21:01:00.261Z', couponReference: { code: '72CWW4XLB3P3' } },
             { id: 'lc-del', revision: '3', status: 'ACTIVE', couponReference: { code: 'ALREADY-GONE', deleted: true } },
           ],
         });
       }
       if (url.includes('/stores/v2/coupons/query')) {
-        return jsonRes({ coupons: [{ id: 'cpn-lc-1', specification: { code: '72CWW4XLB3P3', usageLimit: 1, active: true }, numberOfUsages: 0 }] });
+        return jsonRes({ coupons: [{ id: 'cpn-lc-1', dateCreated: '1798405260169', specification: { code: '72CWW4XLB3P3', usageLimit: 1, active: true }, numberOfUsages: 0 }] });
       }
       if (url.endsWith('/stores/v2/coupons/cpn-lc-1') && method === 'GET') {
         return jsonRes({ coupon: { id: 'cpn-lc-1', specification: { code: '72CWW4XLB3P3', usageLimit: 1, active: true } } });
@@ -361,9 +362,11 @@ describe('Wix Admin Customer Reset — lookup & wipe orchestration', () => {
       code: '72CWW4XLB3P3',
       source: 'loyalty',
       protected: false,
+      createdDate: '2026-12-27T21:01:00.261Z',
       loyaltyCouponId: 'lc-1',
       loyaltyCouponRevision: '2',
     });
+    expect(normalizeCouponSummary({ id: 'cpn-epoch', dateCreated: '1798405260169', specification: { code: 'SDGC-30-TEST', usageLimit: 1, active: true } })?.createdDate).toBe(new Date(1798405260169).toISOString());
 
     const wipeRes = await executeCustomerWipe({
       fetcher,

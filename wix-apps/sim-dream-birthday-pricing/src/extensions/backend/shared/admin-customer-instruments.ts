@@ -17,6 +17,16 @@ export interface LoyaltyCouponRef {
   revision: string;
   code: string;
   rewardName?: string;
+  createdDate?: string;
+}
+
+function parseCouponCreatedIso(rawDate: unknown, loyaltyCreatedDate?: string): string | undefined {
+  if (loyaltyCreatedDate) return loyaltyCreatedDate;
+  const text = str(rawDate);
+  if (!text) return undefined;
+  const ms = Number(text);
+  if (/^\d{10,15}$/.test(text) && Number.isFinite(ms)) return new Date(ms).toISOString();
+  return text;
 }
 
 export async function fetchLoyaltyCouponsByMemberId(
@@ -41,7 +51,14 @@ export async function fetchLoyaltyCouponsByMemberId(
     const code = str(ref.code).toUpperCase();
     const revision = rec.revision !== undefined ? String(rec.revision).trim() : '';
     if (!id || !code) continue;
-    byCode.set(code, { id, revision, code, ...(str(rec.rewardName) ? { rewardName: str(rec.rewardName) } : {}) });
+    const createdDate = str(rec.createdDate);
+    byCode.set(code, {
+      id,
+      revision,
+      code,
+      ...(str(rec.rewardName) ? { rewardName: str(rec.rewardName) } : {}),
+      ...(createdDate ? { createdDate } : {}),
+    });
   }
   return { byCode };
 }
@@ -54,6 +71,7 @@ export function normalizeCouponSummary(raw: Record<string, unknown>, loyaltyRef?
   const tags = Array.isArray(spec.tags) ? spec.tags.map((t) => str(t)).filter(Boolean) : [];
   const usageLimit = optNum(spec.usageLimit);
   const source: 'ledger' | 'loyalty' = loyaltyRef ? 'loyalty' : 'ledger';
+  const createdDate = parseCouponCreatedIso(raw.dateCreated, loyaltyRef?.createdDate);
   const protectionReason = getCouponProtectionReason({ code, usageLimit, tags, source });
   return {
     id,
@@ -67,6 +85,7 @@ export function normalizeCouponSummary(raw: Record<string, unknown>, loyaltyRef?
     protected: Boolean(protectionReason),
     ...(protectionReason ? { protectionReason } : {}),
     source,
+    ...(createdDate ? { createdDate } : {}),
     ...(loyaltyRef ? { loyaltyCouponId: loyaltyRef.id, loyaltyCouponRevision: loyaltyRef.revision } : {}),
   };
 }

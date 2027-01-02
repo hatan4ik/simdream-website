@@ -95,6 +95,7 @@ export interface AdminCouponSummary {
   protected: boolean;
   protectionReason?: string;
   source?: 'ledger' | 'loyalty';
+  createdDate?: string;
   loyaltyCouponId?: string;
   loyaltyCouponRevision?: string;
 }
